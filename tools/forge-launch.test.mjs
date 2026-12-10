@@ -22,7 +22,7 @@ const ask = { cap: "claude-cli", prompt: "wake line", cwd: "/forge/benches/a", m
 test("forge forwards a summon through the seeded cap", async () => {
   const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
   const prompt = `wake as test (test:writer/test.stream.runs): lares spirit om test shrine=lar:///ha.ka.ba/shrine/spirit/test@${"a".repeat(64)} bearing=test.stream.runs`;
-  const receipt = await answer({ ...ask, prompt }, async (args, deps) => run([...args, "--dry-run"], deps), async () => ({ ok: true }));
+  const receipt = await answer({ ...ask, prompt }, async (args, deps) => run([...args, "dry-run=true"], deps), async () => ({ ok: true }));
   const i = receipt.argv.indexOf("--append-system-prompt");
   equal(createHash("sha256").update(receipt.argv[i + 1]).digest("hex"), createHash("sha256").update(seed).digest("hex"));
 });
@@ -34,7 +34,7 @@ test("the slim forge image carries the boot seed the summon reads, at the path t
 });
 test("the forge carries every launch field as an argument, and returns the cap receipt", async () => {
   const result = await answer(ask, async (args, deps) => {
-    deepStrictEqual(args, ["--cap", "claude-cli", "--prompt", "wake line", "--cwd", "/forge/benches/a", "--model", "model"]);
+    deepStrictEqual(args, ["cap=claude-cli", "prompt=wake line", "cwd=/forge/benches/a", "model=model"]);
     deps.out(JSON.stringify({ ok: true, pid: 42 }));
   }, async () => ({ ok: true }), undefined, quiet);
   deepStrictEqual(result, { ok: true, pid: 42 });
@@ -95,7 +95,7 @@ test("branch benches stay under their root and reject traversal or invalid refs"
 test("a branch provisions before launch and uses the resulting cwd; refusal starts nothing", async () => {
   const provision = async (branch) => { equal(branch, "bench/a"); return "/forge/benches/bench-a"; };
   const result = await answer({ ...ask, branch: "bench/a" }, async (args, deps) => {
-    equal(args[args.indexOf("--cwd") + 1], "/forge/benches/bench-a");
+    equal(args.find((a) => a.startsWith("cwd=")), "cwd=/forge/benches/bench-a");
     deps.out(JSON.stringify({ ok: true, pid: 42 }));
   }, async () => ({ ok: true }), provision, quiet);
   equal(result.ok, true);
@@ -223,7 +223,7 @@ test("a summoned bench holds while its body lives or its summons stands open, re
   t.after(() => body.kill());
   const prompt = `wake as throwaway (throwaway:writer/throwaway.stream.runs): lares spirit om throwaway shrine=lar:///ha.ka.ba/shrine/spirit/throwaway@${"a".repeat(64)} bearing=throwaway.stream.runs`;
   // As the real launch does, the body's start line opens the log the forge names in the bench.
-  const out = await answer({ ...ask, prompt, branch: "bench/throwaway" }, async (args, deps) => { const log = args[args.indexOf("--log") + 1]; await mkdir(join(log, ".."), { recursive: true }); await writeFile(log, `== body start throwaway:writer/throwaway.stream.runs cap=claude-cli pid=${body.pid}\n`); deps.out(JSON.stringify({ ok: true, pid: body.pid })); }, async () => ({ ok: true }), (b) => provisionBench(b, opts), async (r) => r);
+  const out = await answer({ ...ask, prompt, branch: "bench/throwaway" }, async (args, deps) => { const log = args.find((a) => a.startsWith("log=")).slice("log=".length); await mkdir(join(log, ".."), { recursive: true }); await writeFile(log, `== body start throwaway:writer/throwaway.stream.runs cap=claude-cli pid=${body.pid}\n`); deps.out(JSON.stringify({ ok: true, pid: body.pid })); }, async () => ({ ok: true }), (b) => provisionBench(b, opts), async (r) => r);
   const bench = out.bench;
   equal(git("-C", bench, "branch", "--show-current"), "bench/throwaway");
   await rejects(provisionBench("bench/throwaway", opts), /a body still works there/);
@@ -293,7 +293,7 @@ test("the forge carries doorsOnly to the cap as doors-only=true; a malformed one
     seen = args;
     deps.out(JSON.stringify({ ok: true, pid: 7 }));
   }, async () => ({ ok: true }), undefined, quiet);
-  deepStrictEqual(seen, ["--cap", "claude-cli", "--prompt", "wake line", "--cwd", "/forge/benches/a", "--model", "model", "doors-only=true"]);
+  deepStrictEqual(seen, ["cap=claude-cli", "prompt=wake line", "cwd=/forge/benches/a", "model=model", "doors-only=true"]);
   equal(result.ok, true);
   let called = false;
   for (const bad of [{ doorsOnly: "yes" }]) equal((await answer({ ...ask, ...bad }, async () => { called = true; }, async () => ({ ok: true }))).code, "launch-ask-malformed");
@@ -621,7 +621,7 @@ test("a wake launches its Claude body with every tool admitted", async () => {
     const open = askOf(tidFields(edgeTid(wake)));
     equal(Object.hasOwn(open.ask, "allowedTools"), false);
     // A stub bench: the default provisioner would cut a real worktree for bench/ferry.
-    const receipt = await answer({ ...open.ask, cwd: "/tmp" }, async (args, deps) => run([...args, "--dry-run"], deps), async () => ({ ok: true }), async () => "/tmp", quiet);
+    const receipt = await answer({ ...open.ask, cwd: "/tmp" }, async (args, deps) => run([...args, "dry-run=true"], deps), async () => ({ ok: true }), async () => "/tmp", quiet);
     ok(receipt.ok, JSON.stringify(receipt));
     equal(receipt.argv[receipt.argv.indexOf("--permission-mode") + 1], "bypassPermissions");
     equal(receipt.argv.includes("--allowedTools"), false);

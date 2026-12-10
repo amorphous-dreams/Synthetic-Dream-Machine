@@ -1,3 +1,8 @@
+/**
+ * blocks-from-widget-tree — the blocks camera and the label-html camera read off one resolved widget tree (Annex B).
+ *
+ * Sketch: lar:///ha.ka.ba/lares/docs/pono/dreamdom · awaits dreamdom
+ */
 import type { Block } from "../recording-serialisers.js";
 import type { WidgetTreeNode } from "./widget-tree.js";
 

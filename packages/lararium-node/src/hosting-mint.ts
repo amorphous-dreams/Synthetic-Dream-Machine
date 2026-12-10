@@ -20,6 +20,7 @@
  * No caller yet; it stands for the walker route, which ships shut by name until a live grant reader opens it.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/membership-doctrine#/the-invite
+ * Sketch: lar:///ha.ka.ba/lararium/mesh/membership-doctrine · awaits dreamnet
  */
 
 import { allowance, mintMarker, batchDigest, evaluateWalkerBatch, grantVerifiesAt } from "@lararium/mesh/hosting";

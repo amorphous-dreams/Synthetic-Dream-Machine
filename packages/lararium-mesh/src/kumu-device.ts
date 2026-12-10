@@ -36,6 +36,7 @@
  * Isomorphic: no Node/browser APIs.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/kumu-device
+ * Sketch: lar:///ha.ka.ba/lararium/mesh/kumu-device · awaits kumu
  */
 
 
@@ -225,7 +226,3 @@ export function kumuDeviceSpecFromEdges(
 
   return { typeUri, listenables, subscribables, slots, componentTypes };
 }
-
-// ReactionEngine removed — collapsed into reaction-router.ts TW5 startup module.
-// Nalu-driven dispatch now: wiki.addEventListener("change") → tm-verse-event.
-// See packages/lararium-tw5/src/modules/reaction-router.ts.

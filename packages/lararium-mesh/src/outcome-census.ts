@@ -12,6 +12,7 @@
  * string unwrapped), tombstones included, and it counts what it read (`outcomes`), so a zero it reports stands beside
  * the records it read. A walk proves it on a planted positive, planted in the shape the document keeps, before it
  * trusts a clean result (the silent-zero law). It reads the current records alone: history it never reads.
+ * Sketch: lar:///ha.ka.ba/lares/api/pono/session-contract · awaits security-wave
  */
 import { OUTCOME_URI_PREFIX } from "./verb-tiddler.js";
 import { plainEntries, type StoredTiddlers } from "./stored-value.js";

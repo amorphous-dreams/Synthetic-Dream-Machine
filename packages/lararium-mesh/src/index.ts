@@ -10,8 +10,8 @@
  *   · TRANSPORT LAW — `mu-void` states the deny-void law the transport itself must hold, true for
  *     every platform that speaks it, never one reader's concern.
  *   · MEME-NAMED — a canon meme already names the module as its own mesh source-file: `offering-antigen`,
- *     `quorum-entry`, `kumu-device`, `bag-copy-plan`, `signer-class`, `cert-expiry-gauge`,
- *     `crossroads-cry`, `holdings-witness`, `projection-registry`.
+ *     `kumu-device`, `bag-copy-plan`, `signer-class`, `cert-expiry-gauge`, `crossroads-cry`,
+ *     `holdings-witness`.
  *   · SENSORIUM-DEFERRED — `bures-metric`, `rank-te`, `windowed-coupling`, `partition-monitor`,
  *     `self-coupling`, `synthetic-drift`, `linearity-gate`, `independence-reading` carry an instrument
  *     the Sensorium wiring has not reached yet; no package reads them as a sole consumer today.
@@ -40,7 +40,6 @@ export * from "./cas.js";
 export * from "./lar-camera.js";
 export * from "./record-port.js";
 export * from "./port-lease.js";
-export * from "./resolver.js";
 export * from "./bag-residency.js";
 // WHERE a bag's bytes rest — repository | hearth | ley — the third self-describing axis beside the cap-tier
 // (who may read) and the residency temperature (whether it stands loaded). Fail-closed to hearth.
@@ -127,7 +126,6 @@ export * from "./place-signer.js";
 export * from "./custody-carrier-context.js";
 export * from "./crypto.js";
 export * from "./agile-digest.js";
-export * from "./projection-registry.js";
 export * from "./readiness.js";
 export * from "./lar-uris.js";
 export * from "./config-defaults.js";
@@ -263,7 +261,6 @@ export type {
 // The open-beta federation POSTURE — the outer gate over cross-operator admission (private/open, default private).
 export type { FederationPosture } from "./federation-gate.js";
 export { DEFAULT_FEDERATION_POSTURE } from "./federation-gate.js";
-export * from "./quorum-entry.js";
 export * from "./sealed-box.js";
 export * from "./ed25519-door.js";
 export * from "./veil-lift.js";
@@ -727,7 +724,7 @@ export * from "./boot-wait.js";
 export * from "./island-breath-verdict-door.js";
 export * from "./shore-votum-door.js";
 export * from "./fate-storage-door.js";
-export * from "./replica-rebuild-door.js";
+export * from "./replica-rebuild.js";
 export * from "./stage-roots.js";
 export { veilRestName, veilCardName, sealVeilArchive, openVeilArchive, readVeilRest, restVeilArchive, readVeilCard, VEIL_REST_MAGIC, type VeilRestReading } from "./veil-rest.js";
 

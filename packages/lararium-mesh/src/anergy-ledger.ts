@@ -8,6 +8,7 @@
  * decays (the danger passed). Inheritance keeps the age/hold so the fresh key hits `rePresents` at the
  * retired key's decay point — the recovery buys NO forgiveness the retired key had not already earned
  * by time. The negative follows the SUBJECT, never the key it was earned against.
+ * Sketch: lar:///ha.ka.ba/lares/api/pono/the-veil-ladder · awaits dreamnet
  */
 
 import { rePresents } from "./immune-read.js";

@@ -1,8 +1,7 @@
 /**
  * fisher-rao — the FLOW-LENS on the register simplex: the instrument that measures the WALK, not the
- * destination. A conversation stamps a confidence-register distribution per turn (the five bands
- * Provisional · Provisional-Synthesis · Synthesis · Synthesis-Canon · Canon, p ∈ Δ⁴); a conversation
- * therefore traces a TRAJECTORY on the probability simplex, and this organ measures that trajectory
+ * destination. A conversation stamps a confidence-register distribution per turn (p over the register
+ * bands, its length n read off `registerCount`, so p ∈ Δ^{n−1}); a conversation therefore traces a TRAJECTORY on the probability simplex, and this organ measures that trajectory
  * with the information geometry the simplex natively carries.
  *
  * THE METRIC: Fisher-Rao on Δ^{n−1}, computed through the sphere embedding `p ↦ √p` (component-wise).
@@ -35,7 +34,8 @@
  *   · register-coherence beside bures-metric.ts — same simplex, classical vs quantum step, factor 2.
  *
  * Platform-blind: pure math, NO imports (the bures-metric / gaussian-cmi keel-style).
- * Meme: lar:///ha.ka.ba/lararium/mesh/flow
+ * Meme: lar:///ha.ka.ba/lares/api/pono/li-ki-integrities
+ * Sketch: lar:///ha.ka.ba/lares/api/pono/li-ki-integrities · awaits sensorium
  */
 
 /** A register-point on the simplex Δ^{n−1} — a probability vector over the register bands. */

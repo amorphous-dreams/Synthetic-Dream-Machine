@@ -125,7 +125,7 @@ Primary flow:
 
 ```text
 bags/ carriers (memetic-wikitext)
-  -> @lararium/mesh parser/compiler/indexes/projection-registry
+  -> @lararium/mesh parser/compiler/indexes
   -> LarTiddlerStore records  +  AutomergeDocStore composite
   -> MemeProvider projections
   -> @lararium/tw5 island-kernel → wiki + carrier children
@@ -171,9 +171,9 @@ Operator-private to one node, federated to the operator's own devices via `cap=a
 
 `browser-genesis` mirrors the node three-tier model (pinned / hot / cold) into IndexedDB. The browser vessel earns the same gates A/B/C as node and the `workerEa` admin gate sits in front of the admin VM.
 
-### Projection registry
+### Projection
 
-Projections register as kinds with `LarProjectionRegistry`. The node-scoped `disk-projector` kind lives in `@lararium/node`. Configs ride as admin-room tiddlers tagged `$:/tags/LarariumProjection`.
+Projection follows placement: a record reaches plaintext only through a resting layer with a mirror. The node-scoped `disk-projector` lives in `@lararium/node`.
 
 <<~/ahu>>
 
@@ -294,6 +294,6 @@ When reporting back, use OODA-HA receipts: observe facts, orient boundary, decid
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;62E4YM8NL3phj4skvgwJc5qaMxJYB117WNQnoXX7qis`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;u8ZYnqP_unP4DTzPYbd3idIev84flleNOBcGPRDc8Wk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

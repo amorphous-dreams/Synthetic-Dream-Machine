@@ -10,6 +10,7 @@
  *
  * Platform-blind: pure arithmetic (rides ./transfer-entropy's output). NO imports.
  * Meme: lar:///ha.ka.ba/lares/api/pono/the-veil-ladder
+ * Sketch: lar:///ha.ka.ba/lares/api/pono/the-veil-ladder · awaits sensorium
  */
 
 /** A sovereignty read — the cut still holds, or the senses are merging. */

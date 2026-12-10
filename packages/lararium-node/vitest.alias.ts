@@ -21,7 +21,7 @@ const packagesDir = path.resolve(new URL(".", import.meta.url).pathname, "..");
 
 /**
  * A subpath the package's own `exports` map seats somewhere other than `src/<sub>.ts` (a module living
- * in a subdirectory, e.g. `./harvest` → `dist/capture/harvest.js`) resolves to the source twin of that
+ * in a subdirectory, e.g. `./branch-frontier` → `dist/capture/branch-frontier.js`) resolves to the source twin of that
  * export — read off package.json, so a module that moves is followed the day its export moves.
  */
 function exportsFor(scopedName: string, dirName: string, src: string) {

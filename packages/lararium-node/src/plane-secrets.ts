@@ -26,6 +26,7 @@
  * the moment its bag reads publishable.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/reach-plane#/the-vault-reads-as-a-bag
+ * Sketch: lar:///ha.ka.ba/lararium/mesh/reach-plane · awaits security-wave
  */
 
 import type { DocumentId } from "@automerge/automerge-repo";

@@ -153,9 +153,9 @@ export function closeWorldlineEdges(closes: readonly WorldlineEdgeClose[], opts:
  * a retracted turn-DAG node. Append-only (history preserved); idempotent (a re-run closes nothing
  * new). Returns the count closed.
  *
- * NOTE — the AUTO-TRIGGER landed (FFZ live-triggers): `lares harvest` runs mesh `detectGoneTurns`
- * (gone-turns.ts) per session-scope over the append-only index vs the live current-branch, and fires
- * THIS `kapaeTurn` for every gone uuid (Leg 1, the KG valid-close), while the structurepalace twin
+ * NOTE — the AUTO-TRIGGER burned with the bare pour's rewind diff (`644f937bad`): the sensorium heal rewires mesh
+ * `detectGoneTurns` (gone-turns.ts, a sketch now) per session-scope over an append-only index vs the live
+ * current-branch, to fire THIS `kapaeTurn` for every gone uuid (Leg 1, the KG valid-close), while the structurepalace twin
  * (`structurepalace_io.kapae`) sets aside the AST tally (Legs 2+3 via the daemon). The REWIND-THEN-FORK
  * composition rides {@link kapaeThenFork} — kapae's valid-close → re-project → the new sibling.
  */

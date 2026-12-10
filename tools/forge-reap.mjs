@@ -9,7 +9,7 @@ import { stopIfIdle } from './forge-lifecycle.mjs';
 import { isGenerated } from '../packages/lararium-tw5/src/generated-paths.ts';
 import { STAGE_ROOT, FORGE_BRANCH, stageTitleOf } from "./stage-root.mjs";
 import { readBench } from "./forge-bodies.mjs";
-import { surfaceValue } from "./house-canon.mjs";
+import { surfaceValue } from "./host-house.mjs";
 // The body reader stands builtins-only in forge-bodies, so the raise pipes it into a standing forge; forge-reap re-exports it.
 export { bodyEvidence, startOf, processLives, readBench, liveBodies } from "./forge-bodies.mjs";
 

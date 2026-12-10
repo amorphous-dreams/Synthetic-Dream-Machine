@@ -54,6 +54,7 @@
  * what is carried, so it detects the risk with no list on the hearth's side.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/membership-doctrine#/the-walkers-carriage
+ * Sketch: lar:///ha.ka.ba/lararium/mesh/membership-doctrine · awaits dreamnet
  */
 
 import { mkdirSync, readdirSync } from "node:fs";

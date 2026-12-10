@@ -333,7 +333,6 @@
     "tests/node-dial-socket.test.ts": 1,
     "tests/node-face-presentation.test.ts": 16,
     "tests/node-holds-a-lands-b.test.ts": 7,
-    "tests/node-host.test.ts": 1,
     "tests/node-plugin-resolution.test.ts": 1,
     "tests/node-vessel-identity-sealed.test.ts": 59,
     "tests/node-walk-store.test.ts": 26,

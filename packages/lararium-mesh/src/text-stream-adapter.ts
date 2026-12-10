@@ -24,6 +24,7 @@
  * path-based, per-file); an injected `parse` fills `structure` per chunk.
  *
  * Meme: lar:///ha.ka.ba/lares/api/corpus#/the-caps
+ * Sketch: lar:///ha.ka.ba/lares/api/corpus · awaits sensorium
  */
 
 import type { NestedTree, StreamAdapter, StreamFrame } from "./stream-adapter.js";

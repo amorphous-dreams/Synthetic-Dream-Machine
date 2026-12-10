@@ -30,9 +30,6 @@
       "@lararium/mesh/node": [
         "../lararium-mesh/src/node.ts"
       ],
-      "@lararium/mesh/harvest": [
-        "../lararium-mesh/src/capture/harvest.ts"
-      ],
       "@lararium/mesh/face-proof-subjects": [
         "../lararium-mesh/src/face-proof-subjects.ts"
       ],

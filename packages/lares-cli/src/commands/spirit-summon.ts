@@ -184,7 +184,7 @@ const noteOf = (words: string): string => [...words.replace(/\s+/g, " ").trim()]
 export { summonedStream };
 
 /**
- * THE SUMMONER'S STREAM: `--stream` (a malformed one refuses), else the summoning session's own (`LARES_SUMMONED`, the stream a
+ * THE SUMMONER'S STREAM: `stream=` (a malformed one refuses), else the summoning session's own (`LARES_SUMMONED`, the stream a
  * summons started it under). Null for a hand that names none: the fork lands with no `re`, offered by `hand`.
  */
 function summonerOf(args: ParsedArgs, ctx: Pick<SummonCtx, "summoned">): string | null {
@@ -287,7 +287,7 @@ const summonLine = (launch: SummonLaunch): string => summonCall(launch, pinLine(
 export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<number> {
   const tag = tagOf(args);
   const pin = pinOf(args, `lares msg to=${tag.pet} bearing=${tag.bearing}`);
-  // THE SUMMONER'S STREAM READS BEFORE ANYTHING LANDS, so a malformed `--stream` leaves no edge.
+  // THE SUMMONER'S STREAM READS BEFORE ANYTHING LANDS, so a malformed `stream=` leaves no edge.
   const summoner = summonerOf(args, ctx);
   const words = Object.fromEntries(LAUNCH_KEYS.map((key) => [key, wordOf(args.options[key])]));
   // THE PIN HOLDS FIRST: its read names the face that answers, which the launch then carries.
