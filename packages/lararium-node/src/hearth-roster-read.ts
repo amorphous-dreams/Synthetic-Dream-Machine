@@ -4,8 +4,8 @@
  * (`@lararium/mesh`'s `hearth-roster`).
  *
  * The verb channel answers `hearth-roster` itself and never places it: it hands in the sessions bound on its socket (each
- * one the kernel holds while its process holds it), the worn slot, the lit and lent faces, and the hand that asked. The
- * plane read, a port the vessel lends (`readHearthPlane` over its own Repo and catalog), reads the worn and lit faces'
+ * one the kernel holds while its process holds it), the worn slot, the composed and lent faces, and the hand that asked. The
+ * plane read, a port the vessel lends (`readHearthPlane` over its own Repo and catalog), reads the worn and composed faces'
  * intent planes; a face whose plane cannot read stands in `unread` with its cause, and the rest of the roster rides on.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/hearth-roster
@@ -89,7 +89,7 @@ export function hearthPlanesOver(read: (face: number) => Promise<HearthPlaneDige
 /** The roster from what the channel holds and the planes the vessel lends; with no plane port, each worn face reads unread. */
 export async function hearthRosterOf(input: {
   readonly worn: number | null;
-  readonly lit: readonly number[];
+  readonly composed: readonly number[];
   readonly lent: readonly number[] | null;
   readonly local: readonly HearthLocalSeat[];
   readonly asker: "seat" | "hand";
@@ -97,7 +97,7 @@ export async function hearthRosterOf(input: {
   /** An event that ends the plane reads still open (the vessel's close); each face it ends reads unread under its code. */
   readonly interrupt?: Promise<string>;
 }): Promise<HearthRoster> {
-  const faces = [...new Set([...(input.worn === null ? [] : [input.worn]), ...input.lit])];
+  const faces = [...new Set([...(input.worn === null ? [] : [input.worn]), ...input.composed])];
   const allUnread = (reason: string): HearthPlaneReading => ({ planes: [], unread: faces.map((face) => ({ face, reason })) });
   let reading: HearthPlaneReading;
   if (!input.planes) reading = allUnread("no-plane-read");
@@ -109,5 +109,5 @@ export async function hearthRosterOf(input: {
     const yielded = input.interrupt?.then((reason) => new Promise<HearthPlaneReading>((resolve) => setImmediate(() => resolve(allUnread(reason)))));
     reading = yielded ? await Promise.race([asked, yielded]) : await asked;
   }
-  return composeHearthRoster({ worn: input.worn, lit: input.lit, lent: input.lent, local: input.local, asker: input.asker, planes: reading.planes, unread: reading.unread });
+  return composeHearthRoster({ worn: input.worn, composed: input.composed, lent: input.lent, local: input.local, asker: input.asker, planes: reading.planes, unread: reading.unread });
 }

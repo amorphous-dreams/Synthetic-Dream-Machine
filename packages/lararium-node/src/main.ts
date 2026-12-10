@@ -1024,7 +1024,7 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
     mountOrdinal:  () => result.mountOrdinal(),
     lentOrdinals: () => unlockedFaceOrdinals(),
     // EACH HAT REACHED BY NAME: a lit sibling's session carries its own lane's chores as itself and books its own face key.
-    litOrdinals:  () => result.litOrdinals(),
+    composedOrdinals:  () => result.composedOrdinals(),
     // EACH FACE LIVES ONE LIFE: each session verb and act admits on its face's actor, so a face closing takes no new work.
     faceLife:     result.faceLife,
     // A FACE DARK BECAUSE ITS LIGHT REFUSED ANSWERS BY NAME: the door's `face-not-open` carries the cause and the act that

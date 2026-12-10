@@ -36,9 +36,9 @@ export interface UdsChannelOptions {
   readonly mountOrdinal?: () => number | null;
   /** THE LENT SET: the faces the holder names open (under a pūlama, the set it lends). An AI seat names a face inside it (`seat-hand`). */
   readonly lentOrdinals?: () => Promise<readonly number[]>;
-  /** EACH HAT REACHED BY NAME: the sibling faces lit beside the mount (their ordinals). A session wearing one carries its own
-   *  lane's chores (`FACE_LANE_CHORES`) as itself; every other chore still refuses `chore-face-not-mounted`. Absent: none lit. */
-  readonly litOrdinals?: () => readonly number[];
+  /** EACH HAT REACHED BY NAME: the sibling faces composed beside the mount (their ordinals). A session wearing one carries its own
+   *  lane's chores (`FACE_LANE_CHORES`) as itself; every other chore still refuses `chore-face-not-mounted`. Absent: none composed. */
+  readonly composedOrdinals?: () => readonly number[];
   /** The bare atom key of the lit SIBLING a session's verified presenter names, or undefined (the mount, or a face not lit):
    *  the session's signer books under that key, so the island reads that face's own chain and seals through its own holder. */
   readonly siblingFaceOf?: (presenter: string) => string | undefined;

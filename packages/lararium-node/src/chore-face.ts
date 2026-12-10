@@ -78,8 +78,8 @@ export type ChoreAtDoor = { readonly ok: true; readonly mark: ChoreReceiptMark }
  */
 export function choreAtDoor(input: {
   readonly verb: string; readonly face: number; readonly mount: number | null; readonly lent: readonly number[] | null;
-  /** The sibling faces lit beside the mount: a session wearing one carries its own lane's chores (`FACE_LANE_CHORES`). */
-  readonly lit?: readonly number[];
+  /** The sibling faces composed beside the mount: a session wearing one carries its own lane's chores (`FACE_LANE_CHORES`). */
+  readonly composed?: readonly number[];
   readonly hand: Hand; readonly session: string | null; readonly generation: number | null;
 }): ChoreAtDoor | null {
   if (input.mount === null || !isChore(input.verb)) return null;
@@ -87,7 +87,7 @@ export function choreAtDoor(input: {
   if (!read.ok) return { ok: false, refusal: read.refusal, message: read.message };
   const ask: ChoreAsk = { chore: input.verb, face: input.face, asker: { hand: input.hand, session: input.session, generation: input.generation } };
   // A lit sibling's session carries its own lane's chores as itself: the process carries that face for this act alone.
-  const carried = FACE_LANE_CHORES.has(input.verb) && input.face !== input.mount && (input.lit ?? []).includes(input.face)
+  const carried = FACE_LANE_CHORES.has(input.verb) && input.face !== input.mount && (input.composed ?? []).includes(input.face)
     ? [input.mount, input.face] : [input.mount];
   const acting = actingFaceOf(ask, read.faces, carried);
   return acting.ok ? { ok: true, mark: choreReceiptMark(ask, acting.face) } : acting;

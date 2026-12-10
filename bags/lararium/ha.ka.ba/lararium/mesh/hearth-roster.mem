@@ -27,7 +27,7 @@ It answers at three doors with one body: `lares vessel roster` (`json=true` carr
 
 !! Rotations ~ the worn slot
 
-A vessel holds one worn slot today. The roster names the face it wears (none at its floor), the faces lit beside it, the faces lent, the session seats holding the worn slot, and any seat known to act under another face.
+A vessel holds one worn slot today. The roster names the face it wears (none at its floor), the faces composed beside it, the faces lent, the session seats holding the worn slot, and any seat known to act under another face.
 
 <<~/ahu>>
 
@@ -82,6 +82,6 @@ The roster frames its rows by provenance and weight (<<~ loulou uri=`lar:///ha.k
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;PfKV4dOQx3qKFbu4fdlMA49PViEdYw56Zaoyyn9kRXA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;BScWU76MUoAjKa-3NXWyc6WzMCp--a6DFGedVzRAmSk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

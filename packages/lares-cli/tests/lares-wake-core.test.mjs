@@ -458,7 +458,7 @@ test("F1c/d: a title that reads as no single lar: address never prints, and the 
 const { rosterArgv, renderRoster, ROSTER_WEIGHT_LINE, ROSTER_ROWS } = core;
 const ROSTER = { ok: true, requestId: "h", data: {
   grain: { local: "by presence", far: "by last signed act" },
-  rotation: { vessel: "this vessel", worn: 1, lit: [], lent: [1], holders: ["s-0a11bb02", "s-f2c7aa01"], underOther: [{ seat: "s-9c3d0e03", face: 2 }] },
+  rotation: { vessel: "this vessel", worn: 1, composed: [], lent: [1], holders: ["s-0a11bb02", "s-f2c7aa01"], underOther: [{ seat: "s-9c3d0e03", face: 2 }] },
   seats: [
     { grain: "local", seat: "s-0a11bb02", face: 1, kind: "hand", hand: "cli", anchor: "place" },
     { grain: "local", seat: "s-f2c7aa01", face: 1, kind: "ai", hand: "seat", anchor: "place" },

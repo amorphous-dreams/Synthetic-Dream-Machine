@@ -102,7 +102,7 @@ const readProvedLit = (face: number, mount: number, lit: Readonly<Record<number,
     return ownedStore(storage, async (repo) => {
       const catalogUrl = readFileSync(join(storage, "catalog-url"), "utf8").trim();
       const reactors = storeDoorReactors({ storageDir: storage, sealHome: larSealHome(), repo, catalogUrl, mountFace: () => mount,
-        litRelation: (ordinal: number) => lit[ordinal] ?? null });
+        composedRelation: (ordinal: number) => lit[ordinal] ?? null });
       return reactors["kahua-read"]({ face }, { worn: { ordinal: face } } as never) as Promise<Record<string, unknown>>;
     });
   });

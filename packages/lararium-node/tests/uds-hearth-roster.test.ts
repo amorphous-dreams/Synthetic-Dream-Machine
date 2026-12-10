@@ -62,7 +62,7 @@ async function stand(opts: { planes?: boolean; read?: (face: number) => Promise<
   const placed: string[] = [];
   const front = serveUdsFront({ claim });
   front.attach(makeUdsSeat({ standing: null, answers: answersFor(daemonHandle), claim, repo: { flush: (ids) => repo.flush(ids) }, sessions: door,
-    mountOrdinal: () => 0, litOrdinals: () => [1], lentOrdinals: opts.lent ?? (async () => [1, 0]),
+    mountOrdinal: () => 0, composedOrdinals: () => [1], lentOrdinals: opts.lent ?? (async () => [1, 0]),
     ...(opts.planes === false ? {} : { hearthPlanes: hearthPlanesOver(opts.read ?? (async (f) => { if (f === 1) throw new Error("face-not-held: h1"); return plane(f); })) }),
     placeVerb: (o) => { placed.push(o.verb); } }));
   const opened: Socket[] = [];
@@ -95,7 +95,7 @@ test("RED: the roster names each bound session as a local seat and the worn slot
   const other = await v.session("hint-b", "tab");
   const r = await v.roster();
   const id = (s: { sessionId: string }) => `s-${s.sessionId.replace(/[^0-9a-zA-Z]/g, "").slice(0, 8).toLowerCase()}`;
-  expect(r.rotation).toMatchObject({ worn: 0, lit: [1], lent: [0, 1], holders: [id(hand), id(seat)], underOther: [{ seat: id(other), face: 1 }] });
+  expect(r.rotation).toMatchObject({ worn: 0, composed: [1], lent: [0, 1], holders: [id(hand), id(seat)], underOther: [{ seat: id(other), face: 1 }] });
   expect(r.seats.filter((s) => s.grain === "local").map((s) => [s.seat, s.kind, s.hand])).toEqual([[id(hand), "hand", "cli"], [id(seat), "ai", "seat"], [id(other), "hand", "tab"]]);
   // The worn face's plane reads; the lit face whose plane refuses stands unread by its code, and the rest rides on.
   expect(r.seats.filter((s) => s.grain === "far")).toMatchObject([{ seat: "b".repeat(12), face: 0, lastHeard: [{ entry: "claim" }] }]);

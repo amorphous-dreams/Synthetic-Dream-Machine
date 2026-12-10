@@ -199,7 +199,7 @@ export interface StoreDoorDeps {
    * A face's stage read names it beside the stage, so a lit face the stage cannot read (a non-worn face whose fold will not load)
    * still names the relation its root carries, and its stage reads `unread` with the cause. Absent on a direct act.
    */
-  readonly litRelation?: (face: number) => string | null;
+  readonly composedRelation?: (face: number) => string | null;
   /**
    * Raise the reboot-pending alert in every live wiki after a floor accept (`@lararium/mesh` `raiseFloorAlert`); answers the
    * wikis it reached. Absent on a direct act, which holds no live wiki: the accepted floor mounts at the next boot.
@@ -497,7 +497,7 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Row> {
       // A LIT FACE NAMES ITS RELATION: the composition proved it lit under that relation, so a list the stage cannot answer (a
       // non-worn face whose fold will not load here) still names it, and marks the stage `unread` with the cause; a reader
       // that maps faces to roots (the keep's bundle) claims the root and leaves the stage behind by name, never the root.
-      const proved = action === "list" && face !== undefined ? deps.litRelation?.(face) ?? null : null;
+      const proved = action === "list" && face !== undefined ? deps.composedRelation?.(face) ?? null : null;
       let read: Record<string, unknown>;
       try {
         read = await kahua(action, args);

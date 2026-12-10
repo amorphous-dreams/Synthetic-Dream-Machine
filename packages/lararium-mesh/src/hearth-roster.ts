@@ -88,7 +88,7 @@ export interface HearthRoster {
   readonly rotation: {
     readonly vessel: "this vessel";
     readonly worn: number | null;
-    readonly lit: readonly number[];
+    readonly composed: readonly number[];
     readonly lent: readonly number[] | null;
     readonly holders: readonly string[];
     readonly underOther: readonly { readonly seat: string; readonly face: number }[];
@@ -191,7 +191,7 @@ const handOrder: Record<HearthHand, number> = { cli: 0, tab: 1, watcher: 2, seat
 /** The roster from what one vessel reads: its worn slot, its bound sessions, and the planes of the faces it wears. */
 export function composeHearthRoster(input: {
   readonly worn: number | null;
-  readonly lit: readonly number[];
+  readonly composed: readonly number[];
   readonly lent: readonly number[] | null;
   readonly local: readonly HearthLocalSeat[];
   readonly asker: "seat" | "hand";
@@ -216,7 +216,7 @@ export function composeHearthRoster(input: {
   return {
     grain: { local: HEARTH_GRAIN.local, far: HEARTH_GRAIN.far },
     rotation: {
-      vessel: "this vessel", worn: input.worn, lit: [...input.lit].sort((a, b) => a - b),
+      vessel: "this vessel", worn: input.worn, composed: [...input.composed].sort((a, b) => a - b),
       lent: input.lent === null ? null : [...input.lent].sort((a, b) => a - b), holders, underOther,
     },
     seats: [...localSeats, ...farSeats],
@@ -265,9 +265,9 @@ export function hearthRotationLine(r: HearthRoster["rotation"], seats: readonly 
   const named = (id: string): string => { const s = seats.find((x) => x.seat === id); return s ? `${id} (${kindWords(s)})` : id; };
   const worn = r.worn === null ? "this vessel wears no face (it stands at its floor)" : `this vessel wears h${r.worn}`;
   const held = r.worn === null ? "" : r.holders.length > 0 ? `, held by ${r.holders.map(named).join(" and ")}` : ", and no session holds it now";
-  const lit = r.lit.length > 0 ? `; lit beside it: ${r.lit.map((f) => `h${f}`).join(", ")}` : "";
+  const composed = r.composed.length > 0 ? `; composed beside it: ${r.composed.map((f) => `h${f}`).join(", ")}` : "";
   const other = r.underOther.map((o) => `; ${o.seat} acts under h${o.face}`).join("");
-  return `rotation: ${worn}${held}${lit}${other}`;
+  return `rotation: ${worn}${held}${composed}${other}`;
 }
 
 /** The line naming the rows the vessel left out, where it left any. */

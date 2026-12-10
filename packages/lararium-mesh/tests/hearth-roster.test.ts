@@ -41,7 +41,7 @@ describe("hearth roster", () => {
     const again = planeRosterOf(f.fold([open, claim, ask]), { face: 1, self: f.a.key }).far.find((s) => s.atom === f.a.key)!;
     expect(again.acts).toBe(2);
     expect(again.lastHeard).toEqual([{ entry: "asks", cid: intentEntryCid(ask) }]);
-    const text = renderHearthRoster(composeHearthRoster({ worn: 1, lit: [], lent: null, local: [], asker: "hand", planes: [digest], unread: [] })).join("\n");
+    const text = renderHearthRoster(composeHearthRoster({ worn: 1, composed: [], lent: null, local: [], asker: "hand", planes: [digest], unread: [] })).join("\n");
     expect(text).toContain(`last heard at claim ${intentEntryCid(claim).slice(0, 12)} (1 act, stands)`);
     expect(text.split("\n").filter((l) => /online/.test(l))).toEqual([`far, ${HEARTH_GRAIN.far}:`]);
   });
@@ -69,25 +69,25 @@ describe("hearth roster", () => {
   });
 
   test("RED: the worn slot names its holders and each seat under another face; CONTROL: the floor wears none", () => {
-    const roster = composeHearthRoster({ worn: 1, lit: [2], lent: [2, 1], local: seats, asker: "seat", planes: [], unread: [{ face: 2, reason: "face-not-held" }] });
-    expect(roster.rotation).toEqual({ vessel: "this vessel", worn: 1, lit: [2], lent: [1, 2], holders: ["s-0a11bb02", "s-f2c7aa01"], underOther: [{ seat: "s-9c3d0e03", face: 2 }] });
+    const roster = composeHearthRoster({ worn: 1, composed: [2], lent: [2, 1], local: seats, asker: "seat", planes: [], unread: [{ face: 2, reason: "face-not-held" }] });
+    expect(roster.rotation).toEqual({ vessel: "this vessel", worn: 1, composed: [2], lent: [1, 2], holders: ["s-0a11bb02", "s-f2c7aa01"], underOther: [{ seat: "s-9c3d0e03", face: 2 }] });
     // The operator's hand stands on the roster as an equal row: the same fields, its grain and kind named.
     expect(roster.seats.map((s) => [s.seat, s.grain, s.kind])).toEqual([["s-0a11bb02", "local", "hand"], ["s-f2c7aa01", "local", "ai"], ["s-9c3d0e03", "local", "hand"]]);
     const text = renderHearthRoster(roster).join("\n");
-    expect(text).toContain("rotation: this vessel wears h1, held by s-0a11bb02 (a hand (cli)) and s-f2c7aa01 (an AI seat (seat)); lit beside it: h2; s-9c3d0e03 acts under h2");
+    expect(text).toContain("rotation: this vessel wears h1, held by s-0a11bb02 (a hand (cli)) and s-f2c7aa01 (an AI seat (seat)); composed beside it: h2; s-9c3d0e03 acts under h2");
     expect(text).toContain("unread: h2's intent plane (face-not-held)");
     expect(text).toContain(HEARTH_LANES_GAP);
-    const floor = composeHearthRoster({ worn: null, lit: [], lent: null, local: [], asker: "hand", planes: [], unread: [] });
+    const floor = composeHearthRoster({ worn: null, composed: [], lent: null, local: [], asker: "hand", planes: [], unread: [] });
     expect(renderHearthRoster(floor)[1]).toBe("rotation: this vessel wears no face (it stands at its floor)");
   });
 
   test("RED: the same house reads the same roster, whatever order its parts arrive in; CONTROL: a moved seat moves the reading", async () => {
     const f = await fixture();
     const open = await f.intent({ mode: "every" }), claim = await entry(f.b, { entry: "claim", intent: f.id() });
-    const one = composeHearthRoster({ worn: 1, lit: [3, 2], lent: null, local: seats, asker: "hand", planes: [planeRosterOf(f.fold([open, claim]), { face: 1, self: f.a.key })], unread: [] });
-    const two = composeHearthRoster({ worn: 1, lit: [2, 3], lent: null, local: [...seats].reverse(), asker: "hand", planes: [planeRosterOf(f.fold([claim, open]), { face: 1, self: f.a.key })], unread: [] });
+    const one = composeHearthRoster({ worn: 1, composed: [3, 2], lent: null, local: seats, asker: "hand", planes: [planeRosterOf(f.fold([open, claim]), { face: 1, self: f.a.key })], unread: [] });
+    const two = composeHearthRoster({ worn: 1, composed: [2, 3], lent: null, local: [...seats].reverse(), asker: "hand", planes: [planeRosterOf(f.fold([claim, open]), { face: 1, self: f.a.key })], unread: [] });
     expect(JSON.stringify(two)).toBe(JSON.stringify(one));
-    const moved = composeHearthRoster({ worn: 2, lit: [], lent: null, local: seats, asker: "hand", planes: [], unread: [] });
+    const moved = composeHearthRoster({ worn: 2, composed: [], lent: null, local: seats, asker: "hand", planes: [], unread: [] });
     expect(moved.rotation.holders).toEqual(["s-9c3d0e03"]);
   });
 
@@ -98,7 +98,7 @@ describe("hearth roster", () => {
       lanes: Array.from({ length: 12 }, (_, n) => ({ face: 1, intent: atom(200 + n), verb: "echo", claimant: atom(2), claim: atom(300 + n) })),
       vota: Array.from({ length: 13 }, (_, n) => ({ face: 1, intent: atom(400 + n), verb: "echo", issuer: atom(2), audience: "every", waitsOn: "outcome" as const, owedBy: null, claimed: false })) };
     const many = Array.from({ length: 11 }, (_, n) => ({ session: `${String(n).padStart(8, "0")}-0000-4000-8000-000000000000`, face: 1, hand: "cli" as const, anchor: "place" as const }));
-    const r = composeHearthRoster({ worn: 1, lit: [], lent: null, local: many, asker: "hand", planes: [big], unread: [] });
+    const r = composeHearthRoster({ worn: 1, composed: [], lent: null, local: many, asker: "hand", planes: [big], unread: [] });
     expect(HEARTH_ROWS).toBe(8);
     expect(r.seats.filter((s) => s.grain === "local")).toHaveLength(8);
     expect(r.seats.filter((s) => s.grain === "far")).toHaveLength(8);
@@ -113,7 +113,7 @@ describe("hearth roster", () => {
     expect(far[1]!.acts).toBe(19);
     expect(far[0]!.lastHeard).toHaveLength(8);
     expect(renderHearthRoster(r)).toContain("  +12 more (each face keeps 8 rows)");
-    const small = composeHearthRoster({ worn: 1, lit: [], lent: null, local: seats, asker: "hand", planes: [], unread: [] });
+    const small = composeHearthRoster({ worn: 1, composed: [], lent: null, local: seats, asker: "hand", planes: [], unread: [] });
     expect(small.more).toEqual({ local: 0, far: 0, lanes: 0, vota: 0 });
     expect(renderHearthRoster(small).join("\n")).not.toMatch(/more \(each face/);
   });

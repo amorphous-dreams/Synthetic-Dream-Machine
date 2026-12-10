@@ -2,7 +2,7 @@
   "_doc": "The hearth roster body one vessel answers (`hearth-roster`), welded across its three readers: `@lararium/mesh`'s composeHearthRoster builds it from `input` (lares-cli hearth-roster-door test), `lares vessel roster json=true` carries it as `data`, and the MCP seat's roster act (lar:///face.roster.reads) returns it unchanged (test_hearth_tools.py).",
   "input": {
     "worn": 1,
-    "lit": [
+    "composed": [
       2
     ],
     "lent": [
@@ -110,7 +110,7 @@
     "rotation": {
       "vessel": "this vessel",
       "worn": 1,
-      "lit": [
+      "composed": [
         2
       ],
       "lent": [
@@ -238,7 +238,7 @@
   },
   "prose": [
     "Lares hearth (who is home): 3 seats here · 1 heard from afar · 1 lane · 2 open vota",
-    "rotation: this vessel wears h1, held by s-0a11bb02 (a hand (cli)) and s-f2c7aa01 (an AI seat (seat)); lit beside it: h2; s-9c3d0e03 acts under h2",
+    "rotation: this vessel wears h1, held by s-0a11bb02 (a hand (cli)) and s-f2c7aa01 (an AI seat (seat)); composed beside it: h2; s-9c3d0e03 acts under h2",
     "here, by presence: the kernel holds each session's socket, so a seat stands while its process stands:",
     "  s-0a11bb02  h1  a hand (cli), anchored at the place",
     "  s-f2c7aa01  h1  an AI seat (seat), anchored at the place",
