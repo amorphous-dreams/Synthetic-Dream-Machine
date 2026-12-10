@@ -25,10 +25,11 @@
 //
 // Exit: 0 done · 1 refused (the reason on stderr) · 2 usage.
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync, realpathSync } from "node:fs";
+import { existsSync, readdirSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { surfaceValue } from "./host-house.mjs";
 
 const VERBS = ["stand", "move", "read"];
 const USAGE = [
@@ -68,15 +69,6 @@ const inside = (child, parent) => {
   const rel = relative(real(parent), real(child));
   return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel));
 };
-
-/** The value one name carries: the environment first, else the surface env file's last plain KEY=VALUE line. */
-export function surfaceValue(name, env = process.env) {
-  if (env[name]) return env[name];
-  const file = join(env.HOME || homedir(), ".lares", "lares-surface.env");
-  if (!existsSync(file)) return "";
-  const lines = readFileSync(file, "utf8").split("\n").map((l) => l.match(new RegExp(`^\\s*${name}=(.*)$`))).filter(Boolean);
-  return lines.length ? lines.at(-1)[1].trim() : "";
-}
 
 const defaultAt = (env = process.env) => env.LARES_CANON || join(env.HOME || homedir(), ".lares-canon");
 /** The working checkout this runs in: the top of the tree around the current directory, or null outside one. */

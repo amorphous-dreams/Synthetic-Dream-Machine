@@ -3,20 +3,22 @@
  *
  * The shipped default comes from the shadow `.tid` the plugin build writes into the house skin
  * (packages/lararium-tw5/tiddlers-lararium/config-<slug>.tid, from `CONFIG_DEFAULTS` in @lararium/mesh), so a tool and a
- * wiki read one source. An override rests in the house's config home, `$LAR_ROOT/config/config-<slug>.tid`: a `.tid` a
- * person edits by hand, which a re-founding keeps. `readHouseConfig` refuses an unnamed house root (`HouseRootUnnamed`),
- * as every house resolver does; no home directory and no shipped default stands in for a house nobody named.
+ * wiki read one source. An override rests in the house's config home, `<house root>/config/config-<slug>.tid`: a `.tid` a
+ * person edits by hand, which a re-founding keeps. The house root reads by the host law (tools/host-house.mjs: `LAR_ROOT`,
+ * else the `LARES_HOUSE` the host shim binds). `readHouseConfig` refuses an unnamed house root (`HouseRootUnnamed`), as
+ * every house resolver does; no home directory and no shipped default stands in for a house nobody named.
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { hostHouseRoot } from './host-house.mjs';
 
 const PREFIX = '$:/config/lares/';
 const SHADOWS = join(dirname(fileURLToPath(import.meta.url)), '..', 'packages', 'lararium-tw5', 'tiddlers-lararium');
 
 export class HouseRootUnnamed extends Error {
   name = 'HouseRootUnnamed';
-  constructor() { super('LAR_ROOT names no house root — set LAR_ROOT to the house root (the container sets /lar); no home directory stands in for it'); }
+  constructor() { super('no house root stands named — LAR_ROOT names it (the container sets /lar), else LARES_HOUSE in the environment or the surface env file (the host shim\'s own reading); no home directory stands in for it'); }
 }
 
 /** The file a setting rests in: `config-<path joined by ->.tid`. */
@@ -41,11 +43,9 @@ export function shippedConfig(title, shadows = SHADOWS) {
   return tid.text;
 }
 
-const rootOf = (env) => (typeof env.LAR_ROOT === 'string' && env.LAR_ROOT.trim() !== '' ? env.LAR_ROOT : null);
-
 /** The standing text of one setting and where it came from (`live` from the config home, else `default`). */
 export function readHouseConfig(title, env = process.env, shadows = SHADOWS) {
-  const root = rootOf(env);
+  const root = hostHouseRoot(env);
   if (root === null) throw new HouseRootUnnamed();
   const shipped = shippedConfig(title, shadows);
   const at = join(root, 'config', configFileName(title));

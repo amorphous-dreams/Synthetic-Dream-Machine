@@ -8,7 +8,7 @@
  * has not landed in origin/develop; landed benches read as ash and never count.
  * Codex worktrees (empty hash dirs excluded) count against their own cap. Every reader injects, so a test never touches
  * the real disk. Limits ride the house's config tiddlers (tools/house-config.mjs: the shipped shadow, or an override in
- * `$LAR_ROOT/config/`):
+ * the house's `config/`, the house root read by the host law, tools/host-house.mjs):
  *   $:/config/lares/disk/min-c-gb (35) · min-root-gb (40) · max-spirits (10) · max-codex (12)
  */
 import { readdirSync, statSync, statfsSync } from 'node:fs';
@@ -29,7 +29,7 @@ export const LIMIT_TITLES = Object.freeze({
   maxCodex: '$:/config/lares/disk/max-codex',
 });
 
-/** The four limits, each off its config tiddler in the house `env.LAR_ROOT` names; an unnamed house root refuses. */
+/** The four limits, each off its config tiddler in the house the host law names (`hostHouseRoot`); an unnamed house root refuses. */
 export function readLimits(env = process.env) {
   const limits = {};
   for (const [key, title] of Object.entries(LIMIT_TITLES)) limits[key] = configNumber(title, readHouseConfig(title, env));

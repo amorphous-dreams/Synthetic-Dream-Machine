@@ -100,7 +100,7 @@ test('absent /mnt/c skips the C: check by name, never silently', () => {
 });
 
 test('limits ride the house config tiddlers; the shipped defaults hold where the house sets none; an unnamed house root refuses', () => {
-  assert.throws(() => readLimits({}), /LAR_ROOT names no house root/);
+  assert.throws(() => readLimits({}), /no house root stands named/);
   assert.deepEqual(readLimits(house({})), { minC: 35, minRoot: 40, maxSpirits: 10, maxCodex: 12 });
   assert.deepEqual(readLimits(house({ 'min-c-gb': '10', 'min-root-gb': '5', 'max-spirits': '2', 'max-codex': '3' })), { minC: 10, minRoot: 5, maxSpirits: 2, maxCodex: 3 });
   assert.equal(checkDisk(reading({ c: 59, env: house({ 'min-c-gb': '50' }) })).ok, true);

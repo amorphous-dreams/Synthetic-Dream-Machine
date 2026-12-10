@@ -23,7 +23,7 @@ import { createHash } from "node:crypto";
 import { cpSync, existsSync, linkSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { surfaceValue } from "./house-canon.mjs";
+import { surfaceValue } from "./host-house.mjs";
 
 export const FORMAT = "build-cache/keyed-by-source+root-outs";
 
