@@ -28,11 +28,6 @@ class _FakeServer:
         self._stream = _FakeStream()
         self._derived = []
         self._model = "stub-witness/4"
-        self._clock = 0
-
-    def _tick(self):
-        self._clock += 1
-        return self._clock
 
 
 def _corpus(tmp_path, monkeypatch):

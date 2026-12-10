@@ -20,8 +20,10 @@ export interface IslandBreathRecord {
   readonly state: "mounting" | "ready" | "fault";
   readonly phase: string;
   readonly progress: number;
-  /** The process's CPU work (user + system, µs) when the island wrote this record. */
+  /** The process's CPU work (user + system, µs): as the island wrote it, or as the reader read it off the process where the host shows it. */
   readonly cpuUsec: number;
+  /** The vessel process that wrote this record, so a reader reads that process's own work. */
+  readonly pid?: number;
   /** The fault's words, where the island faulted. */
   readonly fault?: string;
 }

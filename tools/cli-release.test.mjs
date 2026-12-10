@@ -5,7 +5,7 @@ import { once } from "node:events";
 import { copyFileSync, existsSync,mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { cutRelease, houseRoot } from "./cli-release.mjs";
+import { cutRelease, houseRoot, smoke } from "./cli-release.mjs";
 
 test("a release lands whole, current moves only after a green smoke, and the count burns the oldest", (t) => {
   const root = mkdtempSync(join(tmpdir(), "cli-release-"));
@@ -88,4 +88,17 @@ test("the house root reads the environment, then the surface env file, and nothi
   mkdirSync(join(home, ".lares")); writeFileSync(join(home, ".lares/lares-surface.env"), "LARES_HOUSE=/a\nLARES_HOUSE=/b\n");
   equal(houseRoot({}, home), "/b");
   equal(houseRoot({ LARES_HOUSE: "/c" }, home), "/c");
+});
+
+test("RED the smoke awaits the built CLI's own exit: no timeout rides the call, and a refusing CLI still throws", () => {
+  const seen = [];
+  smoke("/release", (cmd, args, opts) => { seen.push({ args, opts }); });
+  equal(seen[0].args[0], "/release/packages/lares-cli/bin/lares.mjs");
+  equal(seen[0].args[1], "help");
+  equal("timeout" in seen[0].opts, false);
+  equal(seen[0].opts.env.HOME, seen[0].opts.env.LAR_ROOT);
+  equal(existsSync(seen[0].opts.env.HOME), false, "the scratch home leaves with the smoke");
+  throws(() => smoke("/release", () => { throw new Error("help exited 2"); }), /help exited 2/);
+  equal(houseRoot({ LARES_HOUSE: "relative/house" }, "/nonexistent-home"), null);
+  equal(houseRoot({}, undefined), null);
 });

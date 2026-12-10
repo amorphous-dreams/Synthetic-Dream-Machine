@@ -40,13 +40,11 @@ from mempalace.knowledge_graph import KnowledgeGraph, DEFAULT_KG_PATH
 
 # Two cap-stacks compose here: the BATCH cmds (add/invalidate/kapae) #has the light
 # NDJSON-reader + path caps; the SERVE holder (the /mcp lares KG surface) #has the full
-# serve stack (loop/flock/idle-reap) + the read ops (query/timeline/stats). Both CONSUME
+# serve stack (loop/flock) + the read ops (query/timeline/stats). Both CONSUME
 # the one KnowledgeGraph — read+write+serve parity, their code behind the boundary.
-from holder_caps import canonical_path, read_ndjson_records, idle_ttl_seconds, make_dispatch, run_holder
+from holder_caps import canonical_path, read_ndjson_records, make_dispatch, run_holder
 
 ADAPTER_NAME = "lares-worldline"
-IDLE_TTL_ENV = "KG_IDLE_TTL"
-DEFAULT_IDLE_TTL_SECONDS = 600.0
 _LOCK_PREFIX = "kg_serve"
 _TRIPLE_KWARGS = ("valid_from", "valid_to", "confidence", "source_closet", "source_file", "source_drawer_id", "adapter_name")
 
@@ -115,7 +113,6 @@ def cmd_serve(args):
         palace=args.palace,
         lock_prefix=_LOCK_PREFIX,
         build_dispatch=lambda: make_dispatch(_build_ops(Kg(args.palace))),
-        idle_ttl=idle_ttl_seconds(IDLE_TTL_ENV, DEFAULT_IDLE_TTL_SECONDS),
         singleton_msg="kg_io: another holder already serves this palace kg; exiting (singleton)\n",
     )
 

@@ -16,26 +16,16 @@
  *
  * Meme: lar:///ha.ka.ba/lares/api/pono/the-veil-ladder (#the-base-model) · browser-crossing
  */
-import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { KeyhiveProvider, InMemoryEventStore, foundCabalRealm } from "@lararium/keyhive";
 import { crossRole, type CrossRole, type CrossingCoordinates } from "./crossing-roles.js";
+import { awaitFile } from "./probe-ceremony.js";
 
 const envOf = (k: string, d = ""): string => process.env[k] ?? d;
 const SHARED = envOf("LAR_CROSSING_SHARED");
 const HOST   = envOf("LAR_CROSSING_DAEMON_HOST", "crossing-daemon");
 const GREET  = envOf("LAR_CROSSING_GREET", "the DreamNet breathes");
 const ROLE   = envOf("LAR_CROSS_ROLE", "admitted") as CrossRole;
-const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
-
-async function waitForFile(path: string, label: string): Promise<string> {
-  for (let i = 0; i < 240; i++) {
-    if (existsSync(path)) return readFileSync(path, "utf8");
-    if (i === 0) console.log(`[crossing-client] (${ROLE}) awaiting ${label}…`);
-    await sleep(500);
-  }
-  throw new Error(`timeout awaiting ${label}`);
-}
 
 /** The anon floor: a denied leaf MUST still stand as itself — found its own island, no group, no gate. */
 async function foundStandaloneFloor(): Promise<void> {
@@ -48,7 +38,7 @@ async function foundStandaloneFloor(): Promise<void> {
 
 async function main(): Promise<void> {
   if (!SHARED) throw new Error("LAR_CROSSING_SHARED required");
-  const coordinates = JSON.parse(await waitForFile(join(SHARED, "crossing.json"), "crossing coordinates")) as CrossingCoordinates;
+  const coordinates = JSON.parse(await awaitFile(join(SHARED, "crossing.json"), { onWait: () => console.log(`[crossing-client] (${ROLE}) awaiting crossing coordinates…`) })) as CrossingCoordinates;
   const verdict = await crossRole(ROLE, { host: HOST, coordinates }, { greet: GREET, log: (line) => console.log(line) });
   if (!verdict.ok) { console.log(`[crossing-client] (${ROLE}) ✗ ${verdict.detail}`); process.exit(1); }
   console.log(`[crossing-client] (${ROLE}) ✓ ${verdict.detail}`);

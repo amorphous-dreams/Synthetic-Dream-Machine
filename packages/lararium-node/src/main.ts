@@ -16,7 +16,6 @@ import { CompositionShutdownError, shutdownExitCode } from "./composition-shutdo
  *
  * Environment:
  *   LAR_PORT     — server port (default 8080; docker-compose.yml overrides to 4321)
- *   LAR_WIKI     — wiki id (default lares — the lares-as-wiki quine)
  *   LAR_CATALOG  — existing catalog automerge URL to join (optional)
  *   LAR_ROOT     — alternate repo root for all mirror paths (default: monorepo root).
  *                  Set to an isolated test dir so promote/sync writes never touch
@@ -93,6 +92,9 @@ import { consumeKukuluOffer } from "./kukulu-offer.js";
 import { NoStoodNexus, stoodFloorPins } from "./hearth-sovereign-pin.js";
 import { getMempalaceClient }           from "@lararium/mempalace";
 import { larConfigHome, larDataDir, larRuntimeHome } from "./vessel-paths.js";
+import { readHouseConfig } from "./house-config-read.js";
+import { holdProcessOpen } from "./process-hold.js";
+import { CARRIAGE_RADIUS_TITLE, configNumber } from "@lararium/mesh/config-defaults";
 import { openVesselLogSink, tapProcessStreams, VESSEL_LIVE_LOG, type VesselLogSink } from "./vessel-log-sink.js";
 import { mkdirSync, writeFileSync, rmSync, readFileSync } from "fs";
 import { REPO_ROOT }   from "./node-host.js";
@@ -122,12 +124,12 @@ import { createLanAnnouncement, createLanAnnouncer, dgramLanSocket, type LanData
 function parseArgs(): { port: number; storageDir: string; genesisDir: string; genesis: GenesisResolution; wikiId: string; rootDir: string; catalogUrl: string | null; askedStanding: AskedStanding; origins: ExplicitOriginComposition } {
   const args = process.argv.slice(2);
   const named = new Set<string>();
-  const get  = (flag: string, env: string, fallback: string) => {
+  const get  = (flag: string, env: string | null, fallback: string) => {
     named.add(flag);
     const joined = args.find((a) => a.startsWith(`${flag}=`));          // `--k=v` reads as `--k v`
     const i = args.indexOf(flag);
     const spaced = i !== -1 && !(args[i + 1] ?? "--").startsWith("--") ? args[i + 1] : undefined;
-    return (joined !== undefined ? joined.slice(flag.length + 1) : spaced) ?? process.env[env] ?? fallback;
+    return (joined !== undefined ? joined.slice(flag.length + 1) : spaced) ?? (env === null ? undefined : process.env[env]) ?? fallback;
   };
   const cfg        = loadLaresConfig();   // per-daemon resource overrides (<root>/config/config.json)
   const rootDir    = resolve(get("--root", "LAR_ROOT", REPO_ROOT));   // corpus root (genesis)
@@ -148,7 +150,7 @@ function parseArgs(): { port: number; storageDir: string; genesisDir: string; ge
   // stand as, never a kind it is. "Recipe" belongs to the pinned wiki's composition alone.
   const askedStanding = (get("--recipe", "LAR_RECIPE", "lararium") === "herm" ? "herm" : "lararium") as AskedStanding;
   const port   = Number(get("--port", "LAR_PORT", "8080"));
-  const wikiId = get("--wiki", "LAR_WIKI", "lares");
+  const wikiId = get("--wiki", null, "lares");
   // Refuse any flag the parser did not register before booting the vessel.
   const stray = args.find((a) => a.startsWith("--") && !named.has(a.split("=", 1)[0] as string));
   if (stray !== undefined) {
@@ -226,8 +228,6 @@ let fallKeeper: FallKeeper | null = null;
 /** THE BOOT'S LOG SINK (`vessel-log-sink`), opened at the top of `main`: every line the process writes folds into one record per
  *  event, flushed to `run/vessel-live.log` and, once the daemon island stands, into the worn face's daemon temp layer. */
 let shoreLog: VesselLogSink | null = null;
-/** The hold's tick: the longest a Node timer takes. It decides nothing; it only keeps a stayed-down process's loop open. */
-const HOLD_TICK_MS = 2 ** 31 - 1;
 
 async function main(): Promise<void> {
   // THE LOG FOLDS AT THE SOURCE from the first line on; a run dir that refuses keeps the records for the island alone.
@@ -257,7 +257,7 @@ async function main(): Promise<void> {
     storageDir, life: () => readVesselLife(storageDir),
     flush: () => flushOnFall(),
     exit: (code) => process.exit(code),
-    hold: () => { setInterval(() => {}, HOLD_TICK_MS); },
+    hold: () => { holdProcessOpen(); },
     log: (line) => console.error(`[lararium] ${line}`),
   });
   // THE STOP SIGNALS ARM HERE TOO, before any composition stands: the hand's stop of a fallen vessel clears the count and
@@ -281,7 +281,8 @@ async function main(): Promise<void> {
   // Mesh standing — derived ONCE for either cap-stack, shared by the herm + lararium
   // branches. Every vessel stands a node on the routing chart: LAR_PUBLIC_URL = its REACHABLE http
   // read-face (the self-peering key, advertised in its dial), LAR_PEERS = bootstrap peers (`<url>#<gate key>`),
-  // LAR_SEED = its dial label (else hash-derived); LAR_RADIUS = its carriage standing r.
+  // LAR_SEED = its dial label (else hash-derived). Its carriage standing r rides the house's
+  // `$:/config/lares/carriage/radius` setting.
   const publicUrl = process.env["LAR_PUBLIC_URL"] ?? `http://localhost:${port}`;
   // Each bootstrap peer names its PUBLISHER key — `<http read-face>#<vessel verifying key hex>` — the key a pulled
   // FLOW-map pointer verifies under (`carriage-caps`); the knock rides a held floor pin, never this key. An entry with
@@ -293,9 +294,11 @@ async function main(): Promise<void> {
     return peer ? [peer] : [];
   });
   const seedLabel = process.env["LAR_SEED"];
-  // The radius reads from the host HERE, where a host environment exists. Passing it inward keeps the
+  // The radius reads from the house's config home HERE, before any wiki stands. Passing it inward keeps the
   // mesh module isomorphic — it can hold no opinion about which platform it woke on.
-  const radius = Number(process.env["LAR_RADIUS"] ?? 1);
+  const radiusRead = readHouseConfig(CARRIAGE_RADIUS_TITLE);
+  if (radiusRead.note !== null) console.log(`[lararium] ${radiusRead.note}`);
+  const radius = configNumber(radiusRead) ?? 1;
   const meshSelf = deriveMeshSelf(publicUrl, peers, { radius, ...(seedLabel ? { label: seedLabel } : {}) });
 
   // The reach-faces this vessel answers on. The listen below binds 0.0.0.0, so the vessel answers on
@@ -1081,7 +1084,6 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
   // with the load's after-waves, and a supervisor's kill past its own grace must still find every record that reached
   // the main replica on disk. Its own line prints the instant that flush resolves; the composition's flush and Repo
   // phases flush it again for whatever lands during the drain.
-  const SHUTDOWN_BUDGET_MS = Number(process.env["LAR_SHUTDOWN_BUDGET_MS"] ?? 6_000);
   let shuttingDown  = false;
   let cutRequested  = false;
   let currentStep   = "start";
@@ -1100,11 +1102,12 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
       process.exit(75);
     }
     shuttingDown = true;
-    console.log(`[lararium] ${sig} — graceful shutdown (durable flush, budget ${SHUTDOWN_BUDGET_MS}ms; a second ${sig} cuts it — exit 75)`);
+    console.log(`[lararium] ${sig} — graceful shutdown (durable flush; each step names itself as it opens; a second ${sig} or \`lares vessel stop cut=true\` cuts a hung one — exit 75)`);
     const step = async <T>(name: string, run: () => Promise<T>, onDone?: (ms: number) => void): Promise<T> => {
       const t0 = performance.now();
       currentStep = name;
       running.add(name);
+      console.log(`[lararium] shutdown: awaiting ${name}${spans.length > 0 ? ` (done: ${spans.join(" · ")})` : ""}`);
       try { return await run(); } finally {
         running.delete(name);
         const ms = Math.round(performance.now() - t0);
@@ -1112,10 +1115,6 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
         onDone?.(ms);
       }
     };
-    // Report overdue shutdown without interrupting its pending step; the operator's second signal cuts it.
-    const pastBudget = setTimeout(() => {
-      console.error(`[lararium] shutdown past its ${SHUTDOWN_BUDGET_MS}ms report budget — pending shutdown, still awaiting receipts from: ${[...running].join(", ") || "(none named)"}; done so far: ${spans.join(" · ") || "(none)"}; a second SIGINT/SIGTERM (or \`lares vessel stop cut=true\`) cuts it now`);
-    }, SHUTDOWN_BUDGET_MS);
     try {
       readinessFace.dispose();
       pronaos?.dispose();
@@ -1130,14 +1129,12 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
       // whole says no goodbye, and a goodbye unheard changes nothing: either leaving reads as a drop.
       await step("goodbye", () => goodbye(closed));
       await floor.release();
-      clearTimeout(pastBudget);
       // A CLEAN STOP CLEARS THE RESTART COUNT (`engine-fall`): this life ran and closed whole.
       clearEngineFalls(storageDir);
       console.log(`[lararium] shutdown complete — composition closed durably (${spans.join(" · ")})`);
       shoreLog?.close();
       process.exit(0);
     } catch (e) {
-      clearTimeout(pastBudget);
       console.error("[lararium] shutdown error:", e instanceof Error ? e.message : String(e));
       shoreLog?.close();
       process.exit(shutdownExitCode(e));

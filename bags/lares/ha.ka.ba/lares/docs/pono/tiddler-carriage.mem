@@ -83,7 +83,7 @@ No door carries a cleartext `sha256` blob across the fleet today. The three plac
 
 ''The reference count DERIVES; no field stores it.'' `casReferences(entries)` (`packages/lararium-mesh/src/cas.ts`) walks every locally-held record (`CompositeStore.entries()` — title · bagId · record) and reads `casCidOfRecord`: `textCid` first, else a `lar:///…/cid/<hash>` `_canonical_uri` — the SAME discrimination the lazy resolver's `skinnyCid` makes — yielding `Map<cid, Set<"<bagId> <title>">>`. A record held by two bags counts twice, so `DROP` of one leaves the other. `summarizeCas(blobs, refs)` folds a store listing into `blobs · referenced · unreferenced · pending · bytes` — ''pending'' names a referenced cid the store LACKS, the fleet peer's shape after a record crossed (B above reads `pending 1` once its projection lands).
 
-''The sweep.'' `casSweep({ casDir, references, protect, graceMs, dryRun })` (`packages/lararium-node/src/node-cas.ts`) marks from the derived references + the genesis manifest's cids (`readGenesisManifest(genesisDir).blobs`, the engine + plugins the bulb ships) and sweeps only a `[0-9a-f]{64}`-named file with zero references, outside the protect set, older than the grace. `listCasBlobs(casDir)` lists cid + size. Nothing in the daemon CALLS the sweep yet — the residency verbs hold its seat (`DROP` releases; a sweep tick rides the Ea breath), held.
+''The sweep.'' `casSweep({ casDir, references, protect, grace, ageOf, dryRun })` (`packages/lararium-node/src/node-cas.ts`) marks from the derived references + the genesis manifest's cids (`readGenesisManifest(genesisDir).blobs`, the engine + plugins the bulb ships) and sweeps only a `[0-9a-f]{64}`-named file with zero references, outside the protect set, older than the grace in rolls of the realm's clock. `listCasBlobs(casDir)` lists cid + size. `installCasSweep` calls it in the daemon: each change of the document carrying the realm's clock wakes one read of the pace, a roll past the cadence sweeps, and sweeps run one at a time (`DROP` releases through the residency verbs). No interval stands.
 
 ''The reds, quoted.'' `packages/lararium-mesh/tests/cas-references.test.ts` — `TypeError: casReferences is not a function` (4/4) → 4 green. `packages/lararium-node/tests/node-cas-sweep.test.ts` — `TypeError: casSweep is not a function` (5/5) → 5 green: land a pointer → the blob KEPT; DROP the bag → `swept: [cid]`, the file gone; CONTROL a genesis blob → `protected: [cid]`, never swept; CONTROL a blob two bags reference → survives DROP of one; the grace holds a young orphan; a dry run names and deletes nothing; a non-cid name in the dir is never touched. `packages/lares-cli/tests/cas-read.test.ts` — `Cannot find module '/src/commands/cas.js'` → green.
 
@@ -142,6 +142,6 @@ The operator ruled the fetch door and the grace on 2026-09-11 ("Approve all, OOD
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;LB2TjY1ggOw97rknRT8fpt3tRnGPLWJE2bzgNUgndL0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Wsx3aaJVcs0s-ptnx5icedXhK8RQGhBWsqaK1NSIhGE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

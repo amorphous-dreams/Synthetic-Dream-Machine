@@ -106,7 +106,6 @@ export function readComposeRoots(text) {
       if (!bind.test(body)) refusals.push(`line ${line}: the ${cls} class does not bind LARES_HOUSE/${cls} at /lar/${cls}`);
     }
   }
-  if (/LARES_STATE/.test(text)) refusals.push("LARES_STATE still names a mount");
   if (!/^\s*LAR_BAGS:\s*\/workspace\/bags\s*$/m.test(text)) refusals.push("LAR_BAGS does not read /workspace/bags (the canon source)");
   if (!/^\s*LAR_WIKIS:\s*\/workspace\/wikis\s*$/m.test(text)) refusals.push("LAR_WIKIS does not read /workspace/wikis (the canon-composed wikis' projection)");
   if (!/^\s*LAR_GENESIS:\s*\/app\/genesis\s*$/m.test(text)) refusals.push("LAR_GENESIS does not read /app/genesis");

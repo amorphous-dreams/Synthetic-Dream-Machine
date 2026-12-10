@@ -21,7 +21,7 @@ const hooks = (): EngineRunHooks => {
   const fake = (): void => { if (!faked) { vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] }); faked = true; } };
   return {
     settle: async () => { fake(); await settle(); },
-    advance: async () => { fake(); await settle(); vi.advanceTimersByTime(100); await settle(); },
+    advance: async () => { fake(); await settle(); vi.advanceTimersByTime(100); await new Promise<void>((resolve) => setImmediate(resolve)); await settle(); },
   };
 };
 const RECT = { top: 10, left: 10, right: 60, bottom: 30, width: 50, height: 20 };

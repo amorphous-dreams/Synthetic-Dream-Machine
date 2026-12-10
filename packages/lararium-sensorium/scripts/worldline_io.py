@@ -64,12 +64,10 @@ from __future__ import annotations
 import argparse
 import os
 import sqlite3
-import time
 from contextlib import contextmanager
 
 from holder_caps import (
     canonical_path,
-    idle_ttl_seconds,
     make_dispatch,
     run_holder,
 )
@@ -89,41 +87,55 @@ _SPAWN_TREE = (REL_FORK, REL_LINEAR)
 
 _DB_NAME = "worldline.sqlite3"
 
-IDLE_TTL_ENV = "WORLDLINE_IDLE_TTL"
-DEFAULT_IDLE_TTL_SECONDS = 600.0
 _LOCK_PREFIX = "worldline_serve"
 
 
-def _set_wal(conn, attempts: int = 40, pause: float = 0.05) -> str:
-    """Put the file in WAL, tolerating a racing opener that got there first.
+@contextmanager
+def _opening(palace_dir: str):
+    """Serialize store openers on the palace directory's own flock: a kernel wait that ends when the other
+    opener lets go or dies. A host with no `fcntl` yields unlocked."""
+    try:
+        import fcntl
+    except ImportError:
+        yield
+        return
+    fd = os.open(palace_dir, os.O_RDONLY)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(fd)               # closing the descriptor releases the flock
+
+
+def _set_wal(conn, palace_dir: str) -> str:
+    """Put the file in WAL, one opener at a time.
 
     `PRAGMA journal_mode=WAL` takes a brief EXCLUSIVE lock, and sqlite does NOT run the busy handler
     for a journal-mode change — so a second process opening the same store gets SQLITE_BUSY at once,
     whatever `timeout` or `busy_timeout` says. The `timeout=30.0` on connect covers every other
     statement here and cannot cover this one.
 
-    WAL is a property of the FILE and persists once any connection sets it, so a racing opener has
-    nothing left to do: retry briefly for the case where nobody has set it yet, then accept the mode
-    the file already carries. Only a file that ends in some OTHER mode reads as a real failure —
-    there the check-then-act guards in `add_edge` would run without the isolation they assume.
+    So the openers take turns on the palace directory's flock (`_opening`): each waits in the kernel
+    for the one ahead, with no retry count and no pause. WAL belongs to the FILE and persists once
+    any connection sets it, so a later opener reads the mode already standing and changes nothing.
+    A refusal that still arrives comes from a hand outside this store; the file's own mode then
+    answers. Only a file that ends in some OTHER mode reads as a real failure — there the
+    check-then-act guards in `add_edge` would run without the isolation they assume.
     """
-    last = None
-    for _ in range(attempts):
+    with _opening(palace_dir):
+        mode = str(conn.execute("PRAGMA journal_mode").fetchone()[0]).lower()
+        if mode == "wal":
+            return mode
         try:
             return str(conn.execute("PRAGMA journal_mode=WAL").fetchone()[0]).lower()
         except sqlite3.OperationalError as exc:
-            last = exc
             mode = str(conn.execute("PRAGMA journal_mode").fetchone()[0]).lower()
             if mode == "wal":
-                return mode          # another opener won the race and left it exactly as wanted
-            time.sleep(pause)
-    mode = str(conn.execute("PRAGMA journal_mode").fetchone()[0]).lower()
-    if mode == "wal":
-        return mode
-    raise sqlite3.OperationalError(
-        f"worldline store could not reach WAL (mode={mode!r}) — add_edge's cycle and fork guards "
-        f"read then insert, and without WAL a concurrent writer passes a guard the other invalidates"
-    ) from last
+                return mode
+            raise sqlite3.OperationalError(
+                f"worldline store could not reach WAL (mode={mode!r}) — add_edge's cycle and fork guards "
+                f"read then insert, and without WAL a concurrent writer passes a guard the other invalidates"
+            ) from exc
 
 
 def _db_path(palace_path: str) -> str:
@@ -151,7 +163,7 @@ class WorldlineStore:
         # WAIT rather than raise `database is locked`; `isolation_level=None` hands transaction
         # control to us so the guards and their INSERT can ride ONE `BEGIN IMMEDIATE` (see `_write`).
         self._conn = sqlite3.connect(_db_path(palace_path), timeout=30.0, isolation_level=None)
-        _set_wal(self._conn)
+        _set_wal(self._conn, os.path.expanduser(palace_path))
         self._conn.execute("PRAGMA busy_timeout=30000")
         self._conn.execute("PRAGMA synchronous=NORMAL")   # WAL-safe; fsync per checkpoint, not per commit
         self._conn.execute(
@@ -564,7 +576,6 @@ def _serve(palace_path: str) -> None:
         palace=palace_path,
         lock_prefix=_LOCK_PREFIX,
         build_dispatch=lambda: make_dispatch(_build_ops(WorldlineStore(palace_path))),
-        idle_ttl=idle_ttl_seconds(IDLE_TTL_ENV, DEFAULT_IDLE_TTL_SECONDS),
         singleton_msg="worldline_io: another holder already serves this palace; exiting (singleton)\n",
     )
 

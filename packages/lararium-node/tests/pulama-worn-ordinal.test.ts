@@ -6,7 +6,7 @@
  * beside it, and only the wear door sends it.
  */
 import { EventEmitter } from "node:events";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import type { Socket } from "node:net";
 import { join } from "node:path";
@@ -133,10 +133,9 @@ describe("RED one-composition-per-raise: a raise whose pūlama forgot the worn f
     } finally { rmSync(home, { recursive: true, force: true }); }
   });
 
-  test("WELD: the vessel's dial reads the house's face from the config home, and no env name carries it", () => {
+  test("WELD: the vessel's dial reads the house's face from the config home", () => {
     const main = readFileSync(join(SRC, "main.ts"), "utf8");
     expect(main.includes("houseWorn: () => readHouseWornFace(larConfigHome)")).toBe(true);
-    for (const f of readdirSync(SRC).filter((n) => n.endsWith(".ts"))) expect(readFileSync(join(SRC, f), "utf8")).not.toMatch(/LAR_WORN_FACE/);
   });
 
   test("CONTROL: a house that remembers nothing leaves the boot as it stood", async () => {

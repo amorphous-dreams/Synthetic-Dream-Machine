@@ -704,7 +704,7 @@ async function superviseInner(o, deps, st) {
   });
   let tail = null;
   const seen = new Set();
-  const maxBytes = o.maxBytes ?? (Number(process.env.LARES_SEAT_MAX_BYTES) || SEAT_MAX_BYTES);
+  const maxBytes = o.maxBytes ?? SEAT_MAX_BYTES;
   let verdict = "error";
   try {
     verdict = await watchSeat({

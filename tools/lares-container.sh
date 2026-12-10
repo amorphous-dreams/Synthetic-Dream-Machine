@@ -109,7 +109,7 @@
 # not settled. A save at rest under the vessel's key (sealed-pending under its face, or an unnamed peer push in the vessel's
 # inbox) has landed: the census names it `kept` and a stop keeps it. A clean answer stops, printing each unasked row
 # (`census: unasked`, an unnamed document's sync states alone, no content) and each kept row it names. Any item, or a census
-# that cannot answer (a wedged vessel, a failed exec, the bound passing), prints what it learned and refuses, naming the way
+# that cannot answer (a failed exec, a vessel that ends its census in a fault), prints what it learned and refuses, naming the way
 # that lands it, by the vessel's state (`wear N` where faces stand open and none worn, `wear` where the key stands
 # shut, a wait where a worn face holds it), then `down` again. No typed word stops over an item. With no vessel standing,
 # `down` runs as it always has.
@@ -617,10 +617,10 @@ vessel_read() {
   return "$vr_rc"
 }
 
-# THE CENSUS BEFORE A STOP, bounded: the census itself waits on its own lines (ten seconds for the custody door, fifteen
-# per island page), and this bound stands over the whole exec, so a wedged vessel never hangs `down`.
-CENSUS_WAIT_SECONDS=60
-census_out=""; census_err=""; census_timed_out=""; CENSUS_RESTARTED=""; CENSUS_FLUSHED=""
+# THE CENSUS BEFORE A STOP waits on its own exec: the census answers, its exec ends, and `wait` reads the status. No count of
+# seconds stands over it. A vessel too wedged to answer holds `down` here until the person interrupts it (the shim's own
+# interrupt ends the exec), and the stop-by-hand line (`refuse_unread_stop`) names the way past a vessel that never answers.
+census_out=""; census_err=""; CENSUS_RESTARTED=""; CENSUS_FLUSHED=""
 run_census() { # $1 = json=false (the default: the lines down prints) or json=true (the frame a mount read greps)
   census_fmt=${1:-json=false}
   census_dir=$(mktemp -d) || return 125
@@ -629,26 +629,9 @@ run_census() { # $1 = json=false (the default: the lines down prints) or json=tr
     else exec docker compose --env-file /dev/null -f "$COMPOSE_FILE_PATH" exec -T lares node "$CLI" vessel census "$census_fmt"; fi
   ) >"$census_dir/out" 2>"$census_dir/err" </dev/null &
   census_pid=$!
-  # The watch polls once a second and leaves on its own once the exec ends, so no sleeper outlives the census by more
-  # than a second; past the bound it marks the timeout, then stops the exec (TERM, and KILL five seconds on).
-  (
-    waited=0
-    while kill -0 "$census_pid" 2>/dev/null; do
-      if [ "$waited" -ge "$CENSUS_WAIT_SECONDS" ]; then
-        : > "$census_dir/timed-out"
-        kill -TERM "$census_pid" 2>/dev/null
-        for _ in 1 2 3 4 5; do kill -0 "$census_pid" 2>/dev/null || exit 0; sleep 1; done
-        kill -KILL "$census_pid" 2>/dev/null
-        exit 0
-      fi
-      sleep 1
-      waited=$((waited + 1))
-    done
-  ) >/dev/null 2>&1 &
   if wait "$census_pid"; then census_rc=0; else census_rc=$?; fi
   census_out=$(cat "$census_dir/out")
   census_err=$(cat "$census_dir/err")
-  census_timed_out=""; if [ -e "$census_dir/timed-out" ]; then census_timed_out=yes; fi
   rm -rf -- "$census_dir"
   return "$census_rc"
 }
@@ -658,7 +641,7 @@ run_census() { # $1 = json=false (the default: the lines down prints) or json=tr
 settle_way() {
   if printf '%s\n' "$census_err" | grep -q '^census: no face worn'; then
     printf '%s' '  - wear a face and let it settle: tools/lares-container.sh wear N (faces stand open and none worn), then tools/lares-container.sh down again'
-  elif [ -z "$census_timed_out" ] && ! printf '%s\n' "$census_err" | grep -q '^census: vessel locked' && key_held; then
+  elif ! printf '%s\n' "$census_err" | grep -q '^census: vessel locked' && key_held; then
     printf '%s' '  - let it settle: give the vessel a moment, then tools/lares-container.sh down again'
   else
     printf '%s' '  - dial its pūlama and let it settle: tools/lares-container.sh wear, then tools/lares-container.sh down again'
@@ -711,7 +694,7 @@ census_before_stop() {
     return 0
   fi
   # A LOCKED HEARTH: the census names the cure in one line (`census: vessel locked: …`); say it plainly, not "could not answer".
-  if [ -z "$census_timed_out" ] && printf '%s\n' "$census_err" | grep -q '^census: vessel locked'; then
+  if printf '%s\n' "$census_err" | grep -q '^census: vessel locked'; then
     # A KEY THAT OPENED AND SHUT AGAIN (or a vessel too old to say): what its memory holds reads UNREAD, never assumed lost or clean.
     printf '%s\n' 'lares-container: what the locked vessel holds reads unread (its key opened in this life, or its image predates the locked census); a vessel locked since it booted stops with no ask' >&2
     die "down refuses: vessel locked: run tools/lares-container.sh wear, then down"
@@ -729,7 +712,7 @@ census_before_stop() {
   # A FAILED CARRIER ONE FLUSH CURES never refuses the stop: the down flushes every island's shore once (`lares shore flush`,
   # the teardown's own flush through the custody door), names what it wrote, and reads the census again. A flush that fails
   # names its cause, and the second census decides; the flush runs once per down.
-  if [ "$rc" -eq 3 ] && [ -z "$census_timed_out" ] && [ -z "$CENSUS_FLUSHED" ] && printf '%s\n' "$census_out" | grep -q '^carrier  failed '; then
+  if [ "$rc" -eq 3 ] && [ -z "$CENSUS_FLUSHED" ] && printf '%s\n' "$census_out" | grep -q '^carrier  failed '; then
     CENSUS_FLUSHED=yes
     printf '%s\n' 'lares-container: down: the census names a carrier whose write failed; the shores flush once, then the census reads again' >&2
     if cf_out=$(compose exec -T lares node "$CLI" shore flush </dev/null 2>&1); then cf_rc=0; else cf_rc=$?; fi
@@ -744,7 +727,7 @@ census_before_stop() {
     fi
     census_before_stop; return $?
   fi
-  if [ "$rc" -eq 3 ] && [ -z "$census_timed_out" ]; then
+  if [ "$rc" -eq 3 ]; then
     printf '%s\n' 'lares-container: down refuses: the census names content that rests nowhere yet, and a stop now drops it:' >&2
     printf '%s\n' "$census_out" | sed -e '/^$/d' -e 's/^/  /' >&2
     # Each unasked row beside the items (sync states alone, no content): named, never hidden.
@@ -752,8 +735,7 @@ census_before_stop() {
     held_only_line
     refuse_stop
   else
-    if [ -n "$census_timed_out" ]; then why="no answer within ${CENSUS_WAIT_SECONDS}s (the vessel may stand wedged)"
-    else why="the census exec ended with status $rc"; fi
+    why="the census exec ended with status $rc"
     printf 'lares-container: down refuses: the census could not answer (%s), so what a stop would drop reads unknown\n' "$why" >&2
     if [ "${LARES_DEBUG:-}" = 1 ]; then
       if [ -n "$census_out" ]; then printf '%s\n' "$census_out" | sed -e '/^$/d' -e 's/^/  /' >&2; fi

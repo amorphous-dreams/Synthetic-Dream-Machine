@@ -39,13 +39,13 @@ describe("a folded sub-path refuses the flags it does not read", () => {
     }
   });
 
-  test("★ ingest watch=true refuses the one-shot params at the door, and plain ingest refuses watch's own ★", async () => {
+  test("★ ingest watch=true refuses the one-shot params at the door, and no door names a quiet window ★", async () => {
     const a = await run(["ingest", "watch=true", "tag-blobs=true", "source=x", "to=y", "json=false"]);
     expect(a.code).toBe(2);
     expect(a.err).toContain("tag-blobs= ride the one-shot ingest alone");
+    // The watcher takes no pacing param: `debounce=` burned with its settle window, so no refusal names it.
     const b = await run(["ingest", "debounce=5", "source=x", "to=y", "json=false"]);
-    expect(b.code).toBe(2);
-    expect(b.err).toContain("debounce= sets the watcher's quiet window and rides `watch=true` alone");
+    expect(b.err).not.toContain("quiet window");
   });
 
   test("★ vessel request never gates on a fresh build: a read and a withdrawal run beside a standing daemon ★", () => {

@@ -547,24 +547,24 @@ function RouteCli([string[]]$argv, [bool]$followUp) {
   $script:HostInputFile = $null
 }
 
-# THE CENSUS BEFORE A STOP, bounded over the whole exec, so a wedged vessel never hangs `down`.
-$CensusWaitSeconds = 60
+# THE CENSUS BEFORE A STOP waits on its own exec's exit, with no count of seconds over it: a vessel too wedged to answer holds
+# `down` until the person interrupts it, and the stop-by-hand line names the way past a vessel that never answers.
 # THE WAY TO SETTLE READS THE VESSEL'S STATE: faces open and none worn (the census says so) wear one; a key the vessel holds
 # under a worn face waits alone; a key it does not hold, or a census that never answered, unlocks.
-function SettleWay([string]$err, [bool]$timedOut) {
+function SettleWay([string]$err) {
   $lines = $err -split "`r?`n"
   if ($lines | Where-Object { $_ -like 'census: no face worn*' }) {
     return '  - wear a face and let it settle: tools/lares-container.ps1 wear N (faces stand open and none worn), then tools/lares-container.ps1 down again'
   }
-  if (-not $timedOut -and -not ($lines | Where-Object { $_ -like 'census: vessel locked*' }) -and (KeyHeld)) {
+  if (-not ($lines | Where-Object { $_ -like 'census: vessel locked*' }) -and (KeyHeld)) {
     return '  - let it settle: give the vessel a moment, then tools/lares-container.ps1 down again'
   }
   return '  - dial its pūlama and let it settle: tools/lares-container.ps1 wear, then tools/lares-container.ps1 down again'
 }
 # The way on, then the refusal: the vessel stands until what the census names lands.
-function RefuseStop([string]$err = '', [bool]$timedOut = $false) {
+function RefuseStop([string]$err = '') {
   [Console]::Error.WriteLine('lares-container: the vessel stands. The way on:')
-  [Console]::Error.WriteLine((SettleWay $err $timedOut))
+  [Console]::Error.WriteLine((SettleWay $err))
   Die 'down refuses: the vessel stands until what the census names lands'
 }
 # A CENSUS THAT CANNOT ANSWER reads its vessel's memory as unknown: the house stops it on no word. A vessel that stays wedged
@@ -635,23 +635,23 @@ function KeepBeforeDown {
   }
   else { $script:KeepSaid = 'kept (rite keep if-due=true)'; Remove-Item -LiteralPath (KeepOwedMark) -Force -ErrorAction SilentlyContinue }
 }
-# The census exec, bounded: `json=false` gives the lines down prints, `json=true` the frame a mount read greps.
+# The census exec, awaited to its exit: `json=false` gives the lines down prints, `json=true` the frame a mount read greps.
 function RunCensus([string]$fmt = 'json=false') {
   $psi = [System.Diagnostics.ProcessStartInfo]::new('docker')
   foreach ($a in (@('compose') + $Base + @('exec', '-T', 'lares', 'node', $Cli, 'vessel', 'census', $fmt))) { $psi.ArgumentList.Add([string]$a) }
   $psi.UseShellExecute = $false
   $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true; $psi.RedirectStandardInput = $true
-  $out = ''; $err = ''; $rc = -1; $timedOut = $false
+  $out = ''; $err = ''; $rc = -1
   try {
     $p = [System.Diagnostics.Process]::Start($psi)
     $p.StandardInput.Close()
     $outTask = $p.StandardOutput.ReadToEndAsync(); $errTask = $p.StandardError.ReadToEndAsync()
-    if ($p.WaitForExit($CensusWaitSeconds * 1000)) { $p.WaitForExit(); $rc = $p.ExitCode }
-    else { $timedOut = $true; try { $p.Kill($true) } catch {} }
-    if ($outTask.Wait(5000)) { $out = $outTask.Result }
-    if ($errTask.Wait(5000)) { $err = $errTask.Result }
+    $p.WaitForExit(); $rc = $p.ExitCode
+    # The exec ended, so both pipes close: each read completes on that close.
+    $out = $outTask.GetAwaiter().GetResult()
+    $err = $errTask.GetAwaiter().GetResult()
   } catch { $err = $_.Exception.Message }
-  return [pscustomobject]@{ Out = $out; Err = $err; Rc = $rc; TimedOut = $timedOut }
+  return [pscustomobject]@{ Out = $out; Err = $err; Rc = $rc }
 }
 # THE MOUNT, read: the census frame names `worn` beside the lit set, null where faces stand lit and none worn. Any
 # other answer, or none, reads as no need to wear.
@@ -680,7 +680,7 @@ function HeldOnlyLine([string]$out) {
 }
 function CensusBeforeStop {
   $c = RunCensus 'json=false'
-  $out = $c.Out; $err = $c.Err; $rc = $c.Rc; $timedOut = $c.TimedOut
+  $out = $c.Out; $err = $c.Err; $rc = $c.Rc
   if ($rc -eq 0 -and ($out -split "`r?`n" | Where-Object { $_ -like 'census: clean*' })) {
     # AN UNASKED ROW (an unnamed document's sync states alone, no content) leaves with the stop: each line names it, never silent.
     foreach ($l in ($err -split "`r?`n" | Where-Object { $_ -like 'census: unasked*' })) { [Console]::Error.WriteLine($l) }
@@ -691,12 +691,12 @@ function CensusBeforeStop {
     return
   }
   # A LOCKED HEARTH: the census names the cure in one line (`census: vessel locked: ...`); say it plainly, not "could not answer".
-  if (-not $timedOut -and ($err -split "`r?`n" | Where-Object { $_ -like 'census: vessel locked*' })) {
+  if ($err -split "`r?`n" | Where-Object { $_ -like 'census: vessel locked*' }) {
     Die 'down refuses: vessel locked: run tools/lares-container.ps1 wear, then down'
   }
   # A FAILED CARRIER ONE FLUSH CURES never refuses the stop: the down flushes every island's shore once (`lares shore flush`),
   # names what it wrote, and reads the census again. A flush that fails names its cause, and the second census decides.
-  if ($rc -eq 3 -and -not $timedOut -and -not $script:CensusFlushed -and ($out -split "`r?`n" | Where-Object { $_ -like 'carrier  failed *' })) {
+  if ($rc -eq 3 -and -not $script:CensusFlushed -and ($out -split "`r?`n" | Where-Object { $_ -like 'carrier  failed *' })) {
     $script:CensusFlushed = $true
     [Console]::Error.WriteLine('lares-container: down: the census names a carrier whose write failed; the shores flush once, then the census reads again')
     $flushed = & docker compose @Base exec -T lares node $Cli shore flush 2>&1
@@ -709,15 +709,15 @@ function CensusBeforeStop {
     CensusBeforeStop
     return
   }
-  if ($rc -eq 3 -and -not $timedOut) {
+  if ($rc -eq 3) {
     [Console]::Error.WriteLine('lares-container: down refuses: the census names content that rests nowhere yet, and a stop now drops it:')
     Indent $out
     # Each unasked row beside the items (sync states alone, no content): named, never hidden.
     foreach ($l in ($err -split "`r?`n" | Where-Object { $_ -like 'census: unasked*' })) { [Console]::Error.WriteLine("  $l") }
     HeldOnlyLine $out
-    RefuseStop $err $timedOut
+    RefuseStop $err
   }
-  $why = if ($timedOut) { "no answer within ${CensusWaitSeconds}s (the vessel may stand wedged)" } else { "the census exec ended with status $rc" }
+  $why = "the census exec ended with status $rc"
   [Console]::Error.WriteLine("lares-container: down refuses: the census could not answer ($why), so what a stop would drop reads unknown")
   if ($env:LARES_DEBUG -eq '1') { Indent $out; Indent $err }
   RefuseUnreadStop

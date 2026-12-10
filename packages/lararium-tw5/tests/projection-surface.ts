@@ -78,7 +78,7 @@ export async function mountSurface(root: string, tiddlers: Array<Record<string, 
     },
   } as unknown as IslandContext;
   const stopProjection = mountProjection(ctx);
-  const flush = async (): Promise<void> => { await settle(); vi.advanceTimersByTime(100); await settle(); };
+  const flush = async (): Promise<void> => { await settle(); vi.advanceTimersByTime(100); await new Promise<void>((resolve) => setImmediate(resolve)); await settle(); };
   await flush();
   const surface: Surface = {
     wiki, frames, results, others, ctx, flush,

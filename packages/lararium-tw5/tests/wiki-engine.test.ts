@@ -230,10 +230,10 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
     expect(await engines.of(SLUG, { write: false }), "a seat that holds keeps its engine").toBe(stand);
   }, 60_000);
 
-  test("W4 RED: a write mints the face's write layer where none stood and recomposes; a cold engine closes and the next ask composes afresh", async () => {
+  test("W4 RED: a write mints the face's write layer where none stood and recomposes; quiet closes no engine and a drop does", async () => {
     const w = sharedWiki({ writeSlot: "personal", standing: ["working"] });
     let composed = 0;
-    const engines = wikiEngines(async (slug, need) => { composed++; return composeWikiEngineSource(w.deps, slug, need); }, { idleMs: 50 });
+    const engines = wikiEngines(async (slug, need) => { composed++; return composeWikiEngineSource(w.deps, slug, need); });
     downs.push(() => engines.dropAll());
     const opts = { composite: null as never, tw5: null as never, wikis: engines };
     await makeTiddlerGetReactor(opts)({ recipe: SLUG, title: "Road" }, ctx());
@@ -245,15 +245,17 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
     const before = composed;
     const first = await engines.of(SLUG, { write: false });
     await new Promise((resolve) => setTimeout(resolve, 200));
-    const again = await engines.of(SLUG, { write: false });
-    expect(again, "a cold engine closed and the next ask composed afresh").not.toBe(first);
+    expect(await engines.of(SLUG, { write: false }), "no span of quiet closes an engine").toBe(first);
+    expect(composed).toBe(before);
+    await engines.dropAll();
+    expect(await engines.of(SLUG, { write: false }), "a dropped engine composes afresh on the next ask").not.toBe(first);
     expect(composed).toBeGreaterThan(before);
   }, 60_000);
 
   test("the herm's engine answers the wave board at the door, and a landing moves no road of its own thread", async () => {
     const wave = { road: "disk/home", family: "coalesce" as const, depth: 0, reserve: 0, drops: 0, drained: 3 };
     // A road's shore on the real channel: it has already sent its wave, so it answers the engine's ask.
-    const road = islandWaveShore(openWaveChannel(), 1);
+    const road = islandWaveShore(openWaveChannel());
     downs.push(() => road.close());
     road.port.moved(wave.road, () => wave);
     await new Promise((resolve) => setTimeout(resolve, 50));

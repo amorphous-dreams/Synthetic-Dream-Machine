@@ -73,14 +73,12 @@ const opens = async (passphrase: string): Promise<boolean> => {
 };
 
 /** The pūlama's signals: this suite stands no pūlama, so none of them may leak in from the operator's own house. */
-const PULAMA_KEYS = ["HOME", "LARES_PULAMA", "LAR_PULAMA_SOCKET"] as const;
+const PULAMA_KEYS = ["LAR_PULAMA_SOCKET"] as const;
 let priorEnv: Record<string, string | undefined> = {};
 beforeEach(async () => {
   root = mkdtempSync(join(tmpdir(), "vault-door-"));
   process.env["LAR_ROOT"] = root;
   priorEnv = Object.fromEntries(PULAMA_KEYS.map((k) => [k, process.env[k]]));
-  process.env["HOME"] = join(root, "operator");
-  delete process.env["LARES_PULAMA"];
   delete process.env["LAR_PULAMA_SOCKET"];
   tty = true; answers.length = 0; out = []; err = [];
   vi.spyOn(console, "log").mockImplementation((...a) => { out.push(a.join(" ")); });

@@ -15,7 +15,6 @@ process.env.LEAF_BOOT_TRACE = "1";
 const { instrumentBootSource } = await import("./leaf-continuity.mjs");
 
 const WEB = process.env.WELD_WEB_URL ?? "http://localhost:5173";
-const WAIT_MS = Number(process.env.C4_ANCHOR_CONTROL_MS ?? 12_000);
 
 const ANCHORS = {
   kernel: /(?:export\s+)?function\s+runSovereignKernel\s*\(/,
@@ -50,6 +49,12 @@ const page = await context.newPage();
 const workerSources = [];
 const shoreSources = [];
 const scriptErrors = [];
+// Both served sources crossing the route ends the wait; a page that closes or crashes first ends it too, and the assertions name what stood.
+let bothServed;
+const served = new Promise((resolve) => { bothServed = resolve; });
+const noteServed = () => { if (workerSources.length > 0 && shoreSources.length > 0) bothServed(); };
+page.on("close", () => bothServed());
+page.on("crash", () => bothServed());
 
 page.on("pageerror", (error) => scriptErrors.push(error.message));
 context.on("requestfailed", (request) => {
@@ -93,6 +98,7 @@ await context.route(/\.(?:[cm]?[jt]sx?)(?:\?.*)?$/, async (route) => {
       injectedRegistrationMarker: transformed.includes(`\"${SHORE_REGISTER_MARKER}\"`),
       transformed: transformed !== source,
     });
+  noteServed();
   return route.fulfill({ response, body: transformed });
 });
 
@@ -103,8 +109,7 @@ try {
   } catch (error) {
     scriptErrors.push(`navigation: ${error instanceof Error ? error.message : String(error)}`);
   }
-  const until = Date.now() + WAIT_MS;
-  while ((workerSources.length === 0 || shoreSources.length === 0) && Date.now() < until) await new Promise((resolve) => setTimeout(resolve, 100));
+  await served;
 
   // Deliberate weakening: the same detector must reject a compiled graph with one
   // required worker anchor removed; otherwise absence and non-reach are conflated.

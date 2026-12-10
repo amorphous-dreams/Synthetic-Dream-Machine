@@ -80,6 +80,10 @@ import { enabledIntentRelayFaces } from "./intent-relay-ring.js";
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "fs";
 import { publishWikiRender, trackedTreeRoots, type RenderFile } from "./render-output.js";
 import { larBootstrapPath, larCatalogUrlPath, larHouseRoot, larConfigHome, larWorkspacesHome, larHearthHome } from "./vessel-paths.js";
+import { readHouseConfig } from "./house-config-read.js";
+import { CARRIAGE_RADIUS_TITLE, SIBLING_HERMS_TITLE, configList, configNumber, configValue, type ConfigReading } from "@lararium/mesh/config-defaults";
+import { makeConfigCell } from "./config-cell.js";
+import { makeLiveConfig, type LiveConfig } from "./live-config.js";
 import { createAfterRoll } from "./after-roll-chain.js";
 import { basename, dirname, join, relative, resolve as resolvePath, sep } from "path";
 import type { Server }                  from "node:http";
@@ -617,7 +621,7 @@ export interface NodeVesselOptions extends LarariumVesselOptions {
    *  vessel calls too) over every one, and pulls its KEL successor drops off every one. ONE herm stands it
    *  DEGRADED: withholding cannot be tolerated through one herm, said on every dial and in `siblingChannel()`. An
    *  address that pins no gate key refuses the channel, said alike. Either way the rest of the vessel boots.
-   *  ABSENT (and `LAR_SIBLING_HERMS`, a comma-separated list, unset) → no sibling channel stands. */
+   *  ABSENT (and the house's `$:/config/lares/mesh/sibling-herms` setting empty) → no sibling channel stands. */
   siblingHerms?: readonly string[];
   /** OPTIONAL doc URL the dial-out `repo.find()`s once mounted. Absent → the document the admit named beside its pin
    *  (`fleet join answer --doc-url`, kept by the landing: hearth-dial-pin.ts); neither → the vessel syncs only docs it
@@ -911,6 +915,8 @@ export interface NodeHermResult {
 
 /** The atoms + keel + boot closures both node cap-stacks compose over (built ONCE per boot). */
 interface NodeBootPrep {
+  /** The caller's mesh standing with its radius read live (`live-config`): `coord.r` answers the herm wiki's record once it stands. */
+  meshSelf?: MeshSelf;
   /** THE CAPABILITY RECORD this vessel hands every island it constructs (daemon, wiki, session): one per vessel, never global.
    *  It reads `islandVessel.record`, composed at the floor (`islandFloorStack`). */
   islandCaps: Readonly<CapabilityRecord>;
@@ -3083,13 +3089,43 @@ async function prepareNodeBootOn(
   // verb stays observable, never nowhere — the Akka /deadLetters lesson; browser has no mailbox,
   // so it warns + drops best-effort). getPool reads vmManager lazily (the forward-ref pattern);
   // the alert hook reads the forward-declared mailbox at delivery time (long after boot).
-  // The stowage cools by the realm's rolls — the same reading the CAS sweep ticks on, held in one cell.
+  // The stowage cools by the realm's rolls — the same reading the CAS sweep wakes on, held in one cell.
   const realmPaceCell = makeRealmPaceCell();
   // THE HOLD BUDGET READS FROM THE HERM WIKI: the cap's grant asks this cell at every hold, and the cell reads the herm's record
   // afresh through the daemon island's one tiddler-get door (recipe `herm`), so a change re-grants with no restart.
-  const holdBudgetCell = makeHoldBudgetCell((verb, args) => islandAsk(daemonHolder)((ports) => askIslandVerb({
+  const hermAsk = (verb: string, args: Record<string, unknown>): Promise<unknown> => islandAsk(daemonHolder)((ports) => askIslandVerb({
     ...ports, verb, args, requestedBy: `0x${activeAtom?.key ?? ""}`, requestId: newRequestId(),
-  })).answer);
+  })).answer;
+  const holdBudgetCell = makeHoldBudgetCell(hermAsk);
+  // THE LIVE SETTINGS (`live-config`): the carriage radius and the sibling herms each read the config home before any wiki
+  // stands (the boot reading), then follow their `$:/config/lares/…` record in the herm wiki: a change of that title wakes
+  // one read through the same tiddler-get door, and the wiki's live record rules.
+  const liveSetting = <V>(title: string, boot: ConfigReading, value: (r: ConfigReading) => V, same: (a: V, b: V) => boolean, moved: (next: V) => void | Promise<void>): LiveConfig<V> => makeLiveConfig({
+    cell: makeConfigCell(hermAsk, { title, recipe: "herm", read: (text, unreadable) => configValue(title, text, unreadable), same: (a, b) => a.text === b.text && a.source === b.source && a.note === b.note }),
+    boot, value, same, moved,
+  });
+  // The radius the caller handed (`main` reads it from the config home) stands as the boot reading; the mesh standing reads the
+  // live radius at each announce through `coord.r`.
+  const radiusLive = opts.meshSelf
+    ? liveSetting(CARRIAGE_RADIUS_TITLE, { text: String(opts.meshSelf.coord.r), source: "default", note: null }, (r) => configNumber(r) ?? 1, (a, b) => a === b,
+        (next) => console.log(`[carriage] the carriage radius reads ${next} from the herm wiki's ${CARRIAGE_RADIUS_TITLE}`))
+    : null;
+  const liveMeshSelf: MeshSelf | undefined = opts.meshSelf && radiusLive
+    ? { ...opts.meshSelf, coord: { theta: opts.meshSelf.coord.theta, get r() { return radiusLive.now(); } } }
+    : undefined;
+  // The sibling herms: a caller's own list stands fixed; otherwise the setting stands live and a moved list re-stands the channel.
+  let restandSiblings: ((herms: readonly string[]) => Promise<void>) | null = null;
+  const sameList = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((w, i) => w === b[i]);
+  const siblingHermsLive = opts.siblingHerms !== undefined ? null
+    : liveSetting(SIBLING_HERMS_TITLE, readHouseConfig(SIBLING_HERMS_TITLE), configList, sameList, async (next) => {
+        console.log(`[sibling] the sibling herms read ${next.length} from the herm wiki's ${SIBLING_HERMS_TITLE}`);
+        await restandSiblings?.(next);
+      });
+  /** The herm wiki changed one of the live settings' titles (or just stood): each owes one fresh read. */
+  const wakeLiveSettings = (title?: string): void => {
+    if (title === undefined || title === CARRIAGE_RADIUS_TITLE) radiusLive?.wake();
+    if (title === undefined || title === SIBLING_HERMS_TITLE) siblingHermsLive?.wake();
+  };
   const residencyWiring: VesselResidency = makeVesselResidency(
     () => vmManager,
     { wikiActivationCap: NODE_WIKI_ACTIVATION_CAP, wikiHoldBudget: () => holdBudgetCell.now().budget, clock: realmPaceCell.read,
@@ -3109,6 +3145,8 @@ async function prepareNodeBootOn(
     },
   );
   const residency = residencyWiring.residency;
+  // A ROLL THE VESSEL HEARS SWEEPS THE STOWAGE: the pace cell moves on the realm's own clock, and that edge alone ages a grain.
+  realmPaceCell.onRoll(() => residency.requestSweep());
 
   // EVERYTHING THE CLOSURES BELOW STAND, read at teardown through the same forward refs they set. Each line
   // tolerates a ref no closure reached, so a boot that refuses midway stands down exactly what stood.
@@ -3135,7 +3173,6 @@ async function prepareNodeBootOn(
     }
   };
   stood.push({ what: "the client dial and face sessions", phase: "signers", down: dropCompositionSessions });
-  stood.push({ what: "the residency sweeper", phase: "producers", down: () => { residency.stopSweeper(); } });
   stood.push({ what: "the event bus", phase: "producers", down: () => { (eventBus as LarEventBusImpl | undefined)?.stop(); } });
   // ── THE DYAD DOOR (kapae#/reach) ─────────────────────────────────────────────────────────────
   // The daemon island's gates ask what one device's edge reads on the worn fleet's board: the Binding Gate for
@@ -4726,8 +4763,7 @@ async function prepareNodeBootOn(
     // carries the KEL drops this leaf pulls before it joins. A face whose enrolment delivered no secret stands no
     // channel, and says so; herms the channel cannot stand over refuse the channel alone, never the vessel. The
     // seed stays in these closures.
-    const siblingHerms = opts.siblingHerms
-      ?? (process.env["LAR_SIBLING_HERMS"] ?? "").split(",").map((h) => h.trim()).filter((h) => h.length > 0);
+    const standSiblings = async (siblingHerms: readonly string[]): Promise<void> => {
     if (siblingHerms.length > 0 && personaGroupId && personaKelPrefix && deviceEdge && siblingGate) {
       if (!activeAtom) throw new Error("this face holds no atom; re-found or re-admit it");
       // THE SEAL RESTS IN THE SECRET HOME (placement over patterns), never in the daemon document.
@@ -4757,6 +4793,10 @@ async function prepareNodeBootOn(
         });
       }
     }
+    };
+    await standSiblings(opts.siblingHerms ?? siblingHermsLive?.now() ?? []);
+    // A MOVED LIST RE-STANDS THE CHANNEL: the standing one disconnects, and the channel stands over the herms the wiki now names.
+    restandSiblings = async (herms) => { siblings?.disconnect(); siblings = null; await standSiblings(herms); };
 
     // ── NESTED verb-plane compose (composable-keel idiom) ─────────────────────────────────────────
     // The four provider-heavy verb groups (recall · lar-telemetry · capture · worldline) lift into a
@@ -5289,7 +5329,7 @@ async function prepareNodeBootOn(
       return { verb: "nexus-reshare", held: Array.isArray(held) ? held.length : 0, announced: 0 };
     });
 
-    // cas-sweep + the sweep TICK — the ONE production caller of `casSweep` (node-cas): the reference count derives
+    // cas-sweep + the sweep's WAKE — the ONE production caller of `casSweep` (node-cas): the reference count derives
     // off this composite, the cadence off the realm's OWN pace (the mesh-cabal feed on the daemon board), never a calendar.
     // THE PROTECT SET GOVERNS A DELETION, so a torn manifest must not read as an absent one. An empty set
     // says "nothing here needs protecting" and the sweep acts on it — folding an unreadable manifest into
@@ -5305,8 +5345,9 @@ async function prepareNodeBootOn(
       // `storeClaim.life` stands on every vessel-held claim: the life THIS vessel's claim minted (step 0, above).
       // Each sweep takes it, so a `held=true` pin reads against the life that stands, never a re-read of disk.
       const life = storeClaim.life;
-      const sweep = installCasSweep({ registry, casDir: cidDir, paceCell: realmPaceCell, references: () => assembly.composite.entries(), protect: (() => { for (const cid of genesisProtect) sweepProtect.add(cid); return sweepProtect; })(), pins: () => readCasPins(cidDir), currentLife: () => life, realmClock: async () => { const doc = (await readDaemonDoc()).doc(); const realm = wornMount?.meshCabalDocIdHex ?? null; return realm && doc ? realmMaintenanceFromBoard(doc, realm) : null; }, log: (line) => console.log(line) });
-      stood.push({ what: "the CAS sweep tick", down: () => sweep.stop() });
+      // THE REALM'S CLOCK RIDES THE DAEMON DOCUMENT (its board): each change of that document wakes one read of the pace.
+      const sweep = installCasSweep({ registry, casDir: cidDir, paceCell: realmPaceCell, onRealmChange: (wake) => { let off = (): void => {}; let left = false; void readDaemonDoc().then((h) => { if (left) return; h.on("change", wake); off = () => { h.off("change", wake); }; wake(); }, () => {}); return () => { left = true; off(); }; }, references: () => assembly.composite.entries(), protect: (() => { for (const cid of genesisProtect) sweepProtect.add(cid); return sweepProtect; })(), pins: () => readCasPins(cidDir), currentLife: () => life, realmClock: async () => { const doc = (await readDaemonDoc()).doc(); const realm = wornMount?.meshCabalDocIdHex ?? null; return realm && doc ? realmMaintenanceFromBoard(doc, realm) : null; }, log: (line) => console.log(line) });
+      stood.push({ what: "the CAS sweep's realm subscription", down: () => sweep.stop() });
     }
 
     // cas-fetch — the fetch door's explicit READ: resolve a cid through the vessel's door (local `cid/` first,
@@ -5428,7 +5469,6 @@ async function prepareNodeBootOn(
         DAEMON_BAG_ID,
       ]);
     }
-    residency.startSweeper();
     assembly.composite.attachResidency(residency);
 
     // THE SYNC GATES stand once the island answers: one sovereign gate per Nexus, under the custody root, each
@@ -5463,6 +5503,11 @@ async function prepareNodeBootOn(
     // settler reads the fold that landed at boot.
     const mounted = mountHostWorking();
     if (seatSettler) void mounted.then(() => seatSettler.onFold(), () => undefined);
+    // THE LIVE SETTINGS FOLLOW THE WIKI FROM HERE: once the island answers verbs each reads its record once, and every later
+    // change of its title in the composition wakes one more read. The change only wakes; the door's bagstack answers.
+    const offLiveSettings = assembly.composite.subscribe((change) => { if (change.title === CARRIAGE_RADIUS_TITLE || change.title === SIBLING_HERMS_TITLE) wakeLiveSettings(change.title); });
+    stood.push({ what: "the live settings' wiki subscription", down: () => { offLiveSettings(); } });
+    void mounted.then(() => wakeLiveSettings(), () => undefined);
   };
 
   const subscribeWorkerEventsToDaemon = (): void => {
@@ -5493,7 +5538,7 @@ async function prepareNodeBootOn(
       },
       (line) => console.log(line),
     );
-    eventBus = new LarEventBusImpl(20);
+    eventBus = new LarEventBusImpl();
     for (const ring of DEFAULT_RINGS) eventBus.registerRing(ring);
     eventBus.start();
     subscribeWorkerEventsToDaemon();
@@ -5975,6 +6020,7 @@ async function prepareNodeBootOn(
     onShutdown: (entry) => { stood.push(entry); },
     dropCompositionSessions,
     cidDir,
+    ...(liveMeshSelf ? { meshSelf: liveMeshSelf } : {}),
     repo, storeClaim, catalogHandle, placeSigner, nexusPubkey, floorGates, carriagePull, mountFace: mountGateFace,
     restartWiki: reloadWikiAfterVerb, promoteActs,
     vesselGateKey:   vesselIdentity.verifyingKey,
@@ -6198,7 +6244,7 @@ async function composeNodeVesselOn(opts: NodeVesselOptions, p: NodeBootPrep): Pr
   const carriageCaps = opts.meshSelf ? carriageStack({
     repo:        p.repo,
     vesselKey:   p.vesselGateKey,
-    self:        { ...opts.meshSelf, gatePubKey: p.vesselGateKey },
+    self:        { ...(p.meshSelf ?? opts.meshSelf), gatePubKey: p.vesselGateKey },
     pullFlow:  p.carriagePull,
     onLog: (l) => console.log(`[lararium] ${l}`),
   }) : [];
@@ -6369,7 +6415,7 @@ async function composeNodeHermOn(
     storageDir:  opts.storageDir,
     flowGates: p.floorGates,
     pullFlow:  p.carriagePull,
-    ...(opts.meshSelf ? { meshSelf: { ...opts.meshSelf, gatePubKey: p.vesselGateKey } } : {}),
+    ...(opts.meshSelf ? { meshSelf: { ...(p.meshSelf ?? opts.meshSelf), gatePubKey: p.vesselGateKey } } : {}),
     // Serve the HELD bulb by cid over the public floor (the OPEN path) — present only when the genesis stands.
     ...(p.bulb ? { bulb: p.bulb } : {}),
     // THE HERM RE-SHARE: `/cas/<cid>` serves a fleet peer's PUBLIC blob (landed write-through in its `cid/`) IFF the crossroads board — the public plane by construction — names the cid.

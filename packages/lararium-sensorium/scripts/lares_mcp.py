@@ -284,7 +284,6 @@ def seat_instructions(pack=None) -> str:
 AFFORDANCE_PACK_PATH = None
 API_TAG = "lar:///ha.ka.ba/lares/api"
 SKIN_MCP = "lar:///ha.ka.ba/lararium/tw5/afford/skin/mcp"
-MENU_REFRESH_S = 60.0
 _SEP = "\x1e"
 _MENU_SPAN = ("\\whitespace trim\n\\function nl() [charcode[10]]\n\\function tab() [charcode[9]]\n"
               f'<$list filter="[all[shadows+tiddlers]tag[{API_TAG}]!is[draft]sort[]]">'
@@ -312,15 +311,11 @@ def _skin_span(addresses):
     return sep.join(parts)
 
 
-def floor_stamp():
-    """When to ask the wiki again: a seated file's mtime, else the menu's refresh pace (a clock paces, never decides)."""
-    if AFFORDANCE_PACK_PATH:
-        try:
-            return ("seated", os.stat(AFFORDANCE_PACK_PATH).st_mtime_ns)
-        except OSError:
-            return ("seated", None)
-    import time
-    return ("paced", int(time.monotonic() // MENU_REFRESH_S))
+def floor_stamp(pack):
+    """The menu's content stamp: a digest over the whole pack as read (each carrier, its role, its skin's lines). Two reads
+    that answer the same content answer the same stamp; no clock and no file time enters."""
+    import hashlib
+    return hashlib.sha256(json.dumps(pack, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
 
 
 # The seat's own tools and the carriers whose mcp skins dress them.
@@ -1060,17 +1055,16 @@ def build_mcp(coordinator: LaresCoordinator):
         stays unnamed."""
 
         def refresh_menu(self):
-            """A carrier seated or edited moves the floor: re-read it when its stamp moved, name the change in `act`'s
-            description (the digest, the bearings gained and burned), and tell a connected client the menu changed."""
-            stamp = floor_stamp()
-            if stamp == getattr(self, "_pack_stamp", None):
+            """A carrier seated or edited moves the floor: each menu read asks the floor again (the wiki's render, or the
+            seated file) and compares the content it answers. Where the content moved, name the change in `act`'s
+            description (the digest, the bearings gained and burned) and tell a connected client the menu changed; the
+            same content re-renders nothing."""
+            new = read_affordance_pack(words=[a for addresses in TOOL_CARRIERS.values() for a in addresses])
+            stamp = floor_stamp(new)
+            if stamp == self._pack_stamp:
                 return False
-            first = not hasattr(self, "_pack_stamp")
-            self._pack_stamp = stamp
-            if first:
-                return False
-            old, new = self._pack, read_affordance_pack(words=[a for addresses in TOOL_CARRIERS.values() for a in addresses])
-            self._pack = new
+            old = self._pack
+            self._pack, self._pack_stamp = new, stamp
             held = self._tool_manager.get_tool("act")
             if held is not None:
                 held.description = act_description(new, menu_diff(old, new))
@@ -1100,7 +1094,7 @@ def build_mcp(coordinator: LaresCoordinator):
     pack = read_affordance_pack(words=[a for addresses in TOOL_CARRIERS.values() for a in addresses])
     mcp = _Seat("lares", instructions=seat_instructions(pack))
     mcp._pack = pack
-    mcp._pack_stamp = floor_stamp()
+    mcp._pack_stamp = floor_stamp(pack)
 
     # The addressed-sensorium shore: an AI names a sensorium; the tool resolves the name to its root and
     # threads it up the @daemon cap-ladder (the routed recall/capture/refresh verbs pick the holder by
@@ -1828,7 +1822,7 @@ def build_mcp(coordinator: LaresCoordinator):
         for name, value in (("branch", branch), ("path", path), ("against", against), ("max-bytes", max_bytes)):
             if value is not None and str(value).strip() != "":
                 argv.append(f"{name}={value}")
-        ran = subprocess.run(argv, capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL)
+        ran = subprocess.run(argv, capture_output=True, text=True, stdin=subprocess.DEVNULL)   # the house CLI answers by its own exit
         body = None
         for line in reversed((ran.stdout or "").strip().splitlines()):
             try:
@@ -1856,7 +1850,7 @@ def build_mcp(coordinator: LaresCoordinator):
                                    f"Await: run `lares get {' '.join(f'{k}={v}' for k, v in bound.items())}` once the house stands.")
             cli = [found]
         argv = [*cli, "get", *(f"{k}={v}" for k, v in bound.items() if v is not None), "json=true"]
-        ran = subprocess.run(argv, capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
+        ran = subprocess.run(argv, capture_output=True, text=True, stdin=subprocess.DEVNULL)   # the house CLI answers by its own exit
         for line in reversed((ran.stdout or "").strip().splitlines()):
             try:
                 body = json.loads(line)

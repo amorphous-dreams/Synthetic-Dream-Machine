@@ -109,7 +109,7 @@ fi
 # run on the host's own Playwright, as a desk run does.
 driver_run=()
 if [ -n "${WELD_PW_IMAGE:-}" ]; then
-  driver_run=(env "PW_IMAGE=$WELD_PW_IMAGE" "PW_ENV=WELD_WEB_URL WELD_SETTLE_MS LEAF_BOOT_MS LEAF_BOOT_TRACE" tools/pw-container.sh)
+  driver_run=(env "PW_IMAGE=$WELD_PW_IMAGE" "PW_ENV=WELD_WEB_URL WELD_SETTLE_MS LEAF_BOOT_TRACE" tools/pw-container.sh)
 fi
 
 status=0

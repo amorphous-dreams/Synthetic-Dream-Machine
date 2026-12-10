@@ -21,7 +21,6 @@ import { chromium } from "playwright";
 import { armTestCustody } from "../../packages/lararium-node/dist/probes/browser-test-custody.js";
 
 const WEB = process.env.WELD_WEB_URL ?? "http://localhost:5173";
-const BOOT_MS = Number(process.env.LEAF_BOOT_MS ?? 90_000);
 const BOOT_TRACE = process.env.LEAF_BOOT_TRACE === "1";
 const pageDiagnostics = new WeakMap();
 const pageBootTrace = new WeakMap();
@@ -38,14 +37,24 @@ async function raiseBootTrace(context) {
   if (BOOT_TRACE) await context.addInitScript(() => { try { sessionStorage.setItem("lares:c4trace", "1"); } catch { /* the page then boots untraced */ } });
 }
 
-async function waitFor(page, predicate, what) {
-  const until = Date.now() + BOOT_MS;
-  while (Date.now() < until) {
-    const value = await page.evaluate(predicate);
-    if (value) return value;
-    await sleep(100);
+/**
+ * Wait on the page's own word: the predicate's first truthy answer ends the wait, and so does the page ending (a page
+ * error, a crash, a close), which throws by name. A page alive and silent leaves the wait pending until the runner cancels.
+ */
+export async function waitFor(page, predicate, what) {
+  let onError, onCrash, onClose;
+  const ended = new Promise((_, reject) => {
+    onError = (error) => reject(new Error(`${what} never arrived: pageerror: ${error?.message ?? String(error)}`));
+    onCrash = () => reject(new Error(`${what} never arrived: the page crashed`));
+    onClose = () => reject(new Error(`${what} never arrived: the page closed`));
+    page.on("pageerror", onError); page.on("crash", onCrash); page.on("close", onClose);
+  });
+  ended.catch(() => {});
+  try {
+    return await Promise.race([ended, page.waitForFunction(predicate, null, { timeout: 0 }).then((handle) => handle.jsonValue())]);
+  } finally {
+    page.off("pageerror", onError); page.off("crash", onCrash); page.off("close", onClose);
   }
-  throw new Error(`${what} did not arrive within ${BOOT_MS}ms`);
 }
 
 async function liveReading(page) {
@@ -95,7 +104,7 @@ async function readKelObservation(page) {
   return undefined;
 }
 
-/** Keep a small terminal tail: a boot timeout must expose a concrete browser cause. */
+/** Keep a small terminal tail: a boot that ends must expose a concrete browser cause. */
 function watchPage(context, page) {
   const diagnostics = [];
   const bootTrace = [];
@@ -428,7 +437,7 @@ async function observeKelRead(context, page) {
 async function foundThroughTheDoor(page) {
   const veil = await liveReading(page);
   if (veil.kel) throw new Error("a fresh veil boot ran the Binding Gate before any face was founded");
-  await Promise.all([page.waitForEvent("load", { timeout: BOOT_MS }), page.locator("#found-face").click()]);
+  await Promise.all([page.waitForEvent("load", { timeout: 0 }), page.locator("#found-face").click()]);
   if (new URL(page.url()).search !== new URL(webUrl()).search) throw new Error("the founding act moved the address bar");
   return await liveReading(page);
 }

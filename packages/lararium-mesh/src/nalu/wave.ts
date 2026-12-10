@@ -60,6 +60,8 @@ export interface WaveBoardOptions {
   readonly yieldPort: YieldPort;
   readonly report: ReportPort;
   readonly pacing?: Pacing;
+  /** Where an unpaced write starts (`CoalesceOptions.start`). */
+  readonly start?: "microtask" | "host-task";
 }
 
 export interface WaveBoard extends WavePort {
@@ -74,6 +76,7 @@ export function waveBoard(options: WaveBoardOptions): WaveBoard {
     yieldPort: options.yieldPort,
     report: options.report,
     ...(options.pacing ? { pacing: options.pacing } : {}),
+    ...(options.start ? { start: options.start } : {}),
     run: async (road) => {
       const wave = reads.get(road)!();
       const shape = JSON.stringify([wave.family, wave.depth, wave.reserve, wave.drops, wave.drained]);

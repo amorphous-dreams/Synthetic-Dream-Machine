@@ -216,9 +216,9 @@ export { bagsFileToUri, wikisFileToUri, mirrorDirFileToUri, siteFileToTitle, typ
   POOL_EXCLUDE_OPEN, POOL_EXCLUDE_CLOSE, REALM_EXCLUDE_LINES, WORKSPACE_EXCLUDE_LINES, isTempLayerInternalTitle, TEMP_LAYER_DIR,
   isPrivateProjectionSlug, projectionRoots, type ProjectionRoots } from "./bag-paths.js";
 // The drain, one seat (face-pools W1, W2): the CLI's `lares ingest watch=true` and the vessel's host over the worn face's pool.
-export { drainSeat, isWatchNoise, cookieSelfTest, COOKIE_WINDOW_MS, armFacePoolWatch, poolCommitSeam, tendPoolExclude, tendLitFacePool, type ExcludeTending, stageEditsSinceSitting, wakeStageLine, runGit,
+export { drainSeat, isWatchNoise, cookieSelfTest, armFacePoolWatch, poolCommitSeam, tendPoolExclude, tendLitFacePool, type ExcludeTending, stageEditsSinceSitting, wakeStageLine, runGit,
   armWorkspaceWatch, workspaceCommitSeam, WORKSPACE_SKIP, WORKSPACE_CLOSE_PREFIX, type WorkspaceWatchOptions,
-  WATCHED_PLANES, SITTING_CLOSE_PREFIX, POOL_SETTLE_MS, type DrainSeat, type FacePoolWatch, type FacePoolPorts, type FacePoolWatchOptions, type SeamReading,
+  WATCHED_PLANES, SITTING_CLOSE_PREFIX, type DrainSeat, type FacePoolWatch, type FacePoolPorts, type FacePoolWatchOptions, type SeamReading,
   type SittingClose, type StageEdit, type WatchState, type GitRun } from "./watch-core.js";
 export { ASH_SUBJECT_PREFIX, ASH_DIR, ASH_TAG_PREFIX, ashManifest, ashPath, canonicalFields, recordHash, markHash, LINK_FIELDS, pinAsh, pinRemovals, ownDirtyPaths, VOLATILE_FIELDS,
   readAsh, captureFamily, restoreAsh, restoreDrill, restoreCommand, burnWithAsh,
@@ -247,6 +247,8 @@ export {
 export { leafPourOf, mintsAtPour, realmLeafOutside, pourOutcomeOf, pourOwesSeats, pourVerdict, type LeafPour, type PourOutcome, type PourVerdict } from "./founding-pour.js";
 export { QUIET_POUR, joinPours, type PourReading } from "./ingest-scan.js";
 export { faceLeafShelf, wikiLeavesOf, type WikiLeaf } from "./wiki-leaves.js";
+export { readHouseConfig } from "./house-config-read.js";
+export { makeConfigCell, type ConfigAsk, type ConfigCell, type ConfigCellSpec } from "./config-cell.js";
 export { parseTidCarrier, readBackTempCarriers, TempLayerHousekeeper, tempAuditPath } from "./temp-layer.js";
 export { PROJECTOR_TEMP_MARK, projectorTempPath, tempWriterGone } from "./disk-projector/temp-name.js";
 export type { TempHousekeepingClock, TempHousekeepingPolicy, TempAuditLine, TempRecordState, TidFields } from "./temp-layer.js";

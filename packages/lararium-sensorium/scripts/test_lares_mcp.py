@@ -849,13 +849,46 @@ def test_a_carrier_seated_changes_the_menu_and_the_seat_names_the_change(tmp_pat
     assert "lar:///seated.carrier.reads" not in before and "seated.carrier.reads" not in before
     seated = json.loads(json.dumps(pack))
     seated["carriers"]["lar:///seated.carrier.reads"] = {**next(iter(pack["carriers"].values())), "role": "a carrier seated after connect"}
+    held = path.stat()
     path.write_text(json.dumps(seated))
-    os.utime(path, (path.stat().st_atime + 5, path.stat().st_mtime + 5))
+    os.utime(path, ns=(held.st_atime_ns, held.st_mtime_ns))   # RED before: the same file time hid the new content
     after = {t.name: t for t in asyncio.run(mcp.list_tools())}["act"].description
     assert "seated.carrier.reads  a carrier seated after connect" in after
     assert "menu changed: +seated.carrier.reads" in after
+    # The same content under a moved file time re-renders nothing: the description stands as it stood.
+    os.utime(path, ns=(held.st_atime_ns + 5_000_000_000, held.st_mtime_ns + 5_000_000_000))
+    assert {t.name: t for t in asyncio.run(mcp.list_tools())}["act"].description == after
     assert lares_mcp.menu_diff(pack, seated) == (["seated.carrier.reads"], [])
     assert lares_mcp.menu_digest(pack) != lares_mcp.menu_digest(seated)
+
+
+def test_an_unseated_menu_asks_the_wiki_at_each_read_and_compares_content(monkeypatch):
+    # RED before: with no seated file the menu re-read once per minute bucket of the monotonic clock, so a carrier seated
+    # in the wiki stayed unseen until the bucket turned. Now each menu read asks the wiki and compares what it answers.
+    import inspect
+    import lares_mcp
+    assert not hasattr(lares_mcp, "MENU_REFRESH_S")
+    stamp_src = inspect.getsource(lares_mcp.floor_stamp)
+    assert "monotonic" not in stamp_src and "st_mtime" not in stamp_src   # the stamp reads content alone
+    monkeypatch.setattr(lares_mcp, "AFFORDANCE_PACK_PATH", None)
+    carriers = {"lar:///engine.record.reads": "reads a record"}
+    renders = []
+
+    def render(span):
+        renders.append(span)
+        if span == lares_mcp._MENU_SPAN:  # noqa: SLF001
+            return "".join(f"{a}\t{role}\n" for a, role in sorted(carriers.items()))
+        return ""
+
+    monkeypatch.setattr(lares_mcp, "_render", render)
+    mcp = build_mcp(DaemonCoordinator(wing="w"))
+    first = {t.name: t for t in asyncio.run(mcp.list_tools())}["act"].description
+    asked = len(renders)
+    assert {t.name: t for t in asyncio.run(mcp.list_tools())}["act"].description == first   # same content, no re-render
+    assert len(renders) > asked, "the second menu read never asked the wiki"
+    carriers["lar:///seated.carrier.reads"] = "a carrier seated after connect"
+    after = {t.name: t for t in asyncio.run(mcp.list_tools())}["act"].description
+    assert "menu changed: +seated.carrier.reads" in after
 
 
 def _wired(monkeypatch, answer):

@@ -163,8 +163,9 @@ lares meme normalize /workspace/wikis/inbox/ha.ka.ba/lares/docs/harbor-walk-prob
 # Keep the settle answer visible: a record can land with no granted mirror.
 lares ingest source=/workspace/wikis/inbox/ha.ka.ba/lares/docs/harbor-walk-probe.mem to=lar:///ha.ka.ba/bags/crossroads apply=true yes=true
 projected="$SCRATCH_WORKSPACE/bags/crossroads/ha.ka.ba/lares/docs/harbor-walk-probe.mem"
-tries=0
-while [ ! -f "$projected" ] && [ "$tries" -lt 30 ]; do sleep 1; tries=$((tries + 1)); done   # the bound only bounds the wait
+# The projector publishes the file; the witness watches the workspace for it (tools/await-event.mjs: the watch stands, then
+# the read, then the wait). A projection that never lands holds here until the outer job ends the witness.
+node "$HERE/await-event.mjs" file="$projected" under="$SCRATCH_WORKSPACE"
 result 'leg 1: a sourced canon bag projects back under /workspace/bags' test -f "$projected"
 result 'leg 1: the house writes no private plane under /workspace' test -z "$(find "$SCRATCH_WORKSPACE" -mindepth 1 \( -path "$SCRATCH_WORKSPACE/bags" -o -path "$SCRATCH_WORKSPACE/wikis" \) -prune -o -print -quit)$(find "$SCRATCH_WORKSPACE/bags" "$SCRATCH_WORKSPACE/wikis" -maxdepth 1 \( -name daemon -o -name kahua \) -print -quit)"
 # The daemon recipe explicitly includes the public crossroads library.

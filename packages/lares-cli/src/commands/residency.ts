@@ -5,8 +5,8 @@
  * The collector derives what stays warm: a lit face holds the grains it needs for its lit life, and a face's hold list
  * holds the wikis it names over the vessel's one hold budget. `residency` prints the current held / wela / anu snapshot.
  *
- * The collector's background sweeper (wired at boot, default tick 30s — bag-residency.ts's startSweeper/sweepOnce)
- * evicts an over-cap grain no hold covers, on its next tick.
+ * The collector sweeps on causal edges (a realm roll, a touch, a hold or lit life ending: bag-residency.ts's
+ * requestSweep/sweepOnce) and evicts an over-cap grain no hold covers as the edge lands.
  */
 
 import { vesselDid } from "../env.js";

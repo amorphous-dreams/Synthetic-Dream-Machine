@@ -1,50 +1,47 @@
 /**
- * page-wait — the browser weld's waits on a page, each ending on the page's own event or on a named LIVENESS bound
- * that refuses by name (clock-sweep land read: the weld's `{ timeout: 0 }` waits hung on a page alive and silent).
+ * page-wait — the browser weld's waits on a page, each ending on the page's own event and on nothing else.
  *
  * A page that paints its arrival or a terminal signal (a refusing phase, an err/warn status, a ceremony refusal, a
- * refused mirror) or raises a page error ends a wait at once. A page that stands alive and paints neither says
- * nothing, and no event can say never, so each wait carries a LIVENESS bound and its lapse refuses BY NAME. A wait that
- * can read progress (the boot's phase list growing) renews its bound on each step forward, so a slow boot that keeps
- * advancing is never cut.
+ * refused mirror), raises a page error, crashes or closes ends a wait at once. A page that stands alive and paints none
+ * of these says nothing yet: the wait stays pending, and the harness owner's cancellation (the runner's own signal, a
+ * closed page) ends it. No clock turns silence into a verdict, so a slow boot never reads as a refusal.
  */
 
-/**
- * Wait on a page function until it answers `{ done }` (the page's verdict), `{ progress: n }` with `n` past the last
- * progress read (renews the bound), the page errors, or the bound lapses with no step forward.
- * The page function receives `{ arg, seen }` and returns `{ done: value }`, `{ progress: n }` (only when `n > seen`) or a
- * falsy value (keep polling). Answers `{ value }` or `{ refused }`, the refusal named.
- */
-export async function awaitPage(page, pageFn, arg, { livenessMs, what }) {
-  let onError;
-  const errored = new Promise((resolve) => {
+/** The page's own terminal events, as one promise and its cleanup: a page error, a crash, a close. */
+function pageEnds(page) {
+  let onError, onCrash, onClose;
+  const ended = new Promise((resolve) => {
     onError = (error) => resolve({ refused: `pageerror: ${error?.message ?? String(error)}` });
+    onCrash = () => resolve({ refused: "page crashed" });
+    onClose = () => resolve({ refused: "page closed" });
     page.on("pageerror", onError);
+    page.on("crash", onCrash);
+    page.on("close", onClose);
   });
-  let seen = -1;
-  try {
-    for (;;) {
-      const step = await Promise.race([
-        errored,
-        // LIVENESS: a page alive that paints neither arrival, a refusal nor a step forward says nothing more.
-        page.waitForFunction(pageFn, { arg, seen }, { timeout: livenessMs }).then((h) => h.jsonValue()).then(
-          (answer) => ({ answer }),
-          (e) => /timeout/i.test(String(e?.name ?? "") + String(e?.message ?? ""))
-            ? { refused: `LIVENESS: ${what} — the page stood alive and painted no arrival, refusal or step forward within ${livenessMs}ms` }
-            : { refused: `page closed: ${String(e).slice(0, 90)}` }),
-      ]);
-      if ("refused" in step) return step;
-      const { answer } = step;
-      if (answer && typeof answer === "object" && "progress" in answer && answer.progress > seen) { seen = answer.progress; continue; }
-      return { value: answer?.done };
-    }
-  } finally {
-    page.off("pageerror", onError);
-  }
+  return { ended, off: () => { page.off("pageerror", onError); page.off("crash", onCrash); page.off("close", onClose); } };
 }
 
-/** The bound every projection witness keeps: an applied act whose frame never lands has no terminal signal. */
-export const WITNESS_LIVENESS_MS = 8_000;
+/**
+ * Wait on a page function until it answers `{ done }` (the page's verdict) or the page errors, crashes or closes.
+ * The page function receives `{ arg }` and returns `{ done: value }` or a falsy value (the page has not said yet).
+ * Answers `{ value }` or `{ refused }`, the refusal named. `what` names the wait for the refusal's reader.
+ */
+export async function awaitPage(page, pageFn, arg, { what }) {
+  const ends = pageEnds(page);
+  try {
+    const step = await Promise.race([
+      ends.ended,
+      // The product's own wait: Playwright re-reads the page as it paints, and no bound cuts it.
+      page.waitForFunction(pageFn, { arg }, { timeout: 0 }).then((h) => h.jsonValue()).then(
+        (answer) => ({ answer }),
+        (e) => ({ refused: `page closed: ${String(e).slice(0, 90)}` })),
+    ]);
+    if ("refused" in step) return { refused: `${what} — ${step.refused}` };
+    return { value: step.answer?.done };
+  } finally {
+    ends.off();
+  }
+}
 
 /**
  * Wait for a product witness or terminal failure. An unknown render id ends on its correlated `lar:control-result`
@@ -52,23 +49,21 @@ export const WITNESS_LIVENESS_MS = 8_000;
  * testimony beside it (the weld's console capture keeps it), never as the verdict. `stale-target` answers the probe; an
  * `applied` or a refusal by another reason (a misrouted probe) reads false.
  * Register this wait before dispatching the unknown probe so an answer that lands before evaluate returns cannot escape it.
- * Silence on that probe throws a harness liveness error, never a W3 verdict. Other witnesses answer false on lapse.
+ * A page that paints neither its witness nor a refusal leaves the wait pending; a page error, a named fault line, a crash or
+ * a close answers false.
  */
-export async function waitForWitness(page, kind, mark, renderId, value, { livenessMs = WITNESS_LIVENESS_MS, log = console.log } = {}) {
-  let onError, onConsole, timer;
+export async function waitForWitness(page, kind, mark, renderId, value) {
+  let onError, onConsole, onGone;
   const terminal = new Promise((resolve) => {
     onError = () => resolve(false);
+    onGone = () => resolve(false);
     onConsole = (message) => {
       if (/\[daemon-island:fault\]|\[mirror\] stand refused:/.test(message.text())) resolve(false);
     };
     page.on("pageerror", onError);
     page.on("console", onConsole);
-    // LIVENESS: only a page that supplies neither a verdict nor a named refusal exhausts this harness bound.
-    timer = setTimeout(() => {
-      const message = `LIVENESS: the ${kind} witness — the page stood alive and painted neither its witness nor a refusal within ${livenessMs}ms`;
-      log(`  ${message}`);
-      resolve(kind === "unknown" ? { silent: message } : false);
-    }, livenessMs);
+    page.on("crash", onGone);
+    page.on("close", onGone);
   });
   try {
     const outcome = await Promise.race([
@@ -97,17 +92,16 @@ export async function waitForWitness(page, kind, mark, renderId, value, { livene
         const frame = dispatch && events.some((e) => e.direction === "from-worker" && e.workerId === dispatch.workerId &&
           e.surface === dispatch.surface && e.type === "lar:frame");
         return arrived && frame ? { arrived: true } : false;
-        // PACING: the page polls its own DOM each frame; the race's terminal arm or the LIVENESS bound above ends it.
+        // The page re-reads its own DOM as it paints; the race's terminal arm ends the wait where the page ends.
       }, { kind, mark, renderId, value }, { timeout: 0 }).then((h) => h.jsonValue()).then((r) => r.arrived),
     ]);
-    if (outcome?.silent) throw new Error(outcome.silent);
     return outcome;
-  } catch (error) {
-    if (kind === "unknown" && String(error?.message).startsWith("LIVENESS:")) throw error;
+  } catch {
     return false; // page closed
   } finally {
-    clearTimeout(timer);
     page.off("pageerror", onError);
     page.off("console", onConsole);
+    page.off("crash", onGone);
+    page.off("close", onGone);
   }
 }

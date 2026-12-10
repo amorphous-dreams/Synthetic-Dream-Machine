@@ -33,16 +33,13 @@ beforeAll(async () => {
 
 let out: string[];
 let root: string;
-// Every HOME here stands under the scratch root, so the surface env file a pūlama reading looks for never names the real one.
-const PULAMA_KEYS = ["HOME", "LARES_PULAMA", "LAR_PULAMA_SOCKET"] as const;
+const PULAMA_KEYS = ["LAR_PULAMA_SOCKET"] as const;
 let priorEnv: Record<string, string | undefined>;
 beforeEach(() => {
   prompts = 0; frames.length = 0; out = [];
   root = mkdtempSync(join(tmpdir(), "wear-pulama-"));
   process.env["LAR_ROOT"] = root;
   priorEnv = Object.fromEntries(PULAMA_KEYS.map((k) => [k, process.env[k]]));
-  process.env["HOME"] = join(root, "operator");
-  delete process.env["LARES_PULAMA"];
   delete process.env["LAR_PULAMA_SOCKET"];
   vi.spyOn(console, "log").mockImplementation((...a: unknown[]) => { out.push(a.join(" ")); });
   vi.spyOn(console, "error").mockImplementation((...a: unknown[]) => { out.push(a.join(" ")); });

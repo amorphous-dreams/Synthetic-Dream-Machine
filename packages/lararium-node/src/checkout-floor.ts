@@ -161,7 +161,7 @@ const MOVING_REREADS = 3;
  * checkout moved under its read (`CheckoutMovedMidCut`) reads afresh. Each pass hands the cut the carrier paths the last
  * published cut read (`known`), so a known carrier that loses its frame refuses rather than vanishing, and a withdrawn path names
  * itself. A moved floor reaches `moved` once; a refused cut names why and keeps the floor that stands. No clock decides: no
- * timer re-reads the disk, and the seat's settle window only coalesces hints. The seam commits nothing.
+ * timer re-reads the disk, and the seat only folds a host task's hints into one wave. The seam commits nothing.
  */
 export function checkoutFloorPorts(o: {
   readonly cut: (known: readonly string[] | null) => CheckoutFloorCut;

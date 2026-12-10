@@ -264,6 +264,10 @@
       "import": "./dist/worldline.js",
       "types": "./dist/worldline.d.ts"
     },
+    "./config-defaults": {
+      "import": "./dist/config-defaults.js",
+      "types": "./dist/config-defaults.d.ts"
+    },
     "./projection-filter": {
       "import": "./dist/projection-filter.js",
       "types": "./dist/projection-filter.d.ts"

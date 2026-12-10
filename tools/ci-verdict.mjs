@@ -31,22 +31,16 @@
  *   --workflow  default: CI
  *   --held-out  default: held-out.yml (the workflow's file name: a workflow absent from the default branch
  *               answers to no display name)
- *   --wait      read again every --interval seconds until neither the CI reading nor the held-out reading
- *               reads `unread`; the exit code is the CI reading's, unchanged. A run cancelled clean, a run still
- *               running and a held-out run that does not name the head yet are all `unread`, so the wait goes on.
- *   --interval  seconds between rounds of reads (a round issues several gh calls back to back), for the --wait rounds and the UNREADABLE retries alike. It defaults to the house
- *               poll floor, POLL_FLOOR_S (180: the operator's law of 2026-11-05, after the GitHub API limit ran out,
- *               polls CI no closer than three minutes), and a value under the floor refuses by name
- *               (`poll-under-floor: 30 < 180`, exit 3) before any read. No env var moves it.
- *   --retries   how many times an UNREADABLE read (network, 5xx, timeout, rate limit) reads again before the door
- *               says so (default 6). Applies with or without --wait.
- * Exit: 0 green · 1 red · 2 unread · 3 the reader itself could not read (gh absent, no such branch, a 4xx) or a
- *       usage refusal (a poll under the floor) · 4 UNREADABLE (GitHub could not be reached, or answered 5xx, for every
- *       one of the reads).
+ * ONE WHOLE READ PER RUN. The reader reads the head once and answers; it holds no vigil, paces nothing and reads no
+ * clock. `unread` (exit 2) says the head's run still runs or measured nothing; UNREADABLE (exit 4) says GitHub could not
+ * be reached for this read. The caller decides when to run it again, and the house poll law (the operator's, 2026-11-05:
+ * CI reads stand at least three minutes apart) binds that caller.
+ * Exit: 0 green · 1 red · 2 unread · 3 the reader itself could not read (gh absent, no such branch, a 4xx) ·
+ *       4 UNREADABLE (GitHub could not be reached, or answered 5xx).
  *
  * ── THREE VERDICTS, AND A FOURTH THING THAT IS NO VERDICT ───────────────────────────────────────
  * GREEN, RED, and UNREAD (nothing measured the head yet) are readings of the CI. UNREADABLE says the reader could not
- * reach GitHub: it never reads as red, never reads as green, never ends a vigil early, and never calls for a rerun.
+ * reach GitHub: it never reads as red, never reads as green, and never calls for a rerun of the CI itself.
  * A run whose jobs endpoint stays unreadable falls back to that run's own conclusion at the exact sha, and says so.
  *
  * The line `job-minutes: N (critical path M min)` sums each job's started-to-completed minutes from the head's run;
@@ -61,19 +55,6 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { DRIVERS } from "./held-out-cells.mjs";
-
-/** The house poll floor in seconds: CI poll rounds stand at least three minutes apart (operator law, 2026-11-05); the calls within one round run back to back. Every wait in
- *  this reader reads it; a poll under it refuses by name. */
-export const POLL_FLOOR_S = 180;
-/** The longest delay a Node timer holds, in milliseconds; above it the timer fires at once and slips under the pace. */
-const TIMER_LIMIT_MS = 2147483647;
-/** The refusal for a poll interval in seconds, or null where it stands at or over the floor. */
-export function pollRefusal(seconds) {
-  const n = Number(seconds);
-  if (seconds === undefined || seconds === null || String(seconds).trim() === "" || !Number.isFinite(n)) return `poll-under-floor: ${seconds} < ${POLL_FLOOR_S} (the poll wants seconds)`;
-  if (n * 1000 > TIMER_LIMIT_MS) return `poll-over-timer-limit: ${seconds} s > ${Math.floor(TIMER_LIMIT_MS / 1000)} s (a timer above 2147483647 ms fires at once)`;
-  return n < POLL_FLOOR_S ? `poll-under-floor: ${seconds} < ${POLL_FLOOR_S}` : null;
-}
 
 /** A run that reached its own end: it measured something. A cancelled or skipped run measured nothing whole. */
 const WHOLE = new Set(["success", "failure", "timed_out", "startup_failure", "action_required"]);
@@ -228,7 +209,7 @@ export function renderHeldOut(h) {
     }
     for (const o of h.other) lines.push(`    ${o.conclusion}: ${o.job}`);
   }
-  if (h.state === "unreadable") lines.push("  UNREADABLE is no verdict: GitHub could not be reached. It reads again, and never stands for red or green.");
+  if (h.state === "unreadable") lines.push("  UNREADABLE is no verdict: GitHub could not be reached. Run the reader again; it never stands for red or green.");
   if (h.state === "unread") lines.push("  UNREAD never reads as green: the CI workflow and the shards raise no container mesh and no browser weld.");
   return lines;
 }
@@ -237,7 +218,7 @@ export function renderHeldOut(h) {
 export function render(v) {
   const short = (sha) => String(sha).slice(0, 9);
   const lines = [`ci-verdict: ${v.state.toUpperCase()} for ${short(v.head)} — ${v.why}`];
-  if (v.state === "unreadable") return [...lines, "  UNREADABLE is no verdict: GitHub could not be reached. It reads again, and never stands for red or green."];
+  if (v.state === "unreadable") return [...lines, "  UNREADABLE is no verdict: GitHub could not be reached. Run the reader again; it never stands for red or green."];
   if (v.url) lines.push(`  ${v.url}`);
   const reds = (list) => list.flatMap((f) => [`    ${f.conclusion}: ${f.job}`, ...f.steps.map((s) => `      step: ${s}`)]);
   lines.push(...reds(v.failing));
@@ -313,22 +294,17 @@ export function heldOutByConclusion({ runs, head }) {
   return { ...out, state: "unread", why: `run ${run.databaseId} completed ${run.conclusion}: it measured this head in no whole way (${note})` };
 }
 
+// SUBSTRATE BOUND: sixty seconds bounds one `gh` or `git` call against a network that may never answer; it reports that call unreadable and judges no CI.
 const defaultSh = (cmd, args) => execFileSync(cmd, args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 60000, maxBuffer: 64 * 1024 * 1024 }).trim();
-const defaultSleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const FIELDS = "databaseId,headSha,status,conclusion,createdAt,url";
 const reasonOf = (e) => String(e?.stderr || e?.message || e).trim().split("\n")[0].slice(0, 200);
 
-/** One whole reading of `head`, every UNREADABLE call read again up to `retries` times. Throws a hard failure as it stands. */
-async function readOnce({ sh, sleep, branch, head, opt, waitMs }) {
-  const retries = Number(opt.retries);
-  // A call that reads UNREADABLE reads again; the last failure is marked and handed up.
+/** One whole reading of `head`. A call that reads UNREADABLE marks its failure `dark` and hands it up; a hard failure throws as it stands. */
+async function readOnce({ sh, branch, head, opt }) {
   const settle = async (fn) => {
-    for (let i = 0; ; i++) {
-      try { return fn(); } catch (e) {
-        if (classifyFailure(e) !== "unreadable") throw e;
-        if (i >= retries) throw Object.assign(e, { dark: true });
-        await sleep(waitMs);
-      }
+    try { return fn(); } catch (e) {
+      if (classifyFailure(e) !== "unreadable") throw e;
+      throw Object.assign(e, { dark: true });
     }
   };
   const list = (workflow, withSha) => settle(() => JSON.parse(sh("gh", ["run", "list", "--branch", branch, "--workflow", workflow, "--limit", opt.limit, ...(withSha ? ["--commit", head] : []), "--json", FIELDS])));
@@ -347,7 +323,7 @@ async function readOnce({ sh, sleep, branch, head, opt, waitMs }) {
   let runs;
   try {
     runs = await runsFor(opt.workflow);
-    // A branch that holds no run at all may not exist: a typo would hold a vigil forever. A 404 here is a hard read.
+    // A branch that holds no run at all may not exist: a typo would read unread at every run. A 404 here is a hard read.
     if (runs.length === 0) await settle(() => sh("gh", ["api", `repos/{owner}/{repo}/branches/${encodeURI(branch)}`, "--jq", ".name"]));
   } catch (e) { if (e.dark) { const reason = reasonOf(e); return { v: unreadableVerdict(head, reason), heldOut: heldOutDark(head, reason), jm: null }; } throw e; }
   const first = readVerdict({ runs, head });
@@ -406,37 +382,20 @@ export function heldOutMeasures(branch, patterns) {
   return on;
 }
 
-/** The door: returns the exit code. `sh`, `sleep`, `log` and `err` inject, so a test plants a recorded sequence. */
-export async function main(argv, { sh = defaultSh, sleep = defaultSleep, log = console.log, err = console.error, heldOutPatterns = heldOutBranchPatterns() } = {}) {
+/** The door: returns the exit code. `sh`, `log` and `err` inject, so a test plants a recorded reading. */
+export async function main(argv, { sh = defaultSh, log = console.log, err = console.error, heldOutPatterns = heldOutBranchPatterns() } = {}) {
   const arg = (name, fallback) => { const i = argv.indexOf(`--${name}`); return i >= 0 && argv[i + 1] ? argv[i + 1] : fallback; };
-  const opt = { workflow: arg("workflow", "CI"), heldOut: arg("held-out", "held-out.yml"), limit: arg("limit", "30"), retries: arg("retries", "6"), interval: arg("interval", String(POLL_FLOOR_S)) };
-  if (!Number.isFinite(Number(opt.retries)) || Number(opt.retries) < 0) { err("ci-verdict: --retries wants a non-negative number"); return 3; }
-  const under = pollRefusal(opt.interval); if (under) { err(`ci-verdict: ${under}`); return 3; }
+  const opt = { workflow: arg("workflow", "CI"), heldOut: arg("held-out", "held-out.yml"), limit: arg("limit", "30") };
   let r, branch;
   try {
     const namedBranch = arg("branch", null);
     branch = namedBranch ?? sh("git", ["rev-parse", "--abbrev-ref", "HEAD"]);
     if (namedBranch === null && branch === "HEAD") throw new Error("detached HEAD: name --branch");
     const head = sh("git", ["rev-parse", arg("head", "HEAD")]);
-    for (;;) {
-      // Quota governs only our next read, never the verdict. An unavailable or
-      // malformed quota leaves the configured floor in place.
-      let waitMs = Number(opt.interval) * 1000;
-      try {
-        const core = JSON.parse(sh("gh", ["api", "rate_limit"])).resources.core;
-        if (Number.isFinite(core.limit) && core.limit > 0 && Number.isFinite(core.remaining) && core.remaining >= 0) {
-          waitMs = Math.max(waitMs, Math.min(2147483647, POLL_FLOOR_S * 1000 * core.limit / Math.max(1, core.remaining)));
-        }
-      } catch { /* Quota cannot decide whether CI can be read. */ }
-      r = await readOnce({ sh, sleep, branch, head, opt, waitMs });
-      // A branch no held-out driver will ever measure (held-out.yml's push patterns exclude it) ends at its CI verdict: the wait
-      // for a third reading that cannot come would never end. The held-out reading stays UNREAD, never green.
-      const heldOutNever = !heldOutMeasures(branch, heldOutPatterns);
-      if (heldOutNever && r.heldOut.state === "unread") r.heldOut = { ...r.heldOut, why: `${r.heldOut.why}; held-out.yml raises no run on this branch, so no driver will measure it and the wait ends at the CI verdict`, never: true };
-      const waiting = r.v.state === "unread" || (r.heldOut.state === "unread" && !r.heldOut.hard && !heldOutNever);
-      if (!argv.includes("--wait") || !waiting) break;
-      await sleep(waitMs);
-    }
+    r = await readOnce({ sh, branch, head, opt });
+    // A branch no held-out driver will ever measure (held-out.yml's push patterns exclude it) says so beside its UNREAD
+    // third reading, so no caller reads again for a held-out run that cannot come. The reading stays UNREAD, never green.
+    if (!heldOutMeasures(branch, heldOutPatterns) && r.heldOut.state === "unread") r.heldOut = { ...r.heldOut, why: `${r.heldOut.why}; held-out.yml raises no run on this branch, so no driver will measure it`, never: true };
   } catch (e) {
     err(`ci-verdict: could not read — ${reasonOf(e)}`);
     return 3;
@@ -444,11 +403,7 @@ export async function main(argv, { sh = defaultSh, sleep = defaultSleep, log = c
   const { v, heldOut, jm } = r;
   log(argv.includes("--json") ? JSON.stringify({ branch, ...v, heldOut, jobMinutes: jm }, null, 2)
     : [`ci-verdict: branch ${branch}`, ...render(v), ...(v.state === "unreadable" || r.jobsDark ? [] : [renderJobMinutes(jm)]), ...(r.jobsDark ? [renderJobMinutes(null)] : []), ...renderHeldOut(heldOut)].join("\n"));
-  // A vigil never ends in success over a held-out reading it could not read: outside --wait the third reading only says.
-  if (argv.includes("--wait") && v.state === "green") {
-    if (heldOut.state === "unreadable") return exitOf("unreadable");
-    if (heldOut.hard) { err("ci-verdict: could not read — the held-out runs"); return 3; }
-  }
+  // The third reading only says: the exit code follows the CI workflow's reading alone.
   return exitOf(v.state);
 }
 

@@ -6,7 +6,9 @@
  * exactly one more. The `lanes` port says how keys share the host: "one" drain runs keys one at a time in the order they came
  * due and yields between them; "per-key" lets each key fly on its own, where the sink allows concurrent keys.
  *
- * With no `pacing` the seat is level-triggered and timer-free: the first run starts in a microtask. With `pacing`, a timer at
+ * With no `pacing` the seat is level-triggered and timer-free: the first run starts in a microtask, or, under
+ * `start: "host-task"`, the key stays armed for one yield to the host (`yieldPort`), so every mark that lands before the host
+ * comes back folds into that one run and no timer holds the key; `flush()` brings it due at once. With `pacing`, a timer at
  * the edge holds the key first: `windowMs` runs from the first mark and never resets, so a storm cannot starve a key;
  * `quietMs`, where named, lets the key fire sooner once its marks stop. A paced run that comes due on an idle seat starts
  * inside the timer's own turn.
@@ -26,6 +28,8 @@ export interface CoalesceOptions<K> {
   readonly yieldPort: YieldPort;
   readonly report: ReportPort;
   readonly pacing?: Pacing;
+  /** Where an unpaced run starts: in a microtask (default), or after one host yield, which folds a whole host task's marks. */
+  readonly start?: "microtask" | "host-task";
   /** Default "one". */
   readonly lanes?: "one" | "per-key";
   /** Measures each run's span for {@link CoalesceSeat.breath}; it decides nothing. */
@@ -144,6 +148,12 @@ export class CoalesceSeat<K> {
     this.keys.set(key, state);
     const { pacing } = this.options;
     if (!pacing) {
+      if (this.options.start === "host-task") {
+        // The key stays armed until the host comes back; `flush` brings it due sooner. A yield that faults still brings
+        // it due: the host's refusal to yield never strands a key.
+        void this.options.yieldPort().catch((error: unknown) => this.report(error, key)).then(() => this.due(key, state));
+        return;
+      }
       state.phase = "queued";
       if (this.options.lanes === "per-key") {
         this.flights++;

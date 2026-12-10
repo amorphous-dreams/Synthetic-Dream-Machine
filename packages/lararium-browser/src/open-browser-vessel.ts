@@ -2620,7 +2620,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           DAEMON_BAG_ID,
         ]);
       }
-      residency.startSweeper();
       assembly.composite.attachResidency(residency);
       // NB: no inbound WS gate — a browser cannot listen on a socket (substrate floor).
     },

@@ -348,7 +348,7 @@ export async function cmdStand(args: ParsedArgs): Promise<number> {
     "lares persona new 0 name='<private label>' handle='<Handle>' seat=true",
     "lares persona new 1 name='<private label>' handle='<Handle>' seat=true   # …one command per kahu",
     `Then seat the 2-of-3 quorum from the named personas: lares nexus seal seat`,
-    `(These three name the founding KAHU QUORUM, never a limit on faces — this vessel's own slot ceiling rides LAR_PERSONA_SLOTS.)`,
+    `(These three name the founding KAHU QUORUM, never a limit on faces — this vessel's own slot ceiling rides $:/config/lares/persona/slots.)`,
     // WHAT THE VAULT HOLDS, said HERE: the founding sealed every private row under the vessel key, so nothing waits
     // on a sealing movement, and each boot rests at the floor until a person unlocks it.
     "This vessel's private records rest sealed under its vessel key from the founding. Every boot stands at the floor until `lares wear`; `lares vault status` gives one reading of each file.",

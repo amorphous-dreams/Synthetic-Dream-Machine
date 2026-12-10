@@ -815,3 +815,22 @@ def test_pink_noise_reads_critical_property():
     # NOTE: the TRUE-positive CSD fire is stochastic per realization (seed 1 reaches only WATCH);
     # the canonical seed-5 true positive is already defended by test_forecast_fires_before_ecp_commits
     # and test_forecast_still_fires_on_true_csd_with_colored_null — not re-asserted here.
+
+
+def test_the_r_legs_await_their_own_exit_with_no_deadline(monkeypatch):
+    # RED before: the three R legs ran under 120 s / 600 s / 180 s wall-clock budgets, so a slow host turned a
+    # healthy leg into the fallback path. Now each leg's own exit answers, and a nonzero exit still falls back.
+    import types
+    seen = []
+
+    def fake(argv, **kw):
+        seen.append(kw)
+        return types.SimpleNamespace(returncode=0, stdout=json.dumps({"ok": True, "order": [3, 1]}) + "\n", stderr="")
+
+    monkeypatch.setattr(bs, "_r_available", lambda: True)
+    monkeypatch.setattr(bs.subprocess, "run", fake)
+    assert bs._ecp_divisive_R(np.zeros((8, 2)), 2, 0.05) == [3, 1]
+    assert bs._ews_R(np.zeros(16), 4) == {"ok": True, "order": [3, 1]}
+    assert len(seen) == 2 and all("timeout" not in kw for kw in seen)
+    monkeypatch.setattr(bs.subprocess, "run", lambda argv, **kw: types.SimpleNamespace(returncode=1, stdout="", stderr="boom"))
+    assert bs._ecp_divisive_R(np.zeros((8, 2)), 2, 0.05) is None

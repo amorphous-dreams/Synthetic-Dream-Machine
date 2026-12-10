@@ -18,9 +18,9 @@ uri-path  = "carriage.capture.ingests"
 
 The gesture holds the disk grant and the Synced tree (the island holds neither; readiness reads local on both sides of the shore). It scans the source for `.mem` carriers, derives each address by the address-siting rule, and diffs the disk hash against the synced hash per carrier. The default posture PREVIEWS: it prints NEW, UNCHANGED and CHANGED rows and submits nothing. `apply=true` sends the NEW and CHANGED carriers, their hashes riding an INGEST verb, and the island runs the full three-way gate (its currentRenderHash stands as the third leg) and answers per carrier.
 
-`tag-blobs=true` stamps the CAS opt-in flag (a `.meta` sidecar, or a meme's ahu meta) on the large un-flagged carriers that would fault during LOAD or INGEST; it writes no records, and the preview names the count. `watch=true` fires the same gesture per settled wave instead of once: one wave per quiet window (`debounce=` ms), preview by default, `apply=true` submits. A file that vanished tombstones nothing: the watcher hands it to the vessel's shore, where it stands pending until a person answers with `lares shore remove` or `lares shore restore`. A file that holds no base never lands over records that say something else, and a file that moved while the records moved never lands: each answers `conflict` and lands nothing for that carrier, and every wave says no person stands behind it (`unattended`). `--in-wiki` runs the INGEST in the active wiki's island, the path for the working write-layer ingest-back (a `wikis/` source derives its URIs off that layer).
+`tag-blobs=true` stamps the CAS opt-in flag (a `.meta` sidecar, or a meme's ahu meta) on the large un-flagged carriers that would fault during LOAD or INGEST; it writes no records, and the preview names the count. `watch=true` fires the same gesture per wave instead of once: disk events owe a wave, a burst folds into one, and a hint landing while a wave runs owes one more behind it (no timer paces a wave); preview by default, `apply=true` submits. A file that vanished tombstones nothing: the watcher hands it to the vessel's shore, where it stands pending until a person answers with `lares shore remove` or `lares shore restore`. A file that holds no base never lands over records that say something else, and a file that moved while the records moved never lands: each answers `conflict` and lands nothing for that carrier, and every wave says no person stands behind it (`unattended`). `--in-wiki` runs the INGEST in the active wiki's island, the path for the working write-layer ingest-back (a `wikis/` source derives its URIs off that layer).
 
-The one-shot flags (`yes=true`, `tag-blobs=true`, `in-wiki=true`, `change-id=`) ride the one-shot ingest and refuse beside `watch=true`; `debounce=` rides `watch=true` alone. A scan that skipped every carrier answers usage and names the mirror directories it derived against, since the source must sit under the bags dir (LAR_BAGS) or wikis dir (LAR_WIKIS) as `<holding>/<w.w.w>/…/<name>.<ext>`.
+The one-shot flags (`yes=true`, `tag-blobs=true`, `in-wiki=true`, `change-id=`) ride the one-shot ingest and refuse beside `watch=true`. A scan that skipped every carrier answers usage and names the mirror directories it derived against, since the source must sit under the bags dir (LAR_BAGS) or wikis dir (LAR_WIKIS) as `<holding>/<w.w.w>/…/<name>.<ext>`.
 
 <<~/ahu>>
 
@@ -32,7 +32,7 @@ The one-shot flags (`yes=true`, `tag-blobs=true`, `in-wiki=true`, `change-id=`) 
 <<has entity=`example` name=`preview` params=`source/./bags/lares to/lar:///ha.ka.ba/bags/lares ~ scan and diff; submit nothing`>>
 <<has entity=`example` name=`apply` params=`source/./bags/lares to/lar:///ha.ka.ba/bags/lares apply/true ~ send the new and changed carriers through the gate`>>
 <<has entity=`example` name=`tag-the-large` params=`source/./bags/lares to/lar:///ha.ka.ba/bags/lares tag-blobs/true ~ flag the large carriers that would fault during ingest`>>
-<<has entity=`example` name=`watch-the-source` params=`source/./bags/lares to/lar:///ha.ka.ba/bags/lares watch/true debounce/500 ~ fire one preview wave per quiet window of 500 ms`>>
+<<has entity=`example` name=`watch-the-source` params=`source/./bags/lares to/lar:///ha.ka.ba/bags/lares watch/true ~ fire one preview wave per burst of disk events`>>
 <<has entity=`example` name=`into-the-working-layer` params=`source/./wikis/lares to/lar:///ha.ka.ba/wikis/lares/working in-wiki/true apply/true ~ ingest a working-layer mirror back through the wiki's island`>>
 ```
 
@@ -40,7 +40,7 @@ The one-shot flags (`yes=true`, `tag-blobs=true`, `in-wiki=true`, `change-id=`) 
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ source · to · apply · tag-blobs · in-wiki · change-id · watch · debounce
+!! takes ~ source · to · apply · tag-blobs · in-wiki · change-id · watch
 
 ```memetic-wikitext
 <<has entity=`arg` name=`source` params=`takes/dir-or-file needs/required ~ the disk source to scan: a directory or one file under the bags or wikis mirror tree`>>
@@ -50,7 +50,6 @@ The one-shot flags (`yes=true`, `tag-blobs=true`, `in-wiki=true`, `change-id=`) 
 <<has entity=`arg` name=`in-wiki` params=`kind/switch ~ run the INGEST in the active wiki's island`>>
 <<has entity=`arg` name=`change-id` params=`takes/id ~ the wave's own change identity; absent, the verb mints one`>>
 <<has entity=`arg` name=`watch` params=`kind/switch ~ fire the gesture per settled wave instead of once`>>
-<<has entity=`arg` name=`debounce` params=`takes/ms ~ the watcher's quiet window in milliseconds; rides watch=true alone`>>
 ```
 
 <<~/ahu>>
@@ -70,12 +69,11 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ usage · watch-one-shot · debounce-alone
+!! refuses ~ usage · watch-one-shot
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`usage` params=`cure/[[carriage.capture.ingests source/<dir> to/<bag>]] ~ source= and to= both stand required; a source that resolves to no carrier names the mirror directories it derived against`>>
 <<has entity=`refusal` name=`watch-one-shot` params=`cure/[[carriage.capture.ingests source/<dir> to/<bag> watch/true]] ~ yes=true, tag-blobs=true, in-wiki=true and change-id= ride the one-shot ingest alone`>>
-<<has entity=`refusal` name=`debounce-alone` params=`cure/[[carriage.capture.ingests source/<dir> to/<bag> watch/true debounce/500]] ~ debounce= rides watch=true alone`>>
 ```
 
 <<~/ahu>>
@@ -118,6 +116,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;y6Nh1GyjEtEUGt-glu8TPvuKAH4YjfbKJpMrxuVoIFw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Rvn_rEEtdaf4tLShQfZRe5wFdvCH76aqErhaQW1s4Ds`>>
 
 <<^ code=`&#x0004;` to=`?`>>

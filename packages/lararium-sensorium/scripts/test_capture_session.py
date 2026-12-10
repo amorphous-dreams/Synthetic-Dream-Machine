@@ -107,7 +107,7 @@ def test_read_rejim_makes_the_geology_askable(tmp_path):
 def test_refresh_rederives_the_whole_derived_layer(tmp_path):
     # THE condensation: ONE `refresh` command re-derives the sensorium's whole derived layer — rejim (DISCOVER)
     # · mempalace (PROJECT) · worldline (ASSIGN) — each reporting its summary. One command per sensorium, the
-    # same registry the idle beat auto-drives.
+    # same registry the drained queue auto-drives.
     root = str(tmp_path / ".mem")
     server = _captured_server(tmp_path)
     out = server.refresh({})
@@ -127,20 +127,22 @@ def test_refresh_which_rederives_one_enrichment(tmp_path):
     assert any(a and "/" in a for a in [(m or {}).get("lar_ffz") for m in (got.get("metadatas") or [])])
 
 
-def test_derived_idle_beat_drives_every_enrichment(tmp_path, monkeypatch):
-    # THE COLLAPSE witness: ONE idle beat drives EVERY derived enrichment off one cadence machinery — the
-    # three-fold of derived work. With a tiny window, a capture then a crest fires ALL THREE: rejim lands
-    # geology.json (DISCOVER), mempalace paves the recall surface (PROJECT), worldline assigns slots (ASSIGN).
-    monkeypatch.setenv("LARES_DERIVED_WINDOW", "2")
+def test_a_drained_queue_drives_every_enrichment_once(tmp_path):
+    # THE COLLAPSE witness: ONE drain drives EVERY derived enrichment off one cadence machinery — the
+    # three-fold of derived work. A capture marks them; the queue draining fires ALL THREE, with no beat counted
+    # and no window waited: rejim lands geology.json (DISCOVER), mempalace paves the recall surface (PROJECT),
+    # worldline assigns slots (ASSIGN). RED before: one beat fired nothing (a 64-beat idle window stood).
     root = str(tmp_path / ".mem")
     server = _captured_server(tmp_path)
     assert {e.name for e in server._derived} == {"rejim", "mempalace", "worldline-ffz"}   # one registry, three shards
-    for _ in range(4):                                                   # tick past the window → all crest once
-        server._derived_idle_beat()
+    server._derived_drained()
     assert os.path.exists(os.path.join(root, "rejim", "geology.json"))                    # rejim DISCOVER fired
     assert os.path.exists(os.path.join(root, "mempalace", "mempalace.lex"))               # mempalace PROJECT fired
     got = server._content_store()._col.get(include=["metadatas"])        # noqa: SLF001
     assert any((m or {}).get("lar_ffz") for m in (got.get("metadatas") or []))            # worldline ASSIGN fired
+    assert [e.cadence.revision for e in server._derived] == [1, 1, 1]
+    server._derived_drained()                                             # unmarked ground: a second drain derives nothing
+    assert [e.cadence.revision for e in server._derived] == [1, 1, 1]
 
 
 def _captured_server(tmp_path):

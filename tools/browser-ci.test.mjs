@@ -459,6 +459,69 @@ test("the live wiki walk requires its document and asserts that quick edit flows
   assert.match(source, /level\.fill\("3"\)/, "CONTROL: the standard field edit and save remain in the walk");
 });
 
+test("RED the exchange waits ride the directory's own events: a leg landed before the ask reads at once, one landed after wakes the wait, and no timer stands", async () => {
+  const { requestOffer, requestAnswer, JoinRefused } = await import("./browser-ci-join.mjs");
+  const { rename } = await import("node:fs/promises");
+  const dir = await mkdtemp(join(tmpdir(), "browser-ci-events-"));
+  const lines = [];
+  const log = console.log;
+  console.log = (line) => { lines.push(String(line)); onLine(); };
+  let onLine = () => {};
+  const nextLine = () => new Promise((resolve) => { if (lines.length) resolve(lines.shift()); else onLine = () => { if (lines.length) { onLine = () => {}; resolve(lines.shift()); } }; });
+  const whole = async (name, text) => { await writeFile(join(dir, `${name}.part`), text); await rename(join(dir, `${name}.part`), join(dir, name)); };
+  const timers = [];
+  const realTimeout = globalThis.setTimeout, realInterval = globalThis.setInterval;
+  globalThis.setTimeout = (...a) => { timers.push("timeout"); return realTimeout(...a); };
+  globalThis.setInterval = (...a) => { timers.push("interval"); return realInterval(...a); };
+  try {
+    // Landed AFTER the ask: the wait stands pending across host turns, then the file's own rename wakes it.
+    let offered = null;
+    const asking = requestOffer({ dir }).then((r) => { offered = r; return r; });
+    const [, id] = (await nextLine()).split(" ");
+    for (let i = 0; i < 20; i++) await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(offered, null, "silence stays pending");
+    await whole(`${id}.offer`, '{ "kind": "fleet-join-offer" }');
+    assert.deepEqual((await asking).offer, { kind: "fleet-join-offer" });
+    // Landed BEFORE the ask: the first read after the watch stands answers it.
+    await whole("early.answer", '{ "kind": "fleet-join-answer" }');
+    assert.deepEqual(await requestAnswer("early", { kind: "fleet-join-request" }, { dir }), { kind: "fleet-join-answer" });
+    // A refusal landed mid-wait ends the leg by name.
+    const refused = requestAnswer("late", { kind: "fleet-join-request" }, { dir });
+    await nextLine(); await nextLine();
+    await whole("late.refused", "node refuses late\n");
+    await assert.rejects(refused, (e) => e instanceof JoinRefused && /node refuses late/.test(e.message));
+    assert.deepEqual(timers, [], "no timer paces an exchange wait");
+  } finally {
+    globalThis.setTimeout = realTimeout; globalThis.setInterval = realInterval;
+    console.log = log;
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("RED the smoke's page waits carry no bound: untilPage re-asks across a reload, throws on a closed page, and SMOKE_TIMEOUT_MS left", async () => {
+  const { untilPage } = await import("./browser-ci-join.mjs");
+  const asks = [];
+  let loads = 0, closed = false;
+  const page = {
+    isClosed: () => closed,
+    waitForLoadState: async (state, options) => { loads++; assert.equal(state, "domcontentloaded"); assert.deepEqual(options, { timeout: 0 }); },
+    waitForFunction: async (_fn, _arg, options) => {
+      asks.push(options);
+      if (asks.length === 1) throw new Error("page.waitForFunction: Execution context was destroyed, most likely because of a navigation");
+      return { jsonValue: async () => ({ row: "live — sovereign local island" }) };
+    },
+  };
+  assert.deepEqual(await untilPage(page, () => false), { row: "live — sovereign local island" });
+  assert.deepEqual(asks, [{ timeout: 0 }, { timeout: 0 }]);
+  assert.equal(loads, 1);
+  closed = true;
+  await assert.rejects(untilPage({ ...page, waitForFunction: async () => { throw new Error("Target page, context or browser has been closed"); } }, () => false), /closed/);
+  for (const file of ["tools/browser-ci-smoke.mjs", "tools/browser-ci-join.mjs", "tools/browser-ci.sh", "docker-compose.browser-ci.yml"]) {
+    const text = await readFile(resolve(import.meta.dirname, "..", file), "utf8");
+    assert.doesNotMatch(text, /SMOKE_TIMEOUT_MS|timeoutMs|waitForTimeout|Date\.now\(\)/, `${file} still names a smoke clock`);
+  }
+});
+
 test("the runner side speaks both legs: JOIN-OFFER waits on <id>.offer, JOIN-REQUEST writes <id>.request whole and waits on <id>.answer", async () => {
   const { requestOffer, requestAnswer, JoinRefused } = await import("./browser-ci-join.mjs");
   const dir = await mkdtemp(join(tmpdir(), "browser-ci-runner-"));
@@ -478,13 +541,13 @@ test("the runner side speaks both legs: JOIN-OFFER waits on <id>.offer, JOIN-REQ
       }
     }, 20);
     try {
-      const { id, offer } = await requestOffer({ dir, timeoutMs: 5_000 });
+      const { id, offer } = await requestOffer({ dir });
       assert.match(id, /^[0-9a-f]{32}$/);
       assert.deepEqual(offer, { kind: "fleet-join-offer" });
-      const answer = await requestAnswer(id, { kind: "fleet-join-request", n: 1 }, { dir, timeoutMs: 5_000 });
+      const answer = await requestAnswer(id, { kind: "fleet-join-request", n: 1 }, { dir });
       assert.deepEqual(answer, { kind: "fleet-join-answer", request: { kind: "fleet-join-request", n: 1 } });
       await writeFile(join(dir, "x.refused"), "node refuses\n");
-      await assert.rejects(requestAnswer("x", { kind: "fleet-join-request" }, { dir, timeoutMs: 5_000 }), (e) => e instanceof JoinRefused && /node refuses/.test(e.message));
+      await assert.rejects(requestAnswer("x", { kind: "fleet-join-request" }, { dir }), (e) => e instanceof JoinRefused && /node refuses/.test(e.message));
       await assert.rejects(requestAnswer(id, { kind: "fleet-join-offer" }, { dir }), /not fleet-join-request/);
       await assert.rejects(requestOffer({ dir: "" }), /BROWSER_CI_EXCHANGE stands unset/);
     } finally { clearInterval(host); }

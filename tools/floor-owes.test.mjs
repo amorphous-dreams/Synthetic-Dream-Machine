@@ -14,7 +14,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { NODE_E2E, ROOT_E2E, VESSEL, checkOwes, owedSteps, plan, runGate, tracked } from "./bench-gate.mjs";
-import { DEVELOP, DOOR_ASK_BYTES, FOLD, ROOT, TABLE, askFilter, checkoutJudge, edgesOf, gatherFacts, headerHolds, lines, owes, resolveLiteral, runFold, secsOf, tableDigest, tidText } from "./floor-owes.mjs";
+import { DEVELOP, DOOR_ASK_BYTES, FOLD, ROOT, TABLE, askDoor, askFilter, checkoutJudge, filterDoor, edgesOf, gatherFacts, headerHolds, lines, owes, resolveLiteral, runFold, secsOf, tableDigest, tidText } from "./floor-owes.mjs";
 
 /** The source paths the #585 merge moved (`git diff --name-only 31bd0e0c3^1 31bd0e0c3`, tests and the inventory aside, and the two files the shore cut burned). */
 const REPLAY_585 = [
@@ -292,4 +292,14 @@ test("RED a develop holding no fold answers dark, never clean; a deleted touched
 test("tidText reads a .tid file's text past its header", () => {
   assert.equal(tidText("title: x\ntype: text/plain\n\nSEAM a\nMOVES a path b\n"), "SEAM a\nMOVES a path b\n");
   assert.equal(tidText("title: x"), "");
+});
+
+test("RED the filter door asks with no clock: the ask holds until the door's own close, and a dark door never reads as no owes", () => {
+  const seen = [];
+  const answered = filterDoor("[[x]]", { env: {}, run: (cmd, args, opts) => { seen.push(opts); return { status: 0, stdout: '{"data":{"titles":["OWES facts=0"]}}', stderr: "" }; } });
+  assert.equal(answered.ok, true);
+  assert.equal("timeout" in seen[0], false, "no timeout rides the door ask");
+  assert.equal("killSignal" in seen[0], false);
+  const dark = askDoor("owes", "", { door: () => ({ ok: false, stdout: "", why: "the door closed with exit 1" }) });
+  assert.deepEqual(dark, { rows: null, why: "the door closed with exit 1" });
 });

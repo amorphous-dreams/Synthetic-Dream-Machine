@@ -36,7 +36,7 @@ describe.skipIf(wikiSkip)(`clockless projection epochs${skipNote}`, () => {
     try {
       for (let index = 0; index < 3; index++) {
         stop = mountProjection(ctx);
-        await settle(); vi.advanceTimersByTime(100); await settle();
+        await settle(); vi.advanceTimersByTime(100); await new Promise<void>((resolve) => setImmediate(resolve)); await settle();
         const mounted = frames.at(-1)!;
         epochs.push(mounted.mountEpoch);
         const count = frames.length;
@@ -44,12 +44,12 @@ describe.skipIf(wikiSkip)(`clockless projection epochs${skipNote}`, () => {
           mountEpoch: mounted.mountEpoch, kind: "lar:act", action: "lar:click", renderId: "missing",
           seenFrameRev: mounted.keys[0]?.rev ?? 0 });
         expect(hasProjection().onSignal?.("lar:control-event", event, ctx)).toBe(true);
-        await settle(); vi.advanceTimersByTime(100); await settle();
+        await settle(); vi.advanceTimersByTime(100); await new Promise<void>((resolve) => setImmediate(resolve)); await settle();
         expect(results.at(-1)).toMatchObject({ eventId: event.eventId, status: "stale-target" });
         if (frames.length > count) expect(frames.at(-1)!.mountEpoch).toBe(mounted.mountEpoch);
         const cap = hasProjection();
         expect(cap.onSignal?.("lar:resend", mkLarResend(), ctx)).toBe(true);
-        await settle(); vi.advanceTimersByTime(100); await settle();
+        await settle(); vi.advanceTimersByTime(100); await new Promise<void>((resolve) => setImmediate(resolve)); await settle();
         epochs.push(frames.at(-1)!.mountEpoch);
         stop(); stop = undefined;
       }

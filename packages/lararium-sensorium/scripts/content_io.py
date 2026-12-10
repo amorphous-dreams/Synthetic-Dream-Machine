@@ -34,14 +34,11 @@ from chromadb.errors import NotFoundError
 from mempalace.palace import get_collection
 
 from holder_caps import (
-    idle_ttl_seconds,
     make_dispatch,
     mine_busy_retry,
     run_holder,
 )
 
-IDLE_TTL_ENV = "CONTENT_IDLE_TTL"
-DEFAULT_IDLE_TTL_SECONDS = 600.0
 _LOCK_PREFIX = "content_serve"
 
 # The kapae mute-leg rides two metadata slots. `lar_turn_key` binds a content row to a
@@ -80,10 +77,6 @@ def _vectors_differ(a, b, *, tol: float = 1e-6) -> bool:
     return any(abs(float(x) - float(y)) > tol for x, y in zip(a, b))
 
 
-def _idle_ttl_seconds() -> float:
-    return idle_ttl_seconds(IDLE_TTL_ENV, DEFAULT_IDLE_TTL_SECONDS)
-
-
 class ContentFloorError(ValueError):
     """A SYSTEMIC embedder-identity floor violation (dim / model / palace-history mismatch) — a wrong
     embedder poisons EVERY record's recall, never one drawer, so it MUST fail the whole pass LOUD. It
@@ -99,6 +92,7 @@ class ContentStore:
     def __init__(self, palace_path: str, required_keys: "set[str] | None" = None,
                  expected_dim: "int | None" = None, expected_model: "str | None" = None,
                  append_only: bool = False, collection_name: "str | None" = None) -> None:
+        self._palace_path = palace_path
         # GENERIC by default (arbitrary corpora — no schema, no identity guard). The SESSION-MEMORY
         # palace opts IN: `required_keys` names the mempalace-schema metadata a drawer MUST carry
         # (wing/room/source_file/chunk_index/lar_*). The EMBEDDER-IDENTITY FLOOR has two halves, both
@@ -218,7 +212,7 @@ class ContentStore:
         systemic ContentFloorError (dim/model) fails loud, a per-record ValueError (non-finite/schema) rides
         the caller's poison-guard. Shares its validation with put_many, so a batched write floors identically."""
         meta = self._validate_put(cid, text, embedding, metadata)
-        mine_busy_retry(lambda: self._col.upsert(ids=[cid], documents=[text], embeddings=[embedding], metadatas=[meta]))
+        mine_busy_retry(self._palace_path, lambda: self._col.upsert(ids=[cid], documents=[text], embeddings=[embedding], metadatas=[meta]))
         return {"cid": cid}
 
     def put_many(self, records: "list[tuple]") -> dict:
@@ -249,7 +243,7 @@ class ContentStore:
             metas.append(meta)
             landed.append(cid)
         if ids:
-            mine_busy_retry(lambda: self._col.upsert(ids=ids, documents=docs, embeddings=embs, metadatas=metas))
+            mine_busy_retry(self._palace_path, lambda: self._col.upsert(ids=ids, documents=docs, embeddings=embs, metadatas=metas))
         return {"landed": landed, "failed": failed}
 
     def _validate_put(self, cid: str, text: str, embedding: list, metadata: dict) -> dict:
@@ -315,7 +309,7 @@ class ContentStore:
                                      "recall-corrupt); re-embed under the held model or kapae the block")
         # Every floor cleared — hand back the validated flat metadata for the caller to upsert (put writes
         # one; put_many collects the window and writes them together, both self-taking the palace flock via
-        # mine_busy_retry, which WAITS out a concurrent mempalace write on the LOCK_NB flock).
+        # mine_busy_retry, which waits out a concurrent mempalace write on the palace flock, in the kernel).
         return meta
 
     def patch_metadata(self, cid: str, patch: dict) -> dict:
@@ -334,7 +328,7 @@ class ContentStore:
             missing = sorted(k for k in self._required_keys if not str(merged.get(k, "")).strip())
             if missing:
                 raise ValueError(f"content patch_metadata {cid}: patch would leave required keys missing/empty {missing}")
-        mine_busy_retry(lambda: self._col.update(ids=[cid], metadatas=[merged]))
+        mine_busy_retry(self._palace_path, lambda: self._col.update(ids=[cid], metadatas=[merged]))
         return {"ok": True, "cid": cid}
 
     def search(self, embedding: list, k: int = 8, where: "dict | None" = None,
@@ -565,7 +559,6 @@ def _serve(palace_path: str, required_keys: "set[str] | None" = None, expected_d
         palace=palace_path,
         lock_prefix=_LOCK_PREFIX,
         build_dispatch=lambda: make_dispatch(_build_ops(ContentStore(palace_path, required_keys=required_keys, expected_dim=expected_dim, expected_model=expected_model, append_only=append_only, collection_name=collection_name))),
-        idle_ttl=_idle_ttl_seconds(),
         singleton_msg="content_io: another holder already serves this palace; exiting (singleton)\n",
     )
 

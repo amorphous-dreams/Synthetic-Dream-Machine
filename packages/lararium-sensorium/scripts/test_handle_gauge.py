@@ -106,9 +106,23 @@ def test_the_join_waits_on_a_thread_that_still_holds_its_handle():
         worker.start()
         try:
             assert opened.wait(60), "the holder never opened its handle"
-            alive = join_threads_started_since(before_threads, timeout=0.2)
-            assert any(name.endswith(f"[{worker.native_id}]") for name in alive), (
-                f"the join returned while the holder still ran: {alive}"
+            # RED before: a deadline ended the join and named the running holder. Now the join holds
+            # for as long as the holder runs, and only an interrupt ends it, naming the holder unknown.
+            import inspect
+            assert "timeout" not in inspect.signature(join_threads_started_since).parameters
+            stop_r, stop_w = os.pipe()
+            answered = []
+            joiner = threading.Thread(
+                target=lambda: answered.append(join_threads_started_since(before_threads | {threading.get_native_id()}, interrupt=stop_r)))
+            joiner.start()
+            joiner.join(0.5)
+            assert joiner.is_alive() and answered == [], "the join returned while the holder still ran"
+            os.write(stop_w, b"x")
+            joiner.join(60)
+            os.close(stop_r)
+            os.close(stop_w)
+            assert len(answered) == 1 and any(name.endswith(f"[{worker.native_id}]") for name in answered[0]), (
+                f"the interrupted join did not name the running holder unknown: {answered}"
             )
             assert list(new_handles(base).values()) == [path], (
                 "the holder's handle did not count, or a pidfd stayed open"

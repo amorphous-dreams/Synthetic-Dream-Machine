@@ -46,7 +46,6 @@ export {
   wireCoherenceProjection,
   projectCoherenceIndicator,
   COHERENCE_FRAME,
-  COHERENCE_COALESCE_MS,
 } from "./wiki-coherence-projection.js";
 export type {
   CoherenceIndicatorFrame,

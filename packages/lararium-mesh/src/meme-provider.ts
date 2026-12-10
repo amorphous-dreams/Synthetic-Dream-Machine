@@ -23,7 +23,7 @@
 import type { LarTiddlerRecord, LarTiddlerChange, ChangeOrigin, MemeProjection, RawPatch } from "./tiddler-store.js";
 import { CoalesceSeat } from "./nalu/coalesce.js";
 import { islandTap } from "./nalu/wave.js";
-import { hostPace, yieldToHost } from "./host-task.js";
+import { yieldToHost } from "./host-task.js";
 import { neverSyncs } from "./lar-uris.js";
 export type { MemeProjection, RawPatch } from "./tiddler-store.js";
 
@@ -45,24 +45,17 @@ function joinWave(pending: Wave | undefined, next: Wave): Wave {
 // ---------------------------------------------------------------------------
 
 export class MemeProvider {
-  /**
-   * Debounce window in ms. Coalesces rapid same-URI patches from Automerge
-   * replay (8–50 patches per URI on a fresh vessel connect). 40ms is tight
-   * enough to feel synchronous on a local connection; loose enough to absorb
-   * a full initial-sync burst before the first projection callback fires.
-   */
-  static readonly DEBOUNCE_MS = 40;
-
   private readonly _projections = new Set<MemeProjection>();
   /** Per-title waves owed to the projections that declare no changeset. */
   private readonly _pending     = new Map<string, Wave>();
-  /** The per-title path: a title fires once its marks stop, and within the cap under an unbroken storm. */
+  /** The per-title path: a title fires once the host comes back, so every patch one host task carried (a replay lands
+   *  8 to 50 per URI) folds into one call; a mark during the run owes one more. No timer holds a title. */
   private readonly _titleGate = new CoalesceSeat<string>({
     run: (uri) => this._flushTitle(uri),
     yieldPort: yieldToHost,
     report: (error, uri) => console.error("[MemeProvider] title flush failed:", uri, error),
     lanes: "per-key",
-    pacing: { pace: hostPace, windowMs: 120, quietMs: MemeProvider.DEBOUNCE_MS },
+    start: "host-task",
     wave: islandTap("meme-title", () => this._getBag?.() ?? "automerge"),
   });
   /** Set of island IDs whose initial replay has settled. Default island: "automerge". */
@@ -72,19 +65,19 @@ export class MemeProvider {
    *  its current record and heads together when the changeset leaves. */
   private readonly _changesetPending = new Map<string, { touched: Map<string, Wave> }>();
   /** The Automerge-boundary nalu (the 5th shore): coalesce a storm of changeset emissions per bag,
-   *  storm-safe via the window (it never resets, so an unbroken flood never starves the re-projection). */
+   *  storm-safe by the host yield alone (each host task's flood leaves as one changeset; none starves the re-projection). */
   private readonly _changesetGate = new CoalesceSeat<string>({
     run: (bagId) => this._flushChangeset(bagId),
     yieldPort: yieldToHost,
     report: (error, bagId) => console.error("[MemeProvider] changeset flush failed:", bagId, error),
     lanes: "per-key",
-    pacing: { pace: hostPace, windowMs: 120, quietMs: MemeProvider.DEBOUNCE_MS },
+    start: "host-task",
     wave: islandTap("meme-changeset", () => this._getBag?.() ?? "automerge"),
   });
 
   constructor(
     /** Reads one title's current record, unwrapped, or null where the document holds none. Called at
-     *  debounce-fire time, never at patch time. */
+     *  flush time, never at patch time. */
     private readonly _getRecord: (title: string) => LarTiddlerRecord | null,
     /** Optional bag context for projections that need source-bag awareness. */
     private readonly _getBag: (() => string | undefined) | undefined,
@@ -122,7 +115,7 @@ export class MemeProvider {
 
   /**
    * Feed the patches of one change event. A projection that declares `onChangeset` receives each bag's
-   * gathered events as one array of complete state envelopes; any other receives one debounced call
+   * gathered events as one array of complete state envelopes; any other receives one coalesced call
    * per title.
    *
    * EVERY TITLE A DOCUMENT HOLDS FANS OUT. The save cascade routes more than `lar:` titles into a
@@ -156,14 +149,14 @@ export class MemeProvider {
       else { this._changesetPending.set(bagId, { touched: new Map([...touched].map((u) => [u, wave])) }); }
       this._changesetGate.mark(bagId);
     }
-    // A projection that declares no changeset keeps its per-URI path, one debounce per title.
+    // A projection that declares no changeset keeps its per-URI path, one coalesced call per title.
     if (projections.some((p) => !p.onChangeset)) {
       for (const uri of touched) this._schedule(uri, wave);
     }
   }
 
   /**
-   * Fire a change immediately, bypassing the debounce. Use for local writes
+   * Fire a change immediately, bypassing the coalesce. Use for local writes
    * (put / tombstone) where the caller already holds the authoritative value
    * and echo-loop guards depend on synchronous delivery.
    */
@@ -175,7 +168,7 @@ export class MemeProvider {
   }
 
   /**
-   * Fire the envelopes of ONE store change together, bypassing the debounce: a local family write. A
+   * Fire the envelopes of ONE store change together, bypassing the coalesce: a local family write. A
    * projection that declares `onChangeset` receives the family as one array; any other receives its
    * members in order. A family of one fires as a single change.
    */
@@ -196,13 +189,13 @@ export class MemeProvider {
 
   /**
    * Signal that the initial Automerge sync replay has settled. Flushes all
-   * pending debounce timers immediately (so projections receive the full initial
+   * owed titles immediately (so projections receive the full initial
    * state before onSyncComplete fires), then fires onSyncComplete on every
    * registered projection. Idempotent — safe to call more than once.
    */
   /**
    * Signal that an island's initial Automerge replay has settled.
-   * Flushes all pending debounce timers (for lar: URIs in this island's replay),
+   * Flushes every owed title (for lar: URIs in this island's replay),
    * then fires onSyncComplete(islandId) on every registered projection.
    * Idempotent per island — safe to call more than once for the same id.
    *
@@ -213,8 +206,8 @@ export class MemeProvider {
     if (this._syncComplete.has(islandId)) return;
     this._syncComplete.add(islandId);
 
-    // THE BARRIER: both seats bring every armed key due now. Each run is synchronous on its own lane, so the bulk state
-    // lands before onSyncComplete.
+    // THE BARRIER: both seats run every owed key now, ahead of the host yield. Each run is synchronous, so the bulk
+    // state lands before onSyncComplete.
     void this._titleGate.flush();
     void this._changesetGate.flush();
 

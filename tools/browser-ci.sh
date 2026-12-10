@@ -45,8 +45,8 @@
 #   host -> runner   the file /exchange/<id>.answer holding the answer JSON, written whole (tmp + mv)
 # Either leg answers /exchange/<id>.refused instead, holding the refusal text, when the id reads malformed, the request
 # file stands absent, or the node refuses. The runner then pastes the answer, and the page lands it and re-enters boot.
-# One run may hold any number of joins, one id each; the host answers each line as it reads it. The runner WAITS by
-# polling for the answering file (a timeout only bounds the wait). The runner sees BROWSER_CI_EXCHANGE=/exchange, and
+# One run may hold any number of joins, one id each; the host answers each line as it reads it. The runner WAITS on
+# the exchange directory's own events for the answering file (no bound cuts the wait). The runner sees BROWSER_CI_EXCHANGE=/exchange, and
 # tools/browser-ci-join.mjs (`joinThroughPage(page)`) speaks the runner side. Every other stdout line passes through
 # untouched, and the host exits with the runner's status.
 #

@@ -107,7 +107,7 @@ describe("WP1 — a folder with no tree serves as a plain mirror", () => {
     const lines: string[] = [];
     const { watch } = fakeWatch();
     const seat = wc.armWorkspaceWatch({
-      workspace: ws, name: "notes", watch, cookie: async () => true, settleMs: 5, log: (l) => lines.push(l),
+      workspace: ws, name: "notes", watch, cookie: async () => true, log: (l) => lines.push(l),
       ports: { catchUp: async () => {}, wave: async () => {} },
     });
     expect(await seat.armed).toBe("live");
@@ -133,7 +133,7 @@ describe("WP2 — the seat over a workspace: off the boot path, the whole folder
     const waves: string[] = [];
     const { watch, fire } = fakeWatch();
     const seat = wc.armWorkspaceWatch({
-      workspace: ws, name: "notes", watch, cookie: async () => true, settleMs: 5, log: () => {},
+      workspace: ws, name: "notes", watch, cookie: async () => true, log: () => {},
       ports: { catchUp: async () => {}, wave: async (files) => { waves.push(...files); } },
     });
     expect(["arming", "catching-up"]).toContain(seat.state());
@@ -150,7 +150,7 @@ describe("WP2 — the seat over a workspace: off the boot path, the whole folder
     const order: string[] = [];
     const { watch, fire } = fakeWatch();
     const seat = wc.armWorkspaceWatch({
-      workspace: ws, name: "notes", watch, cookie: async () => true, settleMs: 10_000, log: () => {},
+      workspace: ws, name: "notes", watch, cookie: async () => true, log: () => {},
       ports: { catchUp: async () => {}, wave: async (files) => { order.push(`wave ${files.map((f) => f.slice(ws.length + 1)).join(",")}`); } },
     });
     await seat.armed;
@@ -180,7 +180,7 @@ describe("WP2b — a realm wiki folder commits into its realm's ONE tree, its ow
     const { watch } = fakeWatch();
     const lines: string[] = [];
     const seat = wc.armWorkspaceWatch({
-      workspace: notes, tree: realm, name: "notes", watch, cookie: async () => true, settleMs: 10_000, log: (l) => lines.push(l),
+      workspace: notes, tree: realm, name: "notes", watch, cookie: async () => true, log: (l) => lines.push(l),
       ports: { catchUp: async () => {}, wave: async () => {} },
     });
     await seat.armed;
@@ -303,7 +303,7 @@ describe("WP4 — the witness on a scratch house: a user wiki bound to a workspa
     const { sense } = shore();
     const { watch, fire } = fakeWatch();
     const seat = wc.armWorkspaceWatch({
-      workspace: dir, name: "notes", watch, cookie: async () => true, settleMs: 5, log: () => {},
+      workspace: dir, name: "notes", watch, cookie: async () => true, log: () => {},
       ports: is.workspaceIngestPorts({ workspace: dir, slug: "notes", submit, sense, did: "0xwornface", tree: () => tree, log: () => {} }),
     });
     expect(await seat.armed).toBe("live");
@@ -386,7 +386,7 @@ describe("WP7 — a household's checkout: its hints re-cut the floor, and its se
     const head = gitIn(root, "rev-parse", "HEAD").out;
     const seen: string[][] = [];
     const { watch, fire } = fakeWatch();
-    const seat = wc.armCheckoutWatch({ bags, watch, cookie: async () => true, settleMs: 5, log: () => {}, ports: { catchUp: async () => {}, wave: async (files) => { seen.push([...files]); } } });
+    const seat = wc.armCheckoutWatch({ bags, watch, cookie: async () => true, log: () => {}, ports: { catchUp: async () => {}, wave: async (files) => { seen.push([...files]); } } });
     expect(await seat.armed).toBe("live");
     writeFileSync(file, tid(URI, "a spirit's words"));
     fire("notes/ha.ka.ba/notes/one.tid");

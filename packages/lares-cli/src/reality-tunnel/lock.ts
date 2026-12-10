@@ -20,23 +20,16 @@ import type { Locker } from "./engine.js";
 export const lockSocket = (lockPath: string): string =>
   join(tmpdir(), `lares-lock-${createHash("sha256").update(lockPath).digest("hex").slice(0, 16)}`);
 
-const never = (): Promise<void> => new Promise(() => {});
-
-export interface AcquireLockOptions {
-  /** The look's pacing port (a test passes one that never ends, so only the holder's release can hand the lock over). */
-  readonly pace?: (ms: number) => Promise<void>;
-}
-
 /**
  * The wait ends on the holder's release (its connection closes, or its death unlinks the name), never on a paced retry and
  * never on elapsed time: a holder that stays alive leaves the wait open (unknown means wait), and the caller, a person or a
  * spirit, may interrupt it.
  */
-export async function acquireLock(lockPath: string, opts: AcquireLockOptions = {}): Promise<{ release(): Promise<void> }> {
+export async function acquireLock(lockPath: string): Promise<{ release(): Promise<void> }> {
   const refuse = (): NameHeld => new NameHeld(`${lockPath} held by another writer; retry shortly`);
   // The holder keeps every connection open until it releases (or dies), so a waiter's connection closing IS the
-  // release; the look carries no pacing clock of its own.
-  return await claimName(lockSocket(lockPath), { refuse, await: true, onConnection: () => {}, pace: opts.pace ?? never });
+  // release; the look carries no pacing clock.
+  return await claimName(lockSocket(lockPath), { refuse, await: true, onConnection: () => {} });
 }
 
 const free = { release: async (): Promise<void> => {} };

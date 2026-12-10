@@ -29,8 +29,7 @@ NDJSON:    read_ndjson_records                    — parse an NDJSON file/stdin
            make_dispatch                          — ops-registry → an NDJSON request handler
 Serve:     serve_lock_path / acquire_serve_lock /
            acquire_root_lock / release_lock        — singleton and short rooted flock holds
-           idle_ttl_seconds                       — env-read idle-reap TTL
-           serve_loop                             — the raw-fd NDJSON loop + idle-reap
+           serve_loop                             — the raw-fd NDJSON loop, read to EOF
            run_holder                            — the serve composition root
 
 The serve caps form the HEAVY shared machinery (structurepalace_io #has the full serve
@@ -44,18 +43,12 @@ import json
 import os
 import sqlite3
 import sys
-import time
 from contextlib import contextmanager
 
 try:
     import fcntl as _fcntl  # POSIX only; absent on Windows
 except ImportError:  # pragma: no cover - Windows fallback
     _fcntl = None
-
-try:
-    import select as _select  # POSIX-usable on the stdin pipe; idle-reap needs it
-except ImportError:  # pragma: no cover - never absent on POSIX
-    _select = None
 
 
 # ---------------------------------------------------------------------------
@@ -165,33 +158,54 @@ def make_dispatch(ops: dict):
 
 
 # ---------------------------------------------------------------------------
-# hardened-write cap — busy-retry on the palace flock (align to the nakama's write discipline)
+# hardened-write cap — wait out the palace flock in the kernel (align to the nakama's write discipline)
 # ---------------------------------------------------------------------------
 
 
-def mine_busy_retry(fn, attempts: int = 6, base_ms: float = 100.0):
-    """Run a chroma write, WAITING+retrying on the palace-lock BUSY signal instead of failing.
+def palace_lock_path(palace_path: str) -> str:
+    """The per-palace write lock the backend takes (`mempalace.palace.mine_palace_lock`): same file, same key."""
+    resolved = os.path.realpath(os.path.expanduser(palace_path))
+    key = hashlib.sha256(os.path.normcase(resolved).encode()).hexdigest()[:16]
+    return os.path.join(os.path.expanduser("~"), ".mempalace", "locks", f"mine_palace_{key}.lock")
 
-    The backend's `ChromaCollection.upsert` already takes `mine_palace_lock` — the per-palace flock
-    that is the OS-level single-writer boundary — but it is `LOCK_EX | LOCK_NB` (non-blocking): under
-    contention with a concurrent mempalace `mine`/`repair`/`reconnect` on the SAME dir it RAISES
-    `MineAlreadyRunning` rather than waiting. This wraps a write so the busy lock WAITS (exponential
-    backoff + full jitter, ~6 tries ≈ 3s) and only surfaces the error if the lock stays wedged — the
-    same discipline the mempalace CLI's own mine-retry uses. MineAlreadyRunning imported lazily so a
-    holder with no mempalace on its path still loads holder_caps."""
+
+def _wait_palace_lock(palace_path: str) -> bool:
+    """Block in the kernel until the palace's write lock frees, then let it go. True once it freed; False where this
+    host shows no lock to wait on (no flock, or no lock file at the backend's path)."""
+    if _fcntl is None:
+        return False
+    try:
+        fh = open(palace_lock_path(palace_path), "rb")
+    except OSError:
+        return False
+    try:
+        _fcntl.flock(fh, _fcntl.LOCK_EX)   # the holder's release, or its death, wakes this
+        _fcntl.flock(fh, _fcntl.LOCK_UN)
+    finally:
+        fh.close()
+    return True
+
+
+def mine_busy_retry(palace_path, fn):
+    """Run a chroma write, waiting out the palace lock's BUSY signal in the kernel.
+
+    The backend's `ChromaCollection.upsert` takes `mine_palace_lock`, the per-palace flock that bounds a palace to one
+    writer, and takes it non-blocking: under a concurrent mempalace `mine`/`repair`/`reconnect` on the same dir it
+    raises `MineAlreadyRunning`. On that raise this waits on the SAME lock file with a blocking flock (the holder's
+    release or death wakes it), lets the lock go, and runs the write again under the backend's own contract. No
+    attempt count and no sleep decide anything. The wait never nests: the backend raises only where this process
+    holds no lock on the palace. Where the host shows no lock to wait on, the raise surfaces and the caller keeps
+    its work for a later write. MineAlreadyRunning imports lazily, so a holder with no mempalace on its path still loads."""
     try:
         from mempalace.palace import MineAlreadyRunning  # lazy: not every holder imports mempalace
-    except Exception:  # noqa: BLE001 — no mempalace on the path → nothing to retry, run bare
+    except Exception:  # noqa: BLE001 — no mempalace on the path → nothing to wait out, run bare
         return fn()
-    import random
-
-    for attempt in range(1, attempts + 1):
+    while True:
         try:
             return fn()
         except MineAlreadyRunning:
-            if attempt >= attempts:
+            if not _wait_palace_lock(palace_path):
                 raise
-            time.sleep(min(base_ms * 2 ** (attempt - 1), 2000.0) / 1000.0 * (0.5 + random.random() * 0.5))
 
 
 # ---------------------------------------------------------------------------
@@ -318,7 +332,7 @@ def acquire_serve_lock(palace_path: str, prefix: str):
     Returns an open file handle (HELD for the whole process, released on exit) when
     this process may hold the palace, or ``None`` when another holder already owns
     it and this process must exit. On non-POSIX (no fcntl) the handle is returned
-    unlocked (best-effort; idle-reap still bounds accumulation)."""
+    unlocked (best-effort; the parent closing the pipe still ends each holder)."""
     lock_path = serve_lock_path(palace_path, prefix)
     fh = open(lock_path, "w")
     try:
@@ -403,58 +417,36 @@ def release_lock(fh) -> None:
             pass
 
 
-def idle_ttl_seconds(env_name: str, default: float) -> float:
-    """Read the idle-reap TTL from ``env_name`` (fresh, so a test/operator can
-    override per process), falling back to ``default`` on absence/garbage."""
-    raw = os.environ.get(env_name)
-    if raw is None:
-        return default
+# ---------------------------------------------------------------------------
+# serve cap — the raw-fd NDJSON loop, read to EOF
+# ---------------------------------------------------------------------------
+
+
+def _input_pending(in_fd: int) -> bool:
+    """Whether bytes already wait on the pipe: a zero-wait read of the kernel's own state, never a pause. A host
+    with no ``select`` answers False (each emptied buffer then reads as a drained queue)."""
     try:
-        return float(raw)
-    except ValueError:
-        return default
+        import select
+        ready, _, _ = select.select([in_fd], [], [], 0)
+        return bool(ready)
+    except (ImportError, OSError, ValueError):
+        return False
 
 
-# ---------------------------------------------------------------------------
-# serve cap — the raw-fd NDJSON loop with idle-reap
-# ---------------------------------------------------------------------------
+def serve_loop(dispatch, in_fd: int, out, *, on_drained=None) -> None:
+    """NDJSON request loop.
 
+    Reads at the raw fd with a blocking read, parses each line as JSON (non-JSON lines ignored defensively) and calls
+    ``dispatch(req, out)``. The loop ends at EOF alone: the parent closing stdin ends the holder's life (and the
+    kernel's parent-death signal ends an orphan). A quiet parent holds the holder for as long as it keeps the pipe.
 
-def serve_loop(dispatch, in_fd: int, out, *, idle_ttl: float, on_idle=None) -> None:
-    """NDJSON request loop with idle-reap.
-
-    Reads at the raw fd (not the buffered ``sys.stdin`` iterator) so ``select`` and
-    the byte buffer never disagree about pending lines. Parses each line as JSON
-    (non-JSON lines ignored defensively) and calls ``dispatch(req, out)``. Exits on
-    EOF (the parent closed stdin — the natural lifetime end) or when idle past the
-    TTL (orphan bound). Without ``select`` the loop degrades to a plain blocking
-    read (EOF-only).
-
-    ``on_idle`` (optional) fires once per idle beat — when ``select`` wakes with no
-    bytes pending — BEFORE the reap check, so a holder can drive background work on
-    quiet ground (e.g. the rejim re-regime cadence). It must never raise; any error
-    stays swallowed so idle work can never crash the serve loop or block the reap."""
-    poll = _select is not None and idle_ttl > 0
-    last_activity = time.monotonic()
+    ``on_drained`` (optional) runs when the request queue drains: at least one request dispatched since it last
+    ran, no whole line waits in the buffer and no bytes wait on the pipe. A holder drives its background work
+    from that event (the derived enrichments after captures land): requests that arrive while the work runs queue
+    behind it and owe one more drain. Its errors stay swallowed, so that work never crashes the serve loop."""
     buf = b""
+    served = False
     while True:
-        if poll:
-            try:
-                ready, _, _ = _select.select([in_fd], [], [], 1.0)
-            except (OSError, ValueError):  # pragma: no cover - select unusable → blocking
-                poll = False
-                ready = [in_fd]
-            if not ready:
-                # No bytes pending: an idle beat — drive any background work, then reap if idle past the
-                # TTL and nothing half-buffered.
-                if on_idle is not None:
-                    try:
-                        on_idle()
-                    except Exception:  # noqa: BLE001 — idle work must never crash the serve loop
-                        pass
-                if not buf.strip() and (time.monotonic() - last_activity) >= idle_ttl:
-                    return
-                continue
         try:
             chunk = os.read(in_fd, 65536)
         except OSError:  # pragma: no cover - fd closed under us
@@ -472,7 +464,13 @@ def serve_loop(dispatch, in_fd: int, out, *, idle_ttl: float, on_idle=None) -> N
             except ValueError:
                 continue  # non-JSON on stdin — ignore (defensive)
             dispatch(req, out)
-            last_activity = time.monotonic()
+            served = True
+        if served and on_drained is not None and not _input_pending(in_fd):
+            served = False
+            try:
+                on_drained()
+            except Exception:  # noqa: BLE001 — background work never crashes the serve loop
+                pass
 
 
 # ---------------------------------------------------------------------------
@@ -486,7 +484,7 @@ def _arm_parent_death_signal() -> None:
     serve_loop already exits on stdin-EOF — but only once it RETURNS to the read loop, so a holder deep
     in a long dispatch (a big capture pass) never notices the daemon left and lingers as an ORPHAN holding
     the per-palace singleton flock, blocking the next daemon's holder. The kernel death-signal reaps it
-    even mid-pass. A no-op off Linux / without libc (the stdin-EOF + idle-ttl lifetime still bounds it);
+    even mid-pass. A no-op off Linux / without libc (the stdin-EOF lifetime still bounds it);
     guards the race where the parent already died before we armed (getppid()==1 → exit now)."""
     try:
         import ctypes
@@ -496,7 +494,7 @@ def _arm_parent_death_signal() -> None:
         if os.getppid() == 1:  # the parent reaped before we armed — don't linger orphaned
             os._exit(0)
     except Exception:
-        pass  # non-Linux / no libc — fall back to the stdin-EOF + idle-ttl lifetime
+        pass  # non-Linux / no libc — the stdin-EOF lifetime bounds it
 
 
 def run_holder(
@@ -504,12 +502,11 @@ def run_holder(
     palace,
     lock_prefix: str,
     build_dispatch,
-    idle_ttl: float,
     singleton_msg: str,
     require_lock: bool = True,
     in_fd: int | None = None,
     out=None,
-    on_idle=None,
+    on_drained=None,
 ) -> None:
     """The serve composition root: acquire the per-palace singleton, then (only if
     held) wire the holder's ops into the serve loop, then release.
@@ -532,8 +529,7 @@ def run_holder(
             dispatch,
             sys.stdin.fileno() if in_fd is None else in_fd,
             sys.stdout if out is None else out,
-            idle_ttl=idle_ttl,
-            on_idle=on_idle,
+            on_drained=on_drained,
         )
     finally:
         release_lock(lock)

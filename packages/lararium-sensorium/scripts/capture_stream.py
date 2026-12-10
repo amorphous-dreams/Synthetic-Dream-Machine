@@ -24,7 +24,6 @@ Meme: lar:///ha.ka.ba/lararium/sensorium/capture-stream (the composable pipeline
 """
 from __future__ import annotations
 
-import os
 
 from capture_drain import DrainLedger
 from content_io import ContentFloorError
@@ -34,7 +33,7 @@ from content_io import ContentFloorError
 # a window amortizes the call across many texts and the vectors + stream order stay identical. 256 rides ~8×
 # the internal sub-batch, memory-bounded (a window of texts + vectors, cleared each flush). A lossless
 # batch-DEPTH servo — the dual of the coalesce window's AIMD — would tune this from cost; that stays a follow.
-_EMBED_BATCH = int(os.environ.get("LARES_EMBED_BATCH", "256"))
+_EMBED_BATCH = 256
 
 
 class ContentStoreLandCap:

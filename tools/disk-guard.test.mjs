@@ -1,10 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { checkDisk, parseWorktrees, readLimits, render } from './disk-guard.mjs';
+import { configHouse } from './floor-test-kit.mjs';
 
 const GB = 1024 ** 3;
 const gb = n => n * GB;
 // Injected readers only: no test here reads the real disk, the real worktree list or the real home.
+const house = settings => ({ LAR_ROOT: configHouse(Object.fromEntries(Object.entries(settings).map(([k, v]) => [`$:/config/lares/disk/${k}`, v]))) });
+const DEFAULT_HOUSE = house({});
 const reading = (over = {}) => ({
   statfs: path => {
     if (path === '/mnt/c') return over.c === null ? null : { bavail: Math.floor(gb(over.c ?? 99) / 4096), bsize: 4096 };
@@ -13,7 +16,7 @@ const reading = (over = {}) => ({
   worktreeList: () => over.porcelain ?? porcelain(over.built ?? 0, over.prunable ?? 0),
   landed: head => (over.landed ?? []).includes(head),
   codexDirs: () => Array.from({ length: (over.codex ?? 0) + (over.codexEmpty ?? 0) }, (_, i) => ({ name: `c${i}`, empty: i >= (over.codex ?? 0), mtimeMs: Date.UTC(2026, 9, 10 + (i % 5)) })),
-  env: { HOME: '/home/u', ...(over.env ?? {}) },
+  env: { HOME: '/home/u', ...DEFAULT_HOUSE, ...(over.env ?? {}) },
   ...over.extra,
 });
 function porcelain(built, prunable, root = '/home/u/.lares-scratch/wt') {
@@ -96,13 +99,18 @@ test('absent /mnt/c skips the C: check by name, never silently', () => {
   assert.match(render(r), /C: check skipped: no \/mnt\/c/);
 });
 
-test('limits come from env; defaults hold without it', () => {
-  assert.deepEqual(readLimits({}), { minC: 35, minRoot: 40, maxSpirits: 10, maxCodex: 12 });
-  assert.deepEqual(readLimits({ LARES_DISK_MIN_C_GB: '10', LARES_DISK_MIN_ROOT_GB: '5', LARES_DISK_MAX_SPIRITS: '2', LARES_DISK_MAX_CODEX: '3' }), { minC: 10, minRoot: 5, maxSpirits: 2, maxCodex: 3 });
-  assert.equal(checkDisk(reading({ c: 59, env: { LARES_DISK_MIN_C_GB: '50' } })).ok, true);
-  assert.equal(checkDisk(reading({ built: 3, env: { LARES_DISK_MAX_SPIRITS: '2' } })).ok, false);
-  assert.equal(checkDisk(reading({ codex: 5, env: { LARES_DISK_MAX_CODEX: '3' } })).ok, false);
-  assert.throws(() => readLimits({ LARES_DISK_MIN_C_GB: 'lots' }), /LARES_DISK_MIN_C_GB/);
+test('limits ride the house config tiddlers; the shipped defaults hold where the house sets none; an unnamed house root refuses', () => {
+  assert.throws(() => readLimits({}), /no house root stands named/);
+  assert.deepEqual(readLimits(house({})), { minC: 35, minRoot: 40, maxSpirits: 10, maxCodex: 12 });
+  assert.deepEqual(readLimits(house({ 'min-c-gb': '10', 'min-root-gb': '5', 'max-spirits': '2', 'max-codex': '3' })), { minC: 10, minRoot: 5, maxSpirits: 2, maxCodex: 3 });
+  assert.equal(checkDisk(reading({ c: 59, env: house({ 'min-c-gb': '50' }) })).ok, true);
+  assert.equal(checkDisk(reading({ built: 3, env: house({ 'max-spirits': '2' }) })).ok, false);
+  assert.equal(checkDisk(reading({ codex: 5, env: house({ 'max-codex': '3' }) })).ok, false);
+  assert.throws(() => readLimits(house({ 'min-c-gb': 'lots' })), /\$:\/config\/lares\/disk\/min-c-gb must read a non-negative number/);
+});
+
+test('RED no environment name sets a limit', () => {
+  assert.deepEqual(readLimits({ ...house({}), LARES_DISK_MIN_C_GB: '1', LARES_DISK_MIN_ROOT_GB: '1', LARES_DISK_MAX_SPIRITS: '1', LARES_DISK_MAX_CODEX: '1' }), { minC: 35, minRoot: 40, maxSpirits: 10, maxCodex: 12 });
 });
 
 test('several reds all name themselves', () => {
@@ -119,7 +127,7 @@ test('parseWorktrees drops the first record (the main checkout) and separates pr
 test('lane branches count wherever located, including the main record and Codex trees', () => {
   const paths = ['/main', '/home/u/.claude/worktrees/a', '/other/b', '/home/u/.codex/worktrees/c/r'];
   const text = paths.flatMap((p, i) => [`worktree ${p}`, 'HEAD a', `branch refs/heads/${i === 2 ? 'develop--x' : 'lane/x' + i}`, '']).join('\n');
-  const r = checkDisk(reading({ porcelain: text, env: { LARES_DISK_MAX_SPIRITS: '3' } }));
+  const r = checkDisk(reading({ porcelain: text, env: house({ 'max-spirits': '3' }) }));
   assert.deepEqual(r.built, paths);
   assert.equal(r.ok, false);
 });

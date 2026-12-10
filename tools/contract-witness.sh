@@ -92,10 +92,6 @@ trap cleanup EXIT
 # listens and refuses an undeclared one by name; both witness vessels serve every surface from the one loopback
 # face, so both declare `sameOrigin`.
 export LAR_SAME_ORIGIN=true
-# NO PŪLAMA KEEPS THESE HOUSES. Both vessels stand as LAR_ROOT host houses, and the CLI reads `LARES_PULAMA` off the
-# operator's own surface env file when the environment names none; the witness names it, so an operator's keeper never
-# reads into a scratch house.
-export LARES_PULAMA=0
 
 # Each vessel runs in its OWN environment. A subshell per call keeps A's LAR_ROOT from leaking into B's —
 # a single exported root would silently make this a one-vessel test again, which is the exact failure the
@@ -111,16 +107,14 @@ run_b() { step "$1"; shift; if out=$(as_b "$@" 2>&1); then ok; else bad "$?"; pr
 # subcommand. A grep-the-output check needs a shell that inherits the vessel's environment instead.
 sh_a() { ( export LAR_ROOT="$A_ROOT" LAR_PORT="$A_PORT"; sh -c "$1" ); }
 run_sh_a() { step "$1"; if out=$(sh_a "$2" 2>&1); then ok; else bad "$?"; printf '%s\n' "$out" | tail -5 | sed 's/^/      /'; fi; }
+# THE TEST DOOR WAITS ON THE DAEMON'S OWN NAME. The door answers rc 3 while no daemon answers at the root's rendezvous name
+# (`/tmp/lares-<uid>/<digest>.sock`, @lararium/mesh `rendezvousPath`); it asks again only when that directory changes (a
+# socket bound, a standing published), through tools/await-event.mjs. No count of tries decides: a vessel that never stands
+# its socket holds here until the outer job ends the witness.
 unlock_root() {
-  root=$1 label=$2 tries=0 rc=0
-  while [ "$tries" -lt 30 ]; do
-    node "$REPO_ROOT/tools/unlock-test-custody.mjs" "$root"
-    rc=$?
-    [ "$rc" -eq 0 ] && return 0
-    [ "$rc" -eq 3 ] || break
-    sleep 0.2
-    tries=$((tries + 1))
-  done
+  root=$1 label=$2 rc=0
+  node "$REPO_ROOT/tools/await-event.mjs" retry=3 watch="/tmp/lares-$(id -u)" under=/tmp -- node "$REPO_ROOT/tools/unlock-test-custody.mjs" "$root" || rc=$?
+  [ "$rc" -eq 0 ] && return 0
   bad "$label test-door unlock rc $rc"
   return 1
 }

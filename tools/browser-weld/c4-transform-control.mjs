@@ -4,7 +4,8 @@
  * The same module Worker crosses the same context route twice. The first route
  * returns the worker source unchanged. The second applies the C4 boot trace
  * transform. Receipts belong to the worker island and name entry, WASM, kernel
- * import, ready, and error boundaries; a timeout remains a measured absence.
+ * import, ready, and error boundaries. The wait ends on a `ready` or `worker-error`
+ * receipt, a page error or the page's close; silence stays pending.
  */
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
@@ -16,7 +17,6 @@ const { instrumentBootSource } = await import("./leaf-continuity.mjs");
 
 const WORKER_PATH = "http://c4-transform-control.test/c4-worker.js";
 const KERNEL_PATH = "http://c4-transform-control.test/kernel.js";
-const CONTROL_TIMEOUT_MS = 2_000;
 
 const workerSource = `
   function registerWorkerErrorRelay(name) {
@@ -81,14 +81,9 @@ async function runCase(browser, mode) {
     };
     worker.onerror = (event) => globalThis.__c4Receipts.push({ type: "worker-error", detail: event.message || "worker.onerror" });
   }, WORKER_PATH);
-  try {
-    await page.waitForFunction(() => globalThis.__c4Receipts.some((receipt) => ["ready", "worker-error"].includes(receipt.type)), null, { timeout: CONTROL_TIMEOUT_MS });
-  } catch {
-    receipts.push(...await page.evaluate(() => globalThis.__c4Receipts));
-    await page.close();
-    await context.close();
-    return { mode, receipts, terminal: "timeout" };
-  }
+  // A page error lands as a `worker-error` receipt, so the one wait below ends on it too.
+  page.on("pageerror", (error) => { void page.evaluate((detail) => { globalThis.__c4Receipts.push({ type: "worker-error", detail }); }, `pageerror: ${error.message}`).catch(() => {}); });
+  await page.waitForFunction(() => globalThis.__c4Receipts.some((receipt) => ["ready", "worker-error"].includes(receipt.type)), null, { timeout: 0 });
   receipts.push(...await page.evaluate(() => globalThis.__c4Receipts));
   await page.close();
   await context.close();

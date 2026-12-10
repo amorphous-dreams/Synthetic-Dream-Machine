@@ -210,9 +210,13 @@ export function tableDigest(table) {
 /** The filter one door ask runs. */
 export const askFilter = (view, facts) => `[[${SEAMS}]floor-owes[${view}],[${encodeURIComponent(facts)}]]`;
 
-function filterDoor(filter, { env = process.env } = {}) {
+/**
+ * One ask through the house's filter door, held until the door's own close: no clock ends it, so a stalled door stays an
+ * open ask (the runner's cancel ends it) and never reads as an answer of no owes.
+ */
+export function filterDoor(filter, { env = process.env, run = spawnSync } = {}) {
   const [cmd, lead] = laresCommand(env);
-  const r = spawnSync(cmd, [...lead, "get", `filter=${filter}`, "all=true", "json=true"], { encoding: "utf8", env, stdio: ["ignore", "pipe", "pipe"], timeout: 120_000, maxBuffer: 1 << 28 });
+  const r = run(cmd, [...lead, "get", `filter=${filter}`, "all=true", "json=true"], { encoding: "utf8", env, stdio: ["ignore", "pipe", "pipe"], maxBuffer: 1 << 28 });
   return { ok: r.status === 0 && !r.error, stdout: r.stdout ?? "", why: oneLine((r.error?.message || r.stderr || `exit ${r.status}`).trim().split("\n")[0]) };
 }
 

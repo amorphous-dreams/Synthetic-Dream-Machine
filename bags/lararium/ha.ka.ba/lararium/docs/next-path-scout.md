@@ -23,7 +23,6 @@ Lane `scout` (controller-handoff `#/the-cloud-lanes`), read on `feature/green-je
   - `lararium-node/src/commands/device-admit.ts`
   - `persona-admit-cmd.ts`
   - `cabal-join.ts`
-  - the `LAR_JOIN_GATE` / `LAR_JOIN_SYNC` boot path (`open-node-vessel.ts:1197,1317-1318`)
   - the bare-token reader (`admit-carriage.ts:86-87`)
 
 ### The socket cutover, file by file against the kit's `#/cutover`

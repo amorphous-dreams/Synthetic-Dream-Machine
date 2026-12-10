@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { hermPass, PROPOSAL, WAVE, type HermWiki } from "../src/herm-eyes.js";
 import { islandTap } from "@lararium/mesh/nalu";
 import { hasWaveShore, islandWaveShore, landWave,WAVE_ASK, WAVE_CHANNEL, type WaveChannel } from "../src/wave-shore.js";
@@ -46,14 +46,19 @@ describe("wave shore", () => {
   it("sends a road's newest wave once, and nothing after close", async () => {
     const sent: unknown[] = [];
     const channel: WaveChannel = { postMessage: (m) => sent.push(m), onmessage: null, close: () => {} };
-    const shore = islandWaveShore(channel, 1);
+    const timeouts = vi.spyOn(globalThis, "setTimeout");
+    const hostTask = () => new Promise<void>((r) => setImmediate(r));
+    const shore = islandWaveShore(channel);
     shore.port.moved("disk/home", () => wave());
     shore.port.moved("disk/home", () => wave({ drained: 5 }));
-    await new Promise((r) => setTimeout(r, 20));
+    expect(sent, "one host task's moves fold; nothing leaves inside it").toEqual([]);
+    expect(timeouts, "no window timer paces a road").not.toHaveBeenCalled();
+    timeouts.mockRestore();
+    await hostTask(); await hostTask();
     expect(sent).toEqual([wave({ drained: 5 })]);
     shore.close();
     shore.port.moved("disk/home", () => wave({ drained: 6 }));
-    await new Promise((r) => setTimeout(r, 20));
+    await hostTask(); await hostTask();
     expect(sent).toHaveLength(1);
   });
 });

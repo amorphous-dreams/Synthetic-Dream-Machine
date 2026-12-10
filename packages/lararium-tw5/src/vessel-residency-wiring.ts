@@ -30,7 +30,6 @@
 import {
   BagStowage,
   DEFAULT_HOT_CAP,
-  DEFAULT_SWEEP_INTERVAL_MS,
 } from "@lararium/mesh/bag-residency";
 import { makeWikiActivationCap } from "@lararium/mesh/wiki-activation";
 import { slugFromUri, wikiBagUri } from "@lararium/mesh/wiki-recipe";
@@ -94,8 +93,6 @@ export interface VesselResidencyConfig {
   clock?: () => number;
   /** Idle threshold in rolls, read with `clock`. */
   idle?: number;
-  /** Sweeper tick override (default DEFAULT_SWEEP_INTERVAL_MS). */
-  sweepIntervalMs?: number;
   /**
    * THE VESSEL'S PRIVATE DOCUMENTS (lane `ralias`): a cause where this vessel classes the document a wiki's catalog row
    * names as private (its daemon document, a face's plane, its catalog), else null. An island stands inside the house, past
@@ -155,7 +152,6 @@ export function makeVesselResidency(
     hotCap:          config.hotCap ?? DEFAULT_HOT_CAP,
     typeCaps:        { wiki: config.wikiActivationCap },
     ...(config.clock ? { clock: config.clock, ...(config.idle !== undefined ? { idle: config.idle } : {}) } : {}),
-    sweepIntervalMs: config.sweepIntervalMs ?? DEFAULT_SWEEP_INTERVAL_MS,
     onHydrate: async (id, grainType) => {
       if (grainType === "wiki") await getPool().ensureWiki(id);
     },

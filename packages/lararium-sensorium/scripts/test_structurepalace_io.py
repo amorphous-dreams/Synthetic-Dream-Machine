@@ -1,6 +1,6 @@
-"""Regression tests for structurepalace_io's serve singleton + idle-reap.
+"""Regression tests for structurepalace_io's serve singleton + EOF lifetime.
 
-These mirror the submodule daemon's singleton/idle-reap fix on OUR in-tree
+These mirror the submodule daemon's singleton fix on OUR in-tree
 .structurepalace holder. They never touch ChromaDB (a dummy store stands in), so they
 run fast under the mempalace venv:
 
@@ -104,11 +104,11 @@ def test_serve_refuses_second_holder_without_opening_collection(tmp_path, monkey
     assert built == [], "_serve constructed a store despite the lock being held"
 
 
-@pytest.mark.skipif(ap._select is None, reason="idle-reap needs select")
-def test_serve_loop_reaps_when_idle(monkeypatch):
-    """With a tiny TTL and no input, the loop self-reaps (returns) within the
-    window instead of blocking forever."""
-    monkeypatch.setenv(ap.IDLE_TTL_ENV, "0.5")
+def test_serve_loop_holds_while_the_parent_stays_quiet_and_reads_no_ttl(monkeypatch):
+    """A quiet parent holds the holder: no TTL reaps it (RED before: a 0.5 s TTL ended the loop), and only the
+    parent closing the pipe ends it."""
+    monkeypatch.setenv("STRUCTUREPALACE_IDLE_TTL", "0.05")
+    assert not hasattr(ap, "IDLE_TTL_ENV") and not hasattr(ap, "_idle_ttl_seconds")
     r, w = os.pipe()
     out = io.StringIO()
     done = threading.Event()
@@ -120,9 +120,10 @@ def test_serve_loop_reaps_when_idle(monkeypatch):
     t = threading.Thread(target=_run, daemon=True)
     t.start()
     try:
-        assert done.wait(timeout=5), "idle loop did not reap within the TTL window"
-    finally:
+        assert not done.wait(timeout=0.6), "the loop ended while its parent still held the pipe"
         os.close(w)
+        assert done.wait(timeout=5), "the loop did not end at EOF"
+    finally:
         os.close(r)
         t.join(timeout=2)
 
@@ -130,7 +131,6 @@ def test_serve_loop_reaps_when_idle(monkeypatch):
 def test_serve_loop_handles_request_then_exits_on_eof(monkeypatch):
     """A request is processed (ok response written) and the loop exits cleanly on
     EOF (parent closed stdin)."""
-    monkeypatch.setenv(ap.IDLE_TTL_ENV, "0")  # opt out of reap; EOF drives exit
     r, w = os.pipe()
     out = io.StringIO()
     store = _DummyStore()
@@ -164,25 +164,6 @@ def test_serve_loop_handles_request_then_exits_on_eof(monkeypatch):
     assert lines[0] == {"id": 1, "ok": True, "result": {"ready": True}}
     assert lines[1]["id"] == 2 and lines[1]["ok"] is True
     assert store.puts == [("H", "{}", "f", "V", "")]
-
-
-def test_idle_ttl_seconds_env_parsing(monkeypatch):
-    monkeypatch.delenv(ap.IDLE_TTL_ENV, raising=False)
-    assert ap._idle_ttl_seconds() == ap.DEFAULT_IDLE_TTL_SECONDS
-    monkeypatch.setenv(ap.IDLE_TTL_ENV, "12.5")
-    assert ap._idle_ttl_seconds() == 12.5
-    monkeypatch.setenv(ap.IDLE_TTL_ENV, "0")
-    assert ap._idle_ttl_seconds() == 0.0
-    monkeypatch.setenv(ap.IDLE_TTL_ENV, "garbage")
-    assert ap._idle_ttl_seconds() == ap.DEFAULT_IDLE_TTL_SECONDS
-
-
-# ── Strand B: the turn_key provenance + kapae tally-decrement (real ChromaDB store) ──────────────
-#
-# These open a real StructurePalaceStore in a tmp palace (the venv supplies chroma). They prove the
-# three new contracts: put appends turn_key into provenance + upserts the reverse-index;
-# store.kapae decrements + tombstones-at-zero (KEEPING the row) + is idempotent; the reverse-index
-# SELECT → RMW drives an O(1) kapae.
 
 
 def _store(tmp_path):

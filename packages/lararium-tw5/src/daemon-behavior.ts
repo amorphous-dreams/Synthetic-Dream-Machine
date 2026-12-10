@@ -96,6 +96,8 @@ export interface DaemonBehaviorOptions {
   onComposed?: (ctx: ComposedIslandContext) => void;
   /** Stand the daemon working route during the writable startup marker. */
   onWritable?: (ctx: IslandContext) => Promise<WritableOutcome>;
+  /** Close what the daemon's own composition stood (its engine pools) as the island comes down, before the drain loop stops. */
+  onHooAnu?: (ctx: IslandContext) => void | Promise<void>;
   onHostMessage?: (msg: DaemonMsg_FaceLit | DaemonMsg_FaceDrop | DaemonMsg_FaceBags, ctx: IslandContext) => Promise<void>;
   /**
    * Projection mount shore — the daemon INHERITS the wiki's render cap (hasProjection). When the worker
@@ -440,6 +442,8 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
       ...(opts.makeCaptureEngine ? { makeEngine: opts.makeCaptureEngine } : {}),
       ...(opts.captureTickMs !== undefined ? { tickMs: opts.captureTickMs } : {}),
     }),
+    // The composition's close reaches what the caller stood over this island (its engine pools drain their owed saves).
+    ...(opts.onHooAnu ? [{ onHooAnu: opts.onHooAnu }] : []),
   ]);
 }
 

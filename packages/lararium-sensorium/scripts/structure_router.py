@@ -49,9 +49,7 @@ import argparse
 import json
 import os
 import re as _re
-import signal
 import sys
-import threading
 
 # A hard cap on tree size — a pathological / huge file cannot make the encoder walk
 # unbounded. The shape vector saturates well before this; truncation only drops the
@@ -59,17 +57,18 @@ import threading
 _MAX_NODES = 20_000
 
 # stanza's constituency parse is O(sentence-length³): a single pathological "sentence" — a table, an index,
-# a run-on with no terminal punctuation — walks for HOURS and locks the whole pour. Two graceful-failure
-# guards keep the top prose tier degrading INTO its gradient (spaCy → nltk → regex) instead of hanging:
-#   · a per-sentence CHAR cap bounds the cubic input before it reaches the parser (the dominant fix);
-#   · a wall-clock TIMEOUT is the general backstop — any residual hang falls through to the spaCy tier.
+# a run-on with no terminal punctuation — walks for HOURS and locks the whole pour. The input's own shape
+# bounds the work BEFORE it reaches the parser, so the same text always takes the same tier and yields the
+# same structure, however slow the host runs:
+#   · a per-sentence CHAR cap bounds each cubic term;
+#   · a WORK cap bounds their sum (Σ segment-length³), and chooses how tight the per-sentence cap sits.
 _MAX_SENT_CHARS = 2_000     # ~400 tokens; above this a "sentence" is layout/data, not prose worth a tree
-_STANZA_TIMEOUT_S = 60      # a legitimate 100k-char parse finishes in seconds; this only catches pathology
+# The cubic work one parse may carry: eight full-cap sentences' worth. Prose sits orders of magnitude under it.
+_STANZA_WORK_CAP = 8 * _MAX_SENT_CHARS ** 3
 # PROGRESSIVE BOUNDING — a chat block mixes prose with code / tool-output / sigil runs, and the O(n³)
-# constituency search on those non-prose tails is what blows the timeout. Rather than drop the WHOLE block
-# to the weaker spaCy tier on the first timeout, re-parse with a tighter per-sentence cap: shorter sentences
-# parse far faster, so the block's real prose still lands a CLEAN constituency tree (the tail just truncates
-# harder). Only when even the tightest cap times out does the tier degrade. Maximizes the clean-parse rate.
+# constituency search on those non-prose tails carries the cost. The loosest per-sentence cap whose bounded
+# text fits the work cap parses the block, so the block's real prose still lands a CLEAN constituency tree
+# (a heavier tail just truncates harder); the tightest cap takes whatever fits none.
 _STANZA_CAPS = (_MAX_SENT_CHARS, 600, 200)
 
 
@@ -315,22 +314,19 @@ def _bound_sentences(text: str, cap: int = _MAX_SENT_CHARS) -> str:
     return "".join(out)
 
 
-def _call_stanza(text: str):
-    """Run the stanza pipeline under a wall-clock timeout so no residual pathology can hang the pour. The
-    alarm rides the MAIN thread only (signal's home); off the main thread the per-sentence cap alone guards,
-    and the call runs plain. A timeout raises through as an ordinary exception → the spaCy tier takes over."""
-    on_main = threading.current_thread() is threading.main_thread()
-    if _STANZA_TIMEOUT_S and hasattr(signal, "SIGALRM") and on_main:
-        def _boom(_sig, _frame):
-            raise TimeoutError(f"stanza constituency exceeded {_STANZA_TIMEOUT_S}s — degrading tier")
-        prev = signal.signal(signal.SIGALRM, _boom)
-        signal.alarm(_STANZA_TIMEOUT_S)
-        try:
-            return _stanza_nlp(text)
-        finally:
-            signal.alarm(0)
-            signal.signal(signal.SIGALRM, prev)
-    return _stanza_nlp(text)
+def _stanza_work(text: str, cap: int) -> int:
+    """The cubic work a parse of `text` carries under a per-sentence cap: Σ min(len(segment), cap)³ over the
+    same segments `_bound_sentences` cuts. A count over the text alone; no clock enters."""
+    return sum(min(len(seg), cap) ** 3 for seg in _re.split(r"[.!?\n]", text))
+
+
+def _stanza_cap(text: str) -> int:
+    """Choose the per-sentence cap BEFORE the parse: the loosest of `_STANZA_CAPS` whose bounded text fits
+    `_STANZA_WORK_CAP`, else the tightest. The same text always answers the same cap."""
+    for cap in _STANZA_CAPS:
+        if _stanza_work(text, cap) <= _STANZA_WORK_CAP:
+            return cap
+    return _STANZA_CAPS[-1]
 
 
 def _prose_stanza(text: str) -> dict | None:
@@ -366,9 +362,9 @@ def _prose_stanza(text: str) -> dict | None:
             _stanza_nlp = None
             return None
     clipped = text[:100_000]
-    for cap in _STANZA_CAPS:                 # progressive bounding — stay in the clean tier before degrading
+    for cap in (_stanza_cap(clipped),):      # the text's own shape chose the cap; the parse runs once, to its end
         try:
-            doc = _call_stanza(_bound_sentences(clipped, cap))
+            doc = _stanza_nlp(_bound_sentences(clipped, cap))
             root = {"type": "source_file", "children": []}
             budget = [_MAX_NODES]
 
@@ -387,12 +383,6 @@ def _prose_stanza(text: str) -> dict | None:
             for sent in doc.sentences:
                 root["children"].append(conv(sent.constituency, 0))
             return root if root["children"] else None
-        except TimeoutError:
-            if cap != _STANZA_CAPS[-1]:
-                sys.stderr.write(f"structure_router: stanza timeout at sent-cap {cap} — retry tighter\n")
-                continue                     # a tighter cap parses faster; keep the block in stanza
-            sys.stderr.write("structure_router: stanza timed out at every sent-cap — spaCy tier\n")
-            return None
         except Exception as exc:  # noqa: BLE001 — stanza broke on this text ⇒ spaCy tier
             sys.stderr.write(f"structure_router: stanza parse failed ({type(exc).__name__}) — spaCy tier\n")
             return None
