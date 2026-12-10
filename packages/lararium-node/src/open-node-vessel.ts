@@ -239,9 +239,9 @@ import { fenceReceiptAtStop } from "./stop-receipt-fence.js";
 import { daemonGenesisDir, daemonBagsDir, loadLaresConfig, tempConsentedSlugs } from "./lares-config.js";
 import type { VesselLogSink } from "./vessel-log-sink.js";
 import { projectionRoots, workspaceRootsOf, workspaceFolders, litFaceDiskMirrors, isPrivateProjectionSlug, FACES_PROJECTION_DIR, REALMS_PROJECTION_DIR, faceRoot, type WorkspaceFolder } from "./bag-paths.js";
-import { ensureRealmLabel, nameRealm, placeInRealm, realmPlacement, settleRealmMoves } from "./realm-labels.js";
-import { wikiLeavesOf } from "./wiki-leaves.js";
-import { leafPourOf, mintRoadOf, type LeafPour, type PourOutcome } from "./founding-pour.js";
+import { ensureRealmLabel, nameRealm, placeInRealm, readRealmLabels, realmPlacement, settleRealmMoves } from "./realm-labels.js";
+import { wikiLeavesOf, type WikiLeaf } from "./wiki-leaves.js";
+import { leafPourOf, mintRoadOf, realmLeafOutside, type LeafPour, type PourOutcome } from "./founding-pour.js";
 import { ledgerWorkingLayers, ledgerWorkingLayerRealms, workingLayerSeats } from "@lararium/mesh/working-layer";
 import { wikiSlotOf } from "@lararium/mesh/wiki-island-reach";
 import { armCheckoutWatch, armFacePoolWatch, armWorkspaceWatch, tendLitFacePool, CHECKOUT_SEAM, type FacePoolWatch } from "./watch-core.js";
@@ -262,7 +262,7 @@ import {
 } from "@lararium/mesh/sibling-channel";
 import { groupSecretSealTitle, verifyGroupSecretSeal } from "@lararium/mesh/persona-group-secret";
 import { leaseEpochPrefix } from "@lararium/mesh/epoch-lease";
-import { HERM_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
+import { HERM_WIKI_SLUG, isHermWiki } from "@lararium/mesh/wiki-recipe";
 import { proposeRestand, settleStagedFloor, type FloorBootMount, vesselFloorCid, raiseFloorAlert, carriedFloorOf, floorPinsOf, genesisFloorCidOf, recipeFloorNexusOf, type CarriedFloor, type FloorNexusPick, type VesselFloorArgs } from "@lararium/mesh/floor-pin";
 import { floorReleaseEntriesFromBoard } from "@lararium/mesh/floor-release";
 import { floorRequiredBlobIds } from "@lararium/mesh/floor-offering";
@@ -5738,8 +5738,19 @@ async function prepareNodeBootOn(
       const pouring: Array<{ readonly leaf: string; readonly slug?: string; readonly watch: FacePoolWatch; readonly mintRoad?: string }> = [{ leaf: `${leafOf(pool)}/`, watch }];
       const folders = readWorkspaces();
       const covered = new Map(folders.map((f) => [resolvePath(f.dir), f.slug] as const));
+      // A REALM LEAF BELONGS TO THE FACES ITS REALM SEATS: the realm label's id and each realm the ledger binds the slug to, read
+      // against the worn face's seat notes. Another face's realm wiki reads outside and takes no watch (its wave would refuse). The
+      // herm wiki's working layer the PLACE holds under every face (`isHermWiki`), so its leaf pours under each, seat or none.
+      let seatLedger: LarDoc | undefined;
+      try { seatLedger = workingLayerLedger?.doc(); } catch { seatLedger = undefined; }
+      const labelIdOf = (slug: string): string | null => readRealmLabels(houseRoot).flatMap((l) => l.realms).find((r) => r.slug === slug)?.id ?? null;
+      const outsideOf = (leaf: WikiLeaf): LeafPour | null => leaf.owner !== "realm" || isHermWiki(leaf.slug) ? null
+        : realmLeafOutside(leafOf(leaf.dir), leaf.slug, [labelIdOf(leaf.slug), ...ledgerWorkingLayerRealms(seatLedger, leaf.slug)],
+          (realmId) => wornDeviceGroup !== null && workingLayerSeatHolds(seatLedger, realmId, wornDeviceGroup));
       for (const { slug, dir, name, tree } of folders) {
         const leaf = leaves.find((l) => l.dir === resolvePath(dir));
+        const outside = leaf !== undefined ? outsideOf(leaf) : null;
+        if (outside !== null) { named.push(outside); console.log(`[workspaces] ${outside.leaf}: ${outside.outside}`); continue; }
         pouring.push({ leaf: leafOf(dir), slug, watch: armWorkspace(slug, dir, name, tree), ...(leaf !== undefined ? { mintRoad: mintRoadOf(leaf) } : {}) });
       }
       const slugsCovered = new Set(folders.map((f) => f.slug));
@@ -5751,6 +5762,8 @@ async function prepareNodeBootOn(
           : slugsCovered.has(leaf.slug) ? `its working layer rests at ${leafOf(folders.find((f) => f.slug === leaf.slug)!.dir)}, so a second folder would split it`
           : leaf.owner === "realm" ? `the realm ${placement.petNameOf(leaf.slug) ?? "(none)"} holds that slug, not ${leaf.pet}` : null;
         if (elsewhere !== null) { named.push({ leaf: at, slug: leaf.slug, failed: `no road pours it: ${elsewhere}` }); console.warn(`[workspaces] ${at}: no road pours it: ${elsewhere}`); continue; }
+        const outside = outsideOf(leaf);
+        if (outside !== null) { named.push(outside); console.log(`[workspaces] ${at}: ${outside.outside}`); continue; }
         pouring.push({ leaf: at, slug: leaf.slug, watch: armWorkspace(leaf.slug, leaf.dir, at, pool), mintRoad: mintRoadOf(leaf) });
       }
       pourOutcome = async () => ({

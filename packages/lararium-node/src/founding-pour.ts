@@ -7,7 +7,8 @@
  * A leaf reads one of four ways: POURED (its catch-up ran; the reading counts what landed, what the island refused and what
  * stood off), FAILED (the catch-up faulted, or the leaf could not take a watch), UNHELD (the house holds no wiki for its slug:
  * the leaf names the ruled mint road and the house mints nothing by itself), or OUTSIDE (the face holds no seat in that
- * realm's wiki, so the island refused the wave by its cap: the leaf belongs to another face's pour).
+ * realm's wiki, read off the realm label and the face's seats before any watch arms, or the island refused the wave by its cap:
+ * the leaf belongs to another face's pour).
  */
 import type { PourReading } from "./ingest-scan.js";
 import type { CatchUpOutcome } from "./watch-core.js";
@@ -50,6 +51,24 @@ export function leafPourOf(leaf: string, slug: string | undefined, caught: Catch
     if (refusal.reason === "cap-denied" || CAP_DENIED.test(refusal.why)) return { ...at, outside: `this face holds no seat in that wiki (${refusal.why})` };
   }
   return { ...at, ...(reading !== null ? { reading } : {}) };
+}
+
+/**
+ * WHETHER THE WORN FACE BELONGS TO A REALM LEAF'S WIKI, read off the realm label and the face's seats, before any watch arms:
+ * the realm ids the leaf's wiki stands under (its label's id, and each realm the vessel's ledger binds its slug to) and whether
+ * the ledger seats this face in one of them. A wiki some realm already holds, with no seat for this face in any, belongs to
+ * another face's pour: the leaf reads OUTSIDE and takes no watch, never torn. A wiki no realm holds yet answers null and pours,
+ * so a leaf whose slug names no wiki still names its mint road; a seated face answers null and pours its leaf.
+ */
+export function realmLeafOutside(
+  leaf: string,
+  slug: string,
+  realmIds: readonly (string | null | undefined)[],
+  seated: (realmId: string) => boolean,
+): LeafPour | null {
+  const held = [...new Set(realmIds.filter((id): id is string => typeof id === "string" && id.length > 0))];
+  if (held.length === 0 || held.some(seated)) return null;
+  return { leaf, slug, outside: `another face's realm holds "${slug}" and this face holds no seat there; a share seats it` };
 }
 
 /** What the CLI answers from an outcome: whether the pour stands whole, what it landed, and each reason it does not. */
