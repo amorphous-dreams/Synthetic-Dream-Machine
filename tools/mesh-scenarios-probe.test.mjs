@@ -196,3 +196,26 @@ test("barrier_projected reads the later carrier's file on A's disk through the c
     assert.match(readFileSync(join(dir, "calls"), "utf8"), /^exec -T lararium-a sh -c find \/state -path '\*t\.noop\.barrier\*'/m);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test("RED reads_once: a known gap reads once and moves on while the vessels' follow stands open and silent", async () => {
+  // The compose follow never ends (a fifo nobody writes or closes): a hold over it would end only at the cell's cancel.
+  const h = held(`COMPOSE="$D/compose"\ndocker() { echo running; }\n${cut("reads_once")}\nreads_once reading; echo "rc=$?"`, (dir) => {
+    writeFileSync(join(dir, "compose"), `#!/bin/sh\necho follow >> "${dir}/follows"\ncat "${dir}/feed"\n`);
+    chmodSync(join(dir, "compose"), 0o755);
+  });
+  try {
+    const { out } = await h.done;
+    assert.match(out, /rc=1/);
+    assert.equal(readings(h.dir), 1, "one reading");
+    assert.equal(existsSync(join(h.dir, "follows")), false, "no follow opened");
+    assert.equal(existsSync(join(h.dir, "clocks")), false, "no sleep and no timeout ran");
+  } finally { rmSync(h.dir, { recursive: true, force: true }); }
+});
+
+test("RED: every known-gap reading (slot #/b's return lane, slot #/c's reconnect, the crossed faces) reads once, never under held_until", () => {
+  for (const reading of ['GA2=$(glance_meme lararium-a "<<~ ahu slot=\\`#/b\\`>>")', 'GA2=$(glance_meme lararium-a "<<~ ahu slot=\\`#/c\\`>>")', "reads_once faces_crossed"]) {
+    assert.ok(SCRIPT.includes(reading), `the driver reads ${reading}`);
+  }
+  assert.doesNotMatch(SCRIPT, /held_until[^\n]*faces_crossed|await_meme lararium-a "<<~ ahu slot=\\`#\/[bc]\\`>>"/);
+  assert.match(SCRIPT, /glance_meme\(\) \{\n[^\n]*\n\s*reads_once meme_carries/);
+});

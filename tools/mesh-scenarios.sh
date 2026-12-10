@@ -176,6 +176,12 @@ held_until() {
   done
 }
 
+# reads_once <reading command…>: A KNOWN GAP READS ONCE AND MOVES ON. A step whose `gap` names a seam no landed code crosses
+# yet emits no event that would end a hold (the vessels stay up and silent), so a hold there ends only when the cell is
+# cancelled. The step takes one reading, declares the gap on a no, and the scenario goes on to its own end. The cure that
+# closes the gap brings its own line; the step holds on that line (`held_until`) once the cure lands.
+reads_once() { "$@"; }
+
 container_runs() { [ "$(docker inspect -f '{{.State.Status}}' "$1" 2>/dev/null || true)" != restarting ]; }
 
 # follow_until <service> <line> [compose logs args…]: 0 once the service's log prints the line, 1 when the follow ends first.
@@ -1068,13 +1074,13 @@ run_realm_crossing() {
   # no authority over. The feed carries no daemon root and can travel alone.
   step "★ does a peer's offering CROSS? three faces have fed ★"
   local FACES
-  # The count reads once, then again on each line the three vessels print: a fed face crosses on their own traffic.
+  # A KNOWN GAP: realm standing does not cross operators, so no line would end a hold here. The count reads once.
   faces_crossed() {
     FACES=$($COMPOSE exec -T lararium-a $LARES cabal clock realm="$REALM" json=true 2>&1 \
             | grep -oE '"maintainerCount":[0-9]+' | head -1 | cut -d: -f2)
     [ "${FACES:-0}" -ge 3 ] 2>/dev/null
   }
-  held_until herm-source lararium-a lararium-b -- faces_crossed || true
+  reads_once faces_crossed || true
   if [ "${FACES:-0}" -ge 3 ]; then ok
   else
     gap "A counts ${FACES:-0} faces, never B's — realm standing does not cross operators"
@@ -1233,6 +1239,12 @@ run_meme() {
   await_meme() {
     local svc="$1" marker="$2" MEME_OUT="" rc=0
     held_until herm-source lararium-a lararium-b -- meme_carries "$svc" "$marker" || rc=1
+    printf '%s' "$MEME_OUT"; return "$rc"
+  }
+  # A known gap's meme: one reading, no hold (`reads_once`); echoes the JSON read.
+  glance_meme() {
+    local svc="$1" marker="$2" MEME_OUT="" rc=0
+    reads_once meme_carries "$svc" "$marker" || rc=1
     printf '%s' "$MEME_OUT"; return "$rc"
   }
 
@@ -1437,7 +1449,7 @@ run_meme() {
     printf '      A co-signs: %s\n' "$(printf '%s' "$COSIGN" | tail -1 | cut -c1-220)"
     printf '      B puts:     %s\n' "$(printf '%s' "$PUT" | tail -1 | cut -c1-220)"
     clear_all; return; fi
-  if GA2=$(await_meme lararium-a "<<~ ahu slot=\`#/b\`>>") && json_text "$GA2" | grep -qE "$BAG_RE"; then ok
+  if GA2=$(glance_meme lararium-a "<<~ ahu slot=\`#/b\`>>") && json_text "$GA2" | grep -qE "$BAG_RE"; then ok
   else
     # MEASURED: B's gate opens a realm-carried doc to a peer her OWN membership names a MEMBER, and B
     # contracted INTO A's nexus rather than admitting him — her member set is empty, so she announces nothing
@@ -1463,7 +1475,7 @@ run_meme() {
   docker network connect "$NET" "$CB" >/dev/null 2>&1 || { bad "could not return B to the mesh"; clear_all; return; }
   if [ "$cut_ok" -eq 0 ]; then bad "B's put refused while cut — a sovereign vessel writes offline"; printf '%s\n' "$LD" | tail -2 | cut -c1-300 | sed 's/^/      /'
   elif [ "$leaked" -eq 1 ]; then bad "A read B's edit WHILE B was cut — the partition did not partition"
-  elif GA2=$(await_meme lararium-a "<<~ ahu slot=\`#/c\`>>") && json_text "$GA2" | grep -qE "$BAG_RE"; then ok
+  elif GA2=$(glance_meme lararium-a "<<~ ahu slot=\`#/c\`>>") && json_text "$GA2" | grep -qE "$BAG_RE"; then ok
   else
     gap "B's offline edit never reached A after the return — the seam is the RECONNECT, not the write"
     printf '      A reads: %s\n' "$(printf '%s' "$GA2" | tail -1 | cut -c1-200)"
