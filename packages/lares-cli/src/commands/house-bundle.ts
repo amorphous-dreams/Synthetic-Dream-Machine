@@ -500,7 +500,7 @@ export async function houseExport(dest: string, opts: { readonly acceptOmissions
 
   const faces = await doors.faces();
   const projections = larHouseRoot();
-  const wikisDir = join(projections, "wikis"), bagsDir = join(projections, "bags"), facesDir = join(projections, FACES_PROJECTION_DIR);
+  const bagsDir = join(projections, "bags"), facesDir = join(projections, FACES_PROJECTION_DIR);
   // A REALM'S FOLDERS (`realms/<realm pet name>/wikis/<slug>`, `/bags/<slug>`), read off the disk: each carries under its slug alone.
   const onDisk = realmFoldersOnDisk(projections);
   const folders = (dir: string): string[] => { try { return readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort(); } catch { return []; } };
@@ -646,7 +646,7 @@ export async function houseExport(dest: string, opts: { readonly acceptOmissions
   // where the folder rests: inside the checkout git holds it, so the keep names it under `elsewhere` and carries none of it.
   const canonWikis = doors.canonWikis?.() ?? null;
   const elsewhere: BundleElsewhere[] = [];
-  if (canonWikis !== null && resolve(canonWikis) !== resolve(wikisDir)) {
+  if (canonWikis !== null) {
     for (const name of folders(canonWikis)) {
       if (doors.sourced?.(name) !== true || isPrivateProjectionSlug(name)) continue;
       const bench = join(canonWikis, name);
