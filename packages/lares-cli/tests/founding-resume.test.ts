@@ -5,10 +5,12 @@
  * by name and names `reset`. `force=true` over a standing tree opens nothing, in either seat.
  */
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { cpSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { cpSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { closeScratch, openScratch, type Scratch } from "../../lararium-node/tests/support/scratch-fixture.js";
-import { seatCustody, seatReadBackStandIn } from "@lararium/node";
+import { larIdentityDir, seatCustody, seatReadBackStandIn } from "@lararium/node";
+import { dispatch } from "../src/bin/lares.js";
 import { cmdFound } from "../src/commands/found.js";
 import { VESSEL_IMAGE_ENV } from "../src/surface-env.js";
 import type { ParsedArgs } from "../src/parse-args.js";
@@ -37,6 +39,17 @@ afterEach(() => {
   closeScratch(house);
 });
 
+/** Every file under `dir` by its bytes' digest, so a refused act that moved nothing reads equal. */
+function digest(dir: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const n of readdirSync(dir)) {
+    const p = join(dir, n);
+    if (statSync(p).isDirectory()) Object.assign(out, digest(p));
+    else out[p] = createHash("sha256").update(readFileSync(p)).digest("hex");
+  }
+  return out;
+}
+
 /** A fresh founding process: it holds no seat, and it stands where the case puts it. */
 function freshProcess(inImage: boolean): void {
   seatCustody(null);
@@ -50,6 +63,18 @@ test("a host house refuses to resume a stopped founding by name, and names reset
   expect(await outcome(found({ name: "keeper" }, { hearth: true }))).toBe("exit 1");
   expect(errors.join("\n")).toMatch(/FoundingResumeRefused/);
   expect(errors.join("\n")).toMatch(/reset/);
+});
+
+test("the dispatcher names the resume refusal on one line, exit 1, no stack, and the identity home moves not a byte", async () => {
+  freshProcess(false);
+  expect(await outcome(found({}))).toBe("exit 0");
+  freshProcess(false);
+  const before = digest(larIdentityDir());
+  expect(await dispatch(["found", "hearth=true", "name=keeper", "json=true"])).toBe(1);
+  expect(errors.filter((l) => l.includes("FoundingResumeRefused")), errors.join("\n")).toHaveLength(1);
+  expect(errors.join("\n")).toMatch(/reset/);
+  expect(errors.join("\n")).not.toMatch(/^\s+at /m);
+  expect(digest(larIdentityDir()), "the refused founding minted nothing in the identity home").toEqual(before);
 });
 
 test("a host house re-runs a finished bare founding idempotently: no sealed row, no key asked", async () => {

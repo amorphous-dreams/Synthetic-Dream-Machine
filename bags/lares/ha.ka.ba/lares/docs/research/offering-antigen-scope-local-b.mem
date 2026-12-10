@@ -195,7 +195,6 @@ those movements silently changes which Nexus the record speaks for.
 
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/dreamnet-architecture#/the-nexus-keying-spine`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/offering`>>
-<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/quorum-entry`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/oracle-governance`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/pronaos`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/dreamnet-architecture`>>
@@ -204,6 +203,6 @@ those movements silently changes which Nexus the record speaks for.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;mM7f4BokIzRJdW1CBHNpVhhctsqfOjTuxqey4UX7V5k`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;RAC2O6CuKwB1QwX8HbBvKeBoNd9f7LrKm8r8_x00yG0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

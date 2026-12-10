@@ -79,7 +79,7 @@ GUARDS uds-seat-gates tool custody-door floor-unlock-door
 SEAM vault-custody-unlock trunk
 MOVES vault-custody-unlock n custody-* face-custody* face-key-custody* face-anchor-store* face-atom-store* secret-home-store* cadence-key-store*
 MOVES vault-custody-unlock m keyslot* kdf-native* crypto fck* lockbox-wrap* content-key-* tree-key* secret-home* sealed-box* face-anchor* face-atom*
-MOVES vault-custody-unlock c custody-door* custody-prompt* vault-* offline-custody* prompt-secret*
+MOVES vault-custody-unlock c custody-door* custody-prompt* vault-* prompt-secret*
 GUARDS vault-custody-unlock e2e vessel-sealed first-admit-lands-second promote-probe
 GUARDS vault-custody-unlock node-e2e floor-user-wiki-refuses lit-face-home-wiki
 GUARDS vault-custody-unlock tool custody-door vault-backup-door vault-restore-door

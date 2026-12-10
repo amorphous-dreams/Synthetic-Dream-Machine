@@ -3,8 +3,8 @@
  *
  * A vessel's private rows rest sealed under its vessel key, and a vessel key mints only inside a held custody. A
  * suite that drives a node function in its own process stands where a `lares` command stands with no vessel
- * running: the command seats a holder for its act and opens it at the first sealed row (`offline-custody`, on a
- * terminal). A suite holds no terminal, so this file names the same when-needed seat with a scratch route: at the
+ * running: a when-needed seat (`seatCustodyWhenNeeded`) opens custody at the first sealed row. A suite holds no
+ * terminal, so this file names that seat with a scratch route: at the
  * first sealed row under a root, it founds that root's custody under a synthetic passphrase, or opens the custody
  * a fixture already founded there under that same passphrase.
  *

@@ -26,10 +26,6 @@
       "import": "./dist/browser-keeper-host.js",
       "types": "./dist/browser-keeper-host.d.ts"
     },
-    "./connect-buffer": {
-      "import": "./dist/connect-buffer.js",
-      "types": "./dist/connect-buffer.d.ts"
-    },
     "./testing": {
       "import": "./dist/testing.js",
       "types": "./dist/testing.d.ts"

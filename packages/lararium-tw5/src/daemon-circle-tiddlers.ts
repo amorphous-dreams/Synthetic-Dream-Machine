@@ -105,7 +105,7 @@ export function seedDaemonCircleTiddlers(tw5: TW5Engine): void {
  * this writes the LOCAL, volatile $:/temp/lares/circles tiddler so the projected follow surface re-renders.
  * Reactive (fired after a follow/unfollow + on summon), never a poll.
  *
- * The args arrive pre-shaped by the vessel (circlePanelStateArgs). Every value copies straight to a field —
+ * The args arrive as a flat, string-only field bag. Every value copies straight to a field —
  * the tiddler stays in the volatile temp slot, so the follow-graph + petnames it carries never sync
  * cross-device (the never-federates wall).
  */

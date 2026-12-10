@@ -55,7 +55,6 @@ const browserNode = {
       "tests/browser-share-config.test.ts",
       "tests/daemon-island-down.test.ts",
       "tests/face-daemon-canon.test.ts",
-      "tests/gated-peer.test.ts",
       "tests/guarded-boot.test.ts",
       "tests/hearth-canon.test.ts",
       "tests/hearth-daemon-crossing.test.ts",
