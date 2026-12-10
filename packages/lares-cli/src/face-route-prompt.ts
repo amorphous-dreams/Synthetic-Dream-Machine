@@ -9,36 +9,31 @@
 import type { SlotSpec } from "@lararium/mesh/keyslot-door";
 import { faceRouteBindDigest, faceRouteSeated, gatherFaceRoute, seatFaceRoute } from "@lararium/node";
 import { sendCustodyFrame } from "./custody-door.js";
-import { askYesNo, gatherFoundingRoute, requireTty } from "./custody-prompt.js";
+import { gatherFoundingRoute, requireTty } from "./custody-prompt.js";
 
 /**
- * The node route a founding just gathered, held for the ONE question persona zero's face founding asks next. A face founded any
- * later asks nothing of it.
+ * THE ONE ROUTE OF THIS FOUNDING (operator ruling 2026-12-09): the route a founding gathered seals the vessel's tree and every
+ * face that founding names, each tree its own wrapped key, KDF salt and slot ids, so a later `rekey` of one slot moves no other.
+ * A face founded by any later act asks a route of its own.
  */
-let nodeRouteOfThisFounding: readonly SlotSpec[] | null = null;
+let routeOfThisFounding: readonly SlotSpec[] | null = null;
 
 /** Why a new face over a standing vessel's door binds a passphrase alone. */
 export const STANDING_VESSEL_PASSPHRASE_ONLY = "a standing vessel takes a passphrase route for a new face over its door; stop the vessel to bind a paper sheet";
 
 /** Set while a route gathers for a standing vessel's door: the bind prompt then offers the passphrase alone. */
 let gatheringForStandingVessel = false;
-export function noteFoundingNodeRoute(slots: readonly SlotSpec[]): void { nodeRouteOfThisFounding = slots; }
+/** Name the route this founding gathered, for every face the same founding founds; `null` ends it once the founding settles. */
+export function noteFoundingRoute(slots: readonly SlotSpec[] | null): void { routeOfThisFounding = slots; }
 
 /**
- * One new face's route: a prompt on a terminal, and nothing else. No file answers for it: a face (and the ward it binds) founds
- * only under a route a person typed. A test harness seats its route explicitly (`tools/test-ward-route.mjs`, loaded ahead of the
- * binary); the product never reads a marker here.
+ * One new face's route: the founding's own route while a founding runs, else a prompt on a terminal, and nothing else. No file
+ * answers for it: a face (and the ward it binds) founds only under a route a person typed. A test harness seats its route
+ * explicitly (`tools/test-ward-route.mjs`, loaded ahead of the binary); the product never reads a marker here.
  */
 export async function gatherNewFaceRoute(face: { readonly label: string }): Promise<readonly SlotSpec[]> {
+  if (routeOfThisFounding !== null) return routeOfThisFounding;
   requireTty(`a new face (${face.label})`);
-  const nodeRoute = nodeRouteOfThisFounding;
-  nodeRouteOfThisFounding = null;
-  if (nodeRoute !== null) {
-    // THE FIRST FOUNDING ASKS, NOTHING PRESELECTED. The answer decides only which route the face tree binds: the two trees stay
-    // independent either way (separate wrapped keys, KDF salts and slot ids), so a later rotation on one never moves the other.
-    const same = await askYesNo(`Should persona zero's face tree take the same typed route as this vessel's node tree? One credential then opens both.`);
-    if (same) return nodeRoute;
-  }
   process.stdout.write(`Face ${face.label} takes a route of its own, apart from this vessel's. Lose it and this face's sealed state opens for no one.\n`);
   return gatherFoundingRoute(gatheringForStandingVessel ? { passphraseOnly: STANDING_VESSEL_PASSPHRASE_ONLY } : {});
 }

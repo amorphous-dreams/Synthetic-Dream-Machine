@@ -18,9 +18,18 @@
  *                    own key, its cold next key printed on a card and read back), and the face that binds the
  *                    charter's Nexus AID. Needs name='<label>' (persona zero's private label); chair='<label>'
  *                    names the chair privately.
+ *   faces=P1,P2     (with hearth=true) THE FACES BESIDE PERSONA ZERO, by pet-name: each founds in this same act at the next
+ *                    ordinal (h1, h2, …) under the one route this founding read, each face tree its own wrapped key.
  *   restore=FILE   (with hearth=true) A RESTORE AS PERSONA ZERO: the act lands the face a backup bundle carries as
  *                    persona zero, at a fresh seed charter and a fresh chair, instead of minting a fresh root. The
  *                    bundle's own route reads on a terminal; name= may stay off (the bundle's pet-name lands).
+ *
+ * ONE ROUTE, EVERY STEP (operator ruling 2026-12-09). The route reads ONCE and seals the vessel's tree, persona zero's and each
+ * face `faces=` names; each tree keeps its own wrapped key, salt and slot ids, so the pūlama's `rekey` moves one alone. Under a
+ * pūlama the shim runs this verb INSIDE the keeper's container, on the person's terminal: no vessel stands and none holds the
+ * route. There the route reads as a passphrase alone, and once the founding lands it rides ONE `light` frame (`admit: true`) to
+ * the keeper's hand door (`LAR_PULAMA_HAND`): the keeper opens the vessel key and every face, and admits the image the shim
+ * reported. Then `lares up` stands the vessel over the lit keeper; no second prompt waits.
  *
  * TWO ROADS, ONE VERB. Bare, it founds a PLACE with no face (a herm's rite, or a vessel about to join a face by
  * `lares fleet join`); `hearth=true` runs the Stable founding act. A face founds at a hearth alone: `persona new 0` on
@@ -37,6 +46,7 @@ import {
   runInit, runFoundHearth, ownedStore, StoreHeld, CustodyFoundingRefused, FsCustodyIo, custodyTreeStands,
   HearthFoundingRefused, NameTooLong, occupantCarriers, sSlotsPath, readOwnHand, handRefusalOf, type HandReading,
   makeCustodyHolder, seatCustodyWhenNeeded, UNLOCK_ATTEMPTS_PER_BOOT, type CustodyHolder,
+  runFoundTheFace, writeFaceLabel, larHouseRoot, askPulamaHand, pulamaHandPath,
 } from "@lararium/node";
 import { attemptWarning } from "@lararium/mesh/attempt-budget";
 import { VESSEL_IMAGE_ENV } from "../surface-env.js";
@@ -45,7 +55,7 @@ import { CredentialTtyRefusal, gatherCredentials, gatherFoundingRoute } from "..
 import { restoreLines, type RestoreLanded } from "../vault-restore.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { emit } from "../render.js";
-import { noteFoundingNodeRoute, seatNewFaceRoute } from "../face-route-prompt.js";
+import { noteFoundingRoute, seatNewFaceRoute } from "../face-route-prompt.js";
 
 /**
  * The founding route: the human route (a passphrase or paper pin) the custody binds at birth.
@@ -55,7 +65,7 @@ import { noteFoundingNodeRoute, seatNewFaceRoute } from "../face-route-prompt.js
  * A test installs its own (`tests/support/found-route.ts`); no flag and no env var carries a credential. The seam is
  * asked ONLY when no slot tree stands: a standing custody needs no new route.
  */
-export type FoundingRoute = () => Promise<readonly SlotSpec[]>;
+export type FoundingRoute = (opts?: { readonly passphraseOnly?: string }) => Promise<readonly SlotSpec[]>;
 let gatherRoute: FoundingRoute = gatherFoundingRoute;
 export function setFoundingRoute(gather: FoundingRoute): void { gatherRoute = gather; }
 
@@ -96,6 +106,8 @@ export class FoundingResumeRefused extends Error {
  * Open the standing tree for this founding one-shot, by the operator's route, up to the holder's bound. It runs at the first
  * sealed row the founding touches, so an idempotent re-run (the bootstrap stands, nothing to finish) asks nobody anything.
  */
+/** The route a resumed founding opened its tree by, kept for the keeper's one light; null where the founding asked none. */
+let resumedRoute: readonly Credential[] | null = null;
 async function openStoppedFounding(holder: CustodyHolder): Promise<void> {
   if ((process.env[VESSEL_IMAGE_ENV] ?? "").trim() === "") {
     throw new FoundingResumeRefused(`a founding stopped after custody sealed at ${holder.homes.identity}, and only the vessel's own image opens its key.`);
@@ -103,7 +115,7 @@ async function openStoppedFounding(holder: CustodyHolder): Promise<void> {
   for (;;) {
     const route = await gatherResume();
     const u = await holder.unlock(route);
-    if (u.reading === "opens" || u.reading === "already-unlocked") { await holder.unlockFaces(route); return; }
+    if (u.reading === "opens" || u.reading === "already-unlocked") { await holder.unlockFaces(route); resumedRoute = route; return; }
     if (u.reading !== "no-slot-opens" || u.attemptsLeft <= 0) throw new FoundingResumeRefused(`the standing custody did not open (${u.reading}).`);
     console.error(`  ${attemptWarning(u.attemptsLeft, "offline-run",UNLOCK_ATTEMPTS_PER_BOOT)}`);
   }
@@ -138,11 +150,12 @@ function foundingRefusal(err: unknown): { name: string; advice: string } | null 
 }
 
 /**
- * THE ONE FOUNDING ROAD after `found hearth=true`, in order (lar:///ha.ka.ba/lararium/mesh/founding-runbook#/found, the reorg's
- * §5 step 8 and refound-disk.sh's NEXT carry the same words). Each step runs as a host `lares` line, which the host hands to
- * `tools/lares-container.sh` with the same argv. `up` unlocks on the terminal and mounts face 0, the lowest face the route
- * opens, so face 0 holds the mount for the lay and the mints; a realm's wiki stands only once face 0 mints it, and face 0's
- * realm leaves pour at its next mount, which each `persona new` makes when it wears face 0 again.
+ * THE ONE FOUNDING ROAD after `found hearth=true` (faces=…), in order (lar:///ha.ka.ba/lararium/mesh/founding-runbook#/found, the
+ * reorg's §5 step 8 and refound-disk.sh's NEXT carry the same words). The founding read the one route and, under a pūlama, lit
+ * the keeper by it; every step here asks no route, so an AI peer may walk each one. Each runs as a host `lares` line, which the
+ * host hands to `tools/lares-container.sh` with the same argv. `up` stands the vessel over the lit keeper and mounts face 0, the
+ * lowest face it lends, so face 0 holds the mount for the lay and the mints; a realm's wiki stands only once face 0 mints it, and
+ * face 0's realm leaves pour at its next mount, which each `persona new` makes when it wears face 0 again.
  */
 export const FOUNDING_ROAD: readonly string[] = [
   "lares up",
@@ -153,6 +166,21 @@ export const FOUNDING_ROAD: readonly string[] = [
   "lares vessel census",
 ];
 
+/** Why a founding inside the keeper binds a passphrase alone: the keeper's light takes the same route, and it reads a passphrase. */
+const KEEPER_PASSPHRASE_ONLY = "a founding inside the pūlama binds a passphrase alone, since the keeper's light takes that same route; bind a paper sheet afterwards with the pūlama's rekey or `lares vault bind`";
+
+/** The pet-names `faces=` names, in ordinal order from h1; a blank, a repeat or persona zero's own name refuses. */
+function facesOf(args: ParsedArgs): readonly string[] {
+  const raw = args.options["faces"];
+  if (raw === undefined) return [];
+  if (args.flags["hearth"] !== true) throw new HearthFoundingRefused("faces= names the faces beside persona zero, so it rides `hearth=true` alone. Nothing landed on disk.");
+  const names = String(raw).split(",").map((n) => n.trim());
+  const zero = typeof args.options["name"] === "string" ? args.options["name"].trim() : "";
+  if (names.some((n) => n.length === 0)) throw new HearthFoundingRefused("faces= lists pet-names split by commas, none blank. Nothing landed on disk.");
+  if (new Set([zero, ...names]).size !== names.length + 1) throw new HearthFoundingRefused("faces= names each face once, apart from persona zero's name=. Nothing landed on disk.");
+  return names;
+}
+
 export async function cmdFound(args: ParsedArgs): Promise<number> {
   seatNewFaceRoute();
   // ONLY an explicit root= sets LAR_ROOT (never a default — that would defeat the ~/.lares uplift).
@@ -160,7 +188,11 @@ export async function cmdFound(args: ParsedArgs): Promise<number> {
   // storage (runtime) → <root>/hearth/vessel (larDataDir); genesis (the baked seed) stays corpus-relative.
   const storageDir = args.options["storage"] ?? larDataDir();
   const genesisDir = args.options["genesis"] ?? larGenesisDir();   // genesis= → LAR_GENESIS → <root>/genesis
+  // THE KEEPER'S HAND DOOR, where this founding runs inside the pūlama's container; null outside one.
+  const keeper = pulamaHandPath();
+  resumedRoute = null;
   try {
+    const faces = facesOf(args);
     const homes = { identity: larIdentityDir(), storage: storageDir, seal: larSealHome() };
     const io = new FsCustodyIo(homes);
     // A standing tree needs no new route and no census; otherwise the store's shape is read FIRST, the route second.
@@ -180,10 +212,15 @@ export async function cmdFound(args: ParsedArgs): Promise<number> {
       // store that holds a carrier and no tree refuses `OccupiedStoreRefusal` here, before the operator types anything;
       // the founding itself runs the same check again under its custody claim.
       await assertStoreUnoccupied({ io, treePath: sSlotsPath(homes.identity), carriers: occupantCarriers(homes) });
-      slots = await gatherRoute();
-      noteFoundingNodeRoute(slots);
+      slots = await gatherRoute(keeper !== null ? { passphraseOnly: KEEPER_PASSPHRASE_ONLY } : {});
+      // THE ONE ROUTE seals every face this founding founds, each in a tree of its own.
+      noteFoundingRoute(slots);
     }
-    if (args.flags["hearth"] === true) return await foundHearth(args, { storageDir, genesisDir, slots });
+    if (args.flags["hearth"] === true) {
+      const code = await foundHearth(args, { storageDir, genesisDir, slots, faces });
+      if (code !== 0 || keeper === null) return code;
+      return await lightTheKeeper(args, keeper, slots);
+    }
     const { readBack } = await import("../cold-card-readback.js");
     await ownedStore(storageDir, (repo) => runInit({
       repo, storageDir, genesisDir, custody: { slots },
@@ -198,8 +235,39 @@ export async function cmdFound(args: ParsedArgs): Promise<number> {
     console.error(`[lares vessel found] refused: ${refusal.name}: ${(err as Error).message}`);
     if (refusal.advice) console.error(`  ${refusal.advice}`);
     return 1;
+  } finally {
+    noteFoundingRoute(null);
   }
   return 0;
+}
+
+/**
+ * THE KEEPER LIGHTS BY THE FOUNDING'S OWN ROUTE: one `light` frame with `admit: true` to the hand door this founding ran beside, so
+ * the keeper opens the vessel key and every face the route seals, and admits the image the shim reported. The route rides that
+ * one frame and nothing else; this process drops it as the act returns. A keeper that did not light names its reading, and the
+ * founding stands either way: `lares up` lights it on the terminal (its route once) where it stayed dark.
+ */
+async function lightTheKeeper(args: ParsedArgs, hand: string, slots: readonly SlotSpec[]): Promise<number> {
+  const credentials: Credential[] = slots.flatMap((sl) => sl.pins.flatMap((p) => (p.kind === "passphrase" ? [{ kind: "passphrase" as const, passphrase: p.passphrase }] : [])));
+  if (credentials.length === 0) credentials.push(...(resumedRoute ?? []).filter((c) => c.kind === "passphrase"));
+  const say = (line: string): void => { if (args.flags["json"] !== true) console.log(line); };
+  if (credentials.length === 0) {
+    say("  the keeper:   this run read no route (the custody stood already), so the keeper stays as it stood; `lares up` lights it on this terminal");
+    return 0;
+  }
+  const answer = await askPulamaHand(hand, { op: "light", credentials, admit: true });
+  const lit = answer["reading"] === "opens" || answer["reading"] === "already-unlocked";
+  const admit = typeof answer["admit"] === "string" ? answer["admit"] : null;
+  const faces = Array.isArray(answer["faceReadings"]) ? (answer["faceReadings"] as unknown[]) : [];
+  if (args.flags["json"] === true) {
+    process.stdout.write(`${JSON.stringify({ ok: lit, data: { keeper: { reading: answer["reading"], faces: faces.length, admit } } })}\n`);
+  } else if (lit) {
+    say(`  the keeper:   lit by this same route; ${faces.filter((r) => r === "opens" || r === "already-unlocked").length} of ${faces.length} face(s) open there; the image ${admit === "admitted" || admit === "already-admitted" ? "stands admitted" : `stands unadmitted (${String(admit)})`}`);
+    say("  next:         `lares up` stands the vessel over the lit keeper; no route gets asked again");
+  } else {
+    console.error(`[lares vessel found] the founding stands, and the keeper did not light (${String(answer["reading"])}): \`lares up\` lights it on this terminal`);
+  }
+  return lit ? 0 : 1;
 }
 
 /**
@@ -207,7 +275,7 @@ export async function cmdFound(args: ParsedArgs): Promise<number> {
  * store's one holder, and the card prints and reads back on this terminal before the charter moves (on a staged
  * test root the read-back stands in, and the JSON answer then carries the card's code).
  */
-async function foundHearth(args: ParsedArgs, at: { storageDir: string; genesisDir: string; slots: readonly SlotSpec[] }): Promise<number> {
+async function foundHearth(args: ParsedArgs, at: { storageDir: string; genesisDir: string; slots: readonly SlotSpec[]; faces: readonly string[] }): Promise<number> {
   const name = typeof args.options["name"] === "string" ? args.options["name"].trim() : "";
   const restoreFile = typeof args.options["restore"] === "string" ? args.options["restore"] : undefined;
   if (name.length === 0 && restoreFile === undefined) throw new HearthFoundingRefused("persona zero needs a private label: name='<label>'. Nothing landed on disk.");
@@ -218,8 +286,10 @@ async function foundHearth(args: ParsedArgs, at: { storageDir: string; genesisDi
   const { readBack } = await import("../cold-card-readback.js");
   let printed: Array<Record<string, string>> = [];
   let founded: Awaited<ReturnType<typeof runFoundHearth>>;
+  /** Each face `faces=` named, as it stood once this act settled. */
+  const beside: Array<{ readonly handleIndex: number; readonly petname: string; readonly created: boolean }> = [];
   try {
-    founded = await ownedStore(at.storageDir, (repo) => runFoundHearth({
+    founded = await ownedStore(at.storageDir, async (repo) => { const zero = await runFoundHearth({
       repo, storageDir: at.storageDir, genesisDir: at.genesisDir, custody: { slots: at.slots },
       ...(args.flags["force"] ? { force: true } : {}),
       name, ...(chair ? { chair } : {}), ...(restore ? { restore } : {}),
@@ -230,7 +300,15 @@ async function foundHearth(args: ParsedArgs, at: { storageDir: string; genesisDi
         await readBack(args, [{ chair: "place", seed: card.seed, digest: card.digest }], generation, fingerprint);
       } },
       readBack: async (cards, fingerprint) => { printed = await readBack(args, cards, 1, fingerprint); },
-    }));
+    });
+    // THE FACES BESIDE PERSONA ZERO found in this same act, h1 onward, each under the route this founding read (its own tree, its
+    // own key). A face that stood from an earlier run stands as it stood; its label (relation -> pet-name) lands as an aid.
+    for (const [i, petname] of at.faces.entries()) {
+      const face = await runFoundTheFace({ repo, genesisDir: at.genesisDir, handleIndex: i + 1 });
+      if (face.faceRelation !== null) { try { writeFaceLabel({ relation: face.faceRelation, petname, handleIndex: i + 1 }, larHouseRoot()); } catch { /* an aid, never a gate */ } }
+      beside.push({ handleIndex: i + 1, petname, created: !face.alreadyStood });
+    }
+    return zero; });
   } finally { restore?.bundleKey.fill(0); }
   const restored: RestoreLanded | null = founded.restored === null ? null : { ok: true, kind: "restore", via: "direct", ...founded.restored };
   emit(args, {
@@ -246,6 +324,7 @@ async function foundHearth(args: ParsedArgs, at: { storageDir: string; genesisDi
       // once the vessel opens (`lares vessel lay canon=true`, the kūkulu's own lay), before the first wear reads its pour.
       canon: { laid: false, at: "after-unlock", reads: "lares vessel lay canon=true" },
       pour: { poured: false, at: "first-wear", reads: "lares wear 0 pour=true" },
+      faces: beside,
       road: FOUNDING_ROAD,
       ...(restored ? { restored } : {}),
     },
@@ -259,10 +338,11 @@ async function foundHearth(args: ParsedArgs, at: { storageDir: string; genesisDi
         return;
       }
       console.log(`  persona zero  "${name}"${founded.face.alreadyStood ? " (it stood from an earlier run)" : ""}; its edge binds this hearth`);
-      console.log("  stand it:     `lares up` stands the vessel and unlocks it on this terminal; face 0 mounts, and its pool pours (a realm leaf whose wiki stands nowhere yet reads unheld)");
+      for (const f of beside) console.log(`  face h${f.handleIndex}       "${f.petname}"${f.created ? "" : " (it stood from an earlier run)"}; sealed under this same route, in a tree of its own`);
+      console.log("  stand it:     `lares up` stands the vessel: under a pūlama it composes over the keeper this founding lit and asks no route, else it unlocks on this terminal; face 0 mounts, and its pool pours (a realm leaf whose wiki stands nowhere yet reads unheld)");
       console.log("  its canon:    the floor snapshot (the last release cut) serves until a lay; once the vessel opens, `lares vessel lay canon=true` lays the checkout's canon (the long step), so a verb whose carrier changed since that cut binds");
       console.log("  its realms:   wearing face 0, `lares wiki init <slug>` mints each realm leaf's wiki, the realm taking its slug as its pet name");
-      console.log("  its faces:    `lares persona new <N> name=<pet>` pours each new face, then wears face 0 again, and that mount pours face 0's realm leaves");
+      console.log("  its faces:    `lares persona new <N> name=<pet>` names and pours each face (one this founding sealed asks no route), then wears face 0 again, and that mount pours face 0's realm leaves; inside the pūlama, whose container keeps no config home for the founding's face labels, it names face 0 too");
       console.log(`  its pour:     \`lares wear 0 pour=true\` reads face 0's pour (faces/${name}/ and its realms' wiki leaves) and exits non-zero where a leaf did not land; then \`lares vessel census\``);
     },
   });
