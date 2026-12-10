@@ -5480,7 +5480,7 @@ async function prepareNodeBootOn(
     // label now if it holds none, so an existing house lays its folders at once with no step.
     const sourced = projection.sourcedSlugs();
     const standingRealms = new Set([...ledgerWorkingLayers(workingLayerLedger?.doc()).map((b) => b.slug), ...shareRows.filter((r) => r.kind === "wiki").map((r) => r.slug)]);
-    for (const slug of [...standingRealms].sort()) if (!sourced.includes(slug) && slug !== "daemon" && slug !== "kahua" && faceLeafShelf(projectionRoot, wornFaceSegment, slug, "wikis") === null) ensureRealm(slug);
+    for (const slug of [...standingRealms].sort()) if (!sourced.includes(slug) && slug !== "daemon" && slug !== "kahua" && faceLeafShelf(projectionRoot, slug, "wikis") === null) ensureRealm(slug);
     // ONE TREE PER ENTITY, HEALED AT THE RE-STAND: each face root and each realm root standing on disk takes its git tree where
     // none stands (the pools' one init, no remote), and a realm root lifts each tree nested below it with its history kept, so a
     // root laid before this step stood heals with no hand act; a standing tree's author, exclude and history stay as they stand.
@@ -5489,10 +5489,10 @@ async function prepareNodeBootOn(
     // A realm root takes its one tree where the mount lays a wiki or bag folder in it (a wiki minted, moved into a realm, or shared
     // in since the re-stand); each realm root is read once a boot.
     const poolsLaid = new Set<string>();
-    // A WIKI THE DISK DECLARES UNDER THE WORN FACE (`faces/<pet>/wikis/<slug>/`) roots its mirrors in that face's own shelves,
-    // the folder that declared it; every other wiki lays under the realm its label names.
+    // A WIKI THE DISK DECLARES UNDER A FACE (`faces/<pet>/wikis/<slug>/`) roots its mirrors in that face's own shelves, the
+    // folder that declared it, whichever face wears; every other wiki lays under the realm its label names.
     const realmBaseOf = (plane: "wikis" | "bags") => (slug: string): string | null => {
-      const faceShelf = faceLeafShelf(projectionRoot, wornFaceSegment, slug, plane);
+      const faceShelf = faceLeafShelf(projectionRoot, slug, plane);
       if (faceShelf !== null) return faceShelf;
       if (!ensureRealm(slug)) return null;
       const placement = realmPlacement(projectionRoot);
