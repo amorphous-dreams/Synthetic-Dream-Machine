@@ -1,7 +1,7 @@
 /**
  * meme-offer-plan.test — `lares meme offer` routes each act to its declared daemon verb (offering#/the-canon-offer):
- * an offer to `offer-make` (its bag and titles riding along), `show` to `offer-list` or `offer-show`, `retire` to the store
- * door's `offer-retire` (canon moves by the steward's checkout; `promote` burned). A malformed act refuses before any socket.
+ * an offer to `offer-make` (its bag and titles riding along), `show` to `offer-list` or `offer-show` (canon moves by the
+ * steward's checkout, and a carried offer reads off canon's bytes: no retire act). A malformed act refuses before any socket.
  */
 import { describe, expect, test } from "vitest";
 import { offerPlan } from "../src/commands/meme.js";
@@ -16,7 +16,6 @@ describe("lares meme offer", () => {
     expect(plan("show", "bag=lares", "all=true")).toEqual({ verb: "offer-list", args: { bag: "lares", all: true } });
     expect(plan("show")).toEqual({ verb: "offer-list", args: {} });
     expect(plan("show", CID)).toEqual({ verb: "offer-show", args: { cid: CID } });
-    expect(plan("retire", CID)).toEqual({ verb: "offer-retire", args: { cid: CID } });
   });
 
   test("offer show folds list and item while item refuses list filters", () => {
@@ -28,7 +27,9 @@ describe("lares meme offer", () => {
 
   test("a malformed act refuses by name before any socket", () => {
     expect(() => plan("lar:///ha.ka.ba/x")).toThrow(/bag=<slug>/);
-    expect(() => plan("retire", "nope")).toThrow(/64 hex/);
+    expect(() => plan("show", "nope")).toThrow(/64 hex/);
+    // `retire` burned: a carried offer reads off canon's own bytes.
+    expect(() => plan("retire", CID)).toThrow(/lar: uris/);
     // `promote` burned: canon moves by the steward's checkout alone.
     expect(() => plan("promote", CID)).toThrow(/lar: uris/);
     expect(() => plan("not-a-uri", "bag=lares")).toThrow(/lar: uris/);

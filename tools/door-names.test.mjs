@@ -7,7 +7,7 @@ import { branchWords, deadDoorOver, handlerModules, namedCommands } from './door
 const deadDoor = deadDoorOver({
   rows: [
     { name: 'vessel', verbs: ['request', 'lay'] },
-    { name: 'meme', verbs: { check: null, offer: ['show', 'retire'] } },
+    { name: 'meme', verbs: { check: null, offer: ['show'] } },
     { name: 'wear', verbs: null },
     { name: 'mempalace', verbs: ['setup'], passes: true },
     { name: 'sense', verbs: ['search', 'pour'], leads: '<sensorium>' },
@@ -16,7 +16,7 @@ const deadDoor = deadDoorOver({
 });
 
 test('a live line answers: a table word, a tree three words deep, an argument door, a shim verb, an interpolated word', () => {
-  for (const line of ['lares vessel request <id>', 'lares meme offer retire <cid>', 'lares wear 2', 'lares wear some-face',
+  for (const line of ['lares vessel request <id>', 'lares meme offer show <cid>', 'lares wear 2', 'lares wear some-face',
     'lares up', 'lares vessel request ${requestId}', 'lares meme offer <lar:uri>', 'lares help'])
     assert.equal(deadDoor(line), null, line);
 });

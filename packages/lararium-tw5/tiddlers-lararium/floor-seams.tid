@@ -315,7 +315,6 @@ MOVES gate-sync-wire m crossroads-cry* crossing-direction* rendezvous-path* peer
 MOVES gate-sync-wire n relay-gate-seed* file-membership-channel* qr-transport*
 
 MOVES promote-kahua-offering m kukulu-vouch*
-MOVES promote-kahua-offering n commands/offer-retire*
 MOVES promote-kahua-offering t promote-ui-tiddlers*
 MOVES promote-kahua-offering c promotion-receipt* seed-offered*
 

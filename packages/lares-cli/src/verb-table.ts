@@ -1,9 +1,9 @@
 /**
  * verb-table — the shape a door's sub-verbs take in the command registry.
  *
- * A door that answers sub-verbs (`lares vessel request`, `lares meme offer retire`) names them in ONE exported table its own
+ * A door that answers sub-verbs (`lares vessel request`, `lares meme offer show`) names them in ONE exported table its own
  * dispatcher reads, and the command row carries that table as `verbs`. A flat list names one level; a tree names a sub-door's
- * own verbs under its branch (`{ offer: ["show", "retire"] }`), so `meme offer retire` reads three words deep. A door with no
+ * own verbs under its branch (`{ offer: ["show"] }`), so `meme offer show` reads three words deep. A door with no
  * table takes arguments, never sub-verbs (`lares wear 2`, `lares flow <petname>`).
  *
  * Every law that asks "does this door answer that verb" reads these tables, never a list kept beside them

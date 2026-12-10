@@ -15,7 +15,6 @@
  *   offer <lar:uri ...> bag=<slug>              — offer working records toward a house-canon bag (offering#/the-canon-offer)
  *   offer show [bag=<slug>] [all=true]             — the Nexus's offer table, each record's freshness ("canon is fresher" warns)
  *   offer show <cid>                              — one offer's field diff against canon now
- *   offer retire <cid>                                — a charter seat retires an offer canon now carries
  *
  * A VERB DECLARES ITS SEAT. `normalize` · `check` · `project to=md` over a file run LOCAL — they open a
  * path, read its bytes, and (normalize, project) write bytes back: no daemon, no store, no cap gate, no
@@ -95,7 +94,6 @@ import { faceSigningSeat, listFaceOrdinals, runPromoteCheckBytes } from "@larari
 import { vesselDid, larSealHome } from "../env.js";
 import { containerArgs } from "../container-target.js";
 import { runVerb, verbFailure } from "../verb-call.js";
-import { storeVerb } from "../store-door.js";
 import { LocalWaitExpired } from "../local-connector.js";
 import { readVerbOutcome, summaryOutput } from "../verb-result.js";
 import { emit, exitFor } from "../render.js";
@@ -125,7 +123,7 @@ export interface ProjectPlan {
 }
 
 /** Every verb the meme door answers; `offer` names its own (bare `offer <uri…>` makes one). */
-export const MEME_VERBS = { normalize: null, check: null, sitting: null, project: null, promote: null, offer: ["show", "retire"] } as const;
+export const MEME_VERBS = { normalize: null, check: null, sitting: null, project: null, promote: null, offer: ["show"] } as const;
 const SUBS = Object.keys(MEME_VERBS) as ReadonlyArray<keyof typeof MEME_VERBS>;
 type Sub = keyof typeof MEME_VERBS;
 
@@ -972,33 +970,32 @@ async function memePromote(args: ParsedArgs): Promise<number> {
 }
 
 /**
- * THE OFFERING DOOR (offering#/the-canon-offer), four acts over the offer verbs:
+ * THE OFFERING DOOR (offering#/the-canon-offer), three acts over the offer verbs:
  *   offer <lar:uri ...> bag=<slug>      `offer-make`: the lit face offers records from its working layer toward a house-canon bag;
- *   offer show [bag=<slug>] [all=true]     `offer-list`: the open offers (every one with all=true), each record's freshness now;
- *   offer show <cid>                      `offer-show`: one offer's field diff against canon now;
- *   offer retire <cid>                    `offer-retire` (store door): a charter seat retires an offer canon now carries.
- * Canon moves by the steward's checkout alone (road step-5b §A burned `offer promote`): the steward carries what an offer keeps
- * into `bags/`, the floor cuts it, then a seat retires the offer. A moved base WARNS ("canon is fresher") in every listing. A
+ *   offer show [bag=<slug>] [all=true]     `offer-list`: the open offers (carried ones too with all=true), each record's freshness now;
+ *   offer show <cid>                      `offer-show`: one offer's field diff against canon now.
+ * Canon moves by the steward's checkout alone: the steward carries what an offer keeps into `bags/`, and once canon holds every
+ * offered record's bytes the offer reads `carried` and leaves the open list (no retire act, no seat). A moved base WARNS ("canon is fresher") in every listing. A
  * release carries it: `lares nexus release cut=true <manifest-file>` cuts the floor from the checkout.
  */
-export function offerPlan(args: ParsedArgs): { readonly verb: "offer-make" | "offer-list" | "offer-show" | "offer-retire"; readonly args: Record<string, unknown> } {
+export function offerPlan(args: ParsedArgs): { readonly verb: "offer-make" | "offer-list" | "offer-show"; readonly args: Record<string, unknown> } {
   const act = args.positional[1];
   const bag = typeof args.options["bag"] === "string" ? args.options["bag"] : undefined;
   if (act === "list") throw new UsageError("offer list moved to `offer show [<cid>]`");
-  if (act === "show" || act === "retire") {
+  if (act === "show") {
     const cid = args.positional[2];
-    if (act === "show" && !cid) return { verb: "offer-list", args: { ...(bag !== undefined ? { bag } : {}), ...(args.flags["all"] === true ? { all: true } : {}), ...(args.options["after"] ? { after: args.options["after"] } : {}), ...(args.options["limit"] ? { limit: Number(args.options["limit"]) } : {}) } };
-    if (act === "show" && (bag !== undefined || args.flags["all"] === true)) throw new UsageError("offer show <cid> refuses list filters bag= and all=true");
-    if (!cid || !/^[0-9a-f]{64}$/.test(cid)) throw new UsageError(`offer ${act} names one offer CID (64 hex)`);
-    return act === "show" ? { verb: "offer-show", args: { cid } } : { verb: "offer-retire", args: { cid } };
+    if (!cid) return { verb: "offer-list", args: { ...(bag !== undefined ? { bag } : {}), ...(args.flags["all"] === true ? { all: true } : {}), ...(args.options["after"] ? { after: args.options["after"] } : {}), ...(args.options["limit"] ? { limit: Number(args.options["limit"]) } : {}) } };
+    if ((bag !== undefined || args.flags["all"] === true)) throw new UsageError("offer show <cid> refuses list filters bag= and all=true");
+    if (!/^[0-9a-f]{64}$/.test(cid)) throw new UsageError("offer show names one offer CID (64 hex)");
+    return { verb: "offer-show", args: { cid } };
   }
   const titles = args.positional.slice(1);
-  if (titles.length === 0 || titles.some((t) => !t.startsWith("lar:"))) throw new UsageError("offer names the lar: uris to offer, or one of show [<cid>] · retire <cid>");
+  if (titles.length === 0 || titles.some((t) => !t.startsWith("lar:"))) throw new UsageError("offer names the lar: uris to offer, or show [<cid>]");
   if (bag === undefined) throw new UsageError("offer names the house-canon bag it offers toward (bag=<slug>)");
   return { verb: "offer-make", args: { bag, titles } };
 }
 
-type OfferRow = { cid: string; bag: string; offerer: string; retired: { steward: string } | null; refusedRetires?: Array<{ retire: string; reason: string; steward?: string }>; fresher: boolean; records: Array<{ title: string; freshness: string }> };
+type OfferRow = { cid: string; bag: string; offerer: string; carried: boolean; fresher: boolean; records: Array<{ title: string; freshness: string }> };
 
 /** A daemon offer verb refused: the code, the message and the named refusal its answer carried. */
 class OfferVerbRefused extends Error {
@@ -1021,9 +1018,7 @@ async function memeOffer(args: ParsedArgs): Promise<number> {
   };
   let out: Record<string, unknown>;
   try {
-    // THE RETIRE (offering#/the-canon-offer): a seat of the charter held in this vault retires the offer on the store door; a
-    // retire no seat sealed counts nothing to any reader.
-    out = plan.verb === "offer-retire" ? (await storeVerb("offer-retire", plan.args)).output : await daemon();
+    out = await daemon();
   } catch (err) {
     if (!(err instanceof OfferVerbRefused)) throw err;
     emit(args, { ok: false, requestId: err.requestId, error: { code: err.code, message: err.message, ...(err.refusal !== undefined ? { refusal: err.refusal } : {}) }, human: () => console.error(`lares meme offer: ${err.message}`) });
@@ -1045,24 +1040,19 @@ async function memeOffer(args: ParsedArgs): Promise<number> {
         const offers = (out["offers"] as OfferRow[]) ?? [];
         if (offers.length === 0) console.log("offer show: no open offer on this Nexus's table");
         for (const o of offers) {
-          console.log(`${o.cid}  ${o.bag}  offerer ${short(o.offerer)}${o.retired ? "  (retired)" : ""}${o.fresher ? "  ⚠ canon is fresher" : ""}${o.refusedRetires?.length ? `  (${o.refusedRetires.length} retire-unauthorised ignored)` : ""}`);
+          console.log(`${o.cid}  ${o.bag}  offerer ${short(o.offerer)}${o.carried ? "  (carried)" : ""}${o.fresher ? "  ⚠ canon is fresher" : ""}`);
           for (const r of o.records) console.log(`  ${r.freshness === "canon-is-fresher" ? "⚠ canon is fresher" : r.freshness}  ${r.title}`);
         }
         return;
       }
       if (plan.verb === "offer-show") {
-        console.log(`offer ${out["cid"]} → ${out["bag"]}${out["retired"] ? " (retired)" : ""}`);
-        for (const r of (out["refusedRetires"] as OfferRow["refusedRetires"]) ?? []) console.log(`  ${r.reason}: retire ${short(r.retire)}${r.steward ? ` sealed by ${short(r.steward)}` : ""} — no charter seat sealed it; it retires nothing`);
+        console.log(`offer ${out["cid"]} → ${out["bag"]}${out["carried"] ? " (carried)" : ""}`);
         for (const d of (out["diffs"] as Array<{ title: string; fields: Array<{ field: string; canon: string | null; offered: string | null }> }>) ?? []) {
           const rec = ((out["records"] as OfferRow["records"]) ?? []).find((r) => r.title === d.title);
           console.log(`  ${d.title}  ${rec?.freshness === "canon-is-fresher" ? "⚠ canon is fresher" : rec?.freshness ?? ""}`);
           for (const f of d.fields) console.log(`    ${f.field}: ${f.canon === null ? "(absent)" : JSON.stringify(f.canon.slice(0, 80))} → ${f.offered === null ? "(absent)" : JSON.stringify(f.offered.slice(0, 80))}`);
         }
-        return;
       }
-      if (out["retired"] === true) { console.log(`offer retire → RETIRED ${String(out["cid"])} by the charter seat's record ${short(out["retire"])}`); return; }
-      if (out["why"] === "retired") { console.log(`offer retire → HELD: ${short(out["cid"])} already retired; nothing lands`); return; }
-      console.log(`offer retire → PENDING: ${String(out["pending"] ?? "the canon layer trails")}`);
     },
   });
   return 0;

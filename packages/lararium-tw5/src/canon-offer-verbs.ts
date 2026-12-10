@@ -75,10 +75,9 @@ async function portsOf(opts: CanonOfferVerbOptions, args: Readonly<Record<string
 
 /**
  * HOUSE CANON'S ONE DOCUMENT. Where the vessel names the Kahu realm's standing document for a bag (`reach.systemCanonUrl`), the
- * offer doors read and write THAT document. The charter seat's retire and the floor cut read the layer the
- * island mounts (`canon-layer`), and never this reach. A
- * registry row that names another document for the bag never answers here, so a promotion never lands where its retire cannot
- * see it. A vessel whose realm names none (a rig, a page with no realm reach) reaches the bag by access, as every action verb does.
+ * offer doors read and write THAT document. The floor cut reads the layer the island mounts (`canon-layer`), and never this
+ * reach. A registry row that names another document for the bag never answers here, so an offer's freshness never reads a
+ * document the steward's checkout does not carry. A vessel whose realm names none (a rig, a page with no realm reach) reaches the bag by access, as every action verb does.
  */
 async function canonStoreOf(opts: CanonOfferVerbOptions, bag: string): Promise<LarTiddlerStore | null> {
   const reach = opts.reach;
@@ -173,7 +172,7 @@ export function makeOfferShowReactor(opts: CanonOfferVerbOptions): VerbReactor {
     const ports = await portsOf(opts, args);
     const detail = await showCanonOffer(ports, cid);
     return { has: hasLine(cid, [param("source", "nexus-offer-table"), param("grain", "item"), param("verified", true)]),
-      nexus: ports.nexus, ...detail, source: "nexus-offer-table", grain: "item", nextOperation: `lares meme offer retire ${cid}` };
+      nexus: ports.nexus, ...detail, source: "nexus-offer-table", grain: "item" };
   });
 }
 
@@ -185,7 +184,7 @@ export const CANON_LAYER_PAGE = 256;
  * canon's own record: the layer this island mounts, since the recipe gates the read. It answers the named titles, else the
  * visible titles a page at a time (`next` names the cursor); `holds` says whether the layer contains `heads`; a bag outside house
  * canon, or one the island mounts no layer for, answers `tiddlers: null`.
- * The vessel's floor cut and offer retire ask it. Reads alone.
+ * The vessel's floor cut asks it. Reads alone.
  */
 export function makeCanonLayerReactor(composite: Pick<CompositeStore, "storeForBag">): VerbReactor {
   return async (args) => {

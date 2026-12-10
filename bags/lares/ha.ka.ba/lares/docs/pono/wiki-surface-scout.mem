@@ -120,7 +120,7 @@ The verbs live in `packages/lararium-tw5/src/tiddler-verbs.ts`; one table (`pack
 | `sitting` | ''(b)'' | a corpus reading over carriers' addresses and edges (`commands/meme.ts:742`) | needs `uri-path` and `loulou` edges. |
 | `promote` | ''(c)'' | a residency move of the family into a canon bag with a durable receipt (`commands/meme-promote.ts:1-30`) | ''Meme-only part:'' the door refuses a file unless it reads framed and sealed (`meme-promote.ts:177-185`: //"a canon crossing takes only a head its seal names"//). The move itself, a bag change on the envelope, touches no byte and would carry any record. |
 | `offer` / `meme_offer` / `offer-make` | ''(a)'' | `offer-make {bag, titles}` signs any records from the face's view (`canon-offer-verbs.ts:122-137`) | meme-aware only in counting: a record rides with the root before its `#` (`offeredMemeRoot`, `canon-offer.ts:69-72`) under `CANON_OFFER_MAX_MEMES`. |
-| `offer show` / `offer-retire` | ''(a)'' | fold the offer table; show a field diff; a charter seat's retire | records and fields; no frame read. |
+| `offer show` | ''(a)'' | fold the offer table; show a field diff; read carried off canon | records and fields; no frame read. |
 
 !!! The kahua verbs (CLI `lares kahua`, MCP `kahua_*`)
 
@@ -621,6 +621,6 @@ Each phase names what it unlocks for a dogfooding session, its reds (by name fro
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;WNfstKNSztYFLYGIOnsPWpK3ho-qW0EW76p3xbZ3rRg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;yUyJQM2lcsT0Aos_K-adfivqSZ4FinqqGLd7jGxRYI4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

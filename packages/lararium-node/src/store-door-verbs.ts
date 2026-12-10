@@ -19,7 +19,6 @@
  *   nexus-release                                the steward's seal of a floor release, with the cabal's approval of the
  *                                                manifest's exact bytes, landed on the publication board (`commands/nexus-release`)
  *   floor-cut                                    the floor the next release names, cut from the house's checkout (`commands/floor-cut`)
- *   offer-retire                                 a charter seat's retire of a canon offer canon now carries (`commands/offer-retire`)
  *   nexus-posture                                the per-Nexus federation posture joint (`nexus-doc`)
  *   nexus-admit-take                             a carried admit bundle's offline take + live re-present
  *                                                (`admit-bundle`)
@@ -116,7 +115,6 @@ import { type SealEpoch } from "@lararium/mesh/wax-stamp";
 import { runCabalAct, runCabalCosign, runCabalStanding, NexusCabalError } from "./commands/nexus-cabal.js";
 import { runFloorRelease } from "./commands/nexus-release.js";
 import { runFloorCut } from "./commands/floor-cut.js";
-import { runOfferRetire } from "./commands/offer-retire.js";
 import { runFloorAccept, runFloorAdopt, runFloorSettle, runFloorStatus, FloorRefused, type CanonAsk } from "./commands/floor.js";
 import { casDirForStorage } from "./node-cas.js";
 import { runNexusKapae, runNexusKapaeList, runNexusKapaeOpen, runNexusKapaePartial, NexusKapaeError } from "./commands/nexus-kapae.js";
@@ -181,7 +179,7 @@ export interface StoreDoorDeps {
   readonly seatDuties?: (facts: { readonly fleetRoot: string; readonly acts: readonly unknown[]; readonly rolled: readonly string[] }) => Promise<Record<string, unknown>>;
   /** Ask the daemon island one verb as a face from the main thread (a feed's `realm-feed`); absent where no island stands. */
   readonly askIsland?: AskIslandAsFace;
-  /** The daemon island's canon read (`canon-layer`) for the floor cut and the offer's retire; absent where no island stands. */
+  /** The daemon island's canon read (`canon-layer`) for the floor cut; absent where no island stands. */
   readonly canon?: CanonAsk;
   /** The fleet the standing vessel WEARS (its device edge's root, its own atom), lent by the composer so the operator's
    *  road settles a joinee's own fleet as the fold does (road `T34`). Absent on a direct act and at the floor. */
@@ -237,7 +235,7 @@ export async function awaitOnRolled(call: boolean | void | Promise<boolean | voi
 /** The door's rows, by name — each command's routed call names exactly one of these. */
 export const STORE_DOOR_VERBS = [
   "nexus-kapae", "nexus-kapae-list", "nexus-kapae-open", "nexus-kapae-partial", "nexus-contract", "nexus-contract-open", "nexus-contract-partial", "nexus-roll-anchor", "nexus-roll-anchor-open", "nexus-roll-anchor-partial", "nexus-roll-prior-anchor", "nexus-members-list",
-  "nexus-cabal-act", "nexus-cabal-cosign", "nexus-cabal-standing", "nexus-release", "floor-cut", "offer-retire", "floor-status", "floor-accept", "floor-adopt", "floor-adopt-apply",
+  "nexus-cabal-act", "nexus-cabal-cosign", "nexus-cabal-standing", "nexus-release", "floor-cut", "floor-status", "floor-accept", "floor-adopt", "floor-adopt-apply",
   "nexus-posture", "nexus-admit-take", "nexus-carry-take", "seal-home-refold",
   "edge-kapae", "edge-seat-facts", "edge-seat-duties", "edge-seat-marks", "edge-partial", "edge-cosign", "cabal-vouch", "cabal-join", "cabal-face", "cabal-feed",
   "fleet-join-offer", "fleet-join-answer", "fleet-join-request", "fleet-join-land", "fleet-join-abandon",
@@ -668,18 +666,6 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Row> {
       })),
     })),
 
-    // THE OFFER'S RETIRE (offering#/the-canon-offer): a seat of the charter held here retires an offer canon now carries (the
-    // steward's checkout carried it). A retire only counts where a charter seat sealed it, and the seat keys rest beside this door.
-    // A canon read that lacks the named heads answers `canon-trails` with `pending`: an answer, never a refusal.
-    "offer-retire": (args) => answer("offer-retire", async () => ({
-      ...(await runOfferRetire({
-        repo, sealHome, cid: need("offer-retire", args, "cid"), ...opt("aid", str(args["aid"])), ...opt("canon", deps.canon),
-        // Heads the island's canon layer must contain before the retire seals.
-        ...(args["after"] !== undefined ? { after: Array.isArray(args["after"]) ? (args["after"] as unknown[]).map(String) : [] } : {}),
-        ...(Array.isArray(args["over"]) ? { over: (args["over"] as unknown[]).filter((o): o is { title: string; canon: string | null } =>
-          typeof o === "object" && o !== null && typeof (o as { title?: unknown }).title === "string") } : {}),
-      })),
-    })),
     // THE RELEASE WIRING: cut the floor the next release names from house canon. It stages the floor in this hearth's CAS and
     // writes the manifest file; it lands nothing.
     "floor-cut": (args) => answer("floor-cut", async () => ({

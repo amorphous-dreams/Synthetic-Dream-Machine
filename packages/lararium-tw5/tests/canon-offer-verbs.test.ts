@@ -95,7 +95,8 @@ describe("the offer verbs", () => {
       expect(String(listed["has"])).toMatch(/^<<~ has /);
       expect((listed["offers"] as Array<{ cid: string; records: Array<{ freshness: string }> }>)[0]).toMatchObject({ cid, records: [{ freshness: "base-holds" }] });
       const shown = await makeOfferShowReactor(r.opts(undefined, h1))({ cid }, ctxOf(r.composite));
-      expect(shown).toMatchObject({ source: "nexus-offer-table", grain: "item", nextOperation: `lares meme offer retire ${cid}` });
+      expect(shown).toMatchObject({ source: "nexus-offer-table", grain: "item", carried: false });
+      expect(shown["nextOperation"]).toBeUndefined();
       expect(String(shown["has"])).toMatch(/^<<~ has /);
       expect(await makeOfferShowReactor(r.opts(undefined, h1))({ cid: "f".repeat(64) }, ctxOf(r.composite))).toMatchObject({ ok: false, refusal: "offer-unknown" });
       expect(shown["diffs"]).toEqual([{ title: T, fields: [{ field: "text", canon: "canon says", offered: "the engineer says" }] }]);
