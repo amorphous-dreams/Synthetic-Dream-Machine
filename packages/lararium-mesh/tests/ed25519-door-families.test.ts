@@ -26,6 +26,7 @@ import {
 } from "../src/carriage-registry.js";
 import { makeMultiSigQuorumVerifier, signAntigenEntry, type KahuQuorumSeats } from "../src/kapae-antigen.js";
 import { sealKeySetHash } from "../src/wax-stamp.js";
+import { foldOfferingAntigen, presentOffering, signOfferingKapae, verifyOfferingPresentation } from "../src/offering-antigen.js";
 import { computePluginsCid } from "../src/genesis-doc.js";
 import { signPluginOffering, verifyPluginOffering, type OfferedBlob } from "../src/plugin-offering.js";
 import { signRealmFeed, verifyRealmFeedSlot } from "../src/cabal-realm-clock.js";
@@ -113,6 +114,16 @@ describe("one key, one seat", () => {
     expect(await makeMultiSigQuorumVerifier().verifyQuorum(twice, { keys: [kahu.key, upper], threshold: 2, sealEpochCid: EPOCH })).toBe(false);
     expect(await makeMultiSigQuorumVerifier().verifyQuorum(twice, { keys: [kahu.key, upper], threshold: 1, sealEpochCid: EPOCH })).toBe(true);   // CONTROL
   });
+});
+
+bothHands("offering presentation (verifyOfferingPresentation)", async (hand) =>
+  (await verifyOfferingPresentation(await presentOffering({ pluginsCid: "bafyOffering", noticed: "noticed", presenter: hand.key }, hand.sign))).ok);
+
+bothHands("offering quorum (foldOfferingAntigen)", async (kahu) => {
+  const scope = `nexus-${"ab".repeat(32)}`;
+  const entry = await signOfferingKapae({ scope, pluginsCid: "bafyOffering", action: "kapae", parents: [], sealEpochCid: EPOCH }, [{ signer: kahu.key, sign: kahu.sign }]);
+  const seats = { keys: [kahu.key], threshold: 1, sealEpochCid: EPOCH };
+  return (await foldOfferingAntigen([entry], { scope, seatsAt: (cid) => (cid === EPOCH ? seats : null) })).has("bafyOffering");
 });
 
 bothHands("plugin offering (verifyPluginOffering)", async (hand) => {

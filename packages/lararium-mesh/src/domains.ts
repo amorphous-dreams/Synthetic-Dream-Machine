@@ -140,6 +140,13 @@ export const CADENCE_INCEPTION_DOMAIN = mint("cadence-inception");
 /** A cadence holder's NEXT-KEY commitment: the digest of the hearth's next cadence key. Its own name: a cadence
  *  commitment never reads as a seat's. */
 export const CADENCE_NEXT_KEY_DOMAIN = mint("cadence-next-key");
+/** A cadence OFFER: one engine CID, the inception it rides, the prior offer's digest and the window width k, signed
+ *  by t of the cadence holders; the offers' `prev` chain advances a Nexus's engine window. Its own name: an offer
+ *  never verifies as an inception, a deny or any seat act, and the kahu quorum never signs one. */
+export const CADENCE_OFFER_DOMAIN = mint("cadence-offer");
+/** A cadence RELEASE-DENY: one engine CID dropped from every window of its inception, monotone, under the same t of
+ *  holders. Its own name: a deny never verifies as an offer, so a signature that offers can never withdraw. */
+export const CADENCE_RELEASE_DENY_DOMAIN = mint("cadence-release-deny");
 
 // ── CUSTODY: THE tree key, ITS KEYSLOTS, AND THE VESSEL KEL ───────────────────────────────────────────
 /** The floor key's own inception: the key signed by itself, committing no next key. */
@@ -556,7 +563,22 @@ export const PLUGIN_OFFERING_DOMAIN = mint("plugin-offering");
 /** The public Crossroads projection of one immutable plugin offering. The signed offering remains the authority. */
 export const PLUGIN_OFFERING_ANNOUNCE_DOMAIN = mint("plugin-offering-announce");
 
+/**
+ * A TENDER'S PRESENTATION over an offering — the Lamplighters' half of the immune architecture.
+ *
+ * PRESENTATION ⊥ CONDEMNATION. A tender presents what it noticed and carries ZERO threshold weight: N
+ * tenders converging lowers nothing, and the quorum keeps its full k. Its own domain, so a presentation
+ * can never be replayed as a verdict.
+ */
+export const OFFERING_PRESENTATION_DOMAIN = mint("offering-presentation");
 
+/**
+ * The quorum act that sets an offering aside — the condemning half, held by a kahu quorum alone.
+ *
+ * Its OWN domain, apart from `kapae-antigen`: that board shadows a PRESENTER, this one an OFFERING, and a
+ * signature minted over one must never verify as the other.
+ */
+export const OFFERING_KAPAE_DOMAIN = mint("offering-kapae");
 /** The crossroads-plane ANNOUNCE of a realm bag — that it exists and who keeps it, NEVER the doc. A different
  *  domain from the registration: a public announce must never stand in for a steward's signature. */
 export const REALM_BAG_ANNOUNCE_DOMAIN = mint("realm-bag-announce");

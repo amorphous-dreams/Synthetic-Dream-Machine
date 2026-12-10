@@ -3,7 +3,7 @@
  * (uniform↔point-mass = 2·arccos(1/√n); distinct vertices = π), metric axioms spot-checked, geodesic
  * waypoints riding the simplex with proportional arc, trajectory additivity, the windowed drift-read
  * flagging a synthetic regime shift, degenerate honesty (never NaN), and the exact factor-2 agreement
- * with the Bhattacharyya angle (arccos Σ√(pq)).
+ * with the bures-metric classical step.
  */
 import { describe, test, expect } from "vitest";
 import {
@@ -14,6 +14,7 @@ import {
   trajectoryIncrements,
   trajectoryLength,
   windowedDrift,
+  bhattacharyyaAngle,
   type SimplexPoint,
 } from "../src/index.js";
 
@@ -47,9 +48,7 @@ describe("fisher-rao — closed-form pairs", () => {
     expect(fisherRaoDistance(VERTEX0, VERTEX0)).toBeLessThan(1e-12);
   });
 
-  test("agrees with the Bhattacharyya angle at exactly factor 2", () => {
-    const bhattacharyyaAngle = (p: SimplexPoint, q: SimplexPoint): number =>
-      Math.acos(Math.min(1, p.reduce((sum, pi, i) => sum + Math.sqrt(pi * q[i]!), 0)));
+  test("agrees with the bures-metric classical step at exactly factor 2", () => {
     for (const [a, b] of [[P, Q], [P, R], [Q, R], [UNIFORM, VERTEX0]] as const) {
       expect(Math.abs(fisherRaoDistance(a, b) - 2 * bhattacharyyaAngle(a, b))).toBeLessThan(1e-12);
     }
