@@ -1,7 +1,7 @@
 /**
  * realm-labels — the PET NAME a realm wears on this house, and which canon realms and domain bags it holds (operator ruling
  * 2026-11-19: "The filepath for realms should include their 'pet-name' to match faces."), and the label decides where the realm's
- * folders rest: `<projections>/realms/<pet>/` (`realmRoot`, `bag-paths.ts`).
+ * folders rest: `<root>/realms/<pet>/` (`realmRoot`, `bag-paths.ts`).
  *
  * EVERY REALM CARRIES A PET NAME, so nothing waits and no plaintext mirror goes dark. A realm minted with no name takes its
  * wiki's slug (`ensureRealmLabel`: canon stands each wiki as its own realm, so the folder reads `realms/<slug>/wikis/<slug>/`),
@@ -9,7 +9,7 @@
  * gates flow: `lares realm rename <current> to=<new>` renames, `lares realm move <slug> to=<pet>` regroups, and the folders move
  * at a quiet point (`settleRealmMoves`), never half-moved.
  *
- * THE RECORD. `<projections>/realm-labels/<pet name>.json` (0600):
+ * THE RECORD. `<root>/config/realm-labels/<pet name>.json` (0600):
  *
  *   { "schema": "lar-realm-label", "petName": "<pet>", "realms": [{ "slug": "<wiki>", "id": "<realm id>" | null }], "bags": ["<slug>"] }
  *
@@ -18,7 +18,7 @@
  * one pet-name folder may hold several canon realms' wikis. A vessel's ledger binds one slug to one realm, so placement reads
  * by slug. `bags` names the domain bags the realm's folder holds; a wiki placed in a realm brings its own canon bag.
  *
- * LOCAL ALONE. The label rests beside the face labels, outside every mirror, and never rides a share row or any replicated
+ * LOCAL ALONE. The label rests beside the face labels in `config/`, outside every mirror, and never rides a share row or any replicated
  * document, since a realm's pet name labels it for its human alone; which wikis a
  * realm groups reads as local too. No projector, census, ingest or export walks it as a carrier.
  *
@@ -32,10 +32,10 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmdirSync
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 import { atomicWriteFileSync } from "./fs-atomic.js";
-import { faceSegmentRefusal, isPrivateProjectionSlug, realmRoot, REALM_PLANES, REALMS_PROJECTION_DIR } from "./bag-paths.js";
+import { faceSegmentRefusal, isPrivateProjectionSlug, LABEL_SHELF_CLASS, realmRoot, REALM_PLANES, REALMS_PROJECTION_DIR } from "./bag-paths.js";
 import { commitRealmMove, retagRealmAuthor } from "./pool-tree.js";
 
-/** The folder, under the projections root, the realm labels rest in. */
+/** The folder, under the house's `config/`, the realm labels rest in. */
 export const REALM_LABELS_DIR = "realm-labels";
 export const REALM_LABEL_SCHEMA = "lar-realm-label";
 
@@ -65,12 +65,12 @@ const SLUG = /^[a-z0-9][a-z0-9._-]*$/;
 const REALM_ID = /^[0-9a-f]{64}$/;
 const fold = (n: string): string => n.normalize("NFC").toLowerCase();
 
-/** `<projections>/realm-labels`. */
+/** `<root>/config/realm-labels`: `root` names the house root, the one the realm roots stand under (`realms/`). */
 export function realmLabelsDir(projections: string): string {
-  return join(projections, REALM_LABELS_DIR);
+  return join(projections, LABEL_SHELF_CLASS, REALM_LABELS_DIR);
 }
 
-/** `<projections>/realm-labels/<pet name>.json`. */
+/** `<root>/config/realm-labels/<pet name>.json`. */
 export function realmLabelPath(petName: string, projections: string): string {
   return join(realmLabelsDir(projections), `${petName.normalize("NFC")}.json`);
 }
@@ -281,7 +281,7 @@ export function releaseRealmId(projections: string, slug: string): RealmLabel | 
 
 /**
  * A RETIRED WIKI'S FOLDER STEPS ASIDE (`lares wiki retire`): the workspace mirror folder the realm labels place for `slug`
- * (`<projections>/realms/<pet>/wikis/<slug>/`) moves BY RENAME to `<slug>.retired-<hex>` beside it, never deleted, so the next
+ * (`<root>/realms/<pet>/wikis/<slug>/`) moves BY RENAME to `<slug>.retired-<hex>` beside it, never deleted, so the next
  * owner's working layer lays into a fresh folder and its catch-up ingests none of the retired shell's files. A folder that holds
  * nothing, or none at all, stays as it is (null). A folder beside a canon source (a checkout-sourced slug's) never rests under
  * the realms and never moves here.
@@ -312,7 +312,7 @@ export interface RealmPlacement {
   realms(): ReadonlyArray<{ readonly petName: string; readonly wikis: ReadonlyArray<{ readonly slug: string; readonly dir: string }> }>;
 }
 
-/** The realm folders standing under `<projections>/realms/`. */
+/** The realm folders standing under `<root>/realms/`. */
 function standingRealmFolders(projections: string): string[] {
   try { return readdirSync(join(projections, REALMS_PROJECTION_DIR)).filter((n) => faceSegmentRefusal(n) === null).sort(); } catch { return []; }
 }
@@ -410,7 +410,7 @@ export function settleRealmMoves(projections: string): RealmSettle {
 export interface RealmFolder { readonly petName: string; readonly plane: "wikis" | "bags"; readonly slug: string; readonly base: string }
 
 /**
- * EVERY WIKI AND BAG FOLDER STANDING UNDER `<projections>/realms/`, read off the disk alone (a lay, an export and a keep walk what
+ * EVERY WIKI AND BAG FOLDER STANDING UNDER `<root>/realms/`, read off the disk alone (a lay, an export and a keep walk what
  * stands, labelled or not), sorted by slug; a slug standing under two realms reads once, at its first realm by name.
  */
 export function realmFoldersOnDisk(projections: string): RealmFolder[] {

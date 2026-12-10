@@ -33,7 +33,7 @@ export interface SurfaceRig {
 
 export function openSurfaceRig(): SurfaceRig {
   const scratch = openScratch({ prefix: "lares-surface-" });
-  const projections = join(scratch.root, "projections");
+  const projections = scratch.root;
   const config = join(scratch.root, "config");
   mkdirSync(projections, { recursive: true });
   mkdirSync(config, { recursive: true });

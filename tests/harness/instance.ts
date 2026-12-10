@@ -24,7 +24,7 @@ import { createServer } from "node:net";
 import { rendezvousPath } from "../../packages/lararium-mesh/src/rendezvous-path.js";
 import { ed25519VerifyingKeyFromSeed } from "../../packages/lararium-mesh/src/ed25519-door.js";
 import { randomBytes } from "node:crypto";
-import { mkdtempSync, mkdirSync, rmSync, existsSync, cpSync, readFileSync, writeFileSync, appendFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, rmSync, existsSync, cpSync, readFileSync, readdirSync, writeFileSync, appendFileSync } from "node:fs";
 import { performance } from "node:perf_hooks";
 import { Repo, type AutomergeUrl } from "@automerge/automerge-repo";
 import { NodeFSStorageAdapter } from "@automerge/automerge-repo-storage-nodefs";
@@ -303,9 +303,12 @@ const hearthGroups = new Map<string, string>();
 
 /** Persona zero's PersonaGroup id on a staged hearth `foundStagedHearth` founded; a root it never founded throws by name. */
 export function stagedHearthRelation(root: string): string {
-  const index = readFileSync(join(root, "projections", "kahua-index.toml"), "utf8");
-  const relation = /^\[faces\."([^"\n]+)"\]/m.exec(index)?.[1];
-  if (!relation) throw new Error("kahua index contains no face relation");
+  // Persona zero's label (`config/face-labels/<F>.json`, handle 0); the toml index burned with the reorg.
+  const dir = join(root, "config", "face-labels");
+  const relation = readdirSync(dir).filter((n) => n.endsWith(".json") && !n.endsWith(".bases.json"))
+    .map((n) => JSON.parse(readFileSync(join(dir, n), "utf8")) as { relation?: unknown; handleIndex?: unknown })
+    .find((l) => l.handleIndex === 0 && typeof l.relation === "string")?.relation as string | undefined;
+  if (!relation) throw new Error("no face label names persona zero's relation");
   return relation;
 }
 
@@ -316,40 +319,40 @@ export function stagedHearthGroup(root: string): string {
 }
 
 /**
- * Persona zero's face root on a staged hearth, `<root>/projections/faces/<pet name>`: the pet name its founding labelled
- * (`face-labels/<F>.json`, which rests beside `faces/`, never inside it).
+ * Persona zero's face root on a staged hearth, `<root>/faces/<pet name>`: the pet name its founding labelled
+ * (`config/face-labels/<F>.json`, outside `faces/`).
  */
 export function stagedFaceRoot(root: string): string {
   const relation = stagedHearthRelation(root);
-  const label = JSON.parse(readFileSync(join(root, "projections", "face-labels", `${relation}.json`), "utf8")) as { petname?: unknown };
+  const label = JSON.parse(readFileSync(join(root, "config", "face-labels", `${relation}.json`), "utf8")) as { petname?: unknown };
   if (typeof label.petname !== "string") throw new Error(`the face label of ${relation} names no pet name`);
-  return faceRoot(join(root, "projections"), label.petname);
+  return faceRoot(root, label.petname);
 }
 
 /** Where a staged hearth's daemon wiki (the kahua wiki's working top, bag `wikis/daemon/working`) projects on disk: the face
- *  root's `wikis/daemon/`, `<root>/projections/faces/<pet name>/wikis/daemon`. */
+ *  root's `wikis/daemon/`, `<root>/faces/<pet name>/wikis/daemon`. */
 export function daemonWikiDir(root: string): string {
   return join(stagedFaceRoot(root), FACE_PLANES.wiki);
 }
 
 /**
  * Where a staged vessel's working layer of a wiki projects on disk when its canon stands under no canon source: the ONE
- * folder `<root>/projections/realms/<realm pet name>/wikis/<slug>`, whichever seated writer wears (cabal-realm#/the-working-layer).
+ * folder `<root>/realms/<realm pet name>/wikis/<slug>`, whichever seated writer wears (cabal-realm#/the-working-layer).
  * The realm labels name the pet name; before any label stands, the realm's default pet name, its slug.
  */
 export function wikiWorkspaceDir(root: string, slug: string): string {
-  const projections = join(root, "projections");
+  const projections = root;
   return join(realmPlacement(projections).wikisBase(slug) ?? join(realmRoot(projections, slug), REALM_PLANES.wikis), slug);
 }
 
-/** Where a staged vessel's canon bag of a minted wiki projects on disk: `<root>/projections/realms/<realm pet name>/bags/<slug>`,
+/** Where a staged vessel's canon bag of a minted wiki projects on disk: `<root>/realms/<realm pet name>/bags/<slug>`,
  *  the realm's default pet name (its slug) before any label stands. */
 export function wikiCanonBagDir(root: string, slug: string): string {
-  const projections = join(root, "projections");
+  const projections = root;
   return join(realmPlacement(projections).bagsBase(slug) ?? join(realmRoot(projections, slug), REALM_PLANES.bags), slug);
 }
 
-/** The face's kahua stage on a staged hearth: `<root>/projections/faces/<pet name>/bags/kahua`. */
+/** The face's kahua stage on a staged hearth: `<root>/faces/<pet name>/bags/kahua`. */
 export function kahuaStageDir(root: string): string {
   return join(stagedFaceRoot(root), FACE_PLANES.stage);
 }

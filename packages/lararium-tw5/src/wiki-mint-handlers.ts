@@ -249,7 +249,7 @@ const sameCounts = (a: WikiShellCounts, b: WikiShellCounts): boolean => a.workin
  * THE RECORD OF LEAVING STAYS (residency-model#/effect-record-surface: the artifact may leave; the record of its prior presence
  * here, and of its leaving, never does). Before any write erases a shell's effect records, the retire CARRIES them, verbatim,
  * into one retirement record per slug (`retiredShellUri`) in the worn face's daemon wiki working layer, with this retire's
- * outcome appended: the face owns that layer, it mirrors under `projections/` (a re-found clears only the hearth), and the keep
+ * outcome appended: the face owns that layer, it mirrors under `faces/` (a re-found clears only the hearth), and the keep
  * carries it with the face's daemon working rows. The carry reads its row back; a home that holds no durable document, a write
  * that faults, a read-back missing any record, or a carried title standing under other fields refuses `retire-carry-unlanded`
  * with nothing erased. Only the records the carry landed leave the layers; after the erase the layers read once more, and an

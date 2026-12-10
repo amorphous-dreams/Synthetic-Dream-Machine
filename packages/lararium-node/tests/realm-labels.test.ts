@@ -1,7 +1,7 @@
 /**
  * realm-labels — A REALM HOLDS ITS WIKIS UNDER THE PET NAME THE OPERATOR GIVES IT (operator ruling 2026-11-19: "The filepath for
  * realms should include their 'pet-name' to match faces."). The label rests local beside the face labels, at
- * `<projections>/realm-labels/<pet name>.json` (0600), and names the canon realms it holds (`{ id, slug }`: the realm id the
+ * `<root>/config/realm-labels/<pet name>.json` (0600), and names the canon realms it holds (`{ id, slug }`: the realm id the
  * vessel's working layer ledger binds for the slug, null until read) and the domain bags beside them. Never a share row, never a
  * replicated document. EVERY REALM CARRIES A PET NAME: one minted with none takes its slug, so nothing waits.
  *
@@ -34,12 +34,12 @@ afterEach(() => { rmSync(p, { recursive: true, force: true }); });
 const code = (f: () => unknown): string => { try { f(); } catch (e) { return e instanceof RealmRefused ? e.code : `other: ${String(e)}`; } return "none"; };
 
 describe("the realm label", () => {
-  test("RL1 round-trips local, beside the face labels, at 0600", () => {
+  test("RL1 round-trips local, in config/ beside the face labels, at 0600", () => {
     expect(nameRealm(p, "Garden").did).toBe("named");
     placeInRealm(p, "Garden", { slug: "notes", id: "ab".repeat(32) });
     placeInRealm(p, "Garden", { slug: "works", id: null });
     const path = realmLabelPath("Garden", p);
-    expect(path).toBe(join(p, "realm-labels", "Garden.json"));
+    expect(path).toBe(join(p, "config", "realm-labels", "Garden.json"));
     expect(statSync(path).mode & 0o777).toBe(0o600);
     expect(JSON.parse(readFileSync(path, "utf8"))).toEqual({
       schema: REALM_LABEL_SCHEMA, petName: "Garden",

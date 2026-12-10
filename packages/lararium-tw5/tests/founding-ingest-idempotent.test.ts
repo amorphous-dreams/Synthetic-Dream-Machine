@@ -1,0 +1,130 @@
+/**
+ * THE FOUNDING INGESTS, IDEMPOTENTLY (operator, 2026-12-09, reorg §0: "If there are files in the NEW pono evergreen homes of
+ * realms/ and faces/ then the founding idempotently ingests. New era governs.").
+ *
+ * A founding pours each wiki leaf under `faces/<pet>/` and `realms/<pet>/` as INGEST waves with no synced base (a founding
+ * clears the hearth, so no Synced tree stands). What "same" means at that pour (reorg "What 'same' means at ingest"):
+ *
+ *   1. the compare reads every field but the hot stamps (`STAMP_FIELDS`: created, creator, modified, modifier), which merge
+ *      last-writer-wins: a file whose other fields equal the record the bag holds writes NOTHING, a stamp-only difference
+ *      included, so a second founding over the same tree adds no heads to the bag's document;
+ *   2. the ingest never mints a stamp: a field the file lacks stays absent, on the first pour too;
+ *   3. a file equal to the record the FLOOR answers beneath an empty bag writes no live entry (the founding IS the re-pour;
+ *      the floor answers beneath).
+ *
+ * Reds: the second pour over an unchanged tree lands nothing and the document's heads stay put; a file carrying only a
+ * stamp change lands nothing; a floor-equal file writes no entry. Controls: a real field change lands, with the file's own
+ * stamps; a file the floor never held lands.
+ */
+import { describe, test, expect, beforeAll, afterAll } from "vitest";
+import { Repo } from "./wiki-shore-rig.js";
+import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
+import { CompositeStore } from "@lararium/mesh/composite-store";
+import { emptyLarDoc } from "@lararium/mesh/base-doc";
+import { carrierHash } from "@lararium/mesh/crypto";
+import { type CapabilityAccess, type CapabilityVerifyResult } from "@lararium/mesh/capability";
+import { type Verb } from "@lararium/mesh/verb-tiddler";
+import { type VerbContext, VerbTable } from "../src/verb-dispatcher.js";
+import { MemoryTiddlerStore } from "../src/memory-store.js";
+import { registerActionReactors, makeTw5Deserializer } from "../src/action-handler.js";
+import type { TW5Engine } from "../src/tw5-vm.js";
+import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
+
+const BAG = "lar:///ha.ka.ba/wikis/daemon/working";
+const FLOOR = "lar:///ha.ka.ba/bags/floor";
+const T = (n: string): string => `lar:///ha.ka.ba/t/founding/${n}`;
+
+/** The face's wiki leaf on disk, as the founding reads it: one `.tid` per record. Most carry no stamps (as 2,479 of the
+ *  engineer face's 2,702 records do); one carries both. */
+const TREE: ReadonlyArray<{ readonly uri: string; readonly text: string }> = [
+  { uri: T("plain"), text: `title: ${T("plain")}\ntags: alpha beta\n\nno stamps on disk\n` },
+  { uri: T("stamped"), text: `created: 20261201000000000\nmodified: 20261202000000000\ntitle: ${T("stamped")}\n\nstamped on disk\n` },
+  { uri: T("typed"), text: `title: ${T("typed")}\ntype: text/vnd.tiddlywiki\ncaption: Typed\n\ncustom fields ride\n` },
+];
+
+const allowCap = async (_a: CapabilityAccess, _b: string): Promise<CapabilityVerifyResult> => ({ ok: true });
+
+describe.skipIf(wikiSkip)(`a founding ingests the new-era tree idempotently${skipNote}`, () => {
+  let engine: TW5Engine;
+  let repo: InstanceType<typeof Repo>;
+  beforeAll(async () => { engine = await bootTestWiki(); repo = new Repo({ network: [] }); }, 60_000);
+  afterAll(async () => { await repo?.shutdown(); });
+
+  function rig(floor: ReadonlyArray<Record<string, unknown>> = []): { composite: CompositeStore; store: AutomergeDocStore; table: VerbTable } {
+    const composite = new CompositeStore();
+    const store = new AutomergeDocStore(repo.create(emptyLarDoc()), BAG);
+    const lower = new MemoryTiddlerStore(FLOOR);
+    for (const tiddler of floor) void lower.put({ tiddler: tiddler as never, meta: {} });
+    composite.addLayer({ bagId: FLOOR, store: lower, writable: false });
+    composite.addLayer({ bagId: BAG, store, writable: true, defaultWritable: true });
+    const table = new VerbTable();
+    registerActionReactors(table, { composite, tw5: makeTw5Deserializer(engine) });
+    return { composite, store, table };
+  }
+
+  /** One founding's pour: every leaf as an unattended INGEST wave with no synced base. */
+  async function pour(r: ReturnType<typeof rig>, tree: ReadonlyArray<{ readonly uri: string; readonly text: string }>, changeId: string): Promise<Array<Record<string, unknown>>> {
+    const args = {
+      "source-uri": "file:///lar/faces/heron/wikis/daemon", "to-bag": BAG, "change-id": changeId, unattended: true,
+      carriers: tree.map((c) => ({ uri: c.uri, text: c.text, ext: ".tid", diskHash: carrierHash(c.text), syncedHash: null })),
+    };
+    const invocation: Verb = { requestId: changeId, title: `lar:///lararium.local.vm/verbs/${changeId}`, action: "INGEST", args, targets: [], batchMode: "best-effort", status: "pending", requestedBy: "founding-test", requestedAt: "2026-12-09T00:00:00Z" };
+    const ctx: VerbContext = { daemon: r.composite, invocation, cap: allowCap };
+    const result = await r.table.get("INGEST")!(args, ctx) as Record<string, unknown>;
+    return result["carriers"] as Array<Record<string, unknown>>;
+  }
+
+  const recordsOf = async (store: AutomergeDocStore): Promise<Record<string, Record<string, unknown>>> => {
+    const out: Record<string, Record<string, unknown>> = {};
+    for (const t of await store.listVisible()) if (t.startsWith(T(""))) out[t] = { ...(await store.get(t))!.tiddler };
+    return out;
+  };
+
+  test("RED: the second founding over the same tree lands nothing, reads identical records, and adds no heads", async () => {
+    const r = rig();
+    const first = await pour(r, TREE, "found-1");
+    expect(first.map((row) => row["decision"])).toEqual(["ingest", "ingest", "ingest"]);
+    const records = await recordsOf(r.store);
+    const heads = [...r.store.headsNow()!];
+    const second = await pour(r, TREE, "found-2");
+    expect(second.map((row) => row["decision"]), JSON.stringify(second)).toEqual(["noop", "noop", "noop"]);
+    expect(await recordsOf(r.store)).toEqual(records);
+    expect([...r.store.headsNow()!], "the second founding wrote no change").toEqual(heads);
+  });
+
+  test("RED: the ingest never mints a stamp: a file with none lands none, a file with its own keeps them", async () => {
+    const r = rig();
+    await pour(r, TREE, "found-stamps");
+    const records = await recordsOf(r.store);
+    for (const field of ["created", "modified", "creator", "modifier"]) expect(records[T("plain")]).not.toHaveProperty(field);
+    expect(new Date(records[T("stamped")]!["modified"] as string | Date).toISOString(), "the file's own stamp, never a minted now").toBe("2026-12-02T00:00:00.000Z");
+  });
+
+  test("RED: a stamp-only difference writes nothing", async () => {
+    const r = rig();
+    await pour(r, TREE, "found-a");
+    const heads = [...r.store.headsNow()!];
+    const restamped = TREE.map((c) => c.uri === T("stamped") ? { ...c, text: c.text.replace("modified: 20261202000000000", "modified: 20261209000000000") } : c);
+    const rows = await pour(r, restamped, "found-b");
+    expect(rows.find((row) => row["uri"] === T("stamped"))).toMatchObject({ decision: "noop", reason: "same-but-stamps" });
+    expect([...r.store.headsNow()!]).toEqual(heads);
+  });
+
+  test("RED: a file equal to the floor's record writes no live entry; the floor answers beneath", async () => {
+    const r = rig([{ title: T("plain"), tags: ["alpha", "beta"], text: "no stamps on disk\n", modified: "20250101000000000" }]);
+    const rows = await pour(r, TREE, "found-floor");
+    expect(rows.find((row) => row["uri"] === T("plain"))).toMatchObject({ decision: "noop", reason: "floor-equal" });
+    expect(await r.store.get(T("plain")), "no live entry in the bag").toBeNull();
+    expect((await r.composite.getLive(T("plain")))?.tiddler["text"]).toBe("no stamps on disk\n");
+  });
+
+  test("CONTROL: a real field change lands, carrying the file's own stamps; a file the floor never held lands", async () => {
+    const r = rig([{ title: T("plain"), tags: ["alpha", "beta"], text: "no stamps on disk" }]);
+    await pour(r, TREE, "found-c1");
+    const changed = TREE.map((c) => c.uri === T("stamped") ? { ...c, text: c.text.replace("stamped on disk", "edited by hand") } : c);
+    const rows = await pour(r, changed, "found-c2");
+    expect(rows.find((row) => row["uri"] === T("stamped"))!["decision"]).not.toBe("noop");
+    expect(rows.find((row) => row["uri"] === T("typed"))).toMatchObject({ decision: "noop" });
+    expect(await r.store.get(T("typed")), "a file the floor never held stands in the bag").not.toBeNull();
+  });
+});

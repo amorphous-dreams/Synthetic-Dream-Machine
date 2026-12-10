@@ -4,10 +4,10 @@
  * re-minted face's copies keep the base they forked from, from disk alone.
  *
  * A face's private mirrors key by its PET NAME (`faces/<pet name>/`, `bag-paths.ts`), so a re-found finds them where they stand.
- * A re-founding clears the hearth (the sealed rows that held the pet-name) and keeps the projections root, so the label names
+ * A re-founding clears the hearth (the sealed rows that held the pet-name) and keeps `faces/` and `config/`, so the label names
  * which relation wore which pet name (and the face-segment rule reads every other face's name off it):
- * `<projections>/face-labels/<F>.json` holds `{ relation, petname, handleIndex }`. A base rides a record's meta envelope and
- * never projects, so the sidecar carries it: `<projections>/face-labels/<F>.bases.json` maps each working title to the carrier
+ * `<root>/config/face-labels/<F>.json` holds `{ relation, petname, handleIndex }`. A base rides a record's meta envelope and
+ * never projects, so the sidecar carries it: `<root>/config/face-labels/<F>.bases.json` maps each working title to the carrier
  * identity (`carrierHash`, `sha256:…`) of the canon record its copy forked from.
  *
  * WHO WRITES. The VESSEL writes both whenever a face stands (`openNodeVessel`): the label off its sealed pet-name, the
@@ -17,7 +17,7 @@
  *
  * THE SHAPE IS SHARED. The label's bytes, its validation and the write-or-not decision live in `@lararium/mesh`
  * `face-label.ts`, which the browser vessel binds too (`browser-face-labels.ts`, its origin-private file system); this
- * module binds them to the node's projections root, synchronously, so a face founded on either device leaves one record.
+ * module binds them to the node's house root (`config/face-labels/`), synchronously, so a face founded on either device leaves one record.
  *
  * Neither file sits under `wikis/` or `bags/`, so no mirror grant names them: no projector, census, ingest or export walks
  * them as carriers. When a former face's folders move to ashes, its label and sidecar move with them.
@@ -41,23 +41,23 @@ import {
   type FaceLabelInput,
 } from "@lararium/mesh/face-label";
 import { atomicWriteFileSync } from "./fs-atomic.js";
-import { faceSegmentRefusal, type FaceSegmentCode, type FaceSite } from "./bag-paths.js";
+import { faceSegmentRefusal, LABEL_SHELF_CLASS, type FaceSegmentCode, type FaceSite } from "./bag-paths.js";
 
 export { FACE_LABELS_DIR, FACE_LABEL_SCHEMA, FACE_BASES_SCHEMA, type FaceLabel };
 
 const BASE = /^sha256:[0-9a-f]{64}$/;
 
-/** `<projections>/face-labels`. */
+/** `<root>/config/face-labels`: `root` names the house root, the one the face roots stand under (`faces/`). */
 export function faceLabelsDir(projections: string): string {
-  return join(projections, FACE_LABELS_DIR);
+  return join(projections, LABEL_SHELF_CLASS, FACE_LABELS_DIR);
 }
 
-/** `<projections>/face-labels/<F>.json`. */
+/** `<root>/config/face-labels/<F>.json`. */
 export function faceLabelPath(relation: string, projections: string): string {
   return join(faceLabelsDir(projections), faceLabelFileName(relation));
 }
 
-/** `<projections>/face-labels/<F>.bases.json`. */
+/** `<root>/config/face-labels/<F>.bases.json`. */
 export function faceBasesPath(relation: string, projections: string): string {
   return join(faceLabelsDir(projections), faceBasesFileName(relation));
 }

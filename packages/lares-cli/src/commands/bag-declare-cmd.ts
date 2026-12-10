@@ -55,8 +55,8 @@ function surveyDir(args: ParsedArgs): string {
 
 /**
  * One bag's sighting: the survey dir first, then (with no `dir=` named) the house's projected bags, where a bag with no
- * canon source rests (`<root>/projections/bags`), and a shared wiki's canon bag under the realm folder it stands in
- * (`<root>/projections/realms/<realm pet name>/bags/<slug>`, read off the disk). Absent from all, it refuses naming each place
+ * canon source rests (`<root>/bags`), and a shared wiki's canon bag under the realm folder it stands in
+ * (`<root>/realms/<realm pet name>/bags/<slug>`, read off the disk). Absent from all, it refuses naming each place
  * it read.
  */
 function findBag(args: ParsedArgs, bag: string, roots: ReturnType<typeof bagHomeRoots>): ReturnType<typeof surveyBags>[number] {

@@ -41,7 +41,10 @@ def test_every_entry_stands_one_level_below_the_root(monkeypatch):
         "larHarvestCheckpointDir": j("/house", "hearth", "checkpoints", "harvest"),
         "larHarvestStagingDir": j("/house", "hearth", "staging", "harvest"),
         "larLibraryRoot": j("/house", "library"),
-        "larProjectionsHome": j("/house", "projections"),
+        "larFacesHome": j("/house", "faces"),
+        "larRealmsHome": j("/house", "realms"),
+        "larCliHome": j("/house", "cli"),
+        "larLockHome": j("/house", "lock"),
         "larWorkspacesHome": j("/house", "workspaces"),
         "larConfigHome": j("/house", "config"),
         "larCacheHome": j("/house", "cache"),
@@ -52,8 +55,9 @@ def test_every_entry_stands_one_level_below_the_root(monkeypatch):
     assert meta_io._meta_config_path() == j("/house", "config", "meta.json")
 
 
-def test_the_library_and_projections_stand_outside_the_hearth(monkeypatch):
+def test_the_library_faces_and_realms_stand_outside_the_hearth(monkeypatch):
     monkeypatch.setenv("LAR_ROOT", "/house")
     hearth = house_root.hearth_home() + os.sep
     assert not house_root.library_root().startswith(hearth)
-    assert not house_root.projections_home().startswith(hearth)
+    assert not house_root.faces_home().startswith(hearth)
+    assert not house_root.realms_home().startswith(hearth)

@@ -179,10 +179,10 @@ describe("translatePaths — a host path in a forwarded argv reads as the vessel
   const tr = (argv: string[], cwd = "/home/op") => translatePaths({ argv, cwd, home: "/home/op", mounts, fs });
   const ok = (argv: string[], cwd?: string) => { const r = tr(argv, cwd); if ("error" in r) throw new Error(r.error.lines.join("\n")); return r.argv; };
 
-  it("the mount table: five house classes under /lar, the checkout under /workspace", () => {
+  it("the mount table: six house classes under /lar, the checkout under /workspace", () => {
     expect(mounts).toEqual(expect.arrayContaining([
       { host: `${H}/hearth`, container: "/lar/hearth" }, { host: `${H}/sensoriums`, container: "/lar/sensoriums" },
-      { host: `${H}/projections`, container: "/lar/projections" }, { host: `${H}/library`, container: "/lar/library" },
+      { host: `${H}/faces`, container: "/lar/faces" }, { host: `${H}/realms`, container: "/lar/realms" }, { host: `${H}/library`, container: "/lar/library" },
       { host: `${H}/config`, container: "/lar/config" }, { host: W, container: "/workspace" },
     ]));
   });
@@ -198,7 +198,7 @@ describe("translatePaths — a host path in a forwarded argv reads as the vessel
     expect(ok(["vault", "backup", "face=0", `out=${H}/config/f.bundle`])).toEqual(["vault", "backup", "face=0", "out=/lar/config/f.bundle"]);
     expect(ok(["ingest", `source=${W}/notes`, "to=b"])).toEqual(["ingest", "source=/workspace/notes", "to=b"]);
     // o-takiage's ash pins in the face's projection git: the pool a host names reads as the vessel's mount.
-    expect(ok(["spirit", "otakiage", "scope=lane:ferry", `pool=${H}/projections/faces/joshua`])).toEqual(["spirit", "otakiage", "scope=lane:ferry", "pool=/lar/projections/faces/joshua"]);
+    expect(ok(["spirit", "otakiage", "scope=lane:ferry", `pool=${H}/faces/joshua`])).toEqual(["spirit", "otakiage", "scope=lane:ferry", "pool=/lar/faces/joshua"]);
     expect(ok(["meme", "put", "lar:///x", "bag=b", `file=${W}/bags/x.mem`])).toEqual(["meme", "put", "lar:///x", "bag=b", "file=/workspace/bags/x.mem"]);
     expect(ok(["nexus", "admit-take", `${W}/admit.json`])).toEqual(["nexus", "admit-take", "/workspace/admit.json"]);
     expect(ok(["fleet", "join", "land", `${H}/config/answer.json`])).toEqual(["fleet", "join", "land", "/lar/config/answer.json"]);

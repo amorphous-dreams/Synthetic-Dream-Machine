@@ -213,7 +213,7 @@ export async function cmdWikiInit(args: ParsedArgs, realmDoors: RealmDoors = LIV
       console.log(`  draft doc: ${result["draftDocUrl"]}`);
       console.log(`  recipe:    ${result["recipeUri"]}`);
       if (hold) console.log(`  hold:      ${hold.note}`);
-      if (placed) console.log(`  realm:     ${placed.petName} (its working layer lays under projections/realms/${placed.petName}/wikis/${slug}/)`);
+      if (placed) console.log(`  realm:     ${placed.petName} (its working layer lays under realms/${placed.petName}/wikis/${slug}/)`);
       console.log("");
     },
   });

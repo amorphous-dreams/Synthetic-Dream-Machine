@@ -53,7 +53,7 @@ export const MODEL_SLUG = /^[A-Za-z0-9][A-Za-z0-9._:[\]-]{0,63}$/;
 export const LAUNCH_CAPS = {
   // A Claude body reads its project's settings alone: the operator's own (user) settings carry the familiar's hooks at host paths.
   // The forge binds one projection, its own realm (the smithy wears only its own room); a body reads the rest through the door.
-  "claude-cli": { bin: "claude", argv: (prompt, model) => ["-p", prompt, "--setting-sources", "project,local", "--add-dir", "/lar/projections/realms/forge", "--permission-mode", "bypassPermissions", ...(model ? ["--model", model] : [])] },
+  "claude-cli": { bin: "claude", argv: (prompt, model) => ["-p", prompt, "--setting-sources", "project,local", "--add-dir", "/lar/realms/forge", "--permission-mode", "bypassPermissions", ...(model ? ["--model", model] : [])] },
   // A Codex seat wakes from the same one line: it runs unwalled (operator ruling 2026-11-29, no sandbox) and answers no
   // approval ask, so a headless run never stalls; its reach rides the house's doors, never a tool list (Codex reads none).
   // Copilot starts only doors-only (the lanai launch); its plan refuses a bare launch by name.

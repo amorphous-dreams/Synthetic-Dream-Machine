@@ -354,7 +354,7 @@ export function imageHands(scope, state) {
     stage() {
       const real = execFileSync("sh", ["-c", "command -v docker"], { encoding: "utf8" }).trim();
       if (within(scope.base, real)) throw new RiteWalkRefusal(`docker already resolves inside the base (${real})`);
-      for (const dir of [scope.bin, join(scope.home, ".lares"), ...["hearth", "sensoriums", "projections", "library", "config", "pulama/state"].map((c) => join(scope.house, c))]) mkdirSync(dir, { recursive: true });
+      for (const dir of [scope.bin, join(scope.home, ".lares"), ...["hearth", "sensoriums", "faces", "realms", "library", "config", "hearth/pulama"].map((c) => join(scope.house, c))]) mkdirSync(dir, { recursive: true });
       writeFileSync(scope.envFile, surfaceEnvText(scope, { uid, gid, pulama: state.vars.pulama === true }));
       writeFileSync(join(scope.bin, "docker"), dockerWrapperText({ real, project: scope.project, image: scope.image, log: scope.dockerLog }));
       chmodSync(join(scope.bin, "docker"), 0o755);

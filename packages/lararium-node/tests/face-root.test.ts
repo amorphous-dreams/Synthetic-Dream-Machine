@@ -1,7 +1,7 @@
 /**
  * face-root — one working tree per face, keyed by PET NAME (operator, 2026-11-18: "one pool per face keyed by pet name"):
  *
- *   projections/faces/<pet name>/
+ *   faces/<pet name>/
  *     wiki/              the face's daemon working layer
  *     canon/             the face's daemon canon
  *     stage/             the kahua memory stage
@@ -119,9 +119,9 @@ describe("R4 — a re-minted face under the same pet name sites the same folder"
 });
 
 describe("R5 — no index file under faces/; no two faces share a root", () => {
-  test("the label shelf and the kahua index rest beside faces/, never inside", () => {
+  test("the label shelf rests in config/, never under faces/", () => {
     expect(faceLabelsDir(P).startsWith(`${P}/${FACES_PROJECTION_DIR}/`)).toBe(false);
-    expect(faceLabelsDir(P)).toBe(`${P}/face-labels`);
+    expect(faceLabelsDir(P)).toBe(`${P}/config/face-labels`);
   });
 
   test("two faces' roots never nest or meet", () => {

@@ -14,7 +14,7 @@
  * Burning belongs to o-takiage (`lares spirit otakiage scope=…`), which pins each row into the ash git and deletes it under its
  * base; this tool leaves burning to that rite.
  *
- * `pool` names the face's projection root (`<projections>/faces/<pet name>`); LARES_ASH_POOL stands in where none rides. A
+ * `pool` names the face's projection root (`<root>/faces/<pet name>`); LARES_ASH_POOL stands in where none rides. A
  * restore refuses where a differing live version stands (newer-live) and writes nothing; each put lands only where no record
  * stands (`create=true`), so a concurrent write between the read and the put refuses at the engine.
  *

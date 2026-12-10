@@ -53,6 +53,7 @@ import type {
 import type { WikiSlotKind } from "@lararium/mesh/wiki-recipe";
 import { isHouseCanonBag, holdsKahuReach, houseCanonIsHousehold, houseCanonSource, requireKahuReach } from "@lararium/mesh/kahu-canon-reach";
 import { plainRecordOrNull, ownEntry } from "@lararium/mesh/stored-value";
+import { STAMP_FIELDS } from "@lararium/mesh/field-form";
 import { resolveHouseCanon } from "@lararium/mesh/house-canon-doc";
 import {
   renderedFromOf,
@@ -1750,6 +1751,26 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
       const currentRenderHash = currentRec
         ? renderHash(nativeRender(uri, [currentRec.tiddler as unknown as Record<string, unknown>]))
         : renderHash("");
+      // WHAT "SAME" MEANS AT INGEST (operator, 2026-12-09): the hot TW5 stamps (`STAMP_FIELDS`: created, creator, modified,
+      // modifier) merge last-writer-wins and never part a draft, so the compare reads every OTHER field. A file whose
+      // non-stamp fields equal the record the bag holds writes nothing (a stamp-only difference included); one equal to the
+      // record the floor answers beneath an empty bag writes nothing either, so a re-pour (a founding over the same tree)
+      // leaves no live entry the floor already answers. A write that does land carries the file's own stamps, absent where
+      // the file holds none: the ingest never mints one.
+      if (freshRecords.length === 1 && freshRecords[0]!["title"] === uri) {
+        const fileForm = stamplessRender(nativeRender, uri, freshRecords[0]!);
+        if (currentRec !== null && stamplessRender(nativeRender, uri, currentRec.tiddler as unknown as Record<string, unknown>) === fileForm) {
+          results.push({ uri, decision: "noop", reason: currentRenderHash === renderHash(nativeRender(uri, freshRecords)) ? "canonical-equivalent" : "same-but-stamps", ...recordsSide(currentRenderHash) });
+          continue;
+        }
+        if (held === null) {
+          const floor = await opts.composite.getLive(uri);
+          if (floor !== null && stamplessRender(nativeRender, uri, floor.tiddler as unknown as Record<string, unknown>) === fileForm) {
+            results.push({ uri, decision: "noop", reason: "floor-equal" });
+            continue;
+          }
+        }
+      }
       const decision = decideIngest<Record<string, unknown>>({
         uri,
         diskText:          carrierText,
@@ -2095,6 +2116,13 @@ function bagMemeSink(access: BagAccess, bag: string, changeId: string, o: Change
     tombstone: (title) => tombstoneIn(access, bag, title, o),
     tombstoneFamily: (titles) => tombstoneFamilyIn(access, bag, titles, o),
   };
+}
+
+/** A record's carrier render with the hot stamps (`STAMP_FIELDS`) left out: the form two records compare by at ingest. */
+function stamplessRender(render: (uri: string, records: readonly Record<string, unknown>[]) => string, uri: string, record: Record<string, unknown>): string {
+  const kept: Record<string, unknown> = {};
+  for (const [field, value] of Object.entries(record)) if (!STAMP_FIELDS.has(field)) kept[field] = value;
+  return render(uri, [kept]);
 }
 
 async function landInBag(

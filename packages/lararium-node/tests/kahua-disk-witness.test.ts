@@ -3,8 +3,8 @@
  * very mirror list the daemon VM hands its island (`daemonDiskMirrors`).
  *
  * THE LAYOUT (operator ruling, 2026-11-01, revised): the kahua wiki's working top (`wikis/daemon/working`) writes flat
- * files to `<projections>/faces/<pet name>/wikis/daemon`, as every wiki writes its working layer; a lift lands in `bags/kahua`, projected at
- * `<projections>/faces/<pet name>/bags/kahua/<title path>`; the daemon bag (`bags/daemon`) projects its AUTHORED records alone as the
+ * files to `<root>/faces/<pet name>/wikis/daemon`, as every wiki writes its working layer; a lift lands in `bags/kahua`, projected at
+ * `<root>/faces/<pet name>/bags/kahua/<title path>`; the daemon bag (`bags/daemon`) projects its AUTHORED records alone as the
  * daemon wiki's canon (`<projections>/bags/daemon`, operator 2026-11-08), so no control or house record (checkpoint,
  * persona act, cap event, group-secret seal, binding) ever reaches disk, and no `bags/daemon` dir stands while the bag
  * holds nothing authored, under the projections root or the workspace, even with the canon source (`LAR_BAGS`) at a
@@ -100,7 +100,7 @@ describe("the daemon VM's mirror list names the ruled layout", () => {
 });
 
 describe("the kahua disk witnesses", () => {
-  test("(a) a write in the kahua wiki lands as a flat file under <projections>/faces/<pet name>/wikis/daemon", async () => {
+  test("(a) a write in the kahua wiki lands as a flat file under <root>/faces/<pet name>/wikis/daemon", async () => {
     const { projector, state, workspace } = rig();
     await projector.flush(WORKING, "Plain Note");
     await projector.flush(WORKING, "lar:///ha.ka.ba/t/kahua/note");
@@ -109,7 +109,7 @@ describe("the kahua disk witnesses", () => {
     expect(walk(join(workspace, "wikis")), "the private working top reached the workspace wikis/").toEqual([]);
   });
 
-  test("(b) a lift lands under <projections>/faces/<pet name>/bags/kahua/<title path>", async () => {
+  test("(b) a lift lands under <root>/faces/<pet name>/bags/kahua/<title path>", async () => {
     const { projector, state, workspace } = rig();
     await projector.flush(KAHUA_BAG, "lares-dev/notes/stage");
     expect(readFileSync(join(state, "faces", "Heron", "bags", "kahua", "lares-dev", "notes", "stage.tid"), "utf8")).toContain("title: lares-dev/notes/stage");

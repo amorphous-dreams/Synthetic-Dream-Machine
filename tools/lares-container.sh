@@ -142,10 +142,10 @@ value_of() { # $1 = name
 }
 HOUSE=$(value_of LARES_HOUSE)
 case "$HOUSE" in /*) ;; *) die "LARES_HOUSE ($HOUSE) reads relative — name the host house root by an absolute path" ;; esac
-HOUSE_CLASSES="hearth sensoriums projections library config forge"
+HOUSE_CLASSES="hearth sensoriums faces realms library config forge"
 # THE PŪLAMA (road L47e): with LARES_PULAMA=1 the house's custody holder stands in its own container beside the vessel,
 # lit once by the operator's own hand (`pulama light`), and outlives every vessel restart. Its private state rests under
-# LARES_HOUSE/pulama/state on the host, so it keeps the operator's ownership, and mounts in the pūlama alone. Its socket
+# LARES_HOUSE/hearth/pulama on the host, so it keeps the operator's ownership and a founding's reset clears it with the hearth. Its socket
 # rests in a named Docker volume the pūlama and the vessel share and no host path reaches: the shim never makes, reads or
 # clears a socket on the host, and every pūlama verb enters through `compose exec pulama`. Unset, the vessel holds custody
 # itself.
@@ -168,8 +168,7 @@ if [ -z "${LARES_PULAMA:-}" ] && [ "$pulama_word" = 1 ] && [ -f "$ENV_FILE" ]; t
 fi
 if [ "$pulama_word" = 1 ]; then
   PULAMA_MODE=yes
-  HOUSE_CLASSES="$HOUSE_CLASSES pulama/state"
-  export LAR_PULAMA_SOCKET=/pulama/socket/pulama.sock
+    export LAR_PULAMA_SOCKET=/pulama/socket/pulama.sock
   # The kūkulu's offer (its lei and the standing vessel's vouch) rests in the config bind, which the rite writes on the host.
   export LAR_KUKULU_OFFER=/lar/config/kukulu-offer.json
 fi
@@ -264,6 +263,8 @@ ensure_house() {
     mkdir -p -- "$HOUSE/$class" || die "cannot make $HOUSE/$class — make it as the operator, then run again"
   done
   mkdir -p -- "$HOUSE/forge/benches" || die "cannot make $HOUSE/forge/benches"
+  # The pūlama's state rests inside the hearth (a founding clears it); the keeper binds it at /pulama/state.
+  if [ -n "$PULAMA_MODE" ]; then mkdir -p -- "$HOUSE/hearth/pulama" || die "cannot make $HOUSE/hearth/pulama"; fi
   # The one lock directory: the host's hands lock here and the forge binds it at /lar/lock (floor.lock).
   mkdir -p -- "$HOUSE/lock" || die "cannot make $HOUSE/lock"
   # A host directory at pulama/socket mounts nowhere (the socket rides a named volume); the shim names it and never removes it.
@@ -884,7 +885,8 @@ run_waited() { # $1 = exec|run; the rest = the compose argv
     kill -0 "$act_pid" 2>/dev/null || break
   done
   trap - TERM HUP INT
-  if [ -n "$caught" ]; then kill -s "$caught" "$$"; exit "$act_rc"; fi
+  # A CALL A SIGNAL ENDS READS NO REPORT: its own report goes with it, so none outlives its call.
+  if [ -n "$caught" ]; then drop_report; kill -s "$caught" "$$"; exit "$act_rc"; fi
   return "$act_rc"
 }
 # THE STANDING REPORT an exec'd verb leaves (`standing-report.ts`) rests at config/standing-report.<this run's tag>. Only
@@ -1163,11 +1165,15 @@ down_vessel() { # $@ = compose-down options
   fi
   if [ "$d_pulama" = running ] || [ -n "$IN_REBUILD" ] || [ -n "$D_VESSEL_ONLY" ]; then
     # The pūlama keeps the hearth lit through the rebuild: the vessel alone stops (with down's options) and leaves.
-    compose stop "$@" lares && { keep_stand_down "${down_id:-}"; compose rm -f lares; }
+    compose stop "$@" lares && { keep_stand_down "${down_id:-}"; compose rm -f lares; drop_dead_reports; }
   else
-    compose down --remove-orphans "$@"
+    compose down --remove-orphans "$@" && drop_dead_reports
   fi
 }
+
+# THE VESSEL'S STOP ENDS EVERY EXEC IT HELD, so a standing report left in config/ then names a call that ended unread (a shim
+# killed past its traps): its writer's fate decides, and the stop clears them.
+drop_dead_reports() { [ -z "$HOUSE" ] || rm -f -- "$HOUSE"/config/standing-report.* 2>/dev/null; return 0; }
 
 # A MOVED IMAGE NEVER RECREATES SILENTLY (road rank 4l, RD4). Compose recreates a vessel whose image moved, and a
 # recreate drops whatever the vessel holds in memory. So `up`, and a lift, over a running vessel whose image differs from
@@ -1221,7 +1227,7 @@ tag_outgoing() {
 # The image the pūlama admitted last (its newest admission row, read from its state on the host) and the image it last
 # raised (the host's report). Either may read empty.
 pulama_admitted_last() {
-  a_dir="$HOUSE/pulama/state/records"
+  a_dir="$HOUSE/hearth/pulama/records"
   [ -d "$a_dir" ] || return 0
   # shellcheck disable=SC2012
   a_row=$(grep -l 'lares/pulama/admitted/' "$a_dir"/*.json 2>/dev/null | xargs -r ls -t 2>/dev/null | head -n 1) || a_row=""
@@ -1231,7 +1237,7 @@ pulama_admitted_last() {
 prune_rev_tags() {
   p_tags=$(docker image ls --format '{{.Tag}}' "$IMAGE_REPO" 2>/dev/null | tr -d '\r') || return 0
   p_admitted=$(pulama_admitted_last)
-  p_raised=$(tr -d '\r\n' < "$HOUSE/pulama/state/image" 2>/dev/null) || p_raised=""
+  p_raised=$(tr -d '\r\n' < "$HOUSE/hearth/pulama/image" 2>/dev/null) || p_raised=""
   p_rows=""
   for p_tag in $p_tags; do
     printf '%s' "$p_tag" | grep -Eq '^rev-([0-9a-f]{12}(-dirty)?|unlabeled-[0-9a-f]{1,12})$' || continue
@@ -1682,13 +1688,13 @@ kukulu_lei_word() { # $1 = the branch
         process.stdout.write(causes.find((c) => c !== null && c !== "absent") ?? "absent");
       });' 2>/dev/null || true
 }
-# THE KUKULU LEI WHERE IT RESTS, with no vessel to ask: the pūlama's own records on the host (`pulama/state/records`) hold each lei
+# THE KUKULU LEI WHERE IT RESTS, with no vessel to ask: the pūlama's own records on the host (`hearth/pulama/records`) hold each lei
 # strung through its hand door, each return spent and each unstringing; tools/pulama-lei-read.mjs prints the same word
 # `kukulu_lei_word` does. A vessel whose main thread spins answers no reading, and the build that would cure it asks that reading.
 kukulu_lei_word_at_rest() { # $1 = the branch
   command -v node >/dev/null 2>&1 || return 0
   [ -f "$HERE/pulama-lei-read.mjs" ] || return 0
-  node "$HERE/pulama-lei-read.mjs" "$HOUSE/pulama/state/records" kukulu "$1" 2>/dev/null | tr -d '\r' || true
+  node "$HERE/pulama-lei-read.mjs" "$HOUSE/hearth/pulama/records" kukulu "$1" 2>/dev/null | tr -d '\r' || true
 }
 # THE RESTAND SPENDS THE LEI (course ai-restand-spends-lei): an AI seat on this shim's own host chain (`host_chain_kind` reads
 # `ai`) runs up, down, vessel stand, vessel stop and build only under a standing kukulu lei on the checkout's branch with a
@@ -2089,7 +2095,7 @@ kukulu_keeper_half() {
       kh_closure=$(closure_label container "$kh_id")
       [ -z "$kh_closure" ] || compose --profile pulama exec -T "$(pulama_svc)" node "$PULAMA_MAIN" closure "$kh_closure" </dev/null >/dev/null 2>&1 || true
       # THE CUSTODY IT MOVES, said before the route reads: what rests, where, and who could use it.
-      printf '%s\n' 'lares-container: the kukulu lei'"'"'s keeper half rests the keys this keeper holds on THIS machine, sealed, in two halves: the slot in the house (pulama/state), its key in the keeper'"'"'s own Docker volume. Whoever reads BOTH (Docker as you plus the house directory, or the raw disk) wakes the keeper and admits a raise with no route while a return stands. `lares lei unstring rite=kukulu` destroys both at once.' >&2
+      printf '%s\n' 'lares-container: the kukulu lei'"'"'s keeper half rests the keys this keeper holds on THIS machine, sealed, in two halves: the slot in the house (hearth/pulama), its key in the keeper'"'"'s own Docker volume. Whoever reads BOTH (Docker as you plus the house directory, or the raw disk) wakes the keeper and admits a raise with no route while a return stands. `lares lei unstring rite=kukulu` destroys both at once.' >&2
       KH_ARGS="--keeper $kh_returns${3:+ $3}" ;;
     unstring) compose --profile pulama exec -T "$(pulama_svc)" node "$PULAMA_MAIN" hoala-unstring </dev/null ;;
     *) return 0 ;;
@@ -2786,7 +2792,7 @@ case "$verb" in
     # Any running container that binds the hearth holds the store: a founding run, a harness, a hand-started one.
     holders=$(docker ps -q --filter "volume=$hearth") || die "cannot read running containers (docker ps failed); nothing removed"
     [ -z "$holders" ] || die "reset refuses while a running container binds $hearth: $holders"
-    printf 'LARES_HOUSE: %s\nReset removes every entry inside %s; the hearth directory itself, sensoriums, projections, library, config, the env file and the image stay.\nThe projections stay, and with them the private memory of every face in cleartext (%s/projections/wikis/daemon-*, bags/daemon-*, bags/kahua-*): a re-founding never clears them. Export first (lares export <dest>) to carry that memory to the new face; a bundle exported under %s/config stays, and so does its import journal (keyed by the faces it landed on, so the re-founded faces import it afresh); the next export names those folders and the step that clears them.\nType re-found to proceed: ' "$house" "$hearth" "$house" "$house"
+    printf 'LARES_HOUSE: %s\nReset removes every entry inside %s (the pūlama'"'"'s hearth/pulama with it); the hearth directory itself, sensoriums, faces, realms, library, config, the env file and the image stay.\nThe faces and realms stay, and with them the private memory of every face in cleartext (%s/faces/<pet>/wikis/*, bags/*, and each realm under %s/realms/<pet>/): a re-founding never clears them, and the next founding and each persona new under the same pet-name ingest them again, idempotently. An export (lares export <dest>) carries that memory to another machine; a bundle exported under %s/config stays, and so does its import journal (keyed by the faces it landed on, so the re-founded faces import it afresh); the next export names those folders and the step that clears them.\nType re-found to proceed: ' "$house" "$hearth" "$house" "$house" "$house"
     IFS= read -r answer || die "reset confirmation not read; nothing removed"
     [ "$answer" = re-found ] || die "reset confirmation did not match; nothing removed"
     failed=""
@@ -2798,7 +2804,7 @@ case "$verb" in
       fi
     done
     [ -z "$failed" ] || exit 1
-    printf '%s\n' 'lares-container: hearth cleared; sensoriums, projections, library and config stand; the hearth can be founded again.' ;;
+    printf '%s\n' 'lares-container: hearth cleared; sensoriums, faces, realms, library and config stand; the hearth can be founded again.' ;;
   logs)  compose logs "$@" lares ;;
   build)
     at=HEAD

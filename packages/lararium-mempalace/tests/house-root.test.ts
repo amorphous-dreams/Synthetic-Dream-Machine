@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   HouseRootUnnamed, larHouseRoot, larHearthHome, larSensoriumsHome, larCheckpointsHome, larStagingHome,
-  larLibraryRoot, larProjectionsHome, larConfigHome, larCacheHome, larRuntimeHome,
+  larLibraryRoot, larFacesHome, larRealmsHome, larConfigHome, larCacheHome, larRuntimeHome,
   mempalaceContentParent, memorySensoriumDir, memorySensoriumContentDir, memorySensoriumStructureDir,
   memorySensoriumFormDir, memorySensoriumPersistenceDir,
 } from "../src/house-root.js";
@@ -57,16 +57,18 @@ describe("house-root (the one named house root)", () => {
     expect(larCheckpointsHome()).toBe(join("/house", "hearth", "checkpoints"));
     expect(larStagingHome()).toBe(join("/house", "hearth", "staging"));
     expect(larLibraryRoot()).toBe(join("/house", "library"));
-    expect(larProjectionsHome()).toBe(join("/house", "projections"));
+    expect(larFacesHome()).toBe(join("/house", "faces"));
+    expect(larRealmsHome()).toBe(join("/house", "realms"));
     expect(larConfigHome()).toBe(join("/house", "config"));
     expect(larCacheHome()).toBe(join("/house", "cache"));
     expect(larRuntimeHome()).toBe(join("/house", "run"));
   });
 
-  it("the library and the projections stand outside the hearth a re-founding clears", () => {
+  it("the library, the faces and the realms stand outside the hearth a re-founding clears", () => {
     set("LAR_ROOT", "/house");
     expect(larLibraryRoot().startsWith(larHearthHome())).toBe(false);
-    expect(larProjectionsHome().startsWith(larHearthHome())).toBe(false);
+    expect(larFacesHome().startsWith(larHearthHome())).toBe(false);
+    expect(larRealmsHome().startsWith(larHearthHome())).toBe(false);
   });
 
   // Both tongues name the same planes — the li planes resolve the SAME string the Python holders' defaults do

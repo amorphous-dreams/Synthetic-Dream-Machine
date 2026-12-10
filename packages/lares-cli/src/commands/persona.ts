@@ -43,7 +43,7 @@ import { promptSecret } from "../prompt-secret.js";
 import { labelFaceAtNaming, faceRelationOnStage } from "../face-labels.js";
 import { storeVerb, storeFailure, standingRefusal } from "../store-door.js";
 import { sealedAct } from "../sealed-act-door.js";
-import { houseFaces, vesselStanding, type VesselStanding } from "../custody-door.js";
+import { houseFaces, sendCustodyFrame, vesselStanding, type VesselStanding } from "../custody-door.js";
 import { larDataDir } from "../env.js";
 import { readPersonaRoots, type PersonaRoots, personaRootKey, sealedPetnameStore, sealedDeclarationStore } from "../sealed-records.js";
 import {
@@ -470,6 +470,11 @@ async function personaNew(args: ParsedArgs): Promise<number> {
   // under its former pet-name; a new pet-name moves its root (`faces/<pet name>/`) along with it.
   await labelFaceAtNaming({ handleIndex: index, petname: name, relation: founded.faceRelation ?? null, formerPetname }, faceRelationOnStage);
 
+  // THE FOUNDING POURS (reorg, the founding law): a face born on a standing vessel that holds its key wears once for its pool's
+  // catch-up, so every wiki leaf under `faces/<pet name>/` (and each realm wiki its workspaces name) lands through INGEST before
+  // this answers; then the face worn before wears again. The pour runs idempotently: a second one over the same tree lands nothing.
+  const poured = standing.reading === "vessel" && standing.unlocked && founded.lit !== false ? await pourFoundedFace(index) : null;
+
   // The DECLARATION rides its own store, so the private label never becomes a public commitment by matching
   // a string. Each flag lands its own field; neither implies the other.
   if (handle.length > 0) await declarePersonaHandle(declarations, index, handle);
@@ -490,12 +495,14 @@ async function personaNew(args: ParsedArgs): Promise<number> {
       chair: declaration?.seat === true ? declaration.chair?.trim() || defaultChairLabel(index) : null,
       rootSplit: !splitRoot ? "none" : recovery?.minted ? "armed" : "standing", fleet: fleetRead.reached && fleetRead.rest === "sealed",
       ...(founded.lit !== undefined ? { lit: founded.lit } : {}), ...(founded.lightRefused !== undefined ? { lightRefused: founded.lightRefused } : {}),
+      ...(poured !== null ? { poured } : {}),
     },
     human: () => {
       console.log(`persona h${index} ${root.created ? "minted" : "loaded"} — "${name}"`);
       // A face born on a standing vessel lights at its birth; one that would not stays dark in this composition until it composes again.
       if (founded.lightRefused !== undefined) console.log(`  stands founded and stays dark in the standing composition (${founded.lightRefused}): its stage reads once the vessel composes again (\`lares vault lock\`, then \`lares vault unlock all=true\`)`);
       console.log(`  verifying key: ${root.verifyingKey}`);
+      if (poured !== null) console.log(poured.poured ? `  its records stand: the pool under faces/${name}/ poured through INGEST${poured.wornAgain !== undefined ? `, and h${poured.wornAgain} wears again` : ""}` : `  its pool did not pour (${poured.why}): \`lares wear ${index}\` pours it`);
       if (!splitRoot) {
         console.log("  root split: none (opt in with split-root=true)");
       }
@@ -626,4 +633,23 @@ async function personaSync(args: ParsedArgs): Promise<number> {
     },
   });
   return 0;
+}
+
+/** What the founding's pour did: poured (and the face worn again), or why it poured nothing. */
+export type FoundingPour = { readonly poured: true; readonly wornAgain?: number } | { readonly poured: false; readonly why: string };
+
+/**
+ * Wear face `index` once with `settle: true` (the vessel answers after the pool catch-up landed), then wear again the face the
+ * census named worn before. A wear that refuses pours nothing and moves no mount; the face then pours at its next wear.
+ */
+export async function pourFoundedFace(index: number, send: typeof sendCustodyFrame = sendCustodyFrame): Promise<FoundingPour> {
+  const census = await send({ op: "census" });
+  const worn = typeof census?.["worn"] === "number" ? census["worn"] as number : null;
+  const there = await send({ op: "wear", face: index, yes: true, settle: true });
+  if (there === null) return { poured: false, why: "the vessel stopped answering" };
+  if (there["status"] === "error") return { poured: false, why: typeof there["errorMessage"] === "string" ? there["errorMessage"] : "the wear refused" };
+  if (typeof there["switchRefused"] === "string") return { poured: false, why: there["switchRefused"] };
+  if (worn === null || worn === index) return { poured: true };
+  const back = await send({ op: "wear", face: worn, yes: true });
+  return back !== null && back["status"] !== "error" && typeof back["switchRefused"] !== "string" ? { poured: true, wornAgain: worn } : { poured: true };
 }

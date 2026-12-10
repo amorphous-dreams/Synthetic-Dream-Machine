@@ -1,6 +1,6 @@
 /**
  * watch-core — THE DRAIN, LIFTED (face-pools #/lanes W1, W2): one settle seat the CLI's `lares ingest watch=true` and the vessel share,
- * and the vessel's host over the WORN face's pool (`projections/faces/<pet name>/`).
+ * and the vessel's host over the WORN face's pool (`faces/<pet name>/`).
  *
  *   W1a the drain seat: hints inside one settle window ride ONE wave; a hint mid-wave queues exactly one rerun; `flush`
  *       drains what stands buffered now, never on a timer alone

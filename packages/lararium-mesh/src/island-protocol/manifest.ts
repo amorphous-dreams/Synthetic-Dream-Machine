@@ -197,7 +197,7 @@ export type JoinedFaceAuth = Required<Pick<NonNullable<IslandMsg_Manifest["daemo
   Pick<NonNullable<IslandMsg_Manifest["daemonAuth"]>, "meshCabalDocIdHex" | "faceAddressSecret" | "handleIndex" | "faceRelation" | "facePlanes"> & {
     /**
      * EVERY LIT FACE PROJECTS ITS OWN WRITES: the mirror grants the vessel names for this face alone, each under that face's own
-     * root (`<projections>/faces/<pet name>/`): its daemon working top, its daemon canon, its kahua stage. The daemon island
+     * root (`<root>/faces/<pet name>/`): its daemon working top, its daemon canon, its kahua stage. The daemon island
      * mounts one projector over the face's own engine while the face stands lit, and stops it when the face drops. Absent (no
      * pet name, or a face that makes no folder), the face projects nothing. Never a crossroads or a temp layer: those belong
      * to the worn composition's own list.

@@ -573,6 +573,7 @@ async function main(): Promise<void> {
     refusedCloses: () => composition?.refusedCloses?.() ?? [],
     refusedHolds: () => composition?.refusedHolds?.() ?? [],
     replayLend: async () => { await composition?.replayLend?.(); },
+    poolSettled: async () => { await composition?.poolSettled?.(); },
     // A RECARD ARMS THE FACE'S NEXT LIGHT in the standing composition; the door then replays the lend (`face-recard`).
     armRecard: (ordinal) => { if (!composition?.armRecard) throw new Error("composition unavailable"); composition.armRecard(ordinal); },
     disarmRecard: (ordinal) => composition?.disarmRecard?.(ordinal),
@@ -682,6 +683,7 @@ interface StandingComposition {
   readonly refusedHolds?: () => Array<{ readonly ordinal: number; readonly cause: string; readonly saves: number }>;
   /** Replay the lend now, awaited. Absent at the floor. */
   readonly replayLend?: () => Promise<void>;
+  readonly poolSettled?: () => Promise<void>;
   /** Arm a face's next light as a recard. Absent at the floor. */
   readonly armRecard?: (ordinal: number) => void;
   /** Clear a face's recard arm (the door's finally, once its awaited light settled). Absent at the floor. */

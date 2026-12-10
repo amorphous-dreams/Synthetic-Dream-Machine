@@ -128,7 +128,7 @@ Collide each before trusting it.
 * ''`lares vessel stand` detaches.'' Readiness reads from the node's own log: `phase → vessel-ready`, or `fatal:` on a boot fault. Read `<root>/hearth/vessel/stand.log` from the byte offset the run starts at, never the launcher's pipe.
 * ''`witness-all`'s last line misleads; capture `$?`.'' The held-out roster prints after the per-witness runs, and a pipe's status belongs to its last stage.
 * ''A shard-green head holds half a verdict.'' The shard lane runs the e2e sets alone; the package suites, the witness fleet and the tool self-tests answer only in the full CI workflow, and a newer push cancels that workflow's run before it reports. A cancelled run measured nothing. Read the head with `node tools/ci-verdict.mjs --head <sha> --branch <branch>`: it answers green, red or unread, and unread never reads as green.
-* ''`LAR_ROOT` names the one house root every house-state resolver reads'' (`hearth/`, `library/`, `projections/`, `config/`, `cache/`, `run/` beneath it), and an unnamed root refuses by name, so a scratch `LAR_ROOT` isolates the whole house; it leaves `~/.mempalace` (the destructive `mempalace repave` among its readers), `~/.venv`, `~/.local/bin` and the harness homes untouched. Never touch the operator's own house root, and never read the passphrase file.
+* ''`LAR_ROOT` names the one house root every house-state resolver reads'' (`hearth/`, `sensoriums/`, `faces/`, `realms/`, `library/`, `config/`, `cache/`, `run/` beneath it), and an unnamed root refuses by name, so a scratch `LAR_ROOT` isolates the whole house; it leaves `~/.mempalace` (the destructive `mempalace repave` among its readers), `~/.venv`, `~/.local/bin` and the harness homes untouched. Never touch the operator's own house root, and never read the passphrase file.
 * ''Heavy runs pass the door's admission'' (`mixed-model-swarm#/the-battery`), admitted by measured headroom; bisect a red in a worktree, never by guessing. A lone red that clears standalone names suspect shared state before it names a defect, and a failed job reruns once as a flake candidate; a second red on the same test names a fault.
 
 !!! Characters and renames
@@ -274,6 +274,6 @@ git config merge.mem-seal.driver "node tools/mem-merge-driver.mjs %O %A %B %P %L
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;aSW41D2p8kDAXhYGP4wP9V5n3v9j_J-hFo6Sl_P5q3g`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;oJeUXOjhfhzy8-3FCv5ZDrJ9KoeI03rvFt2YxfEeiYM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

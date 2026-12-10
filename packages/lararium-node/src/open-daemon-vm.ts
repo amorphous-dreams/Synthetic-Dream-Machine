@@ -18,7 +18,6 @@
  * Meme: lar:///ha.ka.ba/lararium/node/open-daemon-vm
  */
 
-import { writeKahuaIndex } from "./kahua-index.js";
 import { daemonDiskMirrors } from "./bag-paths.js";
 import { daemonBagsDir, loadLaresConfig, tempProjectionConsented } from "./lares-config.js";
 import { parseAutomergeUrl } from "@automerge/automerge-repo";
@@ -35,7 +34,6 @@ import { isStillJoining, resolveBootDoc } from "./repo-helpers.js";
 import { nodeNewSyncChannel, nodeSpawnDaemonWorker } from "./worker-handle.js";
 import type { IslandCasData } from "./node-cas.js";
 import { PLANE_LABELS } from "@lararium/mesh/plane-labels";
-import { personaScopeTag } from "@lararium/mesh/persona-scope";
 import { vesselStandingOf } from "@lararium/mesh/answer-home";
 import { daemonFaceCanonBag } from "@lararium/mesh/wiki-recipe";
 import { type CapabilityRecord } from "@lararium/mesh/capability-record";
@@ -67,7 +65,6 @@ export interface DaemonVmOptions {
    *  relation standing: the face makes no folder (no pet name, or one the segment rule refuses), so no private mirror stands. */
   faceSegment?: string | null;
   faceGroup?: string;
-  faceLabel?: string;
   /**
    * THE PERSONA PLANE ARRIVES LATE: this composition holds no vessel key, so the sealed dial that carries a joinee's
    * persona plane from its hearth cannot present, and the plane may stand on the hearth alone. The VM then asks for it
@@ -127,7 +124,7 @@ export function faceRelationStance(input: { personaBagId?: string | null | undef
 }
 
 export async function openDaemonVm(opts: DaemonVmOptions): Promise<DaemonVmCore> {
-  const { repo, caps, daemonUrl, personaUrl, personaBagId, faceRelation, faceSegment, faceGroup, faceLabel, personaLate = false, coreHash, pluginCids, libraryBags, daemonAuth, storageDir, projectionRoot, workerScriptUrl, casData } = opts;
+  const { repo, caps, daemonUrl, personaUrl, personaBagId, faceRelation, faceSegment, faceGroup, personaLate = false, coreHash, pluginCids, libraryBags, daemonAuth, storageDir, projectionRoot, workerScriptUrl, casData } = opts;
 
   // An explicitly supplied empty path names no rest: omit `storageDir` where the island stands no holder rest.
   if (storageDir !== undefined && storageDir.trim() === "") {
@@ -164,7 +161,6 @@ export async function openDaemonVm(opts: DaemonVmOptions): Promise<DaemonVmCore>
   if (projectionRoot && stance === "no-face") console.log("[kahua] no face worn; no private kahua mirrors");
   if (projectionRoot && stance === "worn" && !faceSegment) console.log("[kahua] the worn face makes no folder under faces/ (no pet name, or one the segment rule refuses); no private mirrors until it names one");
   if (projectionRoot && stance === "unproven") console.log("[kahua] the face's founding record stands unproven in this composition (the key rests locked or the face is still joining); no private kahua mirrors until the unlocked composition proves it");
-  if (projectionRoot && faceRelation && faceGroup) await writeKahuaIndex(projectionRoot, [{ relation: faceRelation, tag: personaScopeTag(faceGroup), label: faceLabel ?? "", group: faceGroup }]);
 
   // The daemon holds NO standing system-bag mount: it reaches a deep target bag
   // by ACCESS per residency action (ephemeral mount, released after — the
@@ -201,7 +197,7 @@ export async function openDaemonVm(opts: DaemonVmOptions): Promise<DaemonVmCore>
     ...(pluginCids?.length ? { pluginCids } : {}),
     ...(daemonAuth ? { daemonAuth } : {}),
     ...(rest ? { rest } : {}),
-    // The daemon VM's mirrors, one list (`daemonDiskMirrors`): the worn face's root `<projections>/faces/<pet name>/` (its daemon
+    // The daemon VM's mirrors, one list (`daemonDiskMirrors`): the worn face's root `<root>/faces/<pet name>/` (its daemon
     // working top under `wikis/daemon/`, its daemon canon under `bags/daemon/`, its kahua stage under `bags/kahua/`), crossroads back to its canon
     // source where one stands; the daemon document holds none. The pet name names the folder (it carries
     // across a re-found), the verified founding relation the bags; no daemon mount projects no private layer.

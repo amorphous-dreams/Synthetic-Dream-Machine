@@ -1,6 +1,6 @@
 /**
  * workspace-pool — A SHARED WIKI'S WORKSPACE SERVES AS A POOL (face-pools; cabal-realm#/the-working-layer). A wiki's workspace
- * mirror rests in ONE folder whichever face wears: `<projections>/realms/<realm pet name>/wikis/<slug>/`, or the workspace its share row names
+ * mirror rests in ONE folder whichever face wears: `<root>/realms/<realm pet name>/wikis/<slug>/`, or the workspace its share row names
  * (`lares wiki share <wiki> workspace=<name>`, bound at `<root>/workspaces/<name>`). The watch core, the unattended flow-back
  * and the commit seam serve that copy as they serve the worn face's own pool.
  *
@@ -170,7 +170,7 @@ describe("WP2 — the seat over a workspace: off the boot path, the whole folder
 
 describe("WP2b — a realm wiki folder commits into its realm's ONE tree, its own paths alone", () => {
   test("★ the seam reads the tree at the realm root, stages the wiki folder alone, and keeps its recovery/ and temp/ out ★", async () => {
-    const realm = join(house, "projections", "realms", "Garden");
+    const realm = join(house, "realms", "Garden");
     const notes = join(realm, "wikis", "notes"), works = join(realm, "wikis", "works");
     mkdirSync(notes, { recursive: true }); mkdirSync(works, { recursive: true });
     stubTree(realm);

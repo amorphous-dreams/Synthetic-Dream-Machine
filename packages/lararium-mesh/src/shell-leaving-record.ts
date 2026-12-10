@@ -5,7 +5,7 @@
  * the record of its prior presence here, and of its leaving, never does. A wiki shell's layers hold such records (a gated
  * ingest's residency row), and `retire-wiki` erases the shell's layer documents. So before a retire erases one, it CARRIES the
  * shell's effect records out, verbatim, into ONE retirement record per slug in the worn face's daemon wiki working layer: the
- * face owns that layer (one owner per registry), it mirrors to the face's root under `projections/` (a re-found clears only the
+ * face owns that layer (one owner per registry), it mirrors to the face's root under `faces/` (a re-found clears only the
  * hearth), and the keep bundle carries it with the rest of the face's daemon working rows. The shell goes; the record stays.
  *
  * ONE RECORD PER SLUG, a union. Every retire that carries appends its own outcome; a record already held under the same

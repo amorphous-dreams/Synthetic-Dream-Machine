@@ -2,7 +2,7 @@
  * browser-face-labels — the browser vessel's binding of the face LABEL (`@lararium/mesh` `face-label.ts`; operator ruling
  * 2026-11-11, "faces name themselves at creation"): the pet-name a face relation wears, in plaintext beside the face.
  *
- * The node rests each label at `<projections>/face-labels/<F>.json`. The browser holds no disk projections root; its one
+ * The node rests each label at `<root>/config/face-labels/<F>.json`. The browser holds no disk projections root; its one
  * plaintext file substrate stands in the origin-private file system (OPFS), so the label rests there under the same
  * relative path, `face-labels/<F>.json`, with the same bytes the shared seam decides (`writeFaceLabelTo`). A face founded
  * in this browser thus leaves the same label record a node founding leaves.

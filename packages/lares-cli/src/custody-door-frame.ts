@@ -15,7 +15,7 @@ export type CustodyFrame =
   | { readonly op: "prove"; readonly credentials: readonly Credential[] }
   /** Wear face `face`, one already standing open: no route rides it. It names the face, `seat: "ai"` where an AI seat sent it,
    *  and `yes: true` where it turns over records the shore's flush left unwritten (`yes=true`). */
-  | { readonly op: "wear"; readonly face: number; readonly seat?: "ai"; readonly yes?: true }
+  | { readonly op: "wear"; readonly face: number; readonly seat?: "ai"; readonly yes?: true; readonly settle?: true }
   | { readonly op: "custody" }
   /** The census of saves the vessel holds in memory, read before a stop: no credential, answered at once. */
   | { readonly op: "census" }

@@ -3,7 +3,7 @@
  * `LAR_ROOT`, founded and unlocked through the test door) and a real Chromium joined to its face through the fleet-join door.
  *
  *   S1 — the node half: a CLI `put recipe=default` lands in the daemon wiki's working layer, its carrier projects
- *        under `<root>/projections/faces/<pet name>/wiki/` (the face-bound daemon wiki the operator works in), and `get recipe=default aperture=arc` reads the same bytes; the repo's tree takes no write.
+ *        under `<root>/faces/<pet name>/wiki/` (the face-bound daemon wiki the operator works in), and `get recipe=default aperture=arc` reads the same bytes; the repo's tree takes no write.
  *        It doubles as the KNOWN POSITIVE for S3's disk instrument: a write under the root reads as a write.
  *   S2 — a fresh browser joins the hearth's face (offer → request → answer → land), crosses connected, and SUMMONS its own
  *        daemon surface: the one wiki whose recipe stacks this device's working top over the face's kahua stage over canon
@@ -77,17 +77,17 @@ function filesUnder(dir: string): string[] {
 
 /** The hearth root's projection trees, file → mtime: the disk instrument S1 proves and S3 reads. */
 const projection = (): Map<string, number> =>
-  new Map([...filesUnder(join(hearth!.root, "projections", "bags")), ...filesUnder(join(hearth!.root, "projections", "wikis"))].map((f) => [f, statSync(f).mtimeMs]));
+  new Map([...filesUnder(join(hearth!.root, "bags")), ...filesUnder(join(hearth!.root, "wikis"))].map((f) => [f, statSync(f).mtimeMs]));
 
 const tail = (): string => lines.filter((l) => !l.startsWith("Warning: Global assignment")).slice(-80).join("\n");
 
 /**
  * WHERE A NODE-SIDE DRAFT PROJECTS: the worn face's daemon wiki working top in its face root
- * (`<root>/projections/faces/<pet name>/wiki`).
+ * (`<root>/faces/<pet name>/wiki`).
  * One helper, so the lane repoints every read when the top moves.
  */
 const draftPath = (titlePath: string, ext: string): string => join(daemonWikiDir(hearth!.root), `${titlePath}${ext}`);
-/** Where a LIFTED kahua item projects: the face's stage in its face root (`<root>/projections/faces/<pet name>/stage`), sited by title. */
+/** Where a LIFTED kahua item projects: the face's stage in its face root (`<root>/faces/<pet name>/stage`), sited by title. */
 const stagePath = (titlePath: string): string => join(kahuaStageDir(hearth!.root), `${titlePath}.tid`);
 
 /** Poll a predicate on the hearth's disk or CLI to a bound; answer its last reading. */
@@ -107,7 +107,7 @@ async function settle<T>(read: () => T | Promise<T>, done: (v: T) => boolean, ms
  */
 const CONTROL_TITLE = /checkpoint|persona[-_/]?act|cap[-_/]?event|\/seal|binding|intent|outcomes?\/|summons|delegation|\$:\//i;
 function controlRecordsOnDisk(): string[] {
-  return [...filesUnder(join(hearth!.root, "projections", "bags")), ...filesUnder(join(hearth!.root, "projections", "wikis"))].filter((f) => {
+  return [...filesUnder(join(hearth!.root, "bags")), ...filesUnder(join(hearth!.root, "wikis"))].filter((f) => {
     const rel = f.slice(hearth!.root.length);
     const title = /^title: (.*)$/m.exec((() => { try { return readFileSync(f, "utf8").slice(0, 4000); } catch { return ""; } })())?.[1] ?? "";
     return CONTROL_TITLE.test(rel) || CONTROL_TITLE.test(title);
@@ -269,7 +269,7 @@ const textOf = (stdout: string): string | undefined => {
 };
 
 describe("the stage walk: the node half, the join, and the page's save route", () => {
-  test("S1 — a CLI put to recipe default projects under <root>/projections/faces/<pet name>/wiki and reads back the same bytes", async () => {
+  test("S1 — a CLI put to recipe default projects under <root>/faces/<pet name>/wiki and reads back the same bytes", async () => {
     const uri = "lar:///t.stage.walk/cli-put";
     const file = join(scratch, "cli.txt");
     writeFileSync(file, "hello from the CLI\n");
@@ -279,7 +279,7 @@ describe("the stage walk: the node half, the join, and the page's save route", (
     const carrier = draftPath("t.stage.walk/cli-put", ".txt");
     const deadline = performance.now() + 30_000;
     while (!existsSync(carrier) && performance.now() < deadline) await new Promise((r) => setTimeout(r, 250));
-    expect(existsSync(carrier), filesUnder(join(hearth!.root, "projections", "wikis")).join("\n")).toBe(true);
+    expect(existsSync(carrier), filesUnder(join(hearth!.root, "wikis")).join("\n")).toBe(true);
     expect(readFileSync(carrier, "utf8")).toBe("hello from the CLI\n");
     const got = await hearth!.cli(["get", `title=${uri}`, "recipe=default", "aperture=arc", "json=true"]);
     expect(got.code, got.stderr).toBe(0);
@@ -384,7 +384,7 @@ describe("the stage walk: the node half, the join, and the page's save route", (
     const cid = (JSON.parse(lifted.stdout) as { cid: string }).cid;
     expect(cid).toMatch(/^[0-9a-f]{64}$/);
     const at = stagePath(DRAFT.title);
-    expect(await settle(() => existsSync(at), (v) => v), `nothing landed at ${at}:\n${filesUnder(join(hearth!.root, "projections", "bags")).join("\n")}`).toBe(true);
+    expect(await settle(() => existsSync(at), (v) => v), `nothing landed at ${at}:\n${filesUnder(join(hearth!.root, "bags")).join("\n")}`).toBe(true);
     const file = readFileSync(at, "utf8");
     expect(file).toContain(`title: ${DRAFT.title}`);
     expect(file).toContain(DRAFT.body);

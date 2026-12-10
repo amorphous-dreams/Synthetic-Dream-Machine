@@ -10,7 +10,7 @@
 // with. So it reads the store through the gate every face reads through, and never parses a store format (the house
 // promises its doors, never its layout). Two classes stand behind no read door, and those it reads from the house's own files, through the house's
 // own parser: the share rows (`config/share.tid`, the person's hand door, which wins at boot; parsed by `@lararium/mesh`),
-// and the kāpae shadows (`<projections>/**/*.kapae`, the marker the mirror writes where a raised kāpae stands; no verb lists
+// and the kāpae shadows (`<root>/{faces,realms}/**/*.kapae`, the marker the mirror writes where a raised kāpae stands; no verb lists
 // them).
 //
 // WHAT IT READS, for the face the house WEARS (a census reads one worn face; wear each face in turn for the others):
@@ -208,10 +208,9 @@ function readFilter(lares, args) {
 }
 
 function kapaeShadows(root, relationToPetname) {
-  const projections = join(root, "projections");
   const out = {};
-  if (!existsSync(projections)) return out;
   const walk = (dir) => {
+    if (!existsSync(dir)) return;
     for (const name of readdirSync(dir)) {
       const p = join(dir, name);
       let st;
@@ -221,7 +220,7 @@ function kapaeShadows(root, relationToPetname) {
       let title;
       try { title = JSON.parse(readFileSync(p, "utf8")).title; } catch { title = `(unreadable ${name})`; }
       // The layer: the mirror folder the shadow stands under (`faces/<pet name>/wiki`, `bags/<slug>`, `faces/<pet name>/personal/<slug>`, …).
-      const parts = relative(projections, p).split(sep);
+      const parts = relative(root, p).split(sep);
       const at = parts.findIndex((s) => s === "ha.ka.ba" || s === "recovery" || s === "temp");
       const layer = parts.slice(0, at > 0 ? at : parts.length - 1)
         .map((s) => byPetname(s, relationToPetname))
@@ -229,7 +228,7 @@ function kapaeShadows(root, relationToPetname) {
       out[`${layer} ${title}`] = "raised";
     }
   };
-  walk(projections);
+  for (const owners of ["faces", "realms"]) walk(join(root, owners));
   return out;
 }
 

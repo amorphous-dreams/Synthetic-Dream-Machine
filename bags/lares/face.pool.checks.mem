@@ -16,7 +16,7 @@ uri-path  = "face.pool.checks"
 
 ! face.pool.checks ~ check ~ a pool holds its own identity alone
 
-`lares surface check` reads the repo at the working directory (or the `face=N` pool) and refuses an index file or another face's root in the pool, a repo at projections/ or config/, and an author or signing key another face's pool carries. A realm tree reads under the realm check; `realm=<realm pet name>` checks every tree the realm's wikis rest in. A breach exits 1 and names each, with its pool.
+`lares surface check` reads the repo at the working directory (or the `face=N` pool) and refuses an index file or another face's root in the pool, a repo at the house root or config/, and an author or signing key another face's pool carries. A realm tree reads under the realm check; `realm=<realm pet name>` checks every tree the realm's wikis rest in. A breach exits 1 and names each, with its pool.
 
 <<~/ahu>>
 
@@ -104,6 +104,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;_FiPixNR2ad6SOmdr7Jbvt8VLykFSjlnEMdy-WoFueI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;GE8KmMQvBSx0Abm2eHFOjirKeOQ6THT5x23Yr6cukPM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -190,24 +190,24 @@ describe("a hearth's three founding faces (CLI, real vault + disk)", () => {
 
   test("★ FACES NAME THEMSELVES AT CREATION — the founding act and `persona new 1/2` each write the face's label (relation -> pet-name) ★", async () => {
     // Persona zero labelled itself inside the Stable founding act, before any face read ran.
-    const afterFounding = labelledRelations(join(root, "projections"));
+    const afterFounding = labelledRelations(root);
     expect(afterFounding).toHaveLength(1);
-    expect(readFaceLabel(afterFounding[0]!, join(root, "projections"))).toMatchObject({ petname: LABELS[0], handleIndex: 0 });
+    expect(readFaceLabel(afterFounding[0]!, root)).toMatchObject({ petname: LABELS[0], handleIndex: 0 });
     for (let i = 1; i < KAHU.length; i++) {
       expect(await cmdPersona(personaArgs(["new", String(i)], { name: LABELS[i]! }))).toBe(0);
     }
-    const relations = labelledRelations(join(root, "projections"));
+    const relations = labelledRelations(root);
     expect(relations).toHaveLength(3);
-    const labels = relations.map((r) => readFaceLabel(r, join(root, "projections"))!).sort((a, b) => a.handleIndex - b.handleIndex);
+    const labels = relations.map((r) => readFaceLabel(r, root)!).sort((a, b) => a.handleIndex - b.handleIndex);
     expect(labels.map((l) => [l.handleIndex, l.petname])).toEqual([[0, LABELS[0]], [1, LABELS[1]], [2, LABELS[2]]]);
     expect(new Set(labels.map((l) => l.relation)).size).toBe(3);   // each face its own relation
   });
 
   test("★ `persona new 0` over the standing face RENAMES its label — the already-stood face reads its relation off its own stage ★", async () => {
-    const [relation] = labelledRelations(join(root, "projections"));
+    const [relation] = labelledRelations(root);
     expect(await cmdPersona(personaArgs(["new", "0"], { name: "renamed" }))).toBe(0);
-    expect(labelledRelations(join(root, "projections"))).toEqual([relation]);
-    expect(readFaceLabel(relation!, join(root, "projections"))?.petname).toBe("renamed");
+    expect(labelledRelations(root)).toEqual([relation]);
+    expect(readFaceLabel(relation!, root)?.petname).toBe("renamed");
   });
 
   test("★ a MIRROR never fails the act it mirrors — no fleet answers, and the naming still lands ★", async () => {

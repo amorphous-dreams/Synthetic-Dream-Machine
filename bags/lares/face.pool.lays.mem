@@ -16,7 +16,7 @@ uri-path  = "face.pool.lays"
 
 ! face.pool.lays ~ init ~ one git working tree per pool, idempotent
 
-`lares surface init` makes the worn (or `face=N`) face's root at `projections/faces/<pet name>/` a pool: `.git` at 0700, the house's ignore list, a local author `<pet name> <slug>@face.invalid` and a pre-commit pool-check hook. It changes only what does not already stand as the house writes it, and a second run says already. `realm=<realm pet name>` makes the realm's root its one pool under the realm's identity, never a face's, lifting any tree nested below it with its history kept, and each share row's workspace a pool under its wiki's identity; a wiki whose folder stands nowhere yet reads unlaid. `workspace=<name>` makes a bound workspace folder a pool under a workspace author. It runs on this machine; with no LAR_ROOT it reads the container house's pools under LARES_HOUSE.
+`lares surface init` makes the worn (or `face=N`) face's root at `faces/<pet name>/` a pool: `.git` at 0700, the house's ignore list, a local author `<pet name> <slug>@face.invalid` and a pre-commit pool-check hook. It changes only what does not already stand as the house writes it, and a second run says already. `realm=<realm pet name>` makes the realm's root its one pool under the realm's identity, never a face's, lifting any tree nested below it with its history kept, and each share row's workspace a pool under its wiki's identity; a wiki whose folder stands nowhere yet reads unlaid. `workspace=<name>` makes a bound workspace folder a pool under a workspace author. It runs on this machine; with no LAR_ROOT it reads the container house's pools under LARES_HOUSE.
 
 <<~/ahu>>
 
@@ -70,7 +70,7 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`refusal` name=`surface-realm-workspace-unbound` params=`~ a share row's workspace binds no directory here`>>
 <<has entity=`refusal` name=`surface-realm-unlaid` params=`~ no folder of the realm stands yet; the house lays it at the wiki's next mount`>>
 <<has entity=`refusal` name=`surface-realm-in-face` params=`~ the realm's root rests inside a face root`>>
-<<has entity=`refusal` name=`surface-house-root` params=`~ the root would hold projections/ or config/`>>
+<<has entity=`refusal` name=`surface-house-root` params=`~ the root would hold the house root or config/`>>
 <<has entity=`refusal` name=`surface-workspace-unbound` params=`~ the workspace binds no directory here`>>
 <<has entity=`refusal` name=`surface-workspace-in-tree` params=`~ the workspace rests inside another git work tree`>>
 ```
@@ -113,6 +113,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;SdchL2k__dOXdbILRnPnCgGZZtEU9cSkvdnVJ9RjXys`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Owk6w8iE7E7T7mWLSJYXO2TtXxSiwy3S4YlAfoy_WSA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

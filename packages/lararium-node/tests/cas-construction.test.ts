@@ -92,4 +92,16 @@ describe("the CAS dirs are fixed at construction", () => {
     process.env["LAR_CAS"] = d;
     expect(corpusCasDirFromEnv()).toBe(d);
   });
+
+  test("C5 — with no LAR_CAS, the corpus CAS rests in the vessel's own hearth/vessel/cas, never a classless <root>/cas", () => {
+    const saved = { cas: process.env["LAR_CAS"], root: process.env["LAR_ROOT"] };
+    try {
+      delete process.env["LAR_CAS"];
+      process.env["LAR_ROOT"] = "/iso-house";
+      expect(corpusCasDirFromEnv()).toBe("/iso-house/hearth/vessel/cas");
+    } finally {
+      if (saved.cas === undefined) delete process.env["LAR_CAS"]; else process.env["LAR_CAS"] = saved.cas;
+      if (saved.root === undefined) delete process.env["LAR_ROOT"]; else process.env["LAR_ROOT"] = saved.root;
+    }
+  });
 });

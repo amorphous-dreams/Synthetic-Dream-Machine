@@ -2,7 +2,7 @@
  * pool-head — the words a face pool's git history holds for one file, read walled.
  *
  * THE SYNCED TREE OUTLIVES NO RE-FOUND. It rests in `hearth/checkpoints/projection`, which a re-found clears, while the face
- * pools under `projections/faces/<pet name>/` outlive it with their git history. With no base, every edited file would meet a
+ * pools under `faces/<pet name>/` outlive it with their git history. With no base, every edited file would meet a
  * `no-base` conflict. The pool's HEAD names the last sitting's close (`poolCommitSeam`), so where no synced base stands the
  * blob at HEAD hands both gates a base: its bytes the disk side, their canonical render the records side (`baseFromGit` in
  * the projector and the watch core's scan). The four states then resolve as any base resolves them: both at HEAD pins, the

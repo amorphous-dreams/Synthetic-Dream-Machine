@@ -32,7 +32,7 @@ function sender(handle: (parsed: unknown, sock: Socket) => boolean) {
 /** A scratch vessel with faces under the routes named; `refuseWearing` names a face whose composition refuses to stand. */
 /** What the stub composition does, settable mid-test: the mounts it refuses to stand on, and the mounts it throws on. */
 interface Composing { readonly refuse: Set<number>; readonly throwOn: Set<number> }
-async function vessel(faceRoutes: readonly string[], refuseWearing?: number, ctl: Composing = { refuse: new Set(), throwOn: new Set() }, shoreFlush?: () => Promise<ShoreFlushReading>) {
+async function vessel(faceRoutes: readonly string[], refuseWearing?: number, ctl: Composing = { refuse: new Set(), throwOn: new Set() }, shoreFlush?: () => Promise<ShoreFlushReading>, poolSettled?: () => Promise<void>) {
   seat = await seatScratchCustody("wear-frame");
   const { holder } = seat;
   // EACH FACE LANDED: its group, and its anchors naming that group (a face whose join waits holds none, and never takes the mount).
@@ -45,7 +45,7 @@ async function vessel(faceRoutes: readonly string[], refuseWearing?: number, ctl
   const logs: string[] = [];
   const handle = custodyFrameHandler({
     holder, testScratch: false, standing: () => "hearth", onLog: (l) => logs.push(l),
-    ...(shoreFlush ? { shoreFlush } : {}),
+    ...(shoreFlush ? { shoreFlush } : {}), ...(poolSettled ? { poolSettled } : {}),
     recompose: async (sovereign, ward) => {
       composed.push({ sovereign, ward, mount: mountedFaceOrdinal() });
       if (sovereign && refuseWearing !== undefined && mountedFaceOrdinal() === refuseWearing) return { standing: "herm", refused: `h${refuseWearing} would not stand` };
@@ -320,5 +320,25 @@ describe("RED wear flushes every shore before it turns the face", () => {
     await v.send({ op: "unlock", credentials: [...cred(FIXTURE_PASSPHRASE), ...cred(SECOND)], all: true });
     expect(await v.send({ op: "wear", face: 0 })).toMatchObject({ op: "wear", already: true });
     expect(asked).toBe(0);
+  });
+});
+
+describe("RED a founding's pour: `settle: true` answers once the worn face's pool catch-up landed", () => {
+  test("a settle wear waits on the pool's settle; a plain wear never asks it; a refused wear asks it nothing", async () => {
+    let settles = 0;
+    let release: () => void = () => {};
+    const v = await vessel([FIXTURE_PASSPHRASE, SECOND], undefined, undefined, undefined, () => { settles++; return new Promise<void>((r) => { release = r; }); });
+    await v.send({ op: "unlock", credentials: [...cred(FIXTURE_PASSPHRASE), ...cred(SECOND)], all: true });
+    let answered = false;
+    const pending = v.send({ op: "wear", face: 1, settle: true }).then((a) => { answered = true; return a; });
+    await new Promise((r) => setImmediate(r)); await new Promise((r) => setImmediate(r));
+    for (let i = 0; i < 20 && settles === 0; i++) await new Promise((r) => setImmediate(r));
+    expect(settles, "the settle wear asked the pool").toBe(1);
+    expect(answered, "the answer waits on the catch-up").toBe(false);
+    release();
+    expect(await pending).toMatchObject({ op: "wear", face: 1, held: true });
+    expect(await v.send({ op: "wear", face: 0 })).toMatchObject({ op: "wear", face: 0 });
+    expect(settles, "a plain wear asks no settle").toBe(1);
+    expect(await v.send({ op: "wear", face: 1, settle: "yes" })).toMatchObject({ status: "error", refusal: { reason: "bad-custody-frame" } });
   });
 });

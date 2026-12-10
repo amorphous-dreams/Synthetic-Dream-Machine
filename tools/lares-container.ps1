@@ -59,10 +59,10 @@ function ValueOf([string]$name) {
 }
 $House = ValueOf 'LARES_HOUSE'
 if (-not [System.IO.Path]::IsPathRooted($House)) { Die "LARES_HOUSE ($House) reads relative — name the host house root by an absolute path" }
-$HouseClasses = @('hearth', 'sensoriums', 'projections', 'library', 'config', 'forge')
+$HouseClasses = @('hearth', 'sensoriums', 'faces', 'realms', 'library', 'config', 'forge')
 # THE PŪLAMA (road L47e): with LARES_PULAMA=1 the house's custody holder stands in its own container beside the vessel,
 # lit once by the operator's own hand (`pulama light`), outliving every vessel restart. Its private state rests under
-# LARES_HOUSE/pulama/state, so it keeps the operator's ownership. Its socket rests in a named Docker volume the pūlama and
+# LARES_HOUSE/hearth/pulama, so it keeps the operator's ownership and a founding's reset clears it with the hearth. Its socket rests in a named Docker volume the pūlama and
 # the vessel share and no host path reaches: the shim never makes, reads or clears a socket on the host.
 # THE PŪLAMA BELONGS TO ITS HOUSE. The env file's LARES_PULAMA=1 names the pūlama of the env file's own house; a
 # LARES_HOUSE in the environment naming another house (a new house founding beside the standing one) stands that vessel
@@ -79,7 +79,6 @@ if ($PulamaMode -and -not [Environment]::GetEnvironmentVariable('LARES_PULAMA') 
   }
 }
 if ($PulamaMode) {
-  $HouseClasses += @('pulama/state')
   [Environment]::SetEnvironmentVariable('LAR_PULAMA_SOCKET', '/pulama/socket/pulama.sock')
   # The kūkulu's offer (its lei and the standing vessel's vouch) rests in the config bind, which the rite writes on the host.
   [Environment]::SetEnvironmentVariable('LAR_KUKULU_OFFER', '/lar/config/kukulu-offer.json')
@@ -91,11 +90,12 @@ foreach ($class in $HouseClasses) {
   $bind = [System.IO.Path]::GetFullPath((Join-Path $House $class)).TrimEnd('/', '\')
   if ($envFull -eq $bind -or $envFull.StartsWith($bind + [System.IO.Path]::DirectorySeparatorChar)) { Die "the env file $EnvFile sits inside LARES_HOUSE's $class bind — keep it outside every bind" }
 }
-# Make the five bound classes as the operator, so the engine never makes one owned by root.
+# Make the bound classes as the operator, so the engine never makes one owned by root.
 function EnsureHouse {
   foreach ($class in $HouseClasses) { New-Item -ItemType Directory -Force -Path (Join-Path $House $class) | Out-Null }
   New-Item -ItemType Directory -Force -Path (Join-Path $House 'forge/benches') | Out-Null
   New-Item -ItemType Directory -Force -Path (Join-Path $House 'lock') | Out-Null
+  if ($PulamaMode) { New-Item -ItemType Directory -Force -Path (Join-Path $House 'hearth/pulama') | Out-Null }
   # A host directory at pulama/socket mounts nowhere (the socket rides a named volume); the shim names it and never removes it.
   $staleSocket = Join-Path $House 'pulama/socket'
   if (Test-Path -LiteralPath $staleSocket) { [Console]::Error.WriteLine("lares-container: $staleSocket mounts nowhere (the pūlama's socket rides a named volume); remove it by hand: Remove-Item -Recurse -LiteralPath $staleSocket") }
@@ -178,7 +178,6 @@ public sealed class LaresSignalStop : IDisposable {
 # CLI route reads it; every other exec drops it as it returns, so no report outlives its call.
 function ReportPath { if ($House) { return (Join-Path (Join-Path $House 'config') "standing-report.$($env:LARES_EXEC_TAG)") } return '' }
 function DropReport { $rp = ReportPath; if ($rp) { try { [System.IO.File]::Delete($rp) } catch {} } }
-
 function Act([string]$kind, [string[]]$more) {
   $ended = $false
   $armed = ArmSignalStop $kind
@@ -1018,6 +1017,8 @@ function DownVessel([string[]]$opts) {
     # The pūlama keeps the hearth lit through the rebuild: the vessel alone stops (with down's options) and leaves.
     Compose (@('stop') + $opts + @('lares')); KeepStandDown ($ids -join "`n"); Compose @('rm', '-f', 'lares')
   } else { Compose (@('down', '--remove-orphans') + $opts) }
+  # The vessel's stop ended every exec it held: a standing report left in config/ names a call that ended unread.
+  if ($House) { Get-ChildItem -LiteralPath (Join-Path $House 'config') -Filter 'standing-report.*' -ErrorAction SilentlyContinue | ForEach-Object { try { [System.IO.File]::Delete($_.FullName) } catch {} } }
 }
 
 # A MOVED IMAGE NEVER RECREATES SILENTLY (road rank 4l, RD4). Compose recreates a vessel whose image moved, and a
@@ -1066,7 +1067,7 @@ function TagOutgoing {
 }
 # The image the pūlama admitted last (its newest admission row, read from its state on the host). It may read empty.
 function PulamaAdmittedLast {
-  $dir = Join-Path (Join-Path (Join-Path $House 'pulama') 'state') 'records'
+  $dir = Join-Path (Join-Path (Join-Path $House 'hearth') 'pulama') 'records'
   if (-not (Test-Path -PathType Container $dir)) { return '' }
   $rows = @(Get-ChildItem -Path $dir -Filter '*.json' -File -ErrorAction SilentlyContinue | Where-Object { (Get-Content -Raw -LiteralPath $_.FullName -ErrorAction SilentlyContinue) -like '*lares/pulama/admitted/*' } | Sort-Object LastWriteTime -Descending)
   if ($rows.Count -eq 0) { return '' }
@@ -1078,7 +1079,7 @@ function PruneRevTags {
   if ($LASTEXITCODE -ne 0) { return }
   $admitted = PulamaAdmittedLast
   $raised = ''
-  try { $raised = (Get-Content -Raw -LiteralPath (Join-Path (Join-Path (Join-Path $House 'pulama') 'state') 'image') -ErrorAction Stop).Trim() } catch {}
+  try { $raised = (Get-Content -Raw -LiteralPath (Join-Path (Join-Path (Join-Path $House 'hearth') 'pulama') 'image') -ErrorAction Stop).Trim() } catch {}
   $rows = @()
   foreach ($t in $tags) {
     $t = "$t".Trim()

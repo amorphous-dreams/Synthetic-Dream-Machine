@@ -56,7 +56,7 @@ export function readBoard(r: BoardReaders): BoardReading {
     const live = procs.filter((p) => within(p.cwd, b.dir) && isLares(p) && p.larRoot === r.houseRoot);
     if (live.length > 0) holders.push({ kind: "seat", who: b.holder, line: `seat ${b.holder} (${b.pet}) runs \`${(live[0]!.argv.slice(0, 4)).join(" ")}\` (pid ${live[0]!.pid}) against the live house from ${b.dir}` });
   }
-  // THE HOUSE'S OWN GIT ACTS: a git process working in the house root (pool, projections).
+  // THE HOUSE'S OWN GIT ACTS: a git process working in the house root (a face or realm pool).
   for (const p of procs) if (isGit(p) && within(p.cwd, r.houseRoot)) holders.push({ kind: "git-act", who: `pid ${p.pid}`, line: `the house's git act \`${p.argv.slice(0, 4).join(" ")}\` (pid ${p.pid}) works in ${p.cwd}` });
   // AN index.lock: a living holder waits; none left answers with its cure.
   const stale: StaleLock[] = [];
@@ -119,7 +119,7 @@ export function liveBoardReaders(checkout: string, houseRoot: string): BoardRead
       const found: string[] = [join(checkout, ".git", "index.lock")];
       const wt = join(checkout, ".git", "worktrees");
       for (const d of safe(() => readdirSync(wt), [] as string[])) found.push(join(wt, d, "index.lock"));
-      for (const sub of ["projections", "hearth"]) {
+      for (const sub of ["faces", "realms", "hearth"]) {
         const dir = join(houseRoot, sub);
         for (const d of safe(() => readdirSync(dir), [] as string[])) found.push(join(dir, d, ".git", "index.lock"));
       }

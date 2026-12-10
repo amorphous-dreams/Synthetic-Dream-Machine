@@ -162,7 +162,7 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
   }, 180_000);
 
   test("W1b RED: face 1's write reaches plaintext under its own face root while face 0 stands worn, and never the worn root", async () => {
-    const projections = join(walk.root, "projections");
+    const projections = walk.root;
     const faces = join(projections, "faces");
     /** Each face's root by handle index, read off the face labels (`face-labels/<relation>.json`, beside `faces/`). */
     const rootOf = (handleIndex: number): string => {

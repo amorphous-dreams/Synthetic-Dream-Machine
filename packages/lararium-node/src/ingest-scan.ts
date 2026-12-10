@@ -217,9 +217,9 @@ export interface MirrorDirs { readonly bags: string; readonly wikis: string; rea
  * `dirs` defaults to `<root>/bags` and `<root>/wikis`; the returned function derives against `dirs`
  * and ignores the root its caller hands it.
  *
- * A REALM ROOT (`<projections>/realms/<realm pet name>/`) reads as its `wikis` and `bags` planes, one folder per slug each.
+ * A REALM ROOT (`<root>/realms/<realm pet name>/`) reads as its `wikis` and `bags` planes, one folder per slug each.
  *
- * A FACE ROOT (`<projections>/faces/<pet name>/`) reads as its own planes: the root holds the `wiki`, `canon` and `stage`
+ * A FACE ROOT (`<root>/faces/<pet name>/`) reads as its own planes: the root holds the `wiki`, `canon` and `stage`
  * folders (the stage sited by title), and its `personal` plane holds one folder per wiki slug. A face's `recovery`
  * and `temp` hold drafts and temp files that place back as files, never through a layer, so they read as no plane. Every plane
  * reads through the projector's siting run backward (`siteMirrorFile`), so a plain-title file derives its title as a loci
@@ -241,7 +241,7 @@ export function fileToUriForSource(
       return titleOf(siteFaceFile(join(faces, face), file, tree));
     };
   }
-  // A REALM ROOT (`<projections>/realms/<realm pet name>/`) reads as its two planes: `wikis` (one workspace folder per slug) and
+  // A REALM ROOT (`<root>/realms/<realm pet name>/`) reads as its two planes: `wikis` (one workspace folder per slug) and
   // `bags` (one canon folder per slug), each by the projector's siting run backward over that plane.
   const realms = dirs.projections === undefined ? null : resolve(dirs.projections, REALMS_PROJECTION_DIR);
   if (realms !== null && under(realms)) {
@@ -1537,7 +1537,7 @@ export function pairedDeletions(
 export interface MirrorWave {
   /** The folder the wave reads. */
   readonly source: string;
-  /** The plane dir the uri derives against (`<projections>/realms/<realm pet name>/wikis` or `/bags`): the first segment under it
+  /** The plane dir the uri derives against (`<root>/realms/<realm pet name>/wikis` or `/bags`): the first segment under it
    *  names the holding slot and never enters the name. */
   readonly uriDir: string;
   readonly toBag: string;
@@ -1659,7 +1659,7 @@ export async function liveLay(wave: MirrorWave, apply: boolean, ports: LayPorts)
 export type PoolPlaneBags = { readonly wiki?: string; readonly canon?: string; readonly stage?: string };
 
 export interface PoolIngestOptions {
-  /** The worn face's root: `projections/faces/<pet name>/`. */
+  /** The worn face's root: `faces/<pet name>/`. */
   readonly pool: string;
   /** The bag each plane's wave lands in, as the daemon island's mirrors grant it (`daemonDiskMirrors`): the working layer
    *  under `wikis/daemon/`, the face's daemon canon under `bags/daemon/`, the kahua stage under `bags/kahua/` (`FACE_PLANES`). A

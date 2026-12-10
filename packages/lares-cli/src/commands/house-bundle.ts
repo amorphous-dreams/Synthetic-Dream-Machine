@@ -63,7 +63,7 @@ import { renameOwnPersona, ownPersonaPetname } from "@lararium/mesh/persona-petn
 import { carrierFormOf } from "@lararium/mesh/carrier-form";
 import { parseShareFile, serializeShareFile, SHARE_CONFIG_FILE, type ShareEntry } from "@lararium/mesh/share-config";
 import {
-  larHouseRoot, larProjectionsHome, larConfigHome, mirrorDirFileToUri, projectedFileTitle, SyncedTree, TEMP_LAYER_DIR,
+  larHouseRoot, larConfigHome, mirrorDirFileToUri, projectedFileTitle, SyncedTree, TEMP_LAYER_DIR,
   KAPAE_EXT, readKapaeShadow, isPrivateProjectionSlug, loadLaresConfig, tempConsentedSlugs, daemonBagsDir, FACES_PROJECTION_DIR, FACE_PLANES, faceRoot, faceSegmentRefusal,
   listCollections, libraryCollectionDir, atomicWriteFileSync, parseTidCarrier, houseIgnored, isAtomicTemp,
   foldWaveRefusal, realmFoldersOnDisk, ensureRealmLabel, realmPlacement } from "@lararium/node";
@@ -497,8 +497,8 @@ export async function houseExport(dest: string, opts: { readonly acceptOmissions
   if ((census.unasked?.length ?? 0) > 0) omissions.push({ kind: "unasked-saves", detail: "unnamed documents holding sync states alone (peers' heads, no content) wait in memory for a name (`lares vessel census` names them on the house)", count: census.unasked!.length });
 
   const faces = await doors.faces();
-  const projections = larProjectionsHome();
-  const wikisDir = join(projections, "wikis"), bagsDir = join(projections, "bags"), facesDir = join(projections, FACES_PROJECTION_DIR);
+  const projections = larHouseRoot();
+  const bagsDir = join(projections, "bags"), facesDir = join(projections, FACES_PROJECTION_DIR);
   // A REALM'S FOLDERS (`realms/<realm pet name>/wikis/<slug>`, `/bags/<slug>`), read off the disk: each carries under its slug alone.
   const onDisk = realmFoldersOnDisk(projections);
   const folders = (dir: string): string[] => { try { return readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort(); } catch { return []; } };
@@ -644,7 +644,7 @@ export async function houseExport(dest: string, opts: { readonly acceptOmissions
   // where the folder rests: inside the checkout git holds it, so the keep names it under `elsewhere` and carries none of it.
   const canonWikis = doors.canonWikis?.() ?? null;
   const elsewhere: BundleElsewhere[] = [];
-  if (canonWikis !== null && resolve(canonWikis) !== resolve(wikisDir)) {
+  if (canonWikis !== null) {
     for (const name of folders(canonWikis)) {
       if (doors.sourced?.(name) !== true || isPrivateProjectionSlug(name)) continue;
       const bench = join(canonWikis, name);
@@ -915,7 +915,7 @@ export async function houseImport(src: string, opts: { readonly apply: boolean; 
   const unseededWhy = `the canon of ${unseeded.join(", ")} stands unlaid on this vessel, and an import lands over laid canon alone: run \`lares vessel lay apply=true\` first, then import again`;
   if (apply && unseeded.length > 0) throw new BundleRefused("carry-canon-unseeded", unseededWhy);
   const warnings: string[] = unseeded.length > 0 ? [`carry-canon-unseeded: ${unseededWhy}`] : [];
-  const projections = larProjectionsHome();
+  const projections = larHouseRoot();
   let faces = await doors.faces();
 
   // RE-DECLARE FIRST: each bundle face finds the ONE face here that carries its pet-name, or names one by its index.

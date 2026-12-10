@@ -18,10 +18,20 @@
  *   <root>/sensoriums   the house's captured history (memory · mesh · memetic-wikitext): conversation memory the
  *                       machine took once and cannot take again, kept through every re-founding by where it stands.
  *   <root>/library      the acquired library: originals the house took in, kept through every re-founding.
- *   <root>/projections  the deliberate plaintext renders of the house's documents.
- *   <root>/config       the operator's settings (config.json, meta.json, the repo registry).
+ *   <root>/faces        each face's pool by pet name (`faces/<pet>/`), a git tree of that face's plaintext projection.
+ *   <root>/realms       each realm's pool by pet name (`realms/<pet>/`); the forge realm keeps its bare mirrors in `repos/`,
+ *                       outside its own git.
+ *   <root>/config       the operator's settings (config.json, meta.json, the repo registry) and the local label shelves
+ *                       (`face-labels/`, `realm-labels/`).
+ *   <root>/workspaces   the operator-named mirror roots the shim binds one by one.
+ *   <root>/forge        the forge benches.
+ *   <root>/cli          the host CLI's releases.
+ *   <root>/lock         the host and forge locks.
  *   <root>/cache        sweepable scratch (the ephemeral sensoriums).
  *   <root>/run          transient spool, sockets and levers.
+ *
+ * No `projections/` directory stands: projection, the concept, names a resting layer's plaintext mirror, and every mirror rests
+ * under `faces/` or `realms/` at the root's first level. A path resolver that takes a projection root takes the house root.
  *
  * The Python mirror (`packages/lararium-sensorium/scripts/house_root.py`) holds the same table, and
  * `house-root-weld.test.ts` reads both and asserts them equal.
@@ -76,9 +86,25 @@ export function larLibraryRoot(): string {
   return join(larHouseRoot(), "library");
 }
 
-/** `<root>/projections` — the deliberate plaintext renders of the house's documents. */
-export function larProjectionsHome(): string {
-  return join(larHouseRoot(), "projections");
+/** `<root>/faces` — each face's pool by pet name; a re-founding keeps it, and the founding ingests what stands there. */
+export function larFacesHome(): string {
+  return join(larHouseRoot(), "faces");
+}
+
+/** `<root>/realms` — each realm's pool by pet name; a re-founding keeps it, and the founding ingests what stands there. */
+export function larRealmsHome(): string {
+  return join(larHouseRoot(), "realms");
+}
+
+
+/** `<root>/cli` — the host CLI's releases (`cli-release.mjs` writes them, the catalog reads them). */
+export function larCliHome(): string {
+  return join(larHouseRoot(), "cli");
+}
+
+/** `<root>/lock` — the kernel locks the host and the forge share (the forge binds it at `/lar/lock`). */
+export function larLockHome(): string {
+  return join(larHouseRoot(), "lock");
 }
 
 /** `<root>/workspaces` — the operator-configured directories the host shim binds one by one (`/lar/workspaces/<name>`): a
@@ -88,7 +114,7 @@ export function larWorkspacesHome(): string {
   return join(larHouseRoot(), "workspaces");
 }
 
-/** `<root>/config` — the operator's settings: config.json, meta.json, the repo registry. */
+/** `<root>/config` — the operator's settings: config.json, meta.json, the repo registry, and the local label shelves. */
 export function larConfigHome(): string {
   return join(larHouseRoot(), "config");
 }

@@ -2,7 +2,7 @@
  * surface-realm — `lares surface` over a REALM pool: one disk copy per shared document (face-pools #/one-copy).
  *
  * A wiki several of the operator's own faces share (a cabal of one) rests ONCE, in its realm's folder, named by the realm's local
- * pet name (operator ruling 2026-11-19): `projections/realms/<realm pet name>/wikis/<slug>/`, or the workspace its share row names.
+ * pet name (operator ruling 2026-11-19): `realms/<realm pet name>/wikis/<slug>/`, or the workspace its share row names.
  * ONE TREE PER ENTITY (operator ruling 2026-11-20): `init --realm <realm pet name>` makes the realm's ROOT, `realms/<pet>/`, its one
  * git working tree under the realm's identity (`<pet> <pet folded>@realm.invalid`), never a face's, and every wiki folder inside
  * it a capability of that tree, never a tree of its own; a workspace a share row names holds its own tree. `check` run from the
@@ -214,7 +214,7 @@ describe("realm pools on the host", () => {
     envFile = join(home, ".lares", "lares-surface.env");
     writeFileSync(envFile, `LARES_HOUSE=${house}\n`);
     env = { HOME: home, PATH: process.env["PATH"] };
-    writeFaceLabel({ relation: "11111111-2222-4333-8444-555555555555", petname: "Heron Lantern", handleIndex: 0 }, join(house, "projections"));
+    writeFaceLabel({ relation: "11111111-2222-4333-8444-555555555555", petname: "Heron Lantern", handleIndex: 0 }, house);
   });
 
   test("★ init, check and commit --realm read the host's house, the bases spelled under /lar/projections ★", async () => {
@@ -224,7 +224,7 @@ describe("realm pools on the host", () => {
     const tree = new SyncedTree(syncedTreeDir(join(house, "hearth", "checkpoints", "projection")));
     const text = "title: Journal\n\nday one\n";
     plant(join(notes, "Journal.tid"), text);
-    tree.set(syncedTreeKey(NOTES_BAG, "Journal"), "/lar/projections/realms/Garden/wikis/notes/Journal.tid", carrierHash(text, undefined), carrierHash(text, undefined));
+    tree.set(syncedTreeKey(NOTES_BAG, "Journal"), "/lar/realms/Garden/wikis/notes/Journal.tid", carrierHash(text, undefined), carrierHash(text, undefined));
     expect(await cmdSurface(surfaceArgs(["commit"], { realm: "Garden" }), hostDoors())).toBe(0);
     expect(git(notes, "show", "--name-only", "--format=", "HEAD").out.trim()).toBe("wikis/notes/Journal.tid");
   });

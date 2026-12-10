@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { larIdentityDir } from "./vessel-paths.js";
 
 export {
-  HouseRootUnnamed, larHouseRoot, larHearthHome, larProjectionsHome, larConfigHome, larRuntimeHome,
+  HouseRootUnnamed, larHouseRoot, larHearthHome, larFacesHome, larRealmsHome, larConfigHome, larRuntimeHome,
   larDataDir, larIdentityDir, larBootstrapPath, larProjectionCheckpointDir, larSealHome, larHarvestCheckpointDir,
   larHarvestStagingDir, larStructurePalaceDir, larFormPalaceDir, larSensoriumsHome,
 } from "./vessel-paths.js";

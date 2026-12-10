@@ -9,7 +9,7 @@
 import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import {
-  ensureRealmLabel, FACES_PROJECTION_DIR, findRealmLabel, labelledRelations, larProjectionsHome, placeInRealm, readFaceLabel,
+  ensureRealmLabel, FACES_PROJECTION_DIR, findRealmLabel, labelledRelations, larHouseRoot, placeInRealm, readFaceLabel,
   RealmRefused, readRealmLabels, releaseRealmId, setAsideRetiredWiki, type RealmEnsured, type RealmLabel,
 } from "@lararium/node";
 import { vesselDid } from "../env.js";
@@ -35,7 +35,7 @@ const UNREACHED = /daemon-unreachable|DaemonUnreachable|ECONNREFUSED|ENOENT|no v
 
 /** The doors over the house LAR_ROOT names. */
 export const LIVE_REALM_DOORS: RealmDoors = {
-  projections: () => larProjectionsHome(),
+  projections: () => larHouseRoot(),
   seat: async (slug) => {
     try {
       const r = await runVerb("working-layer-seat", { slug }, await vesselDid());

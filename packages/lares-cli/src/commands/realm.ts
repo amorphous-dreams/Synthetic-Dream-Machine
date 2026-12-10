@@ -1,8 +1,8 @@
 /**
  * `lares realm` — rename realms and move wikis between them (operator ruling 2026-11-19: "The filepath for realms should include
- * their 'pet-name' to match faces."). A realm holds its wikis on disk at `projections/realms/<realm pet name>/wikis/<slug>/` and
- * its domain bags at `projections/realms/<realm pet name>/bags/<slug>/`, as a face holds its planes at `projections/faces/<pet
- * name>/`. The label rests local (`projections/realm-labels/<pet>.json`, `@lararium/node` `realm-labels.ts`): never a share row,
+ * their 'pet-name' to match faces."). A realm holds its wikis on disk at `realms/<realm pet name>/wikis/<slug>/` and
+ * its domain bags at `realms/<realm pet name>/bags/<slug>/`, as a face holds its planes at `faces/<pet
+ * name>/`. The label rests local (`config/realm-labels/<pet>.json`, `@lararium/node` `realm-labels.ts`): never a share row,
  * never a replicated document.
  *
  * EVERY REALM CARRIES A PET NAME: a realm minted with none takes its wiki's slug (`realms/<slug>/wikis/<slug>/`), and the vessel

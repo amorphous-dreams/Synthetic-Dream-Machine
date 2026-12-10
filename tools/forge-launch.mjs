@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The forge's hands: read the asks on its one shore, cut benches from the library mirror, start the caps, reap, and answer by records.
+// The forge's hands: read the asks on its one shore, cut benches from the forge realm's mirror, start the caps, reap, and answer by records.
 import { execFile } from "node:child_process";
 import { access, appendFile, readdir, mkdtemp, mkdir, readFile, rm, rename, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
@@ -22,7 +22,7 @@ export function benchPrefix(branch, root = "/forge/benches") {
 
 // The checkout supplies only the remote's address. The address also distinguishes repositories
 // with the same basename; neither objects nor refs ever come from the checkout itself.
-export async function mirrorPath(checkout = "/checkout", repos = "/lar/library/repos") {
+export async function mirrorPath(checkout = "/checkout", repos = "/lar/realms/forge/repos") {
   const origin = (await exec("git", ["-C", checkout, "remote", "get-url", "origin"])).stdout.trim();
   const name = basename(origin.replace(/\/+$/, "")).replace(/\.git$/, "").replace(/[^a-zA-Z0-9._-]/g, "-") || "repo";
   const id = createHash("sha256").update(origin).digest("hex").slice(0, 12);
@@ -113,7 +113,7 @@ async function refreshLocked(origin, mirror, branches = []) {
 }
 
 // The kairos trigger can call the same refresh without creating a bench.
-export async function refreshMirror({ checkout = "/checkout", repos = "/lar/library/repos" } = {}) {
+export async function refreshMirror({ checkout = "/checkout", repos = "/lar/realms/forge/repos" } = {}) {
   const { origin, mirror } = await mirrorPath(checkout, repos);
   return withMirrorLock(mirror, async () => { await refreshLocked(origin, mirror); return mirror; });
 }
@@ -190,7 +190,7 @@ async function fastForward(mirror, branch, onto = branch) {
   await exec("git", ["-C", mirror, "update-ref", `refs/heads/${branch}`, theirs, mine]);
 }
 
-async function cutBench(branch, { checkout = "/checkout", repos = "/lar/library/repos", benches = "/forge/benches", provision, from } = {}) {
+async function cutBench(branch, { checkout = "/checkout", repos = "/lar/realms/forge/repos", benches = "/forge/benches", provision, from } = {}) {
   const prefix = benchPrefix(branch, benches);
   const { origin, mirror } = await mirrorPath(checkout, repos);
   const run = async (bench) => {
@@ -390,7 +390,7 @@ export async function answer(ask, launch = run, probe = readiness, provision = p
   return receipt ? receipt : { ok: false, code: "launch-cap-failed", message: "launch-cap-failed: the cap answered no receipt; whether a process started stands unknown." };
 }
 
-// The forge cuts one bench from the library mirror (provisionBench) and answers its forge path: the card seats there before any current launches.
+// The forge cuts one bench from the forge realm's mirror (provisionBench) and answers its forge path: the card seats there before any current launches.
 export async function benchAnswer(ask, probe = readiness, provision = provisionBench, signal = undefined) {
   if (!ask || typeof ask !== "object" || typeof ask.branch !== "string") return { ok: false, code: "launch-ask-malformed", message: "launch-ask-malformed: a bench ask names the branch to cut; nothing started." };
   const ready = await probe(undefined, signal);
@@ -407,7 +407,7 @@ export async function benchAnswer(ask, probe = readiness, provision = provisionB
 // answer returns to the forge through the same shore.
 
 /** The forge wiki's projection, as the forge binds it. */
-export const SHORE = "/lar/projections/realms/forge/wikis/forge";
+export const SHORE = "/lar/realms/forge/wikis/forge";
 /** Where asks rest on the shore: the wake msgs, the seat launches and the bench cuts. */
 export const ASK_DIRS = ["ha.ka.ba/memory/wake", "ha.ka.ba/forge/launch", "ha.ka.ba/forge/bench"];
 /** The tag a body's wake carries (a wake msg, a seat's launch), and the tag a bench cut carries. */
