@@ -14,7 +14,9 @@
  *   · generated or regenerated trees (genesis, plugin bundles, `*.generated.ts`, heleuma tiddlers, the tree-sitter
  *     parser output) follow their sources, so they never count twice;
  *   · vendored and captured bytes (TW5 offerings, sensorium fixtures, third-party, lockfiles);
- *   · the game books (`_osr sdm elyncia wtf ftls`): authored fiction outside the TW5 ontology;
+ *   · the game books (`_osr sdm elyncia wtf ftls`) and the game-fiction bags (`bags/elyncia`, `bags/elyncia-referee`,
+ *     `bags/sdm`): each describes a world and its play tables, never the house's own ontology, so the ruling's burn
+ *     leaves their words to the fiction (familiar's ruling, 2026-12-10);
  *   · foreign spellings on a line: the DOM/TW5 `rows` attribute of a textarea or edit widget, `editRows`, CSS
  *     `flex-direction: row` and `grid-row`, the DOM `insertRow`/`deleteRow`/`rowIndex`/`rowSpan`, SQLite's
  *     `row_factory` and `sqlite3.Row`.
@@ -49,6 +51,8 @@ const PERSISTED = /(?<![\w.$-])(?:[a-z0-9]+[-_])*rows?(?:[-_][a-z0-9]+)*(?![\w-]
 const SKIP_PATH = [
   /^genesis\//,
   /^(?:_osr|sdm|elyncia|wtf|ftls)\//,
+  // The game-fiction bags describe a world, never the house ontology (familiar's ruling, 2026-12-10).
+  /^bags\/(?:elyncia|elyncia-referee|sdm)\//,
   /^third-party\//,
   /^packages\/lararium-tw5\/offerings\//,
   /^packages\/lararium-sensorium\/fixtures\//,

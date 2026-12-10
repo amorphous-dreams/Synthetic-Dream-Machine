@@ -5,7 +5,7 @@
  *   · RED: a count over its floor, a count under its floor, a new persisted name and a name the tree dropped each read;
  *   · CONTROL: `throw`, `browser`, `arrow`, `grow`, `escrow` never count; the foreign spellings (a textarea's `rows`
  *     attribute, `flex-direction: row`, `grid-row`, `row_factory`) and the exception paths (genesis, offerings,
- *     fixtures, plugin bundles) never count; camelCase and SCREAMING segments do;
+ *     fixtures, plugin bundles, the game-fiction bags) never count; camelCase and SCREAMING segments do;
  *   · LIVE: the tree reads exactly at its floor, so every slice lowers the floor in the commit that burns.
  */
 import assert from "node:assert/strict";
@@ -58,6 +58,8 @@ test("RED and CONTROL: the tree walk judges a rise, a stale floor, a new name an
     "packages/lararium-tw5/offerings/relink/p.json": "list-row-macro\n",
     "packages/lararium-sensorium/fixtures/t.jsonl": "row\n",
     "packages/lararium-tw5/plugins/lares.json": "rows\n",
+    "bags/elyncia-referee/table.mem": "roll on the table row\n",
+    "bags/sdm/book.mem": "row\n",
     "tools/row-blur-floor.json": "{}",
   });
   try {
