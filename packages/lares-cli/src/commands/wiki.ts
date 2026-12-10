@@ -308,7 +308,7 @@ export async function cmdWikiRetire(args: ParsedArgs, realmDoors: RealmDoors = L
   if (dryRun) {
     emit(args, { ok: true, requestId: r.requestId, data: result, human: () => {
       console.log(`wiki: ${slug}  would retire (nothing written)`);
-      console.log(`  catalog entries:${list(result["catalogRows"]).join(", ") || "(none)"}`);
+      console.log(`  catalog entries:${list(result["catalogEntries"]).join(", ") || "(none)"}`);
       console.log(`  working layer: ${typeof result["realmId"] === "string" ? `realm ${result["realmId"].slice(0, 12)}…` : "(none stood)"}`);
       console.log(`  authored records: ${String(result["total"] ?? 0)} (${counted})`);
       const to = where(result["carryTo"]);
@@ -324,8 +324,8 @@ export async function cmdWikiRetire(args: ParsedArgs, realmDoors: RealmDoors = L
       const kept = (result["kept"] ?? {}) as { canonBag?: string; canonDoc?: string | null };
       console.log("");
       console.log(`wiki: ${slug}  status: ${result["status"]}${result["forced"] === true ? " (forced)" : ""}`);
-      console.log(`  catalog entries removed:${list(result["catalogRows"]).length}${list(result["catalogRows"]).map((t) => `\n    ${t}`).join("")}`);
-      console.log(`  ledger entries removed:${list(result["ledgerRows"]).length}${typeof result["realmId"] === "string" ? ` (realm ${result["realmId"].slice(0, 12)}…)` : ""}`);
+      console.log(`  catalog entries removed:${list(result["catalogEntries"]).length}${list(result["catalogEntries"]).map((t) => `\n    ${t}`).join("")}`);
+      console.log(`  ledger entries removed:${list(result["ledgerEntries"]).length}${typeof result["realmId"] === "string" ? ` (realm ${result["realmId"].slice(0, 12)}…)` : ""}`);
       console.log(`  slot bindings removed: ${list(result["slotBindings"]).length}`);
       console.log(`  keyhive bindings:      ${list(result["keyhiveBindings"]).length}${list(result["keyhiveBindings"]).map((t) => `\n    ${t}`).join("")}`);
       console.log(`  records destroyed:     ${result["forced"] === true ? counted : "none authored"}`);

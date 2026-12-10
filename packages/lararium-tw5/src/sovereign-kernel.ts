@@ -374,7 +374,7 @@ export function runSovereignKernel(
     const faceCatalogUrl = resolved ? null : msg.grants.faceCatalogUrl ?? null;
     const catalog    = catalogUrl ? makeCatalogAccessor(_repo, catalogUrl, faceCatalogUrl) : null;
 
-    // The catalog names each vessel's document pointers; the oracle supplies seed rows.
+    // The catalog names each vessel's document pointers; the oracle supplies seed entries.
     // Structural instance slots arrive as typed grants.
     const slug = msg.recipe.wikiSlug;
     const slotUrl = async (slot: SlotUri): Promise<string | null> => {
@@ -386,12 +386,12 @@ export function runSovereignKernel(
       if (msg.recipe.canonBag !== undefined && slot === msg.recipe.canonBag) return msg.grants.canonUrl ?? null;
       if (slot === wikiBagUri(slug))              return msg.grants.wikiUrl ?? null;
       if (slot === FLOOR_BAG)                 return msg.grants.islandUrl;
-      // `bags/kahua` answers from the grant the face proof filled, never from a catalog row (`kahua-layer`).
+      // `bags/kahua` answers from the grant the face proof filled, never from a catalog entry (`kahua-layer`).
       return librarySlotUrl(slot, msg.grants, catalog ? (s) => libraryDocUrl(catalog, s) : null);
     };
 
     // THE ANSWER STORE, the daemon island's alone (`grants.answers`): held in memory as its own store, never laid into the
-    // recipe's composite, so no answer reaches the engine's wiki or a mirrored layer. Each verdict row and effect row it
+    // recipe's composite, so no answer reaches the engine's wiki or a mirrored layer. Each verdict record and effect record it
     // takes crosses to the vessel's answer store, where the verb door waits, and rests nowhere.
     _answers = msg.grants.answers
       ? answerStore((record) => _post(mkDaemonFloorAnswer({ tiddler: { ...record.tiddler }, ...(record.meta ? { meta: { ...record.meta } } : {}) })))
@@ -535,7 +535,7 @@ export function runSovereignKernel(
       // syncs, and the island swaps on that document's change event (`followFloorMount`). No verb crosses and no clock decides.
       floorFollow = (refused) => followFloorMount({ handle: laraiumHandle, slug, standing: floorCidField, swap: floorSwap, refused });
     } else {
-      console.info(`[floor] the genesis seed names no floor; the ${PLANE_LABELS.floor} reads the seed rows alone`);
+      console.info(`[floor] the genesis seed names no floor; the ${PLANE_LABELS.floor} reads the seed entries alone`);
     }
     // THE KAHUA LAYER READS UNDER THE FACE THIS MANIFEST WEARS: its group names the stage, its verified KEL roster the grant
     // every lift's signer must hold. A manifest wearing no face reads an empty stage. The lineage reads LIVE off the

@@ -1,11 +1,11 @@
 /**
- * affordance-read — one affordance carrier read through a wiki's own records: the slot rows a skin template asks for, each
+ * affordance-read — one affordance carrier read through a wiki's own records: the slot tiddlers a skin template asks for, each
  * enriched with what its surface spells (an arg's flag, an example's runnable line, a refusal's cure), the usage spine, the
  * skin's spelling, the slot's prose and digest, and the read that opens the next depth.
  *
  * It reads RECORDS, never carrier text: the engine's own deserializer already split the carrier into its root and `#/slot`
- * children (`uri#/takes`, `uri#/skins/cli`), so this adds no parser beyond the `has` row reader. A slot that calls a shared slot
- * by `kahea` (`#/takes/container` in the affordance law) reads that slot's rows in place, never a copy.
+ * children (`uri#/takes`, `uri#/skins/cli`), so this adds no parser beyond the `has` line reader. A slot that calls a shared slot
+ * by `kahea` (`#/takes/container` in the affordance law) reads that slot's lines in place, never a copy.
  *
  * WHICH CARRIER ANSWERS AN ADDRESS: THE STACK DECIDES (`carrierOf`, lar:///ha.ka.ba/lares/api/pono/affordance#/residency). Canon
  * rests each carrier at its bearing (`lar:///<address terms>`, a file at its bag's top). The record titled with the bare root
@@ -23,9 +23,9 @@
  * Meme: lar:///ha.ka.ba/lares/api/pono/affordance
  */
 import {
-  type NeutralCall, AFFORD_SURFACES, type AffordSurface, type HasRow, addressMatcher, addressOfTitle, bareAddressOf, bodyOf, digestOf, edgesOf, exampleCall, kaheaTitles, neutralCallOf,
-  parseHasRows, proseOf, renderCall, seatOf, seatsOf, skinOmits, skinRow, spellArg, switchOf, unfoldRead, usageOf,
-} from "./affordance-rows.js";
+  type NeutralCall, AFFORD_SURFACES, type AffordSurface, type HasLine, addressMatcher, addressOfTitle, bareAddressOf, bodyOf, digestOf, edgesOf, exampleCall, kaheaTitles, neutralCallOf,
+  parseHasLines, proseOf, renderCall, seatOf, seatsOf, skinOmits, skinLine, spellArg, switchOf, unfoldRead, usageOf,
+} from "./affordance-lines.js";
 
 /** How this module reads one record's text: `undefined` where the wiki holds no such record. */
 export type TextOf = (title: string) => string | undefined;
@@ -56,74 +56,74 @@ function slotText(textOf: TextOf, address: string, slot: string): string {
 }
 
 /**
- * The arg rows of a carrier's `#/takes`, the shared slots it calls by `kahea` read in place: what a call binds against. `entity`
- * names another row kind the slot tables (`cell`: the depths a `mu` param reaches, landing 6).
+ * The arg lines of a carrier's `#/takes`, the shared slots it calls by `kahea` read in place: what a call binds against. `entity`
+ * names another line kind the slot tables (`cell`: the depths a `mu` param reaches, landing 6).
  */
-export function takesRows(textOf: TextOf, address: string, entity: "arg" | "cell" = "arg"): HasRow[] {
-  return parseHasRows(slotText(textOf, address, "#/takes")).filter((r) => r.entity === entity);
+export function takesLines(textOf: TextOf, address: string, entity: "arg" | "cell" = "arg"): HasLine[] {
+  return parseHasLines(slotText(textOf, address, "#/takes")).filter((r) => r.entity === entity);
 }
 
 /**
- * THE CARRIER'S SEAT HINTS (landing 7; the model's "seat hints answered on every call"): the `gate` rows its `#/gate` tables (who
- * may ask, the ocap the door checks: testimony, never a grant) and any `signs` row it tables in any slot (nature, reversible,
+ * THE CARRIER'S SEAT HINTS (landing 7; the model's "seat hints answered on every call"): the `gate` lines its `#/gate` tables (who
+ * may ask, the ocap the door checks: testimony, never a grant) and any `signs` line it tables in any slot (nature, reversible,
  * crossing, hand). A dry call answers them beside its preview, so a caller reads what the real call would ask of it.
  */
-export function seatHintRows(textOf: TextOf, address: string): HasRow[] {
-  const gate = parseHasRows(slotText(textOf, address, "#/gate"), "gate");
-  const signs = ["", "#/head", "#/takes", "#/gate", "#/skins"].flatMap((slot) => parseHasRows(textOf(`${address}${slot}`) ?? "", "signs"));
+export function seatHintLines(textOf: TextOf, address: string): HasLine[] {
+  const gate = parseHasLines(slotText(textOf, address, "#/gate"), "gate");
+  const signs = ["", "#/head", "#/takes", "#/gate", "#/skins"].flatMap((slot) => parseHasLines(textOf(`${address}${slot}`) ?? "", "signs"));
   return [...gate, ...signs];
 }
 
-/** Every skin row the carrier holds: `#/skins` itself and each nested `#/skins/<surface>` slot. */
-export function skinRows(textOf: TextOf, address: string): HasRow[] {
+/** Every skin line the carrier holds: `#/skins` itself and each nested `#/skins/<surface>` slot. */
+export function skinLines(textOf: TextOf, address: string): HasLine[] {
   const texts = [textOf(`${address}#/skins`) ?? "", ...AFFORD_SURFACES.map((s) => textOf(`${address}#/skins/${s}`) ?? "")];
   const seen = new Set<string>();
-  return texts.flatMap((t) => parseHasRows(t, "skin")).filter((r) => (seen.has(r.name) ? false : (seen.add(r.name), true)));
+  return texts.flatMap((t) => parseHasLines(t, "skin")).filter((r) => (seen.has(r.name) ? false : (seen.add(r.name), true)));
 }
 
 /** One surface's spelling of the affordance (`lares oracle cast`), or null where the carrier skins no such surface. */
 export function spellsOf(textOf: TextOf, address: string, surface: AffordSurface): string | null {
-  const row = skinRow(skinRows(textOf, address), surface);
-  const spells = row?.params["spells"]?.trim();
-  return spells ? spells : row ? row.name : null;
+  const line = skinLine(skinLines(textOf, address), surface);
+  const spells = line?.params["spells"]?.trim();
+  return spells ? spells : line ? line.name : null;
 }
 
-/** The further spellings one surface's skin row names beside its own (`also/[[lares wiki compact]]`, comma-joined). */
+/** The further spellings one surface's skin line names beside its own (`also/[[lares wiki compact]]`, comma-joined). */
 export function alsoOf(textOf: TextOf, address: string, surface: AffordSurface): string[] {
-  const row = skinRow(skinRows(textOf, address), surface);
-  return (row?.params["also"] ?? "").split(",").map((a) => a.trim()).filter(Boolean);
+  const line = skinLine(skinLines(textOf, address), surface);
+  return (line?.params["also"] ?? "").split(",").map((a) => a.trim()).filter(Boolean);
 }
 
 /**
  * Whether an arg reaches one surface: a `skins/mcp,tw5` param names the surfaces it rides (absent, every surface), and the
- * surface's skin row may still omit it (`omits/fresh,seed`).
+ * surface's skin line may still omit it (`omits/fresh,seed`).
  */
-export function argOnSurface(row: HasRow, surface: AffordSurface, omitted: ReadonlySet<string> = new Set()): boolean {
-  if (omitted.has(row.name)) return false;
-  const only = row.params["skins"];
+export function argOnSurface(line: HasLine, surface: AffordSurface, omitted: ReadonlySet<string> = new Set()): boolean {
+  if (omitted.has(line.name)) return false;
+  const only = line.params["skins"];
   return only === undefined || only.split(",").map((s) => s.trim()).includes(surface);
 }
 
-/** One slot's rows on one surface, each a plain object carrying what that surface spells. */
-export function rowsOf(textOf: TextOf, address: string, slot: string, surface: AffordSurface): Array<Record<string, unknown>> {
-  const skin = skinRow(skinRows(textOf, address), surface);
+/** One slot's lines on one surface, each a plain object carrying what that surface spells. */
+export function linesOf(textOf: TextOf, address: string, slot: string, surface: AffordSurface): Array<Record<string, unknown>> {
+  const skin = skinLine(skinLines(textOf, address), surface);
   const spells = spellsOf(textOf, address, surface) ?? "";
   const omitted = skinOmits(skin);
   const own = addressOfTitle(address) ?? address;
   // AN ARG THE SKIN NEVER TAKES RIDES THE WIRE ALONE (`at/` on the cli, which reads the time itself): a call binding one runs
   // on no door of this skin, so the skin renders no line for it (an example drops; a refusal keeps its words, without a cure).
-  const offSurface = new Set(parseHasRows(slotText(textOf, address, "#/takes"))
+  const offSurface = new Set(parseHasLines(slotText(textOf, address, "#/takes"))
     .filter((r) => r.entity === "arg" && !argOnSurface(r, surface, omitted)).map((r) => r.name));
   const runsHere = (call: NeutralCall): boolean => call.args.every(([k]) => !offSurface.has(k));
   // A DEPTH CELL (landing 6) rides where its surface takes `mu`: a skin that binds no `mu` renders no depth line.
-  const takesMu = parseHasRows(slotText(textOf, address, "#/takes")).some((r) => r.entity === "arg" && r.name === "mu" && argOnSurface(r, surface, omitted));
-  const rows = (slot === "#/skins" ? skinRows(textOf, address) : parseHasRows(slotText(textOf, address, slot)))
-    .filter((row) => !(row.entity === "arg" && !argOnSurface(row, surface, omitted)))
-    .filter((row) => !(row.entity === "cell" && !takesMu))
-    .filter((row) => !(row.entity === "example" && !runsHere(exampleCall(row, own))));
+  const takesMu = parseHasLines(slotText(textOf, address, "#/takes")).some((r) => r.entity === "arg" && r.name === "mu" && argOnSurface(r, surface, omitted));
+  const lines = (slot === "#/skins" ? skinLines(textOf, address) : parseHasLines(slotText(textOf, address, slot)))
+    .filter((line) => !(line.entity === "arg" && !argOnSurface(line, surface, omitted)))
+    .filter((line) => !(line.entity === "cell" && !takesMu))
+    .filter((line) => !(line.entity === "example" && !runsHere(exampleCall(line, own))));
   // A call naming another affordance (a cure that reads `tiddler.get.reads`) renders under that address, marked foreign: this
   // carrier knows no spelling of another door, and witness W4 parses only the calls that name this one.
-  const seats = surface === "cli" ? seatsOf(parseHasRows(slotText(textOf, address, "#/takes")).filter((r) => argOnSurface(r, surface, omitted))) : undefined;
+  const seats = surface === "cli" ? seatsOf(parseHasLines(slotText(textOf, address, "#/takes")).filter((r) => argOnSurface(r, surface, omitted))) : undefined;
   const callOn = (call: NeutralCall): { line: string; foreign: boolean } =>
     call.address === own
       ? { line: renderCall(surface, spells, call, skin, seats), foreign: false }
@@ -132,36 +132,36 @@ export function rowsOf(textOf: TextOf, address: string, slot: string, surface: A
   // button, a seat and a terminal hand `call` the same bytes. Its word is the console spelling where this carrier skins one.
   const word = spellsOf(textOf, address, "console");
   // An own call whose arg the carrier's `#/takes` never declares rides the nested form, its door named by address.
-  const declared = new Set(parseHasRows(slotText(textOf, address, "#/takes")).filter((r) => r.entity === "arg").map((r) => r.name));
+  const declared = new Set(parseHasLines(slotText(textOf, address, "#/takes")).filter((r) => r.entity === "arg").map((r) => r.name));
   const sigilOf = (call: NeutralCall): string =>
     call.address === own
       ? renderCall("sigil", word !== null && word !== "console" ? word : bareAddressOf(call.address) ?? call.address, call, undefined, undefined, declared)
       : renderCall("sigil", bareAddressOf(call.address) ?? call.address, call);
-  return rows.map((row) => {
-    const out: Record<string, unknown> = { entity: row.entity, name: row.name, role: row.role, params: row.params, bare: row.bare };
-    if (row.entity === "arg") {
-      const seat = surface === "cli" ? seatOf(row) : null;
-      out["spell"] = seat !== null ? seat.as : spellArg(surface, row.name, skin);
+  return lines.map((line) => {
+    const out: Record<string, unknown> = { entity: line.entity, name: line.name, role: line.role, params: line.params, bare: line.bare };
+    if (line.entity === "arg") {
+      const seat = surface === "cli" ? seatOf(line) : null;
+      out["spell"] = seat !== null ? seat.as : spellArg(surface, line.name, skin);
       if (seat !== null) out["positional"] = true;
-      else if (switchOf(row)) out["kind"] = "switch";
-      else if (row.params["takes"]) out["value"] = row.params["takes"];
+      else if (switchOf(line)) out["kind"] = "switch";
+      else if (line.params["takes"]) out["value"] = line.params["takes"];
     }
-    if (row.entity === "example") {
-      const { line, foreign } = callOn(exampleCall(row, own));
-      out["call"] = line;
-      out["sigil"] = sigilOf(exampleCall(row, own));
+    if (line.entity === "example") {
+      const { line: callLine, foreign } = callOn(exampleCall(line, own));
+      out["call"] = callLine;
+      out["sigil"] = sigilOf(exampleCall(line, own));
       if (foreign) out["foreign"] = true;
     }
-    if (row.entity === "refusal" && row.params["cure"] && runsHere(neutralCallOf(row.params["cure"], own))) {
-      const { line, foreign } = callOn(neutralCallOf(row.params["cure"], own));
-      out["cure"] = line;
-      out["sigil"] = sigilOf(neutralCallOf(row.params["cure"], own));
+    if (line.entity === "refusal" && line.params["cure"] && runsHere(neutralCallOf(line.params["cure"], own))) {
+      const { line: callLine, foreign } = callOn(neutralCallOf(line.params["cure"], own));
+      out["cure"] = callLine;
+      out["sigil"] = sigilOf(neutralCallOf(line.params["cure"], own));
       if (foreign) out["foreign"] = true;
     }
     // A cell spells the depth it answers as its surface writes the `mu` param, in words (a shell's nomatch refuses a bare `?`).
-    if (row.entity === "cell") out["spell"] = `${spellArg(surface, "mu", skin)}=${row.params["mu"] ?? row.name}`;
-    if (row.entity === "band" && row.params["exit"]) out["exit"] = row.params["exit"];
-    if (row.entity === "skin") out["spells"] = row.params["spells"] ?? row.name;
+    if (line.entity === "cell") out["spell"] = `${spellArg(surface, "mu", skin)}=${line.params["mu"] ?? line.name}`;
+    if (line.entity === "band" && line.params["exit"]) out["exit"] = line.params["exit"];
+    if (line.entity === "skin") out["spells"] = line.params["spells"] ?? line.name;
     return out;
   });
 }
@@ -179,17 +179,17 @@ export interface AffordRoutes {
   readonly routes: Record<AffordSurface, Record<string, string>>;
   /** Per address: the carrier title that answered it (`carrierOf`), the one whose skins the routes read. */
   readonly carriers: Record<string, string>;
-  /** Per address: its own cli spelling (the skin row's `spells/`), apart from the `also/` spellings routed beside it. */
+  /** Per address: its own cli spelling (the skin line's `spells/`), apart from the `also/` spellings routed beside it. */
   readonly own: Record<string, string>;
-  /** The cli spellings whose skin row reads `door/part`: one verb of a door whose other verbs keep the door's own table. */
+  /** The cli spellings whose skin line reads `door/part`: one verb of a door whose other verbs keep the door's own table. */
   readonly part: readonly string[];
   /** Every spelling two addresses claim; the first claim keeps the route, and the bake refuses on any. */
   readonly twice: readonly RouteClaim[];
   /**
-   * Per surface: the spellings several addresses share, each skin row naming the param that selects it (`by/title`,
+   * Per surface: the spellings several addresses share, each skin line naming the param that selects it (`by/title`,
    * `by/filter`: one verb word, `get`, skinning `engine.record.reads` and `engine.filter.pages`). The selection rests in
-   * carrier rows, so a layer above may move it; `routeOfCall` picks the address whose `by` param a call names, and where the
-   * call names none, the one row reading `default/true` (a bare `get meme=true` lists the families through the read).
+   * carrier records, so a layer above may move it; `routeOfCall` picks the address whose `by` param a call names, and where the
+   * call names none, the one line reading `default/true` (a bare `get meme=true` lists the families through the read).
    */
   readonly chosen: Record<AffordSurface, Record<string, ReadonlyArray<{ readonly address: string; readonly by: string; readonly default?: true }>>>;
 }
@@ -238,23 +238,23 @@ export function routesOf(textOf: TextOf, titles: Iterable<string>, carriers: Car
     if (title === null) continue;
     answered[address] = title;
     // A RECORD WITH NO SKIN ROUTES NOTHING: a record with no skins answers its address and no door reaches it.
-    const skins = skinRows(textOf, title);
+    const skins = skinLines(textOf, title);
     if (skins.length === 0) continue;
-    for (const row of skins) {
-      const surface = row.name as AffordSurface;
+    for (const line of skins) {
+      const surface = line.name as AffordSurface;
       if (!(AFFORD_SURFACES as readonly string[]).includes(surface)) continue;
-      const spells = (row.params["spells"] ?? row.name).trim();
+      const spells = (line.params["spells"] ?? line.name).trim();
       const spelling = surface === "cli" ? spells.replace(/^lares\s+/, "") : spells;
       // A SPELLING CHOSEN BY A PARAM (`by/title`) joins the shared word's choices and claims no route of its own.
-      const by = row.params["by"]?.trim();
-      if (by) { (chosen[surface][spelling] ??= []).push({ address, by, ...(row.params["default"] === "true" ? { default: true as const } : {}) }); continue; }
+      const by = line.params["by"]?.trim();
+      if (by) { (chosen[surface][spelling] ??= []).push({ address, by, ...(line.params["default"] === "true" ? { default: true as const } : {}) }); continue; }
       claim(surface, spelling, address);
       if (surface === "cli") {
         own[address] = spelling;
-        if (row.params["door"] === "part") part.push(spelling);
+        if (line.params["door"] === "part") part.push(spelling);
       }
-      // A skin row may name further spellings the one door answers (`also/[[lares <door> <alias>]]`, comma-joined).
-      for (const alias of (row.params["also"] ?? "").split(",").map((a) => a.trim().replace(/^lares\s+/, "")).filter(Boolean)) claim(surface, alias, address);
+      // A skin line may name further spellings the one door answers (`also/[[lares <door> <alias>]]`, comma-joined).
+      for (const alias of (line.params["also"] ?? "").split(",").map((a) => a.trim().replace(/^lares\s+/, "")).filter(Boolean)) claim(surface, alias, address);
     }
     claim("console", bareAddressOf(address)!, address);
   }
@@ -282,7 +282,7 @@ export function routeOfCall(routes: AffordRoutes, word: string, params: Readonly
     if (choices === undefined) continue;
     const named = choices.filter((c) => params[c.by] !== undefined);
     if (named.length === 1) return { address: named[0]!.address };
-    // A CALL NAMING NO CHOICE takes the one row that reads `default/true`; several, or none, leave the word ambiguous.
+    // A CALL NAMING NO CHOICE takes the one line that reads `default/true`; several, or none, leave the word ambiguous.
     const fallback = choices.filter((c) => c.default === true);
     return named.length === 0 && fallback.length === 1 ? { address: fallback[0]!.address } : { address: null, choices };
   }
@@ -291,18 +291,18 @@ export function routeOfCall(routes: AffordRoutes, word: string, params: Readonly
 
 /** The usage spine on one surface, from `#/takes` and its shared slots. */
 export function usageLine(textOf: TextOf, address: string, surface: AffordSurface): string {
-  const skin = skinRow(skinRows(textOf, address), surface);
+  const skin = skinLine(skinLines(textOf, address), surface);
   const spells = spellsOf(textOf, address, surface) ?? bareAddressOf(addressOfTitle(address) ?? address) ?? address;
   const omitted = skinOmits(skin);
-  return usageOf(surface, spells, parseHasRows(slotText(textOf, address, "#/takes")).filter((r) => r.entity !== "arg" || argOnSurface(r, surface, omitted)), skin);
+  return usageOf(surface, spells, parseHasLines(slotText(textOf, address, "#/takes")).filter((r) => r.entity !== "arg" || argOnSurface(r, surface, omitted)), skin);
 }
 
 /** The views the `afford` operator answers, by name. A view the operator does not name throws: an empty answer would read as an empty carrier. */
-export const AFFORD_VIEWS = ["rows", "usage", "spells", "also", "prose", "body", "digest", "read", "surfaces", "edges", "address", "match"] as const;
+export const AFFORD_VIEWS = ["lines", "usage", "spells", "also", "prose", "body", "digest", "read", "surfaces", "edges", "address", "match"] as const;
 export type AffordView = (typeof AFFORD_VIEWS)[number];
 
 /**
- * Answer one view for one carrier address. `arg` carries the slot (rows · prose · body · digest · read) or the pattern (match).
+ * Answer one view for one carrier address. `arg` carries the slot (tiddlers · prose · body · digest · read) or the pattern (match).
  * The title it takes resolves through `carrierOf` first (over `carriers`, else over `textOf`), so a bare root reads the carrier
  * the stack seats, and a seat title reads a bare-root carrier standing above it. `match` answers the carrier that answers, so
  * a filter over every tagged carrier names each address once.
@@ -310,10 +310,10 @@ export type AffordView = (typeof AFFORD_VIEWS)[number];
 export function affordView(textOf: TextOf, title: string, view: string, surface: AffordSurface, arg: string, carriers?: CarrierView): string[] {
   const address = carrierOf(carriers ?? carrierViewOfText(textOf), title) ?? title;
   switch (view as AffordView) {
-    case "rows": return rowsOf(textOf, address, arg, surface).map((r) => JSON.stringify(r));
+    case "lines": return linesOf(textOf, address, arg, surface).map((r) => JSON.stringify(r));
     case "usage": return [usageLine(textOf, address, surface)];
     case "spells": { const s = spellsOf(textOf, address, surface); return s === null ? [] : [s]; }
-    // The skin row's further spellings, each a line the one door answers beside its own (`lares wiki compact`).
+    // The skin line's further spellings, each a line the one door answers beside its own (`lares wiki compact`).
     case "also": return alsoOf(textOf, address, surface);
     case "prose": return proseOf(textOf(`${address}${arg}`) ?? "");
     // The prose without the head's tagline: the role restated, which a surface naming the role on its own line leaves out.
@@ -321,7 +321,7 @@ export function affordView(textOf: TextOf, title: string, view: string, surface:
     case "digest": { const d = digestOf(textOf(`${address}${arg}`) ?? ""); return d ? [d] : []; }
     case "read": return [unfoldRead(surface, address, arg || undefined)];
     case "edges": return edgesOf(textOf(`${address}#/edges`) ?? "");
-    case "surfaces": return skinRows(textOf, address).map((r) => r.name);
+    case "surfaces": return skinLines(textOf, address).map((r) => r.name);
     case "address": { const a = addressOfTitle(address); return a === null ? [] : [bareAddressOf(a)!]; }
     // One pattern, or several named apart by spaces (a door whose addresses share no two leading terms lists them one by one).
     case "match": { const a = addressOfTitle(address); return a !== null && (arg === "" || arg.split(/\s+/).some((p) => addressMatcher(p)(a))) ? [address] : []; }

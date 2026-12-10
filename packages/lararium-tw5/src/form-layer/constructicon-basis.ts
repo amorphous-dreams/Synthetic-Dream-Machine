@@ -267,7 +267,7 @@ export function buildConstructiconBasis(grammar?: GrammarRules): ConstructiconBa
     const seen = new Set<string>();
     for (const sig of grammar.sigils) {
       const id = `sigil:${sig.name}`;
-      if (seen.has(id)) continue; // a sigil name may recur (alias rows) — pin once
+      if (seen.has(id)) continue; // a sigil name may recur (alias entries) — pin once
       seen.add(id);
       sigils.push({
         id,

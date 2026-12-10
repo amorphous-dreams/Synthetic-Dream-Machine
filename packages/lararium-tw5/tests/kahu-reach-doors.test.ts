@@ -243,7 +243,7 @@ describe("wiki-mint", () => {
 /**
  * HOUSE CANON'S ONE DOCUMENT, AT EVERY DOOR THAT REACHES IT BY ACCESS (offering#/the-canon-offer, "One canon document"). The Kahu
  * realm's standing document carries a house canon bag wherever the vessel names one: the document the keel mounts, the mirror
- * projects, the retire and the floor cut read. A registry row that names another document for the bag (the stand-in a floor boot
+ * projects, the retire and the floor cut read. A registry entry that names another document for the bag (the stand-in a floor boot
  * of the `lares` wiki leaves in the catalog) answers no door once the realm names its own.
  */
 describe("house canon resolves the Kahu realm's standing document at the action door and the meme door", () => {
@@ -267,19 +267,19 @@ describe("house canon resolves the Kahu realm's standing document at the action 
     return { repo, island, realm, stray, garden, catalog, reach, systemCanonUrl, textIn };
   }
 
-  test("RED: a COPY into bags/lares lands in the realm's document while a catalog row names another (the seed's INGEST rides the same access)", async () => {
+  test("RED: a COPY into bags/lares lands in the realm's document while a catalog entry names another (the seed's INGEST rides the same access)", async () => {
     const s = await split(true);
     try {
       await makeActionReactorFor("COPY", { composite: s.island, reach: s.reach, kahuReach: await kahuHand() })(into(LARES), ctxOf(s.island, "COPY"));
       expect(await s.textIn(s.realm, LARES, "T")).toBe("T");
       expect(await s.textIn(s.stray, LARES, "T")).toBeNull();                 // the stand-in takes no byte
-      // CONTROL: a user bag still lands in the document its catalog row names.
+      // CONTROL: a user bag still lands in the document its catalog entry names.
       await makeActionReactorFor("COPY", { composite: s.island, reach: s.reach })(into(GARDEN), ctxOf(s.island, "COPY"));
       expect(await s.textIn(s.garden, GARDEN, "T")).toBe("T");
     } finally { await s.repo.shutdown(); }
   });
 
-  test("CONTROL: where the realm names no document (a rig, a vessel outside every realm), the action door reaches the bag by its registry row", async () => {
+  test("CONTROL: where the realm names no document (a rig, a vessel outside every realm), the action door reaches the bag by its registry entry", async () => {
     const s = await split(false);
     try {
       await makeActionReactorFor("COPY", { composite: s.island, reach: s.reach, kahuReach: await kahuHand() })(into(LARES), ctxOf(s.island, "COPY"));
@@ -287,7 +287,7 @@ describe("house canon resolves the Kahu realm's standing document at the action 
     } finally { await s.repo.shutdown(); }
   });
 
-  test("RED: the meme door reads bags/lares off the realm's document while a catalog row names another (CONTROL: with no realm document, the row answers)", async () => {
+  test("RED: the meme door reads bags/lares off the realm's document while a catalog entry names another (CONTROL: with no realm document, the entry answers)", async () => {
     const s = await split(true);
     try {
       const ctx = { composite: s.island, tw5: { $tw: { wiki: { getTiddlerText: () => "" } } } as never, repo: s.repo as unknown as RepoType, catalogUrl: s.catalog.url, floorUrl: null };

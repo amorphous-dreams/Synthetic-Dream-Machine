@@ -165,8 +165,8 @@ describe("R1 — the owner retires its shell, and another face mints the slug cl
 
     const retired = await engineer.retire();
     expect(retired).toMatchObject({ slug: SLUG, status: "retired", realmId: privateCabalRealmId(ENGINEER, SLUG), forced: false, kept: { canonBag: wikiBagUri(SLUG), canonDoc } });
-    expect(retired["catalogRows"]).toEqual([wikiBagUri(SLUG), recipeUri("catalog", SLUG)]);
-    expect((retired["ledgerRows"] as string[]).length).toBeGreaterThanOrEqual(3);   // binding · key Document · founder's seat
+    expect(retired["catalogEntries"]).toEqual([wikiBagUri(SLUG), recipeUri("catalog", SLUG)]);
+    expect((retired["ledgerEntries"] as string[]).length).toBeGreaterThanOrEqual(3);   // binding · key Document · founder's seat
     expect(retired["keyhiveBindings"]).toEqual([wikiSlotUri(SLUG, "working"), wikiSlotUri(SLUG, "draft")]);
     expect(engineer.entries()).toEqual([]);
     expect(Object.keys(v.ledger.doc()?.tiddlers ?? {})).toEqual([]);
@@ -213,7 +213,7 @@ describe("R2 — only the owner retires, by one reading", () => {
     const engineer = await v.face(ENGINEER, 0x63), referee = await v.face(REFEREE, 0x64);
     await engineer.init();
     await expect(referee.retire()).rejects.toThrow(/^no-such-wiki:/);
-    expect(await engineer.retire()).toMatchObject({ status: "retired", realmId: null, ledgerRows: [] });
+    expect(await engineer.retire()).toMatchObject({ status: "retired", realmId: null, ledgerEntries: [] });
     expect(engineer.entries()).toEqual([]);
   });
 });

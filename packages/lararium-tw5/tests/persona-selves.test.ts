@@ -66,21 +66,21 @@ describe("the multitude fold over the persona bag", () => {
   test("★ the fold reads ONLY selves tiddlers — the bag's identity machinery passes untouched ★", () => {
     // persona also carries the bindings, the sentinels and the hearth true-name. A fold that swept them in
     // would report machinery as faces.
-    const rows = [
+    const entries = [
       { title: personaSelfTiddlerUri(1), fields: { petname: "veil-two", handle: "Kahu Beta" } },
       { title: `${PERSONA_NAMESPACE}/binding/signer-did`, fields: { text: "0xdead" } },
       { title: `${PERSONA_NAMESPACE}/hearth/true-name`,   fields: { text: "engine-cid" } },
     ];
-    expect(foldPersonaSelves(rows)).toEqual([[1, { petname: "veil-two", handle: "Kahu Beta" }]]);
+    expect(foldPersonaSelves(entries)).toEqual([[1, { petname: "veil-two", handle: "Kahu Beta" }]]);
   });
 
   test("selves sort ascending by handle-index, so two devices converge on one ordering", () => {
-    const rows = [
+    const entries = [
       { title: personaSelfTiddlerUri(5), fields: { petname: "e" } },
       { title: personaSelfTiddlerUri(0), fields: { petname: "a" } },
       { title: personaSelfTiddlerUri(2), fields: { petname: "c" } },
     ];
-    expect(foldPersonaSelves(rows).map(([i]) => i)).toEqual([0, 2, 5]);
+    expect(foldPersonaSelves(entries).map(([i]) => i)).toEqual([0, 2, 5]);
   });
 
   test("a fully-cleared self reads ABSENT rather than as an empty face", () => {

@@ -8,7 +8,7 @@
 import { describe, test, expect } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { AFFORDANCE_TAG, bareAddressOf } from "../src/affordance-rows.js";
+import { AFFORDANCE_TAG, bareAddressOf } from "../src/affordance-lines.js";
 import { carrierFiles } from "../src/carrier-files.js";
 
 const REPO = new URL("../../..", import.meta.url).pathname;

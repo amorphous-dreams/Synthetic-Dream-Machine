@@ -103,7 +103,7 @@ import { faceRouteBindDigest, FaceRouteAbsent, FaceRouteRefused, withFaceRoute }
 import type { DocHandle, Repo } from "@automerge/automerge-repo";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import { randomBytes } from "node:crypto";
-import { hasLine, pagePlaneRows, param, type VerbReactor } from "@lararium/tw5";
+import { hasLine, pagePlaneEntries, param, type VerbReactor } from "@lararium/tw5";
 import type { HandleClaim } from "@lararium/mesh/handle-kel";
 import { federationPostureFromDoc } from "@lararium/mesh/nexus-seal-seed";
 import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
@@ -524,9 +524,9 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Row> {
           ...(sight["item"] !== null && sight["item"] !== undefined ? { nextOperation: `lares kahua get ${JSON.stringify(title)} history=true` } : {}) };
       }
       const items = Array.isArray(read["items"]) ? read["items"] : [];
-      const page = pagePlaneRows(items, str(args["after"]), int(args["limit"]));
+      const page = pagePlaneEntries(items, str(args["after"]), int(args["limit"]));
       return { has: hasLine("kahua", [param("source", "kahua-stage"), param("grain", "list"), param("count", page.count)]), ...sight,
-        items: page.rows, source: "kahua-stage", grain: "list", count: page.count, next: page.next };
+        items: page.entries, source: "kahua-stage", grain: "list", count: page.count, next: page.next };
     }),
     "intent-issue": (args) => answer("intent-issue", () => intent("issue", args)),
     "intent-show": (args) => answer("intent-show", () => intent(args["action"] === "delegations" ? "delegations" : "show", args)),

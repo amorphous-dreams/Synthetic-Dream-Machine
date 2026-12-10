@@ -39,7 +39,7 @@ import type { CompositeStore } from "@lararium/mesh/composite-store";
 import { type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { makeBagAccess, type ActionHandlerOptions } from "./action-handler.js";
 import type { VerbReactor } from "./verb-dispatcher.js";
-import { hasLine, pagePlaneRows, param } from "./read-gradient.js";
+import { hasLine, pagePlaneEntries, param } from "./read-gradient.js";
 
 /** What a host lends the offer verbs beyond the bag reach: the Nexus, its offer table, and the lit face's signer. */
 export interface CanonOfferVerbOptions extends ActionHandlerOptions {
@@ -76,7 +76,7 @@ async function portsOf(opts: CanonOfferVerbOptions, args: Readonly<Record<string
 /**
  * HOUSE CANON'S ONE DOCUMENT. Where the vessel names the Kahu realm's standing document for a bag (`reach.systemCanonUrl`), the
  * offer doors read and write THAT document. The floor cut reads the layer the island mounts (`canon-layer`), and never this
- * reach. A registry row that names another document for the bag never answers here, so an offer's freshness never reads a
+ * reach. A registry entry that names another document for the bag never answers here, so an offer's freshness never reads a
  * document the steward's checkout does not carry. A vessel whose realm names none (a rig, a page with no realm reach) reaches the bag by access, as every action verb does.
  */
 async function canonStoreOf(opts: CanonOfferVerbOptions, bag: string): Promise<LarTiddlerStore | null> {
@@ -157,10 +157,10 @@ export function makeOfferListReactor(opts: CanonOfferVerbOptions): VerbReactor {
     const ports = await portsOf(opts, args);
     const bag = typeof args["bag"] === "string" && args["bag"] !== "" ? canonBagOf(args["bag"]) : undefined;
     const out = await readCanonOffers(ports, { ...(bag !== undefined ? { bag } : {}), all: args["all"] === true });
-    const page = pagePlaneRows(out.offers, typeof args["after"] === "string" ? args["after"] : null,
+    const page = pagePlaneEntries(out.offers, typeof args["after"] === "string" ? args["after"] : null,
       typeof args["limit"] === "number" ? args["limit"] : undefined);
     return { has: hasLine("offers", [param("source", "nexus-offer-table"), param("grain", "list"), param("count", page.count)]),
-      nexus: ports.nexus, offers: page.rows.map((o) => ({ ...o })), setAside: out.setAside.length,
+      nexus: ports.nexus, offers: page.entries.map((o) => ({ ...o })), setAside: out.setAside.length,
       source: "nexus-offer-table", grain: "list", count: page.count, next: page.next };
   });
 }

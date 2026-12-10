@@ -43,7 +43,7 @@ import { join } from "node:path";
 import { larBagsDir, larProjectionsDirOrNone, vesselDid } from "../env.js";
 import { runVerb, verbFailure } from "../verb-call.js";
 import { emit, exitFor } from "../render.js";
-import { hasLine, pagePlaneRows, param } from "@lararium/tw5";
+import { hasLine, pagePlaneEntries, param } from "@lararium/tw5";
 import type { ParsedArgs } from "../parse-args.js";
 
 class BagUsageError extends Error {}
@@ -98,8 +98,8 @@ export async function cmdBagList(args: ParsedArgs): Promise<number> {
     declares: existsDeclaration(s.dir, s.bag),
     adrift: s.adrift, dir: s.dir,
   }));
-  const page = pagePlaneRows(allRows, args.options["after"], args.options["limit"] ? Number(args.options["limit"]) : undefined);
-  const rows = page.rows;
+  const page = pagePlaneEntries(allRows, args.options["after"], args.options["limit"] ? Number(args.options["limit"]) : undefined);
+  const rows = page.entries;
   const has = hasLine("bags", [param("source", "local-survey"), param("grain", "list"), param("count", page.count)]);
   emit(args, {
     ok: true,

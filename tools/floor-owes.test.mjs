@@ -269,7 +269,7 @@ test("RED develop judges: the facts come off the lane's diff and head, the fold 
 
 test("RED no lane judges itself: a lane that frees every path in its own table still draws develop's refusal", (t) => {
   const f = fixture(t);
-  f.lane("lane", (r) => { put(r, TABLE, `${SMALL_TABLE}FREE **\n`); put(r, "packages/node/src/brand-new.ts", "export const n = 1;\n"); put(r, FOLD, "export const floorOwesRows = () => ['OWES 1 facts=0'];\n"); });
+  f.lane("lane", (r) => { put(r, TABLE, `${SMALL_TABLE}FREE **\n`); put(r, "packages/node/src/brand-new.ts", "export const n = 1;\n"); put(r, FOLD, "export const floorOwesEntries = () => ['OWES 1 facts=0'];\n"); });
   const r = owes({ root: f.root, head: "lane", door: darkDoor });
   assert.match(r.via, /^develop /);
   assert.deepEqual(r.refuse.map((x) => x.path).sort(), [FOLD, TABLE, "packages/node/src/brand-new.ts"].sort(), "develop's small table seats none of the three, so each refuses");

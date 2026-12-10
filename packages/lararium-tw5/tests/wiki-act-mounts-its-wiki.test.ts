@@ -25,10 +25,10 @@ const makeDaemon = (): CompositeStore => {
   return c;
 };
 const settle = async (): Promise<void> => { for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 0)); };
-/** The verdict row's fields, with the `results` the whole answer carries in the store's answer ring (no row rests a body). */
+/** The verdict record's fields, with the `results` the whole answer carries in the store's answer ring (no entry rests a body). */
 const outcomeOf = async (daemon: CompositeStore, id: string): Promise<Record<string, unknown> | undefined> => {
-  const row = (await daemon.getLive(OUTCOME_URI_PREFIX + id))?.tiddler;
-  return row ? { ...row, results: answerRingOf(daemon).get(id)?.tiddler["results"] } : row;
+  const entry = (await daemon.getLive(OUTCOME_URI_PREFIX + id))?.tiddler;
+  return entry ? { ...entry, results: answerRingOf(daemon).get(id)?.tiddler["results"] } : entry;
 };
 
 const WORKING = "lar:///ha.ka.ba/wikis/orchard/working";

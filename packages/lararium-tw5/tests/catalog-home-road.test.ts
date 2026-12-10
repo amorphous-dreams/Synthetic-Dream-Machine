@@ -1,11 +1,11 @@
 /**
  * catalog-home-road — a private-synced home keeps one road for its own readers.
  *
- * The persona plane rests as a private-synced home (its catalog row carries `kind = private-synced`), so the catalog's
+ * The persona plane rests as a private-synced home (its catalog entry carries `kind = private-synced`), so the catalog's
  * `find`/`storeOf` pass it by and no verb lookup or library mount reaches it. Its own readers and writers, the face-join
  * grant and the PersonaGroup ring, lost their road with it: the grant threw "the face's PersonaGroup plane is unresolved"
  * and the ring read no records (e2e meme-two-vessel-bag ⑨, persona-ring-cross-operator-admit). `homeOf`/`homeStoreOf`
- * resolve the home by the url its row names.
+ * resolve the home by the url its entry names.
  */
 import { Repo } from "./wiki-shore-rig.js";
 import { describe, expect, test } from "vitest";
@@ -14,7 +14,7 @@ import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { makeCatalogAccessorOver } from "../src/catalog-accessor.js";
 
 describe("the private-synced home's road", () => {
-  test("RED: storeOf passes the home by, and homeStoreOf reaches it by its row's url", async () => {
+  test("RED: storeOf passes the home by, and homeStoreOf reaches it by its entry's url", async () => {
     const repo = new Repo({ network: [] });
     const plane = repo.create<LarDoc>(emptyLarDoc());
     plane.change((d) => { d.tiddlers["grant/x"] = storedLarRecord("grant/x", { text: "{}" }, "test"); });

@@ -438,17 +438,17 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
   }
 
   private readonly sliceHearers = new Set<(landed: number) => void>();
-  /** Hear each slice the shore's queue lands (the rows it landed), until the returned unsubscribe: the kernel's breath rides it. */
+  /** Hear each slice the shore's queue lands (the entries it landed), until the returned unsubscribe: the kernel's breath rides it. */
   onSliceLanded(hear: (landed: number) => void): () => void {
     this.sliceHearers.add(hear);
     return () => { this.sliceHearers.delete(hear); };
   }
 
   /**
-   * WAVE ZERO TEACHES THE BOOKS WHERE EACH SEED TITLE LIVES. Per title the seed read resolved, the ledger row names the seed's
+   * WAVE ZERO TEACHES THE BOOKS WHERE EACH SEED TITLE LIVES. Per title the seed read resolved, the ledger entry names the seed's
    * bag and heads beside what the wiki holds NOW (a startup action's write over a preload included, so it reads as landed and
    * never saves), and the draft book learns the seed's record. Each layer's heads at the read stand as landed (`landedCovers`).
-   * `start` then stands a row for every other synced title the wiki holds. No replay re-lands a title the wiki already holds: a
+   * `start` then stands an entry for every other synced title the wiki holds. No replay re-lands a title the wiki already holds: a
    * change after the read reaches the shore as a wave.
    */
   standFromSeed(seed: Pick<IslandSeed, "stands" | "layerHeads">): void {
@@ -461,13 +461,13 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
   }
 
   /**
-   * ONE ROW PER SYNCED TITLE, as TiddlyWiki's syncer stands after the boot pass (`Syncer.readTiddlerInfo` over
+   * ONE ENTRY PER SYNCED TITLE, as TiddlyWiki's syncer stands after the boot pass (`Syncer.readTiddlerInfo` over
    * `getSyncedTiddlers`): every ordinary tiddler the wiki holds that may persist (`neverPersists` plays `$:/config/SyncFilter`)
-   * and holds no row yet reads as landed with no bag, holding the wiki's value. A title no layer holds (a status title, the
+   * and holds no entry yet reads as landed with no bag, holding the wiki's value. A title no layer holds (a status title, the
    * story, a startup action's creation) stands synced, so the change TW5 raises for it after the bridge stands reads as foam
    * and sends nothing; only a later move of it saves.
    */
-  private _standSyncedRows(): void {
+  private _standSyncedEntries(): void {
     const wiki = this.tw5.$tw.wiki;
     this.syncedAtStart.clear();
     for (const title of wiki.filterTiddlers("[all[tiddlers]]")) {
@@ -478,13 +478,13 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
 
   /**
    * THE START BASELINE, TW5's `readTiddlerInfo` for titles no layer answered: what the wiki held when the shore started, for every
-   * persisting title the seed's rows did not cover (a startup action's creation, a rig's own writes). The landed ledger keeps what
+   * persisting title the seed's entries did not cover (a startup action's creation, a rig's own writes). The landed ledger keeps what
    * a LAYER holds, and its readers (the delete's retract or kāpae, the save's route) read it so; this baseline answers only "has the
    * title moved since the start", the one question the hand decision and the bridge ask. A title leaves it the first time it moves.
    */
   private readonly syncedAtStart = new Map<string, unknown>();
 
-  /** The value the hand decision compares against: the landed row where a layer answered, else the start baseline. */
+  /** The value the hand decision compares against: the landed entry where a layer answered, else the start baseline. */
   private _knownOf(title: string): unknown | null {
     const entry = this.ledger.landedOf(title);
     if (entry) return entry.tiddler;
@@ -1249,7 +1249,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
   // ---------------------------------------------------------------------------
 
   start(): () => void {
-    this._standSyncedRows();
+    this._standSyncedEntries();
     if (typeof this.store.addProjection === "function") {
       this._unsubscribe = this.store.addProjection(this);
     } else {
@@ -1285,7 +1285,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     this.door = null;
     this.landing = null;
     this.engineApply = null;
-    // A stopped shore holds no account of the wiki: a restart stands its rows afresh from the wiki (`start`), so no stale
+    // A stopped shore holds no account of the wiki: a restart stands its entries afresh from the wiki (`start`), so no stale
     // landed value reads a later change as foam.
     this.ledger.clear();
     this.landedHeads.clear();
@@ -1804,7 +1804,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     const tombstones: string[] = [];
     const retracts: string[] = [];
     for (const member of members) {
-      const lower = (await this.store.resolveAll(member)).some((row) => this.store.layerIndexOf(row.bagId) < at);
+      const lower = (await this.store.resolveAll(member)).some((entry) => this.store.layerIndexOf(entry.bagId) < at);
       (lower ? tombstones : retracts).push(member);
     }
     return { tombstones, retracts };
@@ -1843,9 +1843,9 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     // returned to the landed value inside its window. A title the store never saw and the wiki does not
     // hold raises no tombstone. A state identical to the value already sent owes nothing either.
     const landed = this.ledger.landedOf(title);
-    // The ledger never answers for a title this shore wrote whose wave has not landed, nor for a title it holds no row or start
+    // The ledger never answers for a title this shore wrote whose wave has not landed, nor for a title it holds no entry or start
     // baseline of (a store change still in flight to the wiki reads the same as a title nobody saw): there the state leaves and the
-    // store decides. TW5's syncer answers the same way: only a title its `readTiddlerInfo` row covers can read as settled.
+    // store decides. TW5's syncer answers the same way: only a title its `readTiddlerInfo` entry covers can read as settled.
     const placed = this.familyPlaced.get(title);
     const placedByFamily = placed !== undefined && state !== null && this._matchesPlaced(placed, state);
     const settled = placedByFamily || (this.sent.has(title)

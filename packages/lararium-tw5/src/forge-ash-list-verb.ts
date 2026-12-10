@@ -10,7 +10,7 @@
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import type { VerbReactor } from "./verb-dispatcher.js";
 import { makeWikiFilterReactor, type TiddlerVerbOptions } from "./tiddler-verbs.js";
-import { pageFilterAnswer, WIKI_ANSWER_BYTES_MAX, type FilterRow } from "./filter-page.js";
+import { pageFilterAnswer, WIKI_ANSWER_BYTES_MAX, type FilterEntry } from "./filter-page.js";
 import { forgeAshList, FORGE_ASH_BLIND, FORGE_SHARD_PREFIX, type ForgeShard } from "./forge-ash-list.js";
 import type { CallSeat } from "./modules/call.js";
 
@@ -32,7 +32,7 @@ export function makeForgeAshListReactor(opts: TiddlerVerbOptions): VerbReactor {
         recipe, filter: `[prefix[${FORGE_SHARD_PREFIX}]has[cid]]`, fields: ["tends", "reads"],
         maxBytes: WIKI_ANSWER_BYTES_MAX, ...(after === null ? {} : { after }),
       }, ctx) as Record<string, unknown>;
-      for (const { title, fields } of (page["rows"] ?? []) as FilterRow[]) {
+      for (const { title, fields } of (page["entries"] ?? []) as FilterEntry[]) {
         shards.push({ path: title.slice(FORGE_SHARD_PREFIX.length), ...fields });
       }
       withheld = Number(page["withheld"] ?? 0);

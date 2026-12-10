@@ -59,8 +59,8 @@ describe.skipIf(wikiSkip)(`the island admits a disk wave by placement alone${ski
 
     const canonRig = rig(CANON, mirrors);
     const toCanon = { ...toDaemon, "to-bag": CANON, "change-id": "chg-w-canon" };
-    const rows = (await canonRig.table.get("INGEST")!(toCanon, ctx(canonRig.composite, toCanon)) as Record<string, unknown>)["carriers"] as Array<Record<string, unknown>>;
-    for (const t of [CAP, SEAL, CHECKPOINT, MEMORY]) expect(rows.find((x) => x["uri"] === t)?.["decision"], t).toBe("ingest");
+    const entries = (await canonRig.table.get("INGEST")!(toCanon, ctx(canonRig.composite, toCanon)) as Record<string, unknown>)["carriers"] as Array<Record<string, unknown>>;
+    for (const t of [CAP, SEAL, CHECKPOINT, MEMORY]) expect(entries.find((x) => x["uri"] === t)?.["decision"], t).toBe("ingest");
     expect(await canonRig.carriersIn()).toEqual([CAP, CHECKPOINT, SEAL, MEMORY].sort());
   });
 
@@ -68,8 +68,8 @@ describe.skipIf(wikiSkip)(`the island admits a disk wave by placement alone${ski
     const BAG = "lar:///ha.ka.ba/wikis/notes/working";
     const r = rig(BAG);
     const args = { "source-uri": "file:///scratch", "to-bag": BAG, "change-id": "chg-w2", carriers: [carrier(MEMORY)] };
-    const rows = (await r.table.get("INGEST")!(args, ctx(r.composite, args)) as Record<string, unknown>)["carriers"] as Array<Record<string, unknown>>;
-    expect(rows[0]!["decision"]).toBe("ingest");
+    const entries = (await r.table.get("INGEST")!(args, ctx(r.composite, args)) as Record<string, unknown>)["carriers"] as Array<Record<string, unknown>>;
+    expect(entries[0]!["decision"]).toBe("ingest");
   });
 
   test("placement grants reject cross-mirror waves and let an ordinary mirror ingest a receipt-fact title", async () => {
@@ -79,8 +79,8 @@ describe.skipIf(wikiSkip)(`the island admits a disk wave by placement alone${ski
     const receiptTitle = "lar:///ha.ka.ba/bags/daemon/receipts/looks-like-a-receipt";
     const receiptCarrier = carrier(receiptTitle);
     const valid = { "source-uri": "/scratch/mirror-a", "to-bag": BAG_A, "change-id": "chg-place-a", carriers: [receiptCarrier] };
-    const rows = (await r.table.get("INGEST")!(valid, ctx(r.composite, valid)) as Record<string, unknown>)["carriers"] as Array<Record<string, unknown>>;
-    expect(rows[0]?.["decision"]).toBe("ingest");
+    const entries = (await r.table.get("INGEST")!(valid, ctx(r.composite, valid)) as Record<string, unknown>)["carriers"] as Array<Record<string, unknown>>;
+    expect(entries[0]?.["decision"]).toBe("ingest");
     expect(await r.store.get(receiptTitle)).not.toBeNull();
 
     const foreign = { ...valid, "to-bag": BAG_B, "change-id": "chg-place-b" };

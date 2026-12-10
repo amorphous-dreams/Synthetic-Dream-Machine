@@ -225,7 +225,7 @@ export function wikiShellPorts(args: WikiShellPortsArgs): WikiShellPorts {
     unbindSlots: args.unbindSlots,
     unbind: async (slug) => {
       const r = retireWorkingLayer(await args.ledger(), slug, args.face);
-      return { realmId: r.realmId, ledgerRows: r.dropped };
+      return { realmId: r.realmId, ledgerEntries: r.dropped };
     },
     forget: async (bags) => {
       const provider = args.provider();

@@ -17,9 +17,9 @@ const F2 = T("aaaaaaa2", "finding-two");
 const F3 = T("aaaaaaa3", "finding-three");
 const MINE = T("bbbbbbb1", "finding-of-my-own");
 
-function streamOf(rows: ReadonlyArray<[title: string, writer: string, note: string, re?: string]>): Map<string, Rec> {
+function streamOf(entries: ReadonlyArray<[title: string, writer: string, note: string, re?: string]>): Map<string, Rec> {
   const records = new Map<string, Rec>();
-  rows.forEach(([title, writer, note, re], i) => records.set(title, { fields: { stream: "weft", note, writer, ...(re ? { re } : {}), ...(i > 0 ? { prev: rows[i - 1]![0] } : {}) } }));
+  entries.forEach(([title, writer, note, re], i) => records.set(title, { fields: { stream: "weft", note, writer, ...(re ? { re } : {}), ...(i > 0 ? { prev: entries[i - 1]![0] } : {}) } }));
   return records;
 }
 const entries = (records: Map<string, Rec>): HeardEntry[] => [...records].map(([t, r]) => heardEntryOf(t, r.fields)).filter((e): e is HeardEntry => e !== null);

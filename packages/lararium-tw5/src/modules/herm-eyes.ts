@@ -5,7 +5,7 @@ module-type: startup
 \*/
 /**
  * herm-eyes: TW5 startup module, the herm's eyes in the wiki VM. It hears every change through the wiki's change event and, on a
- * seat mirror, lane-head fact, Spirit stream entry, dial row or the held-out map moving (or a hand moving
+ * seat mirror, lane-head fact, Spirit stream entry, dial entry or the held-out map moving (or a hand moving
  * `$:/state/lares/herm-eyes`), runs one `hermPass` (`../herm-eyes.ts`). The pass
  * proposes and acts nowhere; each proposal opens on `$:/StoryList`, which the face layout carries to the face's river.
  */

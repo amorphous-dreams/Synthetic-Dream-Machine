@@ -6,7 +6,7 @@
  *   2) addLayer for each slot in cascade order (bottom-up): oracle floor first, temp last
  *   3) temp uses memory, oracle wraps its seed store with the floor read-face, the kahua slot reads the stage's fold under
  *      the face (`kahuaStageStore`), and other slots use AutomergeDocStore
- *   4) IslandAdaptor projection registers, names each seed title's bag (`standFromSeed`) and stands one row per synced title (`start`)
+ *   4) IslandAdaptor projection registers, names each seed title's bag (`standFromSeed`) and stands one entry per synced title (`start`)
  *   5) the records that wait for boot (boot-set ground, the boot's gap) enter the shore landing queue; its checkpoint resolves
  *      when that queue empties
  *
@@ -224,7 +224,7 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
 }
 
 /**
- * Mount the shore on a booted engine over a laid composition: the adaptor registers and stands one row per synced title, each
+ * Mount the shore on a booted engine over a laid composition: the adaptor registers and stands one entry per synced title, each
  * seed title's naming its bag (`standFromSeed`, then `start`: TW5's `Syncer.readTiddlerInfo`), the slot pointers seed, the records that wait for boot land through the
  * shore's queue, and the seed checkpoint arms. `seed`, where the engine booted over wave zero, carries what the boot store
  * took; the changes the composition told during the boot (`IslandSeed.release`) land afresh.
@@ -242,7 +242,7 @@ export function mountIslandShore(tw5: TW5Engine, laid: LaidComposition, seed: Pi
 
   const adaptor = new IslandAdaptor(tw5, composite, recipe.wikiSlug);
   adaptor.installLandingQueue();
-  // The books stand before the shore hears anything: a change heard after this lands over the rows, never under them. The seed
+  // The books stand before the shore hears anything: a change heard after this lands over the entries, never under them. The seed
   // names its titles' bags; `start` stands every other synced title the boot pass left as landed with no bag, so a boot write
   // to a title no layer holds reads as foam when TW5 tells it, and no hold waits on any checkpoint.
   adaptor.standFromSeed(seed);

@@ -7,14 +7,14 @@ const verdict = (h8: string, line: string) => ({
   fields: { stream: "lares-alpha#00001", note: `${line.slice(0, 71)}…`, text: line },
 });
 const A = "a".repeat(40), B = "b".repeat(40), C = "c".repeat(40), D = "d".repeat(40);
-const ROWS = [
+const ENTRIES = [
   verdict("00000001", `landed spirit/ferry: FLOOR GATE LANDED ${A.slice(0, 9)} on develop (was ${B.slice(0, 9)})`),
   verdict("00000002", `landed spirit/oar.2: FLOOR GATE LANDED ${A.slice(0, 9)} on develop (was ${B.slice(0, 9)})`),
   verdict("00000003", `landed spirit/sail: FLOOR GATE LANDED ${B.slice(0, 9)} on develop (was ${C.slice(0, 9)})`),
   verdict("00000004", `landed spirit/keel: FLOOR GATE LANDED ${C.slice(0, 9)} on develop (was ${D.slice(0, 9)})`),
   verdict("00000005", "crest-green develop: the crest reads green"),
 ];
-const landings = (): Landing[] => ROWS.map((r) => landingOf(r.title, r.fields)).filter((l): l is Landing => l !== null);
+const landings = (): Landing[] => ENTRIES.map((r) => landingOf(r.title, r.fields)).filter((l): l is Landing => l !== null);
 
 describe("o-takiage reads its scope as a first-class param", () => {
   test("RED: crest, lane and family parse; a malformed word refuses by name with its cure", () => {
@@ -50,7 +50,7 @@ describe("o-takiage reads its scope as a first-class param", () => {
     expect(crestLanes(loop, A, null).lanes).toEqual(["x", "y"]);
   });
 
-  test("RED: a lane holds its own traces and the rows its own hum marked; a neighbour whose name shares a prefix stays out", () => {
+  test("RED: a lane holds its own traces and the entries its own hum marked; a neighbour whose name shares a prefix stays out", () => {
     const lanes = ["ferry"];
     const lane = { kind: "lane", lane: "ferry" } as const;
     expect(inScope(lane, lanes, `${root}stream/ferry-11111111-claim`, { stream: "ferry" })).toBe(true);
@@ -67,7 +67,7 @@ describe("o-takiage reads its scope as a first-class param", () => {
     expect(inScope(lane, lanes, `${root}forge/ferryboat`, {})).toBe(false);
   });
 
-  test("RED: a crest holds each resolved lane's rows; a family holds its prefix alone", () => {
+  test("RED: a crest holds each resolved lane's entries; a family holds its prefix alone", () => {
     const crest = { kind: "crest", sha: A, since: null } as const;
     expect(inScope(crest, ["ferry", "oar"], `${root}seat/oar/1`, {})).toBe(true);
     expect(inScope(crest, ["ferry", "oar"], `${root}seat/sail/1`, {})).toBe(false);

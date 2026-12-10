@@ -7,13 +7,13 @@
  *   beat     5–8    the tagline
  *   measure  9–12   the card: each slot's first line, a record's text left home
  *   arc      13–16  the whole record (a meme's carrier paged on slot boundaries and joined)
- *   theme    17–20  the record and its family (transclusions, citers, its course row)
+ *   theme    17–20  the record and its family (transclusions, citers, its course entry)
  *
  * It takes `10/measure`, the rank word alone (`measure`) or the number alone (`10`); each resolves to the same band, and the
  * answer echoes the `N/rank` it read. A rank word alone seats its band's canonical number (pulse 2 · beat 6 · measure 10 ·
  * arc 16 · theme 18), the numbers the seed's own worked firings write. A number and a rank that disagree refuse by name.
  *
- * Absent, a door's own default stands: a carrier's `#/takes` may seat a `default/` on its aperture row (the bare door reads
+ * Absent, a door's own default stands: a carrier's `#/takes` may seat a `default/` on its aperture entry (the bare door reads
  * `beat`); a read with none keeps its gradient (whole within a page, its card past it).
  *
  * A LEAF: pure; `modules/call.ts` reads the bound value and the seats turn the rank into their reactor's args.
@@ -89,7 +89,7 @@ export function readRangeArgs(rank: ApertureRank, slotted: boolean): Record<stri
   return slotted && !reachesWhole(rank) ? { aperture: rank } : { meme: true, aperture: rank };
 }
 
-/** THE FILTER DOOR'S RANGE (`engine.filter.pages`): measure a page of has lines (`card`), arc and theme rows carrying their text or lines (`whole`). */
+/** THE FILTER DOOR'S RANGE (`engine.filter.pages`): measure a page of has lines (`card`), arc and theme entries carrying their text or lines (`whole`). */
 export function filterRangeArgs(rank: ApertureRank): Record<string, unknown> {
   if (rank === "measure") return { depth: "card" };
   if (reachesWhole(rank)) return { depth: "whole" };

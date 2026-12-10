@@ -15,6 +15,6 @@ describe('the founding act rides the lararium plugin', () => {
     expect(mod, `${TITLE} must stand in the packed plugin`).toBeDefined();
     expect(mod!['module-type']).toBe('library');
     expect(mod!.text).toContain('foundLane');
-    expect(mod!.text).toContain('selectCourseRow');
+    expect(mod!.text).toContain('selectCourseEntry');
   });
 });

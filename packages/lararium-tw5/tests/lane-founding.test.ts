@@ -37,18 +37,18 @@ const course = "!! Rank\n\n# ''First lane.'' Keep every word.\n## child stays\n#
 const FIRST = spiritOf('first-lane');
 const SECOND = spiritOf('second-lane');
 
-describe('the founding act sets the course row into the shrine (weave#/work-drives)', () => {
+describe('the founding act sets the course entry into the shrine (weave#/work-drives)', () => {
   it('lands the course without the item and the shrine with a founded work slot, in one change', async () => {
     const g = groundOf({ [COURSE]: { title: COURSE, text: course } }, { [FIRST]: carrier(FIRST, [['#/orders', 'Carry the lane.']]) });
     const a = await foundLane(g.ground, { slug: 'first-lane', lead: 'First lane' });
-    expect(a).toMatchObject({ decision: 'founded', work: `${FIRST}${WORK_SLOT}`, shrine: FIRST, created: true, row: "# ''First lane.'' Keep every word.\n## child stays\n" });
+    expect(a).toMatchObject({ decision: 'founded', work: `${FIRST}${WORK_SLOT}`, shrine: FIRST, created: true, entry: "# ''First lane.'' Keep every word.\n## child stays\n" });
     expect(g.held.get(COURSE)!['text']).toBe("!! Rank\n\n# ''Second lane.'' Work.\n");
     const text = g.memes.get(FIRST)!;
     expect(text).toContain(`<<~ ahu slot=\`#/work-drives\`>>\n\n!! ${SECTION}\n\n# ''First lane.'' Keep every word.\n## child stays\n\n<<~/ahu>>\n\n<<^ code=\`&#x0003;\``);
     expect(text).toContain('Carry the lane.');
     expect(g.log).toEqual([`change:${COURSE}|${FIRST}`, 'touch:first-lane:2']);
   });
-  it('appends the row inside a standing work slot without losing its bytes, past a nested slot', async () => {
+  it('appends the entry inside a standing work slot without losing its bytes, past a nested slot', async () => {
     const standing = carrier(SECOND, [['#/work-drives', "!! Acts\n\n# ''Old.'' Act.\n\n<<~ ahu slot=`#/work-drives/note`>>\n\nA note.\n\n<<~/ahu>>"], ['#/open', 'Open intent.']]);
     const g = groundOf({ [COURSE]: { title: COURSE, text: course } }, { [SECOND]: standing });
     const a = await foundLane(g.ground, { slug: 'second-lane', lead: 'Second lane' });
@@ -66,8 +66,8 @@ describe('the founding act sets the course row into the shrine (weave#/work-driv
   });
   it('refuses absence and ambiguity, naming the count, and lands nothing', async () => {
     const g = groundOf({ [COURSE]: { title: COURSE, text: course + "# ''Second lane.'' Again.\n" } }, { [spiritOf('x')]: carrier(spiritOf('x'), [['#/orders', 'o']]) });
-    await expect(foundLane(g.ground, { slug: 'x', lead: 'Second lane' })).rejects.toMatchObject({ reason: 'row-ambiguous', message: expect.stringContaining('2') });
-    await expect(foundLane(g.ground, { slug: 'x', lead: 'Nothing' })).rejects.toMatchObject({ reason: 'row-absent' });
+    await expect(foundLane(g.ground, { slug: 'x', lead: 'Second lane' })).rejects.toMatchObject({ reason: 'entry-ambiguous', message: expect.stringContaining('2') });
+    await expect(foundLane(g.ground, { slug: 'x', lead: 'Nothing' })).rejects.toMatchObject({ reason: 'entry-absent' });
     expect(g.log).toEqual([]);
   });
   it('refuses a malformed slug, an absent course and an absent shrine, naming the cure', async () => {

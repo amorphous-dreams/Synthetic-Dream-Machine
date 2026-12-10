@@ -187,7 +187,7 @@ describe.skipIf(wikiSkip)(`mountIslandShore — the slot pointers reach the wiki
 
 /**
  * A BOOT WRITE STANDS SYNCED. Before the shore starts, the wiki holds the engine's own startup state: TiddlyWiki
- * writes a default `$:/StoryList` and `$:/HistoryList` there. Those are no hand's edits. The shore stands a row for
+ * writes a default `$:/StoryList` and `$:/HistoryList` there. Those are no hand's edits. The shore stands an entry for
  * each when it starts (TW5's `Syncer.readTiddlerInfo`), so the change TW5 tells after the bridge stands reads as foam:
  * the default story never lands over the person's stored one, and never refuses for want of a bag.
  */

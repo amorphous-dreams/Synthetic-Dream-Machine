@@ -30,7 +30,7 @@
  *                test route never seats (`CUSTODY_KEYS`: a face root, a cold route, a quorum's seats, the keep key).
  *   placeholder  the row binds a `<placeholder>` value (`base/<hash>`): it teaches a shape, and no press can fill it.
  *   off-surface  the row binds an arg the cli skin never takes, so the terminal renders no line for it (affordance-read's
- *                `rowsOf` drops it on that surface); the glass may still press it.
+ *                `linesOf` drops it on that surface); the glass may still press it.
  *   canon-reach  a write carrier (`.puts` `.adds` `.renames` `.removes`) whose row binds `recipe/lares` or a `from/` bag: it lands in canon,
  *                which the witness never seeds and a scratch house takes no write into. The law holding, never a red.
  *   no-bag       the row binds a `bag/` slug no scratch genesis seats (`ABSENT_BAGS`).
@@ -105,9 +105,9 @@ export function mentions(text, code) {
 
 /**
  * THE PLAN: every carrier the vessel's wiki holds (`vessel.carriers()`: each API carrier and its slot records), each with its `#/shows` rows, each row either pressable (its sigil, read
- * through affordance-read's `rowsOf` on the cli surface) or held with its reason. `lib` hands the readers in
- * (`rowsOf`, `takesRows`, `seatHintRows`, `skinRows`, `carrierOf`, `carrierViewOfText` from affordance-read, `parseHasRows`
- * from affordance-rows), so a test plants records and reads the same derivation.
+ * through affordance-read's `linesOf` on the cli surface) or held with its reason. `lib` hands the readers in
+ * (`linesOf`, `takesLines`, `seatHintLines`, `skinLines`, `carrierOf`, `carrierViewOfText` from affordance-read, `parseHasLines`
+ * from affordance-lines), so a test plants records and reads the same derivation.
  */
 export function planRows(pack, lib, { only = null, posture = "seat", watch = "fill" } = {}) {
   const records = pack.records ?? {};
@@ -118,9 +118,9 @@ export function planRows(pack, lib, { only = null, posture = "seat", watch = "fi
     if (only !== null && !address.includes(only)) continue;
     const title = lib.carrierOf(view, address);
     if (title === null) { out.push({ address, title: null, rows: [], unread: "no carrier record answers this address in the pack" }); continue; }
-    const args = lib.takesRows(textOf, title);
+    const args = lib.takesLines(textOf, title);
     const argNames = new Set(args.map((r) => r.name));
-    const gates = lib.seatHintRows(textOf, title).filter((r) => r.entity === "gate");
+    const gates = lib.seatHintLines(textOf, title).filter((r) => r.entity === "gate");
     const wide = gates.filter((g) => !argNames.has(g.name));
     const handGate = posture === "hand" ? undefined : wide.find((g) => g.params["who"] === "hand");
     const custodyGate = wide.find((g) => CUSTODY_GATES.has(g.name) || CUSTODY_KEYS.has(g.params["key"] ?? ""));
@@ -128,13 +128,13 @@ export function planRows(pack, lib, { only = null, posture = "seat", watch = "fi
       ...args.filter((r) => r.params["gate"] === "hand").map((r) => r.name),
       ...gates.filter((g) => argNames.has(g.name) && g.params["who"] === "hand").map((g) => g.name),
     ]);
-    const bands = lib.parseHasRows(textOf(`${title}#/answers`) ?? "", "band").map((r) => r.name);
-    const refusals = lib.parseHasRows(textOf(`${title}#/refuses`) ?? "", "refusal").map((r) => r.name);
+    const bands = lib.parseHasLines(textOf(`${title}#/answers`) ?? "", "band").map((r) => r.name);
+    const refusals = lib.parseHasLines(textOf(`${title}#/refuses`) ?? "", "refusal").map((r) => r.name);
     const codes = [...new Set([...refusals, ...bands])];
     const takesYes = argNames.has("yes");
     const watches = argNames.has("until") && argNames.has("face");
-    const sigils = new Map(lib.rowsOf(textOf, title, "#/shows", "cli").filter((r) => r.entity === "example" && typeof r.sigil === "string").map((r) => [r.name, r.sigil]));
-    const rows = lib.parseHasRows(textOf(`${title}#/shows`) ?? "", "example").map((ex) => {
+    const sigils = new Map(lib.linesOf(textOf, title, "#/shows", "cli").filter((r) => r.entity === "example" && typeof r.sigil === "string").map((r) => [r.name, r.sigil]));
+    const rows = lib.parseHasLines(textOf(`${title}#/shows`) ?? "", "example").map((ex) => {
       const row = { name: ex.name, tagline: ex.role, shown: codes.filter((c) => mentions(ex.role, c)), sigil: sigils.get(ex.name) ?? null, fill: {} };
       const bound = [...Object.keys(ex.params).filter((k) => k !== "then"), ...ex.bare];
       const placeholder = Object.entries(ex.params).find(([, v]) => PLACEHOLDER.test(v));
@@ -472,8 +472,8 @@ const treeState = () => spawnSync("git", ["-C", SHORE, "status", "--porcelain"],
 async function loadLib() {
   const { distModule } = await import("./corpus-read.mjs");
   const read = await distModule(TW5_DIST, "affordance-read.js", TOOL);
-  const rows = await distModule(TW5_DIST, "affordance-rows.js", TOOL);
-  return { ...read, parseHasRows: rows.parseHasRows };
+  const rows = await distModule(TW5_DIST, "affordance-lines.js", TOOL);
+  return { ...read, parseHasLines: rows.parseHasLines };
 }
 
 async function main(argv) {

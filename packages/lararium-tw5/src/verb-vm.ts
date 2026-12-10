@@ -2,9 +2,9 @@
  * verb-vm — the verb lifecycle's conclusion for the daemon causal island.
  *
  * No invocation rests in any wiki: the dispatcher holds each ask in memory. This module writes each outcome two ways: a
- * VERDICT ROW into the island's ANSWER store (`answer-home`: memory alone, a store no recipe composes and no mirror
+ * VERDICT RECORD into the island's ANSWER store (`answer-home`: memory alone, a store no recipe composes and no mirror
  * names), and the WHOLE ANSWER into the answer ring (`answerRingOf`), memory alone. No outcome body rests anywhere, and
- * a read with no effect key leaves no row at all.
+ * a read with no effect key leaves no entry at all.
  *
  * Meme: lar:///ha.ka.ba/lararium/tw5/verb-vm
  */
@@ -34,7 +34,7 @@ export { EFFECT_URI_PREFIX };
 //
 // A verb's whole answer embeds the handler's FULL return value under `results[summary].output`. For a batch verb (e.g.
 // INGEST) that means a per-carrier result array, unbounded across a corpus seed (214 entries measured for one lararium
-// ingest). The answer store holds none of it (the verdict row carries a hash and a byte count), yet the answer
+// ingest). The answer store holds none of it (the verdict record carries a hash and a byte count), yet the answer
 // still crosses the island's message, rides the socket and waits in the answer ring's bounded memory.
 //
 // So any top-level array field in the answer's `output` that crosses AUDIT_ARRAY_CAP entries gives way to a BOUNDED
@@ -42,30 +42,30 @@ export { EFFECT_URI_PREFIX };
 // possible and verifiable), and a small sample. Below the cap the array rides FAITHFULLY, and a caller reads exact
 // per-carrier detail.
 //
-// A ROW A PERSON MUST ACT ON STAYS NAMED. A summary that counted refusals and named none would leave a
+// A ENTRY A PERSON MUST ACT ON STAYS NAMED. A summary that counted refusals and named none would leave a
 // refused carrier unfindable, and a refusal nobody can find stays unfixable. So the summary HOLDS every
-// row whose decision applied nothing and asks for a hand (`refuse`, `conflict`), whole, up to the cap,
-// and states how many more such rows it leaves unnamed (`heldMore`). Zero says the summary names every
-// one. A caller that reads `heldMore` above zero asks again in waves under the cap, where every row
+// entry whose decision applied nothing and asks for a hand (`refuse`, `conflict`), whole, up to the cap,
+// and states how many more such entries it leaves unnamed (`heldMore`). Zero says the summary names every
+// one. A caller that reads `heldMore` above zero asks again in waves under the cap, where every entry
 // rides whole (the ingest gesture pages so: `lares-cli/src/ingest-core.ts` `settleIngest`).
 
 /** Past this many entries a top-level array of an outcome's output rides as a bounded summary. */
 export const AUDIT_ARRAY_CAP = 32;
 
-/** The decisions that apply nothing and ask a person to act: each such row stays named in a summary. */
+/** The decisions that apply nothing and ask a person to act: each such entry stays named in a summary. */
 const HELD_DECISIONS: ReadonlySet<string> = new Set(["refuse", "conflict"]);
 
 /** The bounded stand-in for an oversized array field — a summary, not the body. */
 export interface BoundedArraySummary {
   readonly boundedArrayCount: number;
-  /** Rows per `decision`, over the rows that carry one. An array whose rows carry none (titles, plain
+  /** Entries per `decision`, over the entries that carry one. An array whose entries carry none (titles, plain
    *  strings) tallies nothing, so the tally never invents a decision nobody made. */
   readonly tallies: Readonly<Record<string, number>>;
   readonly sha256: string;
   readonly sample: readonly unknown[];
-  /** Every row whose decision reads `refuse` or `conflict`, whole, in wave order, up to the cap. */
+  /** Every entry whose decision reads `refuse` or `conflict`, whole, in wave order, up to the cap. */
   readonly held: readonly unknown[];
-  /** How many `refuse` and `conflict` rows `held` leaves unnamed; zero says it names every one. */
+  /** How many `refuse` and `conflict` entries `held` leaves unnamed; zero says it names every one. */
   readonly heldMore: number;
 }
 
@@ -142,16 +142,16 @@ function reportsChange(touched: CallTouches | undefined): boolean {
 }
 
 /**
- * CONCLUDE ONE VERB: the verdict row rests, the whole answer rides the ring.
+ * CONCLUDE ONE VERB: the verdict record rests, the whole answer rides the ring.
  *
  * The whole outcome (`concludeVerb`: results, the change report, the cause) goes to the vessel's answer ring, memory
- * alone, for the caller that waits. The answer store takes the VERDICT ROW (`verdictRowOf`): no `results`, no
- * `touched`, no `cause`; a hash and a byte count stand for the body. The row lands first, then the effect index, then
+ * alone, for the caller that waits. The answer store takes the VERDICT RECORD (`verdictRowOf`): no `results`, no
+ * `touched`, no `cause`; a hash and a byte count stand for the body. The entry lands first, then the effect index, then
  * the answer, so a caller that hears the answer finds its verdict already standing.
  *
- * A READ LEAVES NO ROW (`ridesAnswerRing`: a READ verb asked with no effect key): its answer rides the ring and nothing
+ * A READ LEAVES NO ENTRY (`ridesAnswerRing`: a READ verb asked with no effect key): its answer rides the ring and nothing
  * rests. EVIDENCE BACKS THE DECLARATION: a read whose change report names a document wrote something after all, so its
- * verdict row lands after the fact and the island says `read-verb-wrote` by the verb's name.
+ * verdict record lands after the fact and the island says `read-verb-wrote` by the verb's name.
  */
 export async function writeOutcome(
   answers: CompositeStore,
@@ -200,21 +200,21 @@ export async function writeOutcome(
     inputDigest,
     ...(opts.invocation.effectKey !== undefined && { effectKey: opts.invocation.effectKey }),
   });
-  const row = verdictRowOf(answer);
+  const entry = verdictRowOf(answer);
   const read = ridesAnswerRing(opts.invocation.action, opts.invocation.effectKey);
   const wrote = read && reportsChange(opts.touched);
-  if (wrote) console.warn(`[verb-vm] read-verb-wrote: "${opts.invocation.action}" (request ${opts.invocation.requestId}) stands in the read set and its call changed ${Object.keys(opts.touched!).length} document(s); its verdict row lands after the fact. Take "${opts.invocation.action}" out of READ_VERBS (mesh call-touches) or end the write in its handler.`);
+  if (wrote) console.warn(`[verb-vm] read-verb-wrote: "${opts.invocation.action}" (request ${opts.invocation.requestId}) stands in the read set and its call changed ${Object.keys(opts.touched!).length} document(s); its verdict record lands after the fact. Take "${opts.invocation.action}" out of READ_VERBS (mesh call-touches) or end the write in its handler.`);
   // THE LEDGER RIDES THE ANSWER STORE: its one layer rests in memory, never in a layer any mirror reads. It holds the verdict
   // alone, and a read that changed nothing leaves none.
-  if (!read || wrote) await answers.put(row, origin);
+  if (!read || wrote) await answers.put(entry, origin);
 
   // Effect index — single writer (the daemon worker). Only a `done` outcome with an
   // effect key indexes; an `error` outcome indexes nothing, so a failed effect may be
   // retried under a fresh requestId without the dedup path ever shadowing it.
-  // THE ROW ANSWERS A DEDUP BY ITSELF: it names the digest its attempt carried and the measure of the body it left, so a
-  // later attempt under the same effect key decides against this row alone and joins no outcome row.
+  // THE ENTRY ANSWERS A DEDUP BY ITSELF: it names the digest its attempt carried and the measure of the body it left, so a
+  // later attempt under the same effect key decides against this entry alone and joins no outcome entry.
   if (opts.status === "done" && opts.invocation.effectKey !== undefined && opts.result?.["visit"] !== true) {
-    const measure = row.tiddler as Record<string, unknown>;
+    const measure = entry.tiddler as Record<string, unknown>;
     await answers.put({
       tiddler: {
         title:          `${EFFECT_URI_PREFIX}${opts.invocation.effectKey}`,
@@ -240,7 +240,7 @@ export async function writeOutcome(
  *
  * `priorResults` carries the prior attempt's body where this island's answer ring still holds it: the copy's answer
  * then rides whole. Where the body already left (`priorResults` null), the copy answers `effect-of` beside the measure
- * the effect row kept (`resultSha256`, `resultBytes`), and its caller reads a released body. Either way the verdict row
+ * the effect record kept (`resultSha256`, `resultBytes`), and its caller reads a released body. Either way the verdict record
  * rests no body.
  */
 export async function copyEffectOutcome(
@@ -271,7 +271,7 @@ export async function copyEffectOutcome(
     touched:     {},
     ...(opts.chore !== undefined && { chore: opts.chore }),
   });
-  // A copy whose body left carries no `results` at all, and names the measure the effect row kept in its place.
+  // A copy whose body left carries no `results` at all, and names the measure the effect record kept in its place.
   const { results: _empty, ...bare } = whole.tiddler as Record<string, unknown>;
   const answer = opts.priorResults !== null ? whole : {
     ...whole,

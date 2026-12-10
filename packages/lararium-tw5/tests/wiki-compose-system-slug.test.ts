@@ -1,6 +1,6 @@
 /**
  * A system wiki's LIVE canon doc rests in the Kahu realm (the vessel's `systemCanonUrl`, named to a hand the cabal admits);
- * no catalog row names it. Its default recipe stands in the floor plane. The vessel composes it
+ * no catalog entry names it. Its default recipe stands in the floor plane. The vessel composes it
  * through its OWN catalog record: `init-wiki` mints nothing for a system slug, and `add-bag` /
  * `remove-bag` adopt the default into the catalog on the first edit. A user slug walks the
  * mint-and-append path with the system floor carried through @floor.
@@ -44,7 +44,7 @@ function rig() {
     [recipeUri("floor", "lares")]: rec(recipeUri("floor", "lares"), { "bag-stack": DEFAULT_STACK }),
   });
   const catalog = plane("automerge:catalog", {});
-  // The Kahu realm names the live canon doc to the hand the cabal admits; no catalog row carries it.
+  // The Kahu realm names the live canon doc to the hand the cabal admits; no catalog entry carries it.
   const systemCanonUrl = async (bag: string): Promise<string | null> => (bag === LARES ? "automerge:lares-canon" : null);
   const created: string[] = [];
   const repo = {
@@ -79,19 +79,19 @@ describe("a system slug composes through the vessel's own record", () => {
     expect(out).toMatchObject({ wikiUri: wikiUri("lares"), canonBag: wikiBagUri("lares") });
   });
 
-  test("CONTROL: a vessel outside the Kahu cabal (no live canon named) finds no wiki on a system slug, and lists its row without a document", async () => {
+  test("CONTROL: a vessel outside the Kahu cabal (no live canon named) finds no wiki on a system slug, and lists its entry without a document", async () => {
     const r = rig();
     await expect(makeInitWikiReactor({ ...r.mint, systemCanonUrl: async () => null })({ slug: "lares" }, ctx)).rejects.toThrow(/system-bag: "lares" names a system bag, and no wiki stands on it/);
     await expect(makeInitWikiReactor({ ...r.mint, systemCanonUrl: undefined as never })({ slug: "lares" }, ctx)).rejects.toThrow(/system-bag/);
-    const rows = (await makeListWikisReactor(r.catalog.accessor, r.floor.accessor, async () => null)({}, ctx))["wikis"];
-    // The row says why it names no document: its canon reads through the floor snapshot, which no document stands behind.
-    expect(rows).toEqual([expect.objectContaining({ slug: "lares", kind: "system", automergeUrl: null, canon: "floor" })]);
+    const entries = (await makeListWikisReactor(r.catalog.accessor, r.floor.accessor, async () => null)({}, ctx))["wikis"];
+    // The entry says why it names no document: its canon reads through the floor snapshot, which no document stands behind.
+    expect(entries).toEqual([expect.objectContaining({ slug: "lares", kind: "system", automergeUrl: null, canon: "floor" })]);
     const held = (await makeListWikisReactor(r.catalog.accessor, r.floor.accessor, r.systemCanonUrl)({}, ctx))["wikis"];
     expect(held).toEqual([expect.objectContaining({ slug: "lares", kind: "system", automergeUrl: "automerge:lares-canon" })]);
     expect(held).toEqual([expect.not.objectContaining({ canon: "floor" })]);
   });
 
-  test("init-wiki and list-wikis on a system slug answer the realm's document while a catalog row names another (CONTROL: with no realm document named, the row answers)", async () => {
+  test("init-wiki and list-wikis on a system slug answer the realm's document while a catalog entry names another (CONTROL: with no realm document named, the entry answers)", async () => {
     const r = rig();
     r.catalog.tiddlers[LARES] = rec(LARES, { text: "automerge:stray" });
     expect(await makeInitWikiReactor(r.mint)({ slug: "lares" }, ctx)).toMatchObject({ system: true, wikiDocUrl: "automerge:lares-canon" });
@@ -138,9 +138,9 @@ describe("a system slug composes through the vessel's own record", () => {
 
   test("a default-composed system wiki lists once as default", async () => {
     const r = rig();
-    const rows = (await makeListWikisReactor(r.catalog.accessor, r.floor.accessor)({}, ctx))["wikis"];
-    expect(rows).toEqual([expect.objectContaining({ slug: "lares", composition: "default" })]);
-    expect(rows).toEqual([expect.not.objectContaining({ defaultDiffers: expect.anything() })]);
+    const entries = (await makeListWikisReactor(r.catalog.accessor, r.floor.accessor)({}, ctx))["wikis"];
+    expect(entries).toEqual([expect.objectContaining({ slug: "lares", composition: "default" })]);
+    expect(entries).toEqual([expect.not.objectContaining({ defaultDiffers: expect.anything() })]);
   });
 
   test("a system slug with no floor recipe refuses with advice that fits, never `wiki init`", async () => {
@@ -152,13 +152,13 @@ describe("a system slug composes through the vessel's own record", () => {
   });
 
   describe("control: a user slug walks the mint-and-append path", () => {
-    test("init-wiki mints once and writes its catalog rows; add-bag appends with no adoption", async () => {
+    test("init-wiki mints once and writes its catalog entries; add-bag appends with no adoption", async () => {
       const r = rig();
       const out = await makeInitWikiReactor(r.mint)({ slug: "elyncia" }, ctx);
       expect(r.created).toEqual(["create"]);
       expect(out).toMatchObject({ status: "minted", wikiUri: wikiUri("elyncia"), canonBag: wikiBagUri("elyncia") });
       expect(r.catalog.tiddlers[wikiBagUri("elyncia")]).toBeDefined();
-      // The canon row stamps no `mirror-root`: nothing reads it, and the working layer projects under its realm root.
+      // The canon entry stamps no `mirror-root`: nothing reads it, and the working layer projects under its realm root.
       expect(JSON.stringify(r.catalog.tiddlers[wikiBagUri("elyncia")])).not.toContain("mirror-root");
       expect(r.catalog.tiddlers[recipeUri("catalog", "elyncia")]).toBeDefined();
       expect(plainField(r.catalog.tiddlers[recipeUri("catalog", "elyncia")], "bag-stack"))

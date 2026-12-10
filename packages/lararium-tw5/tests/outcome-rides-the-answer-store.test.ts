@@ -1,7 +1,7 @@
 /**
  * AN OUTCOME AND ITS EFFECT INDEX RIDE THE ANSWER STORE.
  *
- * Placement decides residency: a verb's outcome record and the effect index row that names it wait in the realm's answer
+ * Placement decides residency: a verb's outcome record and the effect index entry that names it wait in the realm's answer
  * store (`answer-home`): memory alone, no document, no recipe and no mirror, so neither reaches a projected layer. The daemon wiki's working slot (mirrored at `wikis/daemon-<F>`) and the daemon document rest neither.
  *
  * Control: the outcome's own content (status, results) stands unchanged.
@@ -24,7 +24,7 @@ describe("an outcome and its effect index ride the answer store", () => {
     expect(JSON.parse(String(record.tiddler["results"]))).toEqual({ a: { ok: true } });
   });
 
-  test("a written outcome and its effect index row land in the answer store alone; the working slot and the daemon bag hold neither", async () => {
+  test("a written outcome and its effect index entry land in the answer store alone; the working slot and the daemon bag hold neither", async () => {
     const working = wikiSlotUri("daemon", "working");
     const daemonBag = new MemoryTiddlerStore(DAEMON_BAG_ID);
     const slot = new MemoryTiddlerStore(working);
@@ -40,14 +40,14 @@ describe("an outcome and its effect index ride the answer store", () => {
     expect(await control.get(`${OUTCOME_URI_PREFIX}r3`), "the outcome rides the answer store").not.toBeNull();
     const index = await control.get(`${EFFECT_URI_PREFIX}effect-key-3`);
     expect(index, "the effect index rides the answer store").not.toBeNull();
-    expect(index?.tiddler["request-id"], "CONTROL: the row still names its attempt").toBe("r3");
+    expect(index?.tiddler["request-id"], "CONTROL: the entry still names its attempt").toBe("r3");
     expect(await slot.listVisible(), "the mirrored working slot rests neither").toEqual([]);
     expect(await daemonBag.listVisible(), "the daemon document rests neither").toEqual([]);
-    // THE ROW HOLDS THE VERDICT ALONE (the ledger diet): no body in the answer store, the whole answer in the ring.
-    const row = (await control.get(`${OUTCOME_URI_PREFIX}r3`))?.tiddler as Record<string, unknown>;
-    expect(row["results"]).toBeUndefined();
-    expect(JSON.stringify(row)).not.toContain("private-heron");
-    expect(typeof row["result-sha256"]).toBe("string");
+    // THE ENTRY HOLDS THE VERDICT ALONE (the ledger diet): no body in the answer store, the whole answer in the ring.
+    const entry = (await control.get(`${OUTCOME_URI_PREFIX}r3`))?.tiddler as Record<string, unknown>;
+    expect(entry["results"]).toBeUndefined();
+    expect(JSON.stringify(entry)).not.toContain("private-heron");
+    expect(typeof entry["result-sha256"]).toBe("string");
     expect(JSON.parse(String(answerRingOf(control).get("r3")?.tiddler["results"]))).toEqual({ summary: { ok: true, output: { body: "private-heron" } } });
   });
 });

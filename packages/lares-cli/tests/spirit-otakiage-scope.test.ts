@@ -358,12 +358,12 @@ describe("the burn resumes and leaves its row (lar:///ha.ka.ba/memory/forge/burn
     const rowsOf = () => [...h.store.keys()].filter((t) => t.startsWith(`${RESIDUE_ROOT}/oar/`)).sort();
     expect(rowsOf()).toHaveLength(1);
     const partial = h.store.get(rowsOf()[0]!)!;
-    expect(partial).toMatchObject({ lane: "oar", burn: "partial", "rows-burned": "1", "ash-slug": slug, "written-bytes": "unknown", ratio: "" });
+    expect(partial).toMatchObject({ lane: "oar", burn: "partial", "tiddlers-burned": "1", "ash-slug": slug, "written-bytes": "unknown", ratio: "" });
     expect(Number(partial["bytes-freed"])).toBeGreaterThan(0);
     const again = await run(argv({ scope: "lane:oar", pool, day: "2026-12-04" }));
     expect(again.exit, JSON.stringify(again.printed)).toBe(0);
     const whole = rowsOf().map((t) => h.store.get(t)!).find((f) => f["burn"] === "whole")!;
-    expect(whole).toMatchObject({ lane: "oar", "rows-burned": "3", "ash-slug": slug, "written-bytes": "unknown" });
+    expect(whole).toMatchObject({ lane: "oar", "tiddlers-burned": "3", "ash-slug": slug, "written-bytes": "unknown" });
     expect(rows.every((t) => !h.store.has(t))).toBe(true);
     // THE RECORD RIDES THE HERM.
     expect(h.calls.filter((c) => c.verb === "tiddler-put" && String(c.args["title"]).startsWith(`${RESIDUE_ROOT}/`)).every((c) => c.args["recipe"] === "herm")).toBe(true);
@@ -437,7 +437,7 @@ describe("the final hum lifts the gems, then hands the residue to o-takiage (ota
     const out = await finalHum(door, { lane, world: world(), recipe: "default", pool, facePool: undefined, span: "measure" });
     const rows = [...h.store.keys()].filter((t) => t.startsWith(`${RESIDUE_ROOT}/`));
     expect(rows).toHaveLength(1);
-    expect(h.store.get(rows[0]!)).toMatchObject({ lane, burn: "whole", "rows-burned": String(out.otakiage!.burned.length), "written-bytes": "unknown", ratio: "" });
+    expect(h.store.get(rows[0]!)).toMatchObject({ lane, burn: "whole", "tiddlers-burned": String(out.otakiage!.burned.length), "written-bytes": "unknown", ratio: "" });
     expect(out.residue?.title).toBe(rows[0]);
     h.store.delete(rows[0]!);
     await finalHum(door, { lane, world: world(), recipe: "default", pool, facePool: undefined, span: "measure" });

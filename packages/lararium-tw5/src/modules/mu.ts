@@ -23,9 +23,9 @@
  * MU NAMES THE LENS, NEVER THE RANGE: how much a call answers rides `aperture=` (`modules/aperture.ts`): the card moved to
  * `aperture=measure` and the whole to `aperture=arc`. The zoom axis runs certainty (Sword) against relation (Cup), never size.
  *
- * THE CELLS REST IN CARRIER ROWS (fork 7): each carrier's `#/takes` tables the carries it answers, one `cell` row per carry
+ * THE CELLS REST IN CARRIER RECORDS (fork 7): each carrier's `#/takes` tables the carries it answers, one `cell` line per carry
  * (``<<has entity=`cell` name=`_?` params=`mu/overview ~ the dry summary`>>``), so a layer above re-tables a door's lenses like
- * any other row. Rest (`00`) needs no cell: it reads the door's own default, the ground. `implied/true` on a single-tool cell
+ * any other line. Rest (`00`) needs no cell: it reads the door's own default, the ground. `implied/true` on a single-tool cell
  * joins that tool to every single-tool carry on the other axis (a filter's `*0`: `?0` there reads `*?`); `owed/<why>` tables a
  * cell whose door does not answer it yet, and it refuses as an empty cell. A carry outside the table refuses `mu-cell-empty`
  * and names the nearest cell as a call: one sharing a tool, else the plain call with no `mu`.
@@ -33,14 +33,14 @@
  * A conflict carry answers its FIRST tool as written (`_*` answers `_0`) and names the second as the next call: the seed's own
  * recovery (drop one tool, return to single-axis).
  *
- * A LEAF: pure over the rows the call already read; `modules/call.ts` turns a fault into a refusal with a cure sigil, and the
+ * A LEAF: pure over the lines the call already read; `modules/call.ts` turns a fault into a refusal with a cure sigil, and the
  * seats (`TIDDLER_CALL_SEATS`) turn a carry into their reactor's args (`dryDepthOf`).
  *
  * Meme: lar:///ha.ka.ba/lares/api/pono/affordance
  */
-import type { HasRow } from "../affordance-rows.js";
+import type { HasLine } from "../affordance-lines.js";
 
-/** The five tools, in the seed's row order (`* ? ! _ 0`). */
+/** The five tools, in the seed's line order (`* ? ! _ 0`). */
 export const MU_GLYPHS = ["*", "?", "!", "_", "0"] as const;
 export type MuGlyph = typeof MU_GLYPHS[number];
 
@@ -165,14 +165,14 @@ export const isMuFault = <T extends object>(read: T | MuFault): read is MuFault 
 /** One cell a carrier tables: its canonical carry, whether its door owes it yet, whether its tool rides every carry, its line. */
 export interface MuCell { readonly carry: string; readonly owed: string | null; readonly implied: boolean; readonly role: string }
 
-/** The cells a carrier's `#/takes` rows table (`cell` rows), in authored order; a misspelt cell name reads as no cell. */
-export function muCellsOf(rows: readonly HasRow[]): MuCell[] {
+/** The cells a carrier's `#/takes` lines table (`cell` lines), in authored order; a misspelt cell name reads as no cell. */
+export function muCellsOf(lines: readonly HasLine[]): MuCell[] {
   const cells: MuCell[] = [];
-  for (const row of rows) {
-    if (row.entity !== "cell") continue;
-    const read = readMu(row.name);
+  for (const line of lines) {
+    if (line.entity !== "cell") continue;
+    const read = readMu(line.name);
     if (isMuFault(read)) continue;
-    cells.push({ carry: read.carry, owed: row.params["owed"] ?? null, implied: row.params["implied"] === "true", role: row.role });
+    cells.push({ carry: read.carry, owed: line.params["owed"] ?? null, implied: line.params["implied"] === "true", role: line.role });
   }
   return cells;
 }

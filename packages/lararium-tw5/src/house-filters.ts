@@ -180,14 +180,14 @@ export function houseNamesOf(text: string, registered: readonly string[] = []): 
 /** The house operators a filter names: each `lares.<name>[` operator, as written. */
 const HOUSE_OPERATOR = /(?<![\w.\/:#-])(lares\.[\w.-]+)(?=\[)/g;
 
-/** The lines that read and move the house skin a wiki boots on: the seed row names whether a newer house skin waits. */
+/** The lines that read and move the house skin a wiki boots on: the seed entry names whether a newer house skin waits. */
 export const HOUSE_SKIN_CURE = "lares vessel floor status grain=seed";
 
 /**
  * A filter naming a `lares.` operator nothing resolves refuses by name: TiddlyWiki would read it as a field name and answer the
  * whole store. `known` names what resolves (`houseNamesOf` the seated carrier and the wiki's registered operators); absent, the
  * house functions alone, since no operator module counts unless a wiki registers it. A house operator module the wiki lacks
- * names its cure: the wiki boots a house skin cut before the module, and the floor's seed row names the newer skin.
+ * names its cure: the wiki boots a house skin cut before the module, and the floor's seed entry names the newer skin.
  */
 export function refuseUnknownHouseOperators(filter: string, known: readonly string[] = HOUSE_FUNCTION_NAMES): void {
   if (!filter.includes(HOUSE_FUNCTION_STEM)) return;

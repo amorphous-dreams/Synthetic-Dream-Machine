@@ -117,8 +117,8 @@ describe("a re-link re-homes a family whole", () => {
       status: "pending", requestedBy: "operator-test", requestedAt: "2026-11-14T00:00:00Z",
     };
     const result = await table.get("INGEST")!(args, { daemon: composite, invocation, cap: allowCap }) as Record<string, unknown>;
-    const rows = result["carriers"] as Array<Record<string, unknown>>;
-    expect(rows.find((r) => r["decision"] === "rename")?.["relinked"]).toBe(3);
+    const entries = result["carriers"] as Array<Record<string, unknown>>;
+    expect(entries.find((r) => r["decision"] === "rename")?.["relinked"]).toBe(3);
 
     expect((await composite.get(`${URI}#/a`))?.tiddler["$fragment-parent"]).toBe(URI);
     expect((await composite.get(`${URI}#/a`))?.tiddler["uri-path"]).toBe("t.relink.family/arrived#/a");

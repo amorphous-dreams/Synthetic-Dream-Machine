@@ -1,8 +1,8 @@
 /**
- * catalog-split-create — a register act lands its row on the half of the split catalog its class names
+ * catalog-split-create — a register act lands its entry on the half of the split catalog its class names
  * (sealed-store#/owed, U1), through the island's reach and through the vessel's own accessor.
  *
- *   C1 — CREATE under a reach that names the lit face's catalog lands the new bag's row in that face's catalog, never on
+ *   C1 — CREATE under a reach that names the lit face's catalog lands the new bag's entry in that face's catalog, never on
  *        the floor; the accessor reads it back through the view
  *   C2 — an accessor opened with no face named reads the face this process stands lit over that floor
  *        (`standLitFaceCatalog`), and the floor alone once the face stands down
@@ -39,7 +39,7 @@ async function stand() {
   return { repo, floor, face };
 }
 
-describe("a register act lands its row on its half", () => {
+describe("a register act lands its entry on its half", () => {
   test("C1 — CREATE under a lit face's reach writes the face's catalog, never the floor", async () => {
     const { repo, floor, face } = await stand();
     const bag = "lar:///ha.ka.ba/bags/split-ledger";
@@ -93,17 +93,17 @@ describe("a register act lands its row on its half", () => {
 });
 
 /**
- * HOUSE CANON TAKES NO CATALOG ROW (cap-tier.mem, house canon): every disk-sourced holding but the public board rests in the
+ * HOUSE CANON TAKES NO CATALOG ENTRY (cap-tier.mem, house canon): every disk-sourced holding but the public board rests in the
  * Kahu realm at contract. A seed run as h0 (the Kahu steward), then h1, then h2 mints nothing: the steward's CREATE names the
  * realm's ONE document, any other face's CREATE answers that it reads the floor, and no half of the catalog names canon, so
  * no face can fork it.
  *
- *   V1 — seed as h0, h1, h2: zero catalog rows; one document per house canon bag (the realm's); h1 and h2 read the floor
+ *   V1 — seed as h0, h1, h2: zero catalog entries; one document per house canon bag (the realm's); h1 and h2 read the floor
  *   V2 — a non-steward CREATE answers resolvedElsewhere with readsFloor, never a kahu-reach red; a stranger's own write refuses
- *   V3 — a steward whose realm registers no document refuses by name (house-canon-unlanded) and mints no row
+ *   V3 — a steward whose realm registers no document refuses by name (house-canon-unlanded) and mints no entry
  *   V4 — CREATE carries no tier: a `tier` arg stamps nothing, and the board (crossroads) stays an ordinary catalog bag
  */
-describe("house canon: one realm document, no catalog row", () => {
+describe("house canon: one realm document, no catalog entry", () => {
   const secretOf = (n: number) => new Uint8Array(32).fill(0x10 + n);
   const HOUSE = ["sdm", "elyncia", "elyncia-referee"];
   async function threeFaces(realm: Record<string, string> = {}) {
@@ -116,15 +116,15 @@ describe("house canon: one realm document, no catalog row", () => {
       kahuReach: n === 0 ? steward : stranger,
       reach: { repo, catalogUrl: floor.url, faceCatalogUrl: faces[n]!.url, floorUrl: null, systemCanonUrl: async (bag: string) => realm[bag] ?? null },
     });
-    const rowsNaming = (bag: string) => [floor, ...faces].filter((h) => ownEntry(h.doc()?.tiddlers, bag) !== undefined).length;
-    return { repo, floor, faces, createAs, rowsNaming };
+    const entriesNaming = (bag: string) => [floor, ...faces].filter((h) => ownEntry(h.doc()?.tiddlers, bag) !== undefined).length;
+    return { repo, floor, faces, createAs, entriesNaming };
   }
   const seated = <T>(run: () => Promise<T>): Promise<T> => { seatHouseCanon(["crossroads", ...HOUSE]); return run().finally(() => seatHouseCanon([])); };
 
-  test("V1 — seed as h0, h1, h2: zero catalog rows, one document per house canon bag", () => seated(async () => {
+  test("V1 — seed as h0, h1, h2: zero catalog entries, one document per house canon bag", () => seated(async () => {
     const realm: Record<string, string> = {};
-    const { repo, createAs, rowsNaming } = await threeFaces(realm);
-    // The realm's ONE document per bag (the founding's mint, `landKahuRealm`), named to the steward by the realm's row.
+    const { repo, createAs, entriesNaming } = await threeFaces(realm);
+    // The realm's ONE document per bag (the founding's mint, `landKahuRealm`), named to the steward by the realm's entry.
     for (const slug of HOUSE) realm[`lar:///ha.ka.ba/bags/${slug}`] = String(repo.create<LarDoc>(emptyLarDoc()).url);
     for (const slug of HOUSE) {
       const bag = `lar:///ha.ka.ba/bags/${slug}`;
@@ -134,18 +134,18 @@ describe("house canon: one realm document, no catalog row", () => {
       for (const n of [1, 2]) {
         expect(await createAs(n)({ bag }, ctx())).toMatchObject({ alreadyStood: true, resolvedElsewhere: true, readsFloor: true });
       }
-      expect(rowsNaming(bag)).toBe(0);
+      expect(entriesNaming(bag)).toBe(0);
     }
     await repo.shutdown();
   }));
 
   test("V2 — a non-steward CREATE reads the floor, never a kahu-reach red; its write into canon refuses", () => seated(async () => {
-    const { repo, floor, createAs, rowsNaming } = await threeFaces();
+    const { repo, floor, createAs, entriesNaming } = await threeFaces();
     const bag = "lar:///ha.ka.ba/bags/sdm";
     const out = await createAs(1)({ bag }, ctx());
     expect(out).toMatchObject({ resolvedElsewhere: true, readsFloor: true, houseCanon: HOUSE_CANON_READS_FLOOR });
     expect(out.docUrl).toBeUndefined();
-    expect(rowsNaming(bag)).toBe(0);
+    expect(entriesNaming(bag)).toBe(0);
     const clear = makeActionReactorFor("CLEAR", { composite: new CompositeStore(), kahuReach: await strangerHand("removed"), reach: { repo, catalogUrl: floor.url, floorUrl: null } });
     await expect(clear({ bag }, ctx())).rejects.toMatchObject({ reason: "kahu-reach" });
     await repo.shutdown();
@@ -155,22 +155,22 @@ describe("house canon: one realm document, no catalog row", () => {
     seatHouseCanon(["crossroads", ...HOUSE], { household: true });
     try {
       const realm: Record<string, string> = {};
-      const { repo, createAs, rowsNaming } = await threeFaces(realm);
+      const { repo, createAs, entriesNaming } = await threeFaces(realm);
       const bag = "lar:///ha.ka.ba/bags/sdm";
       realm[bag] = String(repo.create<LarDoc>(emptyLarDoc()).url);
       const out = await createAs(1)({ bag }, ctx());
       expect(out).toMatchObject({ alreadyStood: true, resolvedElsewhere: true, docUrl: realm[bag] });
       expect(out.readsFloor).toBeUndefined();
-      expect(rowsNaming(bag)).toBe(0);
+      expect(entriesNaming(bag)).toBe(0);
       await repo.shutdown();
     } finally { seatHouseCanon([]); }
   });
 
-  test("V3 — a steward whose realm registers nothing refuses by name and mints no row", () => seated(async () => {
-    const { repo, createAs, rowsNaming } = await threeFaces();
+  test("V3 — a steward whose realm registers nothing refuses by name and mints no entry", () => seated(async () => {
+    const { repo, createAs, entriesNaming } = await threeFaces();
     const bag = "lar:///ha.ka.ba/bags/elyncia";
     await expect(createAs(0)({ bag }, ctx())).rejects.toMatchObject({ reason: "house-canon-unlanded" });
-    expect(rowsNaming(bag)).toBe(0);
+    expect(entriesNaming(bag)).toBe(0);
     await repo.shutdown();
   }));
 
@@ -178,9 +178,9 @@ describe("house canon: one realm document, no catalog row", () => {
     const { repo, floor, faces, createAs } = await threeFaces();
     const bag = "lar:///ha.ka.ba/bags/private-ledger";
     const out = await createAs(1)({ bag, tier: "vessel" }, ctx());
-    const row = ownEntry(faces[1]!.doc()?.tiddlers, bag);
-    expect(tiddlerText(row)).toBe(out.docUrl);
-    expect(JSON.stringify(row)).not.toContain("cap-tier");
+    const entry = ownEntry(faces[1]!.doc()?.tiddlers, bag);
+    expect(tiddlerText(entry)).toBe(out.docUrl);
+    expect(JSON.stringify(entry)).not.toContain("cap-tier");
     expect(ownEntry(floor.doc()?.tiddlers, bag)).toBeUndefined();
     const board = "lar:///ha.ka.ba/bags/crossroads";
     const minted = await createAs(1)({ bag: board }, ctx());

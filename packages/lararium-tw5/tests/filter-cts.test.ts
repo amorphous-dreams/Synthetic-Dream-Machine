@@ -30,11 +30,11 @@ describe("frozen filter conformance suite", () => {
   it("a host-bound case pins what the frozen world owns and never the engine's own store", async () => {
     // An engine whose store holds a title the frozen world never named stands in for a rebuilt house plugin.
     const engine = await bootTestWiki({ tiddlers: [...world.tiddlers, { title: "Aaa-extra", text: "x" }] });
-    const row = Object.values(suite.sections).flat().find((t) => t["id"] === "added-049-sense-48")!;
-    expect(row["host-bound"]).toBe(true);
-    const raw = runFilterCtsCase(engine, { filter: String(row["filter"]) });
-    expect(raw, "CONTROL: the extra title does reach the engine's raw answer").not.toEqual({ parse: row["parse"], results: row["results"] });
-    const { got, want } = reading(engine, row);
+    const entry = Object.values(suite.sections).flat().find((t) => t["id"] === "added-049-sense-48")!;
+    expect(entry["host-bound"]).toBe(true);
+    const raw = runFilterCtsCase(engine, { filter: String(entry["filter"]) });
+    expect(raw, "CONTROL: the extra title does reach the engine's raw answer").not.toEqual({ parse: entry["parse"], results: entry["results"] });
+    const { got, want } = reading(engine, entry);
     expect(got).toEqual(want);
   });
 

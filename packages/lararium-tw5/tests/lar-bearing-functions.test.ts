@@ -26,10 +26,10 @@ const listed = carrierFiles(repo).find((f) => f.endsWith("api/filters.mem"))!;
 const CARRIER_TEXT = readFileSync(listed.startsWith("/") ? listed : `${repo}${listed}`, "utf8");
 
 const ctx = (): VerbContext => ({ daemon: {} as CompositeStore, invocation: { requestId: "r1" } as VerbContext["invocation"], cap: async () => ({ ok: true }) });
-const row = (title: string): Record<string, string> => ({ title, type: "text/vnd.tiddlywiki", text: title, "$origin-bag": FLOOR_BAG });
+const entry = (title: string): Record<string, string> => ({ title, type: "text/vnd.tiddlywiki", text: title, "$origin-bag": FLOOR_BAG });
 
 async function rig() {
-  const engine = await bootTestWiki({ tiddlers: [{ title: WORKING_POINTER, text: DAEMON }, row("lar:///engine.record.reads"), row("lar:///engine.law.indexes"), row("lar:///face.draft.reads"), row("lar:///ha.ka.ba/lares/api/pono/weave")] });
+  const engine = await bootTestWiki({ tiddlers: [{ title: WORKING_POINTER, text: DAEMON }, entry("lar:///engine.record.reads"), entry("lar:///engine.law.indexes"), entry("lar:///face.draft.reads"), entry("lar:///ha.ka.ba/lares/api/pono/weave")] });
   const composite = new CompositeStore();
   const oracle = new MemoryTiddlerStore(FLOOR_BAG);
   await oracle.put({ tiddler: { title: HOUSE_FILTERS_TITLE, text: CARRIER_TEXT, type: "text/vnd.tiddlywiki" } }, { kind: "boot" } as never);

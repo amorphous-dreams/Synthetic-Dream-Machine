@@ -204,7 +204,7 @@ describe.skipIf(wikiSkip)(`the rendered tiddler${skipNote}`, () => {
     expect(tiddler.fields["text"]).toContain("noted");
     const slice = await makeWikiFilterReactor({ composite: r.composite, tw5: r.engine })(
       { recipe: "default", filter: "[tag[road/rank]sort[order]]", fields: ["text"], limit: 1 }, ctx(r.composite));
-    expect(slice["rows"]).toEqual([{ title: "Rank A", fields: { text: "first rank" } }]);
+    expect(slice["entries"]).toEqual([{ title: "Rank A", fields: { text: "first rank" } }]);
     expect(slice["total"]).toBe(2);
     r.stop();
   }, 60_000);

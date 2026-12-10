@@ -27,8 +27,8 @@ const GOLDENS = path.join(PKG, "tests/goldens");
 const forkPresent = existsSync(TW5_JS) && existsSync(PLUGIN_TID);
 if (!forkPresent) console.error(`filter-cts-chromium.e2e: SKIPPED — fork or committed plugin missing (${TW5_JS} · ${PLUGIN_TID})`);
 
-interface Row { id: string; filter: string; context?: Record<string, string>; results?: string[]; fault?: string; "host-bound": boolean }
-const suite = JSON.parse(readFileSync(path.join(GOLDENS, "filter-cts.json"), "utf8")) as { world: string; sections: Record<string, Row[]> };
+interface Entry { id: string; filter: string; context?: Record<string, string>; results?: string[]; fault?: string; "host-bound": boolean }
+const suite = JSON.parse(readFileSync(path.join(GOLDENS, "filter-cts.json"), "utf8")) as { world: string; sections: Record<string, Entry[]> };
 const world = JSON.parse(readFileSync(path.join(GOLDENS, "worlds", `${suite.world}.json`), "utf8")) as { tiddlers: Array<Record<string, string | string[]>> };
 const worldTitles = new Set(world.tiddlers.map((t) => String(t["title"])));
 
@@ -101,13 +101,13 @@ describe.skipIf(!forkPresent)("filter-cts over Chromium — the frozen suite on 
       }, cases);
       const byId = new Map(answers.map((a) => [a.id, a]));
       const drift: string[] = [];
-      for (const row of Object.values(suite.sections).flat()) {
-        const got = byId.get(row.id)!;
-        if (row.fault !== undefined) { if (!("fault" in got)) drift.push(`${row.id}: answered where Node faulted`); continue; }
-        if (!("results" in got)) { drift.push(`${row.id}: faulted where Node answered (${got.fault})`); continue; }
-        const keep = (xs: readonly string[]) => (row["host-bound"] ? xs.filter((t) => worldTitles.has(t)) : xs);
-        if (JSON.stringify(keep(got.results)) !== JSON.stringify(keep(row.results ?? []))) {
-          drift.push(`${row.id}: ${JSON.stringify(keep(got.results)).slice(0, 120)} where Node reads ${JSON.stringify(keep(row.results ?? [])).slice(0, 120)}`);
+      for (const entry of Object.values(suite.sections).flat()) {
+        const got = byId.get(entry.id)!;
+        if (entry.fault !== undefined) { if (!("fault" in got)) drift.push(`${entry.id}: answered where Node faulted`); continue; }
+        if (!("results" in got)) { drift.push(`${entry.id}: faulted where Node answered (${got.fault})`); continue; }
+        const keep = (xs: readonly string[]) => (entry["host-bound"] ? xs.filter((t) => worldTitles.has(t)) : xs);
+        if (JSON.stringify(keep(got.results)) !== JSON.stringify(keep(entry.results ?? []))) {
+          drift.push(`${entry.id}: ${JSON.stringify(keep(got.results)).slice(0, 120)} where Node reads ${JSON.stringify(keep(entry.results ?? [])).slice(0, 120)}`);
         }
       }
       expect(drift, "every case answers alike on both hosts").toEqual([]);

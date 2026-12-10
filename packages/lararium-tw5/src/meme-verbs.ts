@@ -16,7 +16,7 @@
  * `meme-list` answers every ROOT the seat holds with the canonical hash a writer hands back as its base,
  * a page at a time (`MEME_LIST_PAGE` roots, in title order): `next` names the cursor of the page behind,
  * a caller hands it back as `after`, and `next: null` ends the listing. A bag lists its own records; a
- * named recipe lists the roots its whole stack resolves, each row naming the bag that answered
+ * named recipe lists the roots its whole stack resolves, each entry naming the bag that answered
  * (`listRecipeStack`). `tree` nests each root's slot tree.
  *
  * `to` names a target — mem · md · html · tid · json (`meme-project.ts`); `meta` rides on `md` alone,
@@ -198,7 +198,7 @@ export function memeVerbOptions(
       const realm = await realmReach(key, bag);
       if (realm) return realm;
       // HOUSE CANON'S ONE DOCUMENT: where the vessel names the Kahu realm's standing document for the bag, that document
-      // answers ahead of every registry plane; a registry row that names another document for the bag answers only where the
+      // answers ahead of every registry plane; a registry entry that names another document for the bag answers only where the
       // realm names none (a rig, a vessel outside every realm).
       const answer = await resolveHouseCanon<LarTiddlerStore>(bag, {
         realm: systemCanonUrl ? (b) => systemCanonUrl(b).catch(() => null) : undefined,
@@ -217,7 +217,7 @@ export function memeVerbOptions(
     },
     libraryWritable: async (bag) => {
       if (bag === CATALOG_DOC_URI || isHouseCanonBag(bag)) return null;
-      // The registration alone decides, its doc arrived or not: a local row of the same name never takes the realm's write.
+      // The registration alone decides, its doc arrived or not: a local entry of the same name never takes the realm's write.
       if ((await realmStanding())?.bags.has(bag)) return null;
       for (const accessor of planes) {
         const handle = await accessor.find(bag).catch(() => null);
@@ -468,7 +468,7 @@ async function resolveSink(opts: MemeVerbOptions, target: Omit<MemeArgs, "uri"> 
       const realm = await (mode === "put" ? opts.realmWritable : opts.realmReadable)?.(bag);
       if (realm) return { bag, sink: storeMemeSink(realm, bag, origin), anchor: false, realmGrant: true };
       if (mode === "put") {
-        // A library bag this island mounts no layer of answers by its registry row, as a get does (access, never load).
+        // A library bag this island mounts no layer of answers by its registry entry, as a get does (access, never load).
         // Any mounted layer keeps the composite's verdict, so a read-only mount stays shut.
         const library = opts.composite.storeForBag(bag) ? null : await opts.libraryWritable?.(bag);
         return { bag, sink: library ? storeMemeSink(library, bag, origin) : compositeMemeSink(opts.composite, bag, origin), anchor: false };
@@ -583,7 +583,7 @@ export async function readBagStore(
 /**
  * THE ONE-LAYER WRITE, for the doors that land or remove a record in one layer of a wiki's stack: the layer's own store by the
  * one sink (`resolveSink`: a lit sibling's lane, a realm steward's write, a wiki's instance slot, a layer the wiki's composite
- * mounts writable, an unmounted library bag by its registry row), then THE WRITE GATE in its one order: the Kahu predicate, then the admin cap on the bag (the realm's
+ * mounts writable, an unmounted library bag by its registry entry), then THE WRITE GATE in its one order: the Kahu predicate, then the admin cap on the bag (the realm's
  * grant where the realm reached it). A layer the island cannot write refuses by name, and nothing shadows up. `layer` names the slot where the bag addresses a wiki's instance slot.
  */
 export async function writeBagStore(
@@ -599,7 +599,7 @@ export async function writeBagStore(
 }
 
 /**
- * THE PAGE A LISTING ANSWERS. A verb's outcome carries at most `AUDIT_ARRAY_CAP` rows of any array and
+ * THE PAGE A LISTING ANSWERS. A verb's outcome carries at most `AUDIT_ARRAY_CAP` entries of any array and
  * turns a longer one into a count and a sample (`boundOutcomeOutput`, `verb-vm.ts`). A listing that named
  * its roots in one array would therefore reach its reader as no roots at all once a seat held more than
  * the cap. So the listing pages at the cap: every answer carries its roots whole, and `next` names the
@@ -613,14 +613,14 @@ function pageLimitOf(raw: unknown): number {
   return Number.isInteger(n) && n >= 1 ? Math.min(n, MEME_LIST_PAGE) : MEME_LIST_PAGE;
 }
 
-/** One root of a recipe's listing: the listing's own row, and the bag whose record answered it. */
+/** One root of a recipe's listing: the listing's own entry, and the bag whose record answered it. */
 type StackListing = MemeListing & { readonly bag: string; readonly floor?: true };
 
 /**
  * A NAMED RECIPE'S LISTING READS THE STACK, as its `meme-get` does: every root the wiki resolves, each
  * answered by the first bag that holds a record under it. A tombstone in a bag above shadows the bags
  * beneath, so a carrier the wiki deleted lists nowhere; a root two bags hold lists once, from the upper
- * one, under that bag's own render. Each row names the bag that answered. A bag the island neither
+ * one, under that bag's own render. Each entry names the bag that answered. A bag the island neither
  * mounts nor reaches gets named in `unreached`, so a partial listing says so.
  */
 async function listRecipeStack(
@@ -647,7 +647,7 @@ async function listRecipeStack(
   // its walk stopped at). A slot the wiki composes and nobody registered holds no root and answers none, so
   // it asks for no cap; a bag that answers a root the caller may not read refuses the listing by name.
   // A HOUSE CANON LAYER THE CALLER HOLDS NO READ ON ANSWERS FROM ITS FLOOR SNAPSHOT (`resolveRead`'s law, per layer): the
-  // root lists under the floor's render and its row says so; a root the floor does not carry yet lists nowhere.
+  // root lists under the floor's render and its entry says so; a root the floor does not carry yet lists nowhere.
   const allowed = new Map<string, Pick<MemeSink, "titles" | "read"> | null>();
   const mayRead = async (bag: string): Promise<Pick<MemeSink, "titles" | "read"> | null> => {
     if (allowed.has(bag)) return allowed.get(bag)!;

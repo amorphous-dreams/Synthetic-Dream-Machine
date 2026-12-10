@@ -65,7 +65,7 @@ export class WaveLanding {
     private readonly yieldHost: HostTaskYield = yieldToHost,
     private readonly onLandingFailed: (title: string, error: Error) => void = () => {},
     private readonly onLandingRecovered: (title: string) => void = () => {},
-    /** Told once per slice the drain landed, with the rows it landed: the drain's own evidence that it moves. */
+    /** Told once per slice the drain landed, with the entries it landed: the drain's own evidence that it moves. */
     private readonly onSliceLanded: (landed: number) => void = () => {},
     /**
      * THE ENGINE'S CREST DOOR (`$tw.lares.applyNaluCrest`): the slice's synchronous run of applies lands inside it, so the engine,

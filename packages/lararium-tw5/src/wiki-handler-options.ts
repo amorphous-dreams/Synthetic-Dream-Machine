@@ -52,7 +52,7 @@ export interface WikiMintHandlerOptions {
   readonly workingLayer?: (slug: string) => Promise<{ readonly realmId: string | null; readonly founded: boolean }>;
   /**
    * THE VEIL FLOOR'S MINT (the-veil-ladder#/the-base-model): present where the vessel wears no face and holds its own key
-   * open. The new wiki's catalog row then carries `face-reach = vessel-only` and `minted-by`, and `nameCanon` files the canon
+   * open. The new wiki's catalog entry then carries `face-reach = vessel-only` and `minted-by`, and `nameCanon` files the canon
    * document as the vessel's own BEFORE its first byte rests (the mark and the seal travel together). Absent: a face mints.
    */
   readonly veilFloor?: { readonly mintedBy: string; readonly nameCanon: (slug: string, documentId: string, url: string) => Promise<void> };
@@ -96,7 +96,7 @@ export interface DraftHandlerOptions {
 export interface WikiShellPorts {
   /** Every realm the vessel's ledger binds the slug's working layer under, and the worn face's own derived cabal of one. */
   owner(slug: string): Promise<{ readonly bound: readonly string[]; readonly own: string }>;
-  /** Who else reaches the shell: the faces (other than the worn one) the ledger seats in its working layer, and the share rows naming the slug. */
+  /** Who else reaches the shell: the faces (other than the worn one) the ledger seats in its working layer, and the share entries naming the slug. */
   shared(slug: string): Promise<{ readonly seats: readonly string[]; readonly shares: readonly string[] }>;
   /** How many live records the face's working (working layer), draft and personal layers of the slug hold, the house's effect records
    *  counted apart from the authored ones; a layer no document stands for reads 0. */
@@ -107,7 +107,7 @@ export interface WikiShellPorts {
   /**
    * CARRY THE RECORD OF LEAVING (residency-model#/effect-record-surface): write `records` into the retirement record for `slug`
    * (`retiredShellUri`) in the worn face's durable home, its daemon wiki working layer, with `outcome` appended, and read the
-   * row back. Answers where the records went (`title`, `bag`), how many this retire carried, and how many the write added to the
+   * entry back. Answers where the records went (`title`, `bag`), how many this retire carried, and how many the write added to the
    * record (0: every one already stood; the retire's outcome still appends). A home that holds no durable document, a write that
    * faults, a read-back missing any record, or a carried title standing under other fields THROWS: the retire then erases nothing.
    */
@@ -118,17 +118,17 @@ export interface WikiShellPorts {
    *  records named in `effects` (the ones a carry landed), so a later mint at the same address opens empty. An effect record no
    *  carry named stays where it rests. */
   clear(slug: string, what: { readonly authored: boolean; readonly effects: readonly string[] }): Promise<void>;
-  /** Drop the face's draft and personal slot binding rows for the slug: the titles dropped. */
+  /** Drop the face's draft and personal slot binding entries for the slug: the titles dropped. */
   unbindSlots(slug: string): Promise<readonly string[]>;
-  /** Drop the ledger's rows binding the slug to the face's own cabal: the realm and the titles dropped. */
-  unbind(slug: string): Promise<{ readonly realmId: string | null; readonly ledgerRows: readonly string[] }>;
+  /** Drop the ledger's entries binding the slug to the face's own cabal: the realm and the titles dropped. */
+  unbind(slug: string): Promise<{ readonly realmId: string | null; readonly ledgerEntries: readonly string[] }>;
   /** Forget the face's Keyhive bindings of these shell bags (never a canon bag): the bags whose binding stood. */
   forget(bags: readonly string[]): Promise<readonly string[]>;
 }
 
 /**
  * The live records each layer of a shell holds. `working`, `draft` and `personal` count AUTHORED records (what a person or a
- * seat wrote); `effects` counts the house's own effect records across the three layers (a gated ingest's residency row): a row
+ * seat wrote); `effects` counts the house's own effect records across the three layers (a gated ingest's residency entry): an entry
  * that reads back exactly as the effect recorder writes it for a bag that layer's ledger holds (its title under that bag's
  * `ledger/residency/`, its `bag` field naming that bag, no text, no field beside the schema). The shape alone proves nothing, so
  * no hand's door writes a residency ledger (`refuseEffectLedgerWrite`): audit the house minted, which a retire carries out into the

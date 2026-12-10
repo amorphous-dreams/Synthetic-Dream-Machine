@@ -37,10 +37,10 @@ function canonSlot(rel: string, slot: string): string {
 }
 const CARRIER_LOOP = canonSlot("afford/library.oracle.speaks.mem", LOOP_SLOT);
 const LOOP_CALL = kaheaTarget(CARRIER_LOOP)!;
-const LOOP_ROWS = canonSlot("api/pono/oracle-loop.mem", LOOP_SLOT);
-const SLOT_NAMES = loopSlots(parseHasRows(LOOP_ROWS)).map((s) => s.name);
-/** The loop rows as the bake resolves them into the pack: the law slot's `has` lines. */
-const PACKED_LOOP = LOOP_ROWS.split("\n").map((l) => l.trim()).filter((l) => l.startsWith("<<has "));
+const LOOP_ENTRIES = canonSlot("api/pono/oracle-loop.mem", LOOP_SLOT);
+const SLOT_NAMES = loopSlots(parseHasRows(LOOP_ENTRIES)).map((s) => s.name);
+/** The loop entries as the bake resolves them into the pack: the law slot's `has` lines. */
+const PACKED_LOOP = LOOP_ENTRIES.split("\n").map((l) => l.trim()).filter((l) => l.startsWith("<<has "));
 const SHELVES = {
   "e-jing": { title: "lar:///ha.ka.ba/lares/library/oracles/e-jing/index", method: "three-coins" },
   doa: { title: "lar:///ha.ka.ba/lares/library/oracles/doa/index", method: "three-coins" },
@@ -62,7 +62,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
       { title: ORACLE_CARRIER, text: "", "$origin-bag": DAEMON },
       { title: `${ORACLE_CARRIER}${LOOP_SLOT}`, text: CARRIER_LOOP, "$origin-bag": DAEMON },
       { title: LOOP_CALL.uri, text: "", "$origin-bag": DAEMON },
-      { title: `${LOOP_CALL.uri}${LOOP_CALL.slot ?? LOOP_SLOT}`, text: LOOP_ROWS, "$origin-bag": DAEMON },
+      { title: `${LOOP_CALL.uri}${LOOP_CALL.slot ?? LOOP_SLOT}`, text: LOOP_ENTRIES, "$origin-bag": DAEMON },
     ];
     const engine = await bootTestWiki({ tiddlers: [
       ...loop,
@@ -268,7 +268,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     expect(String(r.engine.wiki.getTiddler(`${String(first["title"])}${SLOT_NAMES[1]}`)?.fields["text"])).not.toContain("other words");
   }, 60_000);
 
-  test("RED: a target wiki with no loop rows still casts: the shape reads from the baked pack, and the cast lands in the target", async () => {
+  test("RED: a target wiki with no loop entries still casts: the shape reads from the baked pack, and the cast lands in the target", async () => {
     const r = await rig({ canon: false, packed: seated({ loop: PACKED_LOOP }) });
     const out = await r.cast({ recipe: "default", caster: "operator", coins: "889688", asking: "which lane first?", uncertain: "two leans", at: AT }, r.ctx);
     expect(out).toMatchObject({ band: "answered", created: true, by: "e-jing", method: "three-coins" });
@@ -313,7 +313,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     const witness = "<<has entity=`slot` name=`#/witness` params=`phase/↺ writer/seat owes/[[who else reads the move]] ~ the witness the seat names`>>";
     const r = await rig({ extra: [
       { title: ORACLE_AFFORDANCE, text: "", "$origin-bag": DAEMON },
-      { title: `${ORACLE_AFFORDANCE}${LOOP_SLOT}`, text: `${LOOP_ROWS}\n${witness}`, "$origin-bag": DAEMON },
+      { title: `${ORACLE_AFFORDANCE}${LOOP_SLOT}`, text: `${LOOP_ENTRIES}\n${witness}`, "$origin-bag": DAEMON },
     ] });
     const out = await r.cast({ recipe: "default", caster: "operator", coins: "889688", asking: "which lane first?", at: AT }, r.ctx);
     expect((out["slots"] as Array<{ slot: string }>).map((s) => s.slot)).toEqual([...SLOT_NAMES, "#/witness"]);
@@ -331,7 +331,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     expect(String(fell["has"])).toContain("bag/pack");
   }, 60_000);
 
-  test("RED: where the stack and the pack both answer no loop rows, the cast refuses before any coin draws, and nothing moves", async () => {
+  test("RED: where the stack and the pack both answer no loop entries, the cast refuses before any coin draws, and nothing moves", async () => {
     const r = await rig({ canon: false, packed: seated({ loop: [] }) });
     let reason = "ran";
     try { await r.cast({ recipe: "default", caster: "operator", asking: "q", at: AT }, r.ctx); }

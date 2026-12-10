@@ -7,32 +7,32 @@ caption: affordance skin · the text body the cli, tw5 and console skins share
 
 \procedure s.shows()
 \whitespace trim
-<$list filter="[<currentTiddler>afford[rows],[#/shows],<surface>]" variable="row"><$text text="  "/><$text text={{{ [<row>jsonget[call]] }}}/><$text text={{{ [<row>jsonget[role]!is[blank]addprefix[    # ]] }}}/><$text text=<<nl>>/></$list>
+<$list filter="[<currentTiddler>afford[lines],[#/shows],<surface>]" variable="line"><$text text="  "/><$text text={{{ [<line>jsonget[call]] }}}/><$text text={{{ [<line>jsonget[role]!is[blank]addprefix[    # ]] }}}/><$text text=<<nl>>/></$list>
 \end
 
 \procedure s.takes()
 \whitespace trim
-<$list filter="[<currentTiddler>afford[rows],[#/takes],<surface>]" variable="row"><$text text="  "/><$text text={{{ [<row>jsonget[spell]] }}}/><$text text={{{ [<row>jsonget[value]!is[blank]addprefix[ <]addsuffix[>]] }}}/><$text text={{{ [<row>jsonget[role]!is[blank]addprefix[  ]] }}}/><$text text=<<nl>>/></$list>
+<$list filter="[<currentTiddler>afford[lines],[#/takes],<surface>]" variable="line"><$text text="  "/><$text text={{{ [<line>jsonget[spell]] }}}/><$text text={{{ [<line>jsonget[value]!is[blank]addprefix[ <]addsuffix[>]] }}}/><$text text={{{ [<line>jsonget[role]!is[blank]addprefix[  ]] }}}/><$text text=<<nl>>/></$list>
 \end
 
 \procedure s.gate()
 \whitespace trim
-<$list filter="[<currentTiddler>afford[rows],[#/gate],<surface>]" variable="row"><$text text="  "/><$text text={{{ [<row>jsonget[name]] }}}/><$text text={{{ [<row>jsonget[role]!is[blank]addprefix[: ]] }}}/><$text text=<<nl>>/></$list>
+<$list filter="[<currentTiddler>afford[lines],[#/gate],<surface>]" variable="line"><$text text="  "/><$text text={{{ [<line>jsonget[name]] }}}/><$text text={{{ [<line>jsonget[role]!is[blank]addprefix[: ]] }}}/><$text text=<<nl>>/></$list>
 \end
 
 \procedure s.refuses()
 \whitespace trim
-<$list filter="[<currentTiddler>afford[rows],[#/refuses],<surface>]" variable="row"><$text text="  "/><$text text={{{ [<row>jsonget[name]] }}}/><$text text={{{ [<row>jsonget[role]!is[blank]addprefix[  ]] }}}/><$text text=<<nl>>/><$list filter="[<row>jsonget[cure]!is[blank]]" variable="cure"><$text text="    cure: "/><$text text=<<cure>>/><$text text=<<nl>>/></$list></$list>
+<$list filter="[<currentTiddler>afford[lines],[#/refuses],<surface>]" variable="line"><$text text="  "/><$text text={{{ [<line>jsonget[name]] }}}/><$text text={{{ [<line>jsonget[role]!is[blank]addprefix[  ]] }}}/><$text text=<<nl>>/><$list filter="[<line>jsonget[cure]!is[blank]]" variable="cure"><$text text="    cure: "/><$text text=<<cure>>/><$text text=<<nl>>/></$list></$list>
 \end
 
 \procedure s.answers()
 \whitespace trim
-<$list filter="[<currentTiddler>afford[rows],[#/answers],<surface>]" variable="row"><$text text="  "/><$text text={{{ [<row>jsonget[name]] }}}/><$text text={{{ [<row>jsonget[exit]!is[blank]addprefix[ (exit ]addsuffix[)]] }}}/><$text text={{{ [<row>jsonget[role]!is[blank]addprefix[  ]] }}}/><$text text=<<nl>>/></$list>
+<$list filter="[<currentTiddler>afford[lines],[#/answers],<surface>]" variable="line"><$text text="  "/><$text text={{{ [<line>jsonget[name]] }}}/><$text text={{{ [<line>jsonget[exit]!is[blank]addprefix[ (exit ]addsuffix[)]] }}}/><$text text={{{ [<line>jsonget[role]!is[blank]addprefix[  ]] }}}/><$text text=<<nl>>/></$list>
 \end
 
 \procedure s.skins()
 \whitespace trim
-<$list filter="[<currentTiddler>afford[rows],[#/skins],<surface>]" variable="row"><$text text="  "/><$text text={{{ [<row>jsonget[name]] }}}/><$text text=": "/><$text text={{{ [<row>jsonget[spells]] }}}/><$list filter="[<row>jsonget[params],[also]split[,]trim[]!is[blank]]" variable="also"><$text text=" · "/><$text text=<<also>>/></$list><$text text=<<nl>>/></$list>
+<$list filter="[<currentTiddler>afford[lines],[#/skins],<surface>]" variable="line"><$text text="  "/><$text text={{{ [<line>jsonget[name]] }}}/><$text text=": "/><$text text={{{ [<line>jsonget[spells]] }}}/><$list filter="[<line>jsonget[params],[also]split[,]trim[]!is[blank]]" variable="also"><$text text=" · "/><$text text=<<also>>/></$list><$text text=<<nl>>/></$list>
 \end
 
 \procedure s.edges()
@@ -47,7 +47,7 @@ caption: affordance skin · the text body the cli, tw5 and console skins share
 
 \procedure section(title, slot)
 \whitespace trim
-<$list filter="[<slot>match[#/edges]then<currentTiddler>afford[edges]] [<slot>match[#/head]then<currentTiddler>afford[prose],[#/head]] [<slot>!match[#/edges]!match[#/head]then<currentTiddler>afford[rows],<slot>,<surface>] +[first[]]" variable="_">
+<$list filter="[<slot>match[#/edges]then<currentTiddler>afford[edges]] [<slot>match[#/head]then<currentTiddler>afford[prose],[#/head]] [<slot>!match[#/edges]!match[#/head]then<currentTiddler>afford[lines],<slot>,<surface>] +[first[]]" variable="_">
 <$text text=<<nl>>/><$list filter="[<title>!is[blank]]" variable="t"><$text text=<<t>>/><$text text=<<nl>>/></$list>
 <$transclude $variable={{{ [<slot>removeprefix[#/]addprefix[s.]] }}}/>
 </$list>

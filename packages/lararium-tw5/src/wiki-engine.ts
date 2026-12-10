@@ -151,7 +151,7 @@ export async function composeWikiEngineSource(deps: WikiEngineDeps, slug: string
     if ((handle || live || floor) && (!houseLaw.has(slot) || slot === ownCanon)) reached++;
   }
   if (reached === 0) return null;
-  // The floor rows lay through the oracle's read face: an oracle the island holds no document of stands on an empty store.
+  // The floor tiddlers lay through the oracle's read face: an oracle the island holds no document of stands on an empty store.
   if (floorBags.length > 0 && !ready.some((r) => r.slot === FLOOR_BAG)) ready.push({ slot: FLOOR_BAG, store: new MemoryTiddlerStore() });
   // THE ENGINE'S FLOOR FOLLOWS THE ISLAND'S (floor-design §4, §14 Q2): the island's floor swap (a moved checkout re-cut, an
   // accept) reaches this engine on the same event, no clock. The new bags open whole before the hold swaps, so a reader

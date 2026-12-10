@@ -39,7 +39,7 @@ const refMeme = (uri: string): string =>
   '<<^ code=`&#x0004;` to=`?`>>\n';
 
 // A reference meme carrying no `reference-seriesinfo`/`reference-target` — the absent-field case:
-// a citation row with no data renders no row, never an empty placeholder.
+// a citation entry with no data renders no entry, never an empty placeholder.
 const bareRefMeme = (uri: string): string =>
   `<<^ code=\`&#x0001;\` from=\`?\` to=\`${uri}\`>>\n<<^ code=\`&#x0002;\`>>\n\n` +
   "```toml meta\n" +
@@ -148,7 +148,7 @@ describe.skipIf(wikiSkip)(`aka/kanawai render by target — reference card or fr
     }
   });
 
-  test("★ (h) a reference meme with no reference-seriesinfo/reference-target renders no placeholder row for either ★", () => {
+  test("★ (h) a reference meme with no reference-seriesinfo/reference-target renders no placeholder entry for either ★", () => {
     const html = render(`<<~ aka uri=\`${BARE_REF_URI}\`>>`);
     expect(html).toContain("lar-pin-card");
     expect(html).toContain("A Bare Reference");
@@ -158,7 +158,7 @@ describe.skipIf(wikiSkip)(`aka/kanawai render by target — reference card or fr
     expect(html).not.toContain("lar-pin-card-target");
   });
 
-  test("★ (i) the card's citation rows derive from meme-pin[citation-keys] — one row per CITATION_FIELD_KEYS member present, never five hand-spelled rows ★", () => {
+  test("★ (i) the card's citation entries derive from meme-pin[citation-keys] — one entry per CITATION_FIELD_KEYS member present, never five hand-spelled entries ★", () => {
     const html = render(`<<~ aka uri=\`${REF_URI}\`>>`);
     for (const key of CITATION_FIELD_KEYS) {
       const count = (html.match(new RegExp(`class="lar-pin-card-${key}"`, "g")) ?? []).length;
@@ -169,7 +169,7 @@ describe.skipIf(wikiSkip)(`aka/kanawai render by target — reference card or fr
       "utf8",
     );
     const handSpelled = CITATION_FIELD_KEYS.filter((key) => templateText.includes(`meme-pin[${key}]`));
-    // target alone renders as a link and keeps its own row; every other citation part rides
+    // target alone renders as a link and keeps its own entry; every other citation part rides
     // meme-pin[citation-keys].
     expect(handSpelled).toEqual(["target"]);
   });

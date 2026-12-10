@@ -17,8 +17,8 @@
  *           projection, which carries no way to tell a fleet peer from a stranger.
  *
  * WHAT THIS PANEL ACCEPTS. The projection round-trip carries BOTH legs — clicks and typed text — so the
- * shape here says what a persona panel should take, never what the transport allows. A row's WEAR button
- * carries that row's own index, known at render time. MINT carries no name, because a pet-name is PRIVATE
+ * shape here says what a persona panel should take, never what the transport allows. An entry's WEAR button
+ * carries that entry's own index, known at render time. MINT carries no name, because a pet-name is PRIVATE
  * and a value typed into a projected field crosses a render surface with no way to tell a fleet peer from
  * a stranger; the mint sets a default label and the human renames it through the pet-name store's own bag.
  *
@@ -44,7 +44,7 @@ const VERB_PREFIX = "lar:///lararium.local.vm/verb/";
 
 // ── The persona surface (LIST · MINT · WEAR) ──────────────────────────────────
 //
-// The row reads the private label by INTERPOLATED field name: each persona's pet-name rides
+// The entry reads the private label by INTERPOLATED field name: each persona's pet-name rides
 // $:/temp/lares/personas under the field `petname-<idx>`, so `[[…]get<petField>]` (petField =
 // "petname-"+idx) fetches it. `held`/`active` ride enlist+match, exactly as the switcher's pins.
 const SURFACE_BODY = `\\whitespace trim
@@ -56,7 +56,7 @@ const SURFACE_BODY = `\\whitespace trim
 <div class="lares-persona-list">
 <$list filter="[list[${PERSONA_STATE_TITLE}]]" variable="idx" emptyMessage="<p class='lares-empty' data-lares-empty='personas'>No personas yet — mint one below.</p>">
 <$let petField={{{ [[petname-]addsuffix<idx>] }}} pet={{{ [[${PERSONA_STATE_TITLE}]get<petField>] }}} activeHit={{{ [{${PERSONA_STATE_TITLE}!!active}match<idx>] }}} heldHit={{{ [enlist{${PERSONA_STATE_TITLE}!!held}] +[match<idx>] }}}>
-<div class="lares-persona-row" data-lares-persona=<<idx>>>
+<div class="lares-persona-card" data-lares-persona=<<idx>>>
 <span class="lares-persona-idx">h<$text text=<<idx>>/></span>
 <span class="lares-persona-petname"><$text text={{{ [<pet>!is[blank]] ~[[(unnamed)]] }}}/></span>
 <$list filter="[<activeHit>minlength[1]]" variable="_"><span class="lares-persona-worn" data-lares-worn=<<idx>>>● worn</span></$list>

@@ -1,7 +1,7 @@
 /**
  * shows-press can read every verdict it owes — each planted against a FAKE vessel, so no daemon stands.
  *
- * The plan reads planted records through the real readers (affordance-read's `rowsOf` and its kin, from tw5's built dist), the
+ * The plan reads planted records through the real readers (affordance-read's `linesOf` and its kin, from tw5's built dist), the
  * way the witness reads the baked one; the press answers from a table keyed on the sigil, standing in for `lares -` and the
  * vessel's `call`. Each verdict reads planted: answers, a host door's bound answer, refuses-as-shown, a red refusal, a band
  * the carrier never tables, an `asks` no gate names, a felled vessel and its re-stand, and every held reason.
@@ -16,8 +16,8 @@ import { logReaches, runChild, ABSENT_BAGS, SEED_RECORDS, WATCH_FILL, HELD_REASO
 const ROOT = resolve(import.meta.dirname, "..");
 const DIST = join(ROOT, "packages/lararium-tw5/dist");
 const read = await import(join(DIST, "affordance-read.js"));
-const rows = await import(join(DIST, "affordance-rows.js"));
-const LIB = { ...read, parseHasRows: rows.parseHasRows };
+const rows = await import(join(DIST, "affordance-lines.js"));
+const LIB = { ...read, parseHasLines: rows.parseHasLines };
 
 const seat = (address) => `lar:///${address}`;
 const has = (entity, name, params) => `<<has entity=\`${entity}\` name=\`${name}\` params=\`${params}\`>>`;
@@ -91,7 +91,7 @@ function fakeVessel() {
   return { press, pressed, vessel: { alive: () => standing, restand: async () => { restands++; standing = true; } }, restands: () => restands };
 }
 
-test("the plan reads each row's sigil through rowsOf, holds by the rows' own testimony, and fills yes=true where #/takes names it", () => {
+test("the plan reads each row's sigil through linesOf, holds by the rows' own testimony, and fills yes=true where #/takes names it", () => {
   const plan = planRows(PACK, LIB);
   const by = Object.fromEntries(plan.map((c) => [c.address, c]));
   const reads = Object.fromEntries(by["lar:///test.thing.reads"].rows.map((r) => [r.name, r]));

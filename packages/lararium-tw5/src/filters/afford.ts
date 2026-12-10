@@ -6,7 +6,7 @@ module-type: filteroperator
 /**
  * afford — an affordance carrier's slots, read for one skin inside the wiki that holds the carrier.
  *
- *   [[lar:///library.oracle.speaks]afford:cli[rows],[#/takes]]     one JSON row per `has` line, with what the cli spells
+ *   [[lar:///library.oracle.speaks]afford:cli[lines],[#/takes]]     one JSON line per `has` line, with what the cli spells
  *   [[lar:///library.oracle.speaks]afford:mcp[usage]]              the usage spine on the mcp surface
  *   [[lar:///library.oracle.speaks]afford:tw5[spells]]           the skin's spelling (absent where the carrier skins none)
  *   [[lar:///library.oracle.speaks]afford[prose],[#/head]]         the slot's prose, one paragraph per title
@@ -20,7 +20,7 @@ module-type: filteroperator
  * in any layer, else the stable seat, the topmost layer answering either), and `match` answers that carrier once per address.
  *
  * The suffix names the surface (cli by default), or a third operand does where a template binds it to a variable
- * (`afford[rows],[#/takes],<surface>`); an unknown surface or view THROWS by name. The skin templates
+ * (`afford[lines],[#/takes],<surface>`); an unknown surface or view THROWS by name. The skin templates
  * (`afford/skin/<surface>`) compose their lines from these views, so the words stay in the carrier and the reading in one
  * module (`affordance-read`).
  *

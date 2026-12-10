@@ -216,7 +216,7 @@ export class HostWorkingBindingRefusal extends Error {
 export interface DaemonVmCore {
   daemonHandle:    DocHandle<LarDoc>;
   composite:      CompositeStore;
-  /** The vessel's answer store (`answerStore`): the verdict rows and effect rows the island hands across, in memory alone,
+  /** The vessel's answer store (`answerStore`): the verdict records and effect records the island hands across, in memory alone,
    *  never in a layer a mirror reads; its answer ring (`answerRingOf`) holds the whole bodies. */
   answers:        CompositeStore;
   /** The vessel's standing this composition read (null: open). */
@@ -246,10 +246,10 @@ export interface DaemonVmCore {
    *  ask moves nothing. */
   withdrawAsk:    (requestId: string) => void;
   /**
-   * RUN ONE FACE ROW AS A SESSION'S FACE, its answer returned here alone (K20): the keyholder island clears the row as it
+   * RUN ONE FACE ENTRY AS A SESSION'S FACE, its answer returned here alone (K20): the keyholder island clears the entry as it
    * clears a routed verb from the presenter the session door verified (`daemon:gate-verb-request`), then main's handler
    * runs wearing that face. Nothing is placed or dispatched, so no outcome body rests in the daemon document. A
-   * clearance's refusal throws, as does a row main holds no handler for.
+   * clearance's refusal throws, as does an entry main holds no handler for.
    */
   runAsFace:      (o: { readonly verb: string; readonly args: Record<string, unknown>; readonly worn: SessionWorn }) => Promise<Record<string, unknown>>;
   lightFace:      (entry: JoinedFaceAuth) => Promise<void>;
@@ -406,7 +406,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
   let _cutDown: (() => void) | null = null;
   let _verbEventHandler: ((e: { verb: string; args: Record<string, unknown>; origin: "channel" | "surface" | "content"; fromUri?: string; listenable?: string }) => void) | null = null;
 
-  // THE VESSEL'S ANSWER STORE: the island's own answer store hands each verdict row and effect row across
+  // THE VESSEL'S ANSWER STORE: the island's own answer store hands each verdict record and effect record across
   // (`daemon:floor-answer`), and its ring each whole body; both rest nowhere.
   const grants: IslandGrants = { ...opts.grants, answers: true };
   const answers = answerStore();
@@ -836,7 +836,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
     withdrawAsk: (requestId: string) => { worker.post(mkDaemonWithdrawVerb(requestId)); delegateAborts.get(requestId)?.abort(); },
     runAsFace: async ({ verb, args, worn }) => {
       const registry = _registry;
-      if (!registry) throw new Error(`[openDaemonVm] a face row ran before mountMainVerbs — verb="${verb}"`);
+      if (!registry) throw new Error(`[openDaemonVm] a face entry ran before mountMainVerbs — verb="${verb}"`);
       // A gate ends on the island's answer or on its exit, fault, error or teardown, each by name; no clock answers for it.
       await askIsland<true>("gate", (requestId) => mkDaemonGateVerbRequest({ requestId, verb, args, requestedBy: worn.presenter }));
       const requestId = newRequestId();

@@ -247,7 +247,7 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
       // preserving old behavior for non-operator callers). Idempotent (each seed setTiddler-overwrites).
       if (opts.runnableHulls) seedDaemonProtocol(tw5, opts.runnableHulls, opts.faceIntents === true);
       const registry = new VerbTable();
-      // The panel's six verbs, the store door's `promote-orphan` row and the swarm's hand-only rows answer an ask that arrived on the surface path alone; every other
+      // The panel's six verbs, the store door's `promote-orphan` entry and the swarm's hand-only entries answer an ask that arrived on the surface path alone; every other
       // origin (a session call, a bag put, a synced ask) refuses by the verb's own code before anything routes to main.
       registry.handOnly(DAEMON_HAND_ONLY_CODES);
       // Sovereign-worker: the data-plane reactors register HERE, in-worker, over the
@@ -389,9 +389,9 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
       }
 
       if (type === "daemon:gate-verb-request") {
-        // A SESSION'S FACE ROW MEETS THE ROUTED CLEARANCE ALONE: local, as the presenter the session door verified (read
+        // A SESSION'S FACE ENTRY MEETS THE ROUTED CLEARANCE ALONE: local, as the presenter the session door verified (read
         // through this island's presenter mapping), never placed and never dispatched, so no outcome follows; main runs
-        // the row once it clears. The clearance takes its locality as given, so no ask the island holds lends it.
+        // the entry once it clears. The clearance takes its locality as given, so no ask the island holds lends it.
         const msg = raw as DaemonMsg_GateVerbRequest;
         const dispatcher = _dispatcher;
         if (!dispatcher) {
@@ -462,7 +462,7 @@ export interface LocalAsk {
  */
 /**
  * The verbs the daemon island answers to a hand's surface gesture alone, each with the code it refuses under elsewhere: the promote panel's
- * six, the store door's `promote-orphan`, and the swarm's three that set or issue (`swarm-show` stays open). A session-cleared face row
+ * six, the store door's `promote-orphan`, and the swarm's three that set or issue (`swarm-show` stays open). A session-cleared face entry
  * passes (the socket already refused a seat); a channel ask, a bag put and a synced ask refuse by code.
  */
 export const DAEMON_HAND_ONLY_CODES: Readonly<Record<string, string>> = { ...PROMOTE_PANEL_HAND_CODES, "promote-orphan": handCodeOf("promote-orphan")!, ...SWARM_VERB_HAND_CODES,

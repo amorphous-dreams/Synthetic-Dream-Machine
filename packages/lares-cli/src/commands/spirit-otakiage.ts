@@ -93,14 +93,14 @@ export function pagedDoor(door: OtakiageDoor): OtakiageDoor {
     const first = await door(verb, args);
     if (verb !== "wiki-filter" || typeof first["next"] !== "string") return first;
     const titles: unknown[] = [...(Array.isArray(first["titles"]) ? first["titles"] : [])];
-    const rows: unknown[] = [...(Array.isArray(first["rows"]) ? first["rows"] : [])];
+    const entries: unknown[] = [...(Array.isArray(first["entries"]) ? first["entries"] : [])];
     let page = first;
     for (let n = 0; typeof page["next"] === "string" && n < 1000; n++) {
       page = await door(verb, { ...args, after: page["next"] });
       if (Array.isArray(page["titles"])) titles.push(...page["titles"]);
-      if (Array.isArray(page["rows"])) rows.push(...page["rows"]);
+      if (Array.isArray(page["entries"])) entries.push(...page["entries"]);
     }
-    return { ...first, ...(Array.isArray(first["titles"]) ? { titles } : {}), ...(Array.isArray(first["rows"]) ? { rows } : {}), next: null };
+    return { ...first, ...(Array.isArray(first["titles"]) ? { titles } : {}), ...(Array.isArray(first["entries"]) ? { entries } : {}), next: null };
   };
 }
 
@@ -498,7 +498,7 @@ async function crestGauge(door: OtakiageDoor, R: string, a: { lane: string; sha:
       if (got["tiddler"]) standingNow += bytesOf(stringy(fieldsAndHashOf(got).fields));
     }
     const at = stringifyDate(new Date());
-    const g = crestGaugeOf({ lane: a.lane, sha: a.sha, at, tally: open, standingNow, rows: hums.map((r) => ({ title: r.title, fields: stringy(r.fields) })) });
+    const g = crestGaugeOf({ lane: a.lane, sha: a.sha, at, tally: open, standingNow, entries: hums.map((r) => ({ title: r.title, fields: stringy(r.fields) })) });
     const put = await door("tiddler-put", { recipe: RESIDUE_RECIPE, title: g.title, fields: g.fields });
     if (!["put", "noop"].includes(String(put["decision"] ?? ""))) return `refused ${String(put["decision"] ?? "")}`;
     for (const title of g.claims) await door("tiddler-put", { recipe: RESIDUE_RECIPE, title, fields: { "claimed-by": a.sha } });

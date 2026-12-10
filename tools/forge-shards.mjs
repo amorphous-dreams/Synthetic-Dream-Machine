@@ -135,12 +135,12 @@ export async function plan(root, specFile) {
   const head = git(root, "rev-parse", "HEAD").trim();
   const tracked = new Set(git(root, "ls-files", "-z").split("\0").filter(Boolean));
   const listing = [...tracked].filter((p) => p.startsWith(`${specDir}/`)).map((p) => p.slice(specDir.length + 1));
-  const { floorOwesRows } = await import(pathToFileURL(join(root, FOLD)).href);
+  const { floorOwesEntries } = await import(pathToFileURL(join(root, FOLD)).href);
   const table = readFileSync(join(root, TABLE), "utf8").split("\n").slice(4).join("\n");
   const memo = new Map();
   const tendsOf = (paths) => {
     const key = paths.join("\n");
-    if (!memo.has(key)) memo.set(key, paths.length === 0 ? [] : floorOwesRows(`${table}\n${paths.map((p) => `TOUCH ${p}`).join("\n")}`, "seams"));
+    if (!memo.has(key)) memo.set(key, paths.length === 0 ? [] : floorOwesEntries(`${table}\n${paths.map((p) => `TOUCH ${p}`).join("\n")}`, "seams"));
     return memo.get(key);
   };
   const shards = walk(spec, listing).map((row) => {

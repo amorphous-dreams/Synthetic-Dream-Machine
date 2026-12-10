@@ -14,9 +14,9 @@ import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
 
 // ── THE BOUNDS ────────────────────────────────────────────────────────────────────────────────────────
 
-/** The rows one filter page carries at most: the verb outcome's own array cap (`AUDIT_ARRAY_CAP`, `verb-vm.ts`), so a page always
+/** The entries one filter page carries at most: the verb outcome's own array cap (`AUDIT_ARRAY_CAP`, `verb-vm.ts`), so a page always
  *  rides whole. A test welds the two numbers. */
-export const WIKI_FILTER_ROWS = 32;
+export const WIKI_FILTER_ENTRIES = 32;
 /** The bytes one filter page carries by default, and the most a caller may ask for. */
 export const WIKI_FILTER_BYTES = 65_536;
 export const WIKI_ANSWER_BYTES_MAX = 262_144;
@@ -29,21 +29,21 @@ const digestOf = (value: unknown): string => sha256HexBytesSync(canonicalJsonByt
 
 /** The context lines a matching line carries on each side, at most. */
 export const FILTER_CONTEXT_MAX = 8;
-/** The lines one row carries at most (matches and their context together); `matches` still counts every matching line. */
-export const FILTER_LINES_PER_ROW = 64;
+/** The lines one entry carries at most (matches and their context together); `matches` still counts every matching line. */
+export const FILTER_LINES_PER_ENTRY = 64;
 /** The bytes one line's text carries at most; a longer line rides cut at a character boundary and says so (`cut: true`). */
 export const FILTER_LINE_BYTES = 512;
 
 /** One line of a record's text: its 1-based number and its words, a matching line or the context around one. */
 export interface FilterLine { n: number; text: string; cut?: true }
 
-/** What a row's lines read: the line test the ask names, and the context it carries. */
+/** What an entry's lines read: the line test the ask names, and the context it carries. */
 export interface LineLens { readonly test: (line: string) => boolean; readonly context: number }
 
 /**
  * THE LINE TEST AN ASK NAMES. `match` reads as plain words a line must hold, byte for byte; a `/source/flags` spelling
  * reads as a regular expression (`/\b(is|are|was)\b/i`). `context` (0..8) names the lines around each match; it shapes
- * the lines `match` finds, so `context` alone refuses `filter-context-alone`. Neither named answers null: the rows stay as
+ * the lines `match` finds, so `context` alone refuses `filter-context-alone`. Neither named answers null: the entries stay as
  * they were. Each refusal names the spelling that cures it.
  */
 export function lineLensOf(match: unknown, context: unknown): LineLens | null {
@@ -84,7 +84,7 @@ function boundLine(n: number, text: string): FilterLine {
 
 /**
  * ONE RECORD'S MATCHING LINES. Each line the lens's test holds rides with `context` lines on each side; windows that touch
- * merge, so a line rides once, in text order. A row carries at most `FILTER_LINES_PER_ROW` lines; `matches` counts every
+ * merge, so a line rides once, in text order. An entry carries at most `FILTER_LINES_PER_ENTRY` lines; `matches` counts every
  * matching line in the text, so a sweep sees what the bound left behind.
  */
 export function matchingLines(text: string, lens: LineLens): { lines: FilterLine[]; matches: number } {
@@ -96,7 +96,7 @@ export function matchingLines(text: string, lens: LineLens): { lines: FilterLine
     matches++;
     for (let j = Math.max(0, i - lens.context); j <= Math.min(all.length - 1, i + lens.context); j++) keep.add(j);
   }
-  const lines = [...keep].sort((a, b) => a - b).slice(0, FILTER_LINES_PER_ROW).map((i) => boundLine(i + 1, all[i]!));
+  const lines = [...keep].sort((a, b) => a - b).slice(0, FILTER_LINES_PER_ENTRY).map((i) => boundLine(i + 1, all[i]!));
   return { lines, matches };
 }
 
@@ -105,10 +105,10 @@ export interface FilterPageQuery {
   readonly after?: string | null;
   readonly limit?: number;
   readonly maxBytes?: number;
-  /** A title's row where the caller asked for fields; absent, a row reads as its title. */
-  readonly rowOf?: (title: string) => FilterRow;
+  /** A title's entry where the caller asked for fields; absent, an entry reads as its title. */
+  readonly entryOf?: (title: string) => FilterEntry;
 }
-export interface FilterRow {
+export interface FilterEntry {
   title: string; fields: Record<string, string>; omitted?: string[];
   /** The depth (`aperture=measure` or `many-assert`): the record's has line, as a get's card names it. */
   has?: string;
@@ -121,7 +121,7 @@ export interface FilterRow {
 }
 export interface FilterPage {
   readonly titles: string[];
-  readonly rows?: FilterRow[];
+  readonly entries?: FilterEntry[];
   /** Every title the filter answered, across all pages. */
   readonly total: number;
   /** The cursor of the page behind this one, or null where the answer ends here. */
@@ -136,8 +136,8 @@ export interface FilterPage {
  * shore's echo, which moves only a record's residency stamp, moves nothing, since each hash leaves the stamp out. The page
  * law's `asOf` digests the titles alone, so a cursor survives an edit; a watch reads this one, which an edit moves.
  */
-export function answerDigestOf(rows: ReadonlyArray<readonly [title: string, hash: string | null]>): string {
-  return digestOf(rows.map(([title, hash]) => [title, hash ?? ""])).slice(0, 16);
+export function answerDigestOf(entries: ReadonlyArray<readonly [title: string, hash: string | null]>): string {
+  return digestOf(entries.map(([title, hash]) => [title, hash ?? ""])).slice(0, 16);
 }
 
 /** The answer a cursor continues and the offset it names: a cursor from another answer refuses `filter-cursor-stale`, a misshapen one `filter-cursor-malformed`. */
@@ -153,26 +153,26 @@ export function filterCursor(all: readonly string[], after?: string | null): { a
 /**
  * ONE PAGE OF A FILTER'S ANSWER. A filter re-runs for each page, so the cursor names the answer it continues: an offset
  * and the digest of the whole title list (`asOf`). No clock and no counter decides staleness: a re-run that answers
- * another list refuses `filter-cursor-stale`, and the caller reads again from the first page. A page ends at the row
- * cap or the byte cap, whichever comes first, and always carries at least one row; a single row past the byte cap sheds
+ * another list refuses `filter-cursor-stale`, and the caller reads again from the first page. A page ends at the entry
+ * cap or the byte cap, whichever comes first, and always carries at least one entry; a single entry past the byte cap sheds
  * its largest fields and names them `omitted`, then its tail lines (`omitted: ["lines"]`).
  */
 export function pageFilterAnswer(all: readonly string[], query: FilterPageQuery = {}): FilterPage {
   const { asOf, offset } = filterCursor(all, query.after);
-  const limit = Math.max(1, Math.min(query.limit ?? WIKI_FILTER_ROWS, WIKI_FILTER_ROWS));
+  const limit = Math.max(1, Math.min(query.limit ?? WIKI_FILTER_ENTRIES, WIKI_FILTER_ENTRIES));
   const maxBytes = Math.max(64, Math.min(query.maxBytes ?? WIKI_FILTER_BYTES, WIKI_ANSWER_BYTES_MAX));
   const titles: string[] = [];
-  const rows: FilterRow[] = [];
+  const entries: FilterEntry[] = [];
   let size = 2;
   for (let i = offset; i < all.length && titles.length < limit; i++) {
     const title = all[i]!;
-    let row: FilterRow | string = query.rowOf ? query.rowOf(title) : title;
-    let cost = bytesOf(row) + (titles.length > 0 ? 1 : 0);
+    let entry: FilterEntry | string = query.entryOf ? query.entryOf(title) : title;
+    let cost = bytesOf(entry) + (titles.length > 0 ? 1 : 0);
     if (size + cost > maxBytes) {
       if (titles.length > 0) break;
-      // The first row alone outruns the cap: it sheds its largest fields, by name, until it fits.
-      if (typeof row !== "string") {
-        const shed: FilterRow = { ...row, fields: { ...row.fields }, omitted: [...(row.omitted ?? [])] };
+      // The first entry alone outruns the cap: it sheds its largest fields, by name, until it fits.
+      if (typeof entry !== "string") {
+        const shed: FilterEntry = { ...entry, fields: { ...entry.fields }, omitted: [...(entry.omitted ?? [])] };
         for (const name of Object.keys(shed.fields).sort((a, b) => bytesOf(shed.fields[b]) - bytesOf(shed.fields[a]))) {
           if (2 + bytesOf(shed) <= maxBytes) break;
           delete shed.fields[name];
@@ -184,19 +184,19 @@ export function pageFilterAnswer(all: readonly string[], query: FilterPageQuery 
           while (shed.lines.length > 0 && 2 + bytesOf(shed) > maxBytes) shed.lines.pop();
           shed.omitted!.push("lines");
         }
-        // A collapsed row's slots shed last, by name: the meme unfolds by `lares get title=… aperture=measure`.
+        // A collapsed entry's slots shed last, by name: the meme unfolds by `lares get title=… aperture=measure`.
         if (2 + bytesOf(shed) > maxBytes && shed.slots) { delete shed.slots; shed.omitted!.push("slots"); }
         if (2 + bytesOf(shed) > maxBytes && shed.bytes !== undefined) { delete shed.bytes; shed.omitted!.push("bytes"); }
-        row = shed;
-        cost = bytesOf(row);
+        entry = shed;
+        cost = bytesOf(entry);
       }
     }
     size += cost;
     titles.push(title);
-    if (typeof row !== "string") rows.push(row);
+    if (typeof entry !== "string") entries.push(entry);
   }
   const end = offset + titles.length;
-  return { titles, ...(query.rowOf ? { rows } : {}), total: all.length, next: end < all.length ? `${end}.${asOf}` : null, asOf };
+  return { titles, ...(query.entryOf ? { entries } : {}), total: all.length, next: end < all.length ? `${end}.${asOf}` : null, asOf };
 }
 
 /** The slice of the engine a filter check reads. */

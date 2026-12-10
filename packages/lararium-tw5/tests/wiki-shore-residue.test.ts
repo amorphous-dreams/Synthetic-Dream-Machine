@@ -96,7 +96,7 @@ describe.skipIf(wikiSkip)(`wiki shore residue${skipNote}`, () => {
     await r.stop();
   }, 120_000);
 
-  test("a stopped shore holds no account of the wiki and stands its rows afresh from the wiki when it starts again", async () => {
+  test("a stopped shore holds no account of the wiki and stands its entries afresh from the wiki when it starts again", async () => {
     const boundary = new ManualBoundary();
     const r = await shoreRig({ boundary });
     const x = "lar:///t/residue/restart";
@@ -106,7 +106,7 @@ describe.skipIf(wikiSkip)(`wiki shore residue${skipNote}`, () => {
     await r.adaptor.stop();
     expect(r.adaptor.ledger.landedOf(x), "a stopped shore keeps no landed value").toBeUndefined();
     // The restart reads the wiki's value as synced (the start baseline, TW5's readTiddlerInfo), and the layer landing whole stands
-    // the landed row with its bag.
+    // the landed entry with its bag.
     r.adaptor.installLandingQueue();
     r.adaptor.start();
     expect(r.adaptor.ledger.landedOf(x), "no layer has landed it since the restart").toBeUndefined();

@@ -3,13 +3,13 @@ export type Gate = { readonly ok: true } | { readonly ok: false; readonly code: 
 
 /**
  * THE REACHABILITY GATE over the wiki's own verdict (`[<titles>lares.retain[]]`, the pin inventory and every eligibility term the
- * profile names): a RETAIN row refuses the burn and its reasons name what still reaches the title (a pin's root, a reader, a
- * hold, a citation); a title the verdict answered nothing for retains too. Only a REVIEW row per title lets the burn proceed.
+ * profile names): a RETAIN entry refuses the burn and its reasons name what still reaches the title (a pin's root, a reader, a
+ * hold, a citation); a title the verdict answered nothing for retains too. Only a REVIEW entry per title lets the burn proceed.
  */
-export function burnGate(titles: readonly string[], rows: readonly string[]): Gate {
+export function burnGate(titles: readonly string[], entries: readonly string[]): Gate {
   const verdict = new Map<string, string>();
-  for (const row of rows) {
-    const m = /^(RETAIN|REVIEW) (.+?) · (.*)$/.exec(row);
+  for (const entry of entries) {
+    const m = /^(RETAIN|REVIEW) (.+?) · (.*)$/.exec(entry);
     if (m) verdict.set(m[2]!, `${m[1]} ${m[3]}`);
   }
   const kept = titles.flatMap((title) => {

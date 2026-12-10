@@ -5,7 +5,7 @@
  */
 import { describe, test, expect } from "vitest";
 import { readSigilAttrs, sigilAttrValue, quotableAttrs } from "../src/sigil-attrs.js";
-import { sigilQuote } from "../src/affordance-rows.js";
+import { sigilQuote } from "../src/affordance-lines.js";
 
 describe("both spellings reach one reading", () => {
   test("★ bare and quoted name the same value ★", () => {

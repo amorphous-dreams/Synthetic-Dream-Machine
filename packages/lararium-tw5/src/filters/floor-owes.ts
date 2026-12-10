@@ -18,7 +18,7 @@ module-type: filteroperator
  * alone; the bench gate plans its steps from the answer and holds no second fold.
  */
 import type { TW5FilterOperator, TW5FilterSource, TW5Wiki } from "../types/tiddlywiki.js";
-import { FLOOR_SEAMS, floorOwesRows } from "../floor-owes.js";
+import { FLOOR_SEAMS, floorOwesEntries } from "../floor-owes.js";
 
 export function floorOwes(source: TW5FilterSource, operator: TW5FilterOperator, options: { wiki: TW5Wiki }): string[] {
   const texts: string[] = [];
@@ -33,7 +33,7 @@ export function floorOwes(source: TW5FilterSource, operator: TW5FilterOperator, 
     try { texts.push(decodeURIComponent(second.trim())); }
     catch { throw new Error("floor-owes: the second operand carries the percent-encoded facts, and this one would not decode"); }
   }
-  return floorOwesRows(texts.join("\n"), operator.operand || "");
+  return floorOwesEntries(texts.join("\n"), operator.operand || "");
 }
 
 export { floorOwes as "floor-owes" };
