@@ -11,6 +11,13 @@
 #                                                and/or a paper pin, a passphrase alone under the pūlama, and `hearth=true`
 #                                                prints the seed card and reads it back; with no TTY the CLI refuses
 #                                                CredentialTtyRefusal). Under the pūlama it runs inside the keeper and lights it
+#   lares-container.sh persona new <N> name=<pet> [persona-new args]
+#                                                under the pūlama, a face no custody stands for yet founds at the keeper first:
+#                                                the vessel stands down, `found face=<N> name=<pet>` runs inside the keeper on
+#                                                this terminal (your route once: it opens the vessel's tree and seals the face's
+#                                                own), the keeper lights and admits it, `up` stands the vessel again with no
+#                                                prompt, and the vessel's `persona new` names and pours it; a face that stands
+#                                                already goes straight to the vessel
 #   lares-container.sh logs [compose-logs args]  follow the vessel's log
 #   lares-container.sh build [--at <rev>] [compose-build args]
 #                                                build the vessel image (every package the vessel runs) from one commit
@@ -3019,5 +3026,28 @@ case "$verb" in
       esac
     fi
     exit "$rc" ;;
+  persona)
+    # A FACE AFTER THE FOUNDING FOUNDS AT THE KEEPER (operator ruling 2026-12-09): under the pūlama the vessel never sees a route, so
+    # `persona new N` for a face no custody stands for walks the keeper's founding first, then hands the vessel the naming and the
+    # pour. The floor index (plaintext, outside every seal) says whether face N stands; the host's node reads it.
+    if [ -n "$PULAMA_MODE" ] && [ "${1:-}" = new ]; then
+      pn_n=${2:-}
+      case "$pn_n" in ''|*[!0-9]*) route_cli "$verb" "$@"; exit $? ;; esac
+      pn_name=""
+      for arg in "$@"; do case "$arg" in name=*) pn_name=${arg#name=} ;; esac; done
+      pn_index="$HOUSE/hearth/identity/face-index.json"
+      command -v node >/dev/null 2>&1 || die "persona new reads the floor index with the host's node, and none answers here; nothing founded"
+      if ! node -e 'const f=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).faces[Number(process.argv[2])]; process.exit(f && f.fcid ? 0 : 1)' "$pn_index" "$pn_n" 2>/dev/null; then
+        [ -n "$pn_name" ] || die "persona new $pn_n needs the face's private label: name='<pet>' (nothing founded)"
+        [ -n "$HAVE_TTY" ] || die "face h$pn_n founds at the pūlama on your terminal (your route once); run tools/lares-container.sh persona new $pn_n name=<pet> on one (nothing founded)"
+        printf 'lares-container: face h%s founds at the pūlama: the vessel stands down, the keeper founds, lights and admits the face by your route (once), then the vessel stands again and names it\n' "$pn_n" >&2
+        if running_vessel; then D_VESSEL_ONLY=yes; down_vessel || die "the vessel did not stand down, so face h$pn_n founded nothing"; D_VESSEL_ONLY=""; fi
+        ensure_house; stand_pulama
+        # shellcheck disable=SC2046
+        compose --profile pulama exec $(pass_env) "$(pulama_svc)" node "$CLI" vessel found skip-build=true root=/lar genesis=/app/genesis face="$pn_n" name="$pn_name" || die "face h$pn_n did not found at the pūlama; the vessel stays down (tools/lares-container.sh up stands it)"
+        up_verb || die "face h$pn_n stands founded at the pūlama, and the vessel did not stand again: tools/lares-container.sh up, then persona new $pn_n name=$pn_name"
+      fi
+    fi
+    route_cli "$verb" "$@" ;;
   *) route_cli "$verb" "$@" ;;
 esac

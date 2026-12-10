@@ -2074,5 +2074,28 @@ switch ($verb) {
     RouteCli (@($verb) + $rest) $true
     if ($rest.Count -gt 0 -and $rest[0] -eq 'unlock') { RememberWornFace $rest }
   }
+  'persona' {
+    # A FACE AFTER THE FOUNDING FOUNDS AT THE KEEPER (operator ruling 2026-12-09), as the sh twin walks it: under the pūlama the vessel
+    # never sees a route, so `persona new N` for a face no custody stands for founds inside the keeper first (your route once), the
+    # keeper lights and admits it, `up` stands the vessel with no prompt, and the vessel's `persona new` names and pours it.
+    if ($PulamaMode -and $rest.Count -ge 2 -and $rest[0] -eq 'new' -and [string]$rest[1] -match '^[0-9]+$') {
+      $n = [int]$rest[1]
+      $name = ($rest | Where-Object { $_ -like 'name=*' } | Select-Object -Last 1)
+      $indexPath = Join-Path (Join-Path (Join-Path $House 'hearth') 'identity') 'face-index.json'
+      $stands = $false
+      try { $faces = (Get-Content -LiteralPath $indexPath -Raw | ConvertFrom-Json).faces; $stands = ($n -lt @($faces).Count) -and [bool]@($faces)[$n].fcid } catch { $stands = $false }
+      if (-not $stands) {
+        if (-not $name) { Die "persona new $n needs the face's private label: name='<pet>' (nothing founded)" }
+        if (-not $Tty) { Die "face h$n founds at the pūlama on your terminal (your route once); run lares-container.ps1 persona new $n name=<pet> on one (nothing founded)" }
+        [Console]::Error.WriteLine("lares-container: face h$n founds at the pūlama: the vessel stands down, the keeper founds, lights and admits the face by your route (once), then the vessel stands again and names it")
+        if (HasRunningVessel) { DownVessel @() }
+        EnsureHouse; StandPulama
+        Compose (@('--profile', 'pulama', 'exec') + $PassEnv + @((PulamaSvc), 'node', $Cli, 'vessel', 'found', 'skip-build=true', 'root=/lar', 'genesis=/app/genesis', "face=$n", $name))
+        if ($LASTEXITCODE -ne 0) { Die "face h$n did not found at the pūlama; the vessel stays down (lares-container.ps1 up stands it)" }
+        UpVerb @()
+      }
+    }
+    RouteCli (@($verb) + $rest) $true
+  }
   default { RouteCli (@($verb) + $rest) $true }
 }

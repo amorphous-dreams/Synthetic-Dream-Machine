@@ -5,7 +5,8 @@
  * session frame carries one of its acts. One frame in, one answer out.
  *
  *   light    the operator's route opens the vessel key and every face it fits, here, in the pūlama (`admit: true` also admits
- *            the reported image for every lit face under that one route: the struck fire costs one proof). ONLY THIS ACT LIGHTS
+ *            the reported image for every lit face under that one route: the struck fire costs one proof; a face lit here that
+ *            the standing admission names not, as a face founded after the founding, widens that admission under the same proof). ONLY THIS ACT LIGHTS
  *            THE PŪLAMA: no lei, no vouch and no session carries a route. The unlock bound holds as it does on a vessel's
  *            door, and a vessel's restart never resets it: the count rides the pūlama's own life.
  *   admit    THE HAND ADMITS AN IMAGE. The operator's route PROVES against the lit holder (`CustodyHolder.proves`: it opens
@@ -394,11 +395,15 @@ export function pulamaHandDoor(a: {
           if (image === null) return { op: "light", reading: opened.reading, faceReadings: faces, admit: "image-unreported", ...status() };
           const by = await pulamaSignerOf(holder);
           const standing = await a.admissions.admitted(image, by);
-          if (standing !== null && !("refusal" in standing)) return { op: "light", reading: opened.reading, faceReadings: faces, admit: "already-admitted", ...status() };
           const open = await openFaces();
+          // A FACE LIT HERE THAT THE STANDING ADMISSION NAMES NOT (a face founded after the founding, lit by this same route) widens
+          // it: the admission rests again over every face it named and every face now lit, under this one proof.
+          const admitted = standing !== null && !("refusal" in standing) ? standing.faces : null;
+          if (admitted !== null && open.every((o) => admitted.some((f) => f.fcid === o.fcid))) return { op: "light", reading: opened.reading, faceReadings: faces, admit: "already-admitted", ...status() };
           if (!open.length) return { op: "light", reading: opened.reading, faceReadings: faces, admit: "face-locked", ...status() };
-          const { tessera } = await a.admissions.admitByHand(image, open, by);
-          log(`admitted by hand at the light: the reported image now serves ${open.map((o) => `h${o.ordinal}`).join(", ")}`);
+          const lend = [...(admitted ?? []).filter((f) => !open.some((o) => o.fcid === f.fcid)).map((f) => ({ fcid: f.fcid, ordinal: f.ordinal })), ...open].sort((x, y) => x.ordinal - y.ordinal);
+          const { tessera } = await a.admissions.admitByHand(image, lend, by);
+          log(`admitted by hand at the light: the reported image now serves ${lend.map((o) => `h${o.ordinal}`).join(", ")}`);
           return { op: "light", reading: opened.reading, faceReadings: faces, admit: "admitted", admitted: image, tessera, ...status() };
         }
         return { op: "light", reading: opened.reading, faceReadings: faces, ...status() };
