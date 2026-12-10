@@ -119,11 +119,6 @@ const MANIFEST: readonly ParityEntry[] = [
     fixtures: [],
     note: "the seeded synthetic Claim-B corpus — a future-cut once the real test-beds supersede it (RUN-ARC held); no py twin planned.",
   },
-  {
-    ts: "spectral-keel-cap.ts", py: null, status: "ts-concept-witness",
-    fixtures: [],
-    note: "the ocap tier wiring over spectral-keel (read ⊂ write ⊂ anchor) — composition, not numerics; the numerics parity rides spectral-keel.ts.",
-  },
   // ── the coupling family (the streaming/coupling numerics riding the VM fold) ──────────────────
   {
     ts: "windowed-coupling.ts", py: null, status: "owed-py-twin",
@@ -154,16 +149,6 @@ const MANIFEST: readonly ParityEntry[] = [
     ts: "mesh-couple.ts", py: null, status: "ts-concept-witness",
     fixtures: [],
     note: "the coupling CAPSTONE — ONE call composing the locked coupling floors in order (signed-innovation whiten → mesh-coupling-mv couple → cmi-significance gate → the MeshCoupling verdict), consumed by windowed-coupling + the node-side reader. Composition, not numerics (like spectral-keel-cap): each composed floor carries its own parity, and the RUN diffs the coupling RESULT (coupleMesh ↔ coupling.R via the mismatch comparator), so no standalone py twin is planned. (The whiten pre-step rides its own row — signed-innovation.ts, owed-py-twin: two cap-stacks, separated. Surface-A/whitened parity there also names the R-pipeline whitening debt.)",
-  },
-  {
-    ts: "self-coupling.ts", py: null, status: "ts-concept-witness",
-    fixtures: [],
-    note: "the SELF as the coupling READ-OUT (IIT exclusion — the thin surface outside the five senses), pure-arithmetic Bayesian Causal Inference (Körding: pCommonCause posterior + reliability-weighted cross-sense bind) over the coupling substrate. A HULL-NATIVE proprioception cap every running vessel carries locally over its own coupling read (like fisher-rao/bures/subspace); the RUN never recomputes it, so no py twin is owed. Witnessed in self-coupling.test.ts.",
-  },
-  {
-    ts: "te-hodge.ts", py: null, status: "ts-concept-witness",
-    fixtures: [],
-    note: "the coupling plane's own co-consistency — the Helmholtz-Hodge decomposition of the TE flow, read for its circulation (the irreducible coupling), plus the incomplete-graph HodgeRank (genuine harmonic H¹ via CG on L₀ + the triangle up-Laplacian). The cohomology rides the TS hull (browser-carried), so no py twin is planned; witnessed in te-hodge.test.ts.",
   },
   {
     ts: "rank-te.ts", py: null, status: "owed-py-twin",
@@ -206,11 +191,6 @@ const MANIFEST: readonly ParityEntry[] = [
     note: "the register-simplex flow-lens (Fisher-Rao trajectory geometry) — a HULL-NATIVE cap every running vessel (browser/node/tw5) carries locally over its own register trajectory. The browser can't call py, so it lives TS-native by the pono-homes lift; the RUN never recomputes it, so no py twin is owed (the machine-code-runs-py ruling governs the RUN's offline compute, not the per-vessel proprioception caps).",
   },
   {
-    ts: "bures-metric.ts", py: null, status: "ts-concept-witness",
-    fixtures: [],
-    note: "the Bures/quantum-fidelity register-drift step — a HULL-NATIVE cap every running vessel carries locally over its own register drift. TS-native by the pono-homes lift (the browser can't call py); the RUN never recomputes it, so no py twin is owed.",
-  },
-  {
     ts: "temporal-rigidity.ts", py: "ffz_clock.py", status: "witnessed",
     fixtures: ["../../lararium-sensorium/scripts/fixtures/clock-recovery-parity.json"],
     note: "ffz_clock.py dominant_period ports temporal-rigidity.dominantPeriod; bound by the clock-recovery fixture (scripts/clock_recovery_fixture.ts imports dominantPeriod; test_ffz_clock.py consumes).",
@@ -234,7 +214,7 @@ const MANIFEST: readonly ParityEntry[] = [
 
 /** The numerics name-pattern the census sweeps — a new organ matching this MUST register above. */
 const NUMERICS_PATTERN =
-  /^(sensorium-|spectral-|ffz-|null-harness|arl-dial|synthetic-drift|persistence-keel|worldline-clock|windowed-coupling|linearity-gate|mesh-coupl|self-coupling|te-hodge|transfer-entropy|change-point|gaussian-cmi|cmi-significance|fisher-rao|bures-metric|temporal-rigidity|subspace-track|clock-recovery|capture-reading|numerics|rank-te|rank-consensus|crystallization|signed-innovation)/;
+  /^(sensorium-|spectral-|ffz-|null-harness|arl-dial|synthetic-drift|persistence-keel|worldline-clock|windowed-coupling|linearity-gate|mesh-coupl|transfer-entropy|change-point|gaussian-cmi|cmi-significance|fisher-rao|temporal-rigidity|subspace-track|clock-recovery|capture-reading|numerics|rank-te|rank-consensus|crystallization|signed-innovation)/;
 
 describe("the TS↔py parity manifest (the L4 gate)", () => {
   test("CENSUS — every numerics module in mesh/src registers exactly once", () => {

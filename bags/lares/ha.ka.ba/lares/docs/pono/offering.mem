@@ -8,7 +8,7 @@ cacheable  = true
 namespace  = "&#x1F381;"
 revised-on = "2026-09-28"
 role       = "the OFFERING as a LAMPLIGHTER capability, collided with the software-supply-chain field. Names the immutable signed offering record, its additive CID-keyed announcement, the causal quorum antigen, and the receiver's own install hand. The public record passes a shape filter first and independent certification after; nothing here implies a receiver caller. The proposed bounded `kahuli grammar from=<offering CID>` reader remains held behind an operator contract fork. Carries the security table (freeze · rollback · mix-and-match · handle-squat · maintainer takeover · dependency confusion · captured Union · withdrawal), the remaining source-local and receiver closure queue, the anti-roster proof, and the gift boundary."
-status-why = "DESIGN, partially implemented. `PluginOffering` stands as an immutable signed record with a content CID and recomputed region; `offering-announce.ts` adds the complete record under a CID-keyed public projection; `offering-antigen.ts` folds quorum acts with semantic CIDs and causal parents, returning held/withdrawn/unsettled/unavailable or no authority verdict while retaining rejected candidates as audit evidence. No production receiver caller exists. Source-local `publish plugins apply=true`, bounded read-only `kahuli grammar from=<offering CID>`, the receiver consultant/enforcement input contract and cap placement, and the Node/Web plus Docker multi-vessel story remain queued."
+status-why = "DESIGN, partially implemented. `PluginOffering` stands as an immutable signed record with a content CID and recomputed region; `offering-announce.ts` adds the complete record under a CID-keyed public projection The antigen fold (`offering-antigen.ts`) burned 2026-12-10 (collapse K2): no caller read it; a receiver's verdict owes a fresh build when a multi-vessel receiver stands. Source-local `publish plugins apply=true`, bounded read-only `kahuli grammar from=<offering CID>`, the receiver consultant/enforcement input contract and cap placement, and the Node/Web plus Docker multi-vessel story remain queued."
 tags       = ["docs/pono/talk-story", "lifecycle/designed"]
 title      = "lar:///ha.ka.ba/lares/docs/pono/offering"
 type       = "text/memetic-wikitext+tiddlywiki"
@@ -56,9 +56,7 @@ uri-path   = "ha.ka.ba/lares/docs/pono/offering"
 
 <<~ has entity=`Built` name=`Record` params=`at/plugin-offering.ts:36-45 carries/kind·offeror·pluginsCid·blobs·sig ~ ONE signature, no steward set (operator ruling, dcec1ef0b)`>>
 <<~ has entity=`Built` name=`Verify` params=`at/plugin-offering.ts:76-92 does/signature-over-own-bytes AND blobs-fold-to-declared-region ~ fail-closed in both halves`>>
-<<~ has entity=`Built` name=`Antigen` params=`at/offering-antigen.ts does/fold VERIFIED causal quorum acts into held·withdrawn·unsettled·unavailable or no verdict ~ audit records retain rejected candidates, and the fold carries NO presentations`>>
-<<~ has entity=`Built` name=`Presentation` params=`at/offering-antigen.ts does/a tender says what it noticed ~ zero threshold weight; five honest presentations move a verdict exactly as far as none`>>
-<<~ has entity=`Built` name=`Domains` params=`at/domains.ts:133,142,150 holds/plugin-offering ⊥ offering-presentation ⊥ offering-kapae ~ a signature over one can never verify as another`>>
+<<~ has entity=`Built` name=`Domains` params=`at/domains.ts holds/plugin-offering ~ its own domain, so a signature over an offering verifies as nothing else`>>
 
 !!! The immune half stands READY, not live
 
@@ -251,7 +249,7 @@ Read the ''Gap'' column first. Four rows answer structurally, two answer partial
 Against that class exactly two things help. ''First'': a human decides, per hearth, per act — which a future bounded `kahuli grammar from=<offering CID>` reader may report, subject to the grammar-ratchet contract still held by the operator. ''Second'': a quorum can set a region aside after the fact — the causal antigen's work, ready for a receiver-local consult but not wired to any receiver yet. ''Everything else in the stack amounts to hygiene.''
 
 <<~moves name=`apply=true` params=`MUST-NOT-INSTALL on/the-takeover-row ~ a push-install converts one stolen key into every follower's disk`>>
-<<~moves name=`the-antigen` params=`OWES-A-CALLER on/the-takeover-row ~ causally folded, tested, and consulted by no production receiver yet`>>
+<<~moves name=`the-antigen` params=`OWES-A-BUILD on/the-takeover-row ~ the fold stood tested with no production receiver, and burned 2026-12-10 (collapse K2); the receiver that needs it builds it fresh`>>
 
 !!! And one honest note on what an offering does NOT carry
 
@@ -331,7 +329,7 @@ Independent fields under their own selection pressure each landed on a piece. Th
 
 | Rhyme | Grounds | Field |
 |---|---|---|
-| ''CT: the log records, monitors judge'' (RFC 9162) | `offering-antigen.ts` — presentation ⊥ condemnation, in its own domains, with the fold carrying no term for tenders | certificate transparency |
+| ''CT: the log records, monitors judge'' (RFC 9162) | owed (the antigen fold burned 2026-12-10, collapse K2): presentation ⊥ condemnation, each in its own domain, the fold carrying no term for tenders | certificate transparency |
 | ''sum.golang.org: the mirror leaves the TCB'' | `verifyPluginOffering:87` recomputes, so a Herm may carry bytes it cannot forge and cannot read | module authentication |
 | ''TUF snapshot role'' | `computePluginsCid` folds the WHOLE collection — mix-and-match answered by the region, with no fourth role | update security |
 | ''TUF timestamp role'' | ⚠ ''NO RHYME.'' Freshness wants a clock, and the no-global-now law refuses one. The house has three of TUF's four roles | update security |
@@ -477,13 +475,12 @@ One board per Nexus (`canonOfferDocUrl`). Appending a self-certifying entry gran
 
 !! Edges — what this design touches, and what it must not
 
-''What it would move'': `packages/lares-cli/src/commands/nexus-publish.ts` (the source-local apply branch) · `packages/lares-cli/src/commands/nexus-kahuli.ts` (only after the operator settles the generic-offering versus grammar-ratchet contract) · a receiver-local consultant/enforcement adapter · the named Node/Web and Docker multi-vessel witness. The Mesh record, announcement, and antigen primitives already stand.
+''What it would move'': `packages/lares-cli/src/commands/nexus-publish.ts` (the source-local apply branch) · `packages/lares-cli/src/commands/nexus-kahuli.ts` (only after the operator settles the generic-offering versus grammar-ratchet contract) · a receiver-local consultant/enforcement adapter · the named Node/Web and Docker multi-vessel witness. The Mesh record and announcement primitives already stand.
 
 ''What it MUST NOT move'': `verifyPluginOffering`'s one-record input — no roster, ever · the antigen fold's separation of presentations from quorum acts · `PluginOffering`'s absence of a scalar currentness field and co-signer · `computePluginsCid`'s single fold definition — mint and verify MUST NOT drift · public shape filtering before independent certification · the `@daemon` plane, which never crosses.
 
 <<~ pranala slot=`#door` from=`?` to=`packages/lares-cli/src/commands/nexus-publish.ts` family=`code` role=`has`>>
 <<~ pranala slot=`#record` from=`?` to=`packages/lararium-mesh/src/plugin-offering.ts` family=`code` role=`has`>>
-<<~ pranala slot=`#antigen` from=`?` to=`packages/lararium-mesh/src/offering-antigen.ts` family=`code` role=`has`>>
 <<~ pranala slot=`#ratchet` from=`?` to=`packages/lares-cli/src/commands/nexus-kahuli.ts` family=`code` role=`has`>>
 <<~ pranala slot=`#fold` from=`?` to=`packages/lararium-mesh/src/genesis-doc.ts` family=`code` role=`has`>>
 <<~ pranala slot=`#announce` from=`?` to=`packages/lararium-mesh/src/offering-announce.ts` family=`code` role=`has`>>
@@ -512,6 +509,6 @@ One board per Nexus (`canonOfferDocUrl`). Appending a self-certifying entry gran
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;R2Zl52H9DwKhWim8kDH4LTg4hpYuEdoSp_eJcWEuRSA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;T491w5CqPoTaMAGbbafMAbSkB5Mhj0AtSeG0-zmtYX8`>>
 
 <<^ code=`&#x0004;` to=`?`>>
