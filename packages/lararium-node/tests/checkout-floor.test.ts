@@ -17,7 +17,7 @@ import { forgetCarrierFiles } from "@lararium/tw5";
 import { readFloorCensus, readFloorManifest } from "@lararium/mesh/floor-manifest";
 import { openFloorEnvelope } from "@lararium/mesh/floor-envelope";
 import { cutGenesisFloor } from "../src/genesis-floor.js";
-import { lastVerifiedCheckoutFloor, checkoutFloorPorts, cutCheckoutFloor, readCheckoutFloorMember, readCheckoutFloorPointer, type CheckoutFloorCut } from "../src/checkout-floor.js";
+import { CheckoutMovedMidCut, lastVerifiedCheckoutFloor, checkoutFloorPorts, cutCheckoutFloor, readCheckoutFloorMember, readCheckoutFloorPointer, type CheckoutFloorCut } from "../src/checkout-floor.js";
 
 const REPO = new URL("../../..", import.meta.url).pathname;
 const realA = readFileSync(join(REPO, "bags/lares/ha.ka.ba/lares/ref/RFC-2119.mem"), "utf8");
@@ -146,5 +146,52 @@ describe("the checkout floor cut", () => {
     expect(moves).toHaveLength(2);
     expect(lines.some((l) => l.includes("torn frame"))).toBe(true);
     expect(readCheckoutFloorPointer(floorDir)).toBe(moves[1]!.manifestCid);
+  });
+  test("G8: a known carrier that loses its frame refuses the cut; a withdrawn one leaves the floor and names itself", async () => {
+    const { repoRoot, floorDir } = fixture();
+    const first = cutCheckoutFloor({ repoRoot, floorDir, ...code });
+    expect(first.paths).toEqual([...fixtureFiles].sort());
+    writeFileSync(join(root, fixtureFiles[0]!), "no frame here\n");
+    expect(() => cutCheckoutFloor({ repoRoot, floorDir, ...code, known: first.paths })).toThrow(/no longer declares/);
+    expect(readCheckoutFloorPointer(floorDir)).toBe(first.manifestCid);
+    // Gone from disk and from the tracked walk: the rows withdraw and the floor moves.
+    const [gone, kept] = fixtureFiles as [string, string];
+    rmSync(join(root, gone));
+    fixtureFiles = [kept];
+    const lines: string[] = [];
+    const moves: CheckoutFloorCut[] = [];
+    const ports = checkoutFloorPorts({ cut: (known) => cutCheckoutFloor({ repoRoot, floorDir, ...code, ...(known ? { known } : {}) }), moved: (cut) => { moves.push(cut); }, known: first.paths, log: (line) => lines.push(line) });
+    await ports.catchUp();
+    expect(moves).toHaveLength(1);
+    expect(moves[0]!.paths).toEqual([kept]);
+    expect(lines.some((line) => line.includes("withdrew") && line.includes(gone))).toBe(true);
+  });
+
+  test("G8: a carrier moving between the read and the publication keeps the pointer; the hints read afresh and converge, one pass at a time", async () => {
+    const { repoRoot, floorDir } = fixture();
+    const first = cutCheckoutFloor({ repoRoot, floorDir, ...code });
+    const racing = realA.replace("A reference meme.", "A reference meme, mid-cut.");
+    expect(() => cutCheckoutFloor({ repoRoot, floorDir, ...code, stage: () => { writeFileSync(join(root, fixtureFiles[0]!), racing); } })).toThrow(CheckoutMovedMidCut);
+    expect(readCheckoutFloorPointer(floorDir)).toBe(first.manifestCid);
+    writeFileSync(join(root, fixtureFiles[0]!), realA);
+    let live = 0;
+    let most = 0;
+    let raced = false;
+    const moves: CheckoutFloorCut[] = [];
+    const ports = checkoutFloorPorts({
+      cut: (known) => {
+        live += 1; most = Math.max(most, live);
+        try {
+          return cutCheckoutFloor({ repoRoot, floorDir, ...code, ...(known ? { known } : {}), stage: () => { if (!raced) { raced = true; writeFileSync(join(root, fixtureFiles[0]!), racing); } } });
+        } finally { live -= 1; }
+      },
+      moved: async (cut) => { moves.push(cut); await Promise.resolve(); },
+      known: first.paths,
+    });
+    await Promise.all([ports.wave([]), ports.wave([]), ports.catchUp()]);
+    expect(most).toBe(1);
+    expect(moves).toHaveLength(1);
+    expect(readCheckoutFloorPointer(floorDir)).toBe(moves[0]!.manifestCid);
+    expect(cutCheckoutFloor({ repoRoot, floorDir, ...code }).moved).toBe(false);
   });
 });

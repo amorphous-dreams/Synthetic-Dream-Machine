@@ -3273,7 +3273,9 @@ async function prepareNodeBootOn(
   // overlay or an in-flight read may still name a member an older cut staged. The sweep's protect set takes these beside genesis.
   const sweepProtect = new Set<string>();
   // The re-cut the boot stood (the checkout source, the genesis code fields, the runtime CAS): the checkout's hints call it.
-  let recutCheckoutFloor: (() => ReturnType<typeof cutCheckoutFloor>) | null = null;
+  let recutCheckoutFloor: ((known: readonly string[] | null) => ReturnType<typeof cutCheckoutFloor>) | null = null;
+  // The carrier paths the boot's cut read: the hints' first pass refuses a known carrier that lost its frame (§18 G8).
+  let checkoutFloorPaths: readonly string[] | null = null;
   // THE HOUSE SOURCE (floor-design §18 G4): a house whose canon source stands in a checkout founds and advances on its checkout
   // floor; every other house (a package install) on its accepted release or the baked floor, and ignores any checkout cache.
   const floorSource: "checkout" | "release" = canonSourceStandsInCheckout(daemonBagsDir()) ? "checkout" : "release";
@@ -3284,11 +3286,12 @@ async function prepareNodeBootOn(
     const code = genesis ? floorCodeFieldsOf(readCasBlobFromFs(genesis, runtimeCas)) : null;
     if (!code) { console.warn("[floor] the genesis seed names no floor manifest the runtime CAS holds; the checkout floor cuts nothing"); return null; }
     try {
-      recutCheckoutFloor = () => {
+      recutCheckoutFloor = (known) => {
         // Every member stages in the runtime CAS before the pointer moves (§18 G8): no island reads a floor whose bytes it cannot reach.
-        return cutCheckoutFloor({ repoRoot: dirname(resolvePath(canonSource)), floorDir: checkoutFloorDir(), ...code, stage: (members) => { writeCasEntriesFs(members, runtimeCas); for (const m of members) sweepProtect.add(m.cid); } });
+        return cutCheckoutFloor({ repoRoot: dirname(resolvePath(canonSource)), floorDir: checkoutFloorDir(), ...code, ...(known ? { known } : {}), stage: (members) => { writeCasEntriesFs(members, runtimeCas); for (const m of members) sweepProtect.add(m.cid); } });
       };
-      const cut = recutCheckoutFloor();
+      const cut = recutCheckoutFloor(null);
+      checkoutFloorPaths = cut.paths;
       console.log(`[floor] checkout floor ${cut.manifestCid.slice(0, 12)}… · ${Object.keys(cut.bodies).length} records · ${cut.written} member(s) written${cut.moved ? " · the pointer moved" : ""}`);
       return cut.manifestCid;
     } catch (error) {
@@ -5747,7 +5750,7 @@ async function prepareNodeBootOn(
         const floorWatch = armCheckoutWatch({
           bags: canonSource, log: ckLog,
           ports: checkoutFloorPorts({
-            cut: recut, log: ckLog,
+            cut: recut, log: ckLog, ...(checkoutFloorPaths ? { known: checkoutFloorPaths } : {}),
             moved: async (cut) => {
               checkoutFloorCid = cut.manifestCid;
               ckLog(`the checkout floor moved to ${cut.manifestCid.slice(0, 12)}… (${cut.written} member(s) written)`);

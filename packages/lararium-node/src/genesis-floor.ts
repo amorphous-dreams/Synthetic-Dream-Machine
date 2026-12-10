@@ -5,9 +5,9 @@
  * and read-only under every recipe. A bag declared under `public` (the referee's `contract` bag) never rides the public floor. Non-carrier `.md`, `.md.meta` and `.txt` files
  * stay outside it. The bake reads the checkout it builds from (`repoRoot`), never a house root.
  */
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { carrierFiles, declaresCarrier, rootMetaFields, deserializeCarrier } from "@lararium/tw5";
+import { carrierFiles, declaresCarrier, forgetCarrierFiles, rootMetaFields, deserializeCarrier } from "@lararium/tw5";
 import { verdict } from "@lararium/memetic-frame";
 import { carrierBaseRelPath, isPrivateProjectionSlug } from "./bag-paths.js";
 import {
@@ -38,25 +38,58 @@ export function genesisFloorSlugs(repoRoot: string): string[] {
 
 type Rows = Record<string, { tiddler: { title: string; [key: string]: unknown } }>;
 
+/** The floor's carrier paths under the keyed bags, as the tracked walk names them (each bag's root `meta.mem` stays out). */
+function floorCarrierPaths(repoRoot: string, slugs: readonly string[]): string[] {
+  return carrierFiles(repoRoot).filter((path) => slugs.some((slug) => path.startsWith(`bags/${slug}/`) && path !== `bags/${slug}/meta.mem`));
+}
+
+/** What one read of the checkout's canon captured: the rows by bag, and the carrier paths it read with each one's byte digest. */
+export interface CheckoutCanon {
+  readonly slugs: string[];
+  readonly bags: Record<string, Rows>;
+  /** Every carrier path the read took rows from, sorted. */
+  readonly paths: readonly string[];
+  /** Each read path's sha-256 over the bytes the rows came from. */
+  readonly digests: Readonly<Record<string, string>>;
+}
+
 /**
- * THE CHECKOUT'S CANON AS ROWS, by public house-canon slug (`genesisFloorSlugs`): each carrier under `bags/<slug>/` read,
+ * THE CHECKOUT'S CANON AS ROWS, by public house-canon slug (`genesisFloorSlugs`): each carrier under `bags/<slug>/` read once,
  * framed and deserialized as ingest reads it, every record it declares one row. One title rides one bag: a title two bags carry
  * refuses by name. The release bake (`cutGenesisFloor`) and the house's per-record floor (`cutCheckoutFloor`) both read here.
+ *
+ * `fresh` walks the tracked tree anew (the walk caches per process; a house that re-cuts on each hint asks fresh). `known` names
+ * the carrier paths the last published cut read (floor-design §18 G8): a known path that still stands on disk yet no longer
+ * declares a carrier (an unframed or emptied file) refuses the read by path, so its rows never vanish silently; a known path gone
+ * from disk withdraws its rows.
  */
-export function readCheckoutCanon(repoRoot: string): { slugs: string[]; bags: Record<string, Rows> } {
-  const opts = { repoRoot };
-  const slugs = genesisFloorSlugs(opts.repoRoot);
+export function readCheckoutCanon(repoRoot: string, opts: { readonly fresh?: boolean; readonly known?: readonly string[] } = {}): CheckoutCanon {
+  if (opts.fresh) forgetCarrierFiles(repoRoot);
+  const slugs = genesisFloorSlugs(repoRoot);
   const bags: Record<string, Rows> = Object.fromEntries(slugs.map((slug) => [slug, {}]));
   const titles: Record<string, Set<string>> = Object.fromEntries(slugs.map((slug) => [slug, new Set<string>()]));
-  for (const path of carrierFiles(opts.repoRoot)) {
-    const bag = slugs.find((slug) => path.startsWith(`bags/${slug}/`));
-    if (!bag) continue;
-    // The ingest walk excludes each bag's root manifest; its metadata belongs to the vessel, not a tiddler row.
-    if (path === `bags/${bag}/meta.mem`) continue;
-    let text: string;
-    try { text = readFileSync(join(opts.repoRoot, path), "utf8"); }
+  const walked = floorCarrierPaths(repoRoot, slugs);
+  const declared = new Set(walked);
+  for (const path of opts.known ?? []) {
+    if (!declared.has(path) && existsSync(join(repoRoot, path))) {
+      throw new Error(`[genesis-floor] known carrier no longer declares ${path}: frame it again or remove the file`);
+    }
+  }
+  const paths: string[] = [];
+  const digests: Record<string, string> = {};
+  for (const path of walked) {
+    const bag = slugs.find((slug) => path.startsWith(`bags/${slug}/`))!;
+    let bytes: Uint8Array;
+    try { bytes = new Uint8Array(readFileSync(join(repoRoot, path))); }
     catch (error) { throw new Error(`[genesis-floor] carrier read refused ${path}: ${String(error)}`); }
-    if (!declaresCarrier(text)) continue;
+    const text = new TextDecoder().decode(bytes);
+    if (!declaresCarrier(text)) {
+      // The walk named it a carrier; bytes read now that declare none mean the file moved mid-read or lost its frame.
+      if (opts.known) throw new Error(`[genesis-floor] carrier ${path} no longer declares itself as the cut reads it`);
+      continue;
+    }
+    paths.push(path);
+    digests[path] = sha256HexBytesSync(bytes);
     const declaredTitle = rootMetaFields(text).title;
     if (typeof declaredTitle !== "string" || !declaredTitle) throw new Error(`[genesis-floor] carrier title absent ${path}`);
     titles[bag]!.add(declaredTitle);
@@ -85,7 +118,23 @@ export function readCheckoutCanon(repoRoot: string): { slugs: string[]; bags: Re
     if (other !== undefined) throw new Error(`[genesis-floor] title ${title} rides both bags/${other} and bags/${slug}`);
     owner.set(title, slug);
   }
-  return { slugs, bags };
+  return { slugs, bags, paths: paths.sort(), digests };
+}
+
+/**
+ * WHETHER THE CHECKOUT STILL STANDS AS ONE READ CAPTURED IT (floor-design §18 G8): the tracked walk, taken anew, names the same
+ * carrier paths and each still hashes to the bytes the rows came from. A hint can land between a read and its publication; this
+ * second look catches every move the cut never saw. It promises no git transaction: a paused pull may still read stable.
+ */
+export function checkoutCanonStands(repoRoot: string, read: Pick<CheckoutCanon, "slugs" | "paths" | "digests">): boolean {
+  forgetCarrierFiles(repoRoot);
+  const now = floorCarrierPaths(repoRoot, read.slugs).filter((path) => {
+    try { return declaresCarrier(readFileSync(join(repoRoot, path), "utf8")) !== null; } catch { return true; }
+  }).sort();
+  if (now.length !== read.paths.length || now.some((path, i) => path !== read.paths[i])) return false;
+  return now.every((path) => {
+    try { return sha256HexBytesSync(new Uint8Array(readFileSync(join(repoRoot, path)))) === read.digests[path]; } catch { return false; }
+  });
 }
 
 /** The release bake's cut: the checkout's canon through the one floor assembly (`cutFloor`), the bake's code fields stamped on. */
