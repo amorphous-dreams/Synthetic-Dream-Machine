@@ -18,7 +18,7 @@ import { getHeads } from "@automerge/automerge";
 import { composeVessel, type CapModule } from "@lararium/mesh/cap-compose";
 import { dialEntryToRecord, routingSlotToRecord, radialCoordinate, type MeshPalaceDoc } from "@lararium/mesh/mesh-palace";
 import { mountFlowMapReadFace } from "../src/flow-read-face.js";
-import { carriageCap, CAP, incommensurablePullMs, discoverPeers, dampedRadius, type MeshPalaceComponent } from "../src/node-caps.js";
+import { carriageCap, CAP, discoverPeers, dampedRadius, type MeshPalaceComponent } from "../src/node-caps.js";
 import { ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
 import { floorGates, flowPuller, presenter } from "./flow-floor-rig.js";
 
@@ -59,7 +59,7 @@ describe("carriageCap — the composable Herm carries a peer's FLOW-map (pull �
     const hermHandle = repo.create<MeshPalaceDoc>({ tiddlers: {} });
     const vessel = await composeVessel([
       meshpalaceProviding(hermHandle),
-      carriageCap({ peers: [{ endpoint: `http://127.0.0.1:${srcPort}`, gatePubKey: await ed25519VerifyingKeyFromSeed(SEED_A) }], pullFlow: src.pullFlow, pullIntervalMs: 1_000_000 }), // no auto-repeat in-test
+      carriageCap({ peers: [{ endpoint: `http://127.0.0.1:${srcPort}`, gatePubKey: await ed25519VerifyingKeyFromSeed(SEED_A) }], pullFlow: src.pullFlow, }), // no auto-repeat in-test
     ]);
     const carriage = vessel.get<{ pullOnce: () => Promise<number> }>(CAP.carriage)!;
 
@@ -89,7 +89,7 @@ describe("carriageCap — the composable Herm carries a peer's FLOW-map (pull �
     const hermHandle = repo.create<MeshPalaceDoc>({ tiddlers: {} });
     const vessel = await composeVessel([
       meshpalaceProviding(hermHandle),
-      carriageCap({ peers: [{ endpoint: `http://127.0.0.1:${srcPort}`, gatePubKey: await ed25519VerifyingKeyFromSeed(SEED_A) }], pullFlow: src.pullFlow, pullIntervalMs: 1_000_000 }), // no auto-repeat in-test
+      carriageCap({ peers: [{ endpoint: `http://127.0.0.1:${srcPort}`, gatePubKey: await ed25519VerifyingKeyFromSeed(SEED_A) }], pullFlow: src.pullFlow, }), // no auto-repeat in-test
     ]);
     const carriage = vessel.get<{ pullOnce: () => Promise<number> }>(CAP.carriage)!;
 
@@ -128,24 +128,6 @@ describe("carriageCap — the composable Herm carries a peer's FLOW-map (pull �
     await vessel.dispose();
     srcFace.dispose();
     await new Promise<void>((r) => srcServer.close(() => r()));
-  });
-
-  test("FFZ axis-2: the pull cadence is per-node INCOMMENSURABLE + renewal-randomized (no global fixed interval)", () => {
-    const half = () => 0.5; // fixed jitter → isolate the per-node deterministic factor
-    // distinct node-ids → distinct mean cadences (mutually incommensurable, not one global interval)
-    const a = incommensurablePullMs("aaaa", 30_000, half);
-    const b = incommensurablePullMs("bbbb", 30_000, half);
-    const c = incommensurablePullMs("cccc", 30_000, half);
-    expect(new Set([a, b, c]).size).toBe(3);            // three node-ids, three different cadences
-    // deterministic factor is REPRODUCIBLE (same seed + same rand → same delay) — coordination-free
-    expect(incommensurablePullMs("aaaa", 30_000, half)).toBe(a);
-    // renewal: same seed, varying rand → the realization VARIES (the secret phase, never a fixed instant)
-    const lo = incommensurablePullMs("aaaa", 30_000, () => 0);
-    const hi = incommensurablePullMs("aaaa", 30_000, () => 0.999);
-    expect(hi).toBeGreaterThan(lo);
-    // bounded + floored (never a runaway-tight or zero cadence)
-    expect(lo).toBeGreaterThanOrEqual(250);
-    expect(hi).toBeLessThan(30_000 * 1.3 * 1.25 + 1);   // ≤ max factor × max jitter
   });
 
   test("discoverPeers — self-peering: bootstrap ∪ carried dials, http-only, self-excluded, deduped, bounded, pinned", () => {
@@ -216,7 +198,7 @@ describe("carriageCap — the composable Herm carries a peer's FLOW-map (pull �
     const hermHandle = repo.create<MeshPalaceDoc>({ tiddlers: {} });
     const vessel = await composeVessel([
       meshpalaceProviding(hermHandle),
-      carriageCap({ peers: [{ endpoint: "http://127.0.0.1:1/unreachable", gatePubKey: "ab".repeat(32) }], pullFlow: async () => { throw new Error("unreachable"); }, pullIntervalMs: 1_000_000 }),
+      carriageCap({ peers: [{ endpoint: "http://127.0.0.1:1/unreachable", gatePubKey: "ab".repeat(32) }], pullFlow: async () => { throw new Error("unreachable"); }, }),
     ]);
     const carriage = vessel.get<{ pullOnce: () => Promise<number> }>(CAP.carriage)!;
     expect(await carriage.pullOnce()).toBe(0); // unreachable peer → 0 merged, no throw
@@ -235,7 +217,7 @@ describe("carriageCap — the composable Herm carries a peer's FLOW-map (pull �
     const anonHandle = repo.create<MeshPalaceDoc>({ tiddlers: {} });
     const anon = await composeVessel([
       meshpalaceProviding(anonHandle),
-      carriageCap({ peers: [{ endpoint: `http://127.0.0.1:${srcPort}`, gatePubKey: await ed25519VerifyingKeyFromSeed(SEED_A) }], pullIntervalMs: 1_000_000, onLog: (l) => said.push(l) }),
+      carriageCap({ peers: [{ endpoint: `http://127.0.0.1:${srcPort}`, gatePubKey: await ed25519VerifyingKeyFromSeed(SEED_A) }], onLog: (l) => said.push(l) }),
     ]);
     expect(await anon.get<{ pullOnce: () => Promise<number> }>(CAP.carriage)!.pullOnce()).toBe(0);
     expect(Object.keys(anonHandle.doc()?.tiddlers ?? {})).not.toContain(srcDial.tiddler.title);
@@ -245,7 +227,7 @@ describe("carriageCap — the composable Herm carries a peer's FLOW-map (pull �
     const provenHandle = repo.create<MeshPalaceDoc>({ tiddlers: {} });
     const proven = await composeVessel([
       meshpalaceProviding(provenHandle),
-      carriageCap({ peers: [{ endpoint: `http://127.0.0.1:${srcPort}`, gatePubKey: await ed25519VerifyingKeyFromSeed(SEED_A) }], pullFlow: src.pullFlow, pullIntervalMs: 1_000_000 }),
+      carriageCap({ peers: [{ endpoint: `http://127.0.0.1:${srcPort}`, gatePubKey: await ed25519VerifyingKeyFromSeed(SEED_A) }], pullFlow: src.pullFlow, }),
     ]);
     await proven.get<{ pullOnce: () => Promise<number> }>(CAP.carriage)!.pullOnce();
     expect(Object.keys(provenHandle.doc()?.tiddlers ?? {})).toContain(srcDial.tiddler.title);

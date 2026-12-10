@@ -741,7 +741,6 @@ async function composeHermStanding(ctx: BootContext & ComposedAs, sovereign: Sov
   const { askedStanding, wikiId, storageDir, genesisDir, rootDir, catalogUrl, wss, httpServer, dispatcher, meshSelf,
           reachFaces, readinessState, readinessFace, pronaos, floor, front, lanSocket, standing, faceLit } = ctx;
 
-  const pullMs = process.env["LAR_PULL_MS"];   // carriage cadence — tuning, kept separate from membership
   const herm = await openNodeHerm({
     // The name follows what STANDS, never which branch reached here. A vessel the operator asked to keep
     // faceless IS Lares Viales, gods of the crossroads; a hearth waiting on its face stands on the same
@@ -759,7 +758,6 @@ async function composeHermStanding(ctx: BootContext & ComposedAs, sovereign: Sov
     httpServer,
     dispatcher,
     meshSelf,
-    ...(pullMs ? { pullIntervalMs: Number.parseInt(pullMs, 10) } : {}),
     // THE BOOT NAMES ITSELF: its first line carries this process's pid, so a reader binds the log to the vessel it holds by identity, never by a file's time.
     onPhase:    (phase) => { if (phase === "boot") console.log(`[herm] boot pid ${process.pid}`); console.log(`[herm] phase → ${phase}`); },
   });

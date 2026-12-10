@@ -65,7 +65,7 @@ export {
   carriageStack,
   discoverPeers,
   dampedRadius,
-  incommensurablePullMs,
+
   deriveMeshSelf,
   type MeshSelf,
   type MeshPalaceComponent,
@@ -170,7 +170,6 @@ export interface HermStackDeps extends DaemonCapDeps {
   /** The gate-native pull of a peer's public FLOW-map (`gateNativeCarriagePull`): one floor dial per (peer, Nexus) at the pin
    *  this Herm's boards carried, presenting its own carriage contract. Absent → the carriage pulls nothing ("carriage-peering-shut"). */
   readonly pullFlow?:    (peer: string, publisherKey: string) => Promise<FlowPullResult<MeshPalaceDoc>>;
-  readonly pullIntervalMs?: number;
   /** The HELD bulb this Herm serves by cid over the public floor. Absent → no `/bulb/*` face (a Herm with no
    *  genesis to hand). Present → a stranger pulls it + kindles their OWN sovereign hearth (serve fire, never key). */
   readonly bulb?:          BulbArtifact;
@@ -211,10 +210,8 @@ export async function composeHerm(d: HermStackDeps): Promise<ComposedHerm> {
     ...carriageStack({
       repo:        d.repo,
       vesselKey:   d.vesselKey,
-      ...(d.meshSelf?.gatePubKey ? { cadenceKey: d.meshSelf.gatePubKey } : {}),
       ...(d.meshSelf ? { self: d.meshSelf } : {}),
       ...(d.pullFlow ? { pullFlow: d.pullFlow } : {}),
-      ...(d.pullIntervalMs !== undefined ? { pullIntervalMs: d.pullIntervalMs } : {}),
       ...(d.onLog ? { onLog: d.onLog } : {}),
     }),
     flowMapReadFaceCap({

@@ -38,6 +38,12 @@ import {
   SEEDS, pubOf, didOf, signerOf, founded, rotatedKeeping, rotatedTwice, provisionalKeeping, DROP_GATES,
 } from "./fixtures/sibling-fleet.js";
 
+// These fixtures all answer; wait for every event to inspect the final plural fold.
+function settledPull(kel: readonly PersonaKelEvent[], herms: readonly PersonaKelDropHerm[]) {
+  return new Promise<Awaited<ReturnType<typeof pullPersonaKelSuccessors>>>(resolve => {
+    void pullPersonaKelSuccessors(kel, herms, p => { if (!p.pending?.length) resolve(p); });
+  });
+}
 const copy = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 const nameAt = (gate: string, cid: string) => personaKelDropName(cid, gate);
 const dep = (prev: PersonaKelEvent, event: unknown): PersonaKelDropDeposit => copy({ prev, event }) as PersonaKelDropDeposit;
@@ -100,7 +106,7 @@ describe("persona-kel-drop — the herm's side: it keeps what verifies, and vouc
     expect(kept).toBe(0);
     const herms = stores.map(localPersonaKelDropHerm);
     await depositPersonaKelChain(chain, herms);
-    const pulled = await pullPersonaKelSuccessors([inception], herms);
+    const pulled = await settledPull([inception], herms);
     expect(pulled.kel.map((e) => e.eventCid)).toEqual([inception.eventCid, rot.eventCid]);
   });
 
@@ -220,21 +226,21 @@ describe("persona-kel-drop — the leaf's side: the reader folds and verifies ev
     const stripped = { ...chain[1]!, enrolments: [] };
     const swapped = { ...forged[1]!, rotationSigs: [] };
     const hostile = serving(DROP_GATES[0], [stripped, swapped, "junk"]);
-    const alone = await pullPersonaKelSuccessors([chain[0]!], [hostile]);
+    const alone = await settledPull([chain[0]!], [hostile]);
     expect(alone.kel.map((e) => e.eventCid)).toEqual([chain[0]!.eventCid]);
     expect(alone.refused).toHaveLength(3);
     expect(alone.refused.join("\n")).toMatch(/does not verify/);
     expect(alone.refused.join("\n")).toMatch(/read as no KEL event/);
     const store = makePersonaKelDropStore({ gatePubKey: DROP_GATES[1] });
     await depositPersonaKelChain(chain, [localPersonaKelDropHerm(store)]);
-    const beside = await pullPersonaKelSuccessors([chain[0]!], [hostile, localPersonaKelDropHerm(store)]);
+    const beside = await settledPull([chain[0]!], [hostile, localPersonaKelDropHerm(store)]);
     expect(beside.kel.map((e) => e.eventCid)).toEqual(chain.map((e) => e.eventCid));
     expect(beside.refused.length).toBeGreaterThanOrEqual(2);
   });
 
   test("RED: an event filed under another predecessor's name is refused, never folded in", async () => {
     const twice = await rotatedTwice([SEEDS.deviceX], [SEEDS.deviceX]);
-    const misfiled = await pullPersonaKelSuccessors([twice[0]!], [serving(DROP_GATES[0], [twice[2]!])]);
+    const misfiled = await settledPull([twice[0]!], [serving(DROP_GATES[0], [twice[2]!])]);
     expect(misfiled.kel).toHaveLength(1);
     expect(misfiled.refused.join("\n")).toMatch(/predecessor is another/);
   });
@@ -243,21 +249,21 @@ describe("persona-kel-drop — the leaf's side: the reader folds and verifies ev
     const twice = await rotatedTwice([SEEDS.deviceX], [SEEDS.deviceX]);
     const store = makePersonaKelDropStore({ gatePubKey: DROP_GATES[0] });
     await depositPersonaKelChain(twice, [localPersonaKelDropHerm(store)]);
-    const walked = await pullPersonaKelSuccessors([twice[0]!], [localPersonaKelDropHerm(store)]);
+    const walked = await settledPull([twice[0]!], [localPersonaKelDropHerm(store)]);
     expect(walked.kel.map((e) => e.eventCid)).toEqual(twice.map((e) => e.eventCid));
     expect(walked.refused).toEqual([]);
     const flood = Array.from({ length: PERSONA_KEL_DROP_READ_CAP + 10 }, (_, i) => `junk-${i}`);
-    expect((await pullPersonaKelSuccessors([twice[0]!], [serving(DROP_GATES[1], flood)])).refused).toHaveLength(PERSONA_KEL_DROP_READ_CAP);
+    expect((await settledPull([twice[0]!], [serving(DROP_GATES[1], flood)])).refused).toHaveLength(PERSONA_KEL_DROP_READ_CAP);
   });
 
   test("a veto a first pull missed folds over the provisional the leaf holds", async () => {
     const { inception, provisional, veto } = await provisionalKeeping([SEEDS.deviceX]);
     const store = makePersonaKelDropStore({ gatePubKey: DROP_GATES[0] });
     store.deposit(nameAt(DROP_GATES[0], inception.eventCid), dep(inception, veto));
-    const pulled = await pullPersonaKelSuccessors([inception, provisional], [localPersonaKelDropHerm(store)]);
+    const pulled = await settledPull([inception, provisional], [localPersonaKelDropHerm(store)]);
     expect(pulled.kel.map((e) => e.eventCid)).toEqual([inception.eventCid, veto.eventCid]);
     // CONTROL: with no veto in any drop, the provisional stays where the leaf holds it.
-    const none = await pullPersonaKelSuccessors([inception, provisional], [localPersonaKelDropHerm(makePersonaKelDropStore({ gatePubKey: DROP_GATES[0] }))]);
+    const none = await settledPull([inception, provisional], [localPersonaKelDropHerm(makePersonaKelDropStore({ gatePubKey: DROP_GATES[0] }))]);
     expect(none.kel.map((e) => e.eventCid)).toEqual([inception.eventCid, provisional.eventCid]);
   });
 
@@ -271,8 +277,8 @@ describe("persona-kel-drop — the leaf's side: the reader folds and verifies ev
       return localPersonaKelDropHerm(st);
     };
     const h1 = mk(b[1]!, DROP_GATES[0]), h2 = mk(c[1]!, DROP_GATES[1]);
-    const p12 = await pullPersonaKelSuccessors([inception], [h1, h2]);
-    const p21 = await pullPersonaKelSuccessors([inception], [h2, h1]);
+    const p12 = await settledPull([inception], [h1, h2]);
+    const p21 = await settledPull([inception], [h2, h1]);
     for (const p of [p12, p21]) {
       expect(p.kel.map((e) => e.eventCid), "the lineage stops before the fork").toEqual([inception.eventCid]);
       expect(p.fork?.seq).toBe(1);
@@ -280,7 +286,7 @@ describe("persona-kel-drop — the leaf's side: the reader folds and verifies ev
     }
     expect(await headOpKey(p12.kel)).toBe(await headOpKey(p21.kel));
     // CONTROL: one herm alone serves one successor, and the lineage extends with no fork.
-    const alone = await pullPersonaKelSuccessors([inception], [h1]);
+    const alone = await settledPull([inception], [h1]);
     expect(alone.fork).toBeNull();
     expect(alone.kel.map((e) => e.eventCid)).toEqual([inception.eventCid, b[1]!.eventCid]);
   });
@@ -297,7 +303,7 @@ describe("persona-kel-drop — the leaf's side: the reader folds and verifies ev
     };
     for (const herms of [[hung, localPersonaKelDropHerm(store)], [localPersonaKelDropHerm(store), hung]]) {
       asked = 0;
-      const pulled = await pullPersonaKelSuccessors([twice[0]!], herms);
+      const pulled = await settledPull([twice[0]!], herms);
       expect(pulled.kel.map((e) => e.eventCid)).toEqual(twice.map((e) => e.eventCid));
       expect(pulled.unanswered).toEqual([DROP_GATES[0]]);
       expect(asked, "a silent herm is asked once per pull").toBe(1);

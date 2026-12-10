@@ -51,6 +51,7 @@ import { docPrototypeKeyFault } from "./prototype-key-shore.js";
  * without a message.
  */
 export const FLOW_SOCKET_ROUTE  = "/flow";
+export const CARRIAGE_HEADS_SESSION_KIND = "carriage/heads";
 export const FLOW_POINTER_FRAME = "lar:flow-pointer";
 
 export interface FlowPointerFrame {
@@ -93,6 +94,9 @@ export interface FlowPullOpts {
   readonly deadlines:         { draw(lapse: () => void): { cancel(): void } };
   /** The publisher's key — the key the pointer must be signed by. NOT the gate's key. */
   readonly verifyingKey:      string;
+  /** Keep this verified channel for signed head announcements; its owner closes it on disposal or replacement. */
+  readonly follow?: { moved(cid: string): void; own(close: () => void): void };
+
   /** Locally held pointer identities; a missing parent is unavailable. */
   readonly knownPointerIds?: readonly string[];
   /** A fresh dial socket (tests inject one). Default: the global `WebSocket` on the flow route with the knock and flight in its upgrade. */
@@ -166,12 +170,17 @@ export async function pullAndVerifyFlow<T = unknown>(
 
   const channel = dialedChannel({ transport: outcome.transport, socket: { send: (f) => socket.send(f), recv: () => socket.recv(), cut: () => socket.close() } });
   try {
-    return await pullOverChannel<T>(channel, opts);
+    const read = await pullOverChannel<T>(channel, opts);
+    if (read.ok && opts.follow) {
+      opts.follow.own(() => channel.close());
+      void followHeads(channel, opts, read.cid!).catch(() => channel.close());
+    } else channel.close();
+    return read;
   } catch {
-    return { ok: false, reason: "the pull threw" };
-  } finally {
     channel.close();
+    return { ok: false, reason: "the pull threw" };
   }
+
 }
 
 async function pullOverChannel<T>(channel: GateSessionChannel, opts: FlowPullOpts): Promise<FlowPullResult<T>> {
@@ -211,4 +220,22 @@ async function pullOverChannel<T>(channel: GateSessionChannel, opts: FlowPullOpt
     return { ok: false, reason: "snapshot heads mismatch (signed frontier does not match bytes)", pointer };
 
   return { ok: true, pointer, doc, cid: pointer.cid };
+}
+
+/** Only a verified publisher's new content identity wakes a carriage. Silence keeps the subscription. */
+async function followHeads(channel: GateSessionChannel, opts: FlowPullOpts, initialCid: string): Promise<void> {
+  let cid = initialCid;
+  try {
+    for (;;) {
+      const message = await channel.recv();
+      if (message === null) return;
+      if (message.kind !== "session") continue;
+      const frame = parseFrame(message.bytes) as { kind?: unknown; pointer?: FlowPointer } | undefined;
+      if (frame?.kind !== CARRIAGE_HEADS_SESSION_KIND || !frame.pointer) continue;
+      const verdict = await verifyFlowPointer(frame.pointer, { verifyingKey: opts.verifyingKey });
+      if (!verdict.ok || frame.pointer.cid === cid) continue;
+      cid = frame.pointer.cid;
+      opts.follow?.moved(cid);
+    }
+  } finally { channel.close(); }
 }

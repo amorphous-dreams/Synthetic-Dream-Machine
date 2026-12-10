@@ -573,11 +573,11 @@ export interface BrowserVesselResult extends VesselResult<BrowserVesselIslandPoo
    * Hand the hearth this walker dials one document to CARRY, sealed under the walker's own carry secret: the
    * hearth holds ciphertext it cannot open, and the receipt stays on this device. Carriage is a convenience the
    * hearth may reclaim under its own pressure (with notice first) — this vessel's own PersonaGroup holds the
-   * durable copy. Null when this vessel walks nowhere or the hearth answers nothing in `withinMs`.
+   * durable copy. Null when this vessel walks nowhere or the channel closes or the person withdraws.
    */
-  carryAtHearth: (plaintext: Uint8Array, withinMs: number) => Promise<CarryOutcome>;
-  /** Fetch a carried document back by its cid and open it; null when the hearth answers nothing in `withinMs`. */
-  fetchFromHearth: (cid: string, withinMs: number) => Promise<Uint8Array | null>;
+  carryAtHearth: (plaintext: Uint8Array, signal?: AbortSignal) => Promise<CarryOutcome>;
+  /** Fetch a carried document back by its cid and open it; null when the channel closes or the person withdraws. */
+  fetchFromHearth: (cid: string, signal?: AbortSignal) => Promise<Uint8Array | null>;
   /** Read the Nexus's floor off the hearth's porch at `baseUrl` and verify every step here: the genesis epoch re-derives the
    *  Nexus AID, each epoch step verifies, the head release seals as a seat of its epoch under the cabal's approval of the
    *  manifest's exact bytes, and each fetched blob hashes to its CID. It records no acceptance: the vessel accepts a release by

@@ -349,7 +349,7 @@ export type {
   HostingAct, HostingEpoch, HostingFork, InvitePurpose, InviteToken, HostingGrant, HostingInvite, PendingMint, PendingMintItem,
 } from "./hosting.js";
 export {
-  takeInvite, walkArm, walkIdentity, walkOver, popInvite, hostingActOn, tellWalkFault, isWalkRecord,
+  takeInvite, walkArm, walkIdentity, walkOver, popInvite, hostingActOn, hostingActNow, tellWalkFault, isWalkRecord,
   HOSTING_GRANT_SESSION_KIND, HOSTING_MINT_SESSION_KIND, HOSTING_MINTED_SESSION_KIND,
 } from "./walk-client.js";
 export type { WalkRecord, WalkStore, WalkLeaf, WalkTransport, WalkFault, CarryReceipt, HostingDocHandle } from "./walk-client.js";

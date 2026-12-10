@@ -1,52 +1,45 @@
-/**
- * hosting-act-on.test.ts — a walker reads its hearth's act for an epoch off the hosting doc, waiting for the doc
- * to sync when a fresh grant names an epoch whose act has not landed yet.
- *
- * Proven, over an in-memory handle:
- *   · RED: an act that lands AFTER the read began is returned once the doc changes;
- *   · CONTROL: an act already on the doc returns at once; an epoch whose act never lands returns null at the bound;
- *   · an act whose signature does not hold under its own leaf is never returned, though its CID matches.
- */
-import { describe, test, expect } from "vitest";
+import { describe, test, expect, vi } from "vitest";
 import { mintHostingAct, writeHostingAct, hostingActCid } from "../src/hosting.js";
-import { hostingActOn, type HostingDocHandle } from "../src/walk-client.js";
+import { hostingActOn, hostingActNow, type HostingDocHandle } from "../src/walk-client.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
-
 const AID = "nexus-" + "a".repeat(64);
 const LEAF = new Uint8Array(32).fill(61);
-
-function handle(doc: LarDoc): HostingDocHandle & { land(change: (d: LarDoc) => void): void } {
-  const listeners = new Set<() => void>();
+function handle(doc: LarDoc) {
+  const listeners = new Map<string, Set<() => void>>();
   return {
     doc: () => doc,
-    on: (_e, l) => { listeners.add(l); },
-    off: (_e, l) => { listeners.delete(l); },
-    land(change) { change(doc); for (const l of [...listeners]) l(); },
+    on: (e: string, l: () => void) => { if (!listeners.has(e)) listeners.set(e, new Set()); listeners.get(e)!.add(l); },
+    off: (e: string, l: () => void) => { listeners.get(e)?.delete(l); },
+    land(change: (d: LarDoc) => void) { change(doc); for (const l of [...listeners.get("change") ?? []]) l(); },
+    gone() { for (const l of [...listeners.get("delete") ?? []]) l(); },
+    count: () => [...listeners.values()].reduce((n, s) => n + s.size, 0),
   };
 }
-
-describe("reading the hearth's act off its hosting doc", () => {
-  test("RED: an act that lands after the read began is returned once the doc changes", async () => {
+describe("hosting acts wait on evidence", () => {
+  test("wrong CID and invalid signature keep holding across clock jumps; a later verified act settles", async () => {
     const e = await mintHostingAct({ leafSeed: LEAF, nexusAid: AID, prev: null, cap: 3 });
+    const other = await mintHostingAct({ leafSeed: LEAF, nexusAid: AID, prev: null, cap: 4 });
     const h = handle(emptyLarDoc());
-    const reading = hostingActOn(h, e.cid, 5_000);
-    setTimeout(() => h.land((d) => writeHostingAct(d, e.act)), 30);
-    expect(hostingActCid((await reading)!)).toBe(e.cid);
+    vi.useFakeTimers();
+    try {
+      let done = false;
+      const read = hostingActOn(h, e.cid).then(a => { done = true; return a; });
+      h.land(d => writeHostingAct(d, other.act));
+      h.land(d => writeHostingAct(d, { ...e.act, sig: "00".repeat(64) }));
+      vi.setSystemTime(-1e12); await vi.advanceTimersByTimeAsync(1e9);
+      expect(done).toBe(false);
+      h.land(d => writeHostingAct(d, e.act));
+      expect(hostingActCid((await read)!)).toBe(e.cid);
+      expect(h.count()).toBe(0);
+    } finally { vi.useRealTimers(); }
   });
-
-  test("CONTROL: an act already on the doc returns at once; one that never lands returns null at the bound", async () => {
-    const e = await mintHostingAct({ leafSeed: LEAF, nexusAid: AID, prev: null, cap: 3 });
-    const doc = emptyLarDoc();
-    writeHostingAct(doc, e.act);
-    expect(hostingActCid((await hostingActOn(handle(doc), e.cid, 0))!)).toBe(e.cid);
-    expect(await hostingActOn(handle(emptyLarDoc()), e.cid, 50)).toBeNull();
-  });
-
-  test("an act whose signature does not hold is never returned", async () => {
-    const e = await mintHostingAct({ leafSeed: LEAF, nexusAid: AID, prev: null, cap: 3 });
-    const forged = { ...e.act, sig: "00".repeat(64) };
-    const doc = emptyLarDoc();
-    writeHostingAct(doc, forged);
-    expect(await hostingActOn(handle(doc), hostingActCid(forged), 50)).toBeNull();
+  test("one-shot lookup answers absence; cancellation and document loss release held listeners", async () => {
+    const h = handle(emptyLarDoc());
+    expect(await hostingActNow(h, "missing")).toBeNull();
+    const cancel = new AbortController();
+    const read = hostingActOn(h, "missing", cancel.signal);
+    cancel.abort(); expect(await read).toBeNull(); expect(h.count()).toBe(0);
+    const lost = hostingActOn(h, "missing");
+    h.gone(); expect(await lost).toBeNull(); expect(h.count()).toBe(0);
   });
 });
