@@ -15,7 +15,7 @@ import {
   syncedTreeKey, ingestWaveVerb, listSourceFiles, scanFiles, fileToUriForSource, settleIngest as settleIngestVia,
   islandBaseDoor, treeBaseDoor,
   type SyncedTree, type ScanRow, type ScanStatus, type ScanResult, type PendingDeletion, type FileToUriFn, type SubmitIngestOpts, type IngestSettlement,
-  type IngestPacing, type BaseDoor,
+  type IngestCrest, type BaseDoor,
 } from "@lararium/node";
 import { summaryOutput, type SubmitResult } from "./verb-result.js";
 import { runVerb } from "./verb-call.js";
@@ -61,11 +61,11 @@ export function settleIngest(
   opts: SubmitIngestOpts,
   tree: SyncedTree,
   submit?: (o: SubmitIngestOpts) => Promise<SubmitResult>,
-  pacing?: IngestPacing,
+  crest?: IngestCrest,
   base?: BaseDoor,
 ): Promise<IngestSettlement> {
   const door = base ?? (submit === undefined && tree.persists ? shoreBaseDoor(opts, tree) : treeBaseDoor(tree));
-  return settleIngestVia(opts, tree, submit ?? ((o) => submitIngest(o)), pacing, door);
+  return settleIngestVia(opts, tree, submit ?? ((o) => submitIngest(o)), crest, door);
 }
 
 /**

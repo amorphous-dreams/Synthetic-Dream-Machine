@@ -15,7 +15,7 @@ import {
 } from "../src/index.js";
 import type { CaptureRecord, CaptureReserve, FlushGate, BranchContext } from "../src/index.js";
 
-const GATE: FlushGate = { depth: 1, maxWaitMs: 2000, maxDepth: 16, maxRetries: 5, backoffBaseMs: 100, backoffMaxMs: 5000 };
+const GATE: FlushGate = { depth: 1, maxDepth: 16, maxRetries: 5 };
 
 function stubReserve(): CaptureReserve {
   const wal: CaptureRecord[] = [];
@@ -48,9 +48,9 @@ describe("frontier threads enqueue → annotate (the live cell)", () => {
     });
 
     await engine.enqueue("Lares (Mapper): the verb leads", SPIRIT, { frontier: "turnA" });
-    await engine.tick(50);
+    await engine.drained();
     await engine.enqueue("Lares (Mapper): the verb leads", SPIRIT, { frontier: "turnB" });
-    await engine.tick(100);
+    await engine.drained();
 
     expect(flushed).toHaveLength(2);
     const hA = flushed[0]!.metadata!["lar_agent_handle"];
@@ -68,7 +68,7 @@ describe("frontier threads enqueue → annotate (the live cell)", () => {
       gate: GATE,
     });
     await engine.enqueue("Lares (Mapper): the verb leads", SPIRIT);
-    await engine.tick(50);
+    await engine.drained();
     expect(flushed[0]!.metadata!["lar_agent_handle"]).toBe("sessXYZ.abc123");
   });
 });
@@ -94,7 +94,7 @@ describe("strand-B: the turn_key + the structurepalace-kapae signal (the transpo
       gate: GATE,
     });
     await engine.enqueue("Lares (Mapper): the verb leads", SPIRIT, undefined, "turn-uuid-1");
-    await engine.tick(50);
+    await engine.drained();
     expect(flushed[0]!.metadata!["lar_turn_key"]).toBe("turn-uuid-1");
   });
 
@@ -107,7 +107,7 @@ describe("strand-B: the turn_key + the structurepalace-kapae signal (the transpo
       gate: GATE,
     });
     await engine.enqueue("Lares (Mapper): the verb leads", SPIRIT);
-    await engine.tick(50);
+    await engine.drained();
     expect(flushed[0]!.metadata!["lar_turn_key"]).toBeUndefined();
   });
 

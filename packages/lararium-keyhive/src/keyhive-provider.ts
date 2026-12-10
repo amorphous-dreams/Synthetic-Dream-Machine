@@ -25,7 +25,8 @@
 // its wasm as CONTENT (off the module graph), the same law the engine bytes obey.
 import * as KH from "@keyhive/keyhive/slim";
 import { wasmBase64 } from "@keyhive/keyhive/wasm-base64";
-import { adaptGate, PONO_FLUSH_GATE } from "@lararium/mesh/nalu";
+import { PONO_FLUSH_GATE } from "@lararium/mesh/nalu";
+import { yieldToHost } from "@lararium/mesh/host-task";
 import { hex as hexEncode, hexToBytes as hexDecode, sha256HexBytesSync, webDigest } from "@lararium/mesh/crypto";
 import { base64ToBytes } from "./bytes-base64.js";
 import { ingestTolerant } from "./ingest-tolerant.js";
@@ -1061,13 +1062,11 @@ export class KeyhiveProvider implements CapabilityProvider {
    * event loads eagerly (the N=1 daemon default, byte-identical to before). `deferred` counts the
    * held-island events left for lazy load (always 0 in the default path).
    *
-   * PACED by the homeostatic depth SERVO (#13 — the boot-CPU spike): the replay ingests in chunks whose
-   * depth SERVOS toward a per-chunk latency set-point (the Nalu servo's `adaptGate`, negative feedback) —
-   * smaller batches when a chunk runs slow, larger when there is headroom — with an event-loop yield
-   * between them. A large N=1 keyhive replay never pegs the loop synchronously (the vessel-ready →
-   * UDS signal breathes between chunks), and the pace ADAPTS to the load instead of a
-   * fixed guess. Keyhive resolves causality internally — order across ingest calls does not matter —
-   * so chunking is byte-equivalent to one batch, only kinder to the loop.
+   * CHUNKED BY COUNT (#13 — the boot-CPU spike): the replay ingests in chunks of the pono flush depth, with
+   * a host yield between them, so a large N=1 keyhive replay never pegs the loop synchronously (the
+   * vessel-ready → UDS signal breathes between chunks). No clock steps a chunk's depth. Keyhive resolves
+   * causality internally — order across ingest calls does not matter — so chunking stays byte-equivalent
+   * to one batch, only kinder to the loop.
    */
   async hydrateFromEventStore(selfIslands?: readonly string[]): Promise<{ ingested: number; skipped: number; deferred: number }> {
     if (!this.eventStore) return { ingested: 0, skipped: 0, deferred: 0 };
@@ -1085,28 +1084,21 @@ export class KeyhiveProvider implements CapabilityProvider {
   }
 
   /**
-   * Replay a slice of event bytes into keyhive, PACED by the homeostatic depth SERVO (#13 — the boot-CPU
-   * spike): each chunk's depth SERVOS toward a per-chunk latency set-point (`adaptGate`, negative feedback) —
-   * smaller batches when a chunk runs slow, larger with headroom — with an event-loop yield between them, so
-   * a large replay never pegs the loop synchronously. Torn-tolerant (CIV-1): a corrupt record degrades its
+   * Replay a slice of event bytes into keyhive in chunks of the pono flush depth (#13 — the boot-CPU spike),
+   * with a host yield between them, so a large replay never pegs the loop synchronously; no clock steps a depth. Torn-tolerant (CIV-1): a corrupt record degrades its
    * own membership slice (`skipped`), never fells the replay. Keyhive resolves causality internally, so chunk
    * order is byte-equivalent to one batch. Shared by boot (`hydrateFromEventStore`) and CIV-2b lazy first-access.
    */
   private async ingestChunked(byteSlices: readonly Uint8Array[]): Promise<{ ingested: number; skipped: number }> {
     const kh = this.requireKh();
-    const TARGET_MS = 40;              // per-chunk ingest set-point; the loop breathes between chunks
-    let gate = PONO_FLUSH_GATE;        // depth 32, servoed by adaptGate against observed latency
+    const depth = PONO_FLUSH_GATE.depth;
     let ingested = 0, skipped = 0;
     for (let i = 0; i < byteSlices.length; ) {
-      const slice = byteSlices.slice(i, i + gate.depth) as Uint8Array[];
-      // A local replay-chunk cost measurement that steers the NEXT chunk's depth — pacing, never
-      // admission — so it reads a monotonic clock; a wall-clock jump must not distort the servo.
-      const t0 = performance.now();
+      const slice = byteSlices.slice(i, i + depth) as Uint8Array[];
       const r = await ingestTolerant(slice, (batch) => kh.ingestEventsBytes(batch as Uint8Array[]));
       ingested += r.ingested; skipped += r.skipped;
       i += slice.length;
-      gate = adaptGate(gate, performance.now() - t0, TARGET_MS);                     // servo the depth toward the set-point
-      if (i < byteSlices.length) await new Promise<void>((res) => setImmediate(res)); // let the loop breathe
+      if (i < byteSlices.length) await yieldToHost(); // the host's own tasks run between chunks
     }
     return { ingested, skipped };
   }

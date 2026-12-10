@@ -108,6 +108,7 @@
   "tests/kahua-founding-pin.test.ts": 0.6,
   "tests/kahua-page-propose.test.ts": 0.1,
   "tests/kel-walk-doors-surface.test.ts": 0.1,
+  "tests/keyhive-chunk-events.test.ts": 0.1,
   "tests/keyhive-provider-surface.test.ts": 1.1,
   "tests/keyhive-trace-on-request.test.ts": 0.7,
   "tests/keyhive-trace-stays-off.test.ts": 0.7,

@@ -200,11 +200,12 @@ describe("a seat's wave tap", () => {
     keyed.mark("a");
     expect(depths["c"]?.().depth).toBe(1);
     const pooled = new AccumulateSeat<number>({
-      flush: hung, retry: { cause: () => "same" }, pace: { set: () => 0, clear: () => {} }, wave: { road: "g", port },
+      flush: hung, retry: { cause: () => "same" }, yieldPort: async () => {}, report: () => {}, wave: { road: "g", port },
     });
     pooled.enqueue(1);
     expect(depths["g"]?.().depth).toBe(1);
-    void pooled.tick(0, true);
+    await Promise.resolve();
+    await Promise.resolve();
     pooled.enqueue(2);
     expect(depths["g"]?.().depth).toBe(2);
   });
@@ -231,7 +232,8 @@ describe("a seat's wave tap", () => {
       {
         flush: async () => { throw new Error("no"); },
         retry: { cause: () => "same" },
-        pace: { set: () => 0, clear: () => {} },
+        yieldPort: async () => {},
+        report: () => {},
         wave: { road: "g", port: { moved: (_road, read) => { now = read; } } },
       },
       { ...PONO_FLUSH_GATE, maxDepth: 1 },
@@ -239,7 +241,7 @@ describe("a seat's wave tap", () => {
     seat.enqueue(1);
     seat.enqueue(2);
     expect(now!()).toMatchObject({ family: "accumulate", depth: 1, drops: 1 });
-    await expect(seat.tick(0, true)).rejects.toThrow("no");
+    await seat.drained();
     expect(now!()).toMatchObject({ depth: 0, reserve: 1, drops: 1 });
   });
 });

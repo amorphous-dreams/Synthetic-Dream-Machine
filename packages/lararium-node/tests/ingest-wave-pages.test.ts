@@ -4,10 +4,10 @@
  * The 2026-11-22 lay handed the daemon one INGEST of 194 lares carriers and the shared Automerge engine died applying it.
  * The settle now crests its first pass the way the landing queue slices (`wave-crest`): whole families (a renamed carrier
  * with the deletion of the file it left), bounded by carriers, encoded bytes and estimated objects at once; a page the
- * daemon refuses as over budget comes back smaller (backpressure); a slow wave shrinks the next one (the servo); and a
- * gesture that stops names every wave it sent and every carrier it still owes. A stub gives every island answer: no engine runs.
+ * daemon refuses as over budget comes back smaller (backpressure); no clock steps a wave's depth, so the same payload cuts
+ * the same waves under any clock; and a gesture that stops names every wave it sent and every carrier it still owes. A stub gives every island answer: no engine runs.
  */
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -102,15 +102,26 @@ describe("settleIngest — the first pass crests in bounded waves", () => {
     expect(landedWaves.flatMap((w) => w.candidates.map((c) => c.uri)).sort()).toEqual(candidates.map((c) => c.uri).sort());
   });
 
-  test("THE SERVO: a wave slower than its target shrinks the waves after it", async () => {
+  test("NO SERVO: the same payload cuts the same waves under a frozen clock and a clock that leaps a minute per read", async () => {
     const candidates = Array.from({ length: 300 }, (_, i) => row(i));
+    const cut = async (clock: () => number): Promise<number[]> => {
+      const spy = vi.spyOn(performance, "now").mockImplementation(clock);
+      const date = vi.spyOn(Date, "now").mockImplementation(clock);
+      try {
+        const isl = island();
+        await settleIngest(opts(candidates), freshTree(), isl.submit);
+        return isl.waves.map((w) => w.candidates.length);
+      } finally {
+        spy.mockRestore();
+        date.mockRestore();
+      }
+    };
     let t = 0;
-    const isl = island(() => { t += 60_000; return null; });
-    await settleIngest(opts(candidates), freshTree(), isl.submit, { now: () => t, targetMs: 10_000 });
-    const sizes = isl.waves.map((w) => w.candidates.length);
-    expect(sizes[0]).toBeLessThanOrEqual(INGEST_WAVE_LIMITS.count);
-    expect(sizes[2]!).toBeLessThan(sizes[0]!);
-    expect(sizes.reduce((a, b) => a + b, 0)).toBe(300);
+    const frozen = await cut(() => 0);
+    const leaping = await cut(() => (t += 60_000));
+    expect(leaping).toEqual(frozen);
+    expect(frozen.every((n) => n <= INGEST_WAVE_LIMITS.count)).toBe(true);
+    expect(frozen.reduce((a, b) => a + b, 0)).toBe(300);
   });
 
   test("a wave whose wait ended reads running, by its request id, never as failed", async () => {

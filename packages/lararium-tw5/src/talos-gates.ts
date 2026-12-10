@@ -2,17 +2,17 @@
  * talos-gates: TALOS JUDGES WHAT LANDS (lar:///ha.ka.ba/forge/talos-sprite). Three apertures over the Nalu seats:
  *
  *   head@pulse     a spirit proves its own work and queues `about=<branch>@<sha>` to the repository branch's inbox.
- *   wave@beat      ACCUMULATE: queued heads, conserved, flush as one wave and offer a small-tier votum. A refused head rests
- *                  held until its branch's ref moves. The gate breathes on what it measured (each gate's span, the heads'
- *                  arrivals). Disjoint heads ride one crest, heads sharing a file crest in sequence, and a red crest bisects
- *                  until the culprit stands alone.
+ *   wave@beat      ACCUMULATE: queued heads, conserved, drain as one wave and offer a small-tier votum. Every head queued
+ *                  when a wave starts rides it; heads arriving during its flight ride the next wave after it lands, so no
+ *                  clock tunes the gate. A refused head rests held until its branch's ref moves. Disjoint heads ride one
+ *                  crest, heads sharing a file crest in sequence, and a red crest bisects until the culprit stands alone.
  *   crest@measure  COALESCE: a landed wave owes a whole-tier sweep, run once the engine reads quiet. One flies at a time.
  *   raise@arc      a finished crest owes a raise, run once no crest stays owed.
  *
- * THE RESERVE = THE INBOX: a spilled head leaves memory and the next ingest reads its entry again. Pure: doors, clock, pace
- * and yield all enter as ports.
+ * THE RESERVE = THE INBOX: a spilled head leaves memory and the next ingest reads its entry again. Pure: doors and yield
+ * enter as ports, and nothing reads a clock.
  */
-import { AccumulateSeat, breathingGate, CoalesceSeat, FlushRefusal, GateMeter, type FlushGate, type Pace } from "@lararium/mesh/nalu";
+import { AccumulateSeat, CoalesceSeat, FlushRefusal, type FlushGate } from "@lararium/mesh/nalu";
 import { overlapRounds, pathsOverlap } from "@lararium/mesh/wave-crest";
 
 /** One stream entry the target's inbox answers: a head asking to land. */
@@ -99,11 +99,7 @@ export interface GitNaluOptions {
   /** the target branch (develop). */
   readonly branch: string;
   readonly doors: GitNaluDoors;
-  /** the clock that measures each gate's span and the heads' arrival rate; it decides nothing alone. */
-  readonly now: () => number;
-  /** the timer shore for the wave's max-wait cap and the crest's turn. */
-  readonly pace: Pace;
-  /** the host yield between runs. */
+  /** the host yield before each wave and between runs. */
   readonly yieldPort: () => Promise<void>;
 }
 
@@ -113,6 +109,9 @@ export function parseAbout(about: string): { branch: string; sha: string } | nul
   if (at <= 0 || at === about.length - 1) return null;
   return { branch: about.slice(0, at), sha: about.slice(at + 1) };
 }
+
+/** THE WAVE GATE: every queued head rides; the inbox holds the reserve, and each retry waits on its branch's ref. */
+const WAVE_GATE: FlushGate = { depth: Number.POSITIVE_INFINITY, maxDepth: Number.POSITIVE_INFINITY, maxRetries: Number.POSITIVE_INFINITY };
 
 /** The red-alone line a lone culprit bounces with: the gate's own line for that head alone (the door's line keeps its own mark). */
 const redAlone = (answer: BenchAnswer): string => {
@@ -132,9 +131,8 @@ export class GitNalu {
   private readonly live = new Map<string, GitHead>();
   private readonly seen = new Set<string>();
   private readonly nalu: AccumulateSeat<GitHead>;
-  private readonly now: () => number;
-  /** S and λ, measured off this nalu's own gates and arrivals. */
-  private readonly meter: GateMeter;
+  /** heads landed since the nalu stood. */
+  private landedCount = 0;
   private readonly crest: CoalesceSeat<"crest">;
   private readonly raises: CoalesceSeat<string>;
   private raiseOwed = false;
@@ -153,28 +151,27 @@ export class GitNalu {
     this.repo = opts.repo;
     this.branch = opts.branch;
     this.doors = opts.doors;
-    // MEASURES only: a span's length and an arrival rate; the gate derives from them
-    this.now = opts.now;
-    this.meter = new GateMeter(this.now());
-    const { pace, yieldPort } = opts;
+    const { yieldPort } = opts;
+    const report = (error: unknown, at: unknown): void => console.error("[talos-gates] run failed", at, error);
     this.nalu = new AccumulateSeat<GitHead>(
       {
-        flush: (batch) => this.wave(batch),
+        flush: (batch) => this.flight(batch),
         // the inbox holds the reserve: a spilled head leaves memory, and the next ingest reads its entry again
         onOverflow: (heads) => { for (const h of heads) this.forget(h); },
         onDeadLetter: (heads) => { for (const h of heads) this.bounceOne(h, "red past its retries: bounced to its owner"); },
         retry: { cause: (h) => this.refs.get(h.branch) ?? "" },
-        pace,
+        yieldPort,
+        // a red wave already wrote its verdicts; a door that threw wrote none, so it reports
+        report: (error, at) => { if (!(error instanceof FlushRefusal)) report(error, at); },
       },
-      breathingGate(null),
+      WAVE_GATE,
     );
-    const report = (error: unknown, at: unknown): void => console.error("[talos-gates] run failed", at, error);
     this.crest = new CoalesceSeat<"crest">({
       run: () => this.sweep(),
       yieldPort,
       report,
-      // NO WINDOW: the crest self-clocks on its own flight, and the engine's quiet decides when it starts
-      pacing: { windowMs: 0, pace },
+      // NO WINDOW: the crest starts once the host comes back, and the engine's quiet decides when it is marked
+      start: "host-task",
     });
     this.raises = new CoalesceSeat<string>({ run: (repo) => this.raise(repo), yieldPort, report });
   }
@@ -203,12 +200,18 @@ export class GitNalu {
     return this.nalu.depth() === 0;
   }
 
+  /** Resolve once no wave stands owed or flies (held heads do not hold it). */
+  waves(): Promise<void> {
+    return this.nalu.drained();
+  }
+
   /**
    * Resolve when no crest flies, no raise runs or waits, and no crest stands owed over a drained backlog. THE SWEEP FOLLOWS
    * THE DRAIN: where heads still queue, an owed crest stays owed; idle never starts a sweep ahead of the backlog.
    */
   async idle(): Promise<void> {
     for (;;) {
+      await this.nalu.drained();
       if (this.crestOwed && (this.crestFlying || this.drained())) {
         const done = new Promise<void>((resolve) => this.crestWaiters.push(resolve));
         if (!this.flying) this.markCrest();
@@ -221,7 +224,7 @@ export class GitNalu {
 
   /**
    * The SOURCE: read the target's inbox entries (any order, any repeat). A new branch enqueues one head;
-   * an entry for a branch already live only moves its ref, so a held head re-admits on the next tick.
+   * an entry for a branch already live only moves its ref, and that move wakes a held head to ride again.
    */
   ingest(entries: readonly GitInboxEntry[]): void {
     for (const e of entries) {
@@ -229,13 +232,11 @@ export class GitNalu {
       const about = parseAbout(e.about);
       if (!about) continue;
       this.seen.add(e.title);
-      this.meter.arrived(1);
       this.refs.set(about.branch, about.sha);
       this.unanswered.set(about.branch, [...(this.unanswered.get(about.branch) ?? []), e.title]);
-      if (this.live.has(about.branch)) continue;
+      if (this.live.has(about.branch)) { this.nalu.wake(); continue; } // a moved ref: a held head reads its cause again
       const head: GitHead = { branch: about.branch, owner: e.owner, entry: e.title };
       this.live.set(about.branch, head);
-      this.nalu.setGate(this.gate()); // the first arrival arms the cap at the wait derived now
       this.nalu.enqueue(head);
     }
   }
@@ -248,31 +249,15 @@ export class GitNalu {
     this.forget(h);
   }
 
-  /** The wave gate as it stands: derived from what this nalu measured so far (unmeasured: depth 1, no wait). */
+  /** The wave gate: every queued head rides one wave; no clock tunes it. */
   gate(): FlushGate {
-    return breathingGate(this.meter.measured(this.now()));
+    return WAVE_GATE;
   }
 
-  /** One beat: the wave gate crests on its derived depth or wait (or now, forced). A refusal
-   *  already wrote its verdicts. */
-  async tick(force = false): Promise<number> {
-    this.clearLanded();
-    this.flying = true;
-    try {
-      this.nalu.setGate(this.gate());
-      return await this.nalu.tick(this.now(), force);
-    } catch {
-      return 0;
-    } finally {
-      this.flying = false;
-      this.breathe();
-    }
-  }
-
-  /** Observability: the wave's counters and the live heads. */
-  stats(): { readonly queued: number; readonly held: number; readonly bounced: number; readonly live: number } {
+  /** Observability: the wave's counters, the heads landed and the live heads. */
+  stats(): { readonly queued: number; readonly held: number; readonly bounced: number; readonly live: number; readonly landed: number } {
     const s = this.nalu.stats();
-    return { queued: s.depth, held: s.held, bounced: s.deadLettered, live: this.live.size };
+    return { queued: s.depth, held: s.held, bounced: s.deadLettered, live: this.live.size, landed: this.landedCount };
   }
 
   /** Resolve when no raise runs or waits. */
@@ -281,6 +266,7 @@ export class GitNalu {
   }
 
   dispose(): void {
+    this.nalu.close();
     void this.crest.settle();
     void this.raises.settle();
   }
@@ -325,6 +311,7 @@ export class GitNalu {
       this.live.delete(h.branch);
     }
     if (landed.length === 0) return;
+    this.landedCount += landed.length;
     this.landings++;
     this.crestOwed = true;
   }
@@ -335,13 +322,23 @@ export class GitNalu {
     this.unanswered.delete(h.branch);
   }
 
-  /** One small-tier gate; its span feeds the meter's S. */
-  private async offerSmall(heads: readonly GitHead[]): Promise<BenchAnswer> {
-    const t0 = this.now();
+  /** One small-tier gate. */
+  private offerSmall(heads: readonly GitHead[]): Promise<BenchAnswer> {
+    return this.doors.offer({ repo: this.repo, branch: this.branch, tier: "small", heads: heads.map((h) => this.votumHead(h)) });
+  }
+
+  /**
+   * One wave's flight: heads the target already holds answer landed first and leave; the rest ride the wave. Its end reads
+   * the engine's quiet, where an owed crest or raise may start.
+   */
+  private async flight(batch: readonly GitHead[]): Promise<number> {
+    this.clearLanded();
+    this.flying = true;
     try {
-      return await this.doors.offer({ repo: this.repo, branch: this.branch, tier: "small", heads: heads.map((h) => this.votumHead(h)) });
+      return await this.wave(batch.filter((h) => this.live.get(h.branch) === h));
     } finally {
-      this.meter.ran(this.now() - t0);
+      this.flying = false;
+      this.breathe();
     }
   }
 

@@ -120,7 +120,7 @@ export function familiesOf(entries: readonly HeardEntry[]): HeardEntry[][] {
 }
 
 /**
- * THE READER'S PACE, measured off the stream through the nalu's own meter (`GateMeter`), one entry standing as one unit of time:
+ * THE READER'S PACE, counted off the stream through the nalu's own meter (`GateMeter`), one entry standing as one unit:
  * each gap between two of the reader's beats runs as a flush span, every partner entry after its first beat arrives, and the
  * span runs from that first beat to the stream's end. Null where the reader has beaten fewer than twice, or heard no partner.
  */

@@ -85,7 +85,7 @@ import type { LarTiddlerStore } from "@lararium/mesh/tiddler-store";
  *  THE VEIL ARCHIVE RESTS HERE, never on the vessel (custody follows the keys): each face's Archive rests at this island's own
  *  rest grant (`sealedStore.rest`), sealed under the key that face's atom seed derives inside the island (`@lararium/mesh/veil-rest`),
  *  the mounted face's and each lit sibling's alike, by its PersonaGroup. No manifest field carries it and no port moves it. */
-type DaemonExtra = Pick<DaemonBehaviorOptions, "makeCaptureEngine" | "captureTickMs" | "onBoot" | "runnableHulls"> & {
+type DaemonExtra = Pick<DaemonBehaviorOptions, "makeCaptureEngine" | "onBoot" | "runnableHulls"> & {
   /** Whether this island rests this face's Archive at all (a browser island's rest stands per worn atom, so it routes the worn
    *  face's alone). Absent: every face with an atom routes. A face it routes not exports nothing, so no card mints for it. */
   routesVeilArchive?: (face: string) => boolean;

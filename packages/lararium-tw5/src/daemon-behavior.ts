@@ -145,12 +145,9 @@ export interface DaemonBehaviorOptions {
    * The telemetry capture SINK (node: makeNodeCaptureEngine wired to the palace). Every daemon
    * ALWAYS carries the capture cap (idempotent — tending the bound operator's session-capture is a
    * daemon duty); this shore, when wired, makes it LIVE. Absent → the cap stays inert (sink not
-   * wired, a valid resting state). The two-loop config (servo + derive) lives inside the engine the
-   * vessel builds. role = capability ≠ platform — tw5 never imports the node sink.
+   * wired, a valid resting state). role = capability ≠ platform — tw5 never imports the node sink.
    */
   makeCaptureEngine?: (post: CapturePost, ctx: IslandContext) => CaptureEngine;
-  /** the capture cap's server tick (ms); default 50. */
-  captureTickMs?: number;
   /**
    * The vessel's runnable hulls — when present, makeDaemonBehavior runs the ONE cap-gated protocol seed
    * ({@link seedDaemonProtocol}) in `onEa`, so neither boot entry re-seeds (the isomorphic seed lift). A
@@ -440,7 +437,6 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
     hasWaveShore(),
     hasCapture({
       ...(opts.makeCaptureEngine ? { makeEngine: opts.makeCaptureEngine } : {}),
-      ...(opts.captureTickMs !== undefined ? { tickMs: opts.captureTickMs } : {}),
     }),
     // The composition's close reaches what the caller stood over this island (its engine pools drain their owed saves).
     ...(opts.onHooAnu ? [{ onHooAnu: opts.onHooAnu }] : []),
