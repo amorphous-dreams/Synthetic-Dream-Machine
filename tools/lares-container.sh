@@ -885,7 +885,8 @@ run_waited() { # $1 = exec|run; the rest = the compose argv
     kill -0 "$act_pid" 2>/dev/null || break
   done
   trap - TERM HUP INT
-  if [ -n "$caught" ]; then kill -s "$caught" "$$"; exit "$act_rc"; fi
+  # A CALL A SIGNAL ENDS READS NO REPORT: its own report goes with it, so none outlives its call.
+  if [ -n "$caught" ]; then drop_report; kill -s "$caught" "$$"; exit "$act_rc"; fi
   return "$act_rc"
 }
 # THE STANDING REPORT an exec'd verb leaves (`standing-report.ts`) rests at config/standing-report.<this run's tag>. Only
@@ -1164,11 +1165,15 @@ down_vessel() { # $@ = compose-down options
   fi
   if [ "$d_pulama" = running ] || [ -n "$IN_REBUILD" ] || [ -n "$D_VESSEL_ONLY" ]; then
     # The pūlama keeps the hearth lit through the rebuild: the vessel alone stops (with down's options) and leaves.
-    compose stop "$@" lares && { keep_stand_down "${down_id:-}"; compose rm -f lares; }
+    compose stop "$@" lares && { keep_stand_down "${down_id:-}"; compose rm -f lares; drop_dead_reports; }
   else
-    compose down --remove-orphans "$@"
+    compose down --remove-orphans "$@" && drop_dead_reports
   fi
 }
+
+# THE VESSEL'S STOP ENDS EVERY EXEC IT HELD, so a standing report left in config/ then names a call that ended unread (a shim
+# killed past its traps): its writer's fate decides, and the stop clears them.
+drop_dead_reports() { [ -z "$HOUSE" ] || rm -f -- "$HOUSE"/config/standing-report.* 2>/dev/null; return 0; }
 
 # A MOVED IMAGE NEVER RECREATES SILENTLY (road rank 4l, RD4). Compose recreates a vessel whose image moved, and a
 # recreate drops whatever the vessel holds in memory. So `up`, and a lift, over a running vessel whose image differs from

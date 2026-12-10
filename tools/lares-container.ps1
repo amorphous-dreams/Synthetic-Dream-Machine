@@ -178,7 +178,6 @@ public sealed class LaresSignalStop : IDisposable {
 # CLI route reads it; every other exec drops it as it returns, so no report outlives its call.
 function ReportPath { if ($House) { return (Join-Path (Join-Path $House 'config') "standing-report.$($env:LARES_EXEC_TAG)") } return '' }
 function DropReport { $rp = ReportPath; if ($rp) { try { [System.IO.File]::Delete($rp) } catch {} } }
-
 function Act([string]$kind, [string[]]$more) {
   $ended = $false
   $armed = ArmSignalStop $kind
@@ -1018,6 +1017,8 @@ function DownVessel([string[]]$opts) {
     # The pūlama keeps the hearth lit through the rebuild: the vessel alone stops (with down's options) and leaves.
     Compose (@('stop') + $opts + @('lares')); KeepStandDown ($ids -join "`n"); Compose @('rm', '-f', 'lares')
   } else { Compose (@('down', '--remove-orphans') + $opts) }
+  # The vessel's stop ended every exec it held: a standing report left in config/ names a call that ended unread.
+  if ($House) { Get-ChildItem -LiteralPath (Join-Path $House 'config') -Filter 'standing-report.*' -ErrorAction SilentlyContinue | ForEach-Object { try { [System.IO.File]::Delete($_.FullName) } catch {} } }
 }
 
 # A MOVED IMAGE NEVER RECREATES SILENTLY (road rank 4l, RD4). Compose recreates a vessel whose image moved, and a
