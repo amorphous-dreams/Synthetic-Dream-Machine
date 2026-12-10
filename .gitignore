@@ -103,6 +103,6 @@ packages/lararium-mesh/.unbuilt-laws/
 .vitest/
 .worktrees/
 
-# A bench's seat card (`lares spirit seat`) binds to its own bench path and never travels with the tree.
+# A bench's forge body log (`.lares/body-*.log`) binds to its own bench path and never travels with the tree.
 /.lares/
 scratch/

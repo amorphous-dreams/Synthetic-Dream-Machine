@@ -51,19 +51,16 @@ export function bytesWritten(params: Readonly<Record<string, unknown>>): number 
 /** A write to the gauge's own records never tallies, so the gauge cannot feed on itself. */
 export const isGaugeTitle = (title: unknown): boolean => typeof title === "string" && title.startsWith(`${RESIDUE_ROOT}/`);
 
-/** A seated or summoned write's tally, or null where the call writes nothing, stamps no lane, or writes the gauge itself. */
+/** A summoned write's tally, or null where the call writes nothing, stamps no lane, or writes the gauge itself. */
 export function tallyOfCall(verbIsWrite: boolean, lane: string | null, params: Readonly<Record<string, unknown>>): Tally | null {
   if (!verbIsWrite || lane === null || lane === "" || isGaugeTitle(params["title"])) return null;
   return { lane, bytes: bytesWritten(params) };
 }
 
-/** The seat as the tally reads it: a seated stamp names its `work` lane, a seatless one names `nobody`. */
-export type SeatLike = { readonly work: string } | { readonly nobody: string };
-
-/** A spirit `ah` put, by the seat the process holds; every other spirit door call, and the operator's hand, tally none. */
-export function ahTallyOf(label: string, verb: string, verbArgs: Readonly<Record<string, unknown>>, seat: SeatLike | null): Tally | null {
-  if (label !== "ah" || verb !== "tiddler-put" || seat === null || "nobody" in seat) return null;
-  return tallyOfCall(true, seat.work, verbArgs);
+/** A spirit `ah` put, by the lane its summons names (the summoned pet); every other spirit door call, and the operator's hand, tally none. */
+export function ahTallyOf(label: string, verb: string, verbArgs: Readonly<Record<string, unknown>>, lane: string | null): Tally | null {
+  if (label !== "ah" || verb !== "tiddler-put") return null;
+  return tallyOfCall(true, lane, verbArgs);
 }
 
 type Fields = Readonly<Record<string, string>>;

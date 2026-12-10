@@ -17,10 +17,9 @@
  * The pure core (pin, launch envelope, refusals) stands in `@lararium/mesh/spirit-summons`; the host process gate stands in
  * `tools/summon-launch.mjs`. This door keeps the door calls and the launch seam.
  */
-import { createHash } from "node:crypto";
 import { PET_NAME_LAW, SpiritRefusal, fieldsAndHashOf, shq, titlesOf } from "@lararium/mesh/spirit-shrine";
 import {
-  FORGE_CRAFT, LAUNCH_KEYS, SPIRIT_BEARING, WAKE_TAG, canonicalHex, wakeRead, wakeWrite, launchFields, launchKind, launchHolds, launchModel, launchOf, launchRead,
+  FORGE_CRAFT, LAUNCH_KEYS, SPIRIT_BEARING, WAKE_TAG, canonicalHex, wakeRead, wakeWrite, launchDoorsOnly, launchFields, launchKind, launchHolds, launchModel, launchOf, launchRead,
   omLine, paramOf, refLine, pinLine, shrineHolds, shrinePinOf, shrineWakeLines, streamTagOf, summonCall, wakeLine,
   type ShrinePin, type StreamTag, type SummonLaunch,
 } from "@lararium/mesh/spirit-summons";
@@ -32,12 +31,12 @@ import type { ParsedArgs } from "../parse-args.js";
 import type { EdgeAsk, EdgeClosed } from "./spirit.js";
 
 /** What a launch asks of the host: the cap, the one line, the model (no reach: a body launches with every tool admitted, custody at the doors), where the process stands, and where its stream lands (null: nowhere). */
-export interface LaunchAsk { readonly cap: string; readonly prompt: string; readonly model: string | null; readonly cwd: string; readonly branch?: string | null; readonly log: string | null; /** The lanai launch: the body starts with the lares door alone, its card named by `seatCard` and landed from `seatCardText`. */ readonly doorsOnly?: boolean; readonly seatCard?: string; readonly seatCardText?: string; /** The record in the forge wiki the ask rides on (a summons edge); absent: an ask record of its own. */ readonly on?: string }
+export interface LaunchAsk { readonly cap: string; readonly prompt: string; readonly model: string | null; readonly cwd: string; readonly branch?: string | null; readonly log: string | null; /** The lanai launch: the body starts with the lares door alone. */ readonly doorsOnly?: boolean; /** The record in the forge wiki the ask rides on: the summons' wake record. */ readonly on: string }
 /**
  * What the launch seam answers. THE SHORE IS THE DOOR: the ask lands as a record in the forge wiki and the forge answers on that
  * record, so the seam answers `asked` (the record named, no pid yet) or the forge's answer where one already stands on it.
  */
-export type LaunchAnswer = { readonly ok: true; readonly pid: number | null; /** The log holding the body's stream and exit code, where the forge keeps one beside the seat. */ readonly log?: string; /** `asked`: the ask stands, the forge has not answered; `spawned`: the forge's child stands; `ended`: it exited. */ readonly state?: "asked" | "spawned" | "ended"; /** The bench the body stands in, where the forge cut one. */ readonly bench?: string; /** The branch that bench holds: the one asked, or the instance's own where another body held it. */ readonly branch?: string; /** The ask record in the forge wiki. */ readonly ask?: string; /** A refusal the forge answered the last round, which this call re-armed. */ readonly prior?: string } | { readonly ok: false; readonly code: string; readonly message: string };
+export type LaunchAnswer = { readonly ok: true; readonly pid: number | null; /** The log holding the body's stream and exit code, where the forge keeps one in the bench. */ readonly log?: string; /** `asked`: the ask stands, the forge has not answered; `spawned`: the forge's child stands; `ended`: it exited. */ readonly state?: "asked" | "spawned" | "ended"; /** The bench the body stands in, where the forge cut one. */ readonly bench?: string; /** The branch that bench holds: the one asked, or the instance's own where another body held it. */ readonly branch?: string; /** The ask record in the forge wiki. */ readonly ask?: string; /** A refusal the forge answered the last round, which this call re-armed. */ readonly prior?: string } | { readonly ok: false; readonly code: string; readonly message: string };
 /** The launch seam: an ask record in the forge wiki by default; a suite names a stub, so no test starts a model. */
 export type Launch = (ask: LaunchAsk) => Promise<LaunchAnswer>;
 
@@ -69,39 +68,33 @@ export const FORGE_HOME = "/home/forge";
 
 // ── THE SHORE IS THE DOOR (lar:///ha.ka.ba/memory/forge/forge-reads-one-shore-amended) ──────────────────────────────────────
 // The forge opens no port. Every ask it answers lands as a record in the forge wiki, the one wiki the forge reads (by the kernel's
-// file events on its projection): a wake msg carries its launch itself, a seat's launch and a bench cut land records of their
-// own. Every one breathes (`breath`): the asker lands `ask`, the forge answers `om` (a body breathes), `cut` (a bench stands) or
-// `refused`, and a body's end hums (`hum`). The forge acts on `ask` alone, once per `asked` moment; an asker re-arms a refused or
+// file events on its projection): a wake msg carries its launch itself. Every one breathes (`breath`): the asker lands `ask`, the
+// forge answers `om` (a body breathes) or `refused`, and a body's end hums (`hum`). The forge acts on `ask` alone, once per `asked` moment; an asker re-arms a refused or
 // hummed record by landing `ask` again at a new moment, never by a clock that expires it.
 
 /** The forge wiki: every record the forge answers, the wake msgs among them. */
 export const FORGE_RECIPE = "forge";
-/** The tag the forge reads a body's wake by (a wake msg, a seat's launch), and the tag a bench cut rides. */
+/** The tag the forge reads a body's wake by. */
 export const WAKE_ASK_TAG = WAKE_TAG;
-export const BENCH_TAG = "bench";
-const LAUNCH_ASKS = "lar:///ha.ka.ba/forge/launch/";
-const BENCH_ASKS = "lar:///ha.ka.ba/forge/bench/";
 type Door = SummonCtx["door"];
 
-const id16 = (words: string): string => createHash("sha256").update(words).digest("hex").slice(0, 16);
 const tagged = (tags: string | undefined, tag: string): string => (tags ?? "").split(/\s+/).includes(tag) ? (tags ?? "").trim() : `${(tags ?? "").trim()} ${tag}`.trim();
 
 /** The fields a body's wake carries for the forge to read off its shore: the breath, the moment asked, then the launch. Pure. */
-export function askFields(ask: LaunchAsk, asked: string): Record<string, string> {
+export function askFields(ask: Omit<LaunchAsk, "on">, asked: string): Record<string, string> {
   return {
     breath: "ask", asked, cap: ask.cap, prompt: ask.prompt, cwd: ask.cwd,
     ...(ask.model === null ? {} : { model: ask.model }),
     ...(ask.log === null ? {} : { log: ask.log }), ...(ask.branch == null ? {} : { branch: ask.branch }),
-    ...(ask.doorsOnly === true ? { "doors-only": "true" } : {}), ...(ask.seatCard === undefined ? {} : { "seat-card": ask.seatCard }),
-    ...(ask.seatCardText === undefined ? {} : { "seat-card-text": ask.seatCardText }),
+    ...(ask.doorsOnly === true ? { "doors-only": "true" } : {}),
   };
 }
 
-/** How a record breathes: none (nothing asked), open (`ask`), answered (`om`, `cut`), ended (`hum`), refused. Pure. */
+/** How a record breathes: none (nothing asked), open (`ask`), answered (`om`), ended (`hum`), refused. Pure. */
 export function askStanding(fields: Readonly<Record<string, string>>): { readonly state: "none" | "open" | "answered" | "ended" | "refused" } {
   switch (fields["breath"]) {
     case "ask": return { state: "open" };
-    case "om": case "cut": return { state: "answered" };
+    case "om": return { state: "answered" };
     case "hum": return { state: "ended" };
     case "refused": return { state: "refused" };
     default: return { state: "none" };
@@ -134,26 +127,11 @@ export function launchAnswerOf(title: string, fields: Readonly<Record<string, st
   return { ok: true, pid: Number.isInteger(pid) && fields["pid"] !== undefined ? pid : null, state, ask: title, ...(fields["bench"] ? { bench: fields["bench"] } : {}), ...(fields["branch"] ? { branch: fields["branch"] } : {}), ...(fields["log"] ? { log: fields["log"] } : {}) };
 }
 
-/** THE LAUNCH SEAM: the ask lands on its record in the forge wiki (`on`, or a record of its own keyed by the ask), and the forge answers there. */
+/** THE LAUNCH SEAM: the ask lands on its wake record in the forge wiki (`on`), and the forge answers there. */
 export const askLaunch = (door: Door): Launch => async (ask) => {
-  const { on, ...rest } = ask;
-  const title = on ?? `${LAUNCH_ASKS}${id16(JSON.stringify(rest))}`;
+  const { on: title, ...rest } = ask;
   const landed = await landAsk(door, title, WAKE_ASK_TAG, (asked) => askFields(rest, asked));
   return launchAnswerOf(title, landed.live, landed.prior);
-};
-
-/** The forge's answer to a bench cut: the bench's path as the forge sees it, or why none stands (`forge-bench-asked`: not yet). */
-export type BenchCut = { readonly ok: true; readonly bench: string } | { readonly ok: false; readonly code: string; readonly message: string };
-/** The bench seam: ask the forge to cut one bench for a branch from the library mirror; a suite names a stub. */
-export type CutBench = (branch: string) => Promise<BenchCut>;
-/** A bench cut rides one ask record per branch: the forge answers `bench` on it, and the same seat line, run again, reads it. */
-export const askBench = (door: Door): CutBench => async (branch) => {
-  const title = `${BENCH_ASKS}${id16(branch)}`;
-  const { live, prior } = await landAsk(door, title, BENCH_TAG, (asked) => ({ breath: "ask", asked, branch }));
-  const stands = askStanding(live);
-  if (stands.state === "refused") return { ok: false, code: live["refused"] || "launch-bench-refused", message: live["why"] || `the forge refused the bench for ${branch}` };
-  if (stands.state === "answered" && live["bench"]) return { ok: true, bench: live["bench"] };
-  return { ok: false, code: "forge-bench-asked", message: `forge-bench-asked: the forge holds the ask for ${branch} at ${title}${prior === null ? "" : ` (it refused the last ask: ${prior})`} and answers there once the bench stands; nothing seated. Run the same line again once it answers: \`lares get title=${shq(title)} recipe=${FORGE_RECIPE}\`` };
 };
 
 /**
@@ -343,9 +321,9 @@ export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<
   if (fork.decision === "landed") await wakeNotes(ctx, "summon", wake.uri, { entry: fork.title! });
   const log = paramOf(launch, "log");
   // ONE BENCH BINDS WORKER BODIES ONLY: a stream of thought (`kind=thought`) edits no tree, so it asks no bench and wakes in the forge's home.
-  const branch = paramOf(launch, "branch") ?? (launchKind(launch) === "thought" ? null : `spirit/${launch.pet}`);
+  const branch = paramOf(launch, "branch") ?? (launchKind(launch) === "thought" ? null : `bench/${launch.pet}/${launch.bearing}`);
   // THE WAKE IS THE ASK: the launch rides the wake record itself, in the forge wiki, and the forge answers its breath there (om, bench, pid).
-  const started = await ctx.launch({ cap: launch.launchCap, prompt, model: launchModel(launch), cwd: FORGE_HOME, branch, log, on: wake.uri });
+  const started = await ctx.launch({ cap: launch.launchCap, prompt, model: launchModel(launch), cwd: FORGE_HOME, branch, log, ...(launchDoorsOnly(launch) ? { doorsOnly: true } : {}), on: wake.uri });
   // A REFUSED LAUNCH CLOSES ITS WAKE AS REFUSED, naming why, so no hum ever reads it as an open edge; the same line re-arms it.
   if (!started.ok) {
     await wakeNotes(ctx, "summon", wake.uri, { breath: "refused", refused: started.code, why: started.message });

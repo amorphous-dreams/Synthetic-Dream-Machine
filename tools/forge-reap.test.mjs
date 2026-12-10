@@ -1,14 +1,14 @@
 import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
-import { decide, parseWorktrees, reap, reapThenRest, landingTargets, dirtyOutsideGenerated, seatEvidence, defaultSources, readBench } from './forge-reap.mjs';
+import { decide, parseWorktrees, reap, reapThenRest, landingTargets, dirtyOutsideGenerated, bodyEvidence, defaultSources, readBench } from './forge-reap.mjs';
 import { sweepBenches, claimBench, claimHeld } from './forge-launch.mjs';
 
 test('the decision table ranks work, a living seat and an unlanded head above closure', () => {
   assert.deepEqual(decide({ dirty: true, live: false, closed: true, landed: true }), ['kept', 'uncommitted work']);
-  assert.deepEqual(decide({ dirty: false, live: true, closed: false, landed: true }), ['kept', 'seat lives']);
+  assert.deepEqual(decide({ dirty: false, live: true, closed: false, landed: true }), ['kept', 'body lives']);
   assert.deepEqual(decide({ dirty: false, live: false, closed: true, landed: false }), ['kept', 'head neither landed nor pushed']);
-  assert.deepEqual(decide({ dirty: false, live: false, closed: true, landed: true }), ['reap', 'seat closed and head landed']);
-  assert.deepEqual(decide({ dirty: false, live: false, closed: false, landed: true }), ['reap', 'no seat, head landed']);
+  assert.deepEqual(decide({ dirty: false, live: false, closed: true, landed: true }), ['reap', 'body closed and head landed']);
+  assert.deepEqual(decide({ dirty: false, live: false, closed: false, landed: true }), ['reap', 'no body, head landed']);
   assert.equal(decide({ dirty: false, live: false, held: true, closed: false, landed: true })[0], 'kept');
   assert.equal(decide({ dirty: false, live: false, closed: false, landed: false })[0], 'kept');
   assert.equal(decide({ dirty: false, live: false, closed: true, landed: true, readable: false })[0], 'kept');
@@ -25,14 +25,14 @@ test('generated output and submodule pointers never read as work; a tracked sour
 
 test('seat evidence reads a live pid as live and an exit or dead pid as closed', () => {
   const start = '== body start p:writer/p.crosses.east cap=claude-cli pid=41\n';
-  assert.deepEqual(seatEvidence([start], pid => pid === 41), { live: true, closed: false });
-  assert.deepEqual(seatEvidence([start], () => false), { live: false, closed: true });
-  assert.deepEqual(seatEvidence([start + '== body exit p:writer/p.crosses.east code=0 signal=none\n'], () => true), { live: false, closed: true });
-  assert.deepEqual(seatEvidence([], () => true), { live: false, closed: false });
+  assert.deepEqual(bodyEvidence([start], pid => pid === 41), { live: true, closed: false });
+  assert.deepEqual(bodyEvidence([start], () => false), { live: false, closed: true });
+  assert.deepEqual(bodyEvidence([start + '== body exit p:writer/p.crosses.east code=0 signal=none\n'], () => true), { live: false, closed: true });
+  assert.deepEqual(bodyEvidence([], () => true), { live: false, closed: false });
 });
 
-test('sources list the mirrors under the library repos and the scratch root of the cwd repo', () => {
-  const sources = defaultSources({ cwd: '/repo', env: { LAR_ROOT: '/nowhere-house' }, home: '/home/x' });
+test('sources list the mirrors under the house the shim names (LARES_HOUSE) and the scratch root of the cwd repo', () => {
+  const sources = defaultSources({ cwd: '/repo', env: { LARES_HOUSE: '/nowhere-house' }, home: '/home/x' });
   assert.deepEqual(sources, [{ repo: '/repo', roots: ['/home/x/.lares-scratch'] }]);
 });
 
@@ -57,8 +57,8 @@ test('two mirrors: generated-only dirt, a dead landed seat reap; a live seat, an
   assert.deepEqual(locked.sort(), ['/m1', '/m1', '/m2']);
   assert.match(lines.join('\n'), /\/b\/newsrc · kept · uncommitted work/);
   assert.deepEqual(removed.sort(), [['/m1', '/b/dead'], ['/m1', '/b/gen'], ['/m2', '/b/other']]);
-  assert.match(lines.join('\n'), /\/b\/live · kept · seat lives/);
-  assert.match(lines.join('\n'), /\/b\/open · kept · seat lives/);
+  assert.match(lines.join('\n'), /\/b\/live · kept · body lives/);
+  assert.match(lines.join('\n'), /\/b\/open · kept · body lives/);
   assert.match(lines.join('\n'), /\/b\/unlanded · kept · head neither/);
 });
 
@@ -71,15 +71,15 @@ test('an unreadable wake list never keeps a benched seat that its own logs show 
   assert.match(lines.at(-1), /wake records unread/);
 });
 
-test('a sub-branch lands into its Spirit branch or trunk; a pushed branch counts landed', async () => {
-  assert.deepEqual(landingTargets('refs/heads/spirit/p.2'), ['spirit/p', 'origin/develop']);
-  assert.deepEqual(landingTargets('refs/heads/spirit/p.00013'), ['spirit/p', 'origin/develop']);
+test('an arm\'s bench branch lands into trunk; a pushed branch counts landed', async () => {
+  assert.deepEqual(landingTargets('refs/heads/bench/p/p.crosses.east'), ['origin/develop']);
+  assert.deepEqual(landingTargets('refs/heads/bench/p/p.crosses.west'), ['origin/develop']);
   assert.deepEqual(landingTargets(undefined), ['origin/develop']);
   const asked = [];
-  const git = (args, where) => { if (args[1] === 'list') return 'worktree /b/s\0HEAD h\0branch refs/heads/spirit/p.2\0\0'; if (args[0] === 'merge-base') { asked.push(args[3]); if (args[3] !== 'origin/spirit/p.2') throw Error('no'); } return ''; };
+  const git = (args, where) => { if (args[1] === 'list') return 'worktree /b/s\0HEAD h\0branch refs/heads/bench/p/p.crosses.east\0\0'; if (args[0] === 'merge-base') { asked.push(args[3]); if (args[3] !== 'origin/bench/p/p.crosses.east') throw Error('no'); } return ''; };
   const lines = [];
   await reap({ cwd: '/e', sources: [{ repo: '/m', roots: ['/b'] }], git, bench: () => ({ live: false, closed: true }), edges: () => [], out: x => lines.push(x) });
-  assert.deepEqual(asked, ['spirit/p', 'origin/develop', 'origin/spirit/p.2']);
+  assert.deepEqual(asked, ['origin/develop', 'origin/bench/p/p.crosses.east']);
   assert.match(lines[0], /reaped/);
 });
 
@@ -93,7 +93,7 @@ test('the forge sweeps one at a time and a refusal leaves a line, never a throw'
 });
 test('a sweep that finds nothing new says nothing: only lines the last sweep did not speak reach the log', async () => {
   const said = [];
-  const lines = ['/b/x · kept · uncommitted work', 'wake records unread (lares exit 4); seat logs decided alone'];
+  const lines = ['/b/x · kept · uncommitted work', 'wake records unread (lares exit 4); body logs decided alone'];
   await sweepBenches(async ({ out }) => lines.forEach(out), x => said.push(x));
   await sweepBenches(async ({ out }) => lines.forEach(out), x => said.push(x));
   assert.deepEqual(said, lines);
@@ -118,12 +118,12 @@ test('parseWorktrees splits porcelain rows', () => {
   assert.equal(parseWorktrees(lists['/m1']).length, 4);
 });
 
-test('a bench cut by this forge stays claimed until its seat card or a held log appears', () => {
+test('a bench cut by this forge stays claimed until its held body log appears', () => {
   claimBench('/b/fresh');
-  assert.equal(claimHeld('/b/fresh', { carded: false }), true);
-  assert.equal(claimHeld('/b/fresh', { carded: true }), false);
-  assert.equal(claimHeld('/b/fresh', { carded: false }), false);
-  assert.equal(claimHeld('/b/never', { carded: false }), false);
+  assert.equal(claimHeld('/b/fresh', { logged: false }), true);
+  assert.equal(claimHeld('/b/fresh', { logged: true }), false);
+  assert.equal(claimHeld('/b/fresh', { logged: false }), false);
+  assert.equal(claimHeld('/b/never', { logged: false }), false);
 });
 
 test('a provisioning marker holds its bench while its pid answers and frees it when the pid ends', async () => {

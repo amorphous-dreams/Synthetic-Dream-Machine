@@ -9,7 +9,7 @@ module-type: library
  * through a `FoundingGround` it seats over the working bag, the way the node's `lane-found` verb does.
  *
  */
-export { COURSE, SECTION, foundLane, workTitleOf } from "../lane-founding.js";
-export type { FoundingAnswer, FoundingAsk, FoundingGround, FoundingRecord } from "../lane-founding.js";
+export { COURSE, SECTION, foundLane, shrineTextWith } from "../lane-founding.js";
+export type { FoundingAnswer, FoundingAsk, FoundingGround, FoundingRecord, FoundingShrine } from "../lane-founding.js";
 export { selectCourseRow } from "../lane-course-row.js";
 export type { CourseRowSelection } from "../lane-course-row.js";

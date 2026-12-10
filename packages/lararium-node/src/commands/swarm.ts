@@ -72,7 +72,7 @@ export async function runSwarmVerb(opts: {
   return await swarmCommand(request, {
     group, face: { group, grant }, signer: signing, epoch: () => face.lineage[face.lineage.length - 1]!.epoch, wiki: opts.wiki,
     // The vessel and lead trust join at the slices that sign roster and lane state; at S1 the hand alone signs.
-    trust: { hand: grant, vessel: () => false, lead: () => false },
+    trust: { hand: grant, vessel: () => false },
     // A local process names its own hand; the session gate refuses declared seat hands before custody reads. That `who` is
     // advisory for `show` alone: every signing row now signs under the ward, which no unlocked custody opens.
     who: { kind: "hand", id: signer.key },

@@ -22,7 +22,7 @@ async function stand(who: SwarmDoorDeps["who"]["kind"] = "hand") {
   const rows = new Map<string, string>();
   const wiki: SwarmWikiPort = { read: async (t) => rows.get(t) ?? null, write: async (t, x) => { rows.set(t, x); }, writeNew: async (t, x) => (rows.has(t) ? false : (rows.set(t, x), true)),
     list: async (prefix) => [...rows.keys()].filter((t) => t.startsWith(prefix)) };
-  const trust = { hand: (k: string) => k === root.key, vessel: (k: string) => k === vessel.key, lead: () => false };
+  const trust = { hand: (k: string) => k === root.key, vessel: (k: string) => k === vessel.key };
   const deps: SwarmDoorDeps = {
     group: GROUP, face: { group: GROUP, grant: (k) => k === root.key }, signer: root, trust, epoch: () => 0, wiki,
     who: { kind: who, id: root.key }, cosign: () => soloCosign(GROUP, root),

@@ -17,7 +17,7 @@ function fixture(action = "ash", deterministic = true) {
     [request, { lane, text: JSON.stringify([candidate]) }],
     [title, { ...fields, title }], [copy, { ...fields, title: copy }],
     [landing, { about: `spirit/ferry@${"a".repeat(40)}`, ancestry: "in-develop" }],
-    // The familiar's seat card: it tells ferry's yes (signed by its pet alone) from a face's.
+    // The familiar's heard cursor: it tells ferry's yes (signed by its pet alone) from a face's.
     [root + "seat/ferry/ferry", { pet: "ferry", bearing: "ferry.crosses.east" }],
   ]);
   let gaps: string[] = [];

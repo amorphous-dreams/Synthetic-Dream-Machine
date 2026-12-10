@@ -110,3 +110,4 @@ export { BROWSER_IDENTITY_CONTINUITY_DB, readBrowserIdentityContinuity } from ".
 export type { BrowserIdentityContinuity } from "./browser-vessel-identity.js";
 // THE FACE LABEL in this browser's origin-private file system (`face-labels/<F>.json`), the node's record by the shared seam.
 export { writeBrowserFaceLabel, readBrowserFaceLabel, opfsFaceLabelShelf, browserOpfsRoot, BROWSER_LABEL_NO_OPFS, type OpfsDirectoryLike } from "./browser-face-labels.js";
+export { dialBrowserKeeper, mintVesselLife, type BrowserKeeperClient, type KeeperActPort } from "./browser-keeper-client.js";

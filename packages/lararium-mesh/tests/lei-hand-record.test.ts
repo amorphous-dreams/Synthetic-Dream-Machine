@@ -26,7 +26,7 @@ async function stand(opts: { readonly cosign?: SwarmDoorDeps["cosign"] } = {}) {
     list: async (prefix) => [...rows.keys()].filter((t) => t.startsWith(prefix)) };
   const keyless: SwarmSignerPort = { key: root.key, sign: async () => { throw new Error("needs-the-human: this vessel holds no face root"); } };
   const deps: SwarmDoorDeps = {
-    group: GROUP, face: { group: GROUP, grant: (k) => k === root.key }, signer: keyless, trust: { hand: (k) => k === root.key, vessel: () => false, lead: () => false }, epoch: () => 0, wiki,
+    group: GROUP, face: { group: GROUP, grant: (k) => k === root.key }, signer: keyless, trust: { hand: (k) => k === root.key, vessel: () => false }, epoch: () => 0, wiki,
     who: { kind: "hand", id: root.key }, cosign: opts.cosign ?? (() => soloCosign(GROUP, root)),
   };
   return { deps, rows, root, wiki };
@@ -59,7 +59,7 @@ describe("the vessel lands a lei the hand signed at the pūlama", () => {
     const foreign = await signSwarmAct({ act: "lei", group: GROUP, rite: "kukulu", branch: BRANCH, after: null, reach: "wide", returns: 2 }, stranger);
     const elsewhere = await signSwarmAct({ act: "lei", group: "another-group", rite: "kukulu", branch: BRANCH, after: null, reach: "wide", returns: 2 }, s.root);
     const moved = { ...good, body: { ...good.body, returns: 12 } } as SignedSwarmAct;
-    const receipt = await signSwarmAct({ act: "roster", group: GROUP, seat: "seat-1", model: "m", mode: "solo", reading: 1, ceiling: 2, outcome: "ok" }, s.root);
+    const receipt = await signSwarmAct({ act: "lei-returned", group: GROUP, branch: BRANCH, head: "a".repeat(40), tree: "b".repeat(40), lei: "c".repeat(64), n: 1 }, s.root);
     for (const [name, bad] of [["no grant", foreign], ["another group", elsewhere], ["moved terms", moved], ["no lei", receipt], ["no record", { body: 1 }], ["no JSON", "{"]] as const) {
       await expect(land(bad, s.deps), name).rejects.toMatchObject({ code: "swarm-hand-record-unverified" });
     }

@@ -4,7 +4,7 @@
  * wiki renders it for a Spirit's stream, folding each integrity by the wake's aperture.
  *
  * The suite boots a test wiki holding the canon template, the weave and working-procedures as they rest in bags/lares, plus a
- * fixture Spirit: its shrine (with a #/grant), its work record (with #/open-acts), its seat card, and a stream whose partner
+ * fixture Spirit: its shrine (with a #/grant and its #/work-drives open acts), its heard cursor, and a stream whose partner
  * beats carry one finding the stream has not answered. It reads the render `wiki-render` gives the call om sends.
  *
  * Meme: lar:///ha.ka.ba/lares/templates/waking-card
@@ -23,8 +23,7 @@ import { bootTestWiki, GLOBAL_IMPORT, REPO, wikiSkip, skipNote } from "./test-wi
 type Rec = Record<string, string | string[]>;
 const PET = "card-fixture";
 const SHRINE = `lar:///ha.ka.ba/shrine/spirit/${PET}`;
-const WORK = `lar:///ha.ka.ba/memory/forge/${PET}`;
-const SEAT = `${SEAT_STAGE}${PET}/1`;
+const SEAT = `${SEAT_STAGE}${PET}/${PET}`;
 const AFFORDANCE = "lar:///ha.ka.ba/lares/api/pono/affordance";
 const WAVE = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop";
 
@@ -40,7 +39,7 @@ const canon = (path: string, title: string): Rec[] => memeticWikitextDeserialize
 
 const entry = (h8: string, writer: string, note: string, prev?: string): Rec => ({ title: `${STREAM_STAGE}${PET}-${h8}-beat`, stream: PET, writer, note, ...(prev ? { prev } : {}), text: "" });
 const BEATS = [
-  entry("00000001", `${PET}:writer`, "claims: the waking card"),
+  entry("00000001", PET, "claims: the waking card"),
   entry("00000002", "luna", "finding: the crest line drops the writer", `${STREAM_STAGE}${PET}-00000001-beat`),
   entry("00000003", "luna", "a plain beat beside it", `${STREAM_STAGE}${PET}-00000002-beat`),
 ];
@@ -52,13 +51,12 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
       ...canon("ha.ka.ba/lares/templates/waking-card.mem", WAKING_CARD_URI),
       ...canon("ha.ka.ba/lares/api/pono/weave.mem", "lar:///ha.ka.ba/lares/api/pono/weave"),
       ...canon("ha.ka.ba/lares/api/pono/working-procedures.mem", "lar:///ha.ka.ba/lares/api/pono/working-procedures"),
-      ...carrier(SHRINE, [["#/entry", `! ${PET} ~ a seated spirit's record`], ["#/grant", "!! The grant\n\nThe grant covers edits, commits and pushes on spirit/card-fixture."]])
+      ...carrier(SHRINE, [["#/entry", `! ${PET} ~ a seated spirit's record`], ["#/grant", "!! The grant\n\nThe grant covers edits, commits and pushes on spirit/card-fixture."], ["#/work-drives", "# compose the card from transclusions\n# ✓ name the integrities\n# read a carrier with `lar:///face.pool.lays`, then land it."]])
         .map((t) => ({ ...t, tags: "lar:///spirit.lane.holds lar:///spirit.mandate.offers lar:///feed.mail.moves", lane: "read a PR cold", "mandate-hash": "abc123", inbox: "secret-box", sealed: "inbox" })),
-      ...carrier(WORK, [["#/open-acts", "# compose the card from transclusions\n# ✓ name the integrities\n# read a carrier with `lar:///face.pool.lays`, then land it."]]),
       { title: "lar:///face.pool.lays", tags: `${AFFORDANCE}`, text: "" },
       { title: "lar:///realm.cabal.opens", tags: `${AFFORDANCE}`, text: "" },
       { title: "lar:///face.never.named", text: "" },
-      { title: SEAT, holder: `${PET}:writer`, current: "claude/opus", session: `lar://${PET}:writer@bench99/card.assembles.its-brief`, bench: "/benches/bench99", branch: `spirit/${PET}`, text: "" },
+      { title: SEAT, text: "" },
       ...BEATS,
     ] });
   }, 60_000);
@@ -74,7 +72,7 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
     const card = render("measure");
     expect(card).toContain(`Waking card ~ ${PET} at measure`);
     // CardSpeaks
-    expect(card).toContain(`You stream as ${PET}:writer (current claude/opus · at bench99 · bench /benches/bench99 · branch spirit/${PET}) · seat ${SEAT}`);
+    expect(card).toContain(`You stream as ${PET} (the summons' LARES_SUMMONED; your bench rides bench/${PET}/<bearing>) · heard cursor ${SEAT}`);
     // StandTheHouse: the weave folded at measure
     expect(card).toContain("<<~ has name=`#/slots`");
     expect(card).toContain("The work drives, never a stream.");
@@ -84,29 +82,29 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
     expect(card).toContain(`Comms via TiddlyWiki: 2 unread on ${PET}, 1 unanswered (⚠)`);
     expect(card).toContain("⚠ luna: finding: the crest line drops the writer");
     // LandThroughTheWave
-    expect(card).toContain(`git push origin spirit/${PET}`);
-    expect(card).toContain(`git ls-remote origin spirit/${PET}`);
-    expect(card).toContain(`lares msg stream=${PET} to=${WAVE} about=spirit/${PET}@<sha> note='crest: <one line>' recipe=default`);
+    expect(card).toContain(`git push origin bench/${PET}/<bearing>`);
+    expect(card).toContain(`git ls-remote origin bench/${PET}/<bearing>`);
+    expect(card).toContain(`lares msg stream=${PET} to=${WAVE} about=bench/${PET}/<bearing>@<sha> note='crest: <one line>' recipe=default`);
     // FloorRunsTests: working-procedures#/the-floor with the holder filled
-    expect(card).toContain(`lares floor run holder=${PET}:writer -- <command>`);
+    expect(card).toContain(`lares floor run holder=${PET} -- <command>`);
     expect(card).toContain("A spirit checks its own work with the light runs");
     // HandActsStayHuman
     expect(card).toContain("The grant covers edits, commits and pushes on spirit/card-fixture.");
     expect(card).toContain("The hand acts stay the human's: the passphrase, the keeper's fire and a named yes");
     // CloseAnswersAll
-    expect(card).toContain("lares spirit ah close=true text='<template; shas; tests>'");
+    expect(card).toContain(`lares spirit hum ${PET} file=- <<< '<template; shas; tests>'`);
     expect(card).toContain(`[lares.unanswered[${PET}]]`);
   });
 
   test("RED: pulse folds every integrity to its line and its read; theme opens the weave whole", () => {
     const pulse = render("pulse");
-    expect(pulse).toContain(`You stream as ${PET}:writer · seat ${SEAT}`);
+    expect(pulse).toContain(`You stream as ${PET} · heard cursor ${SEAT}`);
     expect(pulse).not.toContain("The work drives, never a stream.");
     expect(pulse).not.toContain("# compose the card");
-    expect(pulse).toContain(`lares get title=${WORK} recipe=default aperture=arc`);
+    expect(pulse).toContain(`lares get title=${SHRINE} slot='#/work-drives' recipe=default aperture=arc`);
     expect(pulse).not.toContain("⚠ luna:");
     expect(pulse).toContain(`lares get title=${SHRINE} slot='#/grant' recipe=default aperture=arc`);
-    expect(pulse).toContain(`lares floor run holder=${PET}:writer -- <command>`);
+    expect(pulse).toContain(`lares floor run holder=${PET} -- <command>`);
     expect(pulse.length).toBeLessThan(render("measure").length);
     expect(render("theme")).toContain("!! Layers stay free");
   });
@@ -152,9 +150,9 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
     expect(render("pulse")).toContain("The stack it holds:\n* lane.holds (instance) set");
   });
 
-  test("RED: a stream with no seat card wakes unseated, and the card still names its close", () => {
-    const card = e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", GLOBAL_IMPORT + wakingCardCall("nobody-seated", "measure")!);
-    expect(card).toContain("this stream wakes unseated");
-    expect(card).toContain("lares spirit ah close=true");
+  test("RED: a stream with no cursor record still names who it streams as and its return", () => {
+    const card = e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", GLOBAL_IMPORT + wakingCardCall("nobody-heard", "measure")!);
+    expect(card).toContain("You stream as nobody-heard");
+    expect(card).toContain("lares spirit hum nobody-heard file=-");
   });
 });

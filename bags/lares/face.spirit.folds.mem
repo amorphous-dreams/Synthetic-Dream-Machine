@@ -54,7 +54,7 @@ A bare `hum <pet>` does the whole rest, with no flag to pick a fold: it folds th
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
 
 ```memetic-wikitext
-<<has entity=`arg` name=`pet` params=`takes/pet-name seat/1 as/<pet> ~ the spirit's pet name; a return inside a seated bench may leave it to the seat`>>
+<<has entity=`arg` name=`pet` params=`takes/pet-name seat/1 as/<pet> ~ the spirit's pet name; a summoned stream may leave it to LARES_SUMMONED`>>
 <<has entity=`arg` name=`end` params=`takes/word default/exit ~ how the stream ends: exit (a body's return) or compaction (the carry)`>>
 <<has entity=`arg` name=`file` params=`takes/host-path ~ the return or the summary from a host file, or - for stdin`>>
 <<has entity=`arg` name=`text` params=`takes/words ~ the return or the summary as words`>>
@@ -63,7 +63,6 @@ A bare `hum <pet>` does the whole rest, with no flag to pick a fold: it folds th
 <<has entity=`arg` name=`key` params=`takes/key ~ the return's idempotency key, session:agent`>>
 <<has entity=`arg` name=`witness` params=`kind/switch ~ read the landed returns instead of landing one`>>
 <<has entity=`arg` name=`transcripts` params=`takes/host-path ~ beside witness, a transcript dir or file to read too`>>
-<<has entity=`arg` name=`bridged` params=`takes/word ~ internal host-to-vessel transport carrying the selected seat; the host supplies it`>>
 <<has entity=`arg` name=`aperture` params=`takes/rank default/pulse ~ the fold's range`>>
 <<has entity=`arg` name=`fold` params=`takes/slot-path ~ the slot whose lines list or fold`>>
 <<has entity=`arg` name=`line` params=`takes/n ~ beside fold, the listed line to move`>>
@@ -88,7 +87,7 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ usage · spirit-pet-malformed · spirit-unknown · spirit-fold-gone · spirit-ashes-refused · spirit-crossing · spirit-write-refused · return-unknown · return-moved · summons-ambiguous · spirit-secret-shaped
+!! refuses ~ usage · spirit-pet-malformed · spirit-unknown · spirit-fold-gone · spirit-ashes-refused · spirit-crossing · spirit-write-refused · return-unknown · return-moved · return-unanswered · summons-ambiguous · spirit-secret-shaped
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`usage` params=`cure/[[face.spirit.folds pet/lares-alpha fold/#/open]] ~ line= without fold=, or without expect=; two returns, a malformed record or bearing, an end= no end holds, or no seat to return as`>>
@@ -100,6 +99,7 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`refusal` name=`spirit-write-refused` params=`~ the tiddler door answered no put`>>
 <<has entity=`refusal` name=`return-unknown` params=`cure/[[face.spirit.folds pet/ferry-read file/-]] ~ no record stands at the uri record= names`>>
 <<has entity=`refusal` name=`return-moved` params=`~ the record reads another hash than the line names`>>
+<<has entity=`refusal` name=`return-unanswered` params=`~ a partner's finding on the returning stream stands unanswered ([lares.unanswered[<pet>]]); answer it with a beat (re=<finding>), then return again`>>
 <<has entity=`refusal` name=`summons-ambiguous` params=`~ several open wakes name the pet (on the bearing named); the cure names a bearing`>>
 <<has entity=`refusal` name=`spirit-secret-shaped` params=`~ the words hold secret-shaped strings`>>
 ```
@@ -146,6 +146,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;FqNzyOkn3R-_UjgvwBCf8YKBVCKj2Do21X9Et3p89lk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ITVNBMClWqeB63-qf8gahKr2EMiKY46UeppSuUIdU-s`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -1,7 +1,7 @@
 /**
  * rite-board — THE BOARD THE KUKULU READS FIRST.
  *
- * A raise strands what stands mid-act in the live house: a seat whose bench runs a lares verb against the house root, a git act
+ * A raise strands what stands mid-act in the live house: a forge body whose bench runs a lares verb against the house root, a git act
  * the house's own pool or projection holds, a checkout's index.lock a living git still holds. The rite reads these before it
  * spends anything and WAITS, naming each holder; the next read follows a supplied owner event, never a clock. A host that cannot observe
  * an independent holder says so and holds for the person's interrupt and retry. A lock no living process holds answers with its cure and stops the rite, since waiting would never clear it.
@@ -23,13 +23,13 @@ export interface BoardProc {
   readonly holds: readonly string[];
 }
 
-/** A bench whose seat card stands. */
+/** A bench whose forge body log stands (`.lares/body-<pet>-<bearing>.log`). */
 export interface BoardBench { readonly dir: string; readonly holder: string; readonly pet: string }
 
 export interface BoardReaders {
   /** The house root the rite raises (LAR_ROOT). */
   readonly houseRoot: string;
-  /** Every bench that holds a seat card. */
+  /** Every bench that holds a forge body log. */
   benches(): readonly BoardBench[];
   procs(): readonly BoardProc[];
   /** The index.lock files that stand now, in the checkout and in the house's own git dirs. */
@@ -98,9 +98,12 @@ export function liveBoardReaders(checkout: string, houseRoot: string): BoardRead
       const dirs = out.split("\n").filter((l) => l.startsWith("worktree ")).map((l) => l.slice(9));
       const rows: BoardBench[] = [];
       for (const dir of dirs) {
-        const card = safe(() => readFileSync(join(dir, ".lares", "seat"), "utf8"), "");
-        const field = (k: string): string => new RegExp(`^${k}: (.*)$`, "m").exec(card)?.[1]?.trim() ?? "";
-        if (card !== "" && field("holder") !== "") rows.push({ dir, holder: field("holder"), pet: field("pet") });
+        // The forge's held log opens on `== body start <pet>:<grant>/<bearing> …`: the address names the holder, its head the pet.
+        const logs = safe(() => readdirSync(join(dir, ".lares")).filter((n) => /^body-.*\.log$/.test(n)), [] as string[]);
+        for (const log of logs) {
+          const address = /^== body start (\S+)/m.exec(safe(() => readFileSync(join(dir, ".lares", log), "utf8"), ""))?.[1] ?? "";
+          if (address !== "") rows.push({ dir, holder: address, pet: address.replace(/[:/].*$/, "") });
+        }
       }
       return rows;
     },

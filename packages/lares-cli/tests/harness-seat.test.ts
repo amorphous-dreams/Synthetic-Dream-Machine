@@ -2,8 +2,8 @@
  * harness-seat.test — an AI shell's CLI line carries the seat's mark (seat-canon-reach, T4-2). A spirit that runs `lares put
  * bag=lares` through its harness's shell must meet the same gate the MCP seat meets, so the CLI writes `seat: "ai"` on
  * its one-shot line whenever the harness's OWN mark stands in its environment: Claude Code's `CLAUDECODE=1`, and Codex's
- * sandbox marks (`CODEX_SANDBOX`, `CODEX_SANDBOX_NETWORK_DISABLED`), which Codex sets only inside its sandbox. An unwalled Codex
- * seat carries the house launcher's own mark instead (`LARES_SEAT=<pet>#<n>`, `tools/launch-codex.mjs`), read the same way. The
+ * sandbox marks (`CODEX_SANDBOX`, `CODEX_SANDBOX_NETWORK_DISABLED`), which Codex sets only inside its sandbox. A summoned body
+ * carries the house launch cap's own mark as well (`LARES_SUMMONED=<pet>`, `tools/summon-launch.mjs`), read the same way. The
  * operator's own terminal carries none, and its line carries no seat (CONTROL).
  */
 import { afterEach, describe, expect, test } from "vitest";
@@ -50,13 +50,13 @@ describe("the harness's own mark makes the CLI's asker the seat", () => {
     expect(marked!({ CLAUDECODE: "" , CODEX_SANDBOX: "" })).toBe(false);
   });
 
-  test("RED: the launcher's seat mark (LARES_SEAT) reads as the seat, and the suite's clearing list names it; CONTROL: an empty one reads none", async () => {
+  test("RED: the launch cap's mark (LARES_SUMMONED) reads as the seat, and the suite's clearing list names it; CONTROL: an empty one reads none", async () => {
     const marked = (connector as unknown as { harnessSeatMarked: (env: NodeJS.ProcessEnv) => boolean }).harnessSeatMarked;
-    expect(marked({ LARES_SEAT: "codex-unwalled#1" })).toBe(true);
-    expect(marked({ LARES_SEAT: "" })).toBe(false);
-    expect(connector.HARNESS_SEAT_MARKS).toContain("LARES_SEAT");
+    expect(marked({ LARES_SUMMONED: "ferry-read" })).toBe(true);
+    expect(marked({ LARES_SUMMONED: "" })).toBe(false);
+    expect(connector.HARNESS_SEAT_MARKS).toContain("LARES_SUMMONED");
     const v = await vessel();
-    await invokeLocal("tiddler-put", { bag: "lares" }, "0xme", { dataDir: v.dataDir, env: { LARES_SEAT: "codex-unwalled#1" } } as never);
+    await invokeLocal("tiddler-put", { bag: "lares" }, "0xme", { dataDir: v.dataDir, env: { LARES_SUMMONED: "ferry-read" } } as never);
     expect(v.lines[0]?.["seat"]).toBe("ai");
   });
 

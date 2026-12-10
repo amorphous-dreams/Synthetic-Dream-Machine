@@ -19,7 +19,8 @@
  * reading. The gate claims the lei's return before it answers, so nothing serves ahead of the claim.
  *
  * ── THE SESSION SERVES A WORKING VESSEL AND NOTHING A HUMAN ROUTE GUARDS ────────────────────────
- *   hot rows       read, write, update, move, remove, and the two claims (`withRecords`, `exclusive`)
+ *   hot rows       read, write, update, move, remove, and the two claims (`withRecords`, `exclusive`); a records claim writes
+ *                  too (`records.write`) where the holder's own claim writes
  *   face rows      of the faces the pūlama lights this vessel (`LitFaces`, the lit set); a face outside the set refuses
  *                  `outside-the-lei`, naming the set. The standing a session carries names open only the lit faces that
  *                  stand lit and names the faces still dark as waiting, so a vessel walking its open faces asks no
@@ -96,6 +97,9 @@ export interface KeeperRecordUpdate<T> { readonly plaintext: Uint8Array | null; 
 export interface KeeperRecordsAct {
   read(home: string, file: string): Promise<Uint8Array | null>;
   remove(home: string, file: string, when?: (bytes: Uint8Array) => boolean): Promise<boolean>;
+  /** A write inside the claim, where the holder's own claim writes (the browser keystore's does; a node holder's claim reads
+   *  and removes alone, and a session's `records.write` there refuses by name). */
+  write?(home: string, file: string, plaintext: Uint8Array): Promise<void>;
 }
 
 /** Which carrier row a `(home, file)` names, as the vessel kind's own resolver reads its table. */
@@ -455,6 +459,16 @@ export function serveKeeper(a: {
         // The claim may have ended while the scope read: a row touched after it would move outside any claim.
         if (s.claims.get(args["claim"] as number) !== claim) throw new PulamaRefused("pulama-claim-absent", "that claim ended before the pūlama reached this row");
         return op === "records.read" ? claim.records.read(home, file) : claim.records.remove(home, file);
+      }
+      case "records.write": {
+        const claim = s.claims.get(args["claim"] as number);
+        if (!claim || claim.records === null) throw new PulamaRefused("pulama-claim-absent", "no records claim stands under that name");
+        const { home, file } = recordOf(args);
+        const plaintext = bytesOf(args["plaintext"]);
+        await guard(s, home, file, "cold-write");
+        if (s.claims.get(args["claim"] as number) !== claim) throw new PulamaRefused("pulama-claim-absent", "that claim ended before the pūlama reached this row");
+        if (!claim.records.write) throw new PulamaRefused("claim-writes-none", "this keeper's records claim reads and removes; its writes ride record.swap");
+        return claim.records.write(home, file, plaintext);
       }
       case "face.standing": {
         const found = await holder.faceStanding(faceOf(args["face"]));

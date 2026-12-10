@@ -48,8 +48,9 @@ import { bindSlot, decodeSlotTree, encodeSlotTree, nobleKdf, openTreeKey, type C
 import { mintFck, openUnderFck, sealUnderFck, type FaceCarrier, type FaceCustodyKey } from "@lararium/mesh/fck";
 import { treeKeyEquals } from "@lararium/mesh/tree-key-door";
 import {
-  BrowserCustodyRefused, browserKeystoreCustodyIo, custodyPinOf, readBrowserCustody, withCustodyRecords, type ConfirmDoor, type CustodyBindRoute,
+  BrowserCustodyRefused, browserKeystoreCustodyIo, custodyPinOf, keeperClear, readBrowserCustody, withCustodyRecords, type ConfirmDoor, type CustodyBindRoute,
 } from "./browser-custody.js";
+import { keeperMirrors, keeperSeatOf, type KeeperMirror } from "./keeper-seat.js";
 import { WARD_RECORD_PREFIX, wardRootRowsOf } from "./ward-core.js";
 
 /** The ward's roster row under the place tree (`browser-ward-tree.ts` owns its codec). */
@@ -140,6 +141,12 @@ function seat(idbName: string, face: string, fcid: string, fck: FaceCustodyKey):
 
 /** Overwrite one face's key on this thread. Every other face stands as it stood. Answers true when a key stood. */
 export function lockFaceCustody(idbName: string, face: string): boolean {
+  const keeper = keeperSeatOf(idbName);
+  if (keeper) {
+    const stood = keeper.mirror().faces.some(([k]) => k === face);
+    if (stood) keeper.actNow("face.lock", [face], (m) => ({ ...m, faces: m.faces.filter(([k]) => k !== face) }));
+    return stood;
+  }
   const faces = seated.get(idbName);
   const held = faces?.get(face);
   if (!held) return false;
@@ -151,6 +158,12 @@ export function lockFaceCustody(idbName: string, face: string): boolean {
 
 /** Overwrite every face's key this thread holds for one store (the vessel's last session). Answers how many stood. */
 export function overwriteEveryFaceCustody(idbName: string): number {
+  const keeper = keeperSeatOf(idbName);
+  if (keeper) {
+    const n = keeper.mirror().faces.length;
+    if (n > 0) keeper.actNow("face.overwrite-every", [], (m) => ({ ...m, faces: [] }));
+    return n;
+  }
   const faces = seated.get(idbName);
   if (!faces) return 0;
   const n = faces.size;
@@ -160,35 +173,52 @@ export function overwriteEveryFaceCustody(idbName: string): number {
   return n;
 }
 
+/** The face keys a seated keeper holds for one store, or this thread's own, as `[name it seats under, custody id]`. */
+export function heldFaceEntries(idbName: string): ReadonlyArray<readonly [string, string]> { return seatedEntries(idbName); }
+function seatedEntries(idbName: string): ReadonlyArray<readonly [string, string]> {
+  const keeper = keeperSeatOf(idbName);
+  if (keeper) return keeper.mirror().faces;
+  return [...(seated.get(idbName)?.entries() ?? [])].map(([k, v]) => [k, v.fcid] as const);
+}
+
+/** THE KEEPER'S MIRROR MOVED for store `idbName` (`browser-keeper-client.ts`): each named face that seated or left there tells
+ *  this thread's seat listeners, as its own seat does. */
+export function tellFaceSeats(idbName: string, before: KeeperMirror, after: KeeperMirror): void {
+  const was = new Map(before.faces), now = new Map(after.faces);
+  for (const [face, fcid] of was) if (!face.startsWith(UNNAMED) && now.get(face) !== fcid) told(idbName, fcid, false);
+  for (const [face, fcid] of now) if (!face.startsWith(UNNAMED) && was.get(face) !== fcid) told(idbName, fcid, true);
+}
+
 /** The custody ids of the named faces this thread holds a key for, for one store: ids only, never a key. */
 export function heldFaceIds(idbName: string): string[] {
-  return [...(seated.get(idbName)?.entries() ?? [])].filter(([k]) => !k.startsWith(UNNAMED)).map(([, v]) => v.fcid).sort();
+  return seatedEntries(idbName).filter(([k]) => !k.startsWith(UNNAMED)).map(([, fcid]) => fcid).sort();
 }
 
 /** The face (its PersonaGroup) whose key this thread holds under custody id `fcid`, or null. */
 export function heldFaceOf(idbName: string, fcid: string): string | null {
-  for (const [face, held] of seated.get(idbName) ?? []) if (held.fcid === fcid && !face.startsWith(UNNAMED)) return face;
+  for (const [face, held] of seatedEntries(idbName)) if (held === fcid && !face.startsWith(UNNAMED)) return face;
   return null;
 }
 
 /** The named faces this thread holds a key for, for one store: names only, never a key. */
 export function heldFaces(idbName: string): string[] {
-  return [...(seated.get(idbName)?.keys() ?? [])].filter((k) => !k.startsWith(UNNAMED)).sort();
+  return seatedEntries(idbName).map(([k]) => k).filter((k) => !k.startsWith(UNNAMED)).sort();
 }
 
 /** Every key this thread holds for one store, by the name it seats under (a founding's `unnamed:<fcid>` included): names only. */
 export function heldFaceKeys(idbName: string): string[] {
-  return [...(seated.get(idbName)?.keys() ?? [])].sort();
+  return seatedEntries(idbName).map(([k]) => k).sort();
 }
 
 /** Does this thread hold `face`'s key for this store. */
-export function faceCustodyHeld(idbName: string, face: string): boolean { return seated.get(idbName)?.has(face) ?? false; }
+export function faceCustodyHeld(idbName: string, face: string): boolean { return seatedEntries(idbName).some(([k]) => k === face); }
 
 /** How many face keys this thread holds: a count, never a key. */
 export function faceCustodyKeysHeld(idbName?: string): number {
-  if (idbName !== undefined) return seated.get(idbName)?.size ?? 0;
+  if (idbName !== undefined) return seatedEntries(idbName).length;
   let n = 0;
   for (const faces of seated.values()) n += faces.size;
+  for (const m of keeperMirrors()) n += m.faces.length;
   return n;
 }
 
@@ -352,6 +382,8 @@ function openFaceRecord(idbName: string, fcid: string, fck: FaceCustodyKey, row:
 
 /** Seal one row of `face` under its own key. */
 export async function writeFaceRecord(idbName: string, face: string, row: string, value: Uint8Array): Promise<void> {
+  const keeper = keeperSeatOf(idbName);
+  if (keeper) return keeper.act("face.write", [face, row, value]);
   checkRecordName(row);
   const { fcid, fck } = await keyFor(idbName, face);
   try { await sealFaceRecord(idbName, fcid, fck, row, value, face); } finally { fck.fill(0); }
@@ -359,6 +391,8 @@ export async function writeFaceRecord(idbName: string, face: string, row: string
 
 /** Open one row of `face` under its own key; null where none rests. */
 export async function readFaceRecord(idbName: string, face: string, row: string): Promise<Uint8Array | null> {
+  const keeper = keeperSeatOf(idbName);
+  if (keeper) return keeper.act("face.read", [face, row]);
   checkRecordName(row);
   const { fcid, fck } = await keyFor(idbName, face);
   try { return openFaceRecord(idbName, fcid, fck, row, await browserKeystoreCustodyIo(idbName).read(rowPath(fcid, row))); } finally { fck.fill(0); }
@@ -366,6 +400,8 @@ export async function readFaceRecord(idbName: string, face: string, row: string)
 
 /** Remove one row of `face`, only where it opens under the face's own key; answers whether one stood. */
 export async function removeFaceRecord(idbName: string, face: string, row: string): Promise<boolean> {
+  const keeper = keeperSeatOf(idbName);
+  if (keeper) return keeper.act("face.remove", [face, row]);
   checkRecordName(row);
   const { fcid, fck } = await keyFor(idbName, face);
   try {
@@ -383,6 +419,8 @@ export async function removeFaceRecord(idbName: string, face: string, row: strin
 
 /** The rows of `face` this thread holds a key for, by name (a census for the house; never a byte). */
 export async function faceRecordNames(idbName: string, face: string): Promise<string[]> {
+  const keeper = keeperSeatOf(idbName);
+  if (keeper) return keeper.act("face.names", [face]);
   const { fcid, fck } = await keyFor(idbName, face);
   fck.fill(0);
   const prefix = `${FACE_SEALED_PREFIX}${fcid}/`;
@@ -394,6 +432,8 @@ export async function faceRecordNames(idbName: string, face: string): Promise<st
  * `rowFace`'s row. It hands out no key and no plaintext; the plaintext of an open zero-fills before this answers.
  */
 export async function faceKeyOpens(idbName: string, keyFace: string, rowFace: string, row: string): Promise<boolean> {
+  const keeper = keeperSeatOf(idbName);
+  if (keeper) return keeper.act("face.key-opens", [keyFace, rowFace, row]);
   const { fck } = await keyFor(idbName, keyFace);
   try {
     const entry = await entryOf(idbName, checkFaceName(rowFace));
@@ -413,6 +453,8 @@ export async function faceKeyOpens(idbName: string, keyFace: string, rowFace: st
  * lands, the anchor sealed, then the index entry. Leaves the face unlocked on this thread.
  */
 export async function bindFirstFaceSlot(idbName: string, face: string, route: CustodyBindRoute): Promise<{ readonly slot: string }> {
+  const keeper = keeperSeatOf(idbName);
+  if (keeper) return keeper.act("face.bind-first", [face, route]);
   checkFaceName(face);
   if (route.kind === "passkey") throw new FaceCustodyRefused("passkey-alone-refused");
   const io = browserKeystoreCustodyIo(idbName);
@@ -447,6 +489,8 @@ export async function bindFirstFaceSlot(idbName: string, face: string, route: Cu
  * door takes that key as the face until `nameFace` names it.
  */
 export async function standUnnamedFace(idbName: string, route: CustodyBindRoute): Promise<{ readonly face: string; readonly slot: string }> {
+  const keeper = keeperSeatOf(idbName);
+  if (keeper) return keeper.act("face.stand-unnamed", [route]);
   if (route.kind === "passkey") throw new FaceCustodyRefused("passkey-alone-refused");
   const io = browserKeystoreCustodyIo(idbName);
   const fcid = hex(crypto.getRandomValues(new Uint8Array(16)));
@@ -468,12 +512,14 @@ export async function standUnnamedFace(idbName: string, route: CustodyBindRoute)
 
 /** The one unnamed founding face this thread holds for the store, or null. */
 export function heldUnnamedFace(idbName: string): string | null {
-  const unnamed = [...(seated.get(idbName)?.keys() ?? [])].filter((k) => k.startsWith(UNNAMED));
+  const unnamed = seatedEntries(idbName).map(([k]) => k).filter((k) => k.startsWith(UNNAMED));
   return unnamed.length === 1 ? unnamed[0]! : null;
 }
 
 /** Name an unnamed founding face by the PersonaGroup its ceremony minted: the anchor seals, the index entry lands, the key reseats. */
 export async function nameFace(idbName: string, unnamed: string, face: string): Promise<void> {
+  const keeper = keeperSeatOf(idbName);
+  if (keeper) return keeper.act("face.name", [unnamed, face]);
   checkFaceName(face);
   if (face.startsWith(UNNAMED)) throw new FaceCustodyRefused("face-absent", undefined, "a PersonaGroup names the face");
   const held = seated.get(idbName)?.get(unnamed);
@@ -496,6 +542,8 @@ export type FaceCustodyUnlock =
 
 /** Open `face`'s tree with the presented routes, check its anchor against the face, and seat its key. Never throws on a route. */
 export async function unlockFaceCustody(idbName: string, face: string, credentials: readonly Credential[]): Promise<FaceCustodyUnlock> {
+  const keeper = keeperSeatOf(idbName);
+  if (keeper) return keeper.act("face.unlock", [face, credentials]);
   checkFaceName(face);
   const entry = await entryOf(idbName, face);
   if (!entry) throw new FaceCustodyRefused("no-custody-slot");
@@ -526,6 +574,8 @@ export type FaceCustodyClear =
 
 /** Clear ONE face's custody: a route that opens that face's tree and a person's yes; every other face stands untouched. */
 export async function clearFaceCustody(idbName: string, face: string | null, credentials: readonly Credential[], confirm: ConfirmDoor): Promise<FaceCustodyClear> {
+  const keeper = keeperSeatOf(idbName);
+  if (keeper) return keeperClear(keeper, "face.clear", [face, credentials], confirm);
   const named = checkFaceName(face);
   const entry = await entryOf(idbName, named);
   if (!entry) throw new FaceCustodyRefused("no-custody-slot");

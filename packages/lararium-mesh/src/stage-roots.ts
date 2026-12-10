@@ -7,7 +7,8 @@
  * stay where they stand as plain tiddlers any filter reaches by title or prefix; no code path treats them as the live stage.
  *
  * Class words keep their names under the root (`stream/`, `seat/`, `state/`, `aftermath/`, `lane-head/`, `touch/`). The
- * operator's branches stand beside them: `forge/` (a forge lane's work mandate lands at `FORGE_BRANCH`, `memory/forge/<slug>`),
+ * operator's branches stand beside them: `forge/` (forge work's memories, `memory/forge/<slug>`; a Spirit's work itself rests in
+ * its shrine's `#/work-drives`),
  * `rulings/` and `standing/`. The predicate reads the prefix alone and names no branch.
  *
  * Meme: lar:///ha.ka.ba/memory/rulings/kahua-names-a-layer
@@ -15,7 +16,7 @@
 
 /** Where every stage record stands: the memory stage's root. */
 export const STAGE_ROOT = "lar:///ha.ka.ba/memory/";
-/** The branch a forge lane's work mandate lands under. */
+/** The branch forge work's memories land under (a hand-back among them); a Spirit's open acts rest in its shrine. */
 export const FORGE_BRANCH = `${STAGE_ROOT}forge/`;
 
 /** True where a title stands in the stage. */

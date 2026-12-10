@@ -1,0 +1,161 @@
+/**
+ * browser-keeper-host — THE BROWSER'S KEEPER: the body a keeper worker runs beside the vessel worker, never nested in it, so a
+ * vessel worker that restarts (a new bundle, a crash, a refused teardown) leaves every key where it rests.
+ *
+ * The keeper holds one store's custody on its own thread: the place unlock, every seated face key, and the keystore's rows
+ * (`browser-custody.ts`, `browser-face-custody.ts` on this thread hold the keys, with no seat). Each vessel worker the page builds
+ * reaches it over an act door (`browser-keeper-client.ts`):
+ *
+ *   `open`   names the store and the vessel's life; the keeper stands its holder (`browser-keeper-holder.ts`) and the one session
+ *            server (`@lararium/mesh/keeper-serve`) for that store once, and the life the hearth names follows the newest open
+ *   `dial`   hands a session channel: the server reads its hello and serves it, pending while the place rests locked
+ *   `act`    one custody act by name; its answer carries the keeper's mirror (ids and names, never a key)
+ *
+ * THE GATE lights the faces the face index names, and the next ordinal free beside them (the face a founding names next), so a
+ * session serves the rows a light reads; a face named after a session's hello stands outside it, and the vessel dials afresh.
+ * The browser lights one face at a time today; a lit set the person narrows by hand rides the keeper's light (K4).
+ * Meme: lar:///ha.ka.ba/lararium/browser/browser-custody
+ */
+import { serveKeeper, type KeeperServer } from "@lararium/mesh/keeper-serve";
+import { keeperPortChannel, type KeeperPort } from "@lararium/mesh/keeper-wire";
+import { litFacesOf } from "@lararium/mesh/lit-faces";
+import {
+  bindBrowserCustodySlot, browserCustodyUnlocked, clearBrowserCustody, lockBrowserCustody, onBrowserCustodyLock, onBrowserCustodyUnlock,
+  openedCustodySlot, overwriteBrowserCustody, sealBrowserKeystore, unbindBrowserCustodySlot, unlockBrowserCustody, type ConfirmDoor,
+} from "./browser-custody.js";
+import {
+  bindFirstFaceSlot, clearFaceCustody, faceKeyOpens, faceRecordNames, heldFaceEntries, lockFaceCustody, nameFace, onFaceIndex, onFaceSeat,
+  overwriteEveryFaceCustody, readFaceIndexEntries, readFaceRecord, removeFaceRecord, standUnnamedFace, unlockFaceCustody, writeFaceRecord,
+} from "./browser-face-custody.js";
+import { browserKeeperHolder } from "./browser-keeper-holder.js";
+import type { ActRefusal, KeeperActPort, KeeperMirrorWire, KeeperToVessel, VesselToKeeper } from "./browser-keeper-client.js";
+
+/** One store's keeper on this thread: its holder, its server, the life the hearth names, and the act doors that reach it. */
+interface StoreKeeper {
+  readonly server: KeeperServer;
+  life: string | null;
+  index: number;
+  readonly doors: Set<KeeperActPort>;
+}
+
+type Act = (idbName: string, args: readonly unknown[]) => Promise<unknown> | unknown;
+
+/** A clear's confirm door, run twice at the keeper (`keeperClear`): a first pass with no answer names the question it reached and
+ *  writes nothing; the second takes the person's answer the vessel asked with no lock held. */
+const clearAct = (run: (idbName: string, args: readonly unknown[], confirm: ConfirmDoor) => Promise<unknown>): Act => async (idbName, args) => {
+  const given = args[args.length - 1] as { readonly said: unknown } | null;
+  let asked: string | null = null;
+  const answer = await run(idbName, args.slice(0, -1), (question) => { asked = question; return given === null ? false : given.said as boolean; });
+  return { asked: given === null ? asked : null, answer };
+};
+
+/** THE ACTS a vessel asks of its keeper, by name. Each runs on this thread, where the keys rest. */
+const ACTS: Readonly<Record<string, Act>> = {
+  "lock": (idb) => { lockBrowserCustody(idb); return null; },
+  "overwrite": (idb) => overwriteBrowserCustody(idb),
+  "seal": (idb, [route]) => sealBrowserKeystore(idb, route as Parameters<typeof sealBrowserKeystore>[1]),
+  "unlock": (idb, [credentials]) => unlockBrowserCustody(idb, credentials as Parameters<typeof unlockBrowserCustody>[1]),
+  "bind": (idb, [route]) => bindBrowserCustodySlot(idb, route as Parameters<typeof bindBrowserCustodySlot>[1]),
+  "unbind": (idb, [slot]) => unbindBrowserCustodySlot(idb, slot as string),
+  "clear": clearAct((idb, [credentials], confirm) => clearBrowserCustody(idb, credentials as Parameters<typeof clearBrowserCustody>[1], confirm)),
+  "face.lock": (idb, [face]) => lockFaceCustody(idb, face as string),
+  "face.overwrite-every": (idb) => overwriteEveryFaceCustody(idb),
+  "face.read": (idb, [face, row]) => readFaceRecord(idb, face as string, row as string),
+  "face.write": (idb, [face, row, value]) => writeFaceRecord(idb, face as string, row as string, value as Uint8Array),
+  "face.remove": (idb, [face, row]) => removeFaceRecord(idb, face as string, row as string),
+  "face.names": (idb, [face]) => faceRecordNames(idb, face as string),
+  "face.key-opens": (idb, [keyFace, rowFace, row]) => faceKeyOpens(idb, keyFace as string, rowFace as string, row as string),
+  "face.bind-first": (idb, [face, route]) => bindFirstFaceSlot(idb, face as string, route as Parameters<typeof bindFirstFaceSlot>[2]),
+  "face.stand-unnamed": (idb, [route]) => standUnnamedFace(idb, route as Parameters<typeof standUnnamedFace>[1]),
+  "face.name": (idb, [unnamed, face]) => nameFace(idb, unnamed as string, face as string),
+  "face.unlock": (idb, [face, credentials]) => unlockFaceCustody(idb, face as string, credentials as Parameters<typeof unlockFaceCustody>[2]),
+  "face.clear": clearAct((idb, [face, credentials], confirm) => clearFaceCustody(idb, face as string | null, credentials as Parameters<typeof clearFaceCustody>[2], confirm)),
+};
+
+const refusalOf = (err: unknown): ActRefusal => {
+  if (!(err instanceof Error)) return { name: "Error", message: String(err) };
+  const e = err as Error & { reading?: unknown; row?: unknown; attemptsLeft?: unknown };
+  return {
+    name: e.name, message: e.message,
+    ...(typeof e.reading === "string" ? { reading: e.reading } : {}), ...(typeof e.row === "string" ? { row: e.row } : {}),
+    ...(typeof e.attemptsLeft === "number" ? { attemptsLeft: e.attemptsLeft } : {}),
+  };
+};
+
+/** Stand the keeper on this thread: `serve` takes each act door the page hands it, one per vessel worker. */
+export function standBrowserKeeper(): { serve(port: KeeperActPort): void; stores(): readonly string[] } {
+  const stores = new Map<string, Promise<StoreKeeper>>();
+
+  const mirrorOf = (idbName: string, k: StoreKeeper): KeeperMirrorWire => ({
+    place: browserCustodyUnlocked(idbName), slot: openedCustodySlot(idbName), faces: heldFaceEntries(idbName), index: k.index,
+  });
+
+  const storeFor = (idbName: string): Promise<StoreKeeper> => {
+    const standing = stores.get(idbName);
+    if (standing) return standing;
+    const made = (async (): Promise<StoreKeeper> => {
+      const keeper: StoreKeeper = { server: null as unknown as KeeperServer, life: null, index: 0, doors: new Set() };
+      const holder = await browserKeeperHolder(idbName, { life: () => keeper.life });
+      const server = serveKeeper({
+        holder, derives: [],
+        gate: {
+          admit: async () => {
+            const index = await readFaceIndexEntries(idbName);
+            const parsed = litFacesOf([...Array(index.length + 1).keys()]);
+            return parsed.ok ? { ok: true, scope: { faces: parsed.faces, coldReads: [] } } : { ok: false, reading: parsed.refusal, why: parsed.message };
+          },
+        },
+        onLog: (line) => console.log(`[keeper] ${line}`),
+      });
+      (keeper as { server: KeeperServer }).server = server;
+      const push = (): void => { const mirror = mirrorOf(idbName, keeper); for (const door of keeper.doors) door.postMessage({ t: "mirror", mirror } satisfies KeeperToVessel); };
+      onBrowserCustodyUnlock(idbName, push);
+      onBrowserCustodyLock(idbName, push);
+      onFaceSeat(idbName, push);
+      onFaceIndex(idbName, () => { keeper.index++; push(); });
+      return keeper;
+    })();
+    stores.set(idbName, made);
+    made.catch(() => { if (stores.get(idbName) === made) stores.delete(idbName); });
+    return made;
+  };
+
+  const serve = (port: KeeperActPort): void => {
+    let opened: { readonly idbName: string; readonly keeper: Promise<StoreKeeper> } | null = null;
+    port.addEventListener("message", (event: MessageEvent) => {
+      const msg = event.data as VesselToKeeper | null;
+      if (!msg || typeof msg !== "object") return;
+      if (msg.t === "open") {
+        if (opened) return;
+        const keeper = storeFor(msg.idbName);
+        opened = { idbName: msg.idbName, keeper };
+        // THE NEWEST VESSEL NAMES THE LIFE: one vessel worker owns the store at a time, and the page builds a new one only after
+        // the last one went, so the life an open names holds the store now.
+        void keeper.then((k) => { k.life = msg.life; k.doors.add(port); port.postMessage({ t: "mirror", mirror: mirrorOf(msg.idbName, k) } satisfies KeeperToVessel); });
+        return;
+      }
+      if (!opened) return;
+      const { idbName, keeper } = opened;
+      if (msg.t === "dial") {
+        const channelPort = event.ports[0];
+        if (channelPort) void keeper.then((k) => k.server.accept(keeperPortChannel(channelPort as unknown as KeeperPort)));
+        return;
+      }
+      if (msg.t === "act") {
+        const run = Object.hasOwn(ACTS, msg.name) ? ACTS[msg.name]! : null;
+        void keeper.then(async (k) => {
+          try {
+            if (!run) throw Object.assign(new Error(`the keeper holds no act named ${JSON.stringify(msg.name)}`), { name: "PulamaRefused", reading: "needs-the-human" });
+            const v = await run(idbName, msg.args);
+            port.postMessage({ t: "done", id: msg.id, ok: true, v: v === undefined ? null : v, mirror: mirrorOf(idbName, k) } satisfies KeeperToVessel);
+          } catch (err) {
+            port.postMessage({ t: "done", id: msg.id, ok: false, err: refusalOf(err), mirror: mirrorOf(idbName, k) } satisfies KeeperToVessel);
+          }
+        });
+      }
+    });
+    port.start?.();
+  };
+
+  return { serve, stores: () => [...stores.keys()] };
+}

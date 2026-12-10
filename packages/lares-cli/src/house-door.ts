@@ -24,17 +24,14 @@ import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { locateShim } from "./shim-locate.js";
 import { envValue, VESSEL_IMAGE_ENV, surfaceEnvPath } from "./surface-env.js";
-import { callWalk } from "./call-walk.js";
 import { udsSocketPresent } from "./local-connector.js";
 import { vesselDid } from "./env.js";
 import { runVerb } from "./verb-call.js";
 import type { SubmitResult } from "./verb-result.js";
 import { relayReached, relaySocket, seatRelay, RELAY_SOURCE, type RelaySocket, type RelaySpawn } from "./vessel-dial.js";
 
-/** The vessel's working directory (the image's `WORKDIR`): a record call's seat walk reads from it, as the vessel's own CLI did. */
-export const VESSEL_WORKDIR = "/app";
 /** The names the relay hands into the vessel by `-e NAME`: display, debug and the seat marks the door reads. */
-export const RELAY_ENV: readonly string[] = ["NO_COLOR", "TERM", "COLORTERM", "LARES_DEBUG", "CLAUDECODE", "CODEX_SANDBOX", "CODEX_SANDBOX_NETWORK_DISABLED", "LARES_SEAT", "LARES_SUMMONED"];
+export const RELAY_ENV: readonly string[] = ["NO_COLOR", "TERM", "COLORTERM", "LARES_DEBUG", "CLAUDECODE", "CODEX_SANDBOX", "CODEX_SANDBOX_NETWORK_DISABLED", "LARES_SUMMONED"];
 
 /** The compose project a compose file names (`name:` at its top level), or null where it names none. */
 export function composeProject(text: string): string | null {
@@ -147,11 +144,10 @@ const askAs = (): HouseAsk => async (verb, args) => runVerb(verb, args, await ve
 
 let door: HouseAsk | null = null;
 
-/** Seat an opened door for this whole process: its relay, and a record call's walk from the vessel's working directory. */
+/** Seat an opened door for this whole process: its relay. */
 function seat(opened: OpenDoor, env: NodeJS.ProcessEnv): HouseAsk {
   seatRelay(opened.how, opened.probe);
   for (const name of RELAY_ENV) { if (env[name] !== undefined) process.env[name] = env[name]; }
-  callWalk.from = () => VESSEL_WORKDIR;
   door = askAs();
   return door;
 }

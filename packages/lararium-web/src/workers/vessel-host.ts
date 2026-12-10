@@ -1,8 +1,13 @@
 /**
  * vessel-host — the vessel worker's body: `openBrowserVessel`, unchanged, on this worker's own thread, served to one page
  * over its port (lar:///ha.ka.ba/lares/docs/pono/browser-vessel-lift#/the-slices). The messages read in
- * `../vessel-protocol.ts`; every key, store and ceremony stays on this thread, and the page receives public readings,
- * frames and port traffic alone.
+ * `../vessel-protocol.ts`; the store, the Repo, the island pool and the ceremony door stand on this thread, and the page receives
+ * public readings, frames and port traffic alone.
+ *
+ * THE KEYS REST AT THE KEEPER (`keeper.worker.ts`, `@lararium/browser` browser-keeper-client): the page builds a keeper worker
+ * beside this one and hands both ends of an act door; the host seats the keeper for its store before its house stands, so the
+ * custody doors here ride the keeper's session (rows) and its act door (unlocks, binds, locks), and a rebuilt vessel worker
+ * finds every key where it rested.
  *
  * The islands (daemon, wiki) spawn nested from this worker.
  *
@@ -45,7 +50,7 @@ import {
   parseAdmitCarriage, toAdmitCarriage, readBrowserCustodyPasskeys, readFaceCustodyPasskeys, browserWardSign,
   browserFleetRootDoor, openBrowserSecretHome, browserSeatGrant, browserSeatRequest, browserSeatGrantLand, browserJoinedFaces,
   browserFleetJoinRequest, browserFleetJoinLand, browserFleetJoinSettle, browserFleetJoinAbandon, BrowserFleetJoinRefused,
-  standVesselHouse, sessionLifetimeLock, VesselSessionRefused, readBrowserVesselFaces, wardAskWords,
+  standVesselHouse, sessionLifetimeLock, VesselSessionRefused, readBrowserVesselFaces, wardAskWords, dialBrowserKeeper,
   type BrowserVesselResult, type ProjectionSurfaceFrame, type CustodyAnswer, type CustodyAsk, type HouseAsk, type PageLife, type VesselHouse, type VesselSession, type LockHost, type WardAskKind,
 } from "@lararium/browser";
 import { didFromVerifyingKey } from "@lararium/mesh/lar-did";
@@ -76,6 +81,9 @@ export interface VesselHostEnv {
   readonly openVessel?: typeof openBrowserVessel;
   /** Hear a session's admission begin its wait on the house's lock in flight (the house's own event). */
   readonly onAdmissionWaits?: (session: VesselSession) => void;
+  /** The keeper worker's act door, as the page hands it: the host seats the keeper on it for its store before its house stands,
+   *  so every key rests on the keeper's thread. Absent, this thread holds its own custody (a host witness). */
+  readonly keeper?: Promise<MessagePort>;
 }
 
 const BOOT_READING = { unlock: "opens", "bind-first": "bound", clear: "clear" } as const;
@@ -225,7 +233,9 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     if (house) return house;
     firstBoot = b;
     idbName = b.idbName;
-    house = standVesselHouse<BrowserVesselResult>({
+    // THE KEEPER SEATS FIRST: this worker's life mints here, where it stands its house, and the keeper names it as holding the
+    // store; every custody door on this thread then reaches the keeper's keys.
+    house = (env.keeper ? env.keeper.then((port) => { dialBrowserKeeper({ idbName: b.idbName, port }); }) : Promise.resolve()).then(() => standVesselHouse<BrowserVesselResult>({
       idbName: b.idbName,
       ...(env.locks !== undefined ? { locks: env.locks } : {}),
       light,
@@ -252,7 +262,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
         }
         console.log(`[vessel] session ${s.sessionId.slice(0, 8)} closed (${why})`);
       },
-    });
+    }));
     return house;
   };
 

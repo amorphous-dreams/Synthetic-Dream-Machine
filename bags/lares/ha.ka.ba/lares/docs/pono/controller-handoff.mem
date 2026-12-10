@@ -89,7 +89,7 @@ A session reads this carrier and the roadmap alone; no note outside the reposito
 * One battery per batch, run on the floor as `mixed-model-swarm#/the-battery` orders it; one e2e file runs locally and the whole sets ride the lane branch's CI. A red CI run gets bisected (a `ci/<lane>` push per suspect head, the first red named between a proven green and a red), never guessed. A live commit says so in its message and ends a batch only where later work builds on its bytes.
 * Suites run from source under a scratch `HOME` and a scratch `LAR_ROOT`, with `LAR_BAGS` unset. Never `pnpm install` in the main tree. Before landing a test file, the charter and gate-dial funnels and the unbuilt-laws witness run.
 * No standing test code produces load; a race gets pinned by a handshake between the parties.
-* A test that spawns or signals a process runs inside a bwrap PID namespace (`bwrap --unshare-pid --die-with-parent --dev-bind / / --proc /proc --`), under `NODE_OPTIONS=--max-old-space-size=1536` and `timeout 180`, with no fake pid 0 or 1: a group kill refuses any pgid at or below 1 (`killGroup` in `tools/launch-codex.mjs`), and a witness reads any `process.kill` outside it as red. Daemon-side verbs (`packages/lararium-node`, keyhive) run single test files only; CI runs the suites.
+* A test that spawns or signals a process runs inside a bwrap PID namespace (`bwrap --unshare-pid --die-with-parent --dev-bind / / --proc /proc --`), under `NODE_OPTIONS=--max-old-space-size=1536` and `timeout 180`, with no fake pid 0 or 1: a group kill refuses any pgid at or below 1. Daemon-side verbs (`packages/lararium-node`, keyhive) run single test files only; CI runs the suites.
 
 !!! Canon and genesis
 * Each commit carries its canon lines; law lives in one carrier and the roadmap points at it. Prose keeps L-Prime and stays evergreen. A carrier re-stamps with `lares meme normalize <file>`, one file per call, never piped. Identity keys in a first fence never change. Never edit `bags/elyncia*`, `ftls`, `sdm`, `wtf`, the boot seed, or the submission-guarded carriers.
@@ -160,6 +160,6 @@ A session can close and a fresh one boot from carriers; a ''live'' handoff lets 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;T1RpaEX3iud5YdzrOZeo0TL8gqKdgMaK-UzcMazLO1s`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;a_uScJeG5_GqTuHI3F6pFXO4KAmbmpIE_p544c7h8vg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

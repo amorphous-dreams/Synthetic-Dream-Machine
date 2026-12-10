@@ -614,21 +614,12 @@ jobs:
       # naming itself has become an unmeasured gate wearing a green check. The self-tests are each
       # `tools/*.test.mjs`, planting the reds their tool owes against fakes and scratch trees, so they need no docker,
       # no browser and no standing app; the glob reads the live set, and each joins without a hand edit.
-      # THE WALL TESTS RUN LIVE HERE. The broker's check and install seats and the launcher's PID-namespace containment all stand on
-      # bubblewrap; Ubuntu 24.04 bars unprivileged user namespaces by default, so the step lifts that and PROVES the exact wall the
-      # tests use. A failed proof stops the job before any test can skip over an unexercised wall, and on CI (CI=true) a missing
-      # wall fails the wall tests by name instead of skipping them (tools/wall-test.mjs).
-      - name: Install and prove bubblewrap user and PID namespaces
-        run: |
-          sudo apt-get update
-          sudo apt-get install --no-install-recommends -y bubblewrap
-          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-          bwrap --unshare-user --unshare-pid --ro-bind / / --proc /proc --dev /dev --tmpfs /tmp -- /usr/bin/true
       # THE KEEP'S SESSION PARITY (KS5) runs here: it reads bin/sync's own mirror half against the keep's port, byte for byte, and
       # needs rsync and zstd, which this bare runner installs (the cli-mesh cell's container cannot).
       - name: Prove the keep's session mirror byte-equal to bin/sync's (KS5)
         if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.cell == 'rest' }}
         run: |
+          sudo apt-get update
           sudo apt-get install --no-install-recommends -y rsync zstd
           cd packages/lares-cli && npx vitest run tests/keep-sessions.test.ts -t KS5
       - name: Run this cell
