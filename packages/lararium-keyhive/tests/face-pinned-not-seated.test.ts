@@ -12,9 +12,6 @@
  *        standing (CONTROL). A vessel-only record moves under a seated face by the lift (`anon-veil-lift.test.ts`), never here.
  */
 import { describe, test, expect } from "vitest";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 
 import { KeyhiveProvider } from "../src/keyhive-provider.js";
 import { resolveOrMintBinding } from "../src/resolve-binding.js";

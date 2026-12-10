@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { IncrementalCorpusFold, corpusPlanes, foldCorpus, type WikiSenseDoc } from "../src/wiki-sense-fold.js";
 
 const doc = (title: string, text: string): WikiSenseDoc => ({ title, fields: { title, text }, heads: null });
-const signature = (docs: readonly WikiSenseDoc[], fold: ReturnType<IncrementalCorpusFold["update"]>) => {
+const signature = (_docs: readonly WikiSenseDoc[], fold: ReturnType<IncrementalCorpusFold["update"]>) => {
   const planes = corpusPlanes(fold);
   return {
     units: planes.stalk.units,

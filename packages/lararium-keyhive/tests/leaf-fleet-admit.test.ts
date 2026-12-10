@@ -34,7 +34,6 @@ async function leaf(fill: number): Promise<KeyhiveProvider> {
   atomSeeds.set(p, seedOf(fill));
   return p;
 }
-const rawKeyOf = async (p: KeyhiveProvider) => (await p.whoami()).replace(/^0x/, "");
 
 /** HEARTH-AGNOSTIC by construction — a self-stood leaf binds to no engine CID, so its edges name no place. */
 async function leafEdge(rootSeed: Uint8Array, joinee: KeyhiveProvider) {

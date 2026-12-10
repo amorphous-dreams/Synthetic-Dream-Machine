@@ -28,7 +28,7 @@ import { memeVerbOptions } from "../src/meme-verbs.js";
 
 const Repo = createRequire(import.meta.resolve("@lararium/mesh"))("@automerge/automerge-repo").Repo as new (options: { network: unknown[] }) => RepoType;
 
-const A = "a".repeat(64), B = "b".repeat(64), C = "charter-c";
+const A = "a".repeat(64), C = "charter-c";
 const BAG = "lar:///ha.ka.ba/bags/club";
 const reg = (realmId: string, docUrl: string, keptBy: string): RealmBagRegistration => ({
   kind: REALM_BAG_DOMAIN, realmId, bagUri: BAG, docUrl, keptBy: [keptBy], readTier: "contract", signatures: [],
@@ -54,7 +54,7 @@ async function rig(pins: ReadonlyArray<{ realm: string; doc: string; steward?: s
   );
   return { repo, catalog, opts };
 }
-const DOC_A = deterministicDocUrl("island-book-a"), DOC_B = deterministicDocUrl("island-book-b"), DOC_C = deterministicDocUrl("island-book-c");
+const DOC_A = deterministicDocUrl("island-book-a"), DOC_C = deterministicDocUrl("island-book-c");
 
 describe("the island reads a realm's standing verdict", () => {
   test("I1 the vessel's own realm reaches its book; control: another realm's verdict answers nothing here", async () => {

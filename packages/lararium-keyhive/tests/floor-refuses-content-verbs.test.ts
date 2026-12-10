@@ -10,7 +10,7 @@
 import { describe, test, expect } from "vitest";
 import { ACTION_VERBS } from "@lararium/mesh/residency-actions";
 import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
-import { makeOperatorDaemonBehavior, operatorDaemonOptions } from "../src/operator-daemon-behavior.js";
+import { operatorDaemonOptions } from "../src/operator-daemon-behavior.js";
 import { VerbTable } from "@lararium/tw5";
 
 const fakeCtx = () => ({

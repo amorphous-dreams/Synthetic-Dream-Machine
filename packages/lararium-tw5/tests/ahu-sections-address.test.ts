@@ -73,7 +73,7 @@ export function frame(text: string): { opens: string[]; closes: number } {
 }
 
 /** The section names the wiki actually addresses, read from the split the deserialiser performs. */
-function addressed(file: string, disk: string): Set<string> | null {
+function addressed(_file: string, disk: string): Set<string> | null {
   const uri = /^uri-path\s*=\s*"([^"]+)"/m.exec(disk)?.[1];
   if (!uri) return null;
   let records: Array<Record<string, unknown>>;

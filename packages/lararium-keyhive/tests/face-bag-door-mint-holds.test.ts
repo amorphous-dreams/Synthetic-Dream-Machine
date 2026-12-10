@@ -8,7 +8,6 @@ import type { BagDocLedger } from "../src/index.js";
  * recorded Document while the face still holds its hand, grants nothing a second time, and adds no event.
  */
 const BAG = "lar:///k15.step2c/working";
-const GROUP = "face-group-mint-holds";
 
 async function stand(store: InMemoryEventStore, seed: number, archive?: Uint8Array): Promise<KeyhiveProvider> {
   const p = new KeyhiveProvider();

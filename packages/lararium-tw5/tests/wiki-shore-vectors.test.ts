@@ -357,7 +357,6 @@ describe.skipIf(wikiSkip)(`wiki shore stage-one vectors${skipNote}`, () => {
     expect(saved?.type).toBe("remote type");
     expect(await r.working.parallelDrafts(title)).toEqual([]);
 
-    const sameField = "lar:///t/shore/Q-same-field";
     const draftBag = wikiSlotUri("shore-vector", "draft");
     const draftHandle = r.repo.create<LarDoc>(emptyLarDoc());
     r.composite.addLayer({ bagId: draftBag, store: new AutomergeDocStore(draftHandle, draftBag), writable: false });
