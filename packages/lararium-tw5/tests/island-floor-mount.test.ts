@@ -5,14 +5,17 @@ import { FLOOR_BAG, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { type DocHandle } from "@lararium/mesh/automerge";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
+import { storedLarRecord } from "@lararium/mesh/stored-record";
+import { seatHouseCanon } from "@lararium/mesh/kahu-canon-reach";
+import { LARES_DOC_URI } from "@lararium/mesh/lar-uris";
 
 const title = "lar:///ha.ka.ba/lares/api/floor-carrier";
 const floorRecords: Readonly<Record<string, LarTiddlerRecord>> = {
   [title]: { tiddler: { title, text: "floor carrier" } },
 };
 
-function fakeHandle(): DocHandle<LarDoc> {
-  const doc = { tiddlers: {} } as unknown as LarDoc;
+function fakeHandle(tiddlers: Record<string, unknown> = {}): DocHandle<LarDoc> {
+  const doc = { tiddlers } as unknown as LarDoc;
   return {
     url: "automerge:floor-mount-test",
     doc: () => doc,
@@ -60,5 +63,24 @@ describe("layIslandComposition mounts the floor under a user wiki", () => {
       ready: [{ slot: FLOOR_BAG, handle: fakeHandle() }],
     });
     expect(await composite.get(title)).toBeNull();
+  });
+
+  test("a household's live canon document stands as an overlay over the floor: an untouched carrier reads the floor, an edited one the overlay", async () => {
+    const other = "lar:///ha.ka.ba/lares/api/floor-other";
+    seatHouseCanon([], { household: true });
+    try {
+      const composite = new CompositeStore();
+      layIslandComposition({
+        composite, recipe: { wikiSlug: "engineer" },
+        ready: [
+          { slot: FLOOR_BAG, handle: fakeHandle() },
+          // The live canon document holds only what someone changed: the one edited carrier, nothing laid.
+          { slot: LARES_DOC_URI, handle: fakeHandle({ [title]: storedLarRecord(title, { text: "live edit" }, "test") }) },
+        ],
+        floorRecords: [{ ...floorRecords, [other]: { tiddler: { title: other, text: "floor only" } } }],
+      });
+      expect((await composite.get(title))?.tiddler.text).toBe("live edit");
+      expect((await composite.get(other))?.tiddler.text).toBe("floor only");
+    } finally { seatHouseCanon([]); }
   });
 });

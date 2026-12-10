@@ -814,6 +814,12 @@ export interface VesselFloorArgs {
   readonly pick:      FloorNexusPick;
   /** The herm's carried showing; absent everywhere but a herm. */
   readonly carried?:  () => Promise<CarriedFloor | null>;
+  /**
+   * THE HOUSE SOURCE'S OWN FLOOR (floor-design §14 Q6, Q9): a checkout house's per-boot cut of its checkout canon. Present and
+   * naming a CID, it mounts under every recipe and every face, ahead of any accept and of genesis: a checkout house moves its
+   * floor on its own pull, a release house on a person's accept.
+   */
+  readonly house?:    () => string | null;
   /** This boot's identity and the gate its attempt record passes: present, a staged floor mounts under one attempt per boot
    *  (`claimStagedFloor`); absent, the accept mounts as it reads. */
   readonly attempt?:  { readonly boot: string; readonly floorKey: () => FloorKeyRefusal | null; readonly flush?: () => Promise<void> };
@@ -825,6 +831,8 @@ export interface VesselFloorArgs {
  * daemon document that does not read mounts genesis; a herm (`carried`) shows the carried head where its leyline carries one.
  */
 export async function vesselFloorCid(args: VesselFloorArgs): Promise<string | null> {
+  const house = args.house?.() ?? null;
+  if (house !== null) return house;
   if (args.carried) {
     const shown = await args.carried().catch(() => null);
     if (shown) { console.info(`[floor] ${FLOOR_CARRIED_UNACCEPTED}: the herm shows head ${shown.head.slice(0, 12)}… as local floor ${shown.cid.slice(0, 12)}… (its canon over the genesis engine and plugins)`); return shown.cid; }

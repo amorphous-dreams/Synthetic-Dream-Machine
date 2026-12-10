@@ -546,9 +546,9 @@ export function runSovereignKernel(
         _post(mkFault(msg.wikiUri, `${PLANE_LABELS.floor} mount refused (${floor.refusal}): ${floor.reason}`));
         return;
       }
-      // THE CANON FLOOR BY PLACE: this wiki's read-face lays the house-canon snapshots its place admits (`floorRecordsFor`), and
-      // none beneath a bag this stack resolved live (a household reads its canon live, work/canon-flows).
-      floorRecords = floorRecordsFor(floor, slug, new Set(ready.map((r) => r.slot)));
+      // THE CANON FLOOR BY PLACE: this wiki's read-face lays the house-canon snapshots its place admits (`floorRecordsFor`),
+      // beneath every live document the stack resolved: a read falls through the live overlay to the floor.
+      floorRecords = floorRecordsFor(floor, slug);
       floorCanon = floorCanonReader(floor);
     } else {
       console.info(`[floor] the genesis seed names no floor; the ${PLANE_LABELS.floor} reads the seed rows alone`);

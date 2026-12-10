@@ -5,7 +5,8 @@
  *
  *   · every wiki composes the live house-canon documents its place admits (`canonFloorOf`) above the oracle, so a recipe reads
  *     the live canon wherever the vessel holds it;
- *   · the oracle read face lays no floor snapshot for a bag the stack reads live (the frozen path burns);
+ *   · the oracle read face lays the floor snapshot beneath each bag the stack reads live: the live document holds only what
+ *     someone changed, and a read falls through it to the floor (floor-design §1);
  *   · a disk wave (INGEST) lands the household's canon whoever's hand carries it: the checkout follows head at every raise.
  *
  * CONTROLS: a vessel seated off no checkout (a shared tier, the browser, DreamNet) keeps the floor and the cabal's gate.
@@ -45,10 +46,10 @@ describe("a household's recipes read live canon", () => {
     expect(expandRecipe(recipe("engineer"))).not.toContain(LARES_DOC_URI);
   });
 
-  test("RED: the oracle face lays no floor snapshot for a bag the stack reads live; CONTROL: with none live, it lays the place's snapshots", () => {
-    expect(floorRecordsFor(floor, DAEMON_WIKI_SLUG)).toHaveLength(2);
-    expect(floorRecordsFor(floor, DAEMON_WIKI_SLUG, new Set([LARES_DOC_URI]))).toEqual([floor.snapshots["lararium"]]);
-    expect(floorRecordsFor(floor, "engineer", new Set([LARES_DOC_URI]))).toEqual([]);
+  test("the floor stands beneath every live document: each wiki's oracle face lays the snapshots its place admits, live or not", () => {
+    seatHouseCanon([], { household: true });
+    expect(floorRecordsFor(floor, DAEMON_WIKI_SLUG)).toEqual([floor.snapshots["lararium"], floor.snapshots["lares"]]);
+    expect(floorRecordsFor(floor, "engineer")).toEqual([floor.snapshots["lares"]]);
   });
 
   // EDIT PARTS FROM PUBLISH (work/edit-not-publish): the household edit cap carries the checkout wave the seat's INGEST bridge once

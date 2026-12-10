@@ -3267,7 +3267,8 @@ async function prepareNodeBootOn(
   // the daemon's Nexus mounts only once this identity rests beside it; the daemon's par settles it (`settleStagedFloor`).
   const floorBoot = globalThis.crypto.randomUUID();
   // The checkout floor this boot cuts (`cutCheckoutFloor`): its manifest CID, or null for a house with no checkout source or a
-  // cut the checkout refused.
+  // cut the checkout refused. Every recipe's mount reads it ahead of any accept and of genesis (`VesselFloorArgs.house`).
+  let checkoutFloorCid: string | null = null;
   const cutCheckoutFloorAtBoot = (islandDoc: LarDoc | undefined, runtimeCas: string): string | null => {
     const canonSource = daemonBagsDir();
     if (!canonSourceStandsInCheckout(canonSource)) return null;
@@ -3290,7 +3291,7 @@ async function prepareNodeBootOn(
     const pick = floorPickOf(slug);
     const attempted = pickedNexus(pick) !== null && pickedNexus(pick) === pickedNexus(floorPickOf("daemon"));
     return {
-      daemon: () => readDaemonDoc().catch(() => null), islandDoc, pick,
+      daemon: () => readDaemonDoc().catch(() => null), islandDoc, pick, house: () => checkoutFloorCid,
       ...(opts.askedHerm ? { carried: carriedFloorFor(slug, islandDoc) } : {}),
       ...(attempted ? { attempt: { boot: floorBoot, floorKey: floorKeyRefusal, flush: () => repo.flush() } } : {}),
     };
@@ -3363,7 +3364,7 @@ async function prepareNodeBootOn(
       // THE HOUSE'S OWN FLOOR (floor-design §3, §14 Q4): a house whose canon source stands in a checkout cuts that checkout's
       // public house canon into `<root>/cache/floor/` at each boot, over the genesis floor's engine and plugins, and stages the
       // members a mount reads whole in the runtime CAS. A cut the checkout refuses keeps the genesis floor and names why.
-      cutCheckoutFloorAtBoot(islandHandle.doc(), runtimeCas);
+      checkoutFloorCid = cutCheckoutFloorAtBoot(islandHandle.doc(), runtimeCas);
 
       // Bootstrap URLs: the vessel's own social bootstrap answers for the place and every face. The
       // oracle answers for none of them.
