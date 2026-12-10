@@ -33,7 +33,7 @@ import {
 } from "./browser-custody.js";
 import {
   bindFirstFaceSlot, clearFaceCustody, faceKeyOpens, faceRecordNames, heldFaceEntries, lockFaceCustody, nameFace, onFaceIndex, onFaceSeat,
-  overwriteEveryFaceCustody, readFaceIndexEntries, readFaceRecord, removeFaceRecord, standUnnamedFace, unlockFaceCustody, writeFaceRecord,
+  overwriteEveryFaceCustody, readFaceIndexEntries, standUnnamedFace, unlockFaceCustody,
 } from "./browser-face-custody.js";
 import { browserKeeperHolder } from "./browser-keeper-holder.js";
 import { browserWardKeyMint, browserWardKeySign, browserWardSignOnTree } from "./browser-ward.js";
@@ -73,9 +73,6 @@ const ACTS: Readonly<Record<string, Act>> = {
   "clear": clearAct((idb, [credentials], confirm) => clearBrowserCustody(idb, credentials as Parameters<typeof clearBrowserCustody>[1], confirm)),
   "face.lock": (idb, [face]) => lockFaceCustody(idb, face as string),
   "face.overwrite-every": (idb) => overwriteEveryFaceCustody(idb),
-  "face.read": (idb, [face, row]) => readFaceRecord(idb, face as string, row as string),
-  "face.write": (idb, [face, row, value]) => writeFaceRecord(idb, face as string, row as string, value as Uint8Array),
-  "face.remove": (idb, [face, row]) => removeFaceRecord(idb, face as string, row as string),
   "face.names": (idb, [face]) => faceRecordNames(idb, face as string),
   "face.key-opens": (idb, [keyFace, rowFace, row]) => faceKeyOpens(idb, keyFace as string, rowFace as string, row as string),
   "face.bind-first": (idb, [face, route]) => bindFirstFaceSlot(idb, face as string, route as Parameters<typeof bindFirstFaceSlot>[2]),

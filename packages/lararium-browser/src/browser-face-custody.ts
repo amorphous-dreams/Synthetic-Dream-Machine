@@ -50,7 +50,7 @@ import { treeKeyEquals } from "@lararium/mesh/tree-key-door";
 import {
   BrowserCustodyRefused, browserKeystoreCustodyIo, custodyPinOf, keeperClear, readBrowserCustody, withCustodyRecords, type ConfirmDoor, type CustodyBindRoute,
 } from "./browser-custody.js";
-import { credentialsOf, keeperMirrors, keeperSeatOf, type CustodyRoute, type KeeperMirror } from "./keeper-seat.js";
+import { KEYSTORE_HOME, credentialsOf, faceRowFile, keeperMirrors, keeperSeatOf, type CustodyRoute, type KeeperMirror, type KeeperSessionDoor } from "./keeper-seat.js";
 import { WARD_RECORD_PREFIX, wardRootRowsOf } from "./ward-core.js";
 
 /** The ward's roster row under the place tree (`browser-ward-tree.ts` owns its codec). */
@@ -380,29 +380,48 @@ function openFaceRecord(idbName: string, fcid: string, fck: FaceCustodyKey, row:
   return opened.plaintext;
 }
 
+// ── a face row by its face and row, where a keeper holds the keys ─────────────────────────────────
+
+/** THE KEEPER'S SESSION serves a face row named by its face and row as `face-row/<G>/<row>` (`faceRowFile`), under the lit-set
+ *  law that governs every face row; null where no keeper seats or it holds the hello pending, so the door runs on this thread,
+ *  which then holds no face key and refuses by name. */
+async function faceRowSession(idbName: string): Promise<KeeperSessionDoor | null> {
+  const keeper = keeperSeatOf(idbName);
+  return keeper ? keeper.session() : null;
+}
+
+/** A face row's reading off the session: its bytes, null absent, or the face's lock by name. */
+function faceRowOfReading(row: string, raw: unknown): Uint8Array | null {
+  const r = raw as { reading?: unknown; plaintext?: unknown; why?: unknown } | null;
+  if (r?.reading === "absent") return null;
+  if (r?.reading === "opens" && r.plaintext instanceof Uint8Array) return r.plaintext;
+  if (r?.reading === "locked") throw new FaceCustodyRefused("face-locked", row);
+  throw new FaceCustodyRefused("row-unopened", row, typeof r?.why === "string" ? r.why : "the keeper's session named no reading");
+}
+
 /** Seal one row of `face` under its own key. */
 export async function writeFaceRecord(idbName: string, face: string, row: string, value: Uint8Array): Promise<void> {
-  const keeper = keeperSeatOf(idbName);
-  if (keeper) return keeper.act("face.write", [face, row, value]);
   checkRecordName(row);
+  const session = await faceRowSession(idbName);
+  if (session) { await session.ask("record.write", { home: KEYSTORE_HOME, file: faceRowFile(checkFaceKey(face), row), plaintext: value.slice() }); return; }
   const { fcid, fck } = await keyFor(idbName, face);
   try { await sealFaceRecord(idbName, fcid, fck, row, value, face); } finally { fck.fill(0); }
 }
 
 /** Open one row of `face` under its own key; null where none rests. */
 export async function readFaceRecord(idbName: string, face: string, row: string): Promise<Uint8Array | null> {
-  const keeper = keeperSeatOf(idbName);
-  if (keeper) return keeper.act("face.read", [face, row]);
   checkRecordName(row);
+  const session = await faceRowSession(idbName);
+  if (session) return faceRowOfReading(row, await session.ask("record.read", { home: KEYSTORE_HOME, file: faceRowFile(checkFaceKey(face), row) }));
   const { fcid, fck } = await keyFor(idbName, face);
   try { return openFaceRecord(idbName, fcid, fck, row, await browserKeystoreCustodyIo(idbName).read(rowPath(fcid, row))); } finally { fck.fill(0); }
 }
 
 /** Remove one row of `face`, only where it opens under the face's own key; answers whether one stood. */
 export async function removeFaceRecord(idbName: string, face: string, row: string): Promise<boolean> {
-  const keeper = keeperSeatOf(idbName);
-  if (keeper) return keeper.act("face.remove", [face, row]);
   checkRecordName(row);
+  const session = await faceRowSession(idbName);
+  if (session) return (await session.ask("record.remove", { home: KEYSTORE_HOME, file: faceRowFile(checkFaceKey(face), row) })) === true;
   const { fcid, fck } = await keyFor(idbName, face);
   try {
     const io = browserKeystoreCustodyIo(idbName);

@@ -124,6 +124,8 @@ const FACE_RECORDS: readonly (readonly [RegExp, (m: RegExpExecArray) => string])
   [/^veil-lift\/(.+)$/, () => "veil-lift"],
   [/^vessel-face-key\/([^|]+)\|([^|]+)\|([^|]+)$/, (m) => `vessel-face-key/${hexUtf8(m[2]!)}/${m[3]!.toLowerCase()}`],
   [/^nexus-key\/([^/]+)\/(.+)$/, (m) => `nexus-key/${hexUtf8(m[2]!)}`],
+  // A face row named by its face and row (`faceRowFile`): the keeper's session spells `readFaceRecord` and kin so.
+  [/^face-row\/([^/]+)\/(.+)$/, (m) => m[2]!],
 ];
 
 /** A face-private row's face (its PersonaGroup) and the row it rests as under that face's own tree; null for any other row. */
@@ -419,6 +421,15 @@ const archiveCodec: RecordCodec = {
   fromBytes: (bytes) => new Uint8Array(bytes),
 };
 
+/** A face row named by its face and row holds its own bytes as the face custody module keeps them, an empty row too. */
+const faceRowCodec: RecordCodec = {
+  toBytes(value) {
+    if (!(value instanceof Uint8Array)) throw new Error("[browser-custody] a face row holds bytes");
+    return new Uint8Array(value);
+  },
+  fromBytes: (bytes) => new Uint8Array(bytes),
+};
+
 const key32Codec: RecordCodec = {
   toBytes(value) {
     if (!(value instanceof Uint8Array) || value.length !== 32) throw new Error("[browser-custody] a face key holds exactly 32 bytes");
@@ -514,7 +525,8 @@ const codecOf = (row: string): RecordCodec =>
     : row === FLOOR_REST_RECORD || row.startsWith("nexus-key/") || row.startsWith("vessel-face-key/") || row.startsWith("face-atom/") || row.startsWith("vessel-face-tag/") ? key32Codec
     : row.startsWith("face-anchor/") ? archiveCodec
     : row.startsWith("fleet-join-pending/") ? pendingCodec
-    : row.startsWith("walk/") ? walkCodec : archiveCodec;
+    : row.startsWith("walk/") ? walkCodec
+    : row.startsWith("face-row/") ? faceRowCodec : archiveCodec;
 
 // ── the row door: every custody reader and writer rides it ───────────────────────────────────────
 

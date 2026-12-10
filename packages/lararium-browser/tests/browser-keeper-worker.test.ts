@@ -14,6 +14,9 @@
  *   KW4 THE ROUTE RESTS AT THE KEEPER: a ceremony's port crosses to the keeper, which reads the answer; this thread holds a
  *       ticket naming the route's kind and no byte of the passphrase, and the unlock it carries opens. A newer vessel's open lets
  *       the older vessel's tickets go, so the same ticket then refuses `needs-the-human`; a declined ask answers null.
+ *   KW5 A FACE ROW BY ITS FACE AND ROW RIDES THE SESSION (`face-row/<G>/<row>`): locked, it refuses `face-locked`; unlocked, a
+ *       write, read and remove land at the keeper and an empty row reads back; the act door holds no `face.read` act, so no row
+ *       passes outside the lit-set law. CONTROL: unseated, this thread holds no face key and the same read refuses.
  *
  * Meme: lar:///ha.ka.ba/lararium/browser/browser-custody
  */
@@ -23,7 +26,9 @@ import { bindSyntheticBrowserCustodySlot } from "./browser-custody-fixture.js";
 import {
   browserCustodyUnlocked, lockBrowserCustody, readKeystoreRecord, unlockBrowserCustody, withCustodyRecords, writeKeystoreRecord,
 } from "../src/browser-custody.js";
-import { heldFaceIds, overwriteEveryFaceCustody, readFaceIndexEntries, unlockFaceCustody } from "../src/browser-face-custody.js";
+import {
+  heldFaceIds, overwriteEveryFaceCustody, readFaceIndexEntries, readFaceRecord, removeFaceRecord, unlockFaceCustody, writeFaceRecord,
+} from "../src/browser-face-custody.js";
 import { dialBrowserKeeper, type BrowserKeeperClient } from "../src/browser-keeper-client.js";
 
 const SLOW = 120_000;
@@ -136,5 +141,25 @@ describe("the browser keeper worker", () => {
     first.dispose();
     dial(keeper, idbName);
     expect(await refusal(unlockBrowserCustody(idbName, [ticket!])), "the older vessel's ticket went with its life").toBe("needs-the-human");
+  }, SLOW);
+
+  it("KW5: a face row by its face and row rides the session, and the act door serves none", async () => {
+    const { idbName } = await foundedStore();
+    const keeper = await keeperWorker();
+    const first = dial(keeper, idbName);
+    const said = new TextEncoder().encode("A's recipe");
+    expect(await refusal(readFaceRecord(idbName, "group-a", "recipe/1")), "a locked keeper's face row").toBe("face-locked");
+    await unlockBrowserCustody(idbName, [ROUTE]);
+    await unlockFaceCustody(idbName, "group-a", [ROUTE]);
+    await writeFaceRecord(idbName, "group-a", "recipe/1", said);
+    expect(await readFaceRecord(idbName, "group-a", "recipe/1")).toEqual(said);
+    await writeFaceRecord(idbName, "group-a", "empty/1", new Uint8Array(0));
+    expect(await readFaceRecord(idbName, "group-a", "empty/1"), "an empty row reads back empty").toEqual(new Uint8Array(0));
+    expect(await removeFaceRecord(idbName, "group-a", "recipe/1")).toBe(true);
+    expect(await readFaceRecord(idbName, "group-a", "recipe/1"), "removed").toBeNull();
+    expect(await removeFaceRecord(idbName, "group-a", "recipe/1"), "nothing stood").toBe(false);
+    expect(await refusal(first.act("face.read", ["group-a", "empty/1"])), "the act door holds no face row act").toBe("needs-the-human");
+    first.dispose();
+    expect(await refusal(readFaceRecord(idbName, "group-a", "empty/1")), "CONTROL: unseated, no face key rests here").toBe("face-locked");
   }, SLOW);
 });

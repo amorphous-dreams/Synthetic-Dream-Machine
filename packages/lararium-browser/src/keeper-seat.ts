@@ -8,8 +8,9 @@
  *   rows         ride the keeper's SESSION (`@lararium/mesh/keeper-serve`), the one server a node's pūlama runs, under its
  *                lit-set law; while the keeper holds the hello pending (its place rests locked) a row door runs on this
  *                thread, which holds no key, so a sealed row refuses locked and a clear row reads as it rests
+ *                a face row named by its face and row (`readFaceRecord` and kin) rides the session as `face-row/<G>/<row>`
  *   acts         (an unlock, a seal, a bind, a face's first bind, a founding's unnamed face and its naming, a clear, a lock) ride
- *                the keeper's ACT DOOR, and so does a face row named by its face and row (`readFaceRecord` and kin)
+ *                the keeper's ACT DOOR
  *   standing     the sync readers (`browserCustodyUnlocked`, `heldFaceIds`, …) read the mirror the keeper pushes after each
  *                act and each seat it hears: ids and names alone, never a key
  *   routes       a ceremony's brokered port crosses to the keeper (`route`), which reads the person's answer and decodes it
@@ -76,6 +77,13 @@ export interface KeeperSeat {
 
 /** The one home a browser keystore's rows rest in, as the keeper's session names it. */
 export const KEYSTORE_HOME = "keystore";
+
+/** THE SESSION'S SPELLING of a face row named by its face and row: `face-row/<G>/<row>`, a face-private row (`faceRecordOf`)
+ *  whose PersonaGroup selects it, so the lit set governs it as it governs every face row. A group holds no `/`. */
+export function faceRowFile(face: string, row: string): string {
+  if (face.includes("/")) throw Object.assign(new Error(`face-absent: a face's group holds no "/" (${face})`), { name: "FaceCustodyRefused", reading: "face-absent" });
+  return `face-row/${face}/${row}`;
+}
 
 const seats = new Map<string, KeeperSeat>();
 
