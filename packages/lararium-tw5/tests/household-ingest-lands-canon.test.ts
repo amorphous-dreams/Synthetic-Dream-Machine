@@ -14,7 +14,7 @@ import { describe, test, expect } from "vitest";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
-import { isHouseCanonBag, seatHouseCanon, houseCanonSlugsSeated, houseCanonSource } from "@lararium/mesh/kahu-canon-reach";
+import { isHouseCanonBag, seatHouseCanon, houseCanonSlugsSeated } from "@lararium/mesh/kahu-canon-reach";
 import { type Verb } from "@lararium/mesh/verb-tiddler";
 import { makeActionReactorFor } from "../src/action-handler.js";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
@@ -77,37 +77,6 @@ describe("a household's disk wave lands in its canon from the face it wears (wor
       const { store, refusal } = await wave("INGEST");
       expect(refusal).toBe("kahu-reach");
       expect(await store.get(URI)).toBeNull();
-    } finally { seatHouseCanon(seated); }
-  });
-
-  // THE DAEMON ISLAND'S ROAD (the checkout watch and `vessel lay` both submit there): its action reactors carry no disk grant list,
-  // so the household's own seated checkout (`seatHouseCanon` `source`, handed to every island) grants the wave instead.
-  test("RED: the seat records the household's checkout source, and a shared tier records none", () => {
-    try {
-      seatHouseCanon([...seated, "lares"], { household: true, source: "/workspace/bags" });
-      expect(houseCanonSource()).toBe("/workspace/bags");
-      seatHouseCanon([...seated, "lares"], { source: "/workspace/bags" });
-      expect(houseCanonSource()).toBeNull();
-    } finally { seatHouseCanon(seated); }
-  });
-
-  test("RED: with no grant list, a household's INGEST lands where its source rests under the seated checkout's own holding", async () => {
-    try {
-      seatHouseCanon([...seated, "lares"], { household: true, source: "/workspace/bags" });
-      const { store, refusal } = await wave("INGEST");
-      expect(refusal).toBeNull();
-      expect(await store.get(URI)).not.toBeNull();
-    } finally { seatHouseCanon(seated); }
-  });
-
-  test("RED: with no grant list, a source outside the seated holding meets the gate and lands nothing", async () => {
-    try {
-      seatHouseCanon([...seated, "lares", "sdm"], { household: true, source: "/workspace/bags" });
-      for (const source of ["/workspace/bags/sdm/ha.ka.ba/x.mem", "/elsewhere/bags/lares/x.mem", "/workspace/bags/lares/../../x.mem", "/workspace/bags/lares-twin/x.mem"]) {
-        const { store, refusal } = await wave("INGEST", undefined, source);
-        expect(refusal, source).toBe("kahu-reach");
-        expect(await store.get(URI)).toBeNull();
-      }
     } finally { seatHouseCanon(seated); }
   });
 

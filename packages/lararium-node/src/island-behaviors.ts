@@ -272,23 +272,6 @@ export function mountDiskProjection(
     // THE SAME WALL INGEST KEEPS: a DROPped bag takes no capture (`bag-retired`).
     retired: async (bagId) => { const store = ctx.composite.storeForBag(bagId); return store !== null && await storeIsRetired(store, bagId).catch(() => true); },
     notice: (line) => console.log(line),
-    // HOUSEHOLD CANON LANDS IN ITS OWN BAG: a canon file's words write that bag's records in one family act, never a save the
-    // cascade would route to a working layer above it.
-    bag: {
-      get: async (bagId, title) => {
-        const record = await ctx.composite.storeForBag(bagId)?.get(title);
-        return record && !record.meta?.deleted ? record.tiddler as Record<string, unknown> : null;
-      },
-      land: async (bagId, puts, removes) => {
-        const store = ctx.composite.storeForBag(bagId);
-        if (!store) throw new Error(`no layer of ${bagId} stands in this composition`);
-        const origin = { kind: "operator-import" as const, sessionId: "canon-capture" };
-        const records = puts.map((tiddler) => ({ tiddler: tiddler as Record<string, unknown> }));
-        if (typeof store.writeFamily === "function") { await store.writeFamily(records as never, [], origin, removes.length > 0 ? { retracts: removes } : undefined); return; }
-        for (const record of records) await store.put(record as never, origin);
-        for (const title of removes) await store.remove(title, origin);
-      },
-    },
   }),
   // A file vanished from the path its base names: the projector wrote nothing back and tombstoned nothing.
   // ONE ALERT PER BAG names the count and rides the same rail under its own ward kind; the set's key names

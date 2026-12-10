@@ -763,8 +763,9 @@ describe("THE FLOOR STANDS BEFORE A POUR COMPARES AGAINST IT (founding-bench 2b:
     await host.down("down");
   });
 
-  test("RED: the vessel arms the checkout watch first, and the face pool and every workspace pour behind its catch-up", () => {
+  test("RED: the vessel arms the checkout floor's hints first, and the face pool and every workspace pour behind its catch-up cut", () => {
     const src = readFileSync(new URL("../src/open-node-vessel.ts", import.meta.url), "utf8");
+    expect(src).toMatch(/floorLanded = floorWatch\.caughtUp;/);
     expect(src).toMatch(/armFacePoolWatch\(\{ pool, owner: wornFaceSegment, ports: pourBehindFloor\(poolIngestPorts\(/);
     expect(src).toMatch(/armWorkspaceWatch\(\{ workspace: dir, tree, name, ports: pourBehindFloor\(workspaceIngestPorts\(/);
     expect(src.indexOf("armCheckoutWatch({")).toBeLessThan(src.indexOf("armFacePoolWatch({ pool,"));

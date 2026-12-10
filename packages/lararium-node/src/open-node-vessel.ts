@@ -60,7 +60,7 @@ import { signAsFaceAtom } from "@lararium/mesh/face-atom";
 import { seatMintCensus, capMintsUnpointed } from "@lararium/mesh/mint-census";
 import { wikiIslandWithholds, vesselDocBags, type WikiIslandMount } from "@lararium/mesh/wiki-island-reach";
 import { namesTw5Docs, refuseTw5DocsWrite } from "@lararium/mesh/tw5-docs-name";
-import { houseCanonIsHousehold, houseCanonSource } from "@lararium/mesh/kahu-canon-reach";
+import { houseCanonIsHousehold } from "@lararium/mesh/kahu-canon-reach";
 import * as A from "@automerge/automerge";
 import { watchCallTouches, type CallTouches } from "@lararium/mesh/call-touches";
 import { awaitCallHeads, type HeadsEnded } from "./call-heads.js";
@@ -246,7 +246,7 @@ import { ledgerWorkingLayers, ledgerWorkingLayerRealms, privateCabalRealmId, wor
 import { wikiSlotOf } from "@lararium/mesh/wiki-island-reach";
 import { armCheckoutWatch, armFacePoolWatch, armWorkspaceWatch, pourBehindFloor, tendLitFacePool, CHECKOUT_SEAM, type FacePoolWatch } from "./watch-core.js";
 import { ensurePoolTree, healPoolTrees, poolTreeLine } from "./pool-tree.js";
-import { checkoutIngestPorts, islandBaseDoor, islandIngestSubmit, openSyncedTree, poolIngestPorts, workspaceIngestPorts, type BaseRoad } from "./ingest-scan.js";
+import { islandBaseDoor, islandIngestSubmit, openSyncedTree, poolIngestPorts, workspaceIngestPorts, type BaseRoad } from "./ingest-scan.js";
 import { poolHeads } from "./pool-head.js";
 import { newRequestId } from "@lararium/mesh/verb-tiddler";
 import { KAHUA_BAG } from "@lararium/mesh/wiki-recipe";
@@ -2584,7 +2584,7 @@ async function prepareNodeBootOn(
   // spawns: every island is handed the same slugs.
   // THE BREATH DIR rides in too: each island writes its boot breath there off the main thread (`island-breath`).
   const houseCanon = seatHouseCanonFromCheckout();
-  const casData: IslandCasData = { cidDir, corpusCasDir, houseCanon, household: houseCanonIsHousehold(), householdSource: houseCanonSource(), breathDir: breathDirFromEnv() };
+  const casData: IslandCasData = { cidDir, corpusCasDir, houseCanon, household: houseCanonIsHousehold(), breathDir: breathDirFromEnv() };
   const hermShore = hermCasTransitFromEnv();
   const resolveCid = makeNodeCasResolver({ cidDir, corpusCasDir, shore: hermShore });
   // The floor stack carries `resolveCid` as the record's `cas` (below): a boot that refuses before it composes leaves no `cas` behind.
@@ -5727,25 +5727,19 @@ async function prepareNodeBootOn(
         .filter((wikiId) => wikiId !== first && (vmManager.mirrorBagsOf(wikiId) ?? []).includes(bag))
         .map((wikiId): BaseRoad => (args) => vmManager.placeWikiVerb(wikiId, { verb: "shore", args, requestedBy }));
       const base = (tree: ReturnType<typeof openSyncedTree>) => islandBaseDoor((bag) => [daemonRoad, ...wikiRoads(bag)], tree);
-      // THE CHECKOUT WATCH (operator ruling 2026-11-28: the disk stands as one more replica, and a household's canon follows its
-      // checkout). Where the canon source stands in a checkout, the same seat stands over its `bags/`: each settle lands ONE
-      // unattended INGEST wave per holding into that holding's canon bag on the daemon island, `writer: disk`, so an edit a person or
-      // a spirit made in the checkout lands canon live with no lay; a vanish between raises raises the shore's in-wiki alert (remove ·
-      // restore) and tombstones nothing, since the kūkulu alone tombstones what a head switch carried off.
-      // THE FLOOR STANDS BEFORE A POUR COMPARES AGAINST IT: it arms ahead of the face pool and every workspace, and each of those
-      // pours behind its catch-up (`pourBehindFloor`), so a file equal to the canon beneath it finds that canon standing and writes
-      // nothing. With no checkout, nothing lands canon here, and the pours wait on nothing.
+      // THE FLOOR STANDS BEFORE A POUR COMPARES AGAINST IT: where the canon source stands in a checkout, its hints re-cut the house
+      // floor (no canon lands live from the disk; the floor carries it by content address), and the face pool and every workspace
+      // pour behind that watch's catch-up cut (`pourBehindFloor`), so a file equal to the canon beneath it finds that canon
+      // standing and writes nothing. With no checkout, the pours wait on nothing.
       const canonSource = daemonBagsDir();
       const checkout = canonSourceStandsInCheckout(canonSource) ? dirname(resolvePath(canonSource)) : null;
       const ckLog = (line: string): void => console.log(`[checkout] ${line}`);
       const holdings = (): string[] => projectionRoots({ projectionRoot: larHouseRoot(), canonBags: canonSource }).sourcedSlugs().filter((slug) => !namesTw5Docs(slug));
-      const ckWatch = checkout === null ? null
-        : armCheckoutWatch({ bags: canonSource, ports: checkoutIngestPorts({ bags: canonSource, holdings, submit, sense, base, did: requestedBy, heads: poolHeads(checkout), log: ckLog }), log: ckLog });
-      if (ckWatch !== null) stood.push({ what: "the checkout's canon watch", phase: "producers", down: async () => { await ckWatch.down("lock"); } });
       // THE CHECKOUT'S HINTS RE-CUT THE HOUSE FLOOR (floor-design §4, §14 Q2): each settle re-cuts and the hash decides. A moved
       // floor mounts under every island that boots after it; each live wiki carries the floor alert until it restands, since
       // a node island mounts its floor read-face once at boot.
       const recut = recutCheckoutFloor;
+      let floorLanded: Promise<unknown> = Promise.resolve();
       if (recut) {
         const floorWatch = armCheckoutWatch({
           bags: canonSource, log: ckLog,
@@ -5760,8 +5754,8 @@ async function prepareNodeBootOn(
           }),
         });
         stood.push({ what: "the checkout floor's hints", phase: "producers", down: async () => { await floorWatch.down("lock"); } });
+        floorLanded = floorWatch.caughtUp;
       }
-      const floorLanded: Promise<unknown> = ckWatch?.caughtUp ?? Promise.resolve();
       const watch = armFacePoolWatch({ pool, owner: wornFaceSegment, ports: pourBehindFloor(poolIngestPorts({ pool, bags, submit, sense, base, did: requestedBy, heads: poolHeads(pool), log }), floorLanded), log });
       facePoolWatch = watch;
       stood.push({ what: "the face pool's watch", phase: "producers", down: async () => { await watch.down("lock"); if (facePoolWatch === watch) facePoolWatch = null; } });
@@ -5901,9 +5895,9 @@ async function prepareNodeBootOn(
           return first.unheld === undefined && first.failed === undefined && first.outside === undefined ? first : leafPourOf(p.leaf, p.slug, await p.watch.pourAgain());
         }))],
       });
-      // Beside the checkout watch (armed above, ahead of the face pool), each sourced wiki's working layer in the checkout
+      // Beside the checkout floor's hints (armed above, ahead of the face pool), each sourced wiki's working layer in the checkout
       // (`wikis/<slug>`, which `workspaceFolders` leaves to the checkout) takes the working layer seat: its waves land in that
-      // wiki's working layer, behind the canon's landing. Neither seam commits: the checkout keeps its own history (`CHECKOUT_SEAM`).
+      // wiki's working layer, behind the floor's catch-up cut. Neither seam commits: the checkout keeps its own history (`CHECKOUT_SEAM`).
       if (checkout !== null) {
         const benches = new Set(readWorkspaces().map((w) => resolvePath(w.dir)));
         for (const slug of holdings()) {

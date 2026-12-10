@@ -68,8 +68,8 @@ export function kahuRealmBags(): readonly string[] { return houseCanonBagsSeated
 
 /**
  * WHETHER A CANON SOURCE STANDS IN A CHECKOUT of this repo (a household's canon): the `pnpm-workspace.yaml` the repo root carries
- * beside `bags/`. A household's canon follows its checkout (operator ruling 2026-11-28): the kūkulu lands it at the head it raised,
- * and the vessel's checkout watch lands each disk edit between raises.
+ * beside `bags/`. A household's canon follows its checkout (operator ruling 2026-11-28): the vessel cuts that checkout's canon into
+ * the house floor at each boot and on each hint (floor-design §4), and no canon lands live from the disk.
  */
 export const canonSourceStandsInCheckout = (canonBags: string): boolean => existsSync(join(dirname(resolve(canonBags)), "pnpm-workspace.yaml"));
 
@@ -81,7 +81,7 @@ export const canonSourceStandsInCheckout = (canonBags: string): boolean => exist
  */
 export function seatHouseCanonFromCheckout(canonBags: string = daemonBagsDir()): string[] {
   const household = canonSourceStandsInCheckout(canonBags);
-  seatHouseCanon(projectionRoots({ projectionRoot: canonBags, canonBags }).sourcedSlugs(), { household, ...(household ? { source: resolve(canonBags) } : {}) });
+  seatHouseCanon(projectionRoots({ projectionRoot: canonBags, canonBags }).sourcedSlugs(), { household });
   return houseCanonSlugsSeated();
 }
 

@@ -50,9 +50,6 @@ export interface IslandCasData {
   readonly houseCanon?: readonly string[];
   /** Whether that canon follows a household's checkout (`houseCanonIsHousehold`): the island reads the vessel's one reading. */
   readonly household?: boolean;
-  /** The household checkout's canon source dir the vessel seated (`houseCanonSource`): the island grants each holding's disk wave
-   *  from `<source>/<slug>` into its canon bag. Absent or null: no checkout wave clears without a grant list. */
-  readonly householdSource?: string | null;
   /** Where the island writes its boot breath off the vessel's main thread (`island-breath`, `<LAR_ROOT>/run/breath`). Absent or
    *  null: the island writes none, and its breath reaches the vessel alone. */
   readonly breathDir?: string | null;
