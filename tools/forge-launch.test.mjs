@@ -330,7 +330,7 @@ test("a probe that never answers ends where the asker leaves, naming its relatio
 });
 test("the probes keep no typed timeout figure", () => {
   const src = readFileSync(new URL("./forge-launch.mjs", import.meta.url), "utf8");
-  const probes = src.slice(src.indexOf("const checks = {"), src.indexOf("export async function readiness"));
+  const probes = src.slice(src.indexOf("const checks = {"), src.indexOf("export function readiness("));
   ok(!/timeout|[0-9]{4}/.test(probes.replace(/"launch caps"/g, "")));
 });
 
@@ -495,28 +495,73 @@ test("a seat for a silent body refuses by that body's name; a seat for an answer
   equal(started, 1);
 });
 
-test("a ground broken for the whole hold ends the forge so docker's restart re-binds its mounts; any other reading resets the hold", async () => {
-  const { groundWatch, GROUND_HOLD_MS } = await import("./forge-launch.mjs");
-  const ground = { ok: false, relation: "ground" };
-  const watch = groundWatch();
-  equal(watch.note(ground, 0), false);
-  equal(watch.note(ground, GROUND_HOLD_MS - 1), false);
-  equal(watch.note({ ok: true }, GROUND_HOLD_MS - 1), false);
-  equal(watch.note(ground, GROUND_HOLD_MS), false, "an answer cleared the hold, so it starts again");
-  equal(watch.note({ ok: false, relation: "door" }, GROUND_HOLD_MS + 5), false, "a silent door names a vessel down, never a pinned ground");
-  equal(watch.note(ground, GROUND_HOLD_MS + 6), false);
-  equal(watch.note(ground, 2 * GROUND_HOLD_MS + 6), true);
+test("while the door stands absent the forge waits silent: one line, no ground probe, no reconcile, however many reads", async () => {
+  const { doorKeeper } = await import("./forge-launch.mjs");
+  const said = []; let probes = 0, wakes = 0, open = false;
+  const door = doorKeeper({ alive: async () => open, ground: async () => { probes++; return { ok: true }; }, wake: async () => { wakes++; }, say: (line) => said.push(line) });
+  for (let i = 0; i < 5; i++) await door.read();
+  equal(said.length, 1, said.join(" | "));
+  ok(said[0].includes("door stands absent"));
+  equal(probes, 0); equal(wakes, 0);
+  open = true;
+  await door.read({ stood: true });
+  equal(probes, 1, "the return reads the ground once");
+  equal(wakes, 1, "and reconciles once");
+  await door.read();
+  equal(wakes, 1, "a door that stays up wakes nothing more");
+  await door.read({ stood: true });
+  equal(wakes, 2, "a socket that stood anew (a rude kill and return) reconciles again");
 });
 
-test("the forge's server watches its own ground and exits where the hold ends; the compose forge restarts unless stopped", async () => {
-  const { watchGround } = await import("./forge-launch.mjs");
-  const readings = [{ ok: false, relation: "ground" }, { ok: false, relation: "ground" }];
-  let exited = null, clock = 0;
-  await watchGround({ probe: async () => readings.shift(), now: () => clock, rest: async () => { clock += 1e9; }, leave: (code) => { exited = code; } });
-  equal(exited, 1);
-  const compose = readFileSync(new URL("../docker-compose.surface.yml", import.meta.url), "utf8");
-  const forge = compose.split("\n  forge:\n")[1].split(/\n  [a-z][a-z-]*:\s*(?:&[^\n]*)?\n/)[0];
-  ok(/restart: unless-stopped/.test(forge));
+test("a ground broken under an answering door names itself once with its cure and waits for the next door event; no exit", async () => {
+  const { doorKeeper } = await import("./forge-launch.mjs");
+  const said = []; let wakes = 0;
+  const readings = [{ ok: false, relation: "ground", cure: "up -d --force-recreate forge" }, { ok: false, relation: "ground", cure: "up -d --force-recreate forge" }, { ok: true }];
+  const door = doorKeeper({ alive: async () => true, ground: async () => readings.shift(), wake: async () => { wakes++; }, say: (line) => said.push(line) });
+  await door.read(); await door.read({ stood: true });
+  equal(said.length, 1); ok(said[0].includes("ground stands broken") && said[0].includes("force-recreate"));
+  equal(wakes, 0);
+  await door.read({ stood: true });
+  equal(wakes, 1);
+  equal(door.up, true);
+});
+
+test("a sweep runs only where the door answers; an absent door turns it into one silent-after-once door read", async () => {
+  const { doorKeeper } = await import("./forge-launch.mjs");
+  const said = []; let swept = 0, open = false;
+  const door = doorKeeper({ alive: async () => open, ground: async () => ({ ok: true }), wake: async () => {}, say: (line) => said.push(line) });
+  for (let i = 0; i < 3; i++) equal(await door.sweep(async () => { swept++; }), false);
+  await new Promise((r) => setImmediate(r));
+  equal(swept, 0, "no reap shells lares against an absent door");
+  equal(said.length, 1);
+  open = true;
+  await door.sweep(async () => { swept++; });
+  equal(swept, 1);
+});
+
+test("the door watch hears the socket name move in its rendezvous dir, and waits on the parent until that dir stands", async (t) => {
+  const { watchDoor } = await import("./forge-launch.mjs");
+  const root = await mkdtemp(join(tmpdir(), "forge-door-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const dir = join(root, "lares-1000"), socket = join(dir, "abc.sock");
+  let heard = 0;
+  const watcher = watchDoor(socket, () => { heard++; });
+  t.after(() => watcher.close());
+  const until = async (n) => { for (let i = 0; i < 200 && heard < n; i++) await new Promise((r) => setTimeout(r, 10)); };
+  await mkdir(dir);
+  await until(1);
+  ok(heard >= 1, "the rendezvous dir standing wakes a door read");
+  const before = heard;
+  await writeFile(join(dir, "other.json"), "{}");
+  await writeFile(socket, "");
+  await until(before + 1);
+  ok(heard > before, "the socket's own name wakes a door read");
+});
+
+test("the forge holds no clock of its own: no ground hold, no timed rest, no self-exit", () => {
+  const source = readFileSync(new URL("./forge-launch.mjs", import.meta.url), "utf8");
+  ok(!/GROUND_HOLD_MS|watchGround|groundWatch|process\.exit\(/.test(source));
+  ok(!/rest\(30_000\)/.test(source));
 });
 
 // THE SMITHY WEARS ONLY ITS OWN ROOM (operator, 2026-12-08): the forge binds the door volume, the lock, the library mirrors, its
@@ -638,8 +683,8 @@ test("the keeper reads every record breathing ask off the shore, acts once per a
   equal(asksMoved("ha.ka.ba/forge/synthetic-dream-machine/shard/tools/x.tid"), false);
 });
 
-test("an ask that lands with no file event still answers: the ground watch's own beat runs the keeper's reconcile", async (t) => {
-  const { shoreKeeper, watchGround } = await import("./forge-launch.mjs");
+test("an ask that lands with no file event answers at the door's return: the return runs the keeper's reconcile", async (t) => {
+  const { shoreKeeper, doorKeeper } = await import("./forge-launch.mjs");
   const shore = await mkdtemp(join(tmpdir(), "forge-shore-"));
   t.after(() => rm(shore, { recursive: true, force: true }));
   await mkdir(join(shore, "ha.ka.ba/memory/wake"), { recursive: true });
@@ -648,13 +693,16 @@ test("an ask that lands with no file event still answers: the ground watch's own
   const keeper = shoreKeeper({ shore, act: async (ask) => { acted.push(ask.title); }, sweep: async () => {}, say: (line) => said.push(line) });
   await keeper.reconcile();
   deepStrictEqual(acted, [], "the boot pass reads an empty shore");
-  // The wake lands and no watch hears it (a missed event): nothing calls reconcile but the beat.
+  // The wake lands while the door stands down and no watch hears it: only the door's return reads it.
   await writeFile(join(shore, "ha.ka.ba/memory/wake/0123456789abcdef.tid"), edgeTid(wakeMsg));
-  const readings = [{ ok: true }, { ok: false, relation: "ground" }, { ok: false, relation: "ground" }];
-  let clock = 0;
-  await watchGround({ probe: async () => readings.shift(), now: () => clock, rest: async () => { clock += 1e9; }, leave: () => {}, beat: () => keeper.reconcile() });
+  let open = false;
+  const door = doorKeeper({ alive: async () => open, ground: async () => ({ ok: true }), wake: () => keeper.reconcile(), say: () => {} });
+  await door.read();
+  deepStrictEqual(acted, []);
+  open = true;
+  await door.read({ stood: true });
   await keeper.reconcile(); await new Promise((r) => setImmediate(r));
-  deepStrictEqual(acted, [wakeMsg.title], "the beat read the stranded ask once, and a later beat never acts twice");
+  deepStrictEqual(acted, [wakeMsg.title], "the return read the stranded ask once, and a later pass never acts twice");
   deepStrictEqual(said, [`${wakeMsg.title}: taken (asked ${wakeMsg.asked})`], "the take names itself once");
 });
 

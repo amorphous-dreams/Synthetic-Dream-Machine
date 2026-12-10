@@ -137,9 +137,12 @@ export function provisionInvocation(bench, branch, { env = process.env, here = H
   };
 }
 
-// The forge reaps its own benches: a sweep on each reconcile the shore wakes (an ask landing, a body ending), never on a timer. One sweep at a time; a refusal logs and
-// leaves every bench standing. `reap` keeps any bench whose seat lives, whose head stands unlanded, or whose tracked files changed.
+// The forge reaps its own benches: a sweep on each reconcile the shore wakes (an ask landing, a body ending), never on a timer,
+// and never while the door stands absent (doorKeeper's sweep). One sweep at a time; a refusal logs and leaves every bench standing.
+// `reap` keeps any bench whose seat lives, whose head stands unlanded, or whose tracked files changed. A sweep speaks only the
+// lines the last sweep did not: a bench kept for the same reason again says nothing.
 let sweeping = false;
+let lastSaid = new Set();
 // A bench this process cut stands claimed until its seat card or a held log appears: the gap between a cut and its seat holds no other record.
 const claimed = new Set();
 export const claimBench = (bench) => { claimed.add(bench); return bench; };
@@ -148,7 +151,9 @@ export async function sweepBenches(doReap = reap, say = (line) => console.log(`f
   if (sweeping) return false;
   sweeping = true;
   // Each remove and prune takes the mirror's owner-checked lock, so a peer process's cut or merge never meets a half-removed bench.
-  try { await doReap({ out: say, held: claimHeld, lock: (repo, work) => repo.endsWith(".git") ? withMirrorLock(repo, work) : work() }); } catch (error) { say(`sweep refused: ${String(error?.message ?? error).replace(/\s+/g, " ")}`); } finally { sweeping = false; }
+  const heard = new Set();
+  const out = (line) => { heard.add(line); if (!lastSaid.has(line)) say(line); };
+  try { await doReap({ out, held: claimHeld, lock: (repo, work) => repo.endsWith(".git") ? withMirrorLock(repo, work) : work() }); } catch (error) { out(`sweep refused: ${String(error?.message ?? error).replace(/\s+/g, " ")}`); } finally { lastSaid = heard; sweeping = false; }
   return true;
 }
 
@@ -264,7 +269,7 @@ async function socketAnswers() {
   return udsAlive();
 }
 // A read the vessel took and has not yet answered proves the mounts reach it: a loaded vessel runs slow, never a pinned ground,
-// so the hold never ends a forge whose bodies still work through a busy door.
+// so a busy door never reads as a broken one.
 export const waitExpired = (error) => /stopped waiting after \d+ms/.test(String(error?.stderr ?? error?.message ?? ""));
 const checks = {
   trust: async ({ signal } = {}) => {
@@ -536,30 +541,67 @@ export function shoreKeeper({ shore = SHORE, records = shoreRecords, act = actOn
 /** A file event names an ask's place on the shore (the shards and every other record never wake the keeper). */
 export const asksMoved = (filename) => typeof filename === "string" && ASK_DIRS.some((dir) => filename === dir || filename.startsWith(`${dir}/`));
 
-// THE GROUND HEALS BY RESTART. A container's bind and volume mounts bind where it starts, and a probe re-dials the ground each time
-// it runs, so a ground that stays broken while the vessel's socket answers (the house moved under the forge's mounts) mends only where
-// the container starts again. The server reads its own ground; one broken for the whole hold ends the process, and docker's
-// `restart: unless-stopped` stands the forge anew on the vessel's current mounts. A silent socket names a vessel down: that resets the hold.
-// THE BEAT RECONCILES TOO: each pass of the watch also runs `beat` (the keeper's reconcile), so an ask whose file event never came
-// still answers. Events pace, the beat backs them (fired, never awaited); the shore's state decides, and an ask taken once never acts twice.
-export const GROUND_HOLD_MS = 180_000;
-export function groundWatch() {
-  let since = null;
-  return {
-    note(result, at) {
-      if (result.ok || result.relation !== "ground") { since = null; return false; }
-      since ??= at;
-      return at - since >= GROUND_HOLD_MS;
-    },
+// THE FORGE WAITS ON THE DOOR (operator, 2026-12-09). While the house stands down the forge rests SILENT: no timed probe, no
+// beat, no self-exit, no shell `lares` against a door that stands absent. It learns the house returned from the kernel's own
+// event, the door's socket name moving in its rendezvous dir on the shared /tmp volume, and a connect that answers (a refusal
+// reads down, never an error); only then it reads its ground once (ONE PROBE IN FLIGHT, `readiness`) and reconciles. A ground
+// broken under an answering door (the house moved under the forge's mounts) names itself ONCE with its cure and waits for the
+// next door event. No clock decides, and the forge never ends itself to be stood anew.
+export function doorKeeper({ alive, wake, ground = readiness, say = (line) => console.log(`forge: ${line}`) }) {
+  let up = false, said = null, running = null, again = false, moved = false;
+  const tell = (key, line) => { if (said !== key) { said = key; say(line); } };
+  const pass = async () => {
+    if (moved) { moved = false; up = false; } // the socket name moved: the door stood anew, so its return reconciles even where no refusal came between
+    if (!await alive()) { up = false; tell("down", "the door stands absent; the forge waits silent for its socket to answer"); return; }
+    if (up) return;
+    const ready = await ground();
+    if (!ready.ok) { tell(`broken:${ready.relation}`, `the ${ready.relation} stands broken under an answering door; the forge waits for the next door event (cure: ${ready.cure})`); return; }
+    up = true; said = null;
+    say("the door answers; the forge reconciles");
+    await wake();
   };
+  /** Read the door; `stood` marks an event that names the socket itself. One read in flight, a call during one runs one more. */
+  const read = ({ stood = false } = {}) => {
+    if (stood) moved = true;
+    if (running) { again = true; return running; }
+    running = (async () => { do { again = false; try { await pass(); } catch (error) { tell(`refused:${error?.message}`, `the door read refused: ${String(error?.message ?? error)}`); } } while (again); })().finally(() => { running = null; });
+    return running;
+  };
+  /** A reap runs only where the door answers: an absent door turns the sweep into a door read, which speaks once. */
+  const sweep = async (run = () => sweepBenches()) => {
+    if (await alive()) return run();
+    up = false; void read();
+    return false;
+  };
+  return { read, sweep, get up() { return up; } };
 }
-export async function watchGround({ probe = readiness, now = () => performance.now(), rest = (ms) => new Promise((r) => setTimeout(r, ms)), leave = (code) => process.exit(code), beat = () => {} } = {}) {
-  const watch = groundWatch();
-  for (;;) {
-    if (watch.note(await probe(), now())) { console.error("forge: the ground stayed broken for the whole hold; the forge ends so docker stands it anew"); leave(1); return; }
-    void beat(); // never awaited: a shore read hung on a broken bind must not stall the watch that restarts the forge
-    await rest(30_000);
-  }
+
+/** Hear the door's socket name move: a watch on its rendezvous dir, or on that dir's parent until the dir stands. */
+export function watchDoor(socket, hear, { watchFn = watch, exists = existsSync, say = (line) => console.log(`forge: ${line}`) } = {}) {
+  const dir = dirname(socket), name = basename(socket), parent = dirname(dir), dirName = basename(dir);
+  let held = null, closed = false;
+  const arm = () => {
+    try { held?.close(); } catch { /* already closed */ }
+    held = null;
+    if (closed) return;
+    if (exists(dir)) {
+      try {
+        held = watchFn(dir, (_event, file) => {
+          if (!exists(dir)) { arm(); hear(); return; } // the rendezvous dir went away: wait on its parent
+          if (file == null || String(file) === name) hear();
+        });
+        held.on?.("error", () => { arm(); hear(); });
+        return;
+      } catch (error) { if (error.code !== "ENOENT") { say(`the door's rendezvous ${dir} took no watch (${error.message})`); return; } }
+    }
+    try {
+      held = watchFn(parent, (_event, file) => { if ((file == null || String(file) === dirName) && exists(dir)) { arm(); hear(); } });
+      held.on?.("error", () => {});
+    } catch (error) { say(`the door's rendezvous parent ${parent} took no watch (${error.message})`); return; }
+    if (exists(dir)) { arm(); hear(); } // the dir stood between the first look and the parent's watch
+  };
+  arm();
+  return { close: () => { closed = true; try { held?.close(); } catch { /* already closed */ } } };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -568,11 +610,20 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.log(JSON.stringify(result));
     process.exitCode = result.ok ? 0 : 1;
   } else {
-    const keeper = shoreKeeper();
-    // The kernel's file events on the shore pace the keeper; a shore absent at start reads as a broken ground, which ends the forge.
-    try { watch(SHORE, { recursive: true }, (_event, filename) => { if (asksMoved(String(filename ?? ""))) void keeper.reconcile(); }); }
-    catch (error) { console.error(`forge: the shore ${SHORE} took no watch (${error.message})`); }
-    void keeper.reconcile();
-    void watchGround({ beat: () => keeper.reconcile() });
+    const door = doorKeeper({ alive: socketAnswers, wake: () => { armShore(); return keeper.reconcile(); } });
+    const keeper = shoreKeeper({ sweep: () => door.sweep() });
+    // The kernel's file events on the shore pace the keeper; a shore absent now takes its watch at the door's next return.
+    let shoreHeld = null, shoreSaid = false;
+    function armShore() {
+      if (shoreHeld) return;
+      try { shoreHeld = watch(SHORE, { recursive: true }, (_event, filename) => { if (asksMoved(String(filename ?? ""))) void keeper.reconcile(); }); }
+      catch (error) { if (!shoreSaid) { shoreSaid = true; console.error(`forge: the shore ${SHORE} took no watch (${error.message}); it arms at the door's next return`); } }
+    }
+    armShore();
+    const { udsSocketPath } = await import("../packages/lares-cli/dist/src/local-connector.js");
+    const socket = udsSocketPath();
+    if (socket.startsWith("/")) watchDoor(socket, () => void door.read({ stood: true }));
+    else console.error("forge: the door rides a seated relay, so no socket name moves here; the shore's events alone wake the forge");
+    void door.read();
   }
 }
