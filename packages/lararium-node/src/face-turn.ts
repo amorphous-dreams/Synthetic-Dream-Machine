@@ -10,7 +10,8 @@ import { heldSavesRefusal } from "./custody-frames.js";
 export function faceTurn(deps: CustodyFrameDeps, getMountByOpening: () => boolean, setMountByOpening: (value: boolean) => void): (face: number, yes?: boolean) => Promise<CustodyAnswer> {
   const { holder } = deps;
   /**
-   * WEAR CHOOSES THE FACE; UNLOCK OPENED IT. The face must stand open already (under a pūlama, inside the lent set); the mount
+   * WEAR CHOOSES THE FACE; UNLOCK OPENED IT. The face must stand open already (under a pūlama, LIT there: a face the pūlama holds
+   * dark refuses `face-dark` by name, and `lares pulama light N` lights it from the operator's route); the mount
    * moves first, so the sovereign gate reads it, and the composition stands again with NO ward credential: a wear is no ward
    * act, so a face that would need a fresh certificate at a new scope waits for an act that carries its own route. A wear whose
    * composition refuses wears the face it left, and the node key stays held either way: wear never opened it.
@@ -34,11 +35,13 @@ export function faceTurn(deps: CustodyFrameDeps, getMountByOpening: () => boolea
       return { op: "wear", status: "error", errorMessage, refusal: { reason, ...extra } };
     };
     if (!holder.isUnlocked()) return refuse("custody-locked", "this vessel holds no key: open it first (`lares vault unlock`); a wear opens nothing");
-    if (deps.pulama) {
-      const lent = [...deps.pulama.lent()];
-      if (!lent.includes(face)) return refuse("face-not-lent", `the pūlama lends this vessel ${lent.length > 0 ? lent.map((o) => `h${o}`).join(", ") : "no face"}, and h${face} stands outside that set`, { lent });
-    }
     const at = await holder.faceStanding({ ordinal: face });
+    // UNDER A PŪLAMA A FACE STANDS LIT OR DARK THERE, and only a lit one wears: the session's faces that the pūlama holds open.
+    if (deps.pulama && (!deps.pulama.lent().includes(face) || at === null || !at.unlocked)) {
+      const lit: number[] = [];
+      for (const o of [...deps.pulama.lent()].sort((x, y) => x - y)) if ((await holder.faceStanding({ ordinal: o }))?.unlocked === true) lit.push(o);
+      return refuse("face-dark", `the pūlama holds h${face} dark${lit.length > 0 ? ` (lit: ${lit.map((o) => `h${o}`).join(", ")})` : ", and no face lit"}: \`lares pulama light ${face}\` lights it from your route`, { lit });
+    }
     if (at === null || !at.unlocked) {
       return refuse("face-not-open", at === null
         ? `no face h${face} stands on this vessel`

@@ -1,12 +1,16 @@
 /**
  * pulama-verbs — the hand's verbs at the pūlama, as the operator types them inside the pūlama's own container.
  *
- *   light    read the route on a real terminal, hand it to the hand door: the one act that opens a key; `light --admit` also
- *            admits the reported image under that one route, so a struck fire asks the passphrase once
+ *   light    `light [<face>…] [admit=true]`: read the route on a real terminal, hand it to the hand door: the one act that opens a
+ *            key. Faces named light alone (a face the hand locked stays dark until named); none named lights every face the
+ *            route fits. `admit=true` also admits the reported image under that one route, so a struck fire asks the passphrase once
+ *   lock     `lock [<face>…]`: no route. Faces named darken alone, each in two phases (`close`: every vessel serving it closes it
+ *            and answers, then its key locks), so a vessel loses each live, on that event; none named darkens the whole keeper
  *   rekey    `rekey vessel|<N>`: read the slot's current route, then the new passphrase twice, on a real terminal; the hand door
  *            moves that one slot to the new passphrase and no other (the vessel's tree and each face's stand independent)
  *   admit    read the route on a real terminal, hand it to the hand door: the route PROVES against the lit holder (it opens
- *            nothing), and the image the host reports rests admitted, so a vessel raised from it wakes served
+ *            nothing), and the IMAGE the host reports rests admitted, so a vessel raised from it wakes served. It names no face:
+ *            the faces a vessel wears are the faces lit here
  *   lei      `lei kui|restring|unstring '<terms>'`: read the route on a real terminal, hand it to the hand door with the lei's
  *            terms (one JSON object: `face`, `rite`, `branch`, and `returns` · `reach` · `head` · `after` · `confirm` · `lei`
  *            as the act needs): the face root signs one record there, and the answer carries it for the vessel to land. Terms
@@ -101,7 +105,24 @@ export function readRoute(label: string, what: string, terminal: RouteTerminal =
   });
 }
 
-export const PULAMA_VERB_USAGE = `usage: pulama-main.js serve | light [--admit] | admit [face…] | unadmit <image digest> | recard <face> | backup <face> | rekey vessel|<face> | lei kui|restring|unstring '{"face":…,"rite":…,"branch":…,…}' | lei kui '{"faces":[…]}' [--keeper <returns> [--yes]] | hoala-string <returns> [--yes] | hoala | hoala-admit | hoala-unstring | publish '{"face":…,"offering":{"offeror":…,"pluginsCid":…,"blobs":[…]}}' | sign '{"face":…,"kind":"kahua-act"|"plugin-offering","record":{…}}' | keep-seat | lock | status | image <digest> | image '{"digest":…,"seed":…,"closure":…}' | tessera | closure <sha256:…> | name-successor <sha256:…> [--devices <n>] [--cosign <json>] | keeper-offer | keeper-vest '{"to":…,"closure":…}' | keeper-receive '{"slot":…}' | keeper-land | take-fire`;
+export const PULAMA_VERB_USAGE = `usage: pulama-main.js serve | light [<face>…] [admit=true] | admit | unadmit <image digest> | recard <face> | backup <face> | rekey vessel|<face> | lei kui|restring|unstring '{"face":…,"rite":…,"branch":…,…}' | lei kui '{"faces":[…]}' [--keeper <returns> [--yes]] | hoala-string <returns> [--yes] | hoala | hoala-admit | hoala-unstring | publish '{"face":…,"offering":{"offeror":…,"pluginsCid":…,"blobs":[…]}}' | sign '{"face":…,"kind":"kahua-act"|"plugin-offering","record":{…}}' | keep-seat | lock [<face>…] | status | image <digest> | image '{"digest":…,"seed":…,"closure":…}' | tessera | closure <sha256:…> | name-successor <sha256:…> [--devices <n>] [--cosign <json>] | keeper-offer | keeper-vest '{"to":…,"closure":…}' | keeper-receive '{"slot":…}' | keeper-land | take-fire`;
+
+/**
+ * THE STATUS LINES a person reads (`status`, on stderr beside the JSON): the image line (`image <digest> admitted` or
+ * `unadmitted`; an unlit pūlama reads its admissions unread), then ONE LINE PER FACE as the pūlama names it
+ * (`h<N> sealed · lit · worn`, each word present only where it holds).
+ */
+export function statusLines(answer: PulamaHandAnswer): readonly string[] {
+  const lines: string[] = [];
+  const image = answer["image"];
+  const admitted = Array.isArray(answer["admitted"]) ? answer["admitted"] as unknown[] : null;
+  const ended = Array.isArray(answer["ended"]) ? answer["ended"] as unknown[] : [];
+  if (typeof image !== "string") lines.push("image: none reported");
+  else if (admitted === null) lines.push(`image ${image}: unread (the pūlama stands unlit)`);
+  else lines.push(`image ${image} ${admitted.includes(image) && !ended.includes(image) ? "admitted" : "unadmitted"}`);
+  if (Array.isArray(answer["faceLines"])) lines.push(...(answer["faceLines"] as unknown[]).filter((l): l is string => typeof l === "string"));
+  return lines;
+}
 
 /** A verb line the hand door holds no act for. */
 export class PulamaVerbUsage extends Error { override readonly name = "PulamaVerbUsage"; constructor() { super(PULAMA_VERB_USAGE); } }
@@ -111,6 +132,8 @@ export class PulamaVerbUsage extends Error { override readonly name = "PulamaVer
  * line's status never takes a refusal for a grant; each keeper act that did not land exits 1 the same way. Every other verb exits 0.
  */
 export function handVerbExit(verb: string, answer: PulamaHandAnswer): 0 | 1 {
+  // A FACE LOCK THAT DARKENED NOT EVERY FACE NAMED exits 1, as a refused act does.
+  if (verb === "lock" && Array.isArray(answer["faces"])) return answer["reading"] === "darkened" ? 0 : 1;
   const lands = HAND_VERB_LANDS[verb];
   return lands !== undefined && answer["reading"] !== lands ? 1 : 0;
 }
@@ -128,14 +151,30 @@ export async function runHandVerb(verb: string, arg: string | readonly string[] 
   readonly route: (label: string, what: string) => Promise<string>;
 }): Promise<PulamaHandAnswer> {
   if (verb === "light") {
-    // `light --admit`: ONE ROUTE lights the keeper and admits the image the host reports (the struck fire's one proof).
-    if (arg !== undefined && arg !== "--admit") throw new PulamaVerbUsage();
-    const passphrase = await ports.route(arg === "--admit" ? "pūlama route, to light and admit the reported image: " : "pūlama route: ", "the pūlama's light");
-    return ports.ask({ op: "light", credentials: [{ kind: "passphrase", passphrase }], ...(arg === "--admit" ? { admit: true } : {}) });
+    // `light [<face>…] [admit=true]`: ONE ROUTE lights the named faces (none named: every face it fits), and `admit=true` admits the
+    // image the host reports under the same proof (the struck fire's one proof).
+    const words = arg === undefined ? [] : typeof arg === "string" ? [arg] : [...arg];
+    const admit = words.filter((w) => w === "admit=true").length;
+    const faceWords = words.filter((w) => w !== "admit=true");
+    if (admit > 1 || faceWords.some((w) => !/^(0|[1-9]\d*)$/.test(w) || !Number.isSafeInteger(Number(w))) || new Set(faceWords).size !== faceWords.length) throw new PulamaVerbUsage();
+    const faces = faceWords.map(Number);
+    const named = faces.length > 0 ? ` ${faces.map((n) => `h${n}`).join(", ")}` : "";
+    const passphrase = await ports.route(admit ? `pūlama route, to light${named} and admit the reported image: ` : `pūlama route${named ? `, to light${named}` : ""}: `, "the pūlama's light");
+    return ports.ask({ op: "light", credentials: [{ kind: "passphrase", passphrase }], ...(faces.length > 0 ? { faces } : {}), ...(admit ? { admit: true } : {}) });
+  }
+  if (verb === "lock") {
+    // `lock [<face>…]`: no route. Faces named close each in two phases at the hand door; none named locks the whole keeper.
+    const words = arg === undefined ? [] : typeof arg === "string" ? [arg] : [...arg];
+    if (words.length === 0) return ports.ask({ op: "lock" });
+    if (words.some((w) => !/^(0|[1-9]\d*)$/.test(w) || !Number.isSafeInteger(Number(w))) || new Set(words).size !== words.length) throw new PulamaVerbUsage();
+    const closed: PulamaHandAnswer[] = [];
+    for (const n of words.map(Number)) closed.push(await ports.ask({ op: "close", face: n }));
+    const reading = closed.every((c) => c["reading"] === "locked" || c["reading"] === "closing") ? "darkened" : String(closed.find((c) => c["reading"] !== "locked" && c["reading"] !== "closing")?.["reading"] ?? "refused");
+    return { op: "lock", reading, faces: closed };
   }
   if (verb === "admit") {
-    const args = arg === undefined ? [] : typeof arg === "string" ? [arg] : arg;
-    if (args.some((a) => !/^(0|[1-9]\d*)$/.test(a) || !Number.isSafeInteger(Number(a)))) throw new PulamaVerbUsage();
+    // ADMIT NAMES NO FACE: the image alone; the faces a vessel wears are the faces lit here.
+    if (arg !== undefined && !(Array.isArray(arg) && arg.length === 0)) throw new PulamaVerbUsage();
     // THE DOOR READS FIRST: an unlit pūlama or an unreported image refuses here, before anybody types a route.
     const standing = await ports.ask({ op: "status" });
     if (standing["lit"] !== true) return { op: "admit", reading: "pulama-locked", detail: "the pūlama stands unlit: light it first (`light`), then admit" };
@@ -143,7 +182,7 @@ export async function runHandVerb(verb: string, arg: string | readonly string[] 
     // The seed the image offers rides the prompt beside it, so the hand reads what waits before it admits (admission moves nothing).
     const offered = typeof standing["seed"] === "string" ? ` (${standing["seed"]})` : "";
     const passphrase = await ports.route(`pūlama route, to admit ${standing["image"]}${offered}: `, "an admission");
-    return ports.ask({ op: "admit", credentials: [{ kind: "passphrase", passphrase }], faces: args.map(Number) });
+    return ports.ask({ op: "admit", credentials: [{ kind: "passphrase", passphrase }] });
   }
   if (verb === "recard") {
     if (typeof arg !== "string" || !/^(0|[1-9]\d*)$/.test(arg) || !Number.isSafeInteger(Number(arg))) throw new PulamaVerbUsage();
@@ -319,7 +358,7 @@ export async function runHandVerb(verb: string, arg: string | readonly string[] 
     if (typeof terms !== "object" || terms === null || Array.isArray(terms) || "op" in terms || "credentials" in terms) throw new PulamaVerbUsage();
     return ports.ask({ op: verb, ...(terms as Record<string, unknown>) });
   }
-  if ((verb === "lock" || verb === "status" || verb === "tessera" || verb === "keeper-offer" || verb === "keeper-land" || verb === "take-fire" || verb === "hoala" || verb === "hoala-unstring" || verb === "hoala-admit") && arg === undefined) return ports.ask({ op: verb });
+  if ((verb === "status" || verb === "tessera" || verb === "keeper-offer" || verb === "keeper-land" || verb === "take-fire" || verb === "hoala" || verb === "hoala-unstring" || verb === "hoala-admit") && arg === undefined) return ports.ask({ op: verb });
   if (verb === "image" && typeof arg === "string") {
     // `image '{"digest":…,"seed":…}'`: the host's structured frame, the seed line beside the digest; `image <digest>` carries none.
     if (!arg.trimStart().startsWith("{")) return ports.ask({ op: "image", digest: arg });

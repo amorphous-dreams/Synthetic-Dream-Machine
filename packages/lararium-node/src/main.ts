@@ -86,7 +86,7 @@ import { custodyTreeStands } from "./custody-session.js";
 import { vesselCustodyHomes } from "./vault-carriers.js";
 import { rendezvousDir, standingPath, markerIsOurs } from "@lararium/mesh/rendezvous-path";
 import { readVesselDid } from "./door.js";
-import { loadVesselIdentity, vesselFloorKeyDoor, sovereignStands, makeNodePersonaPetnameStore } from "./node-vessel-identity.js";
+import { loadVesselIdentity, vesselFloorKeyDoor, sovereignStands, makeNodePersonaPetnameStore, mountedFaceOrdinal, setMountedFace } from "./node-vessel-identity.js";
 import { CROSS_FACE_READ_VERBS } from "@lararium/mesh/cross-face-reach";
 import { KUKULU_OFFER_ENV, cleanGoodbye, lifeCloses, namesPulama, pulamaStandBy, readHouseWornFace, standFirstByPulama, vesselPulamaHolder } from "./pulama-seat.js";
 import { consumeKukuluOffer } from "./kukulu-offer.js";
@@ -534,6 +534,14 @@ async function main(): Promise<void> {
   const standAgainOnMountClose = (stood: StandingComposition): void => {
     stood.onMountClosed?.(() => {
       if (composition !== stood) return;
+      // THE PŪLAMA DARKENED THE WORN FACE (the hand's `pulama lock <face…>`, or a forced lock): under a pūlama the mount closes at
+      // its word alone. The vessel names why, and the mount falls to the lowest face the pūlama still holds lit, never to the floor
+      // over a face it darkens.
+      const wore = mountedFaceOrdinal();
+      if (pulama !== null && wore !== undefined) {
+        console.warn(`[lit-set] the pūlama darkened h${wore}, the face this vessel wore: its wikis leave every seat's reach, and the mount falls to the lowest face the pūlama holds lit`);
+        setMountedFace(undefined);
+      }
       void recompose(true).catch((err: unknown) => console.error(`[lararium] the vessel did not stand again after its mount closed: ${err instanceof Error ? err.message : String(err)}`));
     });
   };

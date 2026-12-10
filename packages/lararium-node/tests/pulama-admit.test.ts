@@ -180,7 +180,9 @@ describe("RED pulama-admit-asks-the-route-on-a-terminal", () => {
     expect(t.input.raw).toEqual([true, false]);
     expect(t.said.join("")).not.toContain(FIXTURE_PASSPHRASE);
     expect(frames.map((f) => f["op"])).toEqual(["status", "admit"]);
-    expect(answer).toMatchObject({ op: "admit", reading: "admitted", admitted: IMAGE, lent: [0], faces: 1, lit: true });
+    expect(answer).toMatchObject({ op: "admit", reading: "admitted", admitted: IMAGE, faces: 1, lit: true });
+    // ADMISSION TRUSTS THE IMAGE AND NAMES NO LEND: the answer carries no face set.
+    expect(answer).not.toHaveProperty("lent");
     // THE ROUTE OPENED NOTHING: the holder stood lit before and holds the same faces after; no attempt spent.
     expect(s.fx.kept.unlockedFaces()).toEqual([s.face.fcid]);
     expect(answer["attemptsLeft"]).toBe(BOUND);
@@ -209,45 +211,36 @@ describe("RED pulama-admit-asks-the-route-on-a-terminal", () => {
     expect(await s.records.read(pulamaAdmittedTitle(IMAGE))).toBeNull();
     expect(await s.hello({})).toBe("pulama-image-unadmitted");
     expect(await s.door({ op: "admit" })).toMatchObject({ reading: "malformed" });
-    expect(await s.door({ op: "admit", credentials: fixtureRoute, faces: [3] })).toMatchObject({ reading: "face-locked", openFaces: [0] });
+    expect(await s.door({ op: "admit", credentials: fixtureRoute, faces: [3] })).toMatchObject({ reading: "admit-names-no-face" });
     await s.fx.kept.lockFace(s.face.fcid);
     expect(await s.door({ op: "admit", credentials: fixtureRoute })).toMatchObject({ reading: "face-locked", openFaces: [] });
     expect(JSON.stringify(s.lines)).not.toContain("a-wrong-route");
-    // The verb line: a face rides as a whole number; anything else reads as usage.
+    // The verb line: admit names no face, so any word after it reads as usage.
     const ports = { ask: (frame: Readonly<Record<string, unknown>>) => s.door(frame), route: async () => FIXTURE_PASSPHRASE };
     await expect(runHandVerb("admit", "h0", ports)).rejects.toBeInstanceOf(PulamaVerbUsage);
+    await expect(runHandVerb("admit", ["0"], ports)).rejects.toBeInstanceOf(PulamaVerbUsage);
     await expect(runHandVerb("unlock-everything", undefined, ports)).rejects.toBeInstanceOf(PulamaVerbUsage);
     expect(await runHandVerb("status", undefined, ports)).toMatchObject({ op: "status", lit: true, image: IMAGE });
     expect(await runHandVerb("image", OTHER, ports)).toMatchObject({ reading: "reported", image: OTHER });
   });
 });
 
-describe("RED pulama-admit-lends-a-set", () => {
-  test("no face named admits every lit face; named faces admit as a set; a named unlit face refuses by name; a twice-named or non-ordinal face refuses; the verb takes several ordinals", async () => {
+describe("RED pulama-admit-names-no-face", () => {
+  test("admit trusts the image alone: a frame naming faces refuses by name and admits nothing; the faces a vessel wears are the faces lit", async () => {
     const s = await stand();
     s.image.report(IMAGE);
     const one = await s.fx.kept.foundFace({ group: personaGroupDigest(`${GROUP}-1`), ordinal: 1, slots: fixtureSlots });
-    await s.fx.kept.foundFace({ group: personaGroupDigest(`${GROUP}-2`), ordinal: 2, slots: fixtureSlots });
     await s.fx.kept.lockFace(one.fcid);
-    const witness = await pulamaSignerOf(s.fx.kept);
-    const lent = async () => { const a = await s.admissions.admitted(IMAGE, witness); return a !== null && "faces" in a ? a.faces.map((f) => f.ordinal) : undefined; };
-    // NONE NAMED: every lit face (h1 rests dark).
-    expect(await s.door({ op: "admit", credentials: fixtureRoute })).toMatchObject({ reading: "admitted", admitted: IMAGE, lent: [0, 2] });
-    expect(await lent()).toEqual([0, 2]);
-    // NAMED: the set named, and a later admission writes over the row.
-    expect(await s.door({ op: "admit", credentials: fixtureRoute, faces: [2] })).toMatchObject({ reading: "admitted", lent: [2] });
-    expect(await lent()).toEqual([2]);
-    // A NAMED DARK FACE refuses by name, and the row stays as it stood.
-    expect(await s.door({ op: "admit", credentials: fixtureRoute, faces: [0, 1] })).toMatchObject({ reading: "face-locked", face: 1, openFaces: [0, 2] });
-    expect(await lent()).toEqual([2]);
-    expect(await s.door({ op: "admit", credentials: fixtureRoute, faces: [0, 0] })).toMatchObject({ reading: "lent-faces-duplicate" });
-    expect(await s.door({ op: "admit", credentials: fixtureRoute, faces: ["0"] })).toMatchObject({ reading: "lent-faces-malformed" });
-    expect(await s.door({ op: "admit", credentials: fixtureRoute, face: 0 })).toMatchObject({ reading: "lent-faces-malformed" });
-    // THE VERB: several ordinals ride one line, sorted in the answer.
-    const ports = { ask: (frame: Readonly<Record<string, unknown>>) => s.door(frame), route: async () => FIXTURE_PASSPHRASE };
-    expect(await runHandVerb("admit", ["2", "0"], ports)).toMatchObject({ reading: "admitted", lent: [0, 2] });
-    await expect(runHandVerb("admit", ["0", "h2"], ports)).rejects.toBeInstanceOf(PulamaVerbUsage);
-    expect(await lent()).toEqual([0, 2]);
+    for (const extra of [{ faces: [0] }, { faces: [] }, { face: 0 }]) {
+      expect(await s.door({ op: "admit", credentials: fixtureRoute, ...extra })).toMatchObject({ reading: "admit-names-no-face" });
+    }
+    expect(await s.records.read(pulamaAdmittedTitle(IMAGE))).toBeNull();
+    expect(await s.door({ op: "admit", credentials: fixtureRoute })).toMatchObject({ reading: "admitted", admitted: IMAGE });
+    // THE SESSION SPANS EVERY FACE FOUNDED: h0 lit serves, h1 dark waits.
+    const vessel = s.fx.vessel({});
+    expect((await vessel.unlock([])).reading).toBe("opens");
+    expect(vessel.lends()).toEqual([0, 1]);
+    expect(vessel.waiting()).toEqual([1]);
   });
 });
 

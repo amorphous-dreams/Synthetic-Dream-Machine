@@ -247,7 +247,8 @@ describe("RED the lei's caps license the admit: a standing lei spends a return a
     const admissions = pulamaAdmissions(h.records);
     expect(await admissions.admitted(IMAGE, by)).toBeNull();
     const admitted = await h.lit({ op: "hoala-admit" });
-    expect(admitted).toMatchObject({ op: "hoala-admit", reading: "admitted", admitted: IMAGE, lei: strung["lei"], n: 1, of: 2, left: 1, lent: [0] });
+    expect(admitted).toMatchObject({ op: "hoala-admit", reading: "admitted", admitted: IMAGE, lei: strung["lei"], n: 1, of: 2, left: 1 });
+    expect(admitted).not.toHaveProperty("lent");
     expect(admitted["tessera"]).toEqual(expect.stringMatching(/^[0-9a-f]{64}$/));
     expect(await admissions.admitted(IMAGE, by)).toMatchObject({ faces: [{ fcid: h.face.fcid, ordinal: 0 }] });
     const receipt = verifiedPulamaRecord(await h.records.read(hoalaReceiptTitle(String(strung["lei"]), 1)), by.key);
