@@ -520,6 +520,18 @@ export function armCheckoutWatch(o: CheckoutWatchOptions): FacePoolWatch {
   });
 }
 
+/**
+ * THE FLOOR STANDS BEFORE A POUR COMPARES AGAINST IT (what "same" means at ingest): a file equal to the record the floor answers
+ * beneath an empty layer writes nothing, so a pour that reads before the canon lands beneath it writes that file live, and the
+ * live entry outlasts the canon's landing. These ports hold the catch-up and every wave behind `floor` (the checkout watch's own
+ * catch-up, which lands the canon). The catch-up waits inside the seat's one queue, so a wave hinted meanwhile buffers and drains
+ * after it. A floor that failed frees them all the same: they then compare against what stands.
+ */
+export function pourBehindFloor<P extends Pick<FacePoolPorts, "catchUp" | "wave">>(ports: P, floor: Promise<unknown>): P {
+  const stood = floor.then(() => undefined, () => undefined);
+  return { ...ports, catchUp: async () => { await stood; return ports.catchUp(); }, wave: async (files: readonly string[]) => { await stood; return ports.wave(files); } };
+}
+
 // ── the one seat both hosts take ───────────────────────────────────────────────────────────────────────────────
 
 interface SeatOptions {

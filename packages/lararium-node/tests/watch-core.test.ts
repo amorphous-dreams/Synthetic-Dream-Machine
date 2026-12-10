@@ -730,3 +730,43 @@ describe("ONE DRAIN: catch-up, waves and the stand-down ride one queue (events w
     expect(order).toEqual(["catch-up open", "catch-up close", "commit"]);
   });
 });
+
+describe("THE FLOOR STANDS BEFORE A POUR COMPARES AGAINST IT (founding-bench 2b: a floor-equal file landed live)", () => {
+  test("RED: `pourBehindFloor` holds the catch-up and every wave behind the floor, and a hint meanwhile drains after", async () => {
+    const { watch, fire } = fakeWatch();
+    const order: string[] = [];
+    let land: () => void = () => {};
+    const floor = new Promise<void>((r) => { land = () => { order.push("floor lands"); r(); }; });
+    const host = wc.armFacePoolWatch({
+      pool, watch, cookie: async () => true, settleMs: 5, log: () => {},
+      ports: { ...wc.pourBehindFloor({ catchUp: async () => { order.push("catch-up"); }, wave: async () => { order.push("wave"); } }, floor), commit: async () => ({ committed: false, why: "nothing-moved" }) },
+    });
+    await settle(20);
+    put("wikis/daemon/A.tid", tid("A"));
+    fire("wikis/daemon/A.tid");
+    await settle(30);
+    expect(order).toEqual([]);
+    land();
+    expect(await host.armed).toBe("live");
+    await host.down("down");
+    expect(order).toEqual(["floor lands", "catch-up", "wave"]);
+  });
+
+  test("RED: a floor that failed frees the catch-up, which then compares against what stands", async () => {
+    const { watch } = fakeWatch();
+    const reading = { landed: 1, refused: [], standsOff: [], unanswered: 0 };
+    const host = wc.armFacePoolWatch({
+      pool, watch, cookie: async () => true, settleMs: 5, log: () => {},
+      ports: { ...wc.pourBehindFloor({ catchUp: async () => reading, wave: async () => {} }, Promise.reject(new Error("the checkout's catch-up refused"))), commit: async () => ({ committed: false, why: "nothing-moved" }) },
+    });
+    expect(await host.caughtUp).toEqual({ ran: true, reading });
+    await host.down("down");
+  });
+
+  test("RED: the vessel arms the checkout watch first, and the face pool and every workspace pour behind its catch-up", () => {
+    const src = readFileSync(new URL("../src/open-node-vessel.ts", import.meta.url), "utf8");
+    expect(src).toMatch(/armFacePoolWatch\(\{ pool, owner: wornFaceSegment, ports: pourBehindFloor\(poolIngestPorts\(/);
+    expect(src).toMatch(/armWorkspaceWatch\(\{ workspace: dir, tree, name, ports: pourBehindFloor\(workspaceIngestPorts\(/);
+    expect(src.indexOf("armCheckoutWatch({")).toBeLessThan(src.indexOf("armFacePoolWatch({ pool,"));
+  });
+});
