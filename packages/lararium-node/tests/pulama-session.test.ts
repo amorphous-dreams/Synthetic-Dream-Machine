@@ -106,8 +106,39 @@ describe("RED pulama-serves-no-key: no frame either side writes carries a key th
     for (const key of fx.faceKeys) expect([...key].every((b) => b === 0)).toBe(true);
     await vi.waitFor(() => expect(closed).toBe(1));
     expect(vessel.isUnlocked()).toBe(false);
-    // A hello at an unlit pūlama refuses by name and reaches no gate.
-    await expect(fx.vessel().unlock([])).rejects.toMatchObject({ name: "PulamaRefused", reading: "pulama-locked" });
+  });
+
+  test("RED held-hello: an unlit pūlama answers a hello at once with `pending`, holds it open, and the hand's light passes it through the gate; a channel that closes while held leaves nothing held", async () => {
+    let gateReads = 0;
+    fx = await standPulama("pulama-held-hello", () => { const g = openGate({ faces: lend(0), coldReads: [] }); return { admit: (offer: unknown) => { gateReads += 1; return g.admit(offer); } }; });
+    await fx.kept.foundFace({ group: personaGroupDigest(GROUP_A), ordinal: 0, slots: fixtureSlots });
+    await fx.server.lock();
+    const vessel = fx.vessel();
+    const heard: string[] = [];
+    vessel.onPending((reading) => heard.push(reading));
+    let stood = false;
+    const dialing = vessel.unlock([]).then(() => { stood = true; });
+    // The answer comes at once, with no clock: the pending frame names the unlit pūlama, and no gate reads yet.
+    await vi.waitFor(() => expect(heard).toEqual(["pulama-locked"]));
+    expect(vessel.pending()).toBe("pulama-locked");
+    expect(stood).toBe(false);
+    expect(gateReads).toBe(0);
+    // A second dial whose channel closes while held leaves nothing held behind it.
+    const gone = fx.vessel();
+    const goneHeard: string[] = [];
+    gone.onPending((reading) => goneHeard.push(reading));
+    const goneDial = gone.unlock([]).catch((err: unknown) => err);
+    await vi.waitFor(() => expect(goneHeard).toEqual(["pulama-locked"]));
+    await gone.lock();
+    expect(await goneDial).toMatchObject({ reading: "pulama-unreachable" });
+    // The hand's light passes the held hello through the gate: the session stands and the pending reading clears.
+    await fx.kept.adopt(fx.treeKey);
+    fx.server.refresh();
+    await dialing;
+    expect(stood).toBe(true);
+    expect(vessel.isUnlocked()).toBe(true);
+    expect(vessel.pending()).toBe(null);
+    expect(fx.server.sessions()).toBe(1);
   });
 });
 

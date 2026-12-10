@@ -19,10 +19,10 @@
  * daemon mount among the faces served (`daemonMountOrdinal`) and lights the rest beside it, and no session sets a vessel-wide
  * face. No floor composition stands first only to tear down: the Repo, the catalog, the Nexus island and the genesis open one
  * time. A dial that serves no session names its refusal once and the vessel composes at the floor; a composition the vessel
- * refuses over its session leaves the floor standing, as every refused sovereign composition does. A pūlama that stays
- * silent past the dial's liveness bound holds no floor back: the floor composes meanwhile, and the dial, once it lands,
- * composes over it as a custody unlock does. The bound paces that one interim floor and reads no verdict: which composition
- * the vessel ends on follows the session's own events. Nothing stored lifts a boot: with no session served, the floor stands.
+ * refuses over its session leaves the floor standing, as every refused sovereign composition does. An unlit pūlama answers
+ * the hello at once with `pending` and holds it open: the floor composes on that frame, and the dial, once the hand lights the
+ * pūlama, composes over it as a custody unlock does. No clock paces it: which composition the vessel ends on follows the
+ * session's own frames. Nothing stored lifts a boot: with no session served, the floor stands.
  * A dropped session redials: the floor composes first, then a bounded redial (`REDIAL_DELAYS_MS`, a few minutes of backoff, one
  * dial per delay) runs this same dial until a session stands; where the pūlama serves none by the last delay, the vessel keeps the
  * floor and `lares vault
@@ -100,6 +100,12 @@ export interface PulamaStandingBy {
   readonly refused?: string;
 }
 
+/** The redial's timer seat where none rides: it calls `fn` once after `ms` unless the returned stop runs first. */
+const timerAfter = (fn: () => void, ms: number): (() => void) => {
+  const handle = setTimeout(fn, ms);
+  return () => clearTimeout(handle);
+};
+
 /**
  * Seat the listener that composes at the floor when the session drops, and answer the one `dial` both the boot and the
  * custody door's `unlock` run: ask the pūlama, compose on what it serves, rest the host half.
@@ -117,7 +123,7 @@ export function pulamaStandBy(a: {
   readonly redialDelaysMs?: readonly number[];
   /** The redial's timer seat (tests fire it by hand): it calls `fn` once after `ms` unless the returned stop runs first. */
   readonly after?: (fn: () => void, ms: number) => () => void;
-}): { dial(): Promise<PulamaStandingBy>; waits(): string | null; goodbye(): Promise<boolean> } {
+}): { dial(held?: (reading: string) => void): Promise<PulamaStandingBy>; waits(): string | null; goodbye(): Promise<boolean> } {
   let leaving = false;
   /** Why the last dial stood no session (`composition-refused` among the pūlama's own readings); null while a session stands. */
   let lastWaits: string | null = null;
@@ -163,7 +169,15 @@ export function pulamaStandBy(a: {
   };
   // ONE DIAL AT A TIME: a second caller waits on the dial in flight, so nobody reads a session the composition has yet to stand on.
   let inflight: Promise<PulamaStandingBy> | null = null;
-  const dial = (): Promise<PulamaStandingBy> => inflight ??= dialOnce().then((by) => { lastWaits = by.waits; return by; }).finally(() => { inflight = null; });
+  // A HELD DIAL SAYS SO AT ONCE: a caller that hears `held` learns the pūlama rests unlit and holds the hello open (the dial still
+  // resolves once it lights, refuses, or the channel closes); a caller joining a dial already held hears it as it joins.
+  const dial = (held?: (reading: string) => void): Promise<PulamaStandingBy> => {
+    const stop = held === undefined ? () => {} : a.holder.onPending(held);
+    const now = a.holder.pending();
+    const by = inflight ??= dialOnce().then((by) => { lastWaits = by.waits; return by; }).finally(() => { inflight = null; });
+    if (held !== undefined && now !== null) held(now);
+    return by.finally(stop);
+  };
   const dialOnce = async (): Promise<PulamaStandingBy> => {
   if (a.holder.isUnlocked()) return { session: true, waits: null };
   try {
@@ -261,19 +275,26 @@ export async function cleanGoodbye(closed: { readonly whole: boolean }, goodbye:
   }
 }
 
+/**
+ * A dial that answers a held hello at once: where the pūlama holds the dial open (it rests unlit), this answers no session with the
+ * held reading, and the dial stays asked behind it, composing over the floor once the hand lights the pūlama. A wear reads this.
+ */
+export function dialOrHeld(standBy: Pick<ReturnType<typeof pulamaStandBy>, "dial">): Promise<PulamaStandingBy> {
+  return new Promise<PulamaStandingBy>((resolve, reject) => {
+    standBy.dial((reading) => resolve({ session: false, waits: reading })).then(resolve, reject);
+  });
+}
+
 /** Seat the stand-by and dial once; answers whether a session stood. */
 export async function standByPulama(a: Parameters<typeof pulamaStandBy>[0]): Promise<boolean> {
   return (await pulamaStandBy(a).dial()).session;
 }
 
-/** How long the boot's first dial may stay silent before the floor composes meanwhile: a liveness bound on the floor's
- *  availability, never a verdict on the session. */
-export const FIRST_DIAL_SILENCE_MS = 5_000;
-
 /** What the boot's first stand reads and asks of the vessel. */
 export interface FirstStandPorts {
-  /** The one dial (`pulamaStandBy().dial`): it composes over the session it is served, and composes nothing where none is served. */
-  readonly dial: () => Promise<PulamaStandingBy>;
+  /** The one dial (`pulamaStandBy().dial`): it composes over the session it is served, and composes nothing where none is served.
+   *  `held` runs where the pūlama answers that it holds the hello open (it rests unlit), before the dial resolves. */
+  readonly dial: (held: (reading: string) => void) => Promise<PulamaStandingBy>;
   /** Compose at the floor, on the vessel's one recomposition chain. A floor that refuses rejects, and the boot ends on it. */
   readonly floor: () => Promise<unknown>;
   /** The chain holds an ask for a composition: it stands, or it stands next. */
@@ -281,16 +302,7 @@ export interface FirstStandPorts {
   /** A composition stands now. */
   readonly stands: () => boolean;
   readonly onLog: (line: string) => void;
-  /** The silence bound; `FIRST_DIAL_SILENCE_MS` where none rides. */
-  readonly silenceMs?: number;
-  /** The bound's seat (tests fire it by hand): it calls `fn` once after `ms` unless the returned stop runs first. */
-  readonly after?: (fn: () => void, ms: number) => () => void;
 }
-
-const timerAfter = (fn: () => void, ms: number): (() => void) => {
-  const handle = setTimeout(fn, ms);
-  return () => clearTimeout(handle);
-};
 
 /**
  * THE BOOT'S FIRST STAND, where the environment names a pūlama: dial before anything composes, so a served session composes
@@ -299,8 +311,9 @@ const timerAfter = (fn: () => void, ms: number): (() => void) => {
  *   a session served          the dial composed over it; no floor composition stood first
  *   no session served         the dial composed nothing, so the floor composes here
  *   a composition refused     the refusal's own fallback left the floor standing; where it left none, the floor composes here
- *   a pūlama silent past the bound   the floor composes meanwhile (unless the chain already holds an ask), and the dial
- *                             stays asked: once it lands it composes over that floor, as a custody unlock does
+ *   a hello the pūlama holds  it answers `pending` at once (it rests unlit), so the floor composes meanwhile (unless the chain
+ *                             already holds an ask), and the dial stays asked: once the hand lights the pūlama it composes over
+ *                             that floor, as a custody unlock does. No clock decides when the floor composes.
  *
  * Every composition here runs on the vessel's one recomposition chain (`floor`, and the dial's own recompose), so none overlaps
  * another. A floor that refuses rejects this call, as a refused floor ends every boot.
@@ -311,24 +324,25 @@ export async function standFirstByPulama(p: FirstStandPorts): Promise<PulamaStan
   const fell = new Promise<never>((_resolve, reject) => { floorFell = reject; });
   // The race below hears it; this hold keeps a fall that lands after the dial from reading unhandled before the await under it.
   fell.catch(() => undefined);
-  const silenceMs = p.silenceMs ?? FIRST_DIAL_SILENCE_MS;
-  const stop = (p.after ?? timerAfter)(() => {
+  // THE BOOT GOES ON OVER A HELD DIAL: the floor stands, the first stand answers no session with the held reading, and the dial
+  // stays asked behind it, so the hand's light composes over that floor whenever it lands.
+  let heldBy: (by: PulamaStandingBy) => void = () => {};
+  const floorStood = new Promise<PulamaStandingBy>((resolve) => { heldBy = resolve; });
+  const heldHello = (reading: string): void => {
     // A dial that already asked for its composition holds the chain: a floor asked now would tear that composition down.
-    if (p.asked()) return;
-    p.onLog(`the pūlama gave the first dial no answer within ${silenceMs}ms; the floor composes meanwhile, and the dial stays asked`);
+    if (held.floor !== null || p.asked()) return;
+    p.onLog(`the pūlama holds the first dial (${reading}); the floor composes meanwhile, and the dial stays asked`);
     held.floor = p.floor();
-    held.floor.catch(floorFell);
-  }, silenceMs);
-  let by: PulamaStandingBy;
-  try {
-    by = await Promise.race([
-      p.dial().catch((err: unknown): PulamaStandingBy => {
-        p.onLog(`the first dial did not settle (${err instanceof Error ? err.message : String(err)}); this vessel keeps the floor`);
-        return { session: false, waits: "pulama-unreachable" };
-      }),
-      fell,
-    ]);
-  } finally { stop(); }
+    held.floor.then(() => heldBy({ session: false, waits: reading }), floorFell);
+  };
+  const by = await Promise.race([
+    p.dial(heldHello).catch((err: unknown): PulamaStandingBy => {
+      p.onLog(`the first dial did not settle (${err instanceof Error ? err.message : String(err)}); this vessel keeps the floor`);
+      return { session: false, waits: "pulama-unreachable" };
+    }),
+    floorStood,
+    fell,
+  ]);
   // The interim floor settles before this reads what stands: a floor that refused rises here.
   if (held.floor !== null) await held.floor;
   if (!p.stands()) await p.floor();

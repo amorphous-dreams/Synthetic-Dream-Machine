@@ -8,7 +8,9 @@
  *
  * ── A HELLO PASSES THE GATE BEFORE ANYTHING SERVES ──────────────────────────────────────────────
  * A channel's first frame carries its offer, and beside it the vessel life it dials for (`life: {id}`, `vessel-life`), which the
- * pūlama checks against the life its own hearth names; a hello naming no life, or another, seats a session with none. An unlit pūlama refuses `pulama-locked` and asks the gate nothing. Lit, the
+ * pūlama checks against the life its own hearth names; a hello naming no life, or another, seats a session with none. An unlit pūlama answers the hello at once with a `pending`
+ * frame (`reading: pulama-locked`), asks the gate nothing and holds the hello open: once the hand lights it, the held hello passes
+ * the gate as any other, and a channel that closes meanwhile leaves nothing held. Lit, the
  * gate (`PulamaGate`, the kūkulu gate in the product) reads the offer and answers the session's scope or a refusal by
  * reading. The gate claims the lei's return before it answers, so nothing serves ahead of the claim.
  *
@@ -193,6 +195,12 @@ export function servePulama(a: {
   const { holder } = a;
   const log = a.onLog ?? (() => {});
   const live = new Set<Session>();
+  /** Hellos an unlit pūlama holds open: each one passes the gate once the hand lights the holder. */
+  const held = new Set<() => void>();
+  const releaseHeld = (): void => {
+    if (!holder.isUnlocked()) return;
+    for (const pass of [...held]) { held.delete(pass); pass(); }
+  };
   let nextClaim = 1;
   /** The face a vessel's wear door last wore, by ordinal: memory alone, forgotten at the lock. */
   let worn: number | undefined;
@@ -589,7 +597,7 @@ export function servePulama(a: {
     return held.locking;
   };
 
-  holder.onOpened?.(() => { for (const s of live) withDerived((derived) => s.channel.send({ t: "ev", standing: standing(s), derived })); });
+  holder.onOpened?.(() => { releaseHeld(); for (const s of live) withDerived((derived) => s.channel.send({ t: "ev", standing: standing(s), derived })); });
   // A FACE THAT SHUTS HERE TELLS EVERY SESSION AT ONCE: the standing leaves the lent face's opening out the moment it locks, so a
   // vessel's window on a lock it has not heard stays the message's own latency, never a wait for a refresh.
   holder.onClosed?.(() => { for (const s of live) withDerived((derived) => s.channel.send({ t: "ev", standing: standing(s), derived })); });
@@ -610,7 +618,8 @@ export function servePulama(a: {
       let session: Session | null = null;
       let greeted = false;
       let gone = false;
-      channel.onClose(() => { gone = true; if (session) end(session); });
+      let pass: (() => void) | null = null;
+      channel.onClose(() => { gone = true; if (pass !== null) held.delete(pass); if (session) end(session); });
       channel.onFrame((f) => {
         if (session) { serve(session, f); return; }
         // Anything but one hello, or a frame sent while the gate still reads, ends the channel (and, through `gone`, the admission).
@@ -621,8 +630,7 @@ export function servePulama(a: {
           channel.send({ t: "refused", reading, ...(why ? { why } : {}) });
           channel.close();
         };
-        if (!holder.isUnlocked()) { refuse("pulama-locked", "the pūlama rests unlit: the operator lights it by their own hand"); return; }
-        a.gate.admit(f["offer"]).then((admitted) => {
+        const admit = (): void => { a.gate.admit(f["offer"]).then((admitted) => {
           if (!admitted.ok) { refuse(admitted.reading, admitted.why); return; }
           // NO SET NEVER MEANS EVERY FACE: a scope that names no lent set refuses by the set's own reading.
           const lent = lentFacesOf((admitted.scope as { readonly faces?: unknown }).faces);
@@ -643,7 +651,14 @@ export function servePulama(a: {
           recordLend(s);
           withDerived((derived) => channel.send({ t: "session", scope: { faces: lentFacesWire(s.scope.faces), ...(s.scope.unlent?.length ? { unlent: s.scope.unlent } : {}) }, standing: standing(s), derived }));
           log(`session opened: lends ${renderLentFaces(s.scope.faces)}${s.scope.unlent?.length ? `; ${s.scope.unlent.map((u) => `h${u.ordinal} waits (${u.reading})`).join(", ")}` : ""}`);
-        }, () => refuse("pulama-gate-faulted"));
+        }, () => refuse("pulama-gate-faulted")); };
+        if (holder.isUnlocked()) { admit(); return; }
+        // AN UNLIT PŪLAMA ANSWERS AT ONCE AND HOLDS THE HELLO: the vessel composes its floor on `pending`, and the hand's light
+        // passes this hello through the gate (`releaseHeld`); no clock stands between them.
+        log("hello held: the pūlama rests unlit until the operator lights it by their own hand");
+        pass = () => { pass = null; if (!gone) admit(); };
+        held.add(pass);
+        channel.send({ t: "pending", reading: "pulama-locked", why: "the pūlama rests unlit: the operator lights it by their own hand (`lares pulama light`)" });
       });
     },
     async lock() {
@@ -656,7 +671,7 @@ export function servePulama(a: {
       await holder.lock();
       log("locked: every key zero-filled");
     },
-    refresh() { for (const s of live) withDerived((derived) => s.channel.send({ t: "ev", standing: standing(s), derived })); },
+    refresh() { releaseHeld(); for (const s of live) withDerived((derived) => s.channel.send({ t: "ev", standing: standing(s), derived })); },
     async closeFace(ordinal, options) {
       const at = readFaceIndexSync(holder.homes.identity).faces[ordinal];
       const fcid = at !== undefined && "fcid" in at ? at.fcid : null;

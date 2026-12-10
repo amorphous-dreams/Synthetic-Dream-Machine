@@ -78,6 +78,10 @@ export interface PulamaHolder extends CustodyHolder {
   landRite(): Promise<{ readonly par: boolean }>;
   /** What the pūlama answered this side's last hello, where it refused one and no session stood since; null otherwise. */
   waits(): string | null;
+  /** The reading a held hello carries (`pending`: the pūlama rests unlit and holds the dial open); null while no dial waits held. */
+  pending(): string | null;
+  /** Hear a dial the pūlama holds: the listener runs once per held hello, with its reading. Returns the unsubscribe. */
+  onPending(listener: (reading: string) => void): () => void;
   /** The face the pūlama remembers a wear door last wore, by ordinal, as the session's standing carries it; undefined
    *  with no session or no wear heard. The ordinal may name a face outside this session's lend: the reader checks. */
   worn(): number | undefined;
@@ -192,19 +196,32 @@ export function makePulamaHolder(a: {
     }
   };
 
+  /** The reading of the hello the pūlama holds open (`pending`), while the dial waits on it; null otherwise. */
+  let heldReading: string | null = null;
+  /** The channel of the dial in flight: a leaving closes it where the pūlama holds that hello open, so nothing stays held. */
+  let dialChannel: PulamaChannel | null = null;
+  const pendingListeners = new Set<(reading: string) => void>();
   const doDial = async (): Promise<HolderUnlock> => {
     const began = left;
     const channel = await a.dial();
+    dialChannel = channel;
     const offer = await a.offer();
     const life = a.life?.();
     const answered = await new Promise<PulamaFrame | null>((resolve) => {
       channel.onClose(() => resolve(null));
       channel.onFrame((f) => {
         const s = session;
-        if (s !== null && s.channel === channel) onFrame(s, f); else resolve(f);
+        if (s !== null && s.channel === channel) { onFrame(s, f); return; }
+        // A HELD HELLO: the pūlama answered at once that it rests unlit, and holds this dial open until the hand lights it.
+        if (f.t === "pending") {
+          heldReading = typeof f["reading"] === "string" ? f["reading"] : "pulama-locked";
+          for (const l of [...pendingListeners]) { try { l(heldReading); } catch { /* a listener's fault never reaches the holder */ } }
+          return;
+        }
+        resolve(f);
       });
       channel.send({ t: "hello", offer, ...(life !== undefined ? { life } : {}) });
-    });
+    }).finally(() => { heldReading = null; dialChannel = null; });
     if (answered === null) throw new PulamaRefused("pulama-unreachable", "the pūlama closed the channel before it answered the hello");
     if (answered.t !== "session") {
       channel.close();
@@ -300,13 +317,15 @@ export function makePulamaHolder(a: {
     },
     proves: () => needsHuman("a proof of the vessel's route"),
     adopt: () => needsHuman("an adoption"),
-    async lock() { left += 1; const s = session; if (s !== null) { s.channel.close(); drop(s); } },
+    async lock() { left += 1; if (heldReading !== null) dialChannel?.close(); const s = session; if (s !== null) { s.channel.close(); drop(s); } },
     isUnlocked: () => session !== null,
     onOpened(listener) { openedListeners.add(listener); return () => { openedListeners.delete(listener); }; },
     onClosed(listener) { closedListeners.add(listener); return () => { closedListeners.delete(listener); }; },
     lends: () => session?.scope.faces.map((f) => f.ordinal) ?? [],
     waiting: () => session?.standing.waiting ?? [],
     waits: () => (session === null ? refused : null),
+    pending: () => heldReading,
+    onPending(listener) { pendingListeners.add(listener); return () => { pendingListeners.delete(listener); }; },
     worn: () => session?.standing.worn,
     async tellWorn(ordinal) { await call("face.worn", { ordinal }); },
     async takeRecard(ordinal) { return (await call("face.recard", { ordinal })) === true; },

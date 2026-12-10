@@ -402,8 +402,8 @@ holding no key, and then dials before anything composes. The pronaos composes ah
 page, the worker and the seed answer at every step below (#/the-arrival-page), and the MCP seat's messenger (the iris
 core) keeps answering across the hearth's sleep, naming `hearth-sleeps` for a call no child stands to take.
 * ''A session served'': the dial names the faces the pūlama lends, and the vessel composes ONCE over them, sovereign. No floor composition stands first only to tear down for the sovereign one.
-* ''No session served'' (the pūlama locked, unreachable or refusing; a composition the vessel refused over the session): the dial names its refusal once and the floor composes. A cure rides the refusal: `lares wear` asks the custody door, which runs this same dial again and carries no credential.
-* ''A pūlama silent past the first dial's bound'' (`FIRST_DIAL_SILENCE_MS`, five seconds): an interim floor composes meanwhile, so the house answers while the keeper stays quiet, and the dial stays asked. When the dial lands, it composes over that interim floor as a custody unlock does. A dial that already asked for its composition holds the chain, and no interim floor stands.
+* ''No session served'' (the pūlama unreachable or refusing; a composition the vessel refused over the session): the dial names its refusal once and the floor composes. A cure rides the refusal: `lares wear` asks the custody door, which runs this same dial again and carries no credential.
+* ''A hello the pūlama holds'' (it rests unlit): it answers at once with a `pending` frame and holds the hello open, so an interim floor composes on that frame and the house answers while the keeper waits on the hand, and the dial stays asked. When the hand lights the pūlama (`lares pulama light`), the held hello passes the gate and the dial composes over that interim floor as a custody unlock does. A dial that already asked for its composition holds the chain, and no interim floor stands. No clock decides any of it; a `lares wear` that meets a held hello answers at once with the held reading.
 * ''The session drops'' (the pūlama locked, its process ended or the socket went): the vessel composes at the floor again.
 * ''A vessel that names no pūlama'' composes its floor first, and a human's unlock raises it.
 
@@ -466,6 +466,6 @@ keeps ''the place'' — which is precisely the floor. The myth bore this load be
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;aDlX9miIYFE7UeeP_9j951hITOQ8RNYx4itj4TZU5YI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;s9R7uWGRe2ddBc4BQom2HTKuYBzud9YIgpi4L_7D8vo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

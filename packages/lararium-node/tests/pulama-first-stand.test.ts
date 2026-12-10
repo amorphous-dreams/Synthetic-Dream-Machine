@@ -6,28 +6,40 @@
  *   F1  RED: a session served composes once, sovereign; no floor composes before it or after it;
  *   F2  CONTROL: a pūlama that serves no session composes the floor, once;
  *   F3  a composition the vessel refuses over its session leaves the floor its own fallback stood, and asks no second one;
- *   F4  a pūlama silent past the dial's bound composes the floor meanwhile, and the dial, once it lands, composes over it;
- *   F5  CONTROL: the bound firing over a dial that already asked for its composition asks no floor (a floor asked then
- *       would tear the sovereign composition down);
- *   F6  a floor that refuses while the pūlama stays silent ends the first stand, as a refused floor ends every boot;
+ *   F4  RED: a hello the pūlama holds (`pending`: it rests unlit) composes the floor at once, no clock asked, and the first stand
+ *       answers no session; the dial stays asked, and once the hand lights the pūlama it composes over that floor;
+ *   F5  CONTROL: a held frame over a dial that already asked for its composition asks no floor (a floor asked then would tear
+ *       the sovereign composition down);
+ *   F6  a floor that refuses while the pūlama holds the hello ends the first stand, as a refused floor ends every boot;
  *   F7  a recompose that throws under the dial leaves no composition, so the floor composes;
  */
 import { describe, expect, test } from "vitest";
 import type { PulamaHolder } from "../src/pulama-holder.js";
 import { pulamaStandBy, standFirstByPulama } from "../src/pulama-seat.js";
 
-/** A holder whose pūlama answers each dial as `serve` says: a session, a refusal by name, or silence until `land` runs. */
-function fakeHolder(serve: "session" | "refuses" | "silent"): PulamaHolder & { land(): void } {
+/** A holder whose pūlama answers each dial as `serve` says: a session, a refusal by name, or a held hello (`pending`) until `land`
+ *  runs (the hand's light). */
+function fakeHolder(serve: "session" | "refuses" | "held"): PulamaHolder & { land(): void } {
   let open = false;
   let land: () => void = () => {};
   const landed = new Promise<void>((resolve) => { land = resolve; });
+  let held: string | null = null;
+  const pendingListeners = new Set<(reading: string) => void>();
   const h = {
     land: () => land(),
     onClosed: () => () => {},
     isUnlocked: () => open,
+    pending: () => held,
+    onPending: (l: (reading: string) => void) => { pendingListeners.add(l); return () => { pendingListeners.delete(l); }; },
     unlock: async () => {
       if (serve === "refuses") throw Object.assign(new Error("pulama-image-unadmitted"), { reading: "pulama-image-unadmitted" });
-      if (serve === "silent") await landed;
+      if (serve === "held") {
+        await Promise.resolve();
+        held = "pulama-locked";
+        for (const l of [...pendingListeners]) l(held);
+        await landed;
+        held = null;
+      }
       open = true;
       return { reading: "opens", slot: "pulama" };
     },
@@ -46,7 +58,7 @@ function fakeHolder(serve: "session" | "refuses" | "silent"): PulamaHolder & { l
  * off what composed last. `refuse` stands the sovereign composition's own floor fallback; `throws` makes it throw with nothing
  * standing; `floorRefuses` makes the floor itself refuse.
  */
-function vessel(serve: "session" | "refuses" | "silent", over: { refuse?: boolean; throws?: boolean; floorRefuses?: boolean } = {}) {
+function vessel(serve: "session" | "refuses" | "held", over: { refuse?: boolean; throws?: boolean; floorRefuses?: boolean } = {}) {
   const composed: string[] = [];
   const logs: string[] = [];
   let asks = 0;
@@ -68,18 +80,15 @@ function vessel(serve: "session" | "refuses" | "silent", over: { refuse?: boolea
   };
   const holder = fakeHolder(serve);
   const by = pulamaStandBy({ holder, recompose, onLog: (line) => logs.push(line) });
-  let fire: () => void = () => {};
-  let stopped = false;
+  let dialed: Promise<unknown> = Promise.resolve();
   const first = () => standFirstByPulama({
-    dial: () => by.dial(),
+    dial: (held) => { const d = by.dial(held); dialed = d; return d; },
     floor: () => recompose(false),
     asked: () => asks > 0,
     stands: () => standing !== null,
     onLog: (line) => logs.push(line),
-    silenceMs: 5_000,
-    after: (fn) => { fire = () => { if (!stopped) fn(); }; return () => { stopped = true; }; },
   });
-  return { composed, logs, holder, first, fire: () => fire(), standing: () => standing, recompose };
+  return { composed, logs, holder, first, dialed: () => dialed, standing: () => standing, recompose };
 }
 
 /** Let every settled promise run its continuations. */
@@ -109,51 +118,45 @@ describe("the first stand dials before it composes", () => {
     expect(v.holder.isUnlocked()).toBe(false);
   });
 
-  test("F4: a pūlama silent past the bound composes the floor meanwhile, and the dial that lands later composes over it", async () => {
-    const v = vessel("silent");
-    const first = v.first();
-    await settle();
-    expect(v.composed).toEqual([]);
-    v.fire();
-    await settle();
+  test("F4 RED: a held hello composes the floor at once, the first stand answers no session, and the hand's light composes over that floor", async () => {
+    const v = vessel("held");
+    // No clock rides the ports: the held frame alone composes the floor.
+    expect(await v.first()).toEqual({ session: false, waits: "pulama-locked" });
     expect(v.composed).toEqual(["floor"]);
     expect(v.standing()).toBe("herm");
-    expect(v.logs.some((line) => line.includes("no answer within 5000ms"))).toBe(true);
+    expect(v.logs.some((line) => line.includes("holds the first dial (pulama-locked)"))).toBe(true);
+    // The dial stays asked behind the first stand: the light lands it, and it composes over the floor.
     v.holder.land();
-    expect(await first).toEqual({ session: true, waits: null });
+    expect(await v.dialed()).toEqual({ session: true, waits: null });
     expect(v.composed).toEqual(["floor", "sovereign"]);
     expect(v.standing()).toBe("hearth");
   });
 
-  test("F5 CONTROL: the bound firing over a dial that already asked for its composition asks no floor", async () => {
-    // The dial holds the chain (its composition runs) when the bound fires: a floor asked then would queue behind the
+  test("F5 CONTROL: a held frame over a dial that already asked for its composition asks no floor", async () => {
+    // The dial holds the chain (its composition runs) when the held frame lands: a floor asked then would queue behind the
     // sovereign composition and tear it down.
     let asks = 0, stands = false;
     let release: () => void = () => {};
     const composing = new Promise<void>((resolve) => { release = resolve; });
-    let fire: () => void = () => {};
+    let hold: (reading: string) => void = () => {};
     const floors: string[] = [];
     const first = standFirstByPulama({
-      dial: async () => { asks += 1; await composing; stands = true; return { session: true, waits: null }; },
+      dial: async (held) => { hold = held; asks += 1; await composing; stands = true; return { session: true, waits: null }; },
       floor: async () => { floors.push("floor"); },
       asked: () => asks > 0,
       stands: () => stands,
       onLog: () => {},
-      after: (fn) => { fire = fn; return () => {}; },
     });
     await settle();
-    fire();
+    hold("pulama-locked");
     release();
     expect(await first).toEqual({ session: true, waits: null });
     expect(floors).toEqual([]);
   });
 
-  test("F6: a floor that refuses while the pūlama stays silent ends the first stand", async () => {
-    const v = vessel("silent", { floorRefuses: true });
-    const first = v.first();
-    await settle();
-    v.fire();
-    await expect(first).rejects.toThrow("the floor refused");
+  test("F6: a floor that refuses while the pūlama holds the hello ends the first stand", async () => {
+    const v = vessel("held", { floorRefuses: true });
+    await expect(v.first()).rejects.toThrow("the floor refused");
     expect(v.composed).toEqual(["floor-refused"]);
   });
 

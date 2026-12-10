@@ -88,7 +88,7 @@ import { rendezvousDir, standingPath, markerIsOurs } from "@lararium/mesh/rendez
 import { readVesselDid } from "./door.js";
 import { loadVesselIdentity, vesselFloorKeyDoor, sovereignStands, makeNodePersonaPetnameStore, mountedFaceOrdinal, setMountedFace } from "./node-vessel-identity.js";
 import { CROSS_FACE_READ_VERBS } from "@lararium/mesh/cross-face-reach";
-import { KUKULU_OFFER_ENV, cleanGoodbye, lifeCloses, namesPulama, pulamaStandBy, readHouseWornFace, standFirstByPulama, vesselPulamaHolder } from "./pulama-seat.js";
+import { KUKULU_OFFER_ENV, cleanGoodbye, dialOrHeld, lifeCloses, namesPulama, pulamaStandBy, readHouseWornFace, standFirstByPulama, vesselPulamaHolder } from "./pulama-seat.js";
 import { consumeKukuluOffer } from "./kukulu-offer.js";
 import { NoStoodNexus, stoodFloorPins } from "./hearth-sovereign-pin.js";
 import { getMempalaceClient }           from "@lararium/mempalace";
@@ -570,7 +570,7 @@ async function main(): Promise<void> {
   });
   custodyDoor = custodyFrameHandler({
     holder, recompose, testScratch,
-    ...(pulama !== null && standBy !== null ? { pulama: { standing: () => ({ session: pulama.isUnlocked(), waits: pulama.isUnlocked() ? null : (standBy.waits() ?? pulama.waits()) }), dial: () => standBy.dial(), lent: () => pulama.lends(), tellWorn: (o) => pulama.tellWorn(o), takeRecard: (o) => pulama.takeRecard(o), backupKey: (o) => pulama.backupKey(o), backupSeal: (o, b) => pulama.backupSeal(o, b) } } : {}),
+    ...(pulama !== null && standBy !== null ? { pulama: { standing: () => ({ session: pulama.isUnlocked(), waits: pulama.isUnlocked() ? null : (standBy.waits() ?? pulama.waits()) }), dial: () => dialOrHeld(standBy), lent: () => pulama.lends(), tellWorn: (o) => pulama.tellWorn(o), takeRecard: (o) => pulama.takeRecard(o), backupKey: (o) => pulama.backupKey(o), backupSeal: (o, b) => pulama.backupSeal(o, b) } } : {}),
     lightFace: async (ordinal) => { if (!composition) throw new Error("composition unavailable"); return await composition.lightFace(ordinal); },
     dropFace: async (ordinal) => { if (!composition) throw new Error("composition unavailable"); await composition.dropFace(ordinal); },
     releaseFace: (ordinal) => { composition?.releaseFace?.(ordinal); },
@@ -619,11 +619,11 @@ async function main(): Promise<void> {
     // THE DIAL BEFORE ANY COMPOSITION: a session the pūlama serves composes this vessel ONCE, sovereign, mounted on its own
     // daemon mount among the faces lent, so no floor composition opens the Repo, the catalog, the Nexus island and the genesis
     // only to tear down for the composition that opens them again. Every composition of this path runs on the one
-    // recomposition chain, so the chain's gate opens here; a dial that serves no session, or a pūlama that stays silent past
-    // the dial's liveness bound, composes the floor (`standFirstByPulama`).
+    // recomposition chain, so the chain's gate opens here; a dial that serves no session, or one the pūlama holds open while it
+    // rests unlit (`pending`), composes the floor (`standFirstByPulama`).
     firstStood();
     byPulama = (await standFirstByPulama({
-      dial: () => standBy.dial(),
+      dial: (held) => standBy.dial(held),
       floor: () => recompose(false),
       asked: () => composeAsks > 0,
       stands: () => composition !== null,
