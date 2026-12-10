@@ -28,24 +28,11 @@ import { fileURLToPath } from "node:url";
 export const COURSES = new Set(["sensorium", "dreamnet", "nexus", "kumu", "offering", "browser-keeper", "security-wave", "carrier-act", "dreamdom"]);
 
 /**
- * Modules read close as neither sketch nor residue yet: the reader that walked the mesh and K2b orphans
- * (held-leaves road/sketches.md, 2026-12-10) never reached these. Each waits on that close read, which tags it a
- * sketch or burns it; the list only shrinks, and a module that gains a production reader must leave it.
+ * Modules read close as neither sketch nor residue yet. Both close reads (held-leaves road/sketches.md, 2026-12-10)
+ * reached every module the witness then named, so the list stands empty; it only shrinks, and a module that gains a
+ * production reader must leave it.
  */
-export const UNREAD = new Set([
-  "packages/lararium-mesh/src/capture/harvest.ts",
-  "packages/lararium-mesh/src/cert-expiry-gauge.ts",
-  "packages/lararium-mesh/src/fisher-rao.ts",
-  "packages/lararium-mesh/src/floor-announcement.ts",
-  "packages/lararium-mesh/src/introduction.ts",
-  "packages/lararium-mesh/src/re-anchoring.ts",
-  "packages/lararium-mesh/src/replica-rebuild-door.ts",
-  "packages/lararium-mesh/src/resolver.ts",
-  "packages/lararium-mesh/src/sink-flow.ts",
-  "packages/lararium-mesh/src/walker-grant.ts",
-  "packages/lararium-tw5/src/meme-ast/blocks-from-widget-tree.ts",
-  "packages/lararium-web/src/wiki-coherence-sink.ts",
-]);
+export const UNREAD = new Set([]);
 
 /**
  * Cross-package test contracts: a module both platform harnesses run, so its readers stand in tests by design.

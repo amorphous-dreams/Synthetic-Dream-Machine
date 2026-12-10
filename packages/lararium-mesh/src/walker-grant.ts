@@ -22,10 +22,11 @@
  * signature, so an unsigned grant learns nothing of the revoked set.
  *
  * WHAT WAITS FOR THE LIVE CUT. The keyed tag (`issueGrant`, `grantVerifiesAt`, `renewGrant` in `hosting.ts`) still
- * stands for its live callers; the one signed-byte cut moves the issuer, the sorter's check and the serving rows onto
- * this shape together, and E's walker arm waits on that cut.
+ * stands, with no production caller yet; the one signed-byte cut moves the issuer, the sorter's check and the serving
+ * rows onto this shape together, and E's walker arm waits on that cut.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/ember#/the-tiers
+ * Sketch: lar:///ha.ka.ba/lararium/mesh/ember · awaits dreamnet
  */
 import * as ed25519 from "@noble/ed25519";
 import { canonicalJsonBytes, hex } from "./crypto.js";

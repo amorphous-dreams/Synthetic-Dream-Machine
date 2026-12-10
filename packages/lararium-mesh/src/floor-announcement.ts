@@ -32,6 +32,7 @@
  * and the package barrel names it.
  *
  * Canon: lar:///ha.ka.ba/lares/api/pono/waking-floor#/the-announcement
+ * Sketch: lar:///ha.ka.ba/lares/api/pono/waking-floor · awaits nexus
  */
 import { hex, hexToBytes, sha256HexBytesSync, utf8Bytes } from "./crypto.js";
 import { WAKING_FLOOR_ANNOUNCE_DOMAIN } from "./domains.js";

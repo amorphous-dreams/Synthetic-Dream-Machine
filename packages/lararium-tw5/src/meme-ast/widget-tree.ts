@@ -1,3 +1,9 @@
+/**
+ * widget-tree — the in-VM MemeAst resolved into a semantic widget tree, every unregistered construct a named mark
+ * (Annex B); the blocks camera reads it.
+ *
+ * Sketch: lar:///ha.ka.ba/lares/docs/pono/dreamdom · awaits dreamdom
+ */
 import type { MemeAstNode } from "./types.js";
 
 export interface WidgetTreeNode {

@@ -28,10 +28,7 @@ const SELF = "tools/mesh-barrel-witness.test.mjs";
 const BARREL_SOURCE = "packages/lararium-mesh/src/index.ts";
 
 /** Readers that still name the barrel, each with the reason it waits. A healed one must leave this list. */
-const EXCEPTIONS = new Map([
-  ["packages/lararium-node/debug-arrows.mts",
-    "a dead debug script: it imports `parsePranalaEdges` and `@lararium/tldraw`, neither of which stands; it waits on a retire-or-revive ruling, not a path rewrite"],
-]);
+const EXCEPTIONS = new Map([]);
 
 /** Files whose subpath strings stand as fixtures for another instrument, never as imports. */
 const SUBPATH_FIXTURES = new Map([

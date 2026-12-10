@@ -49,7 +49,7 @@ resolution, becomes a rogue compression member. It bears load outside the tensio
 path.join(dirname(laresRoot), '..', 'packages', 'ha-ka-ba')
 
 // ✓ tensegrity — routes through the tension network
-resolveLarUri("lar:///ha.ka.ba/lares/api/lararium/...")
+wiki.getTiddler("lar:///ha.ka.ba/lares/api/lararium/...")
 ```
 
 ''MUST:'' All content references MUST use `lar:` URIs. Filesystem paths MUST resolve
@@ -227,6 +227,6 @@ The house's catma and pattern-integrity registries draw new material toward patt
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;nimKoDJqctdppdeflFDx-lkHcHdTjW7-DeSO1kK7gjo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;LcH2Xlu0cuS_XZLvlyT8TW088UvpfmhVtqBGfma0BAU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

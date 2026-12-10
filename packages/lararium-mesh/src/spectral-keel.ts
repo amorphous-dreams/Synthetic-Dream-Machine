@@ -5,8 +5,8 @@
  * into one home — the capstone holds (boundary-generates-the-basis): orthogonality FALLS OUT of a self-adjoint
  * operator, a chosen eigenvalue-band freezes one idempotent Π₀=W*W*ᵀ, and every reading rides its Karoubi
  * split X ≅ im(Π₀) ⊕ ker(Π₀). The frozen anchor drives `project`; the online `track` verb (self-emergence
- * under drift) rides subspace-track.ts today and folds into this keel's `track` next; `freeze` re-anchor +
- * the ocap facet tiers (read ⊂ write ⊂ anchor) ride the following sprints on this handle.
+ * under drift) folds subspace-track.ts's tracker into this keel; `freeze` re-anchors, and the ocap facet tiers
+ * (read ⊂ write ⊂ anchor) attenuate the handle in spectral-keel-cap.ts.
  *
  * THE DIRECTED CURE (Chung 2005): a directed walk runs NON-NORMAL — no shared orthonormal eigenbasis — so
  * recover the Perron stationary Φ (teleport-regularized), form L = I − ½(Π^½PΠ^-½ + Π^-½PᵀΠ^½), Π=diag(Φ);
@@ -18,7 +18,8 @@
  * Laplacian BOTTOM-k (the boundary, current behavior); a future sharp/Fisher end bakes −L so its top-k lands
  * as bottom-k (λ↦−λ fixes the eigenvectors) — one selection under a sign flip, no keepTop branch downstream.
  *
- * Meme: lar:///ha.ka.ba/lares/api/pono/mesh/flow
+ * Meme: lar:///ha.ka.ba/lares/api/pono/sensorium-machina
+ * Sketch: lar:///ha.ka.ba/lares/api/pono/sensorium-machina · awaits sensorium
  */
 
 import { jacobiEigen } from "./ffz-project.js";
@@ -357,7 +358,7 @@ export function residualComponentEvents(
   });
 }
 
-// ── the keel handle: the frozen anchor + its verbs (project now; track/freeze + ocap facets ride later) ──
+// ── the keel handle: the frozen anchor + its verbs (project, track, freeze; the ocap facets in spectral-keel-cap) ──
 
 export interface KeelOpts extends Omit<BoundaryOpts, "directed"> {
   /** The involution shore (orientation, never a verb flag): "smooth" keeps the Laplacian bottom-k boundary

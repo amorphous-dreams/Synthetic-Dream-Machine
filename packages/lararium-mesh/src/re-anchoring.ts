@@ -41,6 +41,7 @@
  *
  * Platform-blind: rides ./base-doc + ./crypto only. NO node: imports, no key, no I/O.
  * Meme: lar:///ha.ka.ba/lares/api/pono/re-anchoring-record
+ * Sketch: lar:///ha.ka.ba/lares/api/pono/re-anchoring-record · awaits dreamnet
  */
 
 import { verifyEdgeSignature } from "./delegation-edge.js";

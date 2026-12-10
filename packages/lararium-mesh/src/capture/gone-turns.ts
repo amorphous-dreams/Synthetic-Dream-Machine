@@ -1,10 +1,11 @@
 /**
  * gone-turns — the REWIND detector primitive (pure, dependency-free).
  *
- * The harvest index (`<root>/hearth/checkpoints/harvest/<wing>.ndjson`) is append-only, keyed by turn-uuid, with NO
- * gone-turn reconciliation: once a turn is recorded it stays, even if the operator later REWINDS the
- * transcript (an edited message, a branch abandoned) so that turn-uuid drops out of it. A turn the
- * index still holds but the current transcript does not carry reads as a GONE turn — a rewind.
+ * A capture index keyed by turn-uuid runs append-only, with NO gone-turn reconciliation: once a turn lands it
+ * stays, even if the operator later REWINDS the transcript (an edited message, a branch abandoned) so that
+ * turn-uuid drops out of it. A turn the index still holds but the current transcript no longer carries reads as a
+ * GONE turn — a rewind. (The bearing index the bare pour wrote, and the rewind diff that called this, burned in
+ * `644f937bad`; the sensorium heal names the index this reads next.)
  *
  * Kapae (rewind = set-aside, never erase) closes the worldline edges keyed to a gone turn
  * (mempalace/worldline-kg `kapaeTurn`). This primitive only DETECTS; the caller scopes the comparison
@@ -28,6 +29,7 @@
  *     operator edited a user turn / regenerated an assistant turn).
  *
  * Meme: lar:///ha.ka.ba/lararium/api/agent-worldline#/time (rewind = set-aside)
+ * Sketch: lar:///ha.ka.ba/lararium/api/agent-worldline · awaits sensorium
  */
 
 /**
@@ -36,7 +38,7 @@
  * is the caller's: pass the index-keys and the live-keys for ONE session, so a turn merely absent from
  * this harvest run (a different session) never reads as gone.
  *
- * The PURE set-diff floor — backward-compatible with the live kapae tail. The current-branch
+ * The PURE set-diff floor. The current-branch
  * refinement rides in the `current` set the caller passes ({@link liveKeysForRewind}): pass the
  * branch-live keys (orphans excluded) and this diff surfaces the rewound tail unchanged.
  */

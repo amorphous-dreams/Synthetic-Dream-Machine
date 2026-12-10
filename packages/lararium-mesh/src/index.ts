@@ -40,7 +40,6 @@ export * from "./cas.js";
 export * from "./lar-camera.js";
 export * from "./record-port.js";
 export * from "./port-lease.js";
-export * from "./resolver.js";
 export * from "./bag-residency.js";
 // WHERE a bag's bytes rest — repository | hearth | ley — the third self-describing axis beside the cap-tier
 // (who may read) and the residency temperature (whether it stands loaded). Fail-closed to hearth.
@@ -723,7 +722,7 @@ export * from "./boot-wait.js";
 export * from "./island-breath-verdict-door.js";
 export * from "./shore-votum-door.js";
 export * from "./fate-storage-door.js";
-export * from "./replica-rebuild-door.js";
+export * from "./replica-rebuild.js";
 export * from "./stage-roots.js";
 export { veilRestName, veilCardName, sealVeilArchive, openVeilArchive, readVeilRest, restVeilArchive, readVeilCard, VEIL_REST_MAGIC, type VeilRestReading } from "./veil-rest.js";
 

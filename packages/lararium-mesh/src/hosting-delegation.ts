@@ -31,6 +31,7 @@
  * reader's `seatedKeys`, which its caller reads off the charter.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/membership-doctrine#/the-invite
+ * Sketch: lar:///ha.ka.ba/lararium/mesh/membership-doctrine · awaits dreamnet
  */
 import * as ed25519 from "@noble/ed25519";
 import { hkdf } from "@noble/hashes/hkdf.js";
