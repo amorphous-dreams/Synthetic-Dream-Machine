@@ -2,8 +2,8 @@
  * house-down-get — what a `get` answers while the house stands down (no vessel, or a door that answers nothing).
  *
  * Operator ruling, 2026-12-05: a read the house CAN answer without its engine answers with the bare file path of the
- * requested tiddler or meme: its plaintext projection under the house root (`<root>/projections/…`, the host shim binds
- * `$LARES_HOUSE/projections`), where the mirrors already wrote it. A read that needs the engine (a filter, a render, an
+ * requested tiddler or meme: its plaintext projection under the house root (`<root>/faces/…`, `<root>/realms/…`, the host
+ * shim binds `$LARES_HOUSE/faces` and `$LARES_HOUSE/realms`), where the mirrors already wrote it. A read that needs the engine (a filter, a render, an
  * aperture beyond the whole text, a slot) never raises a one-off wiki: it answers an AWAIT, naming the read and the exact
  * command that runs it once the house stands, for an AI to ingest later or a human to run. A title with no projection
  * answers the await too.
@@ -25,6 +25,9 @@ import { join } from "node:path";
 import { splitCall, type CallLine } from "./parse-args.js";
 // The door shelf, never `./face-labels.js`: that door writes through the store, and the store loads the whole engine.
 import { labelledRelations, readFaceLabel } from "@lararium/node/door";
+/** The owner sub-roots the mirrors project into (`bag-paths.ts` `FACES_PROJECTION_DIR`, `REALMS_PROJECTION_DIR`), named here so this door
+ *  loads no engine module. */
+const FACES_PROJECTION_DIR = "faces", REALMS_PROJECTION_DIR = "realms";
 
 /** The answer of a house that stands down. */
 export type HouseDownAnswer =
@@ -82,15 +85,14 @@ function findAllBeneath(root: string, segments: readonly string[], depth: number
 /** One holding that carries a title: where it rests, labeled by its holding dir (relative to the root it stands under). */
 export interface Holding { readonly holding: string; readonly path: string }
 
-/** Every holding of a `lar:///` title: the house's projections first (name order), then the canon source (`LAR_BAGS`). */
+/** Every holding of a `lar:///` title: the house's face and realm pools first (name order), then the canon source (`LAR_BAGS`). */
 export function projectionHoldings(house: string, title: string, canonBags: string | null): Holding[] {
   if (!URI.test(title)) return [];
   const segments = title.replace(URI, "").split("/");
   if (segments.some((seg) => seg === "" || seg === "." || seg === ".." || /[\\\0]/.test(seg))) return [];
   if (!/^[^/]+\.[^/]+\.[^/]+$/.test(segments[0]!)) return [];
   const out: Holding[] = [];
-  const projections = join(house, "projections");
-  const roots: Array<{ root: string; label: string }> = [{ root: projections, label: "projections" }];
+  const roots: Array<{ root: string; label: string }> = [{ root: join(house, FACES_PROJECTION_DIR), label: FACES_PROJECTION_DIR }, { root: join(house, REALMS_PROJECTION_DIR), label: REALMS_PROJECTION_DIR }];
   if (canonBags !== null && canonBags.trim() !== "") roots.push({ root: canonBags, label: "canon-bags" });
   for (const { root, label } of roots) {
     if (!existsSync(root)) continue;
@@ -105,10 +107,9 @@ export function projectionHoldings(house: string, title: string, canonBags: stri
 
 /** The pet name of face `N` as the house's face labels name it, or null where none labels it. */
 function facePetname(house: string, index: string): string | null {
-  const projections = join(house, "projections");
   try {
-    for (const relation of labelledRelations(projections)) {
-      const label = readFaceLabel(relation, projections);
+    for (const relation of labelledRelations(house)) {
+      const label = readFaceLabel(relation, house);
       if (label !== null && String(label.handleIndex) === index && label.petname) return label.petname;
     }
   } catch { /* an unreadable label names no face */ }
@@ -123,7 +124,7 @@ export function projectionFileFor(house: string, title: string, canonBags: strin
   const held = projectionHoldings(house, title, canonBags);
   if (face !== null && face !== "") {
     const pet = /^[0-9]+$/.test(face) ? facePetname(house, face) : face;
-    const own = pet === null ? [] : held.filter((h) => h.holding.split("/").slice(0, 2).join("/") === `projections/faces` && h.holding.split("/")[2] === pet);
+    const own = pet === null ? [] : held.filter((h) => h.holding.split("/")[0] === FACES_PROJECTION_DIR && h.holding.split("/")[1] === pet);
     if (own.length === 1) return own;
     if (own.length > 1) return own;
   }
@@ -152,7 +153,7 @@ export function houseDownGet(argv: readonly string[], house: string | null, cano
   }
   const held = projectionFileFor(house, title, canonBags, line.params["face"] ?? null);
   if (held.length === 0) {
-    return { kind: "await", read: asked, command, why: `no projection under ${join(house, "projections")} holds ${title}, and the house stands down` };
+    return { kind: "await", read: asked, command, why: `no projection under ${join(house, FACES_PROJECTION_DIR)} or ${join(house, REALMS_PROJECTION_DIR)} holds ${title}, and the house stands down` };
   }
   if (held.length === 1) return { kind: "path", title, path: held[0]!.path };
   return { kind: "paths", title, holdings: held };

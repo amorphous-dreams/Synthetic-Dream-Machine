@@ -50,13 +50,13 @@ import { basename, join } from "node:path";
 // Imported across the existing node → mempalace edge.
 import {
   HouseRootUnnamed, larHouseRoot, larHearthHome, larSensoriumsHome, larCheckpointsHome, larStagingHome,
-  larLibraryRoot, larProjectionsHome, larWorkspacesHome, larConfigHome, larCacheHome, larRuntimeHome, mempalaceContentParent,
+  larLibraryRoot, larFacesHome, larRealmsHome, larAshesHome, larCliHome, larLockHome, larWorkspacesHome, larConfigHome, larCacheHome, larRuntimeHome, mempalaceContentParent,
 } from "@lararium/mempalace/house-root";
 
 // Re-export the root and its classes, so every caller in the node and the CLI names them through here.
 export {
   HouseRootUnnamed, larHouseRoot, larHearthHome, larSensoriumsHome, larCheckpointsHome, larStagingHome,
-  larLibraryRoot, larProjectionsHome, larWorkspacesHome, larConfigHome, larCacheHome, larRuntimeHome,
+  larLibraryRoot, larFacesHome, larRealmsHome, larAshesHome, larCliHome, larLockHome, larWorkspacesHome, larConfigHome, larCacheHome, larRuntimeHome,
 };
 
 /**

@@ -2,10 +2,10 @@
  * workspace-mirrors — where a wiki's realm workspace and a face's personal layer rest on disk (cabal-realm#/the-working-layer).
  *
  * Projection follows placement: a record reaches plaintext only through a resting layer with a mirror. A wiki's working slot
- * rests in its realm workspace and projects to `<projections>/realms/<realm pet name>/wikis/<slug>` (the realm label that holds
+ * rests in its realm workspace and projects to `<root>/realms/<realm pet name>/wikis/<slug>` (the realm label that holds
  * it), or to the operator workspace its share row names
  * (`<root>/workspaces/<name>`, the host shim's `/lar/workspaces/<name>` bind); a face's personal layer carries its private
- * personal layer over the workspace and projects in the face's root to `<projections>/faces/<pet name>/personal/<slug>` (operator rulings
+ * personal layer over the workspace and projects in the face's root to `<root>/faces/<pet name>/personal/<slug>` (operator rulings
  * 2026-11-11, 2026-11-18).
  *
  * M1 a workspace resolves under `<root>/workspaces`, and one that resolves inside the repository checkout binds (founding road
@@ -16,7 +16,7 @@
  *    and the personal layer per face; a host that holds no disk grant (a browser leaf's empty grant) mirrors nothing and
  *    reads the same recipe. No face worn: no personal mirror.
  * M3 (personal survives export -> reset -> seed, the disk half) a reset clears the hearth alone, and the personal folder the
- *    projector wrote stands where the seed reads it back (`<projections>/faces/<pet name>/personal/<slug>`). The seed's landing into the
+ *    projector wrote stands where the seed reads it back (`<root>/faces/<pet name>/personal/<slug>`). The seed's landing into the
  *    face's own personal layer rides the CLI seed wave (`seed-mirrors.ts`), CI-proved.
  */
 import { describe, test, expect, afterEach } from "vitest";
@@ -95,18 +95,18 @@ describe("M1 — a workspace binds in the working surface and never rests inside
 
 describe("M2 — one shared resolution, two host grants", () => {
   const grant = (roots: Record<string, string>, face: string | null): DiskMirrorGrant => [
-    { bagId: "working", mirrorRoot: "/lar/projections/realms", scope: "working", wikiSlot: "working", workspaceRoots: roots, realmBase: (slug) => slug === "notes" ? "/lar/projections/realms/Garden/wikis" : null },
-    { bagId: "personal", mirrorRoot: `/lar/projections/${FACES_PROJECTION_DIR}`, scope: "personal", wikiSlot: "personal", faceFolder: () => face },
+    { bagId: "working", mirrorRoot: "/lar/realms", scope: "working", wikiSlot: "working", workspaceRoots: roots, realmBase: (slug) => slug === "notes" ? "/lar/realms/Garden/wikis" : null },
+    { bagId: "personal", mirrorRoot: `/lar/${FACES_PROJECTION_DIR}`, scope: "personal", wikiSlot: "personal", faceFolder: () => face },
   ];
   const designation = [wikiSlotUri("notes", "working"), wikiSlotUri("notes", "personal")];
 
   test("the disk-holding host roots the workspace in its workspace and the personal layer per face", () => {
     expect(resolveDiskMirrors(grant({ notes: "/lar/workspaces/field-notes" }, "Heron"), designation, "notes")).toEqual([
       { bagId: wikiSlotUri("notes", "working"), mirrorRoot: "/lar/workspaces/field-notes", scope: "working", wikiSlot: "working" },
-      { bagId: wikiSlotUri("notes", "personal"), mirrorRoot: "/lar/projections/faces/Heron/personal/notes", scope: "personal", wikiSlot: "personal" },
+      { bagId: wikiSlotUri("notes", "personal"), mirrorRoot: "/lar/faces/Heron/personal/notes", scope: "personal", wikiSlot: "personal" },
     ]);
     // No workspace named: the workspace projects in the realm whose label holds the wiki.
-    expect(resolveDiskMirrors(grant({}, "Heron"), designation, "notes")[0]!.mirrorRoot).toBe("/lar/projections/realms/Garden/wikis/notes");
+    expect(resolveDiskMirrors(grant({}, "Heron"), designation, "notes")[0]!.mirrorRoot).toBe("/lar/realms/Garden/wikis/notes");
   });
   test("no face worn: no personal mirror; a host with no disk grant mirrors nothing and reads the same recipe", () => {
     expect(resolveDiskMirrors(grant({}, null), designation, "notes").map((m) => m.bagId)).toEqual([wikiSlotUri("notes", "working")]);
@@ -273,6 +273,7 @@ while (Date.now() < end) { try { fs.rmSync(n, { recursive: true, force: true });
     expect(houseExcludeLines()).not.toContain("rendered/");
     expect(WORKSPACE_EXCLUDE_LINES).toContain("/rendered/");
     expect(REALM_EXCLUDE_LINES).toContain("/wikis/*/rendered/");
+    expect(REALM_EXCLUDE_LINES, "a realm's bare mirrors (the forge's repos/) never enter its pool's history").toContain("/repos/");
   });
   test("an overwrite request gets a distinct receipt and restores the prepared bytes", () => {
     const h = house(); const workspace = join(h.workspaces, "notes"); mkdirSync(workspace);

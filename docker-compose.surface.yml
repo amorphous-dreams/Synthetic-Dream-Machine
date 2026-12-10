@@ -10,9 +10,11 @@
 #                 ${LARES_HOUSE}/sensoriums   -> /lar/sensoriums   the house's captured conversation memory (memory,
 #                                                                  mesh, memetic-wikitext): never projected, and no
 #                                                                  re-founding reaches it
-#                 ${LARES_HOUSE}/projections  -> /lar/projections  the house's plaintext projection (each face's root
-#                                                                  faces/<pet name>/, every bag or wiki with no
-#                                                                  source in the workspace); a re-founding keeps it
+#                 ${LARES_HOUSE}/faces        -> /lar/faces        each face's owner root (faces/<pet name>/: its wikis
+#                                                                  and other leaves, projected plaintext); a re-founding
+#                                                                  keeps it and the founding ingests its wikis
+#                 ${LARES_HOUSE}/realms       -> /lar/realms       each realm's owner root (realms/<pet name>/: its
+#                                                                  wikis, bags, the forge's bare mirrors in repos/)
 #                 ${LARES_HOUSE}/library      -> /lar/library      the acquired library
 #                 ${LARES_HOUSE}/config       -> /lar/config       config.json, meta.json, the repo registry (written)
 #               /lar/workspaces/<name>  each operator-configured WORKSPACE the host shim binds read-write (`up --workspace
@@ -29,7 +31,7 @@
 #               in source control (operator ruling 2026-11-18, decisions#/ruled-workspaces).
 #
 # Required (no default, so a forgotten one fails loud instead of siting state in the wrong place):
-#   LARES_HOUSE       the host house root, absolute; its hearth, sensoriums, projections, library and config bind
+#   LARES_HOUSE       the host house root, absolute; its hearth, sensoriums, faces, realms, library and config bind
 #                     under /lar
 #                     (put it on a LOCAL LINUX filesystem; on Win11 keep it inside the WSL distro, never /mnt/c — see
 #                     the hazards below). The host shim makes the five directories as the operator before it stands
@@ -165,10 +167,14 @@ x-vessel: &vessel
       type: bind
       source: ${LARES_HOUSE:?set LARES_HOUSE to the host house root (absolute)}/sensoriums
       target: /lar/sensoriums
-    - &house-projections
+    - &house-faces
       type: bind
-      source: ${LARES_HOUSE:?set LARES_HOUSE to the host house root (absolute)}/projections
-      target: /lar/projections
+      source: ${LARES_HOUSE:?set LARES_HOUSE to the host house root (absolute)}/faces
+      target: /lar/faces
+    - &house-realms
+      type: bind
+      source: ${LARES_HOUSE:?set LARES_HOUSE to the host house root (absolute)}/realms
+      target: /lar/realms
     - &house-library
       type: bind
       source: ${LARES_HOUSE:?set LARES_HOUSE to the host house root (absolute)}/library
@@ -183,7 +189,7 @@ x-vessel: &vessel
       target: /workspace
   # The explicit roots. The image bakes the same; they are restated so a reader of THIS file sees the contract.
   # The mirrors split by origin: a bag present under LAR_BAGS projects back to it (its wiki to LAR_WIKIS's tree), and
-  # every private or house-minted layer projects under /lar/projections (tools/compose-surface-root.test.mjs).
+  # every private or house-minted layer projects under /lar/faces or /lar/realms (tools/compose-surface-root.test.mjs).
   environment: &roots
     LAR_ROOT: /lar
     LAR_BAGS: /workspace/bags
@@ -235,7 +241,8 @@ services:
         target: /tmp
       - *house-hearth
       - *house-sensoriums
-      - *house-projections
+      - *house-faces
+      - *house-realms
       - *house-library
       - *house-config
       - *house-workspace
@@ -289,15 +296,14 @@ services:
       LAR_ROOT: /lar
       SSH_AUTH_SOCK: /ssh-agent
       PATH: /opt/host-claude/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-    # THE SMITHY WEARS ONLY ITS OWN ROOM (operator, 2026-12-08): the door volume, the lock, the library mirrors, its benches and
-    # ONE projection, the forge realm whole (its wikis, later its scripts). No hearth, sensoriums, config, workspace or other
+    # THE SMITHY WEARS ONLY ITS OWN ROOM (operator, 2026-12-08): the door volume, the lock, its benches and ONE projection, the
+    # forge realm whole (its wikis, its bare mirrors under repos/ kept out of the realm's git, later its scripts). No library. No hearth, sensoriums, config, workspace or other
     # projection: a reader that wants the house reads through the door, which rides the UDS in the shared /tmp volume. The forge
     # hears a summons by the kernel's file events on this realm's projection and answers by `lares put` (tools/forge-launch.mjs).
     volumes:
       - type: bind
-        source: ${LARES_HOUSE:?set LARES_HOUSE to the host house root (absolute)}/projections/realms/forge
-        target: /lar/projections/realms/forge
-      - *house-library
+        source: ${LARES_HOUSE:?set LARES_HOUSE to the host house root (absolute)}/realms/forge
+        target: /lar/realms/forge
       # The forge borrows the host's own claude-code, codex and copilot. claude binds from `~/.local/bin/claude`, the host's
       # symlink to the live version file (docker resolves it at create, so each recreate takes the version that stands; a pinned
       # version path went missing on auto-update and docker bound an empty directory in its place). The native binary carries
@@ -376,7 +382,8 @@ services:
   # process running as the operator's uid reaches it only through Docker. The image pre-creates /pulama/socket for its
   # runtime user, so the volume's first mount takes that owner and mode. The operator lights it once by hand
   # (`tools/lares-container.sh pulama light`, a real terminal); a restart of the pūlama comes up unlit. It keeps no network
-  # and no writable root; its private state rests in LARES_HOUSE/pulama/state, which no vessel mounts. Profiled: it stands
+  # and no writable root; its private state rests in LARES_HOUSE/hearth/pulama, so a founding clears it with the rest of the hearth
+  # (operator, 2026-12-09); the vessel's hearth bind reaches that directory too. Profiled: it stands
   # only when the shim's LARES_PULAMA=1 asks.
   #
   # TWO KEEPER SERVICES, ONE FIRE (the keeper tally, lar:///ha.ka.ba/kahua/memory/research/keeper-tessera#/vesting): `pulama` and
@@ -387,7 +394,7 @@ services:
   # THE DEVICE VOLUME (`lares-pulama-device`, the hoʻāla lei: lar:///ha.ka.ba/lares/docs/pono/the-worn-house#/the-hoala-lei): the
   # keeper alone mounts it, at the state directory's sibling `/pulama/device`. A hoʻāla lei's device key rests there and nowhere
   # else, so it belongs to THIS machine's Docker and travels with no copy of the house; the sealed slot it opens rests in the
-  # house's pulama/state. A host process under the operator's uid reaches the volume only through Docker; removing the volume
+  # house's hearth/pulama. A host process under the operator's uid reaches the volume only through Docker; removing the volume
   # (`docker volume rm`) ends every hoʻāla lei at once.
   pulama: &pulama-keeper
     image: ${LARES_IMAGE:-lares-surface:local}
@@ -408,7 +415,7 @@ services:
         source: lares-pulama-socket
         target: /pulama/socket
       - type: bind
-        source: ${LARES_HOUSE:?set LARES_HOUSE to the host house root (absolute)}/pulama/state
+        source: ${LARES_HOUSE:?set LARES_HOUSE to the host house root (absolute)}/hearth/pulama
         target: /pulama/state
       - type: volume
         source: lares-pulama-device

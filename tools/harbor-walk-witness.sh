@@ -77,10 +77,10 @@ trap drop_scratch EXIT HUP INT TERM
 new_scratch() {
   SCRATCH_HOUSE=$(mktemp -d "${TMPDIR:-/tmp}/harbor-house.XXXXXX")
   SCRATCH_WORKSPACE=$(mktemp -d "${TMPDIR:-/tmp}/harbor-workspace.XXXXXX")
-  mkdir -p "$SCRATCH_HOUSE/hearth" "$SCRATCH_HOUSE/sensoriums" "$SCRATCH_HOUSE/projections" "$SCRATCH_HOUSE/library" "$SCRATCH_HOUSE/config"
+  mkdir -p "$SCRATCH_HOUSE/hearth" "$SCRATCH_HOUSE/sensoriums" "$SCRATCH_HOUSE/faces" "$SCRATCH_HOUSE/realms" "$SCRATCH_HOUSE/library" "$SCRATCH_HOUSE/config"
   export LARES_HOUSE="$SCRATCH_HOUSE" LARES_WORKSPACE="$SCRATCH_WORKSPACE"
   docker run --rm --name "$PROJECT-seed" --user "$LARES_UID:$LARES_GID" \
-    -v "$LARES_HOUSE:/lar" -v "$LARES_HOUSE/hearth:/lar/hearth" -v "$LARES_HOUSE/sensoriums:/lar/sensoriums" -v "$LARES_HOUSE/projections:/lar/projections" -v "$LARES_HOUSE/library:/lar/library" -v "$LARES_HOUSE/config:/lar/config" -v "$ROOT/tools:/app/tools:ro" --tmpfs /tmp:mode=1777 \
+    -v "$LARES_HOUSE:/lar" -v "$LARES_HOUSE/hearth:/lar/hearth" -v "$LARES_HOUSE/sensoriums:/lar/sensoriums" -v "$LARES_HOUSE/faces:/lar/faces" -v "$LARES_HOUSE/realms:/lar/realms" -v "$LARES_HOUSE/library:/lar/library" -v "$LARES_HOUSE/config:/lar/config" -v "$ROOT/tools:/app/tools:ro" --tmpfs /tmp:mode=1777 \
     --entrypoint sh "$IMAGE" -ec \
     'node tools/test-scratch-marker.mjs /lar && node tools/seed-test-custody.mjs /lar'
   OVERLAY=$(mktemp "${TMPDIR:-/tmp}/harbor-compose.XXXXXX")

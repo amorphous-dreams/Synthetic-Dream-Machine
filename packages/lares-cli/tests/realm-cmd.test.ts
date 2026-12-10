@@ -1,7 +1,7 @@
 /**
  * realm-cmd — `lares realm`: a realm's pet name decides where its wikis rest (operator rulings 2026-11-19: "The filepath for
  * realms should include their 'pet-name' to match faces."; every realm carries a pet name, so nothing waits). The verb, then the
- * thing acted on, then `--to` its destination. Local alone: the label rests at `projections/realm-labels/<pet>.json`.
+ * thing acted on, then `--to` its destination. Local alone: the label rests at `config/realm-labels/<pet>.json`.
  *
  *   RC1 `realm move <slug> --to <pet>` names the realm where none wears the pet name and gathers the wiki, recording the canon
  *       realm id the vessel's ledger binds; `realm list` reads it back; a move that empties a label drops it and says so
@@ -114,7 +114,7 @@ describe("lares realm", () => {
     expect((await placeWikiInRealm(doors, "works", "Garden")).petName).toBe("Garden");
     expect(readRealmLabels(p)[0]!.realms).toEqual([{ slug: "lore", id: null }, { slug: "works", id: null }]);
     await expect(placeWikiInRealm(doors, "works", "Elsewhere")).rejects.toThrow(/realm-unnamed/);
-    expect(readFileSync(join(p, "realm-labels", "Garden.json"), "utf8")).toContain("works");
+    expect(readFileSync(join(p, "config", "realm-labels", "Garden.json"), "utf8")).toContain("works");
     live = true;
     const own = await ensureWikiRealm(doors, "notes");
     expect(own.label).toEqual({ schema: "lar-realm-label", petName: "notes", realms: [{ slug: "notes", id: ID }], bags: ["notes"] });

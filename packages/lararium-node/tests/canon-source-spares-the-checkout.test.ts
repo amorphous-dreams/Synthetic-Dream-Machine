@@ -314,7 +314,7 @@ describe("a mirror under the canon source reads as household canon", () => {
     const s = scratch();
     expect(underCanonSource(s.lares, s.bags)).toBe(true);
     expect(underCanonSource(s.bags, s.bags)).toBe(true);
-    expect(underCanonSource(join(root, "projections", "realms", "r", "bags", "notes"), s.bags)).toBe(false);
+    expect(underCanonSource(join(root, "realms", "r", "bags", "notes"), s.bags)).toBe(false);
     expect(underCanonSource(join(root, "bagsier", "lares"), s.bags)).toBe(false);
     expect(underCanonSource(s.lares, null)).toBe(false);
   });

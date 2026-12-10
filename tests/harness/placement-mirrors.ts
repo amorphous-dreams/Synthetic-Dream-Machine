@@ -2,7 +2,7 @@
  * harness/placement-mirrors — what a staged hearth's disk mirrors hold, read the way the placement contract states it.
  *
  * PLACEMENT DECIDES RESIDENCY (lar:///ha.ka.ba/lararium/mesh/answer-home). The worn face's daemon wiki projects its working
- * top to `<projections>/faces/<pet name>/wikis/daemon` and its canon `bags/daemon-<F>` to `<projections>/faces/<pet name>/bags/daemon`; the daemon
+ * top to `<root>/faces/<pet name>/wikis/daemon` and its canon `bags/daemon-<F>` to `<root>/faces/<pet name>/bags/daemon`; the daemon
  * document (`bags/daemon`) names no mirror, a verb's answers rest in no document at all, and the secret home names none. So a
  * witness reads every file the projections tree holds and asks which titles name a private home: none may.
  *
@@ -50,5 +50,5 @@ export function namesPrivateHome(title: string): boolean {
 
 /** Every title under the hearth's projections tree that names a private home: placement keeps the list empty. */
 export function privateTitlesProjected(root: string): string[] {
-  return titlesUnder(join(root, "projections")).filter(namesPrivateHome);
+  return titlesUnder(root).filter(namesPrivateHome);
 }

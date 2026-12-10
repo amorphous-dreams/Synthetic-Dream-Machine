@@ -120,7 +120,7 @@ test("library mirror cuts exclusive linked benches and fetches without moving he
   git("-C", source, "add", "file"); git("-C", source, "commit", "-m", "first");
   git("-C", source, "remote", "add", "origin", remote); git("-C", source, "push", "origin", "develop");
   git("clone", "--no-checkout", remote, checkout);
-  const benches = join(root, "benches"), repos = join(root, "library", "repos");
+  const benches = join(root, "benches"), repos = join(root, "realms", "forge", "repos");
   await mkdir(benches);
   const opts = { checkout, repos, benches, provision: async () => {} };
   const bench = await provisionBench("spirit/a", opts);
@@ -521,15 +521,15 @@ test("the forge's server watches its own ground and exits where the hold ends; t
 
 // THE SMITHY WEARS ONLY ITS OWN ROOM (operator, 2026-12-08): the forge binds the door volume, the lock, the library mirrors, its
 // benches and ONE projection, the forge realm whole; no hearth, no sensoriums, no config, no other projection, and no port.
-test("the compose forge binds no hearth, no sensoriums, no config and no projection outside realms/forge, and opens no port", () => {
+test("the compose forge binds no hearth, no sensoriums, no config, no library, no face and no realm but realms/forge, and opens no port", () => {
   const compose = readFileSync(new URL("../docker-compose.surface.yml", import.meta.url), "utf8");
   const forge = compose.split("\n  forge:\n")[1].split(/\n  [a-z][a-z-]*:\s*(?:&[^\n]*)?\n/)[0];
-  for (const anchor of ["*house-hearth", "*house-sensoriums", "*house-config", "*house-projections"]) ok(!forge.includes(anchor), `the forge binds ${anchor}`);
-  ok(!/target: \/lar\/(hearth|sensoriums|config)\b/.test(forge), "the forge names a house target by hand");
-  const projections = [...forge.matchAll(/target: (\/lar\/projections\S*)/g)].map((m) => m[1]);
-  deepStrictEqual(projections, ["/lar/projections/realms/forge"]);
-  ok(/source: \$\{LARES_HOUSE:\?[^}]*\}\/projections\/realms\/forge\n/.test(forge), "the realm binds from the house's own projection");
-  ok(forge.includes("*house-library") && /target: \/lar\/lock\b/.test(forge) && /target: \/forge\/benches\b/.test(forge) && /source: lares-door\n\s+target: \/tmp/.test(forge));
+  for (const anchor of ["*house-hearth", "*house-sensoriums", "*house-config", "*house-faces", "*house-realms", "*house-library"]) ok(!forge.includes(anchor), `the forge binds ${anchor}`);
+  ok(!/target: \/lar\/(hearth|sensoriums|config|library)\b/.test(forge), "the forge names a house target by hand");
+  const owners = [...forge.matchAll(/target: (\/lar\/(?:faces|realms)\S*)/g)].map((m) => m[1]);
+  deepStrictEqual(owners, ["/lar/realms/forge"]);
+  ok(/source: \$\{LARES_HOUSE:\?[^}]*\}\/realms\/forge\n/.test(forge), "the realm binds from the house's own realms/");
+  ok(/target: \/lar\/lock\b/.test(forge) && /target: \/forge\/benches\b/.test(forge) && /source: lares-door\n\s+target: \/tmp/.test(forge));
   ok(!/\bports:|4789/.test(forge), "the forge opens a port");
   // Spirits have network (vulcan-benches#10): a Codex body's danger-full-access (summon-launch.test) holds the network the forge
   // holds, so the forge service never walls it off.

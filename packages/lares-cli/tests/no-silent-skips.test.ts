@@ -22,7 +22,7 @@ import { scanFiles, fileToUriForSource, skipLines } from "../src/ingest-core.js"
 
 const WORKING = "lar:///ha.ka.ba/wikis/daemon/working";
 let root: string;
-const P = (rel: string): string => join(root, "projections", ...rel.split("/"));
+const P = (rel: string): string => join(root, ...rel.split("/"));
 const put = (rel: string, text: string): string => { const p = P(rel); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, text); return p; };
 const tid = (title: string, body = "a body"): string => `title: ${title}\ntype: text/vnd.tiddlywiki\n\n${body}\n`;
 

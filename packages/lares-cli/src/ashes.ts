@@ -1,10 +1,10 @@
 /**
  * ashes — where a BURNED face's root rests: a face whose pet name no standing face carries.
  *
- * A face's private planes rest in ONE root keyed by its pet name (`<projections>/faces/<pet name>/`, `bag-paths.ts`), so a
+ * A face's private planes rest in ONE root keyed by its pet name (`<root>/faces/<pet name>/`, `bag-paths.ts`), so a
  * re-found finds them where they stand: the re-minted face under the same pet name keeps the same folder, and nothing adopts,
  * copies or moves. Ashes serve the one case left: a face whose pet name no standing face carries. Its root moves to
- * `<projections>/ashes/<pet name>/`, beside the labels that named it: plaintext still, and out of the live mirror set. A face
+ * `<root>/ashes/<pet name>/`, beside the labels that named it: plaintext still, and out of the live mirror set. A face
  * whose pet name still stands never moves (the move refuses by name). Nothing walks ashes: the disk projector writes only its
  * grants, and the census, the lay and the export walk `faces/`, `wikis/` and `bags/` alone. A person deletes them by hand
  * when they please.
@@ -18,7 +18,7 @@ import { faceLabelPath, faceBasesPath } from "./face-labels.js";
 
 export const ASHES_DIR = "ashes";
 
-/** `<projections>/ashes`. */
+/** `<root>/ashes`. */
 export function ashesDir(projections: string): string {
   return join(projections, ASHES_DIR);
 }
@@ -41,7 +41,7 @@ export function faceFolderMoves(projections: string, segment: string): Array<{ r
 export type AshesMove = { readonly segment: string; readonly moved: readonly string[] } | { readonly segment: string; readonly left: string };
 
 /**
- * Move a burned face's root (and its labels) under `<projections>/ashes/<pet name>`. `standing` names the segments of the faces
+ * Move a burned face's root (and its labels) under `<root>/ashes/<pet name>`. `standing` names the segments of the faces
  * standing on this vessel: a segment among them (compared as the face-segment rule compares, without case) never moves. All or
  * none: where a place under ashes already stands, nothing moves and the answer says which.
  */

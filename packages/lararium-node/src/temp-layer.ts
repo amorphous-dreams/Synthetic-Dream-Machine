@@ -5,7 +5,7 @@
  * A wiki's temp layer (`wikis/{slug}/temp`) lives in the island's memory and comes up empty at every restart. Where the
  * wiki's recipe designates the layer AND the operator's consent row names the wiki's slug (`projection.temp.<slug>` in
  * `<root>/config/config.json`), its mirror projects it like any other layer under the wearing face's root,
- * `<projections>/faces/<pet name>/temp/<slug>/`, one file per carrier as the one render shore sites it. The projector bars the layer's internal volatile
+ * `<root>/faces/<pet name>/temp/<slug>/`, one file per carrier as the one render shore sites it. The projector bars the layer's internal volatile
  * state by namespace (`isTempLayerInternalTitle`); this module carries the rest:
  *
  *   READ-BACK  at mount, ahead of the projector's first pass, every `.tid` under the mirror re-enters the layer's store,
@@ -17,9 +17,9 @@
  *              operator withdrew. A file a hand edited (its hash differs from the projector's last write), a pending
  *              or conflicted carrier, and a sole copy (the layer holds no word of the record at all) stay untouched.
  *   EXPIRY     only where the config names a window (`projection.tempExpiryDays.<slug>`): a settled carrier older
- *              than the window moves to `<projections>/trash/<date>/<its path under projections>`, and a trash day
+ *              than the window moves to `<root>/run/temp-layer/trash/<date>/<its path under the root>`, and a trash day
  *              older than the same window purges.
- *   AUDIT      each act appends one line to `<projections>/audit/<date>.ndjson`: time, action, bag slug, the hash of
+ *   AUDIT      each act appends one line to `<root>/run/temp-layer/audit/<date>.ndjson`: time, action, bag slug, the hash of
  *              the record's title (or of an orphan's path), outcome. No body, no title, no field value.
  *
  * Meme: lar:///ha.ka.ba/lararium/api/disk-projection
@@ -78,9 +78,12 @@ export interface TempAuditLine {
   readonly outcome: string;
 }
 
-/** `<projections>/audit/<date>.ndjson`. */
+/** Where the temp layer's trash and audit rest under the house root: the run class, never a pool (`faces/`, `realms/`). */
+export const TEMP_KEEP_DIR = join("run", "temp-layer");
+
+/** `<root>/run/temp-layer/audit/<date>.ndjson`. */
 export function tempAuditPath(projectionsRoot: string, date: string): string {
-  return join(projectionsRoot, "audit", `${date}.ndjson`);
+  return join(projectionsRoot, TEMP_KEEP_DIR, "audit", `${date}.ndjson`);
 }
 
 /** A clock reading's ISO forms: every time this layer writes comes off the one clock seam, never off a wall read. */
@@ -162,7 +165,7 @@ export class TempLayerHousekeeper {
     readonly bagId: string;
     readonly slug: string;
     readonly mirrorRoot: string;
-    /** `<root>/projections`: the trash and the audit rest under it. */
+    /** The house root: the mirror's path reads relative to it, and the trash and the audit rest under its `run/temp-layer/`. */
     readonly projectionsRoot: string;
     readonly policy: () => TempHousekeepingPolicy;
     /** What the layer's store holds of a title. */
@@ -246,7 +249,7 @@ export class TempLayerHousekeeper {
     let mtime: number;
     try { mtime = statSync(file).mtimeMs; } catch { return; }
     if (now - mtime < policy.expiryDays * DAY_MS) return;
-    const dest = join(this.opts.projectionsRoot, "trash", isoDate(now), relative(this.opts.projectionsRoot, file));
+    const dest = join(this.opts.projectionsRoot, TEMP_KEEP_DIR, "trash", isoDate(now), relative(this.opts.projectionsRoot, file));
     this.act("expired-to-trash", id, () => {
       mkdirSync(dirname(dest), { recursive: true, mode: 0o700 });
       renameSync(file, dest);
@@ -257,7 +260,7 @@ export class TempLayerHousekeeper {
 
   /** Purge the trash days older than the window, inside this mirror's own subtree of each day. */
   private purgeTrash(days: number, now: number): void {
-    const trash = join(this.opts.projectionsRoot, "trash");
+    const trash = join(this.opts.projectionsRoot, TEMP_KEEP_DIR, "trash");
     const rel = relative(this.opts.projectionsRoot, this.opts.mirrorRoot);
     if (rel.startsWith("..") || resolve(this.opts.projectionsRoot, rel) !== resolve(this.opts.mirrorRoot)) return;
     let dates: string[];

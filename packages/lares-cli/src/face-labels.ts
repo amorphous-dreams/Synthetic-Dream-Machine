@@ -8,7 +8,7 @@
  * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
  */
 import {
-  larProjectionsHome, faceLabelsDir as nodeLabelsDir, faceLabelPath as nodeLabelPath, faceBasesPath as nodeBasesPath, readFaceLabel as nodeReadLabel,
+  larHouseRoot, faceLabelsDir as nodeLabelsDir, faceLabelPath as nodeLabelPath, faceBasesPath as nodeBasesPath, readFaceLabel as nodeReadLabel,
   writeFaceLabel, labelledRelations as nodeLabelled, readFaceBases as nodeReadBases, writeFaceBases as nodeWriteBases, FACE_LABEL_SCHEMA, FACE_LABELS_DIR,
   faceRoot, faceSegmentRefusal, type FaceLabel,
 } from "@lararium/node";
@@ -17,20 +17,20 @@ import { storeVerb } from "./store-door.js";
 
 export { FACE_LABEL_SCHEMA, FACE_LABELS_DIR, writeFaceLabel, type FaceLabel };
 
-/** `<projections>/face-labels`. */
-export function faceLabelsDir(projections: string = larProjectionsHome()): string { return nodeLabelsDir(projections); }
-/** `<projections>/face-labels/<F>.json`. */
-export function faceLabelPath(relation: string, projections: string = larProjectionsHome()): string { return nodeLabelPath(relation, projections); }
-/** `<projections>/face-labels/<F>.bases.json`. */
-export function faceBasesPath(relation: string, projections: string = larProjectionsHome()): string { return nodeBasesPath(relation, projections); }
+/** `<root>/config/face-labels`. */
+export function faceLabelsDir(projections: string = larHouseRoot()): string { return nodeLabelsDir(projections); }
+/** `<root>/config/face-labels/<F>.json`. */
+export function faceLabelPath(relation: string, projections: string = larHouseRoot()): string { return nodeLabelPath(relation, projections); }
+/** `<root>/config/face-labels/<F>.bases.json`. */
+export function faceBasesPath(relation: string, projections: string = larHouseRoot()): string { return nodeBasesPath(relation, projections); }
 /** The label a relation holds, or null. */
-export function readFaceLabel(relation: string, projections: string = larProjectionsHome()): FaceLabel | null { return nodeReadLabel(relation, projections); }
+export function readFaceLabel(relation: string, projections: string = larHouseRoot()): FaceLabel | null { return nodeReadLabel(relation, projections); }
 /** The bases a face's sidecar names, title -> canon carrier identity. */
-export function readFaceBases(relation: string, projections: string = larProjectionsHome()): Record<string, string> { return nodeReadBases(relation, projections); }
+export function readFaceBases(relation: string, projections: string = larHouseRoot()): Record<string, string> { return nodeReadBases(relation, projections); }
 /** Write a face's bases sidecar where it moved. */
-export function writeFaceBases(relation: string, bases: Readonly<Record<string, string>>, projections: string = larProjectionsHome()): boolean { return nodeWriteBases(relation, bases, projections); }
+export function writeFaceBases(relation: string, bases: Readonly<Record<string, string>>, projections: string = larHouseRoot()): boolean { return nodeWriteBases(relation, bases, projections); }
 /** Every relation a label stands for. */
-export function labelledRelations(projections: string = larProjectionsHome()): string[] { return nodeLabelled(projections); }
+export function labelledRelations(projections: string = larHouseRoot()): string[] { return nodeLabelled(projections); }
 
 /**
  * Write a label for each face that wears a relation and a pet-name. Never throws: a label serves as an aid the seed reads,
@@ -38,7 +38,7 @@ export function labelledRelations(projections: string = larProjectionsHome()): s
  */
 export function writeFaceLabels(faces: ReadonlyArray<{ readonly relation: string | null; readonly petname: string | null; readonly handleIndex: number }>, projections?: string): void {
   let root: string;
-  try { root = projections ?? larProjectionsHome(); } catch { return; }
+  try { root = projections ?? larHouseRoot(); } catch { return; }
   for (const f of faces) writeFaceLabel(f, root);
 }
 
@@ -57,7 +57,7 @@ export async function labelFaceAtNaming(
 ): Promise<string | null> {
   if (face.petname.trim() === "") return null;
   let root: string;
-  try { root = projections ?? larProjectionsHome(); } catch { return null; }
+  try { root = projections ?? larHouseRoot(); } catch { return null; }
   let relation = face.relation ?? null;
   if (relation === null) { try { relation = await readRelation(face.handleIndex); } catch { relation = null; } }
   if (relation === null && face.formerPetname) relation = relationLabelledAs(face.handleIndex, face.formerPetname, root);
@@ -75,7 +75,7 @@ export async function labelFaceAtNaming(
  * Nothing moves where the former root never stood. Answers null where it moved or had nothing to move, else why it left the
  * root standing (a name the segment rule refuses, or a root already standing at the new name); never throws.
  */
-export function moveFaceRoot(former: string, petname: string, projections: string = larProjectionsHome()): string | null {
+export function moveFaceRoot(former: string, petname: string, projections: string = larHouseRoot()): string | null {
   if (faceSegmentRefusal(former) !== null) return null;                  // a former name that made no folder left none to move
   const refused = faceSegmentRefusal(petname);
   const from = faceRoot(projections, former);
@@ -94,7 +94,7 @@ export function moveFaceRoot(former: string, petname: string, projections: strin
 }
 
 /** The one relation whose label names this ordinal under this pet-name, or null where none or several do. */
-export function relationLabelledAs(handleIndex: number, petname: string, projections: string = larProjectionsHome()): string | null {
+export function relationLabelledAs(handleIndex: number, petname: string, projections: string = larHouseRoot()): string | null {
   const named = nodeLabelled(projections).filter((r) => { const l = nodeReadLabel(r, projections); return l !== null && l.handleIndex === handleIndex && l.petname === petname; });
   return named.length === 1 ? named[0]! : null;
 }

@@ -21,7 +21,7 @@ describe("the vessel hosts the watch over the worn face's pool", () => {
     const afterLive = vessel.slice(vessel.indexOf("const afterLive:"), vessel.indexOf("const orchestration:"));
     expect(afterLive).toMatch(/armFacePoolWatch\(/);
     expect(afterLive).not.toMatch(/await\s+armFacePoolWatch/);
-    expect(afterLive).toMatch(/faceRoot\(\s*larProjectionsHome\(\),\s*wornFaceSegment\s*\)/);
+    expect(afterLive).toMatch(/faceRoot\(\s*larHouseRoot\(\),\s*wornFaceSegment\s*\)/);
     expect(afterLive).toMatch(/stood\.push\(\{\s*what:\s*"the face pool's watch"/);
     expect(afterLive).toMatch(/\.down\("lock"\)/);
   });

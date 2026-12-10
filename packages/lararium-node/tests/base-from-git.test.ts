@@ -2,7 +2,7 @@
  * BASE FROM GIT (face-pools A5) — after a re-found the synced tree names no base, and the pool's HEAD stands in for one.
  *
  * The synced tree rests in `hearth/checkpoints/projection`, which a re-found clears; a face pool under
- * `projections/faces/<pet name>/` outlives it with its git history. Read with no base, every edited file reaches the
+ * `faces/<pet name>/` outlives it with its git history. Read with no base, every edited file reaches the
  * capture door naming no base. Read with the pool's HEAD as the base, each state resolves:
  *
  *   G1 disk equals HEAD, records equal HEAD    → the base pins (both legs)

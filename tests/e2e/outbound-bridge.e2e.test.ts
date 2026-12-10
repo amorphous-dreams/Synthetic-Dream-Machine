@@ -8,7 +8,7 @@
  *       working store never receives it — `get bag=wikis/daemon/working mu=!0` answers not-found.
  *   B2  the DAEMON MIRROR: a record put DIRECTLY into `wikis/daemon/working` (`bag=`, the composite
  *       sink — no bridge needed) reaches the daemon's wiki, but the daemon island mounts no disk
- *       projector and its manifest carries no `diskMirrors`, so `<projections>/faces/<pet name>/wikis/daemon/…` never appears.
+ *       projector and its manifest carries no `diskMirrors`, so `<root>/faces/<pet name>/wikis/daemon/…` never appears.
  *
  * Each seam reads red for its own reason and flips loud when its wire lands (`test.fails`). The
  * CONTROLS stand green today and MUST stay green under both wires.
@@ -96,7 +96,7 @@ describe.skipIf(gaps.length > 0)("★ the outbound bridge and the daemon mirror,
     // The daemon wiki projects in the worn face's root (`faces/<pet name>/wikis/daemon`, `faces/<pet name>/bags/daemon`); the daemon document and the
     // answer home name no mirror (lar:///ha.ka.ba/lararium/mesh/answer-home), so <projections>/bags/daemon never
     // stands and no projected file anywhere names a private home's family.
-    expect(existsSync(join(lar.root, "projections", "bags", "daemon")), "the daemon document gained a mirror").toBe(false);
+    expect(existsSync(join(lar.root, "bags", "daemon")), "the daemon document gained a mirror").toBe(false);
     expect(privateTitlesProjected(lar.root), "an answer, secret or daemon-document title stands in a mirror").toEqual([]);
   });
 });

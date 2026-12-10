@@ -102,7 +102,7 @@ describe.skipIf(!stagedTarget || !built)("the founding pins the face's kahua sta
     // bags/ beside the root nor <projections>/bags/daemon holds anything, and no projected file names a private home.
     expect(faceDaemonMirrors(hearth!.root).working).toBe(daemonWikiDir(hearth!.root));
     expect(existsSync(join(hearth!.root, "bags", "daemon"))).toBe(false);
-    expect(existsSync(join(hearth!.root, "projections", "bags", "daemon")), "the daemon document gained a mirror").toBe(false);
+    expect(existsSync(join(hearth!.root, "bags", "daemon")), "the daemon document gained a mirror").toBe(false);
     expect(privateTitlesProjected(hearth!.root), "a control, secret or daemon-document title stands in a mirror").toEqual([]);
   });
 });

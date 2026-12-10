@@ -3,7 +3,7 @@
  * settle window into ONE wave, runs one wave at a time, and queues exactly one rerun for hints that land mid-wave. The
  * CLI's `lares ingest watch=true` fills the wave with its INGEST settle; the vessel fills it over the WORN face's pool.
  *
- * THE VESSEL'S HOST (`armFacePoolWatch`) watches one face root, `projections/faces/<pet name>/`, and its planes alone:
+ * THE VESSEL'S HOST (`armFacePoolWatch`) watches one face root, `faces/<pet name>/`, and its planes alone:
  * `wikis/daemon/`, `bags/daemon/`, `bags/kahua/` (the kahua stage flows back from disk too: RULED floor 4 (b)), `personal/`, `recovery/`. It
  * lives the life of the composition that wears the face:
  *
@@ -20,7 +20,7 @@
  * reads the whole pool once (the catch-up), since no event ever named what moved.
  *
  * A SHARED WIKI'S WORKSPACE TAKES THE SAME SEAT (`armWorkspaceWatch`): its one disk copy whichever face wears
- * (`<projections>/realms/<realm pet name>/wikis/<slug>`, or the workspace its share row names), watched whole and committed at each close
+ * (`<root>/realms/<realm pet name>/wikis/<slug>`, or the workspace its share row names), watched whole and committed at each close
  * (`workspaceCommitSeam`, naming no face) into the one tree of the entity root that holds it (the realm root, or the workspace's own
  * top); with none standing, a plain mirror.
  *
@@ -327,7 +327,7 @@ export interface FacePoolPorts {
 }
 
 export interface FacePoolWatchOptions {
-  /** The worn face's root: `projections/faces/<pet name>/`. */
+  /** The worn face's root: `faces/<pet name>/`. */
   readonly pool: string;
   /** The pet name the pool's folder carries. Named, the arm's first step founds the pool's git tree where none stands
    *  (`ensurePoolTree`, the face pool's init); a standing tree stays as it stands. Absent, the arm founds nothing. */
@@ -382,7 +382,7 @@ export function armFacePoolWatch(o: FacePoolWatchOptions): FacePoolWatch {
 
 /**
  * A SHARED WIKI'S WORKSPACE SERVES AS A POOL (cabal-realm#/the-working-layer). A wiki's workspace mirror rests in ONE folder whichever
- * face wears: `<projections>/realms/<realm pet name>/wikis/<slug>/` in the realm that holds it, or the workspace its share row names (`<root>/workspaces/<name>`, bound by
+ * face wears: `<root>/realms/<realm pet name>/wikis/<slug>/` in the realm that holds it, or the workspace its share row names (`<root>/workspaces/<name>`, bound by
  * the host shim: `workspace=<name>=<dir>`, `LARES_WORKSPACES`). The vessel holds the face pool's seat over that folder: the whole
  * folder watched, each settle an unattended INGEST wave in the wiki's own working layer, the commit seam at each sitting's close.
  *
@@ -424,7 +424,7 @@ export async function workspaceCommitSeam(dir: string, close: SittingClose, git:
 }
 
 export interface WorkspaceWatchOptions {
-  /** The workspace folder: `<projections>/realms/<realm pet name>/wikis/<slug>`, or `<root>/workspaces/<name>` where a share row names one. */
+  /** The workspace folder: `<root>/realms/<realm pet name>/wikis/<slug>`, or `<root>/workspaces/<name>` where a share row names one. */
   readonly workspace: string;
   /** How the log names the folder: the workspace's name, or the wiki's slug for a default workspace. */
   readonly name: string;

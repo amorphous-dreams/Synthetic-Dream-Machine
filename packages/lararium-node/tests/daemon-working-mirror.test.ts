@@ -2,7 +2,7 @@
  * daemon-working-mirror — the daemon wiki's working layer projects to `faces/<pet name>/wikis/daemon/`, and its private bag to nowhere.
  *
  * THE FACE-BOUND DAEMON WIKI (operator rulings, 2026-11-01 and 2026-11-08): the wiki the operator works in binds to the
- * worn face and projects to `<projections>/faces/<pet name>/wikis/daemon`. The layer keeps its bag (`wikis/daemon/working`); only its
+ * worn face and projects to `<root>/faces/<pet name>/wikis/daemon`. The layer keeps its bag (`wikis/daemon/working`); only its
  * disk folder takes the face relation.
  * The kahua recipe (its `bags/daemon` working layer over the fleet `bags/kahua`) stays design: `docs/pono/kahua-memory-stage`.
  *

@@ -22,7 +22,7 @@ function rig(opts: { seats?: SeatCard[]; benchStands?: boolean; mirror?: string 
   const ports: WorkPorts = {
     seats: async () => opts.seats ?? [card()],
     benchStands: (dir) => (opts.benchStands ?? true) && dir === "/b/bench7",
-    mirror: async () => (opts.mirror === undefined ? "/lar/library/repos/Synthetic-Dream-Machine-abc123def456.git" : opts.mirror),
+    mirror: async () => (opts.mirror === undefined ? "/lar/realms/forge/repos/Synthetic-Dream-Machine-abc123def456.git" : opts.mirror),
     git: async (cwd, args) => {
       gits.push([cwd, ...args]);
       const key = args.join(" ");

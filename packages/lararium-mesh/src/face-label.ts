@@ -5,7 +5,7 @@
  * alone.
  *
  * Every vessel writes the same record through its own substrate, behind one port (`FaceLabelShelf`): the node's
- * `<projections>/face-labels/<F>.json` (`@lararium/node` `face-labels.ts`), the browser's origin-private file system under
+ * `<root>/config/face-labels/<F>.json` (`@lararium/node` `face-labels.ts`), the browser's origin-private file system under
  * the same relative path (`@lararium/browser` `browser-face-labels.ts`). The bytes, the validation and the
  * write-or-not decision live here alone, so a face founded on either device leaves the same label.
  *
@@ -14,17 +14,19 @@
  * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
  */
 
-/** The folder, under a vessel's plaintext projections root, the labels rest in. */
+/** The folder the labels rest in: the node's `<root>/config/face-labels`, the browser's origin-private root. */
 export const FACE_LABELS_DIR = "face-labels";
 export const FACE_LABEL_SCHEMA = "lar-face-label";
 export const FACE_BASES_SCHEMA = "lar-face-bases";
 
-/** One label: the pet-name a face relation wore when it last stood or a door last read it. */
+/** One label: the pet-name a face relation wore when it last stood or a door last read it, and the PersonaGroup it wore
+ *  (`group`, where the vessel read one; `persona list` prints no group id, so a re-founding's admit reads it here). */
 export interface FaceLabel {
   readonly schema: typeof FACE_LABEL_SCHEMA;
   readonly relation: string;
   readonly petname: string;
   readonly handleIndex: number;
+  readonly group?: string;
 }
 
 /** What a writer hands in: the face's relation (null before its log names one) and its pet-name (absent where unnamed). */
@@ -32,6 +34,8 @@ export interface FaceLabelInput {
   readonly relation: string | null;
   readonly petname: string | null | undefined;
   readonly handleIndex: number;
+  /** The PersonaGroup the face wears, where the writer holds it; absent keeps the group a standing label already names. */
+  readonly group?: string | null;
 }
 
 const RELATION = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -56,12 +60,13 @@ export function faceBasesFileName(relation: string): string {
 /** The label a face's facts name, or null where they name none (no relation, no pet-name). */
 export function faceLabelOf(face: FaceLabelInput): FaceLabel | null {
   if (!isFaceLabelRelation(face.relation) || typeof face.petname !== "string" || face.petname.trim() === "" || !Number.isSafeInteger(face.handleIndex)) return null;
-  return { schema: FACE_LABEL_SCHEMA, relation: face.relation, petname: face.petname, handleIndex: face.handleIndex };
+  const group = typeof face.group === "string" && face.group.trim() !== "" ? face.group : undefined;
+  return { schema: FACE_LABEL_SCHEMA, relation: face.relation, petname: face.petname, handleIndex: face.handleIndex, ...(group !== undefined ? { group } : {}) };
 }
 
 /** A label's bytes as every substrate rests them. */
 export function faceLabelBytes(label: FaceLabel): string {
-  return `${JSON.stringify({ schema: label.schema, relation: label.relation, petname: label.petname, handleIndex: label.handleIndex }, null, 2)}\n`;
+  return `${JSON.stringify({ schema: label.schema, relation: label.relation, petname: label.petname, handleIndex: label.handleIndex, ...(label.group !== undefined ? { group: label.group } : {}) }, null, 2)}\n`;
 }
 
 /** The label some bytes name for `relation`, or null where they name none (unparseable, another relation, no pet-name). */
@@ -73,7 +78,8 @@ export function parseFaceLabel(bytes: string | null | undefined, relation: strin
   const r = raw as Record<string, unknown>;
   if (r["schema"] !== FACE_LABEL_SCHEMA || r["relation"] !== relation || typeof r["petname"] !== "string" || r["petname"].trim() === ""
     || !Number.isSafeInteger(r["handleIndex"])) return null;
-  return { schema: FACE_LABEL_SCHEMA, relation, petname: r["petname"], handleIndex: r["handleIndex"] as number };
+  const group = typeof r["group"] === "string" && r["group"].trim() !== "" ? r["group"] : undefined;
+  return { schema: FACE_LABEL_SCHEMA, relation, petname: r["petname"], handleIndex: r["handleIndex"] as number, ...(group !== undefined ? { group } : {}) };
 }
 
 /**
@@ -81,9 +87,11 @@ export function parseFaceLabel(bytes: string | null | undefined, relation: strin
  * already says the same takes no write (a replay lands nothing); one naming another pet-name or ordinal takes the present.
  */
 export function faceLabelToWrite(standing: FaceLabel | null, face: FaceLabelInput): FaceLabel | null {
-  const label = faceLabelOf(face);
-  if (label === null) return null;
-  if (standing !== null && standing.petname === label.petname && standing.handleIndex === label.handleIndex) return null;
+  const named = faceLabelOf(face);
+  if (named === null) return null;
+  // A writer that holds no group keeps the group the standing label already names.
+  const label = named.group === undefined && standing?.group !== undefined ? { ...named, group: standing.group } : named;
+  if (standing !== null && standing.petname === label.petname && standing.handleIndex === label.handleIndex && standing.group === label.group) return null;
   return label;
 }
 

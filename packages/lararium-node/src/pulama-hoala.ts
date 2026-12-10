@@ -14,7 +14,7 @@
  *                               vest carries (the node key and each lit face's custody key, `keeperPayloadPack`), sealed to one
  *                               X25519 key (`sealed-box`), bound by the seal's salt to the lei, the closure and the count `n` of
  *                               returns spent so far, and signed under the pūlama's key. It rests in the pūlama's STATE directory
- *                               (the house: `LARES_HOUSE/pulama/state`).
+ *                               (the house: `LARES_HOUSE/hearth/pulama`).
  *   <device>/hoala-<pub>.key  THE DEVICE KEY: the X25519 secret that opens the slot, in hex, 0600. It rests in the keeper's DEVICE
  *                               directory (`hoalaDeviceDir`: the state directory's sibling `device`), which the compose file
  *                               mounts from a named Docker volume the keeper alone mounts and no host path names. It belongs to

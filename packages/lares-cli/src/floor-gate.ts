@@ -266,11 +266,11 @@ export function darkRealmOf(houseRoot: string): string {
   return existsSync(join(houseRoot, "hearth")) ? FLOOR_RECIPE : "forge";
 }
 
-/** The dark road's file for a ledger title, under the house root: `<root>/projections/realms/<realm>/wikis/<realm>/<path>.tid`. */
+/** The dark road's file for a ledger title, under the house root: `<root>/realms/<realm>/wikis/<realm>/<path>.tid`. */
 export function projectionFileOf(houseRoot: string, title: string): string {
   const path = title.replace(/^lar:\/\/\//, "");
   const realm = darkRealmOf(houseRoot);
-  return join(houseRoot, "projections", "realms", realm, "wikis", realm, `${path}.tid`);
+  return join(houseRoot, "realms", realm, "wikis", realm, `${path}.tid`);
 }
 
 /** Write one record as a `.tid` into the realm's projection (the dark road): the house ingests it at its next stand. */

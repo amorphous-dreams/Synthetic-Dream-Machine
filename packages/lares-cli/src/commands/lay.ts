@@ -3,7 +3,7 @@
  *
  * THE WORD: `lay` lays every disk mirror back into the layer it mirrors; import carries a bundle onto this hearth's
  * faces by pet-name. Two legs: the HOLDINGS leg lays the checkout's canon (`bags/<slug>`) back into each canon bag, and
- * then the MIRRORS leg (`seed-mirrors.ts`) lays every mirror under the projections root back into its one layer (face
+ * then the MIRRORS leg (`seed-mirrors.ts`) lays every mirror under the house's `faces/` and `realms/` back into its one layer (face
  * working and canon from each face root `faces/<pet name>/`, which a re-founding keeps where it stands; house bags; other
  * wikis' working), previews the kahua items it would lift and lifts them on the operator's confirmed count alone.
  *

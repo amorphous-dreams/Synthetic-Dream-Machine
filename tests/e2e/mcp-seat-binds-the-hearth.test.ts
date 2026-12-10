@@ -183,7 +183,7 @@ describe.skipIf(gaps.length > 0)("★ THE MCP SEAT BINDS THE HEARTH — a harnes
     expect(readFileSync(projection, "utf8")).toContain(`uri-path = "${PATH}"`);
     // CONTROL (placement over patterns): the seat's write lands in the worn face's `faces/<pet name>/wikis/daemon`, and the outcome and
     // receipt it raised rest in the control document, which names no mirror: no projected file names a private home.
-    expect(existsSync(join(lar.root, "projections", "bags", "daemon")), "control: the daemon document gained a mirror").toBe(false);
+    expect(existsSync(join(lar.root, "bags", "daemon")), "control: the daemon document gained a mirror").toBe(false);
     expect(privateTitlesProjected(lar.root), "control: a control, secret or daemon-document title projected").toEqual([]);
   }, 120_000);
 

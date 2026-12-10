@@ -84,7 +84,7 @@ export const FORWARDED_ENV: readonly string[] = ["NO_COLOR", "TERM", "COLORTERM"
 const SHIM_VERB_HELP: Readonly<Record<string, { readonly usage: string; readonly about: readonly string[] }>> = {
   up:    { usage: "lares up [--capture <dir>]... [--workspace <name>=<dir>]...", about: ["Stand the vessel's container (detached) and wait until it answers healthy; then `vault unlock` on this terminal.", "A vessel stands holding no key: every start returns it to the floor until a person unlocks it."] },
   down:  { usage: "lares down [compose-down args]", about: ["Stop the vessel and remove its container; the house stays in LARES_HOUSE.", "It asks the standing vessel first what a stop would drop (`vessel census`) and refuses on any item, naming the act that lands it; a save at rest under the vessel's key reads kept and stops with the house."] },
-  reset: { usage: "lares reset", about: ["Clear a stopped vessel's hearth (LARES_HOUSE/hearth alone) after confirmation at a terminal.", "Sensoriums, projections, library and config stay."] },
+  reset: { usage: "lares reset", about: ["Clear a stopped vessel's hearth (LARES_HOUSE/hearth alone) after confirmation at a terminal.", "Sensoriums, faces, realms, library and config stay."] },
   found: { usage: "lares found [vessel-found args]", about: ["The founding act, at a terminal: it gathers the human route (a passphrase and/or a paper pin); `hearth=true` prints the seed card and reads it back.", "Run it before `up`: the act holds the store. `lares help vessel found` names its params."] },
   logs:  { usage: "lares logs [compose-logs args]", about: ["Read the vessel's log (`-f` follows it)."] },
   build: { usage: "lares build [compose-build args]", about: ["Rebuild the vessel image from the committed checkout and stamp HEAD as its revision label.", "A dirty checkout, or none, refuses: the label must name a real commit."] },
@@ -281,7 +281,7 @@ function pathPositions(args: ParsedArgs): { paths: number[]; atFiles: number[] }
 /** One host directory the container house binds, and where the vessel reads it. */
 export interface Mount { readonly host: string; readonly container: string }
 
-const HOUSE_CLASSES = ["hearth", "sensoriums", "projections", "library", "config"] as const;
+const HOUSE_CLASSES = ["hearth", "sensoriums", "faces", "realms", "library", "config"] as const;
 /**
  * Spellings already inside the vessel: they pass unchanged. Only the two roots the house binds (`/lar/**`, `/workspace/**`);
  * the image's own tree (`/app`) holds nothing an operator's argument should name, so a host path there reads as a host path.

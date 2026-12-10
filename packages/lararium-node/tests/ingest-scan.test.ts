@@ -51,7 +51,7 @@ let pool: string;
 let tree: SyncedTree;
 beforeEach(() => {
   house = mkdtempSync(join(tmpdir(), "lar-ingest-scan-"));
-  pool = join(house, "projections", "faces", "Heron");
+  pool = join(house, "faces", "Heron");
   mkdirSync(pool, { recursive: true });
   tree = new SyncedTree(join(house, "tree"));
 });

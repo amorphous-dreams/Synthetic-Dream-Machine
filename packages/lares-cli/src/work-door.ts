@@ -5,7 +5,7 @@
  * One ask names one subject: a seat (its work slug, instance tag or session) or a pushed branch. A seat answers its bench's
  * diff against the base it cut from, or one file's content at a path; where the bench stands beyond this reader's reach the
  * seat's pushed branch answers through the library mirror instead, and the answer says `via: mirror`. A branch answers through
- * the mirror alone (`<library>/repos/<name>-<id>.git`, the bare clone the forge keeps; tools/forge-launch.mjs `mirrorPath`).
+ * the mirror alone (`<root>/realms/forge/repos/<name>-<id>.git`, the bare clone the forge keeps; tools/forge-launch.mjs `mirrorPath`).
  *
  * THE DOOR WRITES NOTHING, by construction. An ask refuses any write-shaped arg by name before a read runs; every git word
  * passes the READ_GIT allow-list (`diff show merge-base rev-parse cat-file ls-files`), with no output flag, no config override
@@ -187,7 +187,7 @@ export async function readWork(ask: WorkAsk, ports: WorkPorts): Promise<WorkAnsw
 
   const dir = await ports.mirror();
   if (dir === null) {
-    throw new WorkRefusal("work-door-mirror-absent", `${seat !== null ? `the bench ${seat.bench} stands beyond this reader and ` : ""}no library mirror stands (the forge keeps <library>/repos/<name>-<id>.git); push the branch and refresh the mirror (\`node tools/forge-launch.mjs\` provisions it), or read from the bench's own host. Nothing read.`);
+    throw new WorkRefusal("work-door-mirror-absent", `${seat !== null ? `the bench ${seat.bench} stands beyond this reader and ` : ""}no forge mirror stands (the forge keeps <root>/realms/forge/repos/<name>-<id>.git); push the branch and refresh the mirror (\`node tools/forge-launch.mjs\` provisions it), or read from the bench's own host. Nothing read.`);
   }
   const head = await resolve(ports, dir, [`refs/remotes/origin/${branch}`, `refs/heads/${branch}`]);
   if (head === null) throw new WorkRefusal("work-door-branch-absent", `the mirror holds no ${branch}; push it (\`git push origin ${branch}\`), then ask once the mirror refreshes. Nothing read.`);

@@ -1,28 +1,28 @@
 /**
- * seed-mirrors — the lay's second leg: every disk mirror under the projections root laid back into the ONE layer it
+ * seed-mirrors — the lay's second leg: every disk mirror under the house's `faces/` and `realms/` laid back into the ONE layer it
  * mirrors, through INGEST's three-way gate.
  *
  * THE LAW. A lay lays every disk mirror back into the one layer it mirrors (disk equal to the base: nothing; the disk
  * moved: it lands; both moved: a conflict at the shore, within that one layer), and a second lay lands nothing:
  *
- *   projections/faces/<pet name>/wikis/daemon -> that face's daemon WORKING (`wikis/daemon/working`); a kāpae shadow raises as a kāpae
- *   projections/faces/<pet name>/bags/daemon  -> that face's daemon canon (`bags/daemon-<F>`)
- *   projections/faces/<pet name>/bags/kahua   -> that face's kahua stage, by the operator's hand alone (below)
- *   projections/realms/<realm pet name>/bags/<slug> -> that bag's canon (a plain projections/bags/<bag> too)
- *   projections/realms/<realm pet name>/wikis/<slug> -> that wiki's ONE working layer (`wikis/<slug>/working`), once for its
+ *   faces/<pet name>/wikis/daemon -> that face's daemon WORKING (`wikis/daemon/working`); a kāpae shadow raises as a kāpae
+ *   faces/<pet name>/bags/daemon  -> that face's daemon canon (`bags/daemon-<F>`)
+ *   faces/<pet name>/bags/kahua   -> that face's kahua stage, by the operator's hand alone (below)
+ *   realms/<realm pet name>/bags/<slug> -> that bag's canon
+ *   realms/<realm pet name>/wikis/<slug> -> that wiki's ONE working layer (`wikis/<slug>/working`), once for its
  *                                     document, at the wear of a face that holds a writer's seat there (or of the face that stands it first)
  *   <canon source>/../wikis/<slug> -> a sourced wiki's one working layer, beside its canon source, by the same law
- *   projections/faces/<pet name>/personal/<slug> -> that face's own personal layer of that wiki (`wikis/<slug>/personal`): its
+ *   faces/<pet name>/personal/<slug> -> that face's own personal layer of that wiki (`wikis/<slug>/personal`): its
  *                                     overlay, the layer a face that holds no writer's seat in the wiki's working layer writes
  *   faces/<pet name>/recovery, temp -> nothing: drafts and temp files rest as files (an import places them back)
- *   projections/ashes/**           -> nothing: never read back, never projected into
+ *   ashes/**           -> nothing: never read back, never projected into
  *
  * Canon lays before working (a working copy forks its override base off the canon under it). A canon pour never writes
  * working; only a working layer's OWN mirror flows back into it, and the top layer always shadows: nothing retracts,
  * nothing stands off against a lower layer, and the lay's canon leg only warns where canon stands fresher.
  *
  * THE FACE ROOT CARRIES ACROSS A RE-FOUND (face-pools #/shape). A face's private planes rest in one root keyed by its pet name,
- * and a re-founding keeps the projections root, so the face re-minted under the same pet name finds its root where it stands:
+ * and a re-founding keeps `faces/` and `realms/`, so the face re-minted under the same pet name finds its root where it stands:
  * the lay lays it in place, and nothing adopts, copies or moves. Each root lands on the ONE face whose pet name makes that
  * folder, else the lay refuses THAT root by name and lands nothing of it (no such face, two such faces, or a face whose pet
  * name meets another face's folder without case: a face's private memory never lands on another person's face), and goes on
@@ -63,7 +63,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:f
 import { dirname, join, resolve } from "node:path";
 import { daemonFaceCanonBag, wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import {
-  larProjectionsHome, larConfigHome, isPrivateProjectionSlug, KAPAE_EXT, TEMP_LAYER_DIR, parseTidCarrier, atomicWriteFileSync, daemonBagsDir,
+  larHouseRoot, larConfigHome, isPrivateProjectionSlug, KAPAE_EXT, TEMP_LAYER_DIR, parseTidCarrier, atomicWriteFileSync, daemonBagsDir,
   FACES_PROJECTION_DIR, FACE_PLANES, faceSegmentRefusal, labelledRelations, readFaceLabel, readFaceBases,
   mirrorFiles, siteWaveFile, liveLay as layWave, type MirrorWave, type MirrorLaid, type SyncedTree, realmFoldersOnDisk } from "@lararium/node";
 import { parseShareFile, type ShareEntry } from "@lararium/mesh/share-config";
@@ -253,12 +253,12 @@ export interface SeedMirrorsOpts {
 }
 
 /**
- * Lay every mirror under the projections root back into the one layer it mirrors. Every refusal raises before anything
+ * Lay every mirror under the house's `faces/` and `realms/` back into the one layer it mirrors. Every refusal raises before anything
  * writes ({@link MirrorRefused}); a preview (`apply` false) plans every act and writes nothing.
  */
 export async function seedMirrors(opts: SeedMirrorsOpts): Promise<MirrorSeedResult> {
   const { apply, doors } = opts;
-  const projections = larProjectionsHome();
+  const projections = larHouseRoot();
   const bagsDir = join(projections, "bags"), facesDir = join(projections, FACES_PROJECTION_DIR);
   // A REALM'S FOLDERS (`realms/<realm pet name>/wikis/<slug>`, `/bags/<slug>`): each working layer and each canon bag the disk holds,
   // read off the disk alone, each slug with the plane base its address derives against.
@@ -271,7 +271,7 @@ export async function seedMirrors(opts: SeedMirrorsOpts): Promise<MirrorSeedResu
   const faceFolders = folders(facesDir).filter((seg) => mirrorFiles(join(facesDir, seg), [FACE_PLANES.recovery, FACE_PLANES.temp]).length > 0);
   // A SOURCED WIKI'S ONE WORKSPACE FOLDER rests beside the canon source (`<source>/../wikis/<slug>`).
   const canonWikis = opts.kahuaOnly ? null : doors.canonWikis?.() ?? null;
-  const sourcedBenches = canonWikis === null || resolve(canonWikis) === resolve(join(projections, "wikis")) ? []
+  const sourcedBenches = canonWikis === null ? []
     : folders(canonWikis).filter((n) => doors.sourced(n) && mirrorFiles(join(canonWikis, n), ["recovery", TEMP_LAYER_DIR]).length > 0);
   const houseBags = bagFolders.filter((n) => !isPrivateProjectionSlug(n) && !doors.sourced(n));
   const houseWikis = wikiFolders.filter((n) => !isPrivateProjectionSlug(n) && !doors.sourced(n));
@@ -468,7 +468,7 @@ export async function seedMirrors(opts: SeedMirrorsOpts): Promise<MirrorSeedResu
       if (gate?.why === "owner") { waitBench(slug, join(base, slug), gate); continue; }
       await runWave({ source: join(base, slug), uriDir: base, toBag: wikiBagUri(slug), skipTop: [] }, `bag ${slug}`);
     }
-    // ONE FOLDER FOR A WORKING LAYER, LAID ONCE FOR ITS DOCUMENT: `<projections>/realms/<realm pet name>/wikis/<slug>`, and a sourced wiki's beside its canon
+    // ONE FOLDER FOR A WORKING LAYER, LAID ONCE FOR ITS DOCUMENT: `<root>/realms/<realm pet name>/wikis/<slug>`, and a sourced wiki's beside its canon
     // source. The daemon mount's island lays it where that face holds a writer's seat (or stands the wiki first); under any other
     // face the folder waits by name where it holds a carrier new or moved against its base, and nothing of it lands.
     const skipBench = ["recovery", TEMP_LAYER_DIR];
@@ -567,7 +567,7 @@ export async function seedMirrors(opts: SeedMirrorsOpts): Promise<MirrorSeedResu
 /** The workspace folders the checkout carries beside its canon source (`<source>/../wikis/<slug>`), each a sourced wiki's one folder. */
 export function sourcedBenchFolders(doors: MirrorDoors): { readonly dir: string | null; readonly slugs: readonly string[] } {
   const dir = doors.canonWikis?.() ?? null;
-  if (dir === null || !existsSync(dir) || resolve(dir) === resolve(join(larProjectionsHome(), "wikis"))) return { dir: null, slugs: [] };
+  if (dir === null || !existsSync(dir)) return { dir: null, slugs: [] };
   return { dir, slugs: folders(dir).filter((n) => doors.sourced(n) && mirrorFiles(join(dir, n), ["recovery", TEMP_LAYER_DIR]).length > 0) };
 }
 

@@ -317,7 +317,7 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
     let worn = null; try { worn = (await readFile(join(house, "config", "last-worn-face"), "utf8")).trim(); } catch {}
     let seat = null; let seatMode = null; try { seat = JSON.parse(await readFile(join(house, "config", "keep-seat.json"), "utf8")); seatMode = (await stat(join(house, "config", "keep-seat.json"))).mode & 0o777; } catch {}
     const made = {};
-    for (const c of ["hearth", "sensoriums", "projections", "library", "config", "forge", "pulama/socket"]) { try { await readdir(join(house, c)); made[c] = true; } catch { made[c] = false; } }
+    for (const c of ["hearth", "sensoriums", "faces", "realms", "library", "config", "forge", "pulama/socket"]) { try { await readdir(join(house, c)); made[c] = true; } catch { made[c] = false; } }
     let cacheLeft = null; try { cacheLeft = await readdir(join(house, "cache")); } catch {}
     let vesselLog = null; try { vesselLog = await readFile(join(house, "run", "vessel-last.log"), "utf8"); } catch {}
     const read = {}; for (const rel of readFiles) { try { read[rel] = await readFile(join(house, rel), "utf8"); read[`${rel}:mode`] = (await stat(join(house, rel))).mode & 0o777; } catch {} }
@@ -431,9 +431,9 @@ test("sh: RED reset under an AI seat refuses hand-act-only by name before the te
     assert.doesNotMatch(build.stderr, /refused to an AI seat/);
   });
   // A LEI READS WHERE IT RESTS WHEN THE VESSEL ANSWERS NOTHING (a hung vessel blocks the build that would cure it): the pūlama's
-  // own records on disk (pulama/state/records) hold the lei, its returns and its unstringing, and tools/pulama-lei-read.mjs reads them.
-  const leiRow = (branch, cid, body) => [`pulama/state/records/${cid}-${branch}.json`, JSON.stringify({ title: `$:/lares/swarm/lei/kukulu/${encodeURIComponent(branch)}/${cid}`, text: JSON.stringify({ body: { act: "lei", rite: "kukulu", branch, after: null, reach: "wide", returns: 3, ...body }, signer: "s", sig: "g" }) })];
-  const spentRow = (cid, n) => [`pulama/state/records/${cid}-ret${n}.json`, JSON.stringify({ title: `$:/lares/swarm/lei-returned/${cid}/${n}`, text: "{}" })];
+  // own records on disk (hearth/pulama/records) hold the lei, its returns and its unstringing, and tools/pulama-lei-read.mjs reads them.
+  const leiRow = (branch, cid, body) => [`hearth/pulama/records/${cid}-${branch}.json`, JSON.stringify({ title: `$:/lares/swarm/lei/kukulu/${encodeURIComponent(branch)}/${cid}`, text: JSON.stringify({ body: { act: "lei", rite: "kukulu", branch, after: null, reach: "wide", returns: 3, ...body }, signer: "s", sig: "g" }) })];
+  const spentRow = (cid, n) => [`hearth/pulama/records/${cid}-ret${n}.json`, JSON.stringify({ title: `$:/lares/swarm/lei-returned/${cid}/${n}`, text: "{}" })];
   const onDisk = (cid, body, spent = 0) => ({ ...Object.fromEntries(["main", "master"].map((b) => leiRow(b, cid, { branch: b, ...body }))), ...Object.fromEntries(Array.from({ length: spent }, (_, i) => spentRow(cid, i + 1))) });
   const CID = "a".repeat(64);
   test("sh: RED lei-reads-where-it-rests: a hung vessel's silent lei read falls to the pūlama's records, and a lei with returns left licenses build", async () => {
@@ -448,7 +448,7 @@ test("sh: RED reset under an AI seat refuses hand-act-only by name before the te
     const spent = await run(SH, ["build"], { checkout: "clean", env: { ...AI, FAKE_RUNNING_ID: "cid" }, houseFiles: onDisk(CID, {}, 3), rawSeat: true });
     assert.equal(spent.status, 2, spent.stderr);
     assert.match(spent.stderr, /build refused to an AI seat: the kukulu lei on \S+ stands with no return left/);
-    const unstrung = await run(SH, ["build"], { checkout: "clean", env: { ...AI, FAKE_RUNNING_ID: "cid" }, houseFiles: { ...onDisk(CID, {}, 0), [`pulama/state/records/u.json`]: JSON.stringify({ title: `$:/lares/swarm/lei-unstrung/${CID}`, text: "{}" }) }, rawSeat: true });
+    const unstrung = await run(SH, ["build"], { checkout: "clean", env: { ...AI, FAKE_RUNNING_ID: "cid" }, houseFiles: { ...onDisk(CID, {}, 0), [`hearth/pulama/records/u.json`]: JSON.stringify({ title: `$:/lares/swarm/lei-unstrung/${CID}`, text: "{}" }) }, rawSeat: true });
     assert.match(unstrung.stderr, /no standing kukulu lei on \S+ \(unstrung\)/);
     assert.equal(acted(spent.calls) || acted(unstrung.calls), false);
   });
@@ -515,11 +515,11 @@ test("sh: RED reset under an AI seat refuses hand-act-only by name before the te
     }
   });
 }
-test("sh: reset clears the hearth alone, after its refusals; sensoriums, projections, library, config and the env file stay", { skip: !haveScript || SUITE_SEAT }, async () => {
+test("sh: reset clears the hearth alone, after its refusals; sensoriums, faces, realms, library, config and the env file stay", { skip: !haveScript || SUITE_SEAT }, async () => {
   const dir = await mkdtemp(join(tmpdir(), "lares-reset-"));
   try {
     const house = join(dir, "house"), workspace = join(dir, "workspace"), hearth = join(house, "hearth");
-    const kept = ["sensoriums", "projections", "library", "config"].map((c) => join(house, c));
+    const kept = ["sensoriums", "faces", "realms", "library", "config"].map((c) => join(house, c));
     await Promise.all([hearth, ...kept, workspace, join(workspace, "nested"), join(dir, ".lares")].map((path) => mkdir(path, { recursive: true })));
     const calls = join(dir, "calls.log");
     await writeFile(join(dir, "docker"), `#!/bin/sh\nprintf '%s\\n' "$*" >> "${calls}"\ncase " $* " in *" ps -q --status running lares "*) printf '%s' "\${FAKE_RUNNING_ID:-}";; *" ps -q --filter volume="*) printf '%s' "\${FAKE_HOLDER_ID:-}";; esac\n`);
@@ -546,16 +546,16 @@ test("sh: reset clears the hearth alone, after its refusals; sensoriums, project
       assert.equal(result.status, 2, `${unsafe}: ${result.stdout}`);
     }
     // A house that holds the workspace refuses.
-    const holding = reset({ LARES_WORKSPACE: join(house, "projections", "ws") });
+    const holding = reset({ LARES_WORKSPACE: join(house, "faces", "ws") });
     assert.equal(holding.status, 2);
     assert.match(holding.stdout, /containing LARES_WORKSPACE/);
     assert.equal(reset({}, "no\n").status, 2);
     assert.deepEqual((await readdir(hearth)).sort(), [".hidden", "entry"]);
     const done = reset({});
     assert.equal(done.status, 0, done.stdout);
-    assert.match(done.stdout, /sensoriums, projections, library, config, the env file and the image stay/);
-    // THE PROMPT SAYS PLAINLY that projections stay, private cleartext memory among them, and where a former face's folders go.
-    assert.match(done.stdout, /projections stay, and with them the private memory of every face in cleartext/);
+    assert.match(done.stdout, /sensoriums, faces, realms, library, config, the env file and the image stay/);
+    // THE PROMPT SAYS PLAINLY that faces and realms stay, private cleartext memory among them, and that the founding ingests them again.
+    assert.match(done.stdout, /faces and realms stay, and with them the private memory of every face in cleartext/);
     assert.match(done.stdout, /the next export names those folders/);
     // A bundle under config stays across the reset, and so does its import journal, keyed by the faces it landed on.
     assert.match(done.stdout, /a bundle exported under .*\/config stays, and so does its import journal \(keyed by the faces it landed on, so the re-founded faces import it afresh\)/);
@@ -1551,11 +1551,11 @@ for (const [name, shim] of shims) {
     for (const argv of [["up"], ["found"]]) {
       const r = await run(shim, argv, { env: MOUNTS });
       assert.equal(r.status, 0, r.stderr);
-      assert.deepEqual(r.made, { hearth: true, sensoriums: true, projections: true, library: true, config: true, forge: true, "pulama/socket": false });
+      assert.deepEqual(r.made, { hearth: true, sensoriums: true, faces: true, realms: true, library: true, config: true, forge: true, "pulama/socket": false });
       assert.doesNotMatch(r.stderr, /pulama\/socket/);
     }
     const offline = await run(shim, ["vessel", "read"], { env: MOUNTS });
-    assert.deepEqual(offline.made, { hearth: true, sensoriums: true, projections: true, library: true, config: true, forge: true, "pulama/socket": false });
+    assert.deepEqual(offline.made, { hearth: true, sensoriums: true, faces: true, realms: true, library: true, config: true, forge: true, "pulama/socket": false });
     // UNDER A PŪLAMA too: the shim makes its state directory and still no socket directory.
     const pulama = await run(shim, ["pulama", "up"], { env: { ...MOUNTS, LARES_PULAMA: "1" } });
     assert.equal(pulama.status, 0, pulama.stderr);
@@ -1743,7 +1743,7 @@ for (const [name, shim] of shims) {
     const r = await run(shim, ["build"], {
       env: { ...MOUNTS, FAKE_IMAGE_TAGS: tags.join("\n"), FAKE_TAG_INFO: info, FAKE_RUNNING_IMAGES: id("d") },
       checkout: "clean",
-      houseFiles: { [`pulama/state/records/${"ab".repeat(32)}.json`]: admitted, "pulama/state/image": id("1") + "\n" },
+      houseFiles: { [`hearth/pulama/records/${"ab".repeat(32)}.json`]: admitted, "hearth/pulama/image": id("1") + "\n" },
     });
     assert.equal(r.status, 0, r.stderr);
     const pruned = [...r.calls.matchAll(/^rmi (\S+)$/gm)].map((m) => m[1]);

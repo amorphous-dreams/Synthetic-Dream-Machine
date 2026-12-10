@@ -83,8 +83,8 @@ test("W1 the keep wakes each cold wiki before it cuts, so a page put into a cold
     /** The wikis the face holds, as `wiki status` marks them. */
     const held = () => (h.answer(h.must(["wiki", "status", "json=true"])).data.activation.held ?? []).slice().sort();
     // A minted wiki stands in its own realm under its slug, the realm's default pet name, so its workspace mirror rests at
-    // `projections/realms/<slug>/wikis/<slug>`.
-    const mirrored = (slug) => existsSync(join(h.root, "projections", "realms", slug, "wikis", slug, "ha.ka.ba", "notes", "page", `${slug}-one.mem`));
+    // `realms/<slug>/wikis/<slug>`.
+    const mirrored = (slug) => existsSync(join(h.root, "realms", slug, "wikis", slug, "ha.ka.ba", "notes", "page", `${slug}-one.mem`));
     // THE RED STANDS: the cold wikis' pages reach no mirror.
     assert.deepEqual(SLUGS.filter(mirrored), ["alpha", "bravo", "charlie"], "a put into a cold wiki projects nowhere");
     assert.deepEqual(held(), ["alpha", "bravo", "charlie"]);
@@ -121,7 +121,7 @@ const liveWikis = (h) => {
 };
 /** Wait until each wiki's workspace watch has finished its catch-up and stands live (the log names its folder). */
 const watchesStand = async (h, slugs) => {
-  const stands = (slug) => h.logText().includes(`the watch stands over ${join(h.root, "projections", "realms", slug, "wikis", slug)}`);
+  const stands = (slug) => h.logText().includes(`the watch stands over ${join(h.root, "realms", slug, "wikis", slug)}`);
   for (let i = 0; i < 300 && !slugs.every(stands); i++) await new Promise((r) => setTimeout(r, 200));
   assert.ok(slugs.every(stands), `every workspace watch stands: ${h.logText().split("\n").filter((l) => l.includes("watch")).join("\n")}`);
 };
@@ -145,7 +145,7 @@ test("W2 a restart over wikis that hold workspace folders wakes none of them; an
     mkdirSync(join(h.root, "workspaces", "backup", ".git"), { recursive: true });
     h.must(["lei", "kui", "rite=keep", "branch=backup", "returns=2", "json=true"]);
     assert.equal(h.answer(h.must(["rite", "keep-cut", "workspace=backup", "json=true"])).data.kept, true);
-    const folder = (slug) => join(h.root, "projections", "realms", slug, "wikis", slug);
+    const folder = (slug) => join(h.root, "realms", slug, "wikis", slug);
     const pageFile = (slug) => join(folder(slug), "ha.ka.ba", "notes", "page", `${slug}-one.mem`);
     for (const slug of SLUGS) assert.ok(existsSync(pageFile(slug)), `${slug} holds a workspace folder`);
 

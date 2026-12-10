@@ -8,7 +8,7 @@
 import { recheckAfter } from "./recheck-cadence.js";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { larConfigHome, larProjectionsHome, type HandReading } from "@lararium/node";
+import { larConfigHome, larHouseRoot, type HandReading } from "@lararium/node";
 import { SHARE_CONFIG_FILE, type ShareEntry, type ShareFace } from "@lararium/mesh/share-config";
 import { vesselDid } from "./env.js";
 import { DaemonUnreachable, runVerb } from "./verb-call.js";
@@ -145,7 +145,7 @@ function refusedLanding(face: number, refusal: string): SubmitResult {
 }
 
 export const LIVE_SHARE_DOORS: ShareDoors = {
-  projections: () => larProjectionsHome(),
+  projections: () => larHouseRoot(),
   faces: async () => {
     const petnames = makeFleetPetnameStore(sealedPetnameStore());
     const out: ShareFace[] = [];

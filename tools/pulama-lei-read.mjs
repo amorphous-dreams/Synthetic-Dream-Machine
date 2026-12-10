@@ -4,7 +4,7 @@
  *
  *   node tools/pulama-lei-read.mjs <records-dir> <rite> <branch>     prints one word on stdout
  *
- * The pūlama's record store (`<house>/pulama/state/records/<sha256(title)>.json`, rows of `{ title, text }`) holds each lei the
+ * The pūlama's record store (`<house>/hearth/pulama/records/<sha256(title)>.json`, rows of `{ title, text }`) holds each lei the
  * hand strung through its door, each return spent against it and each unstringing. The store lands only rows the swarm family
  * verified, and counts a lei's returns here alone, so the shim reads the lei off these rows when the vessel answers no reading
  * (a hung main thread, a vessel that stands nowhere). This reader checks no signature; the keeper's own rite checks them again

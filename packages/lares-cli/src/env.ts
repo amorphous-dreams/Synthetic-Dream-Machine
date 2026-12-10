@@ -25,7 +25,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { standingPath, standingPlace } from "@lararium/mesh/rendezvous-path";
 import { repoRoot } from "@lararium/mesh/node";
-import { HouseRootUnnamed, larDataDir, larProjectionsHome, loadLaresConfig, readVesselDid, resolveGenesis, runtimeCasOverride } from "@lararium/node/door";
+import { HouseRootUnnamed, larDataDir, larHouseRoot, loadLaresConfig, readVesselDid, resolveGenesis, runtimeCasOverride } from "@lararium/node/door";
 import { relayedPlaceDid, rendezvousRelayed } from "./vessel-dial.js";
 import { udsSocketPresent } from "./local-connector.js";
 
@@ -97,7 +97,7 @@ export function larWikisDir(): string {
 
 /** The house's projections root (`<root>/projections`), or undefined while LAR_ROOT names no house root. */
 export function larProjectionsDirOrNone(): string | undefined {
-  try { return larProjectionsHome(); } catch (err) { if (err instanceof HouseRootUnnamed) return undefined; throw err; }
+  try { return larHouseRoot(); } catch (err) { if (err instanceof HouseRootUnnamed) return undefined; throw err; }
 }
 
 /** The genesis dir — `LAR_GENESIS`, else `<corpus>/genesis`. TRACKED SEED ALONE (island + cas), identical

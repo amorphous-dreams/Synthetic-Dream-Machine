@@ -1,20 +1,20 @@
 /**
  * THE HOUSE PROJECTS UNDER ITS OWN ROOT, NEVER THE CHECKOUT.
  *
- * The daemon's house-minted and private mirrors project under `<LAR_ROOT>/projections` (`lararium-node`
- * `larProjectionsHome`), and canon-sourced bags write back to `LAR_BAGS`. This pins the wiring of
+ * The daemon's house-minted and private mirrors project under `<LAR_ROOT>/faces` and `<LAR_ROOT>/realms` (`lararium-node`
+ * `larFacesHome`, `larRealmsHome`), and canon-sourced bags write back to `LAR_BAGS`. This pins the wiring of
  * `docker-compose.surface.yml`:
  *
  *   · `LAR_ROOT` reads `/lar`, the house root, and every service command that names `--root` names `/lar` too;
  *   · no service command names `/workspace` (or a path under it) as its root;
  *   · every vessel volume list (each list that binds the checkout at /workspace: the anchor, and any service that lists its
- *     own and so replaces the anchor's whole) binds the house's five classes from one host root, LARES_HOUSE: hearth,
- *     sensoriums, projections, library and config;
+ *     own and so replaces the anchor's whole) binds the house's six classes from one host root, LARES_HOUSE: hearth,
+ *     sensoriums, faces, realms, library and config;
  *   · the canon SOURCE reads the checkout through `LAR_BAGS=/workspace/bags`, and genesis rides the image
  *     (`LAR_GENESIS=/app/genesis`);
  *   · the mirrors split by origin (operator ruling, 2026-11-01): a bag whose source stands under `LAR_BAGS` projects back
  *     there, and the wiki it composes to `/workspace/wikis` (the tree `LAR_WIKIS` names for the CLI's ingest and cas
- *     reads); the house's private planes and every bag with no source project under `/lar/projections`.
+ *     reads); the house's private planes and every bag with no source project under `/lar/faces` or `/lar/realms`.
  *
  * A text scan over the compose file (no YAML parser stands in the workspace); the control below plants the /workspace wiring
  * and reads it red, so the scan cannot pass by finding nothing.
@@ -101,7 +101,7 @@ export function readComposeRoots(text) {
   const vessels = composeVolumeLists(text).filter(({ body }) => /^\s*target: \/workspace\s*$/m.test(body));
   if (vessels.length === 0) refusals.push("no volume list binds the checkout at /workspace (no vessel reads)");
   for (const { line, body } of vessels) {
-    for (const cls of ["hearth", "sensoriums", "projections", "library", "config"]) {
+    for (const cls of ["hearth", "sensoriums", "faces", "realms", "library", "config"]) {
       const bind = new RegExp(`source: \\$\\{LARES_HOUSE:\\?[^}]*\\}/${cls}\\s*\\n\\s*target: /lar/${cls}\\s*$`, "m");
       if (!bind.test(body)) refusals.push(`line ${line}: the ${cls} class does not bind LARES_HOUSE/${cls} at /lar/${cls}`);
     }
@@ -126,9 +126,9 @@ test("CONTROL: a --root /workspace wiring reads red", () => {
 });
 
 test("CONTROL: a compose that binds one state mount in place of the house's four classes reads red", () => {
-  const planted = readFileSync(COMPOSE, "utf8").replace(/\/projections\n(\s*)target: \/lar\/projections/, "/elsewhere\n$1target: /lar/projections");
+  const planted = readFileSync(COMPOSE, "utf8").replace(/\/faces\n(\s*)target: \/lar\/faces/, "/elsewhere\n$1target: /lar/faces");
   const { refusals } = readComposeRoots(planted);
-  assert.ok(refusals.some((r) => /projections class/.test(r)), JSON.stringify(refusals));
+  assert.ok(refusals.some((r) => /faces class/.test(r)), JSON.stringify(refusals));
 });
 
 test("CONTROL: a service whose own volume list drops a class reads red, though the anchor still binds it", () => {

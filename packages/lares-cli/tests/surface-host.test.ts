@@ -41,7 +41,7 @@ beforeEach(() => {
   writeFileSync(join(home, ".lares", "lares-surface.env"), `LARES_HOUSE=${house}\nLARES_WORKSPACE=/w\n`);
   env = { HOME: home, PATH: process.env["PATH"] };
   asked = [];
-  writeFaceLabel({ relation: HERON, petname: "Heron Lantern", handleIndex: 0 }, join(house, "projections"));
+  writeFaceLabel({ relation: HERON, petname: "Heron Lantern", handleIndex: 0 }, house);
 });
 afterEach(() => { rig.close(); });
 
@@ -55,7 +55,7 @@ describe("where `lares surface` finds its house", () => {
   test("★ no LAR_ROOT and the env file naming LARES_HOUSE: the host house, its projections on this disk ★", () => {
     expect(surfaceHouse(env)).toEqual({ kind: "host", house });
     const doors = liveSurfaceDoors(env, refuseAsk);
-    expect(doors.projections()).toBe(join(house, "projections"));
+    expect(doors.projections()).toBe(house);
     expect(doors.config()).toBe(join(house, "config"));
   });
 
@@ -90,7 +90,7 @@ describe("the face, as the host reads it", () => {
   });
 
   test("several faces labelled and none named: the vessel resolves it through the forwarded door", async () => {
-    writeFaceLabel({ relation: OWL, petname: "Owl Ember", handleIndex: 1 }, join(house, "projections"));
+    writeFaceLabel({ relation: OWL, petname: "Owl Ember", handleIndex: 1 }, house);
     const doors = hostDoors(ask({ code: 0, out: `${JSON.stringify({ ok: true, data: { face: 1, petname: "Owl Ember" } })}\n` }));
     expect(await doors.face(surfaceArgs(["open"]))).toEqual({ index: 1, petname: "Owl Ember" });
     expect(asked).toEqual([["surface", "face", "json=true"]]);
@@ -108,21 +108,21 @@ describe("the face, as the host reads it", () => {
 describe("lares surface open, on the host", () => {
   test("★ prints the host paths under LARES_HOUSE, and --launch runs `code` here ★", async () => {
     const codeDoors = () => ({ ...hostDoors(), onPath: (n: string) => n === "code" });
-    const root = faceRoot(join(house, "projections"), "Heron Lantern");
+    const root = faceRoot(house, "Heron Lantern");
     mkdirSync(join(root, "personal", "lore"), { recursive: true });
-    ensureRealmLabel(join(house, "projections"), "lore", null);
-    mkdirSync(join(house, "projections", "realms", "lore", "wikis", "lore"), { recursive: true });
+    ensureRealmLabel(house, "lore", null);
+    mkdirSync(join(house, "realms", "lore", "wikis", "lore"), { recursive: true });
     expect(await cmdSurface(surfaceArgs(["open"]), codeDoors())).toBe(0);
-    expect(rig.said()).toContain(`code -n '${root}' ${join(house, "projections", "realms", "lore")}`);
+    expect(rig.said()).toContain(`code -n '${root}' ${join(house, "realms", "lore")}`);
     expect(rig.said()).not.toContain("/lar/");
     expect(await cmdSurface(surfaceArgs(["open"], {}, { launch: true }), codeDoors())).toBe(0);
-    expect(rig.launched).toEqual([["code", "-n", root, join(house, "projections", "realms", "lore")]]);
+    expect(rig.launched).toEqual([["code", "-n", root, join(house, "realms", "lore")]]);
   });
 });
 
 describe("lares surface commit, on the host", () => {
   test("★ stages by the synced base the vessel spelled under /lar, read off the host's hearth ★", async () => {
-    const root = faceRoot(join(house, "projections"), "Heron Lantern");
+    const root = faceRoot(house, "Heron Lantern");
     expect(await cmdSurface(surfaceArgs(["init"]), hostDoors())).toBe(0);
     // Hand-made hooks stay out of this test: the hook's own run reads below.
     writeFileSync(join(root, ".git", "hooks", "pre-commit"), "#!/bin/sh\nexit 0\n");
@@ -130,7 +130,7 @@ describe("lares surface commit, on the host", () => {
     const agreed = plant(join(root, "wiki", "Room 4.tid"), "title: Room 4\n\nbody\n");
     const drifted = plant(join(root, "wiki", "Drifted.tid"), "title: Drifted\n\nhand edit\n");
     const hash = (t: string) => carrierHash(t, undefined);
-    expect(vesselSpelling(house, agreed)).toBe("/lar/projections/faces/Heron Lantern/wiki/Room 4.tid");
+    expect(vesselSpelling(house, agreed)).toBe("/lar/faces/Heron Lantern/wiki/Room 4.tid");
     tree.set(syncedTreeKey(BAG, "Room 4"), vesselSpelling(house, agreed), hash("title: Room 4\n\nbody\n"), hash("title: Room 4\n\nbody\n"));
     tree.set(syncedTreeKey(BAG, "Drifted"), vesselSpelling(house, drifted), hash("house words\n"), hash("house words\n"));
     expect(await cmdSurface(surfaceArgs(["commit"]), hostDoors())).toBe(0);
@@ -147,7 +147,7 @@ const built = existsSync(join(HERE, "..", "dist", "src", "commands", "surface.js
 
 describe.skipIf(!built)("the pre-commit hook on the host", () => {
   test("★ git runs the hook in the pool, `lares surface check` answers host-side with no LAR_ROOT and no vessel ★", async () => {
-    const root = faceRoot(join(house, "projections"), "Heron Lantern");
+    const root = faceRoot(house, "Heron Lantern");
     expect(await cmdSurface(surfaceArgs(["init"]), hostDoors())).toBe(0);
     expect(readFileSync(join(root, ".git", "hooks", "pre-commit"), "utf8")).toMatch(/lares surface check/);
     // The host's `lares`: the checkout's bin, as ~/.local/bin/lares links it. No docker stands on this PATH.

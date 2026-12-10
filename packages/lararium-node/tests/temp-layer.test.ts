@@ -320,7 +320,7 @@ describe("opt-in expiry", () => {
     await housekeeper(r, clock, policy).run();
     expect(fileOf(r, "Old")).toBeUndefined();
     expect(fileOf(r, "New")).toBeDefined();
-    const trashed = join(r.projections, "trash", "2026-11-08", "wikis", SLUG, "temp");
+    const trashed = join(r.projections, "run", "temp-layer", "trash", "2026-11-08", "wikis", SLUG, "temp");
     const inTrash = filesUnder(trashed);
     expect(inTrash).toHaveLength(1);
     expect(readFileSync(inTrash[0]!, "utf8")).toContain("aged words");
@@ -331,7 +331,7 @@ describe("opt-in expiry", () => {
 
     clock.set(Date.parse("2026-11-15T12:00:00Z"));
     await housekeeper(r, clock, policy).run();
-    expect(existsSync(join(r.projections, "trash", "2026-11-08")), "past the window the day purges").toBe(false);
+    expect(existsSync(join(r.projections, "run", "temp-layer", "trash", "2026-11-08")), "past the window the day purges").toBe(false);
 
     expect(auditLines(r, now).map((l) => l["action"])).toEqual(["expired-to-trash"]);
     expect(auditLines(r, Date.parse("2026-11-15T12:00:00Z")).map((l) => l["action"])).toEqual(["trash-purged"]);
@@ -343,8 +343,8 @@ describe("the mount", () => {
     const { CompositeStore } = await import("@lararium/mesh/composite-store");
     const { TW5Engine } = await import("../../lararium-tw5/src/tw5-vm.js");
     const { mountDiskProjection, mountedDiskProjector } = await import("../src/island-behaviors.js");
-    const { larProjectionsHome } = await import("../src/vessel-paths.js");
-    const mirrorRoot = join(larProjectionsHome(), "wikis", SLUG, "temp");
+    const { larHouseRoot } = await import("../src/vessel-paths.js");
+    const mirrorRoot = join(larHouseRoot(), "realms", "temp-test", "wikis", SLUG, "temp");
     rmSync(mirrorRoot, { recursive: true, force: true });
     mkdirSync(mirrorRoot, { recursive: true });
     const { larConfigHome } = await import("../src/vessel-paths.js");
@@ -378,8 +378,8 @@ describe("the mount", () => {
       await stop();
       expect(existsSync(kept), "housekeeping under consent spares a live carrier").toBe(true);
       if (configBefore === null) rmSync(configPath, { force: true }); else writeFileSync(configPath, configBefore);
-      rmSync(join(larProjectionsHome(), "wikis", SLUG), { recursive: true, force: true });
-      rmSync(join(larProjectionsHome(), "audit"), { recursive: true, force: true });
+      rmSync(join(larHouseRoot(), "realms", "temp-test"), { recursive: true, force: true });
+      rmSync(join(larHouseRoot(), "run", "temp-layer", "audit"), { recursive: true, force: true });
     }
   });
 });

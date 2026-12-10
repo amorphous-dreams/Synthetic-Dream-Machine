@@ -156,7 +156,7 @@ export interface DaemonVmCoreOptions {
   /** THE ISLAND'S REST GRANT (custody follows the keys): where its holder material rests, apart from every document. The
    *  daemon document rests once, in the vessel's replica, and reaches the island by seed and sync like every other. */
   rest?:           IslandRestGrant;
-  /** The daemon wiki's disk mirrors (its working layer → `<projections>/faces/<pet name>/wikis/daemon/`); a node host mints them, a browser passes none. Rides the manifest's
+  /** The daemon wiki's disk mirrors (its working layer → `<root>/faces/<pet name>/wikis/daemon/`); a node host mints them, a browser passes none. Rides the manifest's
    *  `diskMirrors` so the worker's `onBoot` can mount the same projector a wiki island mounts. */
   diskMirrors?:    readonly { bagId: string; mirrorRoot: string; scope: string; titlePaths?: boolean; tempLayer?: boolean }[];
   /**

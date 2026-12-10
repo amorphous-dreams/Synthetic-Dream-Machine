@@ -1,8 +1,8 @@
 /**
  * pool-tree — ONE TREE PER ENTITY (operator rulings 2026-11-20: "We also need to idempotently make sure new faces or realms get
  * git trees." and "Approve the new git entity root model."). A nameless entity (a face, a realm, a bound workspace) owns ONE disk
- * root, and that root holds ONE git working tree: a face root `projections/faces/<pet name>/`, a realm root
- * `projections/realms/<realm pet name>/`, a workspace the operator binds. What rests inside a root (a realm's `wikis/<slug>/` and
+ * root, and that root holds ONE git working tree: a face root `faces/<pet name>/`, a realm root
+ * `realms/<realm pet name>/`, a workspace the operator binds. What rests inside a root (a realm's `wikis/<slug>/` and
  * `bags/<slug>/`, a face's `personal/<slug>/`) rides as a capability of that one tree, never a tree of its own. The pools take NO
  * remote (operator ruling), and nothing here ever rewrites a commit.
  *
@@ -145,7 +145,7 @@ export function initFacePool(root: string, petname: string): PoolInitResult {
 }
 
 /**
- * Make the realm root at `root` (`projections/realms/<pet name>/`, the one tree over every wiki and bag folder it holds) a pool under
+ * Make the realm root at `root` (`realms/<pet name>/`, the one tree over every wiki and bag folder it holds) a pool under
  * the REALM's identity (`realmAuthor`), never a face's, since its history interleaves the operator's faces' commits.
  */
 export function initRealmPool(root: string, petName: string): PoolInitResult {
@@ -386,7 +386,7 @@ export function retagRealmAuthor(root: string, fromPet: string, toPet: string): 
 }
 
 /**
- * THE RE-STAND'S HEAL: each face root under `<projections>/faces/` and each realm root under `<projections>/realms/` (each folder
+ * THE RE-STAND'S HEAL: each face root under `<root>/faces/` and each realm root under `<root>/realms/` (each folder
  * named by its pet name) takes its tree where none stands, and a realm root lifts each tree nested below it. A workspace stays
  * the operator's. A fault on one root names itself and the heal walks on.
  */

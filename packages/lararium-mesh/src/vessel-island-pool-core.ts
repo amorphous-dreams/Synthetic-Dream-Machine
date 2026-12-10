@@ -210,11 +210,11 @@ export type DiskMirrorGrant = readonly {
   /** A wiki's WORKING grant: the operator's workspace dir per slug (`/lar/workspaces/<name>`), where its share row names one. */
   workspaceRoots?: Readonly<Record<string, string>>;
   /** A FACE-ROOTED grant (a wiki's personal layer, its drafts, its temp layer): the face root's folder of the face the composition
-   *  wears (its pet-name segment, `faces/<pet name>`), read at each mount, under the grant's `mirrorRoot` (`<projections>/faces`);
+   *  wears (its pet-name segment, `faces/<pet name>`), read at each mount, under the grant's `mirrorRoot` (`<root>/faces`);
    *  none: no mirror. */
   faceFolder?: () => string | null;
   /** A per-wiki grant's REALM BASE (a wiki's working slot, its self canon): the folder a slug's mirror lays under by the realm
-   *  that holds it (`<projections>/realms/<pet name>/wikis` or `/bags`), read at each mount (the node mints a realm's default label
+   *  that holds it (`<root>/realms/<pet name>/wikis` or `/bags`), read at each mount (the node mints a realm's default label
    *  on first read, so every realm names one); null: the host named no folder (a refusal it logs), so no mirror lays. A workspace
    *  and a sourced slug's canon source answer first. */
   realmBase?: (wikiSlug: string) => string | null;

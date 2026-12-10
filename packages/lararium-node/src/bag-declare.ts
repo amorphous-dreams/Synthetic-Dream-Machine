@@ -36,7 +36,7 @@ import {
 import { type BagHome, type BagHomeRoots, type RepoRegistration } from "@lararium/mesh/bag-home";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { kv, metaFieldsFromBody, renderCarrier } from "./carrier-render.js";
-import { larConfigHome, larProjectionsHome } from "./vessel-paths.js";
+import { larConfigHome, larHouseRoot } from "./vessel-paths.js";
 import { atomicWriteFileSync } from "./fs-atomic.js";
 
 /** Where the operator's repo registry rests — `<root>/config/repos.json`, beside the operator's other settings,
@@ -85,10 +85,10 @@ export function unregisterRepo(id: string): Map<string, RepoRegistration> {
 }
 
 /** This vessel's roots — the registered repos plus the house bag home every standing vessel has. A bag homed in
- *  the house holds the operator's own bytes, so it rests under `<root>/projections/bags`, outside the hearth a
- *  re-founding clears. */
+ *  the house holds the operator's own bytes, so it rests under `<root>/bags` (the house's own canon source where no
+ *  `LAR_BAGS` names another), outside the hearth a re-founding clears. */
 export function bagHomeRoots(): BagHomeRoots {
-  return { hearth: join(larProjectionsHome(), "bags"), repositories: readRepoRegistry() };
+  return { hearth: join(larHouseRoot(), "bags"), repositories: readRepoRegistry() };
 }
 
 /**

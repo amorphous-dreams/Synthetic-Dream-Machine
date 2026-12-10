@@ -1,7 +1,7 @@
 /**
  * work-door-live — the ports the work door reads through on a live host: git as a child process (read words alone, the
  * pager and external-diff hooks cleared), the bench's files confined beneath the bench, the seat cards off the memory
- * stage, and the library mirror beside the house's own library home.
+ * stage, and the forge mirror the forge realm holds (`realms/forge/repos`, kept out of that realm's git).
  *
  * Meme: lar:///ha.ka.ba/kahua/memory/work/work-door
  */
@@ -9,7 +9,7 @@ import { execFile } from "node:child_process";
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { readFile, realpath } from "node:fs/promises";
 import { join, sep } from "node:path";
-import { larLibraryHome } from "@lararium/node";
+import { larHouseRoot, realmRoot } from "@lararium/node";
 import { repoRoot } from "@lararium/mesh/node";
 import { readCard, SEAT_STAGE, type SeatCard } from "./seat-card.js";
 import { mirrorNameOf, WorkRefusal, type WorkGit, type WorkPorts } from "./work-door.js";
@@ -40,9 +40,9 @@ async function readBenchFile(bench: string, path: string): Promise<string> {
   return readFile(real, "utf8");
 }
 
-/** The library mirror: the one the checkout's origin names, else the only bare repo the library holds. */
+/** The forge mirror: the one the checkout's origin names, else the only bare repo the forge realm holds. */
 async function mirrorDir(): Promise<string | null> {
-  const repos = join(larLibraryHome(), "repos");
+  const repos = join(realmRoot(larHouseRoot(), "forge"), "repos");
   if (!existsSync(repos)) return null;
   const origin = await run(repoRoot, ["remote", "get-url", "origin"]);
   if (origin.code === 0 && origin.out.trim() !== "") {
