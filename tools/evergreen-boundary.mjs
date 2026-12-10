@@ -54,7 +54,7 @@ import { fileURLToPath } from "node:url";
 
 export const RULES = ["version", "clock", "narration", "old-shape", "retired-test", "upgrade-delete", "canon-history", "canon-dated-history", "canon-dated-meta"];
 /** Today's measured open debt, per rule. RATCHET: each number may only ever come DOWN. */
-export const CEILINGS = { version: 0, clock: 35, narration: 0, "old-shape": 0, "retired-test": 0, "upgrade-delete": 0, "canon-history": 0, "canon-dated-history": 0, "canon-dated-meta": 0 };
+export const CEILINGS = { version: 0, clock: 34, narration: 0, "old-shape": 0, "retired-test": 0, "upgrade-delete": 0, "canon-history": 0, "canon-dated-history": 0, "canon-dated-meta": 0 };
 export const EXCEPTIONS = [
   { rule: "version", file: "packages/lararium-browser/src/browser-vessel-identity.ts", match: "const IDB_VERSION", reason: "IndexedDB's open call takes a numeric version argument; the browser API names it." },
   { rule: "version", file: "tools/domain-registry-witness.test.mjs", match: "const names = ['lar-planted-versioned/v1'", reason: "The domain witness's self-test plants versioned domain literals in a scratch fixture to prove the witness refuses each by name." },
@@ -65,13 +65,7 @@ export const EXCEPTIONS = [
   { rule: "clock", file: "packages/lararium-tw5/src/widgets/action-oracle-cast.ts", match: "oracleCastFor(this.castCoins, this.castCaster, new Date().toISOString())", reason: "The oracle cast's clock seam at the widget edge: the action reads the time of the cast once when it fires and hands it to the core, which reads no clock (operator ruling 2026-11-20, the oracle designs); the time records when the act happened and decides nothing." },
   { rule: "clock", file: "packages/lararium-mesh/src/boot-wait.ts", match: "const now = ports.now ?? (() => Date.now());", reason: "The boot wait's one clock seam: a step's measured span annotates its landing line and decides nothing; the pacing figures ride the pace seam, and a step lands when its own work answers." },
   { rule: "clock", file: "packages/lararium-node/src/temp-layer.ts", match: "now: () => Date.now()", reason: "The temp layer's one clock seam: age expiry and the orphan settle window measure a file's age against wall time, the clock decides only when a settled file moves to the trash, and every housekeeping run reads it here alone." },
-  { rule: "clock", file: "packages/lares-cli/src/keep-sessions.ts", match: "now: () => Date.now()", reason: "The session mirror's one clock seam: a transcript mirrors once its file has rested idle, so a live session never copies mid-write; the reading picks when a copy happens, never what a record holds or names." },
-  { rule: "clock", file: "tools/browser-ci-join.mjs", match: "Date.now() >= deadline", reason: "The join reader bounds only its own wait for a host response." },
-  { rule: "clock", file: "tools/browser-ci-smoke.mjs", match: "Date.now() < deadline", count: 4, reason: "The smoke runner's four polls each bound only its own wait on the browser it drives." },
-  { rule: "clock", file: "tools/browser-ci-smoke.mjs", match: "Date.now() > graceEnd", reason: "The smoke runner bounds only its own connection status poll." },
   { rule: "clock", file: "tools/browser-weld-witness.test.mjs", match: "Date.now() < until", reason: "The test bounds only its own wait for a predicate." },
-  { rule: "clock", file: "tools/browser-weld/c4-served-anchor-control.mjs", match: "Date.now() < until", reason: "The control bounds only its own wait for browser source records." },
-  { rule: "clock", file: "tools/browser-weld/leaf-continuity.mjs", match: "Date.now() < until", reason: "The browser probe bounds only its own wait for a predicate." },
   { rule: "clock", file: "tools/held-out-steps.mjs", match: "const left = deadline - Date.now()", reason: "The runner computes only its own child process timeout." },
   { rule: "clock", file: "packages/lararium-tw5/src/wiki-mint-handlers.ts", match: "const updatedAt = new Date().toISOString();", reason: "The minted catalog row annotates its own `updated-at` for a reader; no reader orders or expires by it, and the row's identity rides its title." },
   { rule: "retired-test", file: "packages/lararium-memetic-frame/tests/verdict.test.ts", match: "const retired: Record<string, string> = {", reason: "The frame verdict suite feeds malformed heads that a reader meets as foreign bytes; the record names input bytes." },
