@@ -88,10 +88,10 @@ vi.mock("../src/verb-call.js", async () => {
     if (verb === "wiki-filter" && args["filter"] === "[tag[refused]]") return { ...faced, titles: [] };
     if (verb === "wiki-filter") {
       // The two filters the edge door sends: a tag, each field's value (the pet, the bearing where one rides), and (for open edges) no hand-back.
-      const m = /^\[tag\[([^\]]+)\]((?:field:[a-z-]+\[[^\]]+\])+)(!has\[returned\])?\]$/.exec(String(args["filter"]));
+      const m = /^\[tag\[([^\]]+)\]((?:field:[a-z-]+\[[^\]]+\])+)(!field:breath\[refused\])?(!has\[returned\])?\]$/.exec(String(args["filter"]));
       if (!m) return { ...faced, titles: [], rows: [] };
       const wants = [...m[2]!.matchAll(/field:([a-z-]+)\[([^\]]+)\]/g)].map((w) => [w[1]!, w[2]!] as const);
-      const titles = [...h.store].filter(([, r]) => r.fields["tags"] === m[1] && wants.every(([k, v]) => r.fields[k] === v) && (m[3] === undefined || !r.fields["returned"])).map(([t]) => t);
+      const titles = [...h.store].filter(([, r]) => r.fields["tags"] === m[1] && wants.every(([k, v]) => r.fields[k] === v) && (m[3] === undefined || r.fields["breath"] !== "refused") && (m[4] === undefined || !r.fields["returned"])).map(([t]) => t);
       return { ...faced, titles };
     }
     if (verb === "wiki-render") return { ...faced, text: "", truncated: false };
@@ -358,6 +358,18 @@ describe("the edge keys on the launch, the entry carries it", () => {
     expect(data(await run(summon("reader.cold.n2", pin), { launch: cap.launch }))).toMatchObject({ decision: "standing" });
     expect(cap.asks).toHaveLength(1);
     expect(h.calls.filter((c) => c.verb === "msg")).toHaveLength(1);
+  });
+  test("RED: a refused launch closes its wake as refused, naming why: a hum meets no open edge from it, and the same line re-arms it", async () => {
+    const pin = shrine();
+    const failed = await run(summon("reader.cold.n2", pin), { launch: stub({ ok: false, code: "launch-cap-absent", message: "launch-cap-absent: nothing started" }).launch });
+    expect(error(failed).code).toBe("launch-cap-absent");
+    expect(fieldsOf(wakeOf("reader.cold.n2", pin))).toMatchObject({ breath: "refused", refused: "launch-cap-absent", why: "launch-cap-absent: nothing started" });
+    await run(summon("reader.cold.n3", pin));
+    h.store.set(`${M}residue/back-r`, { fields: { text: "done" }, rev: 1 });
+    expect(closed(await run(returning(null, { record: `${M}residue/back-r` })))).toMatchObject({ edge: wakeOf("reader.cold.n3", pin), decision: "put" });
+    expect(fieldsOf(wakeOf("reader.cold.n2", pin))!["returned"]).toBeUndefined();
+    expect(data(await run(summon("reader.cold.n2", pin)))).toMatchObject({ decision: "launched", fork: { decision: "standing" } });
+    expect(fieldsOf(wakeOf("reader.cold.n2", pin))!["breath"]).toBe("om");
   });
   test("a refused msg stops no summons", async () => {
     h.msgRefuse = "stream-forked: stream cold-reader shows 2 heads";
