@@ -8,8 +8,7 @@
 import { describe, test, expect } from "vitest";
 import { VERB_RESULT_KEY } from "@lararium/mesh/verb-tiddler";
 import { SHORE_ACTS, shoreArgs } from "../src/commands/shore.js";
-import { SHORE_VERB, askMovedUnder, askShore, readShoreAnswer } from "../src/shore-core.js";
-import { movedUnderLine } from "../src/commands/census.js";
+import { SHORE_VERB, askShore, readShoreAnswer } from "../src/shore-core.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 import type { SubmitResult } from "../src/verb-result.js";
 import { COMMANDS } from "../src/bin/lares.js";
@@ -22,40 +21,6 @@ const done = (output: Record<string, unknown>): SubmitResult =>
 describe("lares shore reads an act", () => {
   test("list sends the list act", () => {
     expect(shoreArgs("list", parsed([]))).toEqual({ args: { op: "list" } });
-  });
-});
-
-describe("lares shore reads an answer to a moved-under row (floor-design §18 G5)", () => {
-  test("keep and drop name one row by title, bag and the digest the census printed", () => {
-    const bag = "lar:///ha.ka.ba/bags/lares";
-    expect(shoreArgs("keep", parsed(["keep", "lar:///a.b.c/x"], { bag, base: "d".repeat(64) }))).toEqual({ args: { op: "keep", title: "lar:///a.b.c/x", bag, base: "d".repeat(64) } });
-    expect(shoreArgs("drop", parsed(["drop", "lar:///a.b.c/x"], { bag, base: "d".repeat(64) }))).toEqual({ args: { op: "drop", title: "lar:///a.b.c/x", bag, base: "d".repeat(64) } });
-    expect(shoreArgs("fold", parsed(["fold", "lar:///a.b.c/x"], { bag, base: "d".repeat(64) }))).toEqual({ args: { op: "fold", title: "lar:///a.b.c/x", bag, base: "d".repeat(64) } });
-  });
-  test("the list's moved rows read off every island's floor shore, each page, each row once (askMovedUnder)", async () => {
-    const row = (title: string) => ({ bag: "lar:///ha.ka.ba/bags/lares", title, base: null, floor: "f".repeat(64), digest: "d".repeat(64) });
-    const asked: Array<[string, Record<string, unknown>]> = [];
-    const run = (async (verb: string, args: Record<string, unknown>) => {
-      const island = verb === "wiki-act" ? "wiki" : "daemon";
-      const inner = (verb === "wiki-act" ? args["args"] : args) as Record<string, unknown>;
-      asked.push([island, inner]);
-      const output = island === "wiki"
-        ? (inner["after"] === undefined ? { ok: true, moved: [row("a")], movedCount: 2, next: "k1" } : { ok: true, moved: [row("b")], movedCount: 2 })
-        : { ok: true, moved: [row("a")], movedCount: 1 };
-      return { status: "done", requestId: "r", results: { [VERB_RESULT_KEY]: { ok: true, output } } };
-    }) as never;
-    const read = await askMovedUnder("did:x", null, run);
-    expect(read.rows.map((r) => `${r.island} ${r.title}`)).toEqual(["wiki a", "wiki b"]);
-    expect(read.unanswered).toEqual([]);
-    expect(asked.map(([island, a]) => `${island} ${String(a["op"])} ${String(a["after"] ?? "")}`)).toEqual(["wiki moved ", "wiki moved k1", "daemon moved "]);
-    expect(movedUnderLine(read.rows[0]!, "  ")).toMatch(/lares shore fold "a" bag=/);
-  });
-  test("CONTROL: no title, two titles, no bag or no digest each stop at usage", () => {
-    const bag = "lar:///ha.ka.ba/bags/lares";
-    expect(shoreArgs("keep", parsed(["keep"], { bag, base: "d" }))).toHaveProperty("usage");
-    expect(shoreArgs("keep", parsed(["keep", "x", "y"], { bag, base: "d" }))).toHaveProperty("usage");
-    expect(shoreArgs("drop", parsed(["drop", "x"], { base: "d" }))).toHaveProperty("usage");
-    expect(shoreArgs("drop", parsed(["drop", "x"], { bag }))).toHaveProperty("usage");
   });
 });
 
@@ -114,6 +79,6 @@ describe("the door stands in the command table", () => {
   test("`shore` names its handler, and the verb it sends reads `shore`", () => {
     expect(COMMANDS.find((c) => c.name === "shore")).toBeDefined();
     expect(SHORE_VERB).toBe("shore");
-    expect(SHORE_ACTS).toEqual(["list", "restore", "remove", "settle", "lift-kahua", "flush", "log", "keep", "drop", "fold"]);
+    expect(SHORE_ACTS).toEqual(["list", "restore", "remove", "settle", "lift-kahua", "flush", "log"]);
   });
 });

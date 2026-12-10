@@ -7,10 +7,10 @@
  * CONTROLS: an approval over other bytes, an approval of another surface, a vessel that holds no seat, a manifest
  * already at the head and a chain left `unsettled` each refuse BEFORE a row lands.
  *
- * The same steward seat retires a promoted canon offer (offering#/the-canon-offer), across the REAL store door
- * (`storeDoorReactors`, the `offer-retire` row) over a real Repo: a retire that follows a promotion waits on the heads
- * the promotion answered, never on a clock's verdict; a replica that trails past the bound PENDS by name; a retire
- * that names no promotion decides on one read; a vessel that holds no seat seals none.
+ * The same steward seat retires a canon offer canon now carries (offering#/the-canon-offer), across the REAL store door
+ * (`storeDoorReactors`, the `offer-retire` row) over a real Repo: a retire that names canon heads waits on them, never on a
+ * clock's verdict; a layer that trails PENDS by name; a retire that names no heads decides on one read; a vessel that holds
+ * no seat seals none.
  */
 import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 // This suite stands as the person at the terminal: its root acts carry no ward route, and the suite's person answers (seat-harness#/the-ward).
@@ -28,7 +28,7 @@ import { REALM_ID_TIDDLER, realmDocPointer, realmDocUrl, realmStandingPointer } 
 import { bagUri } from "@lararium/mesh/lar-uris";
 import { canonOfferDocUrl } from "@lararium/mesh/deterministic-doc";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
-import { foldCanonOffers, nexusOfferSigner, offerCanonRecords, promoteCanonOffer } from "@lararium/mesh/canon-offer";
+import { canonRecordOf, foldCanonOffers, nexusOfferSigner, offerCanonRecords } from "@lararium/mesh/canon-offer";
 import { nexusAidOf } from "@lararium/mesh/nexus-seal-seed";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
@@ -269,9 +269,12 @@ describe("a charter seat retires a promoted canon offer across the store door", 
     const islandStore = new AutomergeDocStore(island, LARES);
     const ports = { nexus, board, canon: async () => islandStore };
     const { offer } = await offerCanonRecords({ ...ports, source: working, signer: nexusOfferSigner(new Uint8Array(32).fill(41), nexus) }, { bag: "lares", titles: [T] });
-    const seat = { key: (await seatChairs([0])).keys[0]!, epoch: foundingRoster(charter).sealEpochCid, lineage: charter.sealLineage! };
-    const promote = () => promoteCanonOffer({ ...ports, requireReach: async () => {}, seat: async () => seat,
-      canonWrite: async () => ({ put: (r) => islandStore.put(r, origin), heads: () => islandStore.headsNow() }) }, { cid: offer.cid, overFresher: true });
+    await seatChairs([0]);
+    // The steward's checkout carries the offered bytes into canon on the island's replica; the layer the door reads trails it.
+    const promote = async () => {
+      for (const r of offer.body.records) await islandStore.put(canonRecordOf(r), origin);
+      return { canonHeads: islandStore.headsNow() };
+    };
     const deliver = (): void => { canonHandle.update((doc) => A.merge(doc, A.clone(island.doc()!))); };
     const layer = new AutomergeDocStore(canonHandle, LARES);
     const door = storeDoorReactors({ storageDir: larDataDir(), sealHome: larSealHome(), repo, catalogUrl: catalog.url, canon: canonAskOver((bag) => (bag === LARES ? layer : null)) });
@@ -279,18 +282,17 @@ describe("a charter seat retires a promoted canon offer across the store door", 
     return { offer, promote, deliver, door, retired, canonHandle };
   }
 
-  it("a layer that lacks the promotion's heads PENDS by name, lands no retire, and the re-run retires once it holds them", async () => {
+  it("a layer that lacks the named canon heads PENDS by name, lands no retire, and the re-run retires once it holds them", async () => {
     await withRoot(0, async (repo) => {
       const r = await rig(repo);
       const promoted = await r.promote();
-      if (!promoted.moved) throw new Error("the promotion held");
       expect(A.hasHeads(r.canonHandle.doc()!, [...promoted.canonHeads!])).toBe(false);   // the layer trails
       const pending = await r.door["offer-retire"]({ cid: r.offer.cid, after: promoted.canonHeads }, {} as never);
       expect(pending).toMatchObject({ retired: false, cid: r.offer.cid, why: "canon-trails" });
-      expect(String(pending["pending"])).toMatch(/the canon write stands.*lares meme offer promote/s);
+      expect(String(pending["pending"])).toMatch(/the retire still pends.*lares meme offer retire/s);
       expect(r.retired()).toBeNull();
       r.deliver();
-      const out = await r.door["offer-retire"]({ cid: r.offer.cid, over: promoted.over, after: promoted.canonHeads }, {} as never);
+      const out = await r.door["offer-retire"]({ cid: r.offer.cid, after: promoted.canonHeads }, {} as never);
       expect(out).toMatchObject({ verb: "offer-retire", retired: true, cid: r.offer.cid });
       expect(r.retired()?.cid).toBe(out["retire"]);
     });

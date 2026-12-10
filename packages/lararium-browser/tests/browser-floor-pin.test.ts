@@ -5,7 +5,8 @@
  * The porch is a fake `fetch` over real release records; the control home is a plain document. REDS:
  *   · PARITY: the browser's composition (porch rows, porch CAS, OPFS stage) and a node-shaped binding (board rows, a local
  *     CAS) over the same releases decide the same status and the same accept, through the mesh's one decision;
- *   · the browser's accept stages the floor before the pin moves and raises the reboot-pending alert (no live swap);
+ *   · the browser's accept stages the floor before the pin moves and raises the reboot-pending alert where it binds no swap;
+ *   · with `swapLive` bound, the accept swaps every live island and raises no alert; an island that refused names itself;
  *   · a fork refuses naming both heads; a replay lands nothing;
  *   · where the browser cannot run the door (no control document stood, no Nexus known), it refuses by name, saying why.
  */
@@ -121,6 +122,28 @@ describe("the browser vessel's floor pin", () => {
     // A replay lands nothing.
     expect(await browserFloorAccept(binding)).toMatchObject({ ok: true, moved: false, remount: null });
     expect(alerts).toHaveLength(1);
+  });
+
+  test("RED: with swapLive bound, the browser's accept swaps the live islands and raises no reboot alert (road step-5b §B)", async () => {
+    const c = await oneSeatCharter(8, 0);
+    const f1 = floor("one");
+    const r1 = await released(c, f1);
+    const { binding, alerts } = browserBinding(c, [r1], f1.cas, homeOf());
+    const swapped: string[] = [];
+    const out = await browserFloorAccept({ ...binding, swapLive: async (manifest) => { swapped.push(manifest); return [{ wikiId: "wiki-a", swapped: true }]; } });
+    expect(out).toMatchObject({ ok: true, moved: true, remount: { act: "swap-live" }, alerted: [] });
+    expect(swapped).toEqual([f1.manifestCid]);
+    expect(alerts).toHaveLength(0);
+  });
+
+  test("RED: an island that refuses the swap (its code moved) names itself among the alerted; the rest swapped", async () => {
+    const c = await oneSeatCharter(9, 0);
+    const f1 = floor("one");
+    const r1 = await released(c, f1);
+    const { binding, alerts } = browserBinding(c, [r1], f1.cas, homeOf());
+    const out = await browserFloorAccept({ ...binding, swapLive: async () => [{ wikiId: "wiki-a", swapped: true }, { wikiId: "wiki-b", swapped: false }] });
+    expect(out).toMatchObject({ ok: true, moved: true, remount: { act: "swap-live" }, alerted: ["wiki-b"] });
+    expect(alerts).toHaveLength(0);
   });
 
   test("RED: a fork refuses naming both heads", async () => {

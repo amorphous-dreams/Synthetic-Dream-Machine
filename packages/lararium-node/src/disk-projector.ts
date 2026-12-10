@@ -325,11 +325,6 @@ export class LarDiskProjector {
     return settlement.settlementReason(core(this), row, beneath);
   }
 
-  /** Fold one overlay entry into its checkout canon carrier (`flush.ts` `foldCarrier`); adoption clears the entry once the floor carries it. */
-  fold(bagId: string, uri: string): Promise<flushing.FoldOutcome> {
-    return flushing.foldCarrier(core(this), bagId, uri);
-  }
-
   settleRemoval(row: ReturnType<LarDiskProjector["pendingRemovals"]>[number], unobserved: boolean) {
     return settlement.settleRemoval(core(this), row, unobserved);
   }

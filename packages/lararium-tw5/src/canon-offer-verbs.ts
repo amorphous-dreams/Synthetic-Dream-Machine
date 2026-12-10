@@ -1,6 +1,7 @@
 /**
  * canon-offer-verbs — the daemon island's skins of the ONE offering door (`@lararium/mesh` `canon-offer`): `offer-make`,
- * `offer-list`, `offer-show` and `offer-promote`. The daemon behaviour registers them on node and browser alike, so both hosts
+ * `offer-list` and `offer-show`; canon moves by the steward's checkout alone (road step-5b §A burned `offer-promote`). The
+ * daemon behaviour registers them on node and browser alike, so both hosts
  * run this file and the mesh's decisions; only the ports bind here, each by capability:
  *
  *   · `source`      — the face's view above canon for the canon bag's wiki: its own `personal` layer over the working layer it
@@ -10,7 +11,6 @@
  *   · `canon`       — the house-canon bag's live document: the Kahu realm's standing document where the vessel names one
  *                     (`canonStoreOf`), read by access otherwise (a read asks nothing);
  *                     the vessel reads the mounted layer through `canon-layer`;
- *   · `canonWrite`  — the same document, written ONLY after `requireKahuReach` clears for the bag (the vessel's Kahu source);
  *   · `board`       — the Nexus's offer table (`canonOfferDocUrl`), beside the Kahu realm and never in it; the Nexus reads off
  *                     the shore's charter (node), else the call's own `nexus` (a browser page, whose island reads no charter);
  *   · `signer`      — the lit face's offer key at the Nexus it offers toward (`nexusOfferSigner`): an offer seals under a key
@@ -23,18 +23,16 @@ import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import {
   CanonOfferRefused,
   offerCanonRecords,
-  promoteCanonOffer,
   readCanonOffers,
   showCanonOffer,
   type CanonOfferBoard,
   type CanonOfferPorts,
-  type OfferSeat,
   type OfferSigner,
 } from "@lararium/mesh/canon-offer";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import { findOrThrow } from "@lararium/mesh/find-or-throw";
-import { isHouseCanonBag, requireKahuReach } from "@lararium/mesh/kahu-canon-reach";
+import { isHouseCanonBag } from "@lararium/mesh/kahu-canon-reach";
 import { resolveHouseCanon } from "@lararium/mesh/house-canon-doc";
 import { workingLayerOfCanon } from "@lararium/mesh/override-base";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
@@ -51,15 +49,10 @@ export interface CanonOfferVerbOptions extends ActionHandlerOptions {
   readonly board:  (nexus: string) => Promise<CanonOfferBoard>;
   /** The lit face's offer key at a Nexus (`nexusOfferSigner` over the face's atom seed); null at a faceless floor. */
   readonly signer: () => ((nexus: string) => OfferSigner) | null;
-  /**
-   * The seat of the Nexus's charter this vessel holds, read by name and never opened (its key, its epoch, the lineage that proves
-   * it); null where it holds none. A host that lends no reader (a browser page, which holds no seat row) promotes nothing.
-   */
-  readonly seat?:  () => Promise<OfferSeat | null>;
 }
 
 /** The verb names, one owner. */
-export const CANON_OFFER_VERBS = ["offer-make", "offer-list", "offer-show", "offer-promote"] as const;
+export const CANON_OFFER_VERBS = ["offer-make", "offer-list", "offer-show"] as const;
 
 const canonBagOf = (v: unknown): string => {
   const raw = typeof v === "string" ? v.trim() : "";
@@ -180,51 +173,7 @@ export function makeOfferShowReactor(opts: CanonOfferVerbOptions): VerbReactor {
     const ports = await portsOf(opts, args);
     const detail = await showCanonOffer(ports, cid);
     return { has: hasLine(cid, [param("source", "nexus-offer-table"), param("grain", "item"), param("verified", true)]),
-      nexus: ports.nexus, ...detail, source: "nexus-offer-table", grain: "item", nextOperation: `lares meme offer promote ${cid}` };
-  });
-}
-
-/**
- * `offer-promote { cid, overFresher? }` — the steward's Kahu hand: the reach first, then the charter seat this vessel holds
- * (`offer-retire-unseated` where it holds none: the law stands HERE, for every caller of the verb), then the canon write. The
- * retire seals under that seat's key, which rests outside this island, so it rides the store door (`offer-retire`; `lares meme
- * offer promote` runs both); until it lands the offer reads open and a replay writes nothing. The answer names the canon
- * document's heads after the write (`canonHeads`), which the retire's door waits on.
- *
- * ONE CANON STORE, RESOLVED ONCE, READ OR REFUSED. The decision and the write ride the same store, and a resolution that fails
- * refuses `offer-canon-unread`: a promotion never reads a failed canon read as "canon holds no such record", which would land an
- * offered record as new over one another hand added. (The listings keep their soft read: they write nothing.)
- */
-export function makeOfferPromoteReactor(opts: CanonOfferVerbOptions): VerbReactor {
-  return async (args, ctx) => answered(async () => {
-    const cid = typeof args["cid"] === "string" ? args["cid"] : "";
-    const ports = await portsOf(opts, args);
-    const requestId = String((ctx.invocation as { requestId?: unknown }).requestId ?? "offer-promote");
-    const stores = new Map<string, Promise<LarTiddlerStore | null>>();
-    const canonOf = (bag: string): Promise<LarTiddlerStore | null> => {
-      let store = stores.get(bag);
-      if (store === undefined) {
-        store = canonStoreOf(opts, bag).catch((err: unknown) => {
-          throw new CanonOfferRefused("offer-canon-unread", `${bag}'s canon document did not answer a read (${err instanceof Error ? err.message : String(err)}), so the promotion decided nothing and wrote nothing; run it again`);
-        });
-        stores.set(bag, store);
-      }
-      return store;
-    };
-    const out = await promoteCanonOffer({
-      ...ports,
-      canon: canonOf,
-      requireReach: (bag) => requireKahuReach(bag, opts.kahuReach, "offer promote", ctx.asker),
-      seat: async () => (opts.seat ? opts.seat() : null),
-      canonWrite: async (bag) => {
-        const store = await canonOf(bag);
-        return store ? {
-          put: (record) => store.put(record, { kind: "lares-verb", requestId }),
-          heads: () => (store as { headsNow?: () => readonly string[] | null }).headsNow?.() ?? null,
-        } : null;
-      },
-    }, { cid, overFresher: args["overFresher"] === true });
-    return { ...out, nexus: ports.nexus };
+      nexus: ports.nexus, ...detail, source: "nexus-offer-table", grain: "item", nextOperation: `lares meme offer retire ${cid}` };
   });
 }
 
@@ -255,7 +204,7 @@ export function makeCanonLayerReactor(composite: Pick<CompositeStore, "storeForB
   };
 }
 
-/** Register the four offer verbs on a registry. */
+/** Register the three offer verbs on a registry. */
 export function registerCanonOfferVerbs(
   registry: { register(name: string, reactor: VerbReactor, spec?: { summary: string; surfaces: readonly string[] }): void },
   opts: CanonOfferVerbOptions,
@@ -264,5 +213,4 @@ export function registerCanonOfferVerbs(
   registry.register("offer-make", makeOfferMakeReactor(opts), { summary: "Offer records from the lit face's working layer toward a house-canon bag: a signed offer on the Nexus's offer table; canon stays unmoved.", surfaces: [surfaces.cli, surfaces.agent] });
   registry.register("offer-list", makeOfferListReactor(opts), { summary: "List the offers on the Nexus's offer table, each record's freshness against canon now (\"canon is fresher\" warns); nothing writes.", surfaces: [surfaces.cli, surfaces.agent] });
   registry.register("offer-show", makeOfferShowReactor(opts), { summary: "Show one offer: each record's freshness and its field diff against canon now; nothing writes.", surfaces: [surfaces.cli, surfaces.agent] });
-  registry.register("offer-promote", makeOfferPromoteReactor(opts), { summary: "Promote one offer into house canon under the steward's Kahu hand, on a vessel that holds a seat of the Nexus's charter; a moved base takes overFresher. The seat's retire follows on the store door (offer-retire).", surfaces: [surfaces.cli] });
 }

@@ -33,7 +33,7 @@ describe("the Kahu predicate at a write door", () => {
   });
 
   test("the refusal names the act that cures it: wear the steward's face", async () => {
-    const err = await refusalOf(async () => requireKahuReach(BAG_IDS.lares, await strangerHand("joined-without-admission"), "offer promote"));
+    const err = await refusalOf(async () => requireKahuReach(BAG_IDS.lares, await strangerHand("joined-without-admission"), "PUBLISH"));
     // The refusal names the face by its relation (the one the Kahu cabal admitted), never by an index it cannot know.
     expect(String((err as Error).message)).toContain("wear the steward's face: `lares wear <n>`, the face the Kahu cabal admitted");
     expect(String((err as Error).message)).not.toMatch(/--face \d/);
@@ -91,7 +91,7 @@ describe("the house canon: ONE set, derived off the disk-sourced holdings", () =
       for (const act of ["INGEST", "lay", "put", "tiddler delete"]) {
         await expect(requireKahuReach(bagUri("elyncia"), householdSource, act, "seat")).resolves.toBeUndefined();
       }
-      for (const act of ["CREATE", "DROP", "PUBLISH", "offer promote"]) {
+      for (const act of ["CREATE", "DROP", "PUBLISH"]) {
         const err = await refusalOf(() => requireKahuReach(bagUri("elyncia"), householdSource, act, "seat"));
         expect(isVerbRefusal(err) && err.reason).toBe("seat-canon-reach");
         expect(String((err as Error).message)).toContain("the AI seat never publishes house canon");

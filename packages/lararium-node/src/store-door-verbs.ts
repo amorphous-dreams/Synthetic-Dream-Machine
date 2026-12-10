@@ -19,7 +19,7 @@
  *   nexus-release                                the steward's seal of a floor release, with the cabal's approval of the
  *                                                manifest's exact bytes, landed on the publication board (`commands/nexus-release`)
  *   floor-cut                                    the floor the next release names, cut from the house's checkout (`commands/floor-cut`)
- *   offer-retire                                 a charter seat's retire of a promoted canon offer (`commands/offer-retire`)
+ *   offer-retire                                 a charter seat's retire of a canon offer canon now carries (`commands/offer-retire`)
  *   nexus-posture                                the per-Nexus federation posture joint (`nexus-doc`)
  *   nexus-admit-take                             a carried admit bundle's offline take + live re-present
  *                                                (`admit-bundle`)
@@ -668,20 +668,20 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Row> {
       })),
     })),
 
-    // THE RELEASE WIRING (offering#/the-canon-offer): cut the floor the next release names from LIVE house canon, so a release after
-    // a promotion carries the promoted rows. It stages the floor in this hearth's CAS and writes the manifest file; it lands nothing.
-    // THE OFFER'S RETIRE (offering#/the-canon-offer): a seat of the charter held here retires an offer canon now carries. A retire
-    // only counts where a charter seat sealed it, and the seat keys rest beside this door, never in the island that wrote canon.
-    // A canon read that lacks the promotion's heads answers `canon-trails` with `pending`: an answer, never a refusal.
+    // THE OFFER'S RETIRE (offering#/the-canon-offer): a seat of the charter held here retires an offer canon now carries (the
+    // steward's checkout carried it). A retire only counts where a charter seat sealed it, and the seat keys rest beside this door.
+    // A canon read that lacks the named heads answers `canon-trails` with `pending`: an answer, never a refusal.
     "offer-retire": (args) => answer("offer-retire", async () => ({
       ...(await runOfferRetire({
         repo, sealHome, cid: need("offer-retire", args, "cid"), ...opt("aid", str(args["aid"])), ...opt("canon", deps.canon),
-        // The heads the promotion answered: the island's canon layer must contain them.
+        // Heads the island's canon layer must contain before the retire seals.
         ...(args["after"] !== undefined ? { after: Array.isArray(args["after"]) ? (args["after"] as unknown[]).map(String) : [] } : {}),
         ...(Array.isArray(args["over"]) ? { over: (args["over"] as unknown[]).filter((o): o is { title: string; canon: string | null } =>
           typeof o === "object" && o !== null && typeof (o as { title?: unknown }).title === "string") } : {}),
       })),
     })),
+    // THE RELEASE WIRING: cut the floor the next release names from house canon. It stages the floor in this hearth's CAS and
+    // writes the manifest file; it lands nothing.
     "floor-cut": (args) => answer("floor-cut", async () => ({
       ...(await runFloorCut({ repo, sealHome, casDir: deps.casDir ?? casDirForStorage(storageDir), out: need("floor-cut", args, "out"), ...opt("aid", str(args["aid"])) })),
     })),

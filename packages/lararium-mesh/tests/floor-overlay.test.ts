@@ -9,7 +9,7 @@ import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import { floorEnvelopeCid } from "../src/floor-envelope.js";
 import { floorRowOf } from "../src/floor-manifest.js";
-import { FLOOR_BASE_META, adoptFloorUnder, answerFloorMoved, armFloorAdoption, floorBaseOf, floorMovedUnder, floorOverlayStore, floorOverlayWrite } from "../src/floor-overlay.js";
+import { FLOOR_BASE_META, adoptFloorUnder, floorDraftTitle, floorMerge, armFloorAdoption, floorBaseOf, floorOverlayStore, floorOverlayWrite } from "../src/floor-overlay.js";
 import { FLOOR_CID_FIELD, SKINNY_FIELD, floorBagOfRows, floorHold, floorReadFace } from "../src/floor-bag.js";
 import type { ChangeOrigin, LarTiddlerRecord } from "../src/tiddler-store.js";
 
@@ -72,24 +72,8 @@ describe("a live canon slot's store writes as an overlay", () => {
   });
 });
 
-describe("moved-under", () => {
-  test("an overlay entry whose base differs from the floor's record now reads moved-under; one over the floor it named, or born live, reads none", async () => {
-    const repo = new Repo({ sharePolicy: async () => true });
-    const doc = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), "lar:///ha.ka.ba/bags/lares");
-    const store = floorOverlayStore(doc, bagFor);
-    await store.put({ tiddler: { title: T, text: "live edit", tags: ["a"] } }, origin);
-    await store.put({ tiddler: { title: "lar:///born", text: "born live" } }, origin);
-    expect(await floorMovedUnder("lares", doc, (title) => bag.cidOf(title))).toEqual([]);
-    const pulled: LarTiddlerRecord = { tiddler: { title: T, text: "floor text, pulled", tags: ["a"] } };
-    const pulledBag = floorBagOfRows("lares", { [T]: pulled });
-    const moved = await floorMovedUnder("lares", doc, (title) => pulledBag.cidOf(title));
-    expect(moved).toEqual([{ bag: "lares", title: T, base: floorEnvelopeCid(floorRowOf(T, floorRecord)!), floor: floorEnvelopeCid(floorRowOf(T, pulled)!), digest: expect.stringMatching(/^[0-9a-f]{64}$/) }]);
-    expect(await floorMovedUnder("lares", doc, () => null)).toEqual([{ bag: "lares", title: T, base: floorEnvelopeCid(floorRowOf(T, floorRecord)!), floor: null, digest: expect.stringMatching(/^[0-9a-f]{64}$/) }]);
-  });
-});
-
 describe("born-live entries remember absence (G6)", () => {
-  test("an entry keeps the base it captured across edits; a born-live entry reads moved-under once the floor gains its title, and a matching write retracts it", async () => {
+  test("an entry keeps the base it captured across edits, the floor gaining its title too, and a matching write retracts it", async () => {
     const repo = new Repo({ sharePolicy: async () => true });
     const doc = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), "lar:///ha.ka.ba/bags/lares");
     const B = "lar:///born-then-canon";
@@ -97,10 +81,8 @@ describe("born-live entries remember absence (G6)", () => {
     const store = floorOverlayStore(doc, (title) => (floorNow.has(title) ? floorNow : null));
     await store.put({ tiddler: { title: B, text: "born live" } }, origin);
     expect(floorBaseOf(await doc.get(B))).toBeUndefined();
-    expect(await floorMovedUnder("lares", doc, (t) => floorNow.cidOf(t))).toEqual([]);
-    // The floor gains the title: the entry reads moved-under (base absent), and an edit never adopts the new floor as its base.
+    // The floor gains the title: an edit never adopts the new floor as its base (adoption's two-way merge reads it).
     floorNow = floorBagOfRows("lares", { [B]: { tiddler: { title: B, text: "canon arrived" } } });
-    expect(await floorMovedUnder("lares", doc, (t) => floorNow.cidOf(t))).toEqual([{ bag: "lares", title: B, base: null, floor: floorNow.cidOf(B), digest: expect.stringMatching(/^[0-9a-f]{64}$/) }]);
     await store.put({ tiddler: { title: B, text: "edited again" } }, origin);
     expect(floorBaseOf(await doc.get(B))).toBeUndefined();
     // A write equal to the floor now retracts (G7), whatever base the entry held.
@@ -118,68 +100,6 @@ describe("born-live entries remember absence (G6)", () => {
     expect(born.act === "put" && Object.hasOwn(born.record.meta ?? {}, FLOOR_BASE_META)).toBe(false);
     const fresh = floorOverlayWrite(edit, floorCid);
     expect(fresh.act === "put" && fresh.record.meta?.[FLOOR_BASE_META]).toBe(floorCid);
-  });
-});
-
-describe("a person answers a moved-under row (G5): keep rebases, drop retracts, a changed basis writes nothing", () => {
-  const pulled: LarTiddlerRecord = { tiddler: { title: T, text: "floor text, pulled", tags: ["a"] } };
-  const pulledBag = floorBagOfRows("lares", { [T]: pulled });
-  const cidNow = (title: string) => pulledBag.cidOf(title);
-  const seat = async () => {
-    const doc = new AutomergeDocStore(new Repo({ sharePolicy: async () => true }).create<LarDoc>(emptyLarDoc()), "lar:///ha.ka.ba/bags/lares");
-    const store = floorOverlayStore(doc, bagFor);
-    await store.put({ tiddler: { title: T, text: "live edit", tags: ["a"] } }, origin);
-    const [row] = await floorMovedUnder("lares", doc, cidNow);
-    return { doc, store, row: row! };
-  };
-
-  test("keep: the words stay, the base advances to the floor now (through the overlay store too), and the row leaves", async () => {
-    const { doc, store, row } = await seat();
-    expect(await answerFloorMoved(store, "keep", row, cidNow, origin)).toMatchObject({ ok: true, act: "keep", floor: cidNow(T) });
-    expect((await doc.get(T))?.tiddler.text).toBe("live edit");
-    expect(floorBaseOf(await doc.get(T))).toBe(cidNow(T));
-    expect(await floorMovedUnder("lares", doc, cidNow)).toEqual([]);
-  });
-
-  test("keep over a floor that carries the title no more rebases to absence (null)", async () => {
-    const { doc, store } = await seat();
-    const [row] = await floorMovedUnder("lares", doc, () => null);
-    expect(await answerFloorMoved(store, "keep", row!, () => null, origin)).toMatchObject({ ok: true, floor: null });
-    expect(floorBaseOf(await doc.get(T))).toBeNull();
-    expect(await floorMovedUnder("lares", doc, () => null)).toEqual([]);
-  });
-
-  test("drop: the entry retracts, so the floor answers beneath and the row leaves", async () => {
-    const { doc, store, row } = await seat();
-    expect(await answerFloorMoved(store, "drop", row, cidNow, origin)).toMatchObject({ ok: true, act: "drop" });
-    expect(await doc.get(T)).toBeNull();
-    expect(await floorMovedUnder("lares", doc, cidNow)).toEqual([]);
-  });
-
-  test("an edit or a floor move since the reading refuses floor-moved-basis and writes nothing; a row that holds no move refuses floor-moved-none", async () => {
-    const { doc, store, row } = await seat();
-    await store.put({ tiddler: { title: T, text: "edited after the reading", tags: ["a"] } }, origin);
-    const heads = doc.headsNow();
-    expect(await answerFloorMoved(store, "drop", row, cidNow, origin)).toMatchObject({ ok: false, refusal: "floor-moved-basis" });
-    expect(await answerFloorMoved(store, "keep", row, () => null, origin)).toMatchObject({ ok: false, refusal: "floor-moved-basis" });
-    expect(doc.headsNow()).toEqual(heads);
-    expect(await answerFloorMoved(store, "keep", row, (title) => bag.cidOf(title), origin)).toMatchObject({ ok: false, refusal: "floor-moved-none" });
-    expect(await answerFloorMoved(store, "keep", { ...row, title: "lar:///nothing-here" }, cidNow, origin)).toMatchObject({ ok: false, refusal: "floor-moved-none" });
-  });
-
-  test("fold: the host's fold road takes the row and the overlay stays untouched (adoption clears it later); no road refuses floor-fold-unavailable", async () => {
-    const { doc, store, row } = await seat();
-    const heads = doc.headsNow();
-    expect(await answerFloorMoved(store, "fold", row, cidNow, origin)).toMatchObject({ ok: false, refusal: "floor-fold-unavailable" });
-    const folded: string[] = [];
-    const fold = async (bagName: string, title: string) => { folded.push(`${bagName} ${title}`); return { ok: true as const, path: "/checkout/bags/x.mem" }; };
-    expect(await answerFloorMoved(store, "fold", row, cidNow, origin, fold)).toMatchObject({ ok: true, act: "fold", path: "/checkout/bags/x.mem" });
-    expect(folded).toEqual([`lares ${T}`]);
-    expect(doc.headsNow()).toEqual(heads);
-    // A stale digest never reaches the fold road.
-    await store.put({ tiddler: { title: T, text: "edited after the reading", tags: ["a"] } }, origin);
-    expect(await answerFloorMoved(store, "fold", row, cidNow, origin, fold)).toMatchObject({ ok: false, refusal: "floor-moved-basis" });
-    expect(folded).toHaveLength(1);
   });
 });
 
@@ -204,7 +124,7 @@ describe("adoption retracts what the floor now carries whole (G7, C0.6)", () => 
   const B = "lar:///born-then-canon";
   const pulledOf = (rows: Record<string, LarTiddlerRecord>) => { const b = floorBagOfRows("lares", rows); return (t: string) => (b.has(t) ? b : null); };
 
-  test("a matching entry and a born-live match retract; a differing one stays moved-under; a rerun writes nothing", async () => {
+  test("a matching entry and a born-live match retract; a conflicting one waits where no draft door stands; a rerun writes nothing", async () => {
     const doc = fresh();
     const store = floorOverlayStore(doc, bagFor);
     await store.put({ tiddler: { title: T, text: "live edit", tags: ["a"] } }, origin);
@@ -225,12 +145,12 @@ describe("adoption retracts what the floor now carries whole (G7, C0.6)", () => 
     expect(doc.headsNow()).toEqual(heads);
   });
 
-  test("an untouched floor field moving leaves the authored candidate unequal: it stays", async () => {
+  test("an untouched floor field moving merges three ways: where the merge settles to the new floor, the entry retracts", async () => {
     const doc = fresh();
     await floorOverlayStore(doc, bagFor).put({ tiddler: { title: T, text: "live edit", tags: ["a"] } }, origin);
     const pulled = pulledOf({ [T]: { tiddler: { title: T, text: "live edit", tags: ["a", "b"] } } });
-    expect(await adoptFloorUnder(doc, { bagFor: pulled })).toEqual([]);
-    expect((await doc.get(T))?.tiddler.text).toBe("live edit");
+    expect(await adoptFloorUnder(doc, { bagFor: pulled, baseAt: (cid) => bag.openCid(cid) })).toEqual([T]);
+    expect(await doc.get(T)).toBeNull();
   });
 
   test("a tombstone retracts only where the floor dropped its title and nothing beneath would surface it", async () => {
@@ -275,6 +195,103 @@ describe("adoption retracts what the floor now carries whole (G7, C0.6)", () => 
     await doc.put({ tiddler: { title: T, text: "floor text", tags: ["a"] } }, origin);
     await vi.waitFor(async () => expect(await doc.get(T)).toBeNull());
     disarm();
+  });
+});
+
+describe("floor conflicts ride drafts, never verbs (road step-5b §A): the moved-under entry merges three ways", () => {
+  const fresh = () => new AutomergeDocStore(new Repo({ sharePolicy: async () => true }).create<LarDoc>(emptyLarDoc()), "lar:///ha.ka.ba/bags/lares");
+  const baseAt = (cid: string) => bag.openCid(cid);
+  const floorOf = (rows: Record<string, LarTiddlerRecord>) => { const b = floorBagOfRows("lares", rows); return { b, bagFor: (t: string) => (b.has(t) ? b : null) }; };
+  const drafted = () => { const drafts: LarTiddlerRecord[] = []; return { drafts, standDraft: async (d: LarTiddlerRecord) => { drafts.push(d); return true; } }; };
+
+  test("no conflict: the entry rebases onto the new CID carrying its own moved field and canon's", async () => {
+    const doc = fresh();
+    await floorOverlayStore(doc, bagFor).put({ tiddler: { title: T, text: "live edit", tags: ["a"] } }, origin);
+    const next = floorOf({ [T]: { tiddler: { title: T, text: "floor text", tags: ["a", "b"] } } });
+    const { drafts, standDraft } = drafted();
+    expect(await adoptFloorUnder(doc, { bagFor: next.bagFor, baseAt, standDraft })).toEqual([T]);
+    const held = await doc.get(T);
+    expect(held?.tiddler.text).toBe("live edit");
+    expect(held?.tiddler.tags).toEqual(["a", "b"]);
+    expect(floorBaseOf(held)).toBe(next.b.cidOf(T));
+    expect(drafts).toEqual([]);
+    const heads = doc.headsNow();
+    expect(await adoptFloorUnder(doc, { bagFor: next.bagFor, baseAt, standDraft })).toEqual([]);
+    expect(doc.headsNow()).toEqual(heads);
+  });
+
+  test("a conflict: canon answers on the title, rebased, and the live edit's words stand as one draft in TW5's shape", async () => {
+    const doc = fresh();
+    await floorOverlayStore(doc, bagFor).put({ tiddler: { title: T, text: "live edit", tags: ["a"], caption: "mine" } }, origin);
+    const next = floorOf({ [T]: { tiddler: { title: T, text: "canon moved", tags: ["a"] } } });
+    // No draft door reaches the bag's main wiki working layer: the entry waits untouched.
+    const heads = doc.headsNow();
+    expect(await adoptFloorUnder(doc, { bagFor: next.bagFor, baseAt })).toEqual([]);
+    expect(doc.headsNow()).toEqual(heads);
+    const { drafts, standDraft } = drafted();
+    expect(await adoptFloorUnder(doc, { bagFor: next.bagFor, baseAt, standDraft })).toEqual([T]);
+    const held = await doc.get(T);
+    expect(held?.tiddler.text).toBe("canon moved");
+    expect(held?.tiddler.caption).toBe("mine");
+    expect(floorBaseOf(held)).toBe(next.b.cidOf(T));
+    expect(drafts).toHaveLength(1);
+    expect(drafts[0]!.tiddler).toMatchObject({
+      title: floorDraftTitle(T), "draft.of": T, "draft.title": T, text: "live edit", caption: "mine", "lar-conflict-fields": "text", "lar-conflict-live": "",
+    });
+    expect(floorDraftTitle(T)).toBe(`Draft of '${T}' by live`);
+  });
+
+  test("a conflict whose only kept value was the conflicting one retracts: the floor answers, the draft holds the words", async () => {
+    const doc = fresh();
+    await floorOverlayStore(doc, bagFor).put({ tiddler: { title: T, text: "live edit", tags: ["a"] } }, origin);
+    const next = floorOf({ [T]: { tiddler: { title: T, text: "canon moved", tags: ["a"] } } });
+    const { drafts, standDraft } = drafted();
+    expect(await adoptFloorUnder(doc, { bagFor: next.bagFor, baseAt, standDraft })).toEqual([T]);
+    expect(await doc.get(T)).toBeNull();
+    expect(drafts.map((d) => d.tiddler.text)).toEqual(["live edit"]);
+  });
+
+  test("base missing from the CAS: two-way, every differing non-stamp field conflicts", async () => {
+    const doc = fresh();
+    await floorOverlayStore(doc, bagFor).put({ tiddler: { title: T, text: "floor text", tags: ["a"], caption: "mine" } }, origin);
+    const next = floorOf({ [T]: { tiddler: { title: T, text: "floor text", tags: ["a", "b"] } } });
+    const { drafts, standDraft } = drafted();
+    expect(await adoptFloorUnder(doc, { bagFor: next.bagFor, standDraft })).toEqual([T]);
+    expect(drafts[0]!.tiddler["lar-conflict-fields"]).toBe("caption tags");
+    // Every differing field took canon's value: the title answers from the floor, the draft holds the live words.
+    expect(await doc.get(T)).toBeNull();
+    expect(drafts[0]!.tiddler).toMatchObject({ caption: "mine", tags: ["a"] });
+  });
+
+  test("the floor withdraws an edited title: the entry clears its base and stands born-live; a later floor re-adding it merges two-way", async () => {
+    const doc = fresh();
+    await floorOverlayStore(doc, bagFor).put({ tiddler: { title: T, text: "live edit", tags: ["a"] } }, origin);
+    const gone = floorOf({});
+    expect(await adoptFloorUnder(doc, { bagFor: gone.bagFor, baseAt })).toEqual([T]);
+    const held = await doc.get(T);
+    expect(held?.tiddler.text).toBe("live edit");
+    expect(floorBaseOf(held)).toBeNull();
+    expect(await adoptFloorUnder(doc, { bagFor: gone.bagFor, baseAt })).toEqual([]);
+    const back = floorOf({ [T]: { tiddler: { title: T, text: "returned", tags: ["a"] } } });
+    const { drafts, standDraft } = drafted();
+    expect(await adoptFloorUnder(doc, { bagFor: back.bagFor, baseAt, standDraft })).toEqual([T]);
+    expect(drafts[0]!.tiddler).toMatchObject({ text: "live edit", "lar-conflict-fields": "text" });
+    expect(await doc.get(T)).toBeNull();
+  });
+
+  test("hot stamps never conflict: a stamp-only difference on both sides merges silently", async () => {
+    const base = { tiddler: { title: T, text: "x", modified: "20260101000000000" } } as unknown as LarTiddlerRecord;
+    const ours = { tiddler: { title: T, text: "x", modified: "20260102000000000", modifier: "me" } } as unknown as LarTiddlerRecord;
+    const theirs = { tiddler: { title: T, text: "x", modified: "20260103000000000", modifier: "canon" } } as unknown as LarTiddlerRecord;
+    const merge = floorMerge(T, base, ours, theirs);
+    expect(merge.conflicts).toEqual([]);
+    expect(merge.settlesToTheirs).toBe(true);
+    expect(merge.merged["modifier"]).toBe("canon");
+  });
+
+  test("the bag opens an envelope by CID through its CAS", async () => {
+    expect((await bag.openCid(floorCid))?.tiddler.text).toBe("floor text");
+    expect(await bag.openCid("0".repeat(64))).toBeNull();
   });
 });
 

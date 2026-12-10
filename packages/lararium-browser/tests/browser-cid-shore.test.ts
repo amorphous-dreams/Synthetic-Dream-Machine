@@ -1,0 +1,46 @@
+/**
+ * browser-cid-shore — the browser island's CID shore (road step-5b §B). REDS:
+ *   · a blob this vessel's OPFS lacks resolves from the house (`<origin>/cas/<cid>`), so a floor accepted after the island
+ *     booted swaps live;
+ *   · a house answer whose bytes hash to another CID reads absent, never trusted;
+ *   · CONTROLS: a local blob never reaches the house; no origin reads local alone; a silent house reads absent.
+ */
+import { describe, expect, test } from "vitest";
+import { sha256HexBytesSync } from "@lararium/mesh/crypto";
+import { browserCidShore } from "../src/browser-cid-shore.js";
+
+const BYTES = new TextEncoder().encode("a floor envelope");
+const CID = sha256HexBytesSync(BYTES);
+const ORIGIN = "https://hearth.example";
+
+function house(answer: Uint8Array | null, asked: string[]): typeof fetch {
+  return (async (input: RequestInfo | URL) => {
+    asked.push(String(input));
+    return answer ? new Response(new Uint8Array(answer), { status: 200 }) : new Response("route unavailable", { status: 404 });
+  }) as typeof fetch;
+}
+
+describe("the browser island's CID shore", () => {
+  test("RED: a blob OPFS lacks resolves from the house by its CID", async () => {
+    const asked: string[] = [];
+    const shore = browserCidShore({ readLocal: async () => null, origin: ORIGIN, fetchFn: house(BYTES, asked) });
+    expect(await shore(CID)).toEqual(BYTES);
+    expect(asked).toEqual([`${ORIGIN}/cas/${CID}`]);
+  });
+
+  test("RED: house bytes that hash to another CID read absent", async () => {
+    const shore = browserCidShore({ readLocal: async () => null, origin: ORIGIN, fetchFn: house(new TextEncoder().encode("forged"), []) });
+    expect(await shore(CID)).toBeNull();
+  });
+
+  test("CONTROLS: local first; no origin reads local alone; a silent house reads absent", async () => {
+    const asked: string[] = [];
+    expect(await browserCidShore({ readLocal: async () => BYTES, origin: ORIGIN, fetchFn: house(null, asked) })(CID)).toEqual(BYTES);
+    expect(asked).toEqual([]);
+    expect(await browserCidShore({ readLocal: async () => null, origin: null, fetchFn: house(BYTES, asked) })(CID)).toBeNull();
+    expect(asked).toEqual([]);
+    expect(await browserCidShore({ readLocal: async () => null, origin: ORIGIN, fetchFn: house(null, asked) })(CID)).toBeNull();
+    // A local read that throws (a corrupt OPFS blob) falls to the house rather than failing the island.
+    expect(await browserCidShore({ readLocal: async () => { throw new Error("corrupt-bytes"); }, origin: ORIGIN, fetchFn: house(BYTES, []) })(CID)).toEqual(BYTES);
+  });
+});

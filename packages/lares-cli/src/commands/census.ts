@@ -73,8 +73,6 @@ export interface CensusReading {
   readonly kept?: readonly KeptRow[];
   /** THE OWED WRITES: carriers the projector's queue still owes a file, each record at rest in the store (absent where none). */
   readonly owed?: readonly OwedCarrier[];
-  /** The overlay entries canon moved under (floor-design §6): named, never red (absent where none stand). */
-  readonly movedUnder?: readonly MovedUnderRow[];
   /** THE LIT SET: each face whose key stands open, each sealing its own memory under its own key (absent where none reads). */
   readonly facesLit?: readonly number[];
   /** THE WORN FACE beside the lit set (present where the lit set reads): the daemon mount, or null where none wears. */
@@ -185,8 +183,7 @@ export async function readCensus(lines: CensusLines = LIVE_LINES): Promise<Censu
     if (c.state === "failed") items.push({ kind: "carrier", state: "failed", uri: c.uri, bagId: c.bagId, island: c.island });
     else owed.push({ uri: c.uri, bagId: c.bagId, island: c.island });
   }
-  // CANON MOVED UNDER AN OVERLAY ENTRY (floor-design §6, §14 Q1): named beside the items, never one a stop drops.
-  const withOwed = { ...(owed.length > 0 ? { owed } : {}), ...(shore.movedUnder && shore.movedUnder.length > 0 ? { movedUnder: shore.movedUnder.map((m) => ({ bag: m.bag, title: m.title, base: m.base, floor: m.floor, digest: m.digest, island: String(m.island) })) } : {}) };
+  const withOwed = owed.length > 0 ? { owed } : {};
   for (const u of shore.untracked ?? []) items.push({ kind: "untracked", path: u.path, bagId: u.bagId, island: u.island });
   unanswered.push(...shore.unanswered);
   // A LOCKED HEARTH SAYS SO IN ONE LINE. Its key stands shut, so the islands refuse `vessel-locked` and nothing the census
@@ -227,15 +224,6 @@ export const unaskedLine = (u: UnaskedPush): string =>
 export const keptLine = (k: KeptRow): string =>
   `census: kept  ${k.refusal}  doc ${k.documentId}  ${k.saves} save(s)  bag ${k.bagId ?? "(none mapped)"}: at rest under the vessel's key, so a stop keeps them and the next boot carries them back`;
 
-/** One overlay entry canon moved under: its bag, title, the floor CID it stood over and the floor's CID now. */
-export interface MovedUnderRow { readonly bag: string; readonly title: string; readonly base: string | null; readonly floor: string | null; readonly digest: string; readonly island: string }
-
-/** One moved-under entry as one printed line, with the three answers a shore act carries. Never a body. */
-export const movedUnderLine = (m: MovedUnderRow, lead = "census: "): string => {
-  const row = `${JSON.stringify(m.title)} bag=${m.bag} base=${m.digest}`;
-  return `${lead}moved-under  ${m.title}  bag ${m.bag}  base ${m.base === null ? "(born live)" : `${m.base.slice(0, 12)}…`} -> floor ${m.floor === null ? "(the floor carries it no more)" : `${m.floor.slice(0, 12)}…`}: the live edit still reads over the new floor; keep it (\`lares shore keep ${row}\`, rebased onto the floor), drop it (\`lares shore drop ${row}\`, the floor shows through) or fold it into canon (\`lares shore fold ${row}\`, a checkout house writes its carrier and the floor takes it back)`;
-};
-
 /** One owed write as one printed line: its carrier and bag, and why a stop leaves it. */
 export const owedLine = (o: OwedCarrier): string =>
   `census: owed  carrier ${o.uri}  bag ${o.bagId ?? "(none named)"}  island ${o.island}: the projector's queue still owes its file, and its record rests in the store, so a stop drops nothing and the next boot writes it`;
@@ -271,8 +259,6 @@ export async function cmdCensus(args: ParsedArgs, lines: CensusLines = LIVE_LINE
       for (const k of reading.kept ?? []) console.error(keptLine(k));
       // AN OWED WRITE (a record at rest whose file the queue still owes) names itself and never turns the census red.
       for (const o of reading.owed ?? []) console.error(owedLine(o));
-      // A MOVED-UNDER ENTRY names itself and never turns the census red (the hospitality ruling).
-      for (const m of reading.movedUnder ?? []) console.error(movedUnderLine(m));
       if (code === 0 && reading.lockedSinceBoot === true) { console.log(LOCKED_SINCE_BOOT_CENSUS); return; }
       if (code === 0) { console.log("census: clean — no save waits in memory, and no carrier's reconcile failed"); return; }
       for (const item of reading.items) console.log(censusLine(item));

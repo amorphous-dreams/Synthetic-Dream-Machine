@@ -11,7 +11,7 @@ import { seatNodeCallScope } from "./node-call-scope.js";
 seatNodeCallScope();
 import { runSovereignWorker, vesselReceiptAsker, vesselDyadAsker, vesselSessionDoor } from "./sovereign-island-model.js";
 import { makeOperatorDaemonBehavior } from "@lararium/keyhive/operator-daemon-behavior";
-import { bootFloorAndDisk, floorShoreSeated, litFaceProjector, litFaceProjectorFaces, mountDiskProjection, mountLitFaceProjection, mountedDiskProjector } from "./island-behaviors.js";
+import { litFaceProjector, litFaceProjectorFaces, mountDiskProjection, mountLitFaceProjection, mountedDiskProjector } from "./island-behaviors.js";
 import { answerShoreSeats } from "./shore-verb.js";
 import type { IslandContext } from "@lararium/tw5";
 import { makeBagTierReader } from "./vessel-bag-tier.js";
@@ -25,7 +25,6 @@ import { fileJournal } from "./vessel-journal-file.js";
 import { admitJournalAppend } from "./journal-append-gate.js";
 import { larDataDir, larSealHome } from "./vessel-paths.js";
 import { readKahuCabalBoard } from "./commands/nexus-cabal.js";
-import { heldCharterSeat } from "./commands/offer-retire.js";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { createEngineMeter } from "./engine-meter.js";
@@ -89,8 +88,7 @@ runSovereignWorker((manifest) => {
     // The daemon wiki projects to `<root>/faces/<pet name>/wikis/daemon/` through the same projector a wiki island mounts: its working
     // layer's records reach disk, and the control document, which no recipe composes and no mirror names, never does; the
     // option also lights the daemon's projection cap.
-    // The floor's shore seats over the composition first, so moved-under rows read and answer with or without a projection.
-    onBoot:         (ctx: IslandContext) => bootFloorAndDisk(ctx, () => mountDiskProjection(manifest, ctx, { journal })),
+    onBoot:         (ctx: IslandContext) => mountDiskProjection(manifest, ctx, { journal }),
     // EVERY LIT FACE PROJECTS ITS OWN WRITES: a sibling lit beside the worn face projects through its own engine into its own
     // root (`faces/<its pet name>/`), under the grants the vessel named for it, from its light to its drop.
     projectLitFace: (ctx: IslandContext) => (face, engine) => mountLitFaceProjection(manifest, face, engine, ctx, { journal, log: (line) => console.log(`[faces] ${line}`) }),
@@ -99,9 +97,6 @@ runSovereignWorker((manifest) => {
     // THE KAHU PREDICATE'S BOARD: this vessel's charter and the admission acts its carriage board carries, read at
     // ACCESS through the island's own repo. Every write door into house canon asks it (kahu-canon-reach).
     kahuCabal:      (ctx: IslandContext) => () => readKahuCabalBoard(ctx.repo, larSealHome(), manifest.daemonAuth?.placeVerifyingKey),
-    // THE CHARTER SEAT THIS VESSEL HOLDS, read by name off the seal home at each promotion: `offer-promote` refuses
-    // `offer-retire-unseated` where it reads none, before canon moves (offering#/the-canon-offer).
-    charterSeat:    async () => heldCharterSeat(larSealHome())?.proof ?? null,
     // THE SEALED STORE'S SHORE: the content-key holder stands in this island, beside its Keyhive identities, over
     // the `sealed/`, `cad/` and cleartext-local tiers beneath its rest grant. An island granted no rest gets none, and its
     // `sealed-*` verbs refuse by name.
@@ -116,7 +111,7 @@ runSovereignWorker((manifest) => {
     // shore reads and answers without wearing it; a flush naming no face reaches the worn projector and every lit sibling's.
     shore:          async (args, asker) => answerShoreSeats({
       own: mountedDiskProjector(), worn: manifest.daemonAuth?.handleIndex ?? null,
-      lit: litFaceProjector, litFaces: litFaceProjectorFaces, floor: floorShoreSeated(),
+      lit: litFaceProjector, litFaces: litFaceProjectorFaces,
     }, args, asker),
     events:         async (args, signal) => {
       const kindRaw = args["kind"];

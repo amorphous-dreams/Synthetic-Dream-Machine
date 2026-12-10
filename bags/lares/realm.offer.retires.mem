@@ -1,0 +1,104 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///realm.offer.retires`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+role      = "retire one offer canon now carries, by its cid, as a charter seat"
+tags      = ["lar:///ha.ka.ba/lares/api", "candidate"]
+title     = "lar:///realm.offer.retires"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "realm.offer.retires"
+```
+
+<<~ ahu slot=`#/head`>>
+
+! realm.offer.retires ~ a charter seat retires an offer canon carries
+
+`lares meme offer retire <cid>` retires one offer (its 64-hex cid, as `meme offer show` lists it) once canon carries its bytes: the steward carries what the offer keeps into the checkout's `bags/`, the floor cuts it, and a seat of the Nexus's charter held in this vault seals the retire on the store door. Canon never moves through an offer.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/shows`>>
+
+!! shows ~ retire
+
+```memetic-wikitext
+<<has entity=`example` name=`retire` params=`cid/<cid> ~ retire one offer canon carries`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/takes`>>
+
+!! takes ~ cid
+
+```memetic-wikitext
+<<has entity=`arg` name=`cid` params=`takes/cid needs/required seat/1 as/<cid> ~ the offer's cid, 64 hex`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/gate`>>
+
+!! gate ~ charter-seat
+
+Testimony: the door checks; this slot grants nothing.
+
+```memetic-wikitext
+<<has entity=`gate` name=`charter-seat` params=`who/seat-or-hand ocap/a-held-seat-of-the-charter ~ the store door seals under a seat of the Nexus's charter this vault holds`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/refuses`>>
+
+!! refuses ~ usage · verb-error
+
+```memetic-wikitext
+<<has entity=`refusal` name=`usage` params=`cure/[[realm.offer.retires cid/<cid>]] ~ name one offer cid, 64 hex`>>
+<<has entity=`refusal` name=`verb-error` params=`~ the retire refused (offer-not-landed, offer-retire-unseated); the reason rides the message`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/answers`>>
+
+!! answers ~ retired
+
+```memetic-wikitext
+<<has entity=`band` name=`retired` params=`exit/0 fields/[[retired retire pending]] ~ the seat's retire landed, the offer stood retired already, or pending names the re-run`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins`>>
+
+!! skins ~ cli
+
+<<~ ahu slot=`#/skins/cli`>>
+
+!!! lares meme offer retire
+
+```memetic-wikitext
+<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares meme offer retire]] ~ the terminal`>>
+```
+
+<<~/ahu>>
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! edges ~ affordance · meme · canon-boundary
+
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/meme`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/canon-boundary`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;_XP6R-4_cR-EUG0xd_gjd2YC1cWBAoqtyjEqzGjxY58`>>
+
+<<^ code=`&#x0004;` to=`?`>>

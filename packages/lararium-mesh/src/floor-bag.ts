@@ -71,6 +71,11 @@ export interface FloorBag {
   open(title: string): Promise<LarTiddlerRecord | null>;
   /** Open every title (a face engine that hands its records to readers which read text synchronously). PENDING throws by name. */
   openAll(): Promise<void>;
+  /**
+   * The envelope a CID names, opened and verified through this bag's CAS, whichever floor cut it (a three-way merge reads an
+   * overlay entry's base here); null where no CAS this shore reaches holds it.
+   */
+  openCid(cid: string): Promise<LarTiddlerRecord | null>;
 }
 
 /** A skinny header off one index entry: VM fields, the envelope CID, and TW5's lazy marker. */
@@ -129,6 +134,10 @@ export function floorBag(slug: string, index: FloorIndex, fetch: (cid: string) =
     },
     open: (title) => openOne(title, "header"),
     async openAll() { for (const title of titles) await openOne(title, "throw"); },
+    async openCid(cid) {
+      const bytes = await fetch(cid).catch(() => null);
+      return bytes ? openFloorEnvelope(bytes, cid) : null;
+    },
   };
 }
 
@@ -161,6 +170,8 @@ export function floorBagOfRows(slug: string, rows: Readonly<Record<string, LarTi
     peek: rowOf,
     open: async (title) => rowOf(title),
     async openAll() {},
+    // The rows answer the CIDs they cut alone: an older floor's envelope rests in no CAS these rows reach.
+    openCid: async (cid) => titles.map(rowOf).find((row, i) => row !== null && cidOf(titles[i]!) === cid) ?? null,
   };
 }
 
