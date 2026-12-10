@@ -32,7 +32,9 @@ import {
   HERM_WIKI_SLUG,
   KAHUA_BAG,
   FLOOR_BAG,
+  canonFloorOf,
   expandRecipe,
+  recipeFloorStack,
   recipeFromRecord,
   wikiCanonOf,
   wikiSlotKindOf,
@@ -114,7 +116,10 @@ export async function composeWikiEngineSource(deps: WikiEngineDeps, slug: string
   // Every canon slot the floor answers for, in recipe order: a swap re-reads each off the island's new floor.
   const floorSlots: string[] = [];
   let reached = 0;
-  for (const slot of expandRecipe(recipe)) {
+  const houseLaw = new Set<string>(canonFloorOf(slug)), ownCanon = wikiCanonOf(recipe), composed = new Set<string>(expandRecipe(recipe));
+  // THE HOUSE FLOOR REACHES EVERY WIKI (the-floor, `recipeFloorStack`): the stack the wiki reads, the canon floor by place
+  // unfolded above the oracle, so `lares` lays under a wiki whose recipe composes no live `lares` document.
+  for (const slot of recipeFloorStack(recipe)) {
     const kind = wikiSlotKindOf(slug, slot);
     if (kind === "temp" || slot === KAHUA_BAG || slot === DAEMON_BAG_ID) continue;
     // A TW5 docs bag the recipe stacks (the herm/hearth wiki's foreign floor) rides code, read-only, and counts as no reach.
@@ -124,19 +129,26 @@ export async function composeWikiEngineSource(deps: WikiEngineDeps, slug: string
       if (store) { ready.push({ slot, store }); reached++; }
       continue;
     }
-    const handle = deps.held?.(slot) ?? null;
-    if (handle) { ready.push({ slot, handle }); if (slot !== FLOOR_BAG) reached++; continue; }
+    if (slot === FLOOR_BAG) {
+      const oracle = deps.held?.(slot) ?? null;
+      if (oracle) ready.push({ slot, handle: oracle });
+      continue;
+    }
     // THE FLOOR STANDS BENEATH THE LIVE CANON DOCUMENT (floor-design §1): the bag's floor snapshot lays under the oracle, and
-    // the live document, where the face reaches it, holds only what someone changed above it. A face that holds no read on the
-    // live document reads the floor alone.
-    const live = (await deps.reach?.(slot, slot).catch(() => null)) ?? null;
+    // the live document, held by the island or reached by the face, holds only what someone changed above it. A face that
+    // holds no read on the live document reads the floor alone.
+    // A slot the floor by place unfolds (no live document in the recipe) lays its floor alone.
+    const handle = composed.has(slot) ? deps.held?.(slot) ?? null : null;
+    const live = handle || !composed.has(slot) ? null : (await deps.reach?.(slot, slot).catch(() => null)) ?? null;
     const floor = deps.floorCanon?.(slot) ?? null;
     if (deps.floorCanon) floorSlots.push(slot);
     // A FACE ENGINE READS ITS FLOOR WHOLE: its readers (a cross-face meme read, a filter) read text synchronously and install no
     // lazy resolver, so each bag opens every envelope before the engine lays it.
     if (floor) { await floor.openAll(); floorBags.push(floor); }
-    if (live) ready.push({ slot, store: live });
-    if ((live || floor) && slot !== FLOOR_BAG) reached++;
+    if (handle) ready.push({ slot, handle });
+    else if (live) ready.push({ slot, store: live });
+    // The house's law alone reaches no wiki: a slot the canon floor by place lays counts only as the wiki's own canon.
+    if ((handle || live || floor) && (!houseLaw.has(slot) || slot === ownCanon)) reached++;
   }
   if (reached === 0) return null;
   // The floor rows lay through the oracle's read face: an oracle the island holds no document of stands on an empty store.

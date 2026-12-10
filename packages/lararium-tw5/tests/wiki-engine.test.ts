@@ -11,6 +11,8 @@
  *   W4  RED: a write mints the face's write layer where none stood and recomposes; a cold engine closes and the next ask
  *       composes afresh
  *   W5  RED: a rendered record keeps `rendered-derives` on a write through a named wiki's engine
+ *   W7  RED: the house floor reaches every named wiki: `lares` lays beneath a live canon document the island holds, and
+ *       beneath a wiki whose stack composes no live `lares` at all
  *   the TW5 docs library (`tw5-docs`) answers every face read-only: a card led by its has line, the operator vocabulary by
  *   tag, every write door refusing it by name
  *
@@ -27,6 +29,8 @@ import { islandWaveShore, openWaveChannel } from "../src/wave-shore.js";
 import { type DocHandle, type Repo as RepoType } from "@lararium/mesh/automerge";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { floorBagOfRows } from "@lararium/mesh/floor-bag";
+import { LARES_DOC_URI } from "@lararium/mesh/lar-uris";
+import { houseCanonIsHousehold, houseCanonSlugsSeated, seatHouseCanon } from "@lararium/mesh/kahu-canon-reach";
 import { composeWikiEngineSource, wikiEngines, type WikiEngineDeps } from "../src/wiki-engine.js";
 import { makeTiddlerDeleteReactor, makeTiddlerGetReactor, makeTiddlerPutReactor, makeWikiActionReactor, makeWikiFilterReactor, makeWikiRenderOutReactor, makeWikiStatusReactor } from "../src/tiddler-verbs.js";
 import { TW5_DOCS_BAG, TW5_DOCS_READ_ONLY, TW5_DOCS_SLUG } from "../src/tw5-docs-library.js";
@@ -277,5 +281,30 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
     const engines = wikiEngines((slug, need) => composeWikiEngineSource(w.deps, slug, need)); downs.push(() => engines.dropAll());
     const opts = { composite: null as never, tw5: null as never, wikis: engines };
     await expect(makeTiddlerPutReactor(opts)({ recipe: SLUG, title: "Road.rendered", text: "hand" }, ctx())).rejects.toMatchObject({ reason: "rendered-derives" });
+  }, 60_000);
+  /** The house's law as the floor carries it: one `lares` record the live documents never touched. */
+  const laresFloor = () => floorBagOfRows("lares", { "lar:///engine.record.reads": { tiddler: { title: "lar:///engine.record.reads", text: "the get door, off the floor" } } });
+  const readsLaw = async (deps: WikiEngineDeps) => {
+    const engines = wikiEngines((slug, need) => composeWikiEngineSource(deps, slug, need)); downs.push(() => engines.dropAll());
+    const opts = { composite: null as never, tw5: null as never, wikis: engines };
+    const got = await makeTiddlerGetReactor(opts)({ recipe: SLUG, title: "lar:///engine.record.reads", aperture: "arc" }, ctx());
+    return (got["tiddler"] as { fields: Record<string, string> } | null)?.fields["text"] ?? null;
+  };
+
+  test("W7 RED: a household wiki whose island holds the live lares document reads the lares floor beneath it", async () => {
+    const seated = houseCanonSlugsSeated(), household = houseCanonIsHousehold();
+    seatHouseCanon(["lares", ...seated], { household: true }); downs.push(() => { seatHouseCanon(seated, { household }); });
+    const w = sharedWiki();
+    const live = w.repo.create<LarDoc>(emptyLarDoc());
+    const deps: WikiEngineDeps = { ...w.deps, held: (slot) => (slot === LARES_DOC_URI ? live : null), floorCanon: (bag) => (bag === LARES_DOC_URI ? laresFloor() : null) };
+    expect(await readsLaw(deps), "the held live document carries only edits; the floor answers beneath it").toBe("the get door, off the floor");
+  }, 60_000);
+
+  test("W7 RED: a wiki whose stack composes no live lares still reads the lares floor (the canon floor by place)", async () => {
+    const seated = houseCanonSlugsSeated(), household = houseCanonIsHousehold();
+    seatHouseCanon(seated, { household: false }); downs.push(() => { seatHouseCanon(seated, { household }); });
+    const w = sharedWiki();
+    const deps: WikiEngineDeps = { ...w.deps, floorCanon: (bag) => (bag === LARES_DOC_URI ? laresFloor() : null) };
+    expect(await readsLaw(deps)).toBe("the get door, off the floor");
   }, 60_000);
 });
