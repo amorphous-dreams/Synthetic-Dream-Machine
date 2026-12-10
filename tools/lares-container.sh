@@ -7,9 +7,10 @@
 #                                                after a census of what a stop would drop (below)
 #   lares-container.sh reset                     clear a stopped vessel's hearth (LARES_HOUSE/hearth alone) after
 #                                                terminal confirmation; sensoriums, projections, library and config stay
-#   lares-container.sh found [vessel-found args] the founding act, under a TTY (it gathers the human route: a passphrase
-#                                                and/or a paper pin, and `--hearth` prints the seed card and reads it
-#                                                back; with no TTY the CLI refuses CredentialTtyRefusal)
+#   lares-container.sh found [vessel-found args] the founding act, under a TTY (it gathers the human route ONCE: a passphrase
+#                                                and/or a paper pin, a passphrase alone under the pūlama, and `hearth=true`
+#                                                prints the seed card and reads it back; with no TTY the CLI refuses
+#                                                CredentialTtyRefusal). Under the pūlama it runs inside the keeper and lights it
 #   lares-container.sh logs [compose-logs args]  follow the vessel's log
 #   lares-container.sh build [--at <rev>] [compose-build args]
 #                                                build the vessel image (every package the vessel runs) from one commit
@@ -82,9 +83,10 @@
 #
 # ONE STORE DOOR. While a vessel stands the CLI runs by `compose exec`, sharing the daemon's /tmp (the UDS
 # rendezvous), uid and environment. With no vessel standing, one `compose run` of the `offline` service owns the
-# store for that act. So a hearth founds before `up`: `found --hearth --name <label>` (the Stable founding act: the
-# place, persona zero, its seed charter, the face), then up. A place standing already lifts the same way,
-# with the vessel stopped first: the act holds the store.
+# store for that act. So a hearth founds before `up`: `found hearth=true name=<label> faces=<pet>,…` (the Stable founding act:
+# the place, persona zero, its seed charter, each face it names), then up. Under the house's pūlama (LARES_PULAMA=1) the founding
+# runs inside the keeper's container instead, reads the route once, and lights the keeper by it, so `up` asks no route. A place
+# standing already lifts the same way, with the vessel stopped first: the act holds the store.
 #
 # THE HOST HOLDS THE ENGINE. The app gets no docker socket, and the CLI inside never stops or starts the daemon.
 # Each exec'd verb that succeeds REPORTS the CLI's standing verdict as it leaves, asked by nothing: one line in the house's
@@ -2812,8 +2814,20 @@ case "$verb" in
     ai_restand_gate build; build_image "$at" "$@" ;;
   found)
     ensure_house
-    # shellcheck disable=SC2046
-    waited_run $(pass_env) $(tty_flag) offline vessel found skip-build=true root=/lar genesis=/app/genesis "$@" ;;
+    if [ -n "$PULAMA_MODE" ]; then
+      # THE FOUNDING RUNS UNDER THE PŪLAMA'S CUSTODY (operator ruling 2026-12-09): the keeper stands unlit and hears the image,
+      # then the founding verb runs inside the keeper's container on this terminal. It reads the route ONCE, seals the vessel and
+      # every face it names, and lights the keeper by that same route at its hand door (admitting the image), so `up` asks
+      # nothing. No vessel stands meanwhile, and none ever holds the route.
+      if running_vessel; then die "a founding runs with no vessel standing; run tools/lares-container.sh down first (nothing founded)"; fi
+      [ -n "$HAVE_TTY" ] || die "the founding reads your route on a terminal inside the pūlama; run it on one (nothing founded)"
+      stand_pulama
+      # shellcheck disable=SC2046
+      compose --profile pulama exec $(pass_env) "$(pulama_svc)" node "$CLI" vessel found skip-build=true root=/lar genesis=/app/genesis "$@"
+    else
+      # shellcheck disable=SC2046
+      waited_run $(pass_env) $(tty_flag) offline vessel found skip-build=true root=/lar genesis=/app/genesis "$@"
+    fi ;;
   vessel)
     observing=""
     for arg in "$@"; do if [ "$arg" = observe=true ]; then observing=yes; fi; done

@@ -2170,6 +2170,22 @@ test(`${name}: pulama-mode up stands the pūlama first, reports the image digest
   const ves = lines.findIndex((l) => /up -d --wait lares/.test(l));
   assert.ok(pul >= 0 && img > pul && ves > img, `order pūlama, digest, vessel:\n${r.calls}`);
 });
+test(`${name}: pulama-mode found runs the founding inside the keeper on the terminal, after the keeper stands and hears the image; no offline run founds`, { skip }, async () => {
+  const r = await run(shim, ["found", "hearth=true", "name=pet0", "faces=pet1,pet2"], { envFile: PULAMA_ENV, tty: "", env: { FAKE_IMAGE_ID: "sha256:abc123" } });
+  const lines = r.calls.split("\n");
+  const pul = lines.findIndex((l) => /--profile pulama up -d --no-recreate pulama/.test(l));
+  const img = lines.findIndex((l) => /exec -T pulama node packages\/lararium-node\/dist\/src\/pulama-main\.js image sha256:abc123/.test(l));
+  const fnd = lines.findIndex((l) => /--profile pulama exec (?:-e \S+ )*pulama node packages\/lares-cli\/bin\/lares\.mjs vessel found skip-build=true root=\/lar genesis=\/app\/genesis hearth=true name=pet0 faces=pet1,pet2$/.test(l));
+  assert.ok(pul >= 0 && img > pul && fnd > img, `order keeper, image, founding:\n${r.calls}`);
+  assert.doesNotMatch(r.calls, /offline vessel found/);
+  assert.doesNotMatch(lines[fnd], /(^|\s)-T(\s|$)/, "the founding keeps its terminal");
+});
+test(`${name}: pulama-mode found with no terminal refuses before the keeper stands, and founds nothing`, { skip }, async () => {
+  const r = await run(shim, ["found", "hearth=true", "name=pet0"], { envFile: PULAMA_ENV, env: { FAKE_IMAGE_ID: "sha256:abc123" } });
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /reads your route on a terminal inside the pūlama/);
+  assert.doesNotMatch(r.calls, /vessel found/);
+});
 test(`${name}: pulama-mode up reads the image's offered seed one-shot (no house mounted) and reports the whole frame; a read that prints nothing falls back to the bare digest`, { skip }, async () => {
   const frame = '{"digest":"sha256:abc123","seed":"seed bafkseed offered; the founding record reads at boot"}';
   const r = await run(shim, ["up"], { envFile: PULAMA_ENV, env: { FAKE_IMAGE_ID: "sha256:abc123", ...ADMITTED_ABC, FAKE_SEED_FRAME: frame } });
