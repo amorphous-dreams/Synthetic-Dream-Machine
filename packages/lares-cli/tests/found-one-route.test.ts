@@ -7,6 +7,8 @@
  *   O2  INSIDE THE KEEPER (`LAR_PULAMA_HAND` names its hand door) the route reads as a passphrase alone, and once the founding
  *       lands it rides ONE `light` frame with `admit: true` to the hand door; the answer and the log carry no route.
  *   O3  faces= refuses without hearth=true, a blank or repeated pet-name refuses, and nothing founds.
+ *   O4  A RESUMED FOUNDING SEATS THE PROVED ROUTE: a founding that stopped after custody sealed reads the route once to open the
+ *       vessel's tree, and every face it still founds seals under that route: no face prompt, no second route.
  */
 import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 seatSuiteWard();
@@ -17,9 +19,10 @@ import { createServer, type Server } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { decodeSlotTree } from "@lararium/mesh/keyslot-door";
-import { FsCustodyIo, listPersonaRoots, openFaceTree, readFaceIndexSync, seatFaceRoute, seatReadBackStandIn } from "@lararium/node";
+import { FsCustodyIo, listPersonaRoots, openFaceTree, readFaceIndexSync, seatCustody, seatFaceRoute, seatReadBackStandIn } from "@lararium/node";
 import { cmdVessel } from "../src/commands/vessel.js";
-import { setFoundingRoute } from "../src/commands/found.js";
+import { setFoundingResumeRoute, setFoundingRoute } from "../src/commands/found.js";
+import { VESSEL_IMAGE_ENV } from "../src/surface-env.js";
 import { gatherNewFaceRoute } from "../src/face-route-prompt.js";
 import { larDataDir, larIdentityDir, larSealHome } from "../src/env.js";
 import { labelledRelations, readFaceLabel } from "../src/face-labels.js";
@@ -36,6 +39,7 @@ const setEnv = (k: string, v: string | undefined): void => {
 let root = "";
 let asked: Array<{ readonly passphraseOnly?: string } | undefined> = [];
 let faceAsks = 0;
+let resumeAsks = 0;
 let server: Server | null = null;
 
 beforeEach(() => {
@@ -43,12 +47,14 @@ beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "lares-found1-"));
   setEnv("LAR_ROOT", root);
   setEnv("LAR_PULAMA_HAND", undefined);
+  setEnv(VESSEL_IMAGE_ENV, undefined);
   writeFileSync(join(root, ".lar-test-scratch"), "");
   cpSync(join(import.meta.dirname, "..", "..", "..", "genesis"), join(root, "genesis"), { recursive: true });
   vi.spyOn(console, "log").mockImplementation(() => {});
   vi.spyOn(console, "error").mockImplementation(() => {});
-  asked = []; faceAsks = 0;
+  asked = []; faceAsks = 0; resumeAsks = 0;
   setFoundingRoute(async (opts) => { asked.push(opts); return SLOTS; });
+  setFoundingResumeRoute(async () => { resumeAsks++; return [{ kind: "passphrase", passphrase: TEST_PASSPHRASE }]; });
   // THE PRODUCT'S FACE GATHERER, counted: under a founding it answers the founding's own route and asks nothing.
   seatFaceRoute(async (face) => { faceAsks++; return gatherNewFaceRoute(face); });
 });
@@ -56,6 +62,8 @@ afterEach(async () => {
   seatReadBackStandIn(false);
   setFoundingRoute(async () => SLOTS);
   seatFaceRoute(async () => SLOTS);
+  setFoundingResumeRoute(async () => [{ kind: "passphrase", passphrase: TEST_PASSPHRASE }]);
+  seatCustody(null);
   vi.restoreAllMocks();
   await new Promise<void>((resolve) => { if (server) server.close(() => resolve()); else resolve(); });
   server = null;
@@ -127,5 +135,34 @@ describe("the founding reads the route once", () => {
     expect(await found({ name: "pet-zero", faces: "pet-one,pet-zero" })).toBe(1);
     expect(asked).toHaveLength(0);
     expect(existsSync(join(larIdentityDir(), "s-slots.bin"))).toBe(false);
+  });
+
+  /** Each face h0..hN opens under the one route, in a tree of its own. */
+  const opensUnderTheRoute = async (ordinals: readonly number[]): Promise<void> => {
+    const homes = { identity: larIdentityDir(), storage: larDataDir(), seal: larSealHome() };
+    const io = new FsCustodyIo(homes);
+    const index = readFaceIndexSync(homes.identity).faces;
+    for (const n of ordinals) {
+      const at = index[n];
+      expect(at && "fcid" in at, `h${n} stands in the floor index`).toBe(true);
+      const o = await openFaceTree({ io, homes, fcid: (at as { fcid: string }).fcid, credentials: [{ kind: "passphrase", passphrase: TEST_PASSPHRASE }] });
+      expect(o.reading, `h${n} opens under the one route`).toBe("opens");
+      if (o.reading === "opens") o.fck.fill(0);
+    }
+  };
+  /** A fresh founding process inside the vessel's own image: it holds no seat. */
+  const freshProcess = (): void => { seatCustody(null); setEnv(VESSEL_IMAGE_ENV, "1"); };
+
+  test("O4 a resumed founding seats the proved route for every face it still founds", async () => {
+    vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+    freshProcess();
+    expect(await found({}, {}), "a bare founding seals custody and stops short of the hearth").toBe(0);
+    expect(asked).toHaveLength(1);
+    freshProcess();
+    expect(await found({ name: "pet-zero", faces: "pet-one" })).toBe(0);
+    expect(asked, "the resumed founding asks no founding route").toHaveLength(1);
+    expect(resumeAsks, "the resumed founding reads the route once").toBe(1);
+    expect(faceAsks, "each face asked the seated gatherer, which answered the proved route").toBeGreaterThanOrEqual(1);
+    await opensUnderTheRoute([0, 1]);
   });
 });

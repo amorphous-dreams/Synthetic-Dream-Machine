@@ -115,10 +115,26 @@ async function openStoppedFounding(holder: CustodyHolder): Promise<void> {
   for (;;) {
     const route = await gatherResume();
     const u = await holder.unlock(route);
-    if (u.reading === "opens" || u.reading === "already-unlocked") { await holder.unlockFaces(route); resumedRoute = route; return; }
+    if (u.reading === "opens" || u.reading === "already-unlocked") {
+      await holder.unlockFaces(route);
+      resumedRoute = route;
+      // THE PROVED ROUTE FOUNDS THE REST: each face this resumed founding still founds seals under the route that just opened the
+      // vessel's tree (the founding's one route), so no second prompt asks and no face splits off under another answer.
+      const slots = routeSlotsOf(route);
+      if (slots.length > 0) noteFoundingRoute(slots);
+      return;
+    }
     if (u.reading !== "no-slot-opens" || u.attemptsLeft <= 0) throw new FoundingResumeRefused(`the standing custody did not open (${u.reading}).`);
     console.error(`  ${attemptWarning(u.attemptsLeft, "offline-run",UNLOCK_ATTEMPTS_PER_BOOT)}`);
   }
+}
+
+/**
+ * The founding route a proved credential set stands for: one single-pin slot per passphrase. A paper sheet the hand typed back
+ * carries no confirmed pin, so it seats no slot here, and a face founded after it asks its own route on the terminal.
+ */
+export function routeSlotsOf(route: readonly Credential[]): SlotSpec[] {
+  return route.flatMap((c) => (c.kind === "passphrase" ? [{ t: 1, pins: [{ kind: "passphrase" as const, passphrase: c.passphrase }] }] : []));
 }
 
 /** The refusals a founding names on one line each, with their advice; every other error keeps its own voice. */
