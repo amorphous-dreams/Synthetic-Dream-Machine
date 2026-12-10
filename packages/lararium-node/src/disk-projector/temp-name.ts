@@ -6,7 +6,7 @@
  * process and apart from a later life that takes the same pid (a container's vessel stands at a low pid each boot). The
  * house ignores every such name (`HOUSE_IGNORED`), so no watch wave, ingest scan or bundle reads a temp as a record.
  *
- * AN ORPHAN READS AS A TEMP WHOSE WRITER NO LONGER STANDS: no process answers at its pid, or the process there carries a
+ * AN ORPHAN READS AS A TEMP WHOSE WRITER LEFT: no process answers at its pid, or the process there carries a
  * start tick other than the one the name holds. No clock and no age decides. A name this rule cannot read (a foreign
  * spelling, a host with no `/proc` start tick) stands as its writer's, since busy never reads as dead.
  *
@@ -49,7 +49,7 @@ function processStands(pid: number): boolean {
   catch (err) { return (err as NodeJS.ErrnoException).code === "EPERM"; }
 }
 
-/** True where `file` names a projector temp whose writer no longer stands; false for its live writer's temp and for any name
+/** True where `file` names a projector temp whose writer left; false for its live writer's temp and for any name
  *  this rule cannot read. */
 export function tempWriterGone(file: string): boolean {
   const name = basename(file);

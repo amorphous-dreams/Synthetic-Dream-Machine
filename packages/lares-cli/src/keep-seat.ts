@@ -3,7 +3,7 @@
  * from (`@lararium/mesh` keep-seat), under the human's own routes. No loose key: nothing secret rests here without a route.
  *
  * WHERE IT RESTS. `<config>/keep-seat.json`, which the container binds to the host. The seat belongs to ONE identity: a
- * re-founding assumes a new identity (operator, 2026-12-09), so the operator removes the old seat with the rest of the old
+ * re-founding assumes a new identity (operator, 2026-12-09), so the operator removes the prior seat with the rest of the prior
  * identity's state before founding (reorg §5's fresh-identity list), and the new identity's first unlock seats its own. Every cut copies the seat into the bundle beside the roster, so a restore onto a brand-new
  * house root opens it with a passphrase or a paper sheet, and no file crosses by hand; that restore seats the bundle's pair here
  * where none rests, so the next keep seals to the same pair.
