@@ -16,7 +16,7 @@ vi.mock("@lararium/tw5", async (importOriginal) => {
 import { forgetCarrierFiles } from "@lararium/tw5";
 import { readFloorCensus, readFloorManifest } from "@lararium/mesh/floor-manifest";
 import { openFloorEnvelope } from "@lararium/mesh/floor-envelope";
-import { cutCheckoutFloor, readCheckoutFloorMember, readCheckoutFloorPointer } from "../src/checkout-floor.js";
+import { checkoutFloorPorts, cutCheckoutFloor, readCheckoutFloorMember, readCheckoutFloorPointer, type CheckoutFloorCut } from "../src/checkout-floor.js";
 
 const REPO = new URL("../../..", import.meta.url).pathname;
 const realA = readFileSync(join(REPO, "bags/lares/ha.ka.ba/lares/ref/RFC-2119.mem"), "utf8");
@@ -76,5 +76,30 @@ describe("the checkout floor cut", () => {
     expect(readCheckoutFloorPointer(floorDir)).toBe(moved.manifestCid);
     // The prior floor's members still rest: a reader holding the old manifest finishes its read.
     expect(readCheckoutFloorMember(floorDir, first.manifestCid)).not.toBeNull();
+  });
+
+  test("C0b: a hint re-cuts and the hash decides: an unmoved checkout reaches no move, a moved carrier reaches one, a refused cut keeps the floor", async () => {
+    const { repoRoot, floorDir } = fixture();
+    const moves: CheckoutFloorCut[] = [];
+    const lines: string[] = [];
+    let refuse = false;
+    const ports = checkoutFloorPorts({
+      cut: () => { if (refuse) throw new Error("torn frame"); forgetCarrierFiles(root); return cutCheckoutFloor({ repoRoot, floorDir, ...code }); },
+      moved: (cut) => { moves.push(cut); },
+      log: (line) => lines.push(line),
+    });
+    await ports.catchUp();
+    expect(moves).toHaveLength(1);
+    await ports.wave([join(root, fixtureFiles[0]!)]);
+    expect(moves, "an unmoved checkout re-cuts to the same manifest").toHaveLength(1);
+    writeFileSync(join(root, fixtureFiles[0]!), realA.replace("A reference meme.", "A reference meme, pulled."));
+    await ports.wave([join(root, fixtureFiles[0]!)]);
+    expect(moves).toHaveLength(2);
+    expect(readCheckoutFloorPointer(floorDir)).toBe(moves[1]!.manifestCid);
+    refuse = true;
+    await ports.wave([join(root, fixtureFiles[0]!)]);
+    expect(moves).toHaveLength(2);
+    expect(lines.some((l) => l.includes("torn frame"))).toBe(true);
+    expect(readCheckoutFloorPointer(floorDir)).toBe(moves[1]!.manifestCid);
   });
 });

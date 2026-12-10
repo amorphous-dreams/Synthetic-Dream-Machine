@@ -115,3 +115,24 @@ export function floorCodeFieldsOf(manifestBytes: Uint8Array | null): { readonly 
   const read = readFloorManifest(manifestBytes);
   return "refusal" in read ? null : { engine: read.manifest.engine, plugins: read.manifest.plugins };
 }
+
+/**
+ * THE CHECKOUT'S HINTS RE-CUT ITS FLOOR (floor-design §4, §17 C0b): a disk event under `bags/` only hints; each settled wave and
+ * the arm's catch-up re-cut the whole checkout, and the hash decides whether the floor moved (unmoved canon writes nothing and
+ * leaves the pointer). A moved floor reaches `moved` once; a cut the checkout refuses names why and keeps the floor that stands.
+ * No clock decides: no timer re-reads the disk, and the seat's settle window only coalesces hints. The seam commits nothing.
+ */
+export function checkoutFloorPorts(o: {
+  readonly cut: () => CheckoutFloorCut;
+  readonly moved: (cut: CheckoutFloorCut) => void | Promise<void>;
+  readonly log?: (line: string) => void;
+}): { catchUp: () => Promise<void>; wave: (files: readonly string[]) => Promise<void>; commit: () => Promise<{ committed: false; why: "checkout-history" }> } {
+  const log = o.log ?? ((line: string) => console.log(`[floor] ${line}`));
+  const recut = async (): Promise<void> => {
+    let cut: CheckoutFloorCut;
+    try { cut = o.cut(); }
+    catch (error) { log(`the checkout refused a floor cut; the standing floor keeps: ${error instanceof Error ? error.message : String(error)}`); return; }
+    if (cut.moved) await o.moved(cut);
+  };
+  return { catchUp: recut, wave: async () => { await recut(); }, commit: async () => ({ committed: false, why: "checkout-history" }) };
+}

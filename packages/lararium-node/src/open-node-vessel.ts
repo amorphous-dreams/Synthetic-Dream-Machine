@@ -263,7 +263,7 @@ import {
 import { groupSecretSealTitle, verifyGroupSecretSeal } from "@lararium/mesh/persona-group-secret";
 import { leaseEpochPrefix } from "@lararium/mesh/epoch-lease";
 import { HERM_WIKI_SLUG, isHermWiki } from "@lararium/mesh/wiki-recipe";
-import { proposeRestand, settleStagedFloor, type FloorBootMount, vesselFloorCid, raiseFloorAlert, carriedFloorOf, floorPinsOf, genesisFloorCidOf, recipeFloorNexusOf, type CarriedFloor, type FloorNexusPick, type VesselFloorArgs } from "@lararium/mesh/floor-pin";
+import { proposeRestand, settleStagedFloor, type FloorBootMount, vesselFloorCid, raiseFloorAlert, floorRemountDecision, carriedFloorOf, floorPinsOf, genesisFloorCidOf, recipeFloorNexusOf, type CarriedFloor, type FloorNexusPick, type VesselFloorArgs } from "@lararium/mesh/floor-pin";
 import { floorReleaseEntriesFromBoard } from "@lararium/mesh/floor-release";
 import { floorRequiredBlobIds } from "@lararium/mesh/floor-offering";
 import { readFace } from "@lararium/mesh/face-reading";
@@ -338,7 +338,7 @@ import { type FlowPullResult } from "@lararium/mesh/flow-read-client";
 import { gateReadingsFor, layStatementOn, flowFloorPinAt, vesselCarriagePull } from "./herm-carriage.js";
 import { readKeptAdmitBundles } from "./admit-bundle.js";
 import { readCasBlobFromFs, writeCasEntriesFs } from "./node-cas.js";
-import { checkoutFloorDir, cutCheckoutFloor, floorCodeFieldsOf } from "./checkout-floor.js";
+import { checkoutFloorDir, checkoutFloorPorts, cutCheckoutFloor, floorCodeFieldsOf } from "./checkout-floor.js";
 import type { FloorKeyRefusal } from "@lararium/mesh/floor-registry";
 import { makeSourceCapture, type SourceCapture } from "./capture/capture-source.js";
 import { VesselIslandPool, NODE_WIKI_ACTIVATION_CAP } from "./vessel-island-pool.js";
@@ -3269,6 +3269,8 @@ async function prepareNodeBootOn(
   // The checkout floor this boot cuts (`cutCheckoutFloor`): its manifest CID, or null for a house with no checkout source or a
   // cut the checkout refused. Every recipe's mount reads it ahead of any accept and of genesis (`VesselFloorArgs.house`).
   let checkoutFloorCid: string | null = null;
+  // The re-cut the boot stood (the checkout source, the genesis code fields, the runtime CAS): the checkout's hints call it.
+  let recutCheckoutFloor: (() => ReturnType<typeof cutCheckoutFloor>) | null = null;
   const cutCheckoutFloorAtBoot = (islandDoc: LarDoc | undefined, runtimeCas: string): string | null => {
     const canonSource = daemonBagsDir();
     if (!canonSourceStandsInCheckout(canonSource)) return null;
@@ -3276,8 +3278,12 @@ async function prepareNodeBootOn(
     const code = genesis ? floorCodeFieldsOf(readCasBlobFromFs(genesis, runtimeCas)) : null;
     if (!code) { console.warn("[floor] the genesis seed names no floor manifest the runtime CAS holds; the checkout floor cuts nothing"); return null; }
     try {
-      const cut = cutCheckoutFloor({ repoRoot: dirname(resolvePath(canonSource)), floorDir: checkoutFloorDir(), ...code });
-      writeCasEntriesFs(cut.mountMembers, runtimeCas);
+      recutCheckoutFloor = () => {
+        const cut = cutCheckoutFloor({ repoRoot: dirname(resolvePath(canonSource)), floorDir: checkoutFloorDir(), ...code });
+        writeCasEntriesFs(cut.mountMembers, runtimeCas);
+        return cut;
+      };
+      const cut = recutCheckoutFloor();
       console.log(`[floor] checkout floor ${cut.manifestCid.slice(0, 12)}… · ${Object.keys(cut.bodies).length} records · ${cut.written} member(s) written${cut.moved ? " · the pointer moved" : ""}`);
       return cut.manifestCid;
     } catch (error) {
@@ -5862,6 +5868,25 @@ async function prepareNodeBootOn(
         const holdings = (): string[] => projectionRoots({ projectionRoot: larHouseRoot(), canonBags: canonSource }).sourcedSlugs().filter((slug) => !namesTw5Docs(slug));
         const ckWatch = armCheckoutWatch({ bags: canonSource, ports: checkoutIngestPorts({ bags: canonSource, holdings, submit, sense, base, did: requestedBy, heads: poolHeads(checkout), log: ckLog }), log: ckLog });
         stood.push({ what: "the checkout's canon watch", phase: "producers", down: async () => { await ckWatch.down("lock"); } });
+        // THE CHECKOUT'S HINTS RE-CUT THE HOUSE FLOOR (floor-design §4, §14 Q2): each settle re-cuts and the hash decides. A moved
+        // floor mounts under every island that boots after it; each live wiki carries the floor alert until it restands, since
+        // a node island mounts its floor read-face once at boot.
+        const recut = recutCheckoutFloor;
+        if (recut) {
+          const floorWatch = armCheckoutWatch({
+            bags: canonSource, log: ckLog,
+            ports: checkoutFloorPorts({
+              cut: recut, log: ckLog,
+              moved: async (cut) => {
+                checkoutFloorCid = cut.manifestCid;
+                ckLog(`the checkout floor moved to ${cut.manifestCid.slice(0, 12)}… (${cut.written} member(s) written)`);
+                const remount = floorRemountDecision({ floorSwap: false }, cut.manifestCid);
+                if (remount.act === "alert") await raiseFloorAlert(vmManager, remount).catch(() => []);
+              },
+            }),
+          });
+          stood.push({ what: "the checkout floor's hints", phase: "producers", down: async () => { await floorWatch.down("lock"); } });
+        }
         const benches = new Set(readWorkspaces().map((w) => resolvePath(w.dir)));
         for (const slug of holdings()) {
           const dir = join(checkout, "wikis", slug);
