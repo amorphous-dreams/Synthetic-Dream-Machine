@@ -4,9 +4,9 @@
 # vessel runs) from one commit (HEAD unless at= names another), unpacked from its archive under the house's cache,
 # stamping that revision as its label; a dirty tree builds from HEAD and names what it left out; no checkout refuses.
 # `rebuild [at=<rev> | prior=true] [image=true]` is the restand `lares rite kukulu` calls (the one human verb): the image of the
-# revision (the tag, a kept rev tag, or a build), then down (keep, census), the pūlama re-stood and lit on this terminal
-# where its code moved or it stands unlit, up, its admit where owed, the last face worn. It reads where the house stands each
-# run, so a stopped run picks up from there; with no terminal, a light or admit owed stops it before anything moves; `image=true`
+# revision (the tag, a kept rev tag, or a build), then down (keep, census), the pūlama re-stood where its code moved, up, its
+# admit where owed, the last face worn. It reads where the house stands each run, so a stopped run picks up from there; a light
+# owed stops it and names `lares pulama light admit=true`; with no terminal, an admit owed stops it before anything moves; `image=true`
 # stops after the image and prints the reading as one JSON line; `keep-after-landing=true` leaves a keep a down left owed
 # (`run/keep-owed`) to `keep-owed`, which the rite runs once it lands its halves (it waits while a kūkulu half rests
 # unlanded). `vessel-image` prints the image the running vessel runs. The pūlama reads every route; this shim never reads or
@@ -62,7 +62,7 @@ $House = ValueOf 'LARES_HOUSE'
 if (-not [System.IO.Path]::IsPathRooted($House)) { Die "LARES_HOUSE ($House) reads relative — name the host house root by an absolute path" }
 $HouseClasses = @('hearth', 'sensoriums', 'faces', 'realms', 'library', 'config', 'forge')
 # THE PŪLAMA (road L47e): with LARES_PULAMA=1 the house's custody holder stands in its own container beside the vessel,
-# lit by the operator's own route (the founding, else `up` on a terminal), outliving every vessel restart. Its private state rests under
+# lit by the operator's own route (the founding, else `lares pulama light` on a terminal), outliving every vessel restart. Its private state rests under
 # LARES_HOUSE/hearth/pulama, so it keeps the operator's ownership and a founding's reset clears it with the hearth. Its socket rests in a named Docker volume the pūlama and
 # the vessel share and no host path reaches: the shim never makes, reads or clears a socket on the host.
 # THE PŪLAMA BELONGS TO ITS HOUSE. The env file's LARES_PULAMA=1 names the pūlama of the env file's own house; a
@@ -368,7 +368,7 @@ function DialOrName {
     if ((DetachedWear @()) -eq 0) {
       WearAfterUnlock $wear
     } else {
-      [Console]::Error.WriteLine('lares-container: the vessel stands at the floor, unserved by the pūlama; read it with `lares-container.ps1 pulama status`, light it with `lares-container.ps1 up` on a terminal, admit the image that stands with `lares-container.ps1 pulama admit`, or raise a served vessel with `lares rite kukulu`')
+      [Console]::Error.WriteLine('lares-container: the vessel stands at the floor, unserved by the pūlama; read it with `lares-container.ps1 pulama status`, light it with `lares pulama light` on a terminal, admit the image that stands with `lares-container.ps1 pulama admit`, or raise a served vessel with `lares rite kukulu`')
     }
     return
   }
@@ -1224,25 +1224,27 @@ function UpVerb([string[]]$upArgs) {
   DialOrName
 }
 
-# THE KEEPER LIGHTS AT `up` (the sh twin's boot order, step 2): a keeper that stands dark lights on this terminal by ONE route,
-# which admits the image the host just reported under the same proof (`light admit=true`), and a due run lands the struck fire's
-# own link, so the handed count starts over. With no terminal, or a seat that holds no hand, it names the terminal, and the
-# vessel stands at the locked floor until the keeper lights.
+# THE KEEPER LIGHTS AT `up` (the sh twin's boot order, step 2): a keeper that stands dark stays dark here, and the line names the one
+# light door a route lights by (`lares pulama light admit=true`); no stand asks a route of its own. The vessel stands at the locked
+# floor until the keeper lights.
 function KeeperLight {
   PulamaStatusRead ''
   if ($script:PsLit -ne 'no') { return }
-  if (-not $Tty -or (HostChainKind) -ne 'hand') {
-    [Console]::Error.WriteLine('lares-container: the keeper stays dark: its light reads a hand''s route on a terminal (run `tools/lares-container.ps1 up` on one); the vessel stands at the locked floor until it lights')
-    return
-  }
-  [Console]::Error.WriteLine('lares-container: the keeper stands dark; it lights on this terminal with one route (the keeper reads it, this shim never does)')
-  & docker compose @Base --profile pulama exec (PulamaSvc) node $PulamaMain light admit=true
+  [Console]::Error.WriteLine('lares-container: the keeper stays dark: the keeper lights by your route at one door: `lares pulama light admit=true` on a terminal; the vessel stands at the locked floor until it lights')
+}
+
+# AFTER THE HAND'S LIGHT (the light door, as the sh twin's `keeper_after_light`): a due run lands the struck fire whatever stands
+# pending, and a live successor lands struck only on its own closure (blind read F7); a plain relight on another closure leaves the
+# commit standing for its own rite.
+function KeeperAfterLight {
   PulamaStatusRead ''
-  if ($script:PsLit -ne 'yes') {
-    [Console]::Error.WriteLine('lares-container: the keeper stays dark: the route lit nothing (one prompt, no second try here: run `tools/lares-container.ps1 up` again, and `tools/lares-container.ps1 pulama status` reads the tries left)')
-    return
+  if ($script:PsLit -ne 'yes') { return }
+  if (-not $script:PsStruck -and $script:PsSuccessor -and $script:PsClosure -ne $script:PsSuccessor) {
+    $runs = if ($script:PsClosure) { $script:PsClosure } else { 'no reported closure' }
+    if ($script:PsStale) { [Console]::Error.WriteLine("lares-container: a successor pūlama stands pending, naming $($script:PsSuccessor), and reads stale ($($script:PsStale); a self-successor moves nothing); the next kukulu lei successor supersedes it") }
+    else { [Console]::Error.WriteLine("lares-container: a successor pūlama stands pending, naming $($script:PsSuccessor), and this keeper runs $runs; it stays for its own rite") }
   }
-  if ($script:PsStruck) {
+  if ($script:PsStruck -or ($script:PsSuccessor -and $script:PsClosure -eq $script:PsSuccessor)) {
     $land = $null | & docker compose @Base --profile pulama exec -T (PulamaSvc) node $PulamaMain keeper-land 2>$null
     if ($LASTEXITCODE -ne 0) {
       $red = ([regex]::Match((($land -join '') -replace '\s', ''), '"red":"([a-z-]*)"')).Groups[1].Value
@@ -1255,8 +1257,8 @@ function KeeperLight {
 function PulamaRestand {
   # THE PŪLAMA RE-STANDS ON THE IMAGE THAT STANDS. `up` never recreates a lit pūlama, so after a `build` this verb
   # does: with no vessel standing (down first), it locks a running pūlama (every session drops, every key zero-fills),
-  # then recreates it on the current image. It stands unlit: `up` on a terminal lights it by the operator's route and
-  # admits the image under the same proof. It reads no route and types none.
+  # then recreates it on the current image. It stands unlit: `lares pulama light admit=true` lights it by the operator's
+  # route and admits the image under the same proof. It reads no route and types none.
   $vessel = & docker compose @Base ps -q --status running lares
   if ($LASTEXITCODE -ne 0) { Die 'pulama restand refuses: docker compose ps failed, so whether a vessel stands reads unknown; nothing recreated' }
   if (-not [string]::IsNullOrWhiteSpace(($vessel -join ''))) { Die 'pulama restand refuses while the lares vessel stands; run `tools/lares-container.ps1 down` first (nothing recreated)' }
@@ -1281,7 +1283,7 @@ function PulamaRestand {
   $digest = ((& docker image inspect --format '{{.Id}}' $image 2>$null) -join '').Trim()
   if ($LASTEXITCODE -ne 0 -or -not $digest) { $digest = $image }
   if ($script:InRebuild) { [Console]::Error.WriteLine("lares-container: the pūlama stands unlit on $digest") }
-  else { [Console]::Error.WriteLine("lares-container: the pūlama stands unlit on $digest; ``tools/lares-container.ps1 up`` on a terminal lights it by your route and admits the image under the same proof (``lares rite kukulu`` on a terminal walks all of it)") }
+  else { [Console]::Error.WriteLine("lares-container: the pūlama stands unlit on $digest; ``lares pulama light admit=true`` on a terminal lights it by your route and admits the image under the same proof") }
 }
 
 # THE RESTAND (road rank 4l, L7, folded under `lares rite kukulu`, the one human verb that calls it): `rebuild` raises the
@@ -1292,11 +1294,12 @@ function PulamaRestand {
 #      the tag holds it already; else a kept `<repo>:rev-<12 hex>` tag does, and it takes the tag (no build); else a build
 #      from the commit. `image=true` stops here and prints ONE JSON line on stdout naming where the house stands
 #   2  under a pūlama: a light is owed where none runs, where its code closure moved, or where it stands unlit; an admit
-#      where a new vessel rises on an image the pūlama has not admitted and no kūkulu offer carries. With no terminal, a
-#      light or an admit owed stops HERE, before anything moves, and names the hand act
+#      where a new vessel rises on an image the pūlama has not admitted and no kūkulu offer carries. A keeper that stands
+#      unlit stops HERE, before anything moves, naming the one light door; with no terminal, an admit owed stops here too
 #   3  the down path (keep, census) where the vessel runs another image or the pūlama re-stands; a vessel already on the
 #      image stays standing
-#   4  the pūlama re-stands where its code moved, then lights ATTACHED on this terminal: the pūlama reads the route
+#   4  the pūlama re-stands where its code moved; it stands dark, so the rebuild stops and names the light door
+#      (`lares pulama light admit=true`), and the next `lares rite kukulu` picks up from there
 #   5  up on the image; under a pūlama its admit, attached, where owed (a vessel left standing at the floor on an image
 #      neither admitted nor offered, as a Ctrl+C at the admit leaves it, owes it too), then the vessel's unlock (detached)
 #      and the face last worn; a keep that refused before the down runs now where the new census reads clean
@@ -1593,6 +1596,8 @@ function StandHouse {
     # A CTRL+C AT THE ADMIT left the vessel standing on the image at the floor, the image unadmitted and no offer carrying it:
     # the admit it never took is owed again, never a bare unlock that cannot open.
     if (-not $light -and $stays -and $script:PsAdmitted -ne 'yes' -and -not (OfferCarries $digest) -and -not (KeyHeld)) { $admit = $true }
+    # A DARK KEEPER NO RESTAND MOVES stops the rebuild before anything moves: the one light door lights it, by your route.
+    if ($light -and -not $restand) { Die "rebuild stops before anything moves: $why; light it with ``lares pulama light admit=true`` on a terminal, then ``lares rite kukulu`` picks up from here" }
     if (-not $script:Tty) {
       if ($light) { Die "rebuild stops before anything moves: $why, and its light reads your route on a terminal; $HandLine" }
       if ($admit) { Die "rebuild stops before anything moves: the pūlama has not admitted this image and no kūkulu offer carries it, and its admit reads your route on a terminal; $HandLine (or string a kukulu lei first: lares lei kui rite=kukulu branch=<name> returns=<n> all=true)" }
@@ -1610,30 +1615,11 @@ function StandHouse {
   if ($vest) { KeeperTakeFire }
   if ($restand) { PulamaRestand }
   if ($light) {
-    [Console]::Error.WriteLine("lares-container: rebuild: $why; the pūlama lights on this terminal (it reads your route, this shim never does)")
-    # THE STRUCK FIRE IS ONE PROOF: where a new vessel rises on an image no offer carries, the light admits it under the same route.
-    $lightArgs = @('light')
-    if (-not $stays -and -not (OfferCarries $digest)) { $lightArgs += 'admit=true' }
-    & docker compose @Base --profile pulama exec (PulamaSvc) node $PulamaMain @lightArgs
-    PulamaStatusRead $digest
-    if ($script:PsLit -ne 'yes') { Die 'the pūlama did not light (above); run `lares rite kukulu` again on a terminal, and it picks up from here' }
-    # A LIVE SUCCESSOR LANDS STRUCK, ONLY ON ITS OWN CLOSURE (blind read F7), as the sh twin lands it: a plain relight on another
-    # closure leaves the commit standing for its own rite.
-    # A DUE RUN LANDS STRUCK WHATEVER STANDS PENDING: the keeper rests its own link, so the handed count starts over.
-    if (-not $script:PsStruck -and $script:PsSuccessor -and $script:PsClosure -ne $script:PsSuccessor) {
-      $runs = if ($script:PsClosure) { $script:PsClosure } else { 'no reported closure' }
-      if ($script:PsStale) { [Console]::Error.WriteLine("lares-container: rebuild: a successor pūlama stands pending, naming $($script:PsSuccessor), and reads stale ($($script:PsStale); a self-successor moves nothing); the next kukulu lei successor supersedes it") }
-      else { [Console]::Error.WriteLine("lares-container: rebuild: a successor pūlama stands pending, naming $($script:PsSuccessor), and this keeper runs $runs; it stays for its own rite") }
-    }
-    if ($script:PsStruck -or ($script:PsSuccessor -and $script:PsClosure -eq $script:PsSuccessor)) {
-      $land = $null | & docker compose @Base --profile pulama exec -T (PulamaSvc) node $PulamaMain keeper-land 2>$null
-      if ($LASTEXITCODE -ne 0) {
-        $red = ([regex]::Match((($land -join '') -replace '\s', ''), '"red":"([a-z-]*)"')).Groups[1].Value
-        if (-not $red) { $red = 'unread' }
-        Die "the keeper pair reads red ($red) after the hand's light: the keeper stands lit and nothing locked; read it with ``lares pulama status``, then ``lares rite kukulu`` picks up from here"
-      }
-    }
-    if (-not $stays -and $script:PsAdmitted -ne 'yes' -and -not (OfferCarries $digest)) { $admit = $true }
+    # THE KEEPER STANDS DARK AFTER ITS RESTAND: the rebuild asks no route; it names the one light door, with `admit=true` where a new
+    # vessel rises on an image no offer carries (one proof lights and admits), and the next `lares rite kukulu` picks up from here.
+    $lightAdmit = ''
+    if (-not $stays -and -not (OfferCarries $digest)) { $lightAdmit = ' admit=true' }
+    Die "the keeper stands dark ($why): light it with ``lares pulama light$lightAdmit`` on a terminal, then ``lares rite kukulu`` picks up from here"
   }
   if (-not $stays) { $script:Rebuilding = $true; UpVerb @() }
   if ($PulamaMode) {
@@ -1835,7 +1821,10 @@ switch ($verb) {
         # the image the keeper hears under the same route. Lighting a face widens reach: re-reach asks a human route.
         $words = @($rest | Select-Object -Skip 1)
         foreach ($w in $words) { if ($w -ne 'admit=true' -and $w -notmatch '^[0-9]+$') { Die 'pulama light takes face ordinals (numbers) and admit=true' } }
+        # THE ONE LIGHT DOOR: every stand that finds the keeper dark names it, and none asks a route of its own. The light lands its own
+        # link after it (`KeeperAfterLight`).
         Compose (@('--profile', 'pulama', 'exec') + $NoTty + @((PulamaSvc), 'node', $PulamaMain, 'light') + $words)
+        KeeperAfterLight
       }
       'lock' {
         # `pulama lock <N>…` DARKENS THOSE FACES at the keeper holding the fire: each closes at every vessel live (a seat wearing one

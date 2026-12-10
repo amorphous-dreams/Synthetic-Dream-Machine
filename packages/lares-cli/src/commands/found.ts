@@ -325,14 +325,14 @@ async function foundLateFace(args: ParsedArgs, at: { storageDir: string; genesis
  * THE KEEPER LIGHTS BY THE FOUNDING'S OWN ROUTE: one `light` frame with `admit: true` to the hand door this founding ran beside, so
  * the keeper opens the vessel key and every face the route seals, and admits the image the shim reported. The route rides that
  * one frame and nothing else; this process drops it as the act returns. A keeper that did not light names its reading, and the
- * founding stands either way: `lares up` lights it on the terminal (its route once) where it stayed dark.
+ * founding stands either way: `lares pulama light` lights it on a terminal (its route once) where it stayed dark.
  */
 async function lightTheKeeper(args: ParsedArgs, hand: string, slots: readonly SlotSpec[]): Promise<number> {
   const credentials: Credential[] = slots.flatMap((sl) => sl.pins.flatMap((p) => (p.kind === "passphrase" ? [{ kind: "passphrase" as const, passphrase: p.passphrase }] : [])));
   if (credentials.length === 0) credentials.push(...(resumedRoute ?? []).filter((c) => c.kind === "passphrase"));
   const say = (line: string): void => { if (args.flags["json"] !== true) console.log(line); };
   if (credentials.length === 0) {
-    say("  the keeper:   this run read no route (the custody stood already), so the keeper stays as it stood; `lares up` lights it on this terminal");
+    say("  the keeper:   this run read no route (the custody stood already), so the keeper stays as it stood; `lares pulama light` lights it on a terminal");
     return 0;
   }
   const answer = await askPulamaHand(hand, { op: "light", credentials, admit: true });
@@ -345,7 +345,7 @@ async function lightTheKeeper(args: ParsedArgs, hand: string, slots: readonly Sl
     say(`  the keeper:   lit by this same route; ${faces.filter((r) => r === "opens" || r === "already-unlocked").length} of ${faces.length} face(s) open there; the image ${admit === "admitted" || admit === "already-admitted" ? "stands admitted" : `stands unadmitted (${String(admit)})`}`);
     say("  next:         `lares up` stands the vessel over the lit keeper; no route gets asked again");
   } else {
-    console.error(`[lares found] the founding stands, and the keeper did not light (${String(answer["reading"])}): \`lares up\` lights it on this terminal`);
+    console.error(`[lares found] the founding stands, and the keeper did not light (${String(answer["reading"])}): \`lares pulama light\` lights it on a terminal`);
   }
   return lit ? 0 : 1;
 }

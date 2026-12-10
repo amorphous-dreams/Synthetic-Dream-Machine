@@ -39,9 +39,9 @@
  *                   light) shows its halves to the vessel the raise stands, and the rite lands them there
  *   6. rite-offer   IN THE STANDING VESSEL, over the image the host made: one vouch per face, rested for the next vessel to
  *                   carry to the pūlama (`kukulu-offer.json`), so the pūlama lights on it with no admit
- *   7. raise        the shim's restand: down (keep, census), the pūlama re-stood and lit ATTACHED on this terminal where its
- *                   code moved, up, its admit attached where owed, the vessel's unlock and the face last worn. The down stops a
- *                   standing vessel gracefully (SIGTERM under Docker's stop grace), and the node's teardown flushes every shore
+ *   7. raise        the shim's restand: down (keep, census), the pūlama re-stood where its code moved and woken by its lei
+ *                   (where none covers it the raise stops and names `lares pulama light`), up, its admit attached where owed,
+ *                   the vessel's unlock and the face last worn. The down stops a standing vessel gracefully (SIGTERM under Docker's stop grace), and the node's teardown flushes every shore
  *                   (every resident island with a mirror) before any island goes down; the rite names that before the raise
  *                   ({@link STOP_FLUSHES_LINE})
  *   8. rite-land    IN THE NEW VESSEL: each face's host half (`rite-landed`); the rite reads par only where every pair reads par,
@@ -371,6 +371,8 @@ export function vestedRemainLine(left: number): string {
 
 /** The hand act a seat with no terminal names where the day owes a route. */
 export const HAND_ACT = "lares rite kukulu";
+/** The one door a route lights the keeper by. */
+export const LIGHT_ACT = "lares pulama light";
 
 /**
  * THE ROAD THAT WORKS, where the standing read stops the rite before anything spends. A vessel that still composes may never
@@ -762,6 +764,9 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
       return awaitsHand(`the pūlama's code closure moved and no kukulu lei stands on ${branch}${cause === null ? "" : ` (${cause})`}, so no successor takes the living fire and nothing lights; ${clearing}; ${after}`, { lei: cause ?? "absent" }, clearing.includes(kui) ? kui : HAND_ACT);
     }
   }
+  // AN UNLIT KEEPER NO RESTAND MOVES AND NO LEI WAKES lights at its one door, by your route (`lares pulama light`), never inside the rite's raise; the
+  // next run walks on from there. A moved closure or an absent keeper still rides the raise, which re-stands the keeper first.
+  if (!hoalaLicenses && light && r.hoala !== true && r.pulama !== "moved" && r.pulama !== "absent") return awaitsHand("the pūlama stands unlit", {}, LIGHT_ACT);
   if (!hoalaLicenses && light && !tty) {
     const why = r.pulama === "moved" ? (r.keeper === "struck-due" ? "the pūlama's code closure moved and the keeper's handed run owes the struck fire (the run reached its count of handed links in a row; the scheduled passphrase light keeps your route practiced, so no vouch and no lei carries it, and the run starts over after it)" : "the pūlama's code closure moved") : r.pulama === "absent" ? "no pūlama runs" : "the pūlama stands unlit";
     // A MOVED CLOSURE NAMES THE HANDED FIRE TOO: a successor on a terminal lets the next run vest the successor with no route.

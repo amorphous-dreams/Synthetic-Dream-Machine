@@ -128,8 +128,22 @@ describe("kukulu-asks-a-route-only-where-the-day-owes-one", () => {
     expect(out.data).not.toHaveProperty("awaits");
   });
 
-  it("RED: a moved closure, no pūlama, or an unlit one, with no terminal, stops before any lei spends and names the hand act; CONTROL: on a terminal the rite walks on, and the light rides the restand", async () => {
-    for (const reading of [{ pulama: "moved" as const, lit: true }, { pulama: "absent" as const }, { pulama: "level" as const, lit: false }]) {
+  it("RED: an unlit keeper no restand moves stops before any lei spends, on a terminal or none, and names the one light door; CONTROL: a hoʻāla lei wakes it inside the raise", async () => {
+    for (const tty of [false, true]) {
+      const f = fakes({ tty, reading: { pulama: "level", lit: false } });
+      const out = await riteKukulu(f.ports, {});
+      expect(f.calls, `tty=${tty}`).toEqual(["checkout", STAGE]);
+      expect(out).toMatchObject({ code: 0, data: { begun: false, awaits: "hand", hand: "lares pulama light" } });
+      expect(f.said.join("\n")).toMatch(/the pūlama stands unlit[\s\S]*your hand: lares pulama light on a terminal/);
+    }
+    // CONTROL: a hoʻāla lei with a return left wakes the unlit keeper inside the raise, so the rite walks on.
+    const woken = fakes({ tty: true, reading: { pulama: "level", lit: false, hoala: true } });
+    expect((await riteKukulu(woken.ports, {})).code).toBe(0);
+    expect(woken.calls).toContain(`raise ${HEAD}`);
+  });
+
+  it("RED: a moved closure or no pūlama, with no terminal, stops before any lei spends and names the hand act; CONTROL: on a terminal the rite walks on, and the light rides the restand", async () => {
+    for (const reading of [{ pulama: "moved" as const, lit: true }, { pulama: "absent" as const }]) {
       const f = fakes({ tty: false, reading });
       const out = await riteKukulu(f.ports, {});
       expect(f.calls, JSON.stringify(reading)).toEqual(["checkout", STAGE]);
