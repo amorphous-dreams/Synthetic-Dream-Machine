@@ -160,7 +160,6 @@ function foundingRefusal(err: unknown): { name: string; advice: string } | null 
 export const FOUNDING_ROAD: readonly string[] = [
   "lares up",
   "lares vessel lay canon=true",
-  "lares wiki init <slug>",
   "lares persona new <N> name=<pet>",
   "lares wear 0 pour=true",
   "lares vessel census",
@@ -339,9 +338,9 @@ async function foundHearth(args: ParsedArgs, at: { storageDir: string; genesisDi
       }
       console.log(`  persona zero  "${name}"${founded.face.alreadyStood ? " (it stood from an earlier run)" : ""}; its edge binds this hearth`);
       for (const f of beside) console.log(`  face h${f.handleIndex}       "${f.petname}"${f.created ? "" : " (it stood from an earlier run)"}; sealed under this same route, in a tree of its own`);
-      console.log("  stand it:     `lares up` stands the vessel: under a pūlama it composes over the keeper this founding lit and asks no route, else it unlocks on this terminal; face 0 mounts, and its pool pours (a realm leaf whose wiki stands nowhere yet reads unheld)");
+      console.log("  stand it:     `lares up` stands the vessel: under a pūlama it composes over the keeper this founding lit and asks no route, else it unlocks on this terminal; face 0 mounts, and its pool pours: the disk declares each realm and each wiki leaf, so a leaf whose wiki stands nowhere yet mints at that pour (no `wiki init` by hand)");
       console.log("  its canon:    the floor snapshot (the last release cut) serves until a lay; once the vessel opens, `lares vessel lay canon=true` lays the checkout's canon (the long step), so a verb whose carrier changed since that cut binds");
-      console.log("  its realms:   wearing face 0, `lares wiki init <slug>` mints each realm leaf's wiki, the realm taking its slug as its pet name");
+      console.log("  its realms:   each `realms/<pet>/wikis/<slug>/` leaf names its realm by its folder and mints its wiki at face 0's pour; every face of the one human seats in each by default, and `config/share.tid` carries only the rows that narrow it");
       console.log("  its faces:    `lares persona new <N> name=<pet>` names and pours each face (one this founding sealed asks no route), then wears face 0 again, and that mount pours face 0's realm leaves; inside the pūlama, whose container keeps no config home for the founding's face labels, it names face 0 too");
       console.log(`  its pour:     \`lares wear 0 pour=true\` reads face 0's pour (faces/${name}/ and its realms' wiki leaves) and exits non-zero where a leaf did not land; then \`lares vessel census\``);
     },
