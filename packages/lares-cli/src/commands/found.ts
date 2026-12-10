@@ -223,6 +223,9 @@ async function foundHearth(args: ParsedArgs, at: { storageDir: string; genesisDi
       nexusAid: founded.nexusAid, seatKey: founded.seatKey, seatFingerprint: founded.seatKey ? seatFingerprint(founded.seatKey) : null,
       nextDigest: founded.nextDigest, charterSeated: founded.charterSeated, posture: "private", cards: printed,
       personaGroupId: founded.face.personaGroupId, faceStood: founded.face.alreadyStood,
+      // A FOUNDING RUNS WITH NO VESSEL, so it pours nothing itself: face zero's leaves pour at its first wear, and the settled
+      // wear reads that pour's own outcome (`lares wear 0 pour=true`), answering non-zero where it did not land whole.
+      pour: { poured: false, at: "first-wear", reads: "lares wear 0 pour=true" },
       ...(restored ? { restored } : {}),
     },
     human: () => {
@@ -236,6 +239,7 @@ async function foundHearth(args: ParsedArgs, at: { storageDir: string; genesisDi
       }
       console.log(`  persona zero  "${name}"${founded.face.alreadyStood ? " (it stood from an earlier run)" : ""}; its edge binds this hearth`);
       console.log("  stand it:     lares vessel stand");
+      console.log(`  its pour:     nothing poured yet (no vessel stands); once the vessel stands and opens, \`lares wear 0 pour=true\` pours faces/${name}/ and its realms' wiki leaves and reads what landed`);
     },
   });
   return 0;

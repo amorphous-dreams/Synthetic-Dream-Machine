@@ -295,3 +295,25 @@ describe("RED a wear flushes every shore before it turns the face (the vessel as
     expect(text).toMatch(/shore: wiki:sdm wrote 0 owed carrier\(s\); 1 left unwritten: failed lar:\/\/\/a\.b\.c\/stuck \(its reconcile threw again on the retry\)/);
   });
 });
+
+describe("RED lares wear N pour=true: the pour reads its own outcome", () => {
+  const leaf = (landed: number, extra: Record<string, unknown> = {}) => ({ leaf: "faces/heron/", reading: { landed, refused: [], standsOff: [], unanswered: 0, ...extra } });
+  it("a whole pour answers zero with its counts, the frame carrying `settle: true`", async () => {
+    door = (frame) => frame["op"] === "custody" ? custody(true) : { op: "wear", face: 1, held: true, standing: "hearth", pour: { leaves: [leaf(4)] } };
+    expect(await wear("1", "pour=true")).toBe(0);
+    expect(frames).toEqual([{ op: "custody" }, { op: "wear", face: 1, settle: true }]);
+    expect(answer()).toMatchObject({ ok: true, data: { pourVerdict: { whole: true, landed: 4, leaves: 1 } } });
+  });
+
+  it("a torn pour answers non-zero, naming each reason", async () => {
+    door = (frame) => frame["op"] === "custody" ? custody(true) : { op: "wear", face: 1, held: true, standing: "hearth", pour: { leaves: [leaf(0, { waveRefused: { why: "ENOSPC" } })] } };
+    expect(await wear("1", "pour=true")).toBe(1);
+    expect(answer()).toMatchObject({ ok: false, error: { code: "pour-torn", message: expect.stringMatching(/faces\/heron\/: the island refused the wave \(ENOSPC\)/) } });
+  });
+
+  it("a settled wear whose vessel names no outcome answers non-zero, never success", async () => {
+    door = (frame) => frame["op"] === "custody" ? custody(true) : { op: "wear", face: 1, held: true, standing: "hearth" };
+    expect(await wear("1", "pour=true")).toBe(1);
+    expect(answer()).toMatchObject({ ok: false, error: { code: "pour-torn" } });
+  });
+});

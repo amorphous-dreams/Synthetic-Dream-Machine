@@ -50,6 +50,7 @@
  * ended, and never an argument, an answer or a refusal's own words.
  */
 import { faceTurn } from "./face-turn.js";
+import type { PourOutcome } from "./founding-pour.js";
 export { faceTurn } from "./face-turn.js";
 import { dropWardTickets, parkWardTicket, wardCredential, type WardCredential } from "./ward-credential.js";
 import type { Socket } from "node:net";
@@ -236,8 +237,9 @@ export interface CustodyFrameDeps {
   readonly refusedHolds?: () => ReadonlyArray<{ readonly ordinal: number; readonly cause: string; readonly saves: number }>;
   /** Replay the lend now (the served-but-dark clearing line), awaited. */
   readonly replayLend?: () => Promise<void>;
-  /** Settles once the worn face's pool catch-up (and each workspace's) landed: a `settle: true` wear answers after it. */
-  readonly poolSettled?: () => Promise<void>;
+  /** Settles once the worn face's pool catch-up (and each workspace's) landed, with what each leaf poured (`PourOutcome`): a
+   *  `settle: true` wear answers after it, carrying the outcome as `pour`. */
+  readonly poolSettled?: () => Promise<PourOutcome | void>;
   /** Close every face through its actor (a whole lock): resolves once each closed; rejects where one did not close whole. */
   readonly closeFaces?: () => Promise<void>;
   /** What stands now. */
@@ -830,10 +832,13 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
       // A WEAR MOVES THE MOUNT FOR ANY SEAT: it asks no route and carries no key, and reaches only a face already standing open;
       // unlock and custody stay the operator's own acts.
       // `settle: true` (a founding's pour): the answer waits for the worn face's pool catch-up, so its records stand when it lands.
+      // The settled answer carries the pour's own outcome (`pour`, leaf by leaf), so a pour that failed or refused never reads as
+      // success off a watch that armed.
       act = async () => {
         const worn = await wear(face as number, frame["yes"] === true);
-        if (frame["settle"] === true && (worn as { switchRefused?: unknown }).switchRefused === undefined) await deps.poolSettled?.();
-        return worn;
+        if (frame["settle"] !== true || (worn as { switchRefused?: unknown }).switchRefused !== undefined) return worn;
+        const pour = await deps.poolSettled?.();
+        return (pour ? { ...worn, pour } : worn) as CustodyAnswer;
       };
     } else if (op === "unlock" && deps.pulama) {
       // A PŪLAMA HOLDS THIS VESSEL'S CUSTODY: the frame's credentials go unread (no route opens anything here), the vessel

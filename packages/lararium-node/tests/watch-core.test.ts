@@ -616,3 +616,29 @@ describe("W2i — a face root holds its shelves alone: the heal moves no older f
     expect(existsSync(at(face, "wikis/daemon/Old.tid"))).toBe(false);
   });
 });
+
+describe("A6 — a catch-up that failed never reads as a pour", () => {
+  test("RED: a catch-up that throws reads `caughtUp` as no pour, by its words, and the live line names it", async () => {
+    const { watch } = fakeWatch();
+    const lines: string[] = [];
+    const host = wc.armFacePoolWatch({
+      pool, watch, cookie: async () => true, settleMs: 5, log: (l) => lines.push(l),
+      ports: { catchUp: async () => { throw new Error("the island refused the wave"); }, wave: async () => {}, commit: async () => ({ committed: false, why: "nothing-moved" }) },
+    });
+    expect(await host.armed).toBe("live");
+    expect(await host.caughtUp).toEqual({ ran: false, why: "the island refused the wave" });
+    expect(lines.some((l) => /catch-up poured nothing: the island refused the wave/.test(l)), lines.join("\n")).toBe(true);
+    await host.down("down");
+  });
+
+  test("CONTROL: a catch-up that ran hands back what it poured", async () => {
+    const { watch } = fakeWatch();
+    const reading = { landed: 2, refused: [], standsOff: [], unanswered: 0 };
+    const host = wc.armFacePoolWatch({
+      pool, watch, cookie: async () => true, settleMs: 5, log: () => {},
+      ports: { catchUp: async () => reading, wave: async () => {}, commit: async () => ({ committed: false, why: "nothing-moved" }) },
+    });
+    expect(await host.caughtUp).toEqual({ ran: true, reading });
+    await host.down("down");
+  });
+});

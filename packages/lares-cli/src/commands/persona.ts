@@ -28,7 +28,7 @@
 import { gatherWard, gatherWardRoute } from "../ward-door.js";
 import { faceOption } from "../face-option.js";
 import {
-  faceStands, compartmentStands, armRecoveryAtFounding, recoveryContactOffer, listFaceOrdinals, CustodyLocked, type FoundFaceResult,
+  faceStands, compartmentStands, armRecoveryAtFounding, recoveryContactOffer, listFaceOrdinals, CustodyLocked, pourOutcomeOf, pourVerdict, type FoundFaceResult,
 } from "@lararium/node";
 import { renameOwnPersona, ownPersonaPetname } from "@lararium/mesh/persona-petname";
 import { HANDLE_INDEX_CEILING } from "@lararium/mesh/persona-vault";
@@ -487,8 +487,10 @@ async function personaNew(args: ParsedArgs): Promise<number> {
   }
   const fleetRead = await readFleetSelves();
 
+  // A POUR THAT DID NOT STAND WHOLE ANSWERS NON-ZERO, by its reasons: the face stands founded either way, and its records wait.
+  const torn = poured !== null && !poured.poured ? poured : null;
   emit(args, {
-    ok: true,
+    ...(torn !== null ? { ok: false as const, error: { code: "pour-torn", message: `the face h${index} stands founded, and its pour did not land whole: ${torn.why}` } } : { ok: true as const }),
     data: {
       handleIndex: index, petname: name, verifyingKey: root.verifyingKey, created: root.created,
       handle: declaration?.handle ?? null, seat: declaration?.seat === true,
@@ -502,7 +504,11 @@ async function personaNew(args: ParsedArgs): Promise<number> {
       // A face born on a standing vessel lights at its birth; one that would not stays dark in this composition until it composes again.
       if (founded.lightRefused !== undefined) console.log(`  stands founded and stays dark in the standing composition (${founded.lightRefused}): its stage reads once the vessel composes again (\`lares vault lock\`, then \`lares vault unlock all=true\`)`);
       console.log(`  verifying key: ${root.verifyingKey}`);
-      if (poured !== null) console.log(poured.poured ? `  its records stand: the pool under faces/${name}/ poured through INGEST${poured.wornAgain !== undefined ? `, and h${poured.wornAgain} wears again` : ""}` : `  its pool did not pour (${poured.why}): \`lares wear ${index}\` pours it`);
+      if (poured !== null && poured.poured) console.log(`  its records stand: ${poured.leaves} leaf(s) under faces/${name}/ and its realms poured through INGEST, ${poured.landed} carrier(s) landed${poured.outside > 0 ? `, ${poured.outside} realm leaf(s) belong to other faces` : ""}${poured.wornAgain !== undefined ? `; h${poured.wornAgain} wears again` : ""}`);
+      if (poured !== null && !poured.poured) {
+        console.error(`  its pour did not land whole (\`lares wear ${index} pour=true\` pours again and reads it):`);
+        for (const why of poured.reasons ?? [poured.why]) console.error(`    ${why}`);
+      }
       if (!splitRoot) {
         console.log("  root split: none (opt in with split-root=true)");
       }
@@ -524,7 +530,7 @@ async function personaNew(args: ParsedArgs): Promise<number> {
       }
     },
   });
-  return 0;
+  return torn !== null ? 1 : 0;
 }
 
 async function personaList(args: ParsedArgs): Promise<number> {
@@ -635,12 +641,17 @@ async function personaSync(args: ParsedArgs): Promise<number> {
   return 0;
 }
 
-/** What the founding's pour did: poured (and the face worn again), or why it poured nothing. */
-export type FoundingPour = { readonly poured: true; readonly wornAgain?: number } | { readonly poured: false; readonly why: string };
+/** What the founding's pour did, read off the pour's own outcome: poured whole (its counts, and the face worn again), or why
+ *  it did not (each leaf that failed, stood unheld or refused, by name). */
+export type FoundingPour =
+  | { readonly poured: true; readonly landed: number; readonly leaves: number; readonly outside: number; readonly wornAgain?: number }
+  | { readonly poured: false; readonly why: string; readonly reasons?: readonly string[]; readonly landed?: number; readonly leaves?: number; readonly wornAgain?: number };
 
 /**
- * Wear face `index` once with `settle: true` (the vessel answers after the pool catch-up landed), then wear again the face the
- * census named worn before. A wear that refuses pours nothing and moves no mount; the face then pours at its next wear.
+ * Wear face `index` once with `settle: true` (the vessel answers after every leaf's catch-up ran, with what each poured), then
+ * wear again the face the census named worn before. The pour reads WHOLE only where its own outcome says so (`pourVerdict`):
+ * a wear that refuses, a vessel that names no outcome, and a leaf that failed, stood unheld or refused each read as no pour,
+ * by name, never as success off a watch that armed.
  */
 export async function pourFoundedFace(index: number, send: typeof sendCustodyFrame = sendCustodyFrame): Promise<FoundingPour> {
   const census = await send({ op: "census" });
@@ -649,7 +660,16 @@ export async function pourFoundedFace(index: number, send: typeof sendCustodyFra
   if (there === null) return { poured: false, why: "the vessel stopped answering" };
   if (there["status"] === "error") return { poured: false, why: typeof there["errorMessage"] === "string" ? there["errorMessage"] : "the wear refused" };
   if (typeof there["switchRefused"] === "string") return { poured: false, why: there["switchRefused"] };
-  if (worn === null || worn === index) return { poured: true };
-  const back = await send({ op: "wear", face: worn, yes: true });
-  return back !== null && back["status"] !== "error" && typeof back["switchRefused"] !== "string" ? { poured: true, wornAgain: worn } : { poured: true };
+  let wornAgain: number | undefined;
+  if (worn !== null && worn !== index) {
+    const back = await send({ op: "wear", face: worn, yes: true });
+    if (back !== null && back["status"] !== "error" && typeof back["switchRefused"] !== "string") wornAgain = worn;
+  }
+  const again = wornAgain !== undefined ? { wornAgain } : {};
+  const outcome = pourOutcomeOf(there["pour"]);
+  if (outcome === null) return { poured: false, why: "the vessel answered the settled wear with no pour outcome, so nothing vouches that the pool poured", ...again };
+  const verdict = pourVerdict(outcome);
+  return verdict.whole
+    ? { poured: true, landed: verdict.landed, leaves: verdict.leaves, outside: verdict.outside, ...again }
+    : { poured: false, why: verdict.why.join("; "), reasons: verdict.why, landed: verdict.landed, leaves: verdict.leaves, ...again };
 }

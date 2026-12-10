@@ -341,4 +341,12 @@ describe("RED a founding's pour: `settle: true` answers once the worn face's poo
     expect(settles, "a plain wear asks no settle").toBe(1);
     expect(await v.send({ op: "wear", face: 1, settle: "yes" })).toMatchObject({ status: "error", refusal: { reason: "bad-custody-frame" } });
   });
+
+  test("RED: the settled answer carries the pour's own outcome, leaf by leaf", async () => {
+    const outcome = { leaves: [{ leaf: "faces/heron/", reading: { landed: 1, refused: [], standsOff: [], unanswered: 0 } }, { leaf: "realms/forge/wikis/benches", unheld: "no wiki" }] };
+    const v = await vessel([FIXTURE_PASSPHRASE, SECOND], undefined, undefined, undefined, (async () => outcome) as never);
+    await v.send({ op: "unlock", credentials: [...cred(FIXTURE_PASSPHRASE), ...cred(SECOND)], all: true });
+    expect(await v.send({ op: "wear", face: 1, settle: true })).toMatchObject({ op: "wear", face: 1, pour: outcome });
+    expect(await v.send({ op: "wear", face: 0 })).not.toHaveProperty("pour");
+  });
 });

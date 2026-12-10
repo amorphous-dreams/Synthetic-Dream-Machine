@@ -577,7 +577,12 @@ function armSeat(o: SeatOptions): FacePoolWatch {
     } else state = "catching-up";
     try { caught = { ran: true, reading: (await o.ports.catchUp()) ?? null }; }
     catch (e) { caught = { ran: false, why: e instanceof Error ? e.message : String(e) }; fault("the wear's catch-up")(e); }
-    if (now() === "catching-up") { state = "live"; log(`the watch stands over ${o.root} (${o.covers})`); }
+    // A CATCH-UP THAT FAILED NEVER READS AS A POUR: the watch stands for the waves to come, and its line and its `caughtUp`
+    // both name the failure, so a founding that asks what poured reads it.
+    if (now() === "catching-up") {
+      state = "live";
+      log(caught.ran ? `the watch stands over ${o.root} (${o.covers})` : `the watch stands over ${o.root} (${o.covers}), but its catch-up poured nothing: ${caught.why}`);
+    }
     return now();
   })();
 

@@ -15,6 +15,10 @@
  * `shore-unwritten` and names each one; a person at a terminal is asked whether to turn anyway, and an agent carries `yes=true`
  * (the frame's `yes: true`), as every confirm in this CLI reads.
  *
+ * `pour=true` (the frame's `settle: true`) waits for the worn face's pour: every wiki leaf under its root and its realms'
+ * roots runs its catch-up, and the answer reads that pour's own outcome (`pourVerdict`), so a pour that failed or refused
+ * answers non-zero with each leaf's reason, never success off a watch that armed.
+ *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/the-worn-house
  */
 import { sendCustodyFrame, type CustodyDoorAnswer } from "../custody-door.js";
@@ -23,7 +27,7 @@ import { createInterface } from "node:readline/promises";
 import { emit, refuseUsage, wantsJson } from "../render.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { LIVE_SHARE_DOORS, landShares, unhandedLine } from "../share-doors.js";
-import { readOwnHand, type HandReading } from "@lararium/node";
+import { pourOutcomeOf, pourVerdict, readOwnHand, type HandReading } from "@lararium/node";
 
 /**
  * HOW THIS COMMAND READS THE HAND THAT RUNS IT: the house hand gate (`readOwnHand`), off its own branch, never a harness mark
@@ -97,7 +101,8 @@ export async function wearOpenFace(args: ParsedArgs, face: number, verb: string)
   // The gate reads the branch once: an AI harness on the branch names the frame's seat, a word that only narrows.
   const hand = readHandOfWear();
   const seatAi = "refusal" in hand && hand.refusal === "hand-act-only";
-  const send = (yes: boolean): Promise<CustodyDoorAnswer | null> => sendCustodyFrame({ op: "wear", face, ...(seatAi ? { seat: "ai" as const } : {}), ...(yes ? { yes: true as const } : {}) });
+  const settle = args.flags["pour"] === true;
+  const send = (yes: boolean): Promise<CustodyDoorAnswer | null> => sendCustodyFrame({ op: "wear", face, ...(seatAi ? { seat: "ai" as const } : {}), ...(yes ? { yes: true as const } : {}), ...(settle ? { settle: true as const } : {}) });
   let a = await send(args.flags["yes"] === true);
   // THE SHORE'S FLUSH LEFT RECORDS UNWRITTEN: a person at a terminal answers whether to turn anyway; an agent carries yes=true.
   if (a !== null && a["status"] === "error" && (a["refusal"] as { reason?: unknown } | undefined)?.reason === "shore-unwritten") {
@@ -125,17 +130,24 @@ export async function wearOpenFace(args: ParsedArgs, face: number, verb: string)
   // the face already worn remounts nothing, so this replay alone reaches a grant landed since that face's mount. A replay over
   // a landed share moves nothing.
   const shares = await replayShares();
+  // THE POUR READS ITS OWN OUTCOME: a settled wear whose vessel named none, or whose verdict reads torn, answers non-zero.
+  const outcome = settle ? pourOutcomeOf(a["pour"]) : null;
+  const verdict = outcome !== null ? pourVerdict(outcome) : null;
+  const tornWhy = !settle ? null : verdict === null ? ["the vessel answered the settled wear with no pour outcome, so nothing vouches that the pool poured"] : verdict.whole ? null : [...verdict.why];
   emit(args, {
-    ok: true, data: { ...a, ...(shares.landed ? { shares: shares.landed } : {}), ...(shares.waits ? { sharesWait: shares.waits } : {}), ...(shares.unhanded ? { sharesUnhanded: shares.unhanded } : {}) },
+    ...(tornWhy !== null ? { ok: false as const, error: { code: "pour-torn", message: `h${face} stands worn, and its pour did not land whole: ${tornWhy.join("; ")}` } } : { ok: true as const }),
+    data: { ...a, ...(verdict !== null ? { pourVerdict: verdict } : {}), ...(shares.landed ? { shares: shares.landed } : {}), ...(shares.waits ? { sharesWait: shares.waits } : {}), ...(shares.unhanded ? { sharesUnhanded: shares.unhanded } : {}) },
     human: () => {
       console.log(wearLine(a));
+      if (verdict !== null && verdict.whole) console.log(`pour: ${verdict.leaves} leaf(s) poured through INGEST, ${verdict.landed} carrier(s) landed${verdict.outside > 0 ? `, ${verdict.outside} realm leaf(s) belong to other faces` : ""}`);
+      if (tornWhy !== null) { console.error("pour: did not land whole:"); for (const why of tornWhy) console.error(`  ${why}`); }
       for (const line of shoreLines(a["shore"])) console.log(line);
       for (const line of sharesLines(shares.landed, face)) console.log(line);
       if (shares.unhanded) console.error(shares.unhanded);
       if (shares.waits) console.error(`shares: the share config waits (${shares.waits}); \`lares wiki share list=true\` reads it`);
     },
   });
-  return 0;
+  return tornWhy !== null ? 1 : 0;
 }
 
 /** What a share landing moved, as the wear names it: nothing where it moved nothing. */

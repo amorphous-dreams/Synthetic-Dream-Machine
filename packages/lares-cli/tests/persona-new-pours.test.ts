@@ -7,6 +7,8 @@
 import { describe, test, expect } from "vitest";
 import { pourFoundedFace } from "../src/commands/persona.js";
 
+const WHOLE = { leaves: [{ leaf: "faces/heron/", reading: { landed: 3, refused: [], standsOff: [], unanswered: 0 } }, { leaf: "realms/other/wikis/other", outside: "no seat" }] };
+
 type Frame = Record<string, unknown>;
 const fakeDoor = (answers: (frame: Frame) => Frame | null) => {
   const sent: Frame[] = [];
@@ -16,8 +18,8 @@ const fakeDoor = (answers: (frame: Frame) => Frame | null) => {
 
 describe("persona new pours its face, then wears the prior face again", () => {
   test("RED: a settle wear onto the new face, then a plain wear back onto the face worn before", async () => {
-    const door = fakeDoor((f) => f["op"] === "census" ? { op: "census", worn: 0 } : { op: "wear", face: f["face"], held: true });
-    expect(await pourFoundedFace(2, door.send)).toEqual({ poured: true, wornAgain: 0 });
+    const door = fakeDoor((f) => f["op"] === "census" ? { op: "census", worn: 0 } : { op: "wear", face: f["face"], held: true, ...(f["settle"] === true ? { pour: WHOLE } : {}) });
+    expect(await pourFoundedFace(2, door.send)).toEqual({ poured: true, landed: 3, leaves: 2, outside: 1, wornAgain: 0 });
     expect(door.sent).toEqual([{ op: "census" }, { op: "wear", face: 2, yes: true, settle: true }, { op: "wear", face: 0, yes: true }]);
   });
 
@@ -27,9 +29,31 @@ describe("persona new pours its face, then wears the prior face again", () => {
     expect(door.sent.filter((f) => f["op"] === "wear")).toHaveLength(1);
   });
 
+  test("RED: a pour whose outcome reads torn answers no pour, naming each leaf's reason, and still wears the prior face again", async () => {
+    const torn = { leaves: [
+      { leaf: "faces/heron/", failed: "the island refused the wave" },
+      { leaf: "realms/forge/wikis/benches", unheld: "no wiki \"benches\" stands on this house; `lares wiki init benches realm=forge` mints it" },
+      { leaf: "realms/herm/wikis/herm", reading: { landed: 1, refused: [{ uri: "T", why: "non-NFC bytes" }], standsOff: [], unanswered: 0 } },
+    ] };
+    const door = fakeDoor((f) => f["op"] === "census" ? { op: "census", worn: 0 } : { op: "wear", face: f["face"], held: true, ...(f["settle"] === true ? { pour: torn } : {}) });
+    const r = await pourFoundedFace(2, door.send);
+    expect(r.poured).toBe(false);
+    expect(r).toMatchObject({ landed: 1, leaves: 3, wornAgain: 0 });
+    expect(r.poured === false && r.reasons).toEqual([
+      "faces/heron/: the pour failed (the island refused the wave)",
+      "realms/forge/wikis/benches: no wiki \"benches\" stands on this house; `lares wiki init benches realm=forge` mints it",
+      "realms/herm/wikis/herm: 1 carrier(s) refused (T: non-NFC bytes)",
+    ]);
+  });
+
+  test("RED: a settled wear that names no outcome answers no pour, never success", async () => {
+    const door = fakeDoor((f) => f["op"] === "census" ? { op: "census", worn: 2 } : { op: "wear", face: 2, held: true, already: true });
+    expect(await pourFoundedFace(2, door.send)).toMatchObject({ poured: false, why: expect.stringMatching(/no pour outcome/) });
+  });
+
   test("CONTROL: the face already worn pours in place and wears nothing again", async () => {
-    const door = fakeDoor((f) => f["op"] === "census" ? { op: "census", worn: 1 } : { op: "wear", face: 1, held: true, already: true });
-    expect(await pourFoundedFace(1, door.send)).toEqual({ poured: true });
+    const door = fakeDoor((f) => f["op"] === "census" ? { op: "census", worn: 1 } : { op: "wear", face: 1, held: true, already: true, pour: WHOLE });
+    expect(await pourFoundedFace(1, door.send)).toEqual({ poured: true, landed: 3, leaves: 2, outside: 1 });
     expect(door.sent.filter((f) => f["op"] === "wear")).toHaveLength(1);
   });
 });
