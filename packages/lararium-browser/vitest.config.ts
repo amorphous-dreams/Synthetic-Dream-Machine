@@ -43,6 +43,7 @@ const browserNode = {
       "tests/browser-docstore-crash.test.ts",
       "tests/browser-dyad-refusal.test.ts",
       "tests/browser-face-join.test.ts",
+      "tests/browser-cid-shore.test.ts",
       "tests/browser-floor-pin.test.ts",
       "tests/browser-floor-read.test.ts",
       "tests/browser-flow-nexus.test.ts",
