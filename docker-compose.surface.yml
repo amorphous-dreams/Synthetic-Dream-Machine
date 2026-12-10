@@ -17,7 +17,7 @@
 #                                                                  wikis, bags, the forge's bare mirrors in repos/)
 #                 ${LARES_HOUSE}/library      -> /lar/library      the acquired library
 #                 ${LARES_HOUSE}/config       -> /lar/config       config.json, meta.json, the repo registry (written)
-#               /lar/workspaces/<name>  each operator-configured WORKSPACE the host shim binds read-write (`up --workspace
+#               /lar/workspaces/<name>  each operator-configured WORKSPACE the host shim binds read-write (`up workspace=
 #                                    <name>=<dir>`, or LARES_WORKSPACES): a private wiki's workspace mirror rests in one its
 #                                    share row names (cabal-realm#/the-working-layer); the shim refuses one inside the hearth,
 #                                    and the checkout binds like any directory (road rank 4j)

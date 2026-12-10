@@ -105,7 +105,7 @@ export interface SyncAnswer { readonly ok: boolean; readonly line: string }
 /** Which image the stage makes: one revision (the checkout's head, or a `rollback=<rev>`), or the image that ran before. */
 export type StageTarget = { readonly at: string } | { readonly prior: true };
 
-/** Where the house stands once the image does: the shim's `rebuild --image` reading. */
+/** Where the house stands once the image does: the shim's `rebuild image=true` reading. */
 export interface StandReading {
   readonly revision: string;
   readonly image: string;
@@ -171,9 +171,9 @@ export interface RitePorts {
   checkout(): Promise<{ readonly head: string; readonly branch: string }>;
   /** Fetch and fast-forward the checkout (forward only); absent, the checkout stands as it stands. */
   sync?(): Promise<SyncAnswer>;
-  /** The shim's image step and its reading of the house (`rebuild --image`); the answer carries its exit code. */
+  /** The shim's image step and its reading of the house (`rebuild image=true`); the answer carries its exit code. */
   stage(target: StageTarget): Promise<{ readonly code: number; readonly reading: StandReading | null }>;
-  /** The shim's restand onto the image of the revision (`rebuild --at <rev>`, `--keeper-to <key>` where this rite carries a keeper
+  /** The shim's restand onto the image of the revision (`rebuild at=<rev>`, `keeper-to=<key>` where this rite carries a keeper
    *  move); the answer carries its exit code. */
   raise(revision: string, keeper?: { readonly to: string }): Promise<number>;
   /**
@@ -184,7 +184,7 @@ export interface RitePorts {
   keeperStand?(): Promise<{ readonly to: string; readonly closure: string } | null>;
   /**
    * THE COMMIT THE KUKULU LEI LICENSES (no route; operator ruling 2026-11-24: the keeper lei keeps no count of its own): the shim's
-   * internal step (`pulama name-successor --lei <rev> <branch>`, no hand verb) checks the revision reachable from origin and the image's closure label equal to its D′;
+   * internal step (`pulama name-successor <rev> lei=<branch>`, no hand verb) checks the revision reachable from origin and the image's closure label equal to its D′;
    * the LOCAL bench verdict resting over that very tree and the CI run ride beside it as annotation and never block (the rite runs no
    * suite; ruling 2026-11-25-web2-annotates), and the keeper rests a commit naming D′, the verdict's reading and the license. The rite's own begin spends the lei's
    * return (the same return it spends for the lent face), and the vest names it. True where the commit rests (the stand then reads

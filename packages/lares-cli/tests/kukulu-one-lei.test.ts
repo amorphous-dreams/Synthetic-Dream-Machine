@@ -18,7 +18,7 @@ function fakes(over: { reading?: Partial<StandReading>; tty?: boolean; keeper?: 
   const ports: RitePorts = {
     checkout: async () => ({ head: HEAD, branch: "main" }),
     stage: async () => ({ code: 0, reading: { ...READING, ...over.reading } }),
-    raise: async (rev, keeper) => { calls.push(`raise ${rev}${keeper ? ` --keeper-to ${keeper.to}` : ""}`); return 0; },
+    raise: async (rev, keeper) => { calls.push(`raise ${rev}${keeper ? ` keeper-to=${keeper.to}` : ""}`); return 0; },
     ...(over.keeper === undefined ? {} : { keeperStand: async () => { calls.push("keeper-stand"); return over.keeper ?? null; } }),
     ...(over.leiStands === undefined ? {} : { leiStands: async () => over.leiStands as boolean | string | null }),
     ...(over.leiLeft === undefined ? {} : { leiLeft: async () => over.leiLeft as number | null }),
@@ -41,7 +41,7 @@ describe("RED the struck fire counts fifty, and every vested handoff names the l
     const f = fakes({ reading: { pulama: "moved", lit: true, keeper: "lei", remain: 38 }, keeper: { to: TO, closure: CLOSURE }, leiSpend: true, leiStands: true });
     const out = await riteKukulu(f.ports, {});
     expect(out.code, f.said.join("\n")).toBe(0);
-    expect(f.calls).toContain(`raise ${HEAD} --keeper-to ${TO}`);
+    expect(f.calls).toContain(`raise ${HEAD} keeper-to=${TO}`);
     expect(f.said.join("\n")).toMatch(/kūkulu: vested · 37 handed links remain before the struck fire/);
     expect(out.data).toMatchObject({ remain: 37 });
   });

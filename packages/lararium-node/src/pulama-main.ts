@@ -36,9 +36,9 @@
  *                                                   real terminal, the face root signs one record here, and the answer prints
  *                                                   it for the vessel to land (`lares lei land`); terms naming `faces` sign
  *                                                   one record per face under that one route; a kukulu kui with
- *                                                   `--keeper <returns> [--yes]` strings the keeper half under that SAME route
+ *                                                   `keeper=<returns> [yes=true]` strings the keeper half under that SAME route
  *                                                   (one route, both halves strung; each door proves it itself)
- *   node dist/src/pulama-main.js hoala-string <returns> [--yes]
+ *   node dist/src/pulama-main.js hoala-string <returns> [yes=true]
  *                                                   the operator strings a HOʻĀLA LEI (`pulama-hoala`): reads the route on a real
  *                                                   terminal, proves it against the lit holder, and the keys this keeper holds rest
  *                                                   sealed (the slot in its state, the key in its device directory) for that many

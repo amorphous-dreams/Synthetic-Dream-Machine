@@ -1,13 +1,13 @@
 # lares-container — the HOST shim for the surface vessel (docker-compose.surface.yml), PowerShell form.
-# Same contract as tools/lares-container.sh: up [--capture <dir>]... [--workspace <name>=<dir>]...  down [compose-down args]  found [found params]  logs
-# build [--at <rev>] [compose-build args]  vessel stand  <lares verb…>. `build` builds the vessel image (every package the
-# vessel runs) from one commit (HEAD unless --at names another), unpacked from its archive under the house's cache,
+# Same contract as tools/lares-container.sh: up [capture=<dir>]... [workspace=<name>=<dir>]...  down [compose-down args]  found [found params]  logs
+# build [at=<rev>] [compose-build args]  vessel stand  <lares verb…>. `build` builds the vessel image (every package the
+# vessel runs) from one commit (HEAD unless at= names another), unpacked from its archive under the house's cache,
 # stamping that revision as its label; a dirty tree builds from HEAD and names what it left out; no checkout refuses.
-# `rebuild [--at <rev> | --prior] [--image]` is the restand `lares rite kukulu` calls (the one human verb): the image of the
+# `rebuild [at=<rev> | prior=true] [image=true]` is the restand `lares rite kukulu` calls (the one human verb): the image of the
 # revision (the tag, a kept rev tag, or a build), then down (keep, census), the pūlama re-stood and lit on this terminal
 # where its code moved or it stands unlit, up, its admit where owed, the last face worn. It reads where the house stands each
-# run, so a stopped run picks up from there; with no terminal, a light or admit owed stops it before anything moves; `--image`
-# stops after the image and prints the reading as one JSON line; `--keep-after-landing` leaves a keep a down left owed
+# run, so a stopped run picks up from there; with no terminal, a light or admit owed stops it before anything moves; `image=true`
+# stops after the image and prints the reading as one JSON line; `keep-after-landing=true` leaves a keep a down left owed
 # (`run/keep-owed`) to `keep-owed`, which the rite runs once it lands its halves (it waits while a kūkulu half rests
 # unlanded). `vessel-image` prints the image the running vessel runs. The pūlama reads every route; this shim never reads or
 # types one. The CLI runs by exec while a vessel stands and through the offline door while none
@@ -788,7 +788,7 @@ if ($args.Count -eq 0) { Die 'usage: lares-container.ps1 up|down|found|logs|buil
 $verb = [string]$args[0]
 $rest = @(); if ($args.Count -gt 1) { $rest = @($args[1..($args.Count - 1)]) }
 
-# A WORKSPACE (cabal-realm#/the-working-layer): bound read-write at /lar/workspaces/<name>, from `--workspace <name>=<dir>` and from
+# A WORKSPACE (cabal-realm#/the-working-layer): bound read-write at /lar/workspaces/<name>, from `workspace=<name>=<dir>` and from
 # LARES_WORKSPACES (`;`-separated `<name>=<dir>` pairs). One inside LARES_HOUSE/hearth refuses; the checkout and LARES_WORKSPACE bind (rank 4j).
 $script:WorkspaceNames = @()
 function Test-Within([string]$child, [string]$parent) {
@@ -797,16 +797,16 @@ function Test-Within([string]$child, [string]$parent) {
 }
 function WorkspaceBind([string]$pair) {
   $at = $pair.IndexOf('=')
-  if ($at -lt 1) { Die "--workspace wants <name>=<dir>, and `"$pair`" names no '='" }
+  if ($at -lt 1) { Die "workspace= wants <name>=<dir>, and `"$pair`" names no '='" }
   $name = $pair.Substring(0, $at); $wdir = $pair.Substring($at + 1)
-  if ($name -cnotmatch '^[a-z0-9][a-z0-9._-]{0,63}$') { Die "--workspace: `"$name`" names no workspace (lower-case letters, digits, '.', '_' and '-')" }
-  if ($script:WorkspaceNames -contains $name) { Die "--workspace: `"$name`" binds once" }
-  if (-not (Test-Path -PathType Container $wdir)) { Die "--workspace ${name}: $wdir is no directory" }
+  if ($name -cnotmatch '^[a-z0-9][a-z0-9._-]{0,63}$') { Die "workspace=: `"$name`" names no workspace (lower-case letters, digits, '.', '_' and '-')" }
+  if ($script:WorkspaceNames -contains $name) { Die "workspace=: `"$name`" binds once" }
+  if (-not (Test-Path -PathType Container $wdir)) { Die "workspace=${name}: $wdir is no directory" }
   $real = (Get-Item $wdir).ResolveLinkTarget($true)
   $real = if ($real) { $real.FullName } else { (Resolve-Path $wdir).Path }
   $real = $real.TrimEnd('/', '\')
-  if (Test-Within $real ([System.IO.Path]::GetFullPath((Join-Path $House 'hearth')))) { Die "--workspace $name refuses $real — it rests inside the hearth" }
-  if ($real.Contains("`n")) { Die '--workspace refuses a path that holds a newline' }
+  if (Test-Within $real ([System.IO.Path]::GetFullPath((Join-Path $House 'hearth')))) { Die "workspace=$name refuses $real — it rests inside the hearth" }
+  if ($real.Contains("`n")) { Die 'workspace= refuses a path that holds a newline' }
   $script:WorkspaceNames += $name
   $yamlDir = $real.Replace("'", "''").Replace('$', '$$')
   return "      - type: bind`n        source: '$yamlDir'`n        target: /lar/workspaces/$name"
@@ -1160,7 +1160,7 @@ function BuildImage([string]$at, [string[]]$more) {
 
 # THE HOST BUILDS FROM THE SAME REVISION. The host's own `lares` runs this checkout's build, so an image built from the
 # commit the checkout stands at takes the host CLI with it (`pnpm run build:host`): one verb keeps the two in step. A
-# checkout standing elsewhere (a `--at` of another commit) keeps its own build, and the line names both revisions.
+# checkout standing elsewhere (an `at=` of another commit) keeps its own build, and the line names both revisions.
 function BuildHost([string]$top, [string]$rev) {
   $head = ((& git -C $top rev-parse HEAD 2>$null) -join '').Trim()
   $short = $rev.Substring(0, 12)
@@ -1183,25 +1183,25 @@ function UpVerb([string[]]$upArgs) {
   ResolveGitRev
   $n = 0; $binds = @(); $i = 0
   while ($i -lt $upArgs.Count) {
-    if ($upArgs[$i] -eq '--workspace') {
-      if ($i + 1 -ge $upArgs.Count) { Die '--workspace wants <name>=<dir>' }
-      $binds += WorkspaceBind ([string]$upArgs[$i + 1])
-      $i += 2; continue
+    $word = [string]$upArgs[$i]
+    if ($word.StartsWith('workspace=')) {
+      $binds += WorkspaceBind $word.Substring(10)
+      $i++; continue
     }
-    if ($upArgs[$i] -ne '--capture') { Die "unknown option $($upArgs[$i]) for up" }
-    if ($i + 1 -ge $upArgs.Count) { Die '--capture wants a directory' }
-    $d = $upArgs[$i + 1]
-    if (-not (Test-Path -PathType Container $d)) { Die "--capture: $d is no directory" }
+    if (-not $word.StartsWith('capture=')) { Die "up takes capture=<dir> and workspace=<name>=<dir>, and `"$word`" names none of them" }
+    $d = $word.Substring(8)
+    if (-not $d) { Die 'capture= wants a directory' }
+    if (-not (Test-Path -PathType Container $d)) { Die "capture=: $d is no directory" }
     $dir = (Resolve-Path $d).Path.TrimEnd('/', '\')
     $home_ = [Environment]::GetFolderPath('UserProfile').TrimEnd('/', '\')
-    if ($dir -eq '' -or $dir -eq $home_ -or $dir -eq '/home') { Die "--capture refuses $dir — name a session root inside it, never a home directory whole" }
+    if ($dir -eq '' -or $dir -eq $home_ -or $dir -eq '/home') { Die "capture= refuses $dir — name a session root inside it, never a home directory whole" }
     # The path rides the override as a single-quoted YAML scalar (a quote doubles, nothing else escapes), with
     # each dollar sign doubled so compose reads it as a literal and interpolates nothing.
-    if ($dir.Contains("`n")) { Die '--capture refuses a path that holds a newline' }
+    if ($dir.Contains("`n")) { Die 'capture= refuses a path that holds a newline' }
     $yamlDir = $dir.Replace("'", "''").Replace('$', '$$')
     $n++
     $binds += "      - type: bind`n        source: '$yamlDir'`n        target: /capture/$n`n        read_only: true"
-    $i += 2
+    $i++
   }
   foreach ($pair in ((ValueOf 'LARES_WORKSPACES') -split ';')) { if ($pair) { $binds += WorkspaceBind $pair } }
   DownIfMoved
@@ -1288,9 +1288,9 @@ function PulamaRestand {
 # house onto the image of one revision. It reads where the house stands on every run and walks only what remains, so a run
 # that stopped (a refused census, a light not yet typed, no terminal) picks up from wherever the house stands; no file
 # remembers a half-done run.
-#   1  the image of the revision (HEAD, `--at <rev>`, or `--prior`: the newest kept image before the one the tag holds):
+#   1  the image of the revision (HEAD, `at=<rev>`, or `prior=true`: the newest kept image before the one the tag holds):
 #      the tag holds it already; else a kept `<repo>:rev-<12 hex>` tag does, and it takes the tag (no build); else a build
-#      from the commit. `--image` stops here and prints ONE JSON line on stdout naming where the house stands
+#      from the commit. `image=true` stops here and prints ONE JSON line on stdout naming where the house stands
 #   2  under a pūlama: a light is owed where none runs, where its code closure moved, or where it stands unlit; an admit
 #      where a new vessel rises on an image the pūlama has not admitted and no kūkulu offer carries. With no terminal, a
 #      light or an admit owed stops HERE, before anything moves, and names the hand act
@@ -1344,7 +1344,7 @@ function ResolveImage([string]$want) {
   if ($LASTEXITCODE -ne 0 -or -not $top) { Die "rebuild refuses: no git checkout answers at $PSScriptRoot" }
   if (-not $want) {
     $script:RRev = PriorRevision
-    if ($script:RRev -cnotmatch '^[0-9a-f]{40}$') { Die "rebuild --prior finds no kept image before the one $ImageRef holds (a kept image carries the tag ${ImageRepo}:rev-<12 hex> and its revision label); nothing moved" }
+    if ($script:RRev -cnotmatch '^[0-9a-f]{40}$') { Die "rebuild prior=true finds no kept image before the one $ImageRef holds (a kept image carries the tag ${ImageRepo}:rev-<12 hex> and its revision label); nothing moved" }
   } else {
     $r = ((& git -C $top rev-parse --verify --quiet "$want^{commit}" 2>$null) -join '').Trim()
     if ($LASTEXITCODE -ne 0 -or -not $r) { Die "rebuild refuses: $want names no commit in $top; nothing moved" }
@@ -1365,7 +1365,7 @@ function ResolveImage([string]$want) {
     [Console]::Error.WriteLine("lares-container: $ImageRef now holds the kept image $kept; no build")
     return
   }
-  if (-not $want) { Die "rebuild --prior: the kept tag $kept no longer holds revision $short; nothing moved" }
+  if (-not $want) { Die "rebuild prior=true: the kept tag $kept no longer holds revision $short; nothing moved" }
   BuildImage $script:RRev @()
   $script:RHow = 'built'
 }
@@ -1467,7 +1467,7 @@ function KeepAfterRaise {
 }
 # THE HANDED FIRE (the keeper tally) rides a live rite. Before the vessel's offer, the rite stands a successor in the other keeper
 # service (`keeper-stand`): the host reports the image and the closure its container's label reads, and the successor offers a
-# one-handoff key, which the rite's vouches then name. Inside the raise (`rebuild --keeper-to <key>`), the lit keeper vests to that
+# one-handoff key, which the rite's vouches then name. Inside the raise (`rebuild keeper-to=<key>`), the lit keeper vests to that
 # key: the frame carries the rite's offer (`kukulu-offer.json`), the vest begins the rite itself (one lei return), and the successor
 # opens the slot and lands the pair. A refusal or a red pair stops the successor, leaves the lit fire burning and the vessel as it
 # stood, and names the cure that runs from there. The slot crosses this pipe once, sealed to the successor's key.
@@ -1663,19 +1663,20 @@ function RebuildVerb([string[]]$rargs) {
   if ($null -eq $rargs) { $rargs = @() }
   $at = 'HEAD'; $atGiven = $false; $prior = $false; $imageOnly = $false; $i = 0
   while ($i -lt $rargs.Count) {
-    switch ($rargs[$i]) {
-      '--at' { if ($i + 1 -ge $rargs.Count) { Die 'rebuild --at wants a revision' }; $at = [string]$rargs[$i + 1]; $atGiven = $true; $i += 2 }
-      '--prior' { $prior = $true; $i++ }
-      '--image' { $imageOnly = $true; $i++ }
-      '--keep-after-landing' { $script:KeepLater = $true; $i++ }
-      '--keeper-to' {
-        if ($i + 1 -ge $rargs.Count -or [string]$rargs[$i + 1] -cnotmatch '^[0-9a-f]{64}$') { Die "rebuild --keeper-to wants the successor's key (64 hex), as keeper-stand printed it" }
-        $script:KeeperTo = [string]$rargs[$i + 1]; $i += 2
+    $word = [string]$rargs[$i]
+    switch -Regex -CaseSensitive ($word) {
+      '^at=.+' { $at = $word.Substring(3); $atGiven = $true; $i++; break }
+      '^prior=true$' { $prior = $true; $i++; break }
+      '^image=true$' { $imageOnly = $true; $i++; break }
+      '^keep-after-landing=true$' { $script:KeepLater = $true; $i++; break }
+      '^keeper-to=' {
+        if ($word.Substring(10) -cnotmatch '^[0-9a-f]{64}$') { Die "rebuild keeper-to= wants the successor's key (64 hex), as keeper-stand printed it" }
+        $script:KeeperTo = $word.Substring(10); $i++; break
       }
-      default { Die "rebuild takes --at <rev>, --prior, --image, --keep-after-landing and --keeper-to <key>, and `"$($rargs[$i])`" names none of them" }
+      default { Die "rebuild takes at=<rev>, prior=true, image=true, keep-after-landing=true and keeper-to=<key>, and `"$word`" names none of them" }
     }
   }
-  if ($prior -and $atGiven) { Die 'rebuild takes --at <rev> or --prior, never both' }
+  if ($prior -and $atGiven) { Die 'rebuild takes at=<rev> or prior=true, never both' }
   $script:InRebuild = $true
   if ($prior) { ResolveImage '' } else { ResolveImage $at }
   OfferDropStale
@@ -1789,7 +1790,7 @@ switch ($verb) {
         if ($unread -or $most -lt 1) { [Console]::Error.WriteLine('lares-container: name-successor: the vessel read no device count for every lit face, so the commit carries none and the vest reads one device (unknown, annotated here)') }
         else {
           [Console]::Error.WriteLine("lares-container: name-successor: the lit faces hold at most $most device(s)")
-          $devArgs = @('--devices', "$most")
+          $devArgs = @("devices=$most")
         }
         # THE CARRIED CO-SIGN (keeper-tessera#/vesting), as the sh twin carries it: past one device each lit face asks
         # `ward-keeper-vest` over (D′, the chain head, the commit's nonce), and the commit carries the spends. The nonce rests in the
@@ -1822,7 +1823,7 @@ switch ($verb) {
             $faces += $text.Trim()
           }
           Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $House 'cache/keeper-cosign.err')
-          $cosignArgs = @('--cosign', "{""nonce"":""$nonce"",""faces"":[$($faces -join ',')]}")
+          $cosignArgs = @("cosign={""nonce"":""$nonce"",""faces"":[$($faces -join ',')]}")
           [Console]::Error.WriteLine('lares-container: name-successor: the co-sign of each face spent: another atom of the roster this vessel read approved the vest (the keeper checks the roster of this vessel, not the admission chain of the face); the commit carries the spends')
         }
         Compose (@('--profile', 'pulama', 'exec') + $NoTty + @((PulamaSvc), 'node', $PulamaMain, 'name-successor', $d) + $devArgs + $cosignArgs)
@@ -1934,9 +1935,10 @@ switch ($verb) {
   'logs'  { Compose (@('logs') + $rest + @('lares')) }
   'build' {
     $at = 'HEAD'; $more = $rest
-    if ($rest.Count -gt 0 -and $rest[0] -eq '--at') {
-      if ($rest.Count -lt 2) { Die 'build --at wants a revision' }
-      $at = [string]$rest[1]; $more = @($rest | Select-Object -Skip 2)
+    if ($rest.Count -gt 0 -and ([string]$rest[0]).StartsWith('at=')) {
+      $at = ([string]$rest[0]).Substring(3)
+      if (-not $at) { Die 'build at= wants a revision' }
+      $more = @($rest | Select-Object -Skip 1)
     }
     BuildImage $at $more
   }

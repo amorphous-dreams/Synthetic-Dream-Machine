@@ -1155,7 +1155,7 @@ for (const [name, shim] of shims) {
     const odd = join(base, "it's $HOME");
     try {
       await mkdir(odd);
-      const r = await run(shim, ["up", "--capture", odd], { env: MOUNTS });
+      const r = await run(shim, ["up", `capture=${odd}`], { env: MOUNTS });
       assert.equal(r.status, 0, r.stderr);
       assert.ok(r.calls.includes(`source: '${odd.replaceAll("'", "''").replaceAll("$", "$$$$")}'`), r.calls);
     } finally { await rm(base, { recursive: true, force: true }); }
@@ -1439,29 +1439,29 @@ for (const [name, shim] of shims) {
     }
   });
 
-  test(`${name}: --capture binds read-only under /capture/<n>; a home directory whole refuses`, async () => {
+  test(`${name}: capture= binds read-only under /capture/<n>; a home directory whole refuses`, async () => {
     const dir = await mkdtemp(join(tmpdir(), "cap-"));
     try {
-      const r = await run(shim, ["up", "--capture", dir], { env: MOUNTS });
+      const r = await run(shim, ["up", `capture=${dir}`], { env: MOUNTS });
       assert.match(r.calls, /target: \/capture\/1/);
       assert.match(r.calls, /read_only: true/);
-      const bad = await run(shim, ["up", "--capture", "/home"], { env: MOUNTS });
+      const bad = await run(shim, ["up", "capture=/home"], { env: MOUNTS });
       assert.equal(bad.status, 2);
       assert.match(bad.stderr, /home directory/);
       assert.equal(bad.calls, "");
     } finally { await rm(dir, { recursive: true, force: true }); }
   });
 
-  test(`${name}: --workspace binds read-write under /lar/workspaces/<name>; LARES_WORKSPACES stands on every up`, async () => {
+  test(`${name}: workspace= binds read-write under /lar/workspaces/<name>; LARES_WORKSPACES stands on every up`, async () => {
     const dir = await mkdtemp(join(tmpdir(), "ws-"));
     const other = await mkdtemp(join(tmpdir(), "ws2-"));
     try {
-      const r = await run(shim, ["up", "--workspace", `field-notes=${dir}`], { env: { ...MOUNTS, LARES_WORKSPACES: `drafts=${other}` } });
+      const r = await run(shim, ["up", `workspace=field-notes=${dir}`], { env: { ...MOUNTS, LARES_WORKSPACES: `drafts=${other}` } });
       assert.equal(r.status, 0, r.stderr);
       assert.match(r.calls, /target: \/lar\/workspaces\/field-notes/);
       assert.match(r.calls, /target: \/lar\/workspaces\/drafts/);
       assert.doesNotMatch(r.calls, /workspaces\/field-notes\n\s+read_only/);
-      const twice = await run(shim, ["up", "--workspace", `a=${dir}`, "--workspace", `a=${other}`], { env: MOUNTS });
+      const twice = await run(shim, ["up", `workspace=a=${dir}`, `workspace=a=${other}`], { env: MOUNTS });
       assert.equal(twice.status, 2);
       assert.match(twice.stderr, /binds once/);
       assert.equal(twice.calls, "");
@@ -1471,7 +1471,7 @@ for (const [name, shim] of shims) {
   test(`${name}: the forge shares workspace binds while capture stays on the vessel`, { skip: name !== "sh" }, async () => {
     const dir = await mkdtemp(join(tmpdir(), "shared-ws-"));
     try {
-      const r = await run(shim, ["up", "--capture", dir, "--workspace", `notes=${dir}`], { env: MOUNTS });
+      const r = await run(shim, ["up", `capture=${dir}`, `workspace=notes=${dir}`], { env: MOUNTS });
       assert.equal(r.status, 0, r.stderr);
       const [vessel, forge] = r.calls.slice(r.calls.lastIndexOf("up -d --wait lares")).split("  forge:\n    volumes:");
       assert.match(vessel, /target: \/capture\/1/);
@@ -1495,14 +1495,14 @@ for (const [name, shim] of shims) {
   });
 
   test(`${name}: a workspace inside the hearth refuses by name, before docker runs; the checkout binds like any directory (rank 4j)`, async () => {
-    const inCheckout = await run(shim, ["up", "--workspace", `tree=${join(ROOT, "tools")}`], { env: { ...MOUNTS, FAKE_RUNNING_ID: "cid", FAKE_OBSERVE_OUTPUT: '{"data":{"standing":{"act":"restand","reason":"face lit"}}}' } });
+    const inCheckout = await run(shim, ["up", `workspace=tree=${join(ROOT, "tools")}`], { env: { ...MOUNTS, FAKE_RUNNING_ID: "cid", FAKE_OBSERVE_OUTPUT: '{"data":{"standing":{"act":"restand","reason":"face lit"}}}' } });
     assert.equal(inCheckout.status, 0, inCheckout.stderr);
     assert.match(inCheckout.calls, /target: \/lar\/workspaces\/tree/);
-    const inHearth = await run(shim, ["up", "--workspace", "deep=@HOUSE@/hearth"], { env: MOUNTS });
+    const inHearth = await run(shim, ["up", "workspace=deep=@HOUSE@/hearth"], { env: MOUNTS });
     assert.equal(inHearth.status, 2);
     assert.match(inHearth.stderr, /inside the hearth/);
     assert.equal(inHearth.calls, "");
-    const badName = await run(shim, ["up", "--workspace", `../x=${tmpdir()}`], { env: MOUNTS });
+    const badName = await run(shim, ["up", `workspace=../x=${tmpdir()}`], { env: MOUNTS });
     assert.equal(badName.status, 2);
     assert.match(badName.stderr, /names no workspace/);
   });
@@ -1575,11 +1575,11 @@ for (const [name, shim] of shims) {
     assert.match(r.calls, /^EDITED 0$/m, "the context carries the committed shim, not the edit");
   });
 
-  test(`${name}: build --at <rev> builds that commit; a name that reads no commit refuses before docker builds`, async () => {
-    const r = await run(shim, ["build", "--at", "HEAD"], { env: MOUNTS, checkout: "clean" });
+  test(`${name}: build at=<rev> builds that commit; a name that reads no commit refuses before docker builds`, async () => {
+    const r = await run(shim, ["build", "at=HEAD"], { env: MOUNTS, checkout: "clean" });
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.calls, /^GIT_REV=[0-9a-f]{40}$/m);
-    const bad = await run(shim, ["build", "--at", "no-such-rev"], { env: MOUNTS, checkout: "clean" });
+    const bad = await run(shim, ["build", "at=no-such-rev"], { env: MOUNTS, checkout: "clean" });
     assert.equal(bad.status, 2, bad.stderr);
     assert.match(bad.stderr, /build refuses: no-such-rev names no commit/);
     assert.doesNotMatch(bad.calls, / build /);
@@ -1589,7 +1589,7 @@ for (const [name, shim] of shims) {
     const same = await run(shim, ["build"], { env: MOUNTS, checkout: "submodule" });
     assert.equal(same.status, 0, same.stderr);
     assert.match(same.calls, /PNPM --dir \S+ run --silent build:host/);
-    const other = await run(shim, ["build", "--at", "HEAD~1"], { env: MOUNTS, checkout: "submodule" });
+    const other = await run(shim, ["build", "at=HEAD~1"], { env: MOUNTS, checkout: "submodule" });
     assert.equal(other.status, 0, other.stderr);
     assert.doesNotMatch(other.calls, /PNPM /);
     assert.match(other.stderr, /the checkout stands at \w{12} and the image carries \w{12}, so the host CLI keeps its own build/);
@@ -1838,7 +1838,7 @@ for (const [name, shim] of shims) {
     assert.doesNotMatch(mixed.stderr, /held saves alone/);
   });
   test(`${name}: rebuild-image-names-when-the-offer-rested: an offer naming the image carries its time (UTC) in the reading; CONTROL: none resting names none`, async () => {
-    const r = await run(shim, ["rebuild", "--image"], { checkout: "clean", houseFiles: { "config/kukulu-offer.json": '{"vouch":[{"body":{"image":"sha256:new"}}]}\n' }, env: { ...STANDING, FAKE_IMAGE_ID: "sha256:new", FAKE_VESSEL_IMAGE: "sha256:old" } });
+    const r = await run(shim, ["rebuild", "image=true"], { checkout: "clean", houseFiles: { "config/kukulu-offer.json": '{"vouch":[{"body":{"image":"sha256:new"}}]}\n' }, env: { ...STANDING, FAKE_IMAGE_ID: "sha256:new", FAKE_VESSEL_IMAGE: "sha256:old" } });
     assert.equal(r.status, 0, r.stderr);
     const reading = JSON.parse(r.stdout.trim().split("\n").at(-1));
     assert.equal(reading.offer, true);
@@ -1847,17 +1847,17 @@ for (const [name, shim] of shims) {
   // THE SECOND READ (gate 2): an offer carries an image only by its vouch's own `image` field, never a digest that merely
   // begins another; the keep a down left owed persists across invocations; and under the rite the keep waits for the landing.
   test(`${name}: RED offer-outlives-no-image: an offer resting over another image than the tag holds goes at the stage, named; CONTROL: one over the tag's image stays`, async () => {
-    const stale = await run(shim, ["rebuild", "--image"], { checkout: "clean", readFiles: ["config/kukulu-offer.json"], houseFiles: { "config/kukulu-offer.json": '{"vouch":[{"body":{"image":"sha256:old"}}]}\n' }, env: { ...STANDING, FAKE_IMAGE_ID: "sha256:new", FAKE_VESSEL_IMAGE: "sha256:old" } });
+    const stale = await run(shim, ["rebuild", "image=true"], { checkout: "clean", readFiles: ["config/kukulu-offer.json"], houseFiles: { "config/kukulu-offer.json": '{"vouch":[{"body":{"image":"sha256:old"}}]}\n' }, env: { ...STANDING, FAKE_IMAGE_ID: "sha256:new", FAKE_VESSEL_IMAGE: "sha256:old" } });
     assert.equal(stale.status, 0, stale.stderr);
     assert.equal(stale.read["config/kukulu-offer.json"], undefined, "the stale offer went");
     assert.match(stale.stderr, /the kūkulu offer that rested vouches for another image than \S+ holds \(sha256:new\); it owned nothing for the next vessel, and it goes/);
     assert.equal(JSON.parse(stale.stdout.trim().split("\n").at(-1)).offer, false);
-    const kept = await run(shim, ["rebuild", "--image"], { checkout: "clean", readFiles: ["config/kukulu-offer.json"], houseFiles: { "config/kukulu-offer.json": '{"vouch":[{"body":{"image":"sha256:new"}}]}\n' }, env: { ...STANDING, FAKE_IMAGE_ID: "sha256:new", FAKE_VESSEL_IMAGE: "sha256:old" } });
+    const kept = await run(shim, ["rebuild", "image=true"], { checkout: "clean", readFiles: ["config/kukulu-offer.json"], houseFiles: { "config/kukulu-offer.json": '{"vouch":[{"body":{"image":"sha256:new"}}]}\n' }, env: { ...STANDING, FAKE_IMAGE_ID: "sha256:new", FAKE_VESSEL_IMAGE: "sha256:old" } });
     assert.equal(kept.status, 0, kept.stderr);
     assert.match(kept.read["config/kukulu-offer.json"], /sha256:new/);
   });
   test(`${name}: offer-carries-the-image-by-its-field: an offer naming a longer digest that begins with the image's carries none of it`, async () => {
-    const r = await run(shim, ["rebuild", "--image"], { checkout: "clean", houseFiles: { "config/kukulu-offer.json": '{"vouch":[{"body":{"image":"sha256:newer"}}]}\n' }, env: { ...STANDING, FAKE_IMAGE_ID: "sha256:new", FAKE_VESSEL_IMAGE: "sha256:old" } });
+    const r = await run(shim, ["rebuild", "image=true"], { checkout: "clean", houseFiles: { "config/kukulu-offer.json": '{"vouch":[{"body":{"image":"sha256:newer"}}]}\n' }, env: { ...STANDING, FAKE_IMAGE_ID: "sha256:new", FAKE_VESSEL_IMAGE: "sha256:old" } });
     assert.equal(r.status, 0, r.stderr);
     const reading = JSON.parse(r.stdout.trim().split("\n").at(-1));
     assert.equal(reading.offer, false);
@@ -1875,9 +1875,9 @@ for (const [name, shim] of shims) {
     const kept = await run(shim, ["down"], { env: { ...STANDING, FAKE_CENSUS_OUTPUT: CLEAN, LARES_KEEP_WORKSPACE: "house-backup", LARES_HOST_CLI: await keepTwice(0, 0) } });
     assert.equal(kept.keepOwed, false);
   });
-  test(`${name}: keep-after-landing: under the rite (rebuild --keep-after-landing) the raise keeps nothing after the up and names the keep owed; the keep-owed verb then keeps once the census reads clean and clears the mark, or names the deferral and keeps the mark`, async () => {
+  test(`${name}: keep-after-landing: under the rite (rebuild keep-after-landing=true) the raise keeps nothing after the up and names the keep owed; the keep-owed verb then keeps once the census reads clean and clears the mark, or names the deferral and keeps the mark`, async () => {
     const env = { ...STANDING, FAKE_CENSUS_OUTPUT: CLEAN, FAKE_CUSTODY_OUTPUT: HELD, FAKE_IMAGE_REV_LABEL: "0123456789abcdef0123456789abcdef01234567", LARES_KEEP_WORKSPACE: "house-backup", FAKE_RECEIPTS: '{"ok":true,"data":{"rite":"kukulu","standing":[],"pending":[],"offer":null}}' };
-    const r = await run(shim, ["rebuild", "--keep-after-landing"], { checkout: "clean", env: { ...env, LARES_HOST_CLI: await keepTwice(1, 0) } });
+    const r = await run(shim, ["rebuild", "keep-after-landing=true"], { checkout: "clean", env: { ...env, LARES_HOST_CLI: await keepTwice(1, 0) } });
     assert.equal(r.status, 0, r.stderr);
     assert.equal(r.calls.split("\n").filter((l) => /HOSTCLI rite keep/.test(l)).length, 1, r.calls);
     assert.match(r.stderr, /keep: owed; it runs after the rite lands its halves/);
@@ -1909,7 +1909,7 @@ for (const [name, shim] of shims) {
       assert.match(waits.stderr, /keep: owed; a kūkulu half rests unlanded \(or the debt reads nowhere\), so the keep waits for `lares rite kukulu` to land it/);
       assert.equal(waits.keepOwed, true);
     }
-    const r = await run(shim, ["rebuild", "--keep-after-landing"], { checkout: "clean", houseFiles: { "run/keep-owed": "" }, env: { ...env, LARES_HOST_CLI: await keepTwice(0, 0) } });
+    const r = await run(shim, ["rebuild", "keep-after-landing=true"], { checkout: "clean", houseFiles: { "run/keep-owed": "" }, env: { ...env, LARES_HOST_CLI: await keepTwice(0, 0) } });
     assert.equal(r.status, 0, r.stderr);
     assert.doesNotMatch(r.calls, /HOSTCLI/);
     assert.match(r.stderr, /the keep a down left owed waits for the rite's landing/);
@@ -1988,11 +1988,11 @@ for (const [name, shim] of shims) {
     assert.equal(none.status, 0, none.stderr);
     assert.equal(none.stdout.trim(), "");
   });
-  test(`${name}: rebuild-takes-at-or-prior: --at <rev> builds that commit; --resume, --prior beside --at, or a stray word, refuses before anything moves`, async () => {
-    const at = await run(shim, ["rebuild", "--at", "HEAD"], { checkout: "clean", env: { ...MOUNTS, FAKE_CUSTODY_OUTPUT: HELD } });
+  test(`${name}: rebuild-takes-at-or-prior: at=<rev> builds that commit; an unread key, prior=true beside at=, or a stray word, refuses before anything moves`, async () => {
+    const at = await run(shim, ["rebuild", "at=HEAD"], { checkout: "clean", env: { ...MOUNTS, FAKE_CUSTODY_OUTPUT: HELD } });
     assert.equal(at.status, 0, at.stderr);
     assert.match(at.calls, /^GIT_REV=[0-9a-f]{40}$/m);
-    for (const argv of [["rebuild", "--resume"], ["rebuild", "--prior", "--at", "HEAD"], ["rebuild", "now"]]) {
+    for (const argv of [["rebuild", "resume=true"], ["rebuild", "prior=true", "at=HEAD"], ["rebuild", "now"]]) {
       const bad = await run(shim, argv, { checkout: "clean", env: MOUNTS });
       assert.equal(bad.status, 2, bad.stderr);
       assert.equal(bad.calls, "", bad.calls);
@@ -2019,9 +2019,9 @@ for (const [name, shim] of shims) {
     }
   });
   // A KEPT IMAGE STANDS AGAIN WITH NO BUILD: a revision whose `rev-<12 hex>` tag still stands takes the tag back (the outgoing
-  // image keeps its own tag first), and `--prior` names the newest kept image the tag does not hold now.
-  test(`${name}: rebuild-takes-a-kept-image: a kept rev tag at the revision takes the tag (no build); --prior reads the newest kept image before the one that stands; none kept refuses before anything moves`, async () => {
-    const kept = await run(shim, ["rebuild", "--image", "--at", "HEAD"], { checkout: "clean", env: { ...MOUNTS, FAKE_IMAGE_REV_LABEL: "0123456789abcdef0123456789abcdef01234567", FAKE_OUTGOING_REV: "0123456789abcdef0123456789abcdef01234567", FAKE_KEPT_LABEL: "@HEAD@", FAKE_IMAGE_ID: "sha256:new" } });
+  // image keeps its own tag first), and `prior=true` names the newest kept image the tag does not hold now.
+  test(`${name}: rebuild-takes-a-kept-image: a kept rev tag at the revision takes the tag (no build); prior=true reads the newest kept image before the one that stands; none kept refuses before anything moves`, async () => {
+    const kept = await run(shim, ["rebuild", "image=true", "at=HEAD"], { checkout: "clean", env: { ...MOUNTS, FAKE_IMAGE_REV_LABEL: "0123456789abcdef0123456789abcdef01234567", FAKE_OUTGOING_REV: "0123456789abcdef0123456789abcdef01234567", FAKE_KEPT_LABEL: "@HEAD@", FAKE_IMAGE_ID: "sha256:new" } });
     assert.equal(kept.status, 0, kept.stderr);
     assert.doesNotMatch(kept.calls, / build /);
     const lines = kept.calls.split("\n");
@@ -2029,19 +2029,19 @@ for (const [name, shim] of shims) {
     const back = lines.findIndex((l) => /^tag lares-surface:rev-[0-9a-f]{12} lares-surface:local$/.test(l));
     assert.ok(outgoing >= 0 && back > outgoing, `the outgoing image keeps its tag, then the kept one takes the tag:\n${kept.calls}`);
     assert.match(kept.stderr, /now holds the kept image lares-surface:rev-[0-9a-f]{12}; no build/);
-    const prior = await run(shim, ["rebuild", "--image", "--prior"], { checkout: "clean", env: { ...MOUNTS, FAKE_IMAGE_ID: "sha256:new", FAKE_IMAGE_TAGS: "local\nrev-@HEAD12@\nrev-bbbbbbbbbbbb", FAKE_TAG_INFO: "rev-@HEAD12@ 2026-11-19T00:00:00Z sha256:old\nrev-bbbbbbbbbbbb 2026-11-20T00:00:00Z sha256:new", FAKE_KEPT_LABEL: "@HEAD@", FAKE_IMAGE_REV_LABEL: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" } });
+    const prior = await run(shim, ["rebuild", "image=true", "prior=true"], { checkout: "clean", env: { ...MOUNTS, FAKE_IMAGE_ID: "sha256:new", FAKE_IMAGE_TAGS: "local\nrev-@HEAD12@\nrev-bbbbbbbbbbbb", FAKE_TAG_INFO: "rev-@HEAD12@ 2026-11-19T00:00:00Z sha256:old\nrev-bbbbbbbbbbbb 2026-11-20T00:00:00Z sha256:new", FAKE_KEPT_LABEL: "@HEAD@", FAKE_IMAGE_REV_LABEL: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" } });
     assert.equal(prior.status, 0, prior.stderr);
     assert.match(prior.calls, /^tag lares-surface:rev-[0-9a-f]{12} lares-surface:local$/m);
     const reading = JSON.parse(prior.stdout.trim().split("\n").at(-1));
     assert.match(reading.revision, /^[0-9a-f]{40}$/);
     assert.equal(reading.how, "kept");
-    const none = await run(shim, ["rebuild", "--prior"], { checkout: "clean", env: { ...MOUNTS, FAKE_IMAGE_TAGS: "local" } });
+    const none = await run(shim, ["rebuild", "prior=true"], { checkout: "clean", env: { ...MOUNTS, FAKE_IMAGE_TAGS: "local" } });
     assert.equal(none.status, 2);
-    assert.match(none.stderr, /rebuild --prior finds no kept image before the one lares-surface:local holds/);
+    assert.match(none.stderr, /rebuild prior=true finds no kept image before the one lares-surface:local holds/);
     assert.doesNotMatch(none.calls, / build |^tag |down --remove-orphans|up -d --wait lares/m);
   });
-  test(`${name}: rebuild-image-prints-the-reading: --image makes the image and prints one JSON line on stdout (where the house stands), moving no vessel`, async () => {
-    const r = await run(shim, ["rebuild", "--image"], { checkout: "clean", env: { ...STANDING, FAKE_IMAGE_ID: "sha256:new", FAKE_VESSEL_IMAGE: "sha256:old" } });
+  test(`${name}: rebuild-image-prints-the-reading: image=true makes the image and prints one JSON line on stdout (where the house stands), moving no vessel`, async () => {
+    const r = await run(shim, ["rebuild", "image=true"], { checkout: "clean", env: { ...STANDING, FAKE_IMAGE_ID: "sha256:new", FAKE_VESSEL_IMAGE: "sha256:old" } });
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.calls, / build /);
     assert.doesNotMatch(r.calls, /vessel census json=false|down --remove-orphans|up -d --wait lares/);
@@ -2058,7 +2058,7 @@ for (const [name, shim] of shims) {
     assert.match(r.stderr, /usage: lares-container\.(sh|ps1) [^\n]*\|build\|rebuild\|/);
     assert.match(r.stderr, /build builds the vessel image, every package, from a commit; rebuild is the restand `lares rite kukulu` walks/);
     const head = await readFile(shim, "utf8");
-    assert.match(head, /rebuild \[--at <rev> \| --prior\] \[--image\]/, "the shim's head names the rebuild verb");
+    assert.match(head, /rebuild \[at=<rev> \| prior=true\] \[image=true\]/, "the shim's head names the rebuild verb");
     assert.match(head, /lares rite kukulu/);
     assert.doesNotMatch(head, /rebuild --resume|rebuild-pending/, "no file remembers a half-done run");
   });
@@ -2451,7 +2451,7 @@ test(`${name}: pulama-light-and-lock-reach-faces: light forwards its faces and a
   const lock = await run(shim, ["pulama", "lock", "1", "2"], { envFile: PULAMA_ENV, env: { FAKE_RUNNING_ID: "cid" } });
   assert.equal(lock.status, 0, lock.stderr);
   assert.match(lock.calls, /--profile pulama exec -T pulama node packages\/lararium-node\/dist\/src\/pulama-main\.js lock 1 2/);
-  for (const argv of [["pulama", "light", "--admit"], ["pulama", "light", "h1"], ["pulama", "lock", "h1"]]) {
+  for (const argv of [["pulama", "light", "admit=yes"], ["pulama", "light", "h1"], ["pulama", "lock", "h1"]]) {
     const bad = await run(shim, argv, { envFile: PULAMA_ENV });
     assert.notEqual(bad.status, 0, argv.join(" "));
     assert.match(bad.stderr, /pulama (light|lock) takes face ordinals/);
@@ -2611,8 +2611,8 @@ test(`${name}: RED keeper-stand-stands-the-successor: the rite's step before its
   assert.ok(stand >= 0 && image > stand && closure > image && offer > closure, `order:\n${r.calls}`);
   assert.deepEqual(JSON.parse(r.stdout.trim().split("\n").at(-1)), { op: "keeper-stand", to: "ab".repeat(32), closure: CL("b"), svc: "pulama-b" });
 });
-test(`${name}: RED rebuild-hands-the-living-fire: with the rite's move (--keeper-to) the lit keeper vests to the standing successor over the rite's offer, BEFORE the down; then the old keeper locks and stops, and the successor takes the fire; no route, no light`, { skip }, async () => {
-  const r = await run(shim, ["rebuild", "--keeper-to", VEST_TO], { envFile: PULAMA_ENV, checkout: "clean", wornFace: 2, houseFiles: RITE_OFFER, env: VESTS });
+test(`${name}: RED rebuild-hands-the-living-fire: with the rite's move (keeper-to=) the lit keeper vests to the standing successor over the rite's offer, BEFORE the down; then the old keeper locks and stops, and the successor takes the fire; no route, no light`, { skip }, async () => {
+  const r = await run(shim, ["rebuild", `keeper-to=${VEST_TO}`], { envFile: PULAMA_ENV, checkout: "clean", wornFace: 2, houseFiles: RITE_OFFER, env: VESTS });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   const lines = r.calls.split("\n");
   const at = (re) => lines.findIndex((l) => re.test(l));
@@ -2622,21 +2622,21 @@ test(`${name}: RED rebuild-hands-the-living-fire: with the rite's move (--keeper
   assert.equal(at(/up -d --force-recreate pulama/), -1, "no keeper is recreated: the rite stood the successor");
   assert.match(r.stderr.replace(/\s+/g, " "), /the keeper pair reads par; the successor \(pulama-b\) stands lit by vest, and asked no route/);
 });
-test(`${name}: CONTROL rebuild-without-the-rite's-move-relights-struck: a vest-ready reading with no --keeper-to stops the standing successor and lights by passphrase; no vest frame goes`, { skip }, async () => {
+test(`${name}: CONTROL rebuild-without-the-rite's-move-relights-struck: a vest-ready reading with no keeper-to= stops the standing successor and lights by passphrase; no vest frame goes`, { skip }, async () => {
   const r = await run(shim, ["rebuild"], { envFile: PULAMA_ENV, tty: "", checkout: "clean", wornFace: 2, env: { ...VESTS, FAKE_PULAMA_STATUS_AFTER: ADMITTED } });
   assert.equal(r.status, 0, r.stdout);
   assert.doesNotMatch(r.calls, /keeper-vest/);
   assert.match(r.calls, / stop pulama-b[\s\S]*pulama-main\.js light admit=true/);
 });
 test(`${name}: CONTROL rebuild-red-vest-leaves-the-old-fire: a refused vest (closure-differs) stops the successor, names the cure that runs, and moves nothing: no down, no lock, no take-fire`, { skip }, async () => {
-  const r = await run(shim, ["rebuild", "--keeper-to", VEST_TO], { envFile: PULAMA_ENV, checkout: "clean", wornFace: 2, houseFiles: RITE_OFFER, env: { ...VESTS, FAKE_VEST_RC: "1", FAKE_VEST_ANSWER: '{"op":"keeper-vest","reading":"closure-differs"}' } });
+  const r = await run(shim, ["rebuild", `keeper-to=${VEST_TO}`], { envFile: PULAMA_ENV, checkout: "clean", wornFace: 2, houseFiles: RITE_OFFER, env: { ...VESTS, FAKE_VEST_RC: "1", FAKE_VEST_ANSWER: '{"op":"keeper-vest","reading":"closure-differs"}' } });
   assert.notEqual(r.status, 0);
   assert.match(r.stderr.replace(/\s+/g, " "), /the lit keeper refused the vest \(closure-differs\); the successor stopped and the old fire still burns, the vessel as it stood\. The cure that runs from here: `lares rite kukulu` on a terminal/);
   assert.match(r.calls, / stop pulama-b/);
   assert.doesNotMatch(r.calls, /keeper-receive|take-fire|pulama-main\.js lock|down --remove-orphans/);
 });
 test(`${name}: CONTROL rebuild-red-pair-locks-the-successor: a receive that reads the pair red stops the successor, and the old keeper stays lit and serving`, { skip }, async () => {
-  const r = await run(shim, ["rebuild", "--keeper-to", VEST_TO], { envFile: PULAMA_ENV, checkout: "clean", wornFace: 2, houseFiles: RITE_OFFER, env: { ...VESTS, FAKE_RECEIVE_RC: "1", FAKE_RECEIVE_ANSWER: '{"op":"keeper-receive","reading":"faces-short"}' } });
+  const r = await run(shim, ["rebuild", `keeper-to=${VEST_TO}`], { envFile: PULAMA_ENV, checkout: "clean", wornFace: 2, houseFiles: RITE_OFFER, env: { ...VESTS, FAKE_RECEIVE_RC: "1", FAKE_RECEIVE_ANSWER: '{"op":"keeper-receive","reading":"faces-short"}' } });
   assert.notEqual(r.status, 0);
   assert.match(r.stderr.replace(/\s+/g, " "), /the successor read the keeper pair red \(faces-short\) and locked; the old keeper passes the fire and writes nothing; the successor stopped/);
   assert.doesNotMatch(r.calls, /take-fire|pulama-main\.js lock/);
@@ -2669,11 +2669,11 @@ test(`${name}: RED the fire's keeper serves: with two keepers running the verbs 
   assert.match(lock.calls, /exec -T pulama node \S+ lock\n[\s\S]*exec -T pulama-b node \S+ lock/);
 });
 test(`${name}: rebuild-image-names-the-keeper: a moved closure a live commit names reads keeper vests; the struck fire due reads struck-due; CONTROL: no commit names no keeper`, { skip }, async () => {
-  const vests = await run(shim, ["rebuild", "--image"], { envFile: PULAMA_ENV, checkout: "clean", env: VESTS });
+  const vests = await run(shim, ["rebuild", "image=true"], { envFile: PULAMA_ENV, checkout: "clean", env: VESTS });
   assert.match(vests.stdout, /"keeper":"vests"/);
-  const due = await run(shim, ["rebuild", "--image"], { envFile: PULAMA_ENV, checkout: "clean", env: { ...VESTS, FAKE_PULAMA_STATUS: '{"op":"status","lit":true,"keeper":{"struckDue":true}}' } });
+  const due = await run(shim, ["rebuild", "image=true"], { envFile: PULAMA_ENV, checkout: "clean", env: { ...VESTS, FAKE_PULAMA_STATUS: '{"op":"status","lit":true,"keeper":{"struckDue":true}}' } });
   assert.match(due.stdout, /"keeper":"struck-due"/);
-  const none = await run(shim, ["rebuild", "--image"], { envFile: PULAMA_ENV, checkout: "clean", env: { ...VESTS, FAKE_PULAMA_STATUS: '{"op":"status","lit":true}' } });
+  const none = await run(shim, ["rebuild", "image=true"], { envFile: PULAMA_ENV, checkout: "clean", env: { ...VESTS, FAKE_PULAMA_STATUS: '{"op":"status","lit":true}' } });
   assert.doesNotMatch(none.stdout, /"keeper"/);
 });
 test(`${name}: pulama-name-successor-reads-a-terminal: with no terminal the successor naming refuses and names the lares verb; nothing reaches the pūlama`, { skip }, async () => {
@@ -2684,7 +2684,7 @@ test(`${name}: pulama-name-successor-reads-a-terminal: with no terminal the succ
 });
 test(`${name}: RED name-successor-lei-guards-the-spend: with no terminal and no route, a revision unreachable from origin/develop, an image label that differs from D′, and a face of two devices each refuse by name and send nothing to the pūlama; the bench verdict READS and never runs: a green one resting over the tree rides whole, a red or missing one rides as annotation, and each sends one name-successor-lei frame naming D′, the branch, the revision, the CI run as annotation and one device; a device count read nowhere reads one`, { skip: skip || shim !== SH }, async () => {
   const LEI = { ...REBUILT, FAKE_INTENT_SHOW: '{"devices":1}', FAKE_GH_RUN: "77:completed:success" };
-  const spend = (env, origin = true, houseFiles = {}) => run(shim, ["pulama", "name-successor", "--lei", "HEAD", "develop"], { envFile: PULAMA_ENV, checkout: "pulama", origin, houseFiles, env: { ...LEI, ...env } });
+  const spend = (env, origin = true, houseFiles = {}) => run(shim, ["pulama", "name-successor", "HEAD", "lei=develop"], { envFile: PULAMA_ENV, checkout: "pulama", origin, houseFiles, env: { ...LEI, ...env } });
   const quiet = (r) => assert.doesNotMatch(r.calls, /name-successor-lei/);
   const frameOf = (r) => JSON.parse(r.calls.match(/exec -T pulama node \S+ name-successor-lei (\{.*\})/)?.[1] ?? "null");
   const far = await spend({ FAKE_IMAGE_CLOSURE: CL("b") }, false);
@@ -2730,11 +2730,11 @@ test(`${name}: RED name-successor-lei-guards-the-spend: with no terminal and no 
 });
 test(`${name}: RED web2-annotates-never-decides (ruling 2026-11-25): a red CI run prints loudly and still sends the frame, an unreachable gh reads unread and blocks nothing, and no gh on the PATH blocks nothing; the local verdict alone decides`, { skip: skip || shim !== SH }, async () => {
   const LEI = { ...REBUILT, FAKE_INTENT_SHOW: '{"devices":1}' };
-  const first = await run(shim, ["pulama", "name-successor", "--lei", "HEAD", "develop"], { envFile: PULAMA_ENV, checkout: "pulama", origin: true, env: { ...LEI, FAKE_IMAGE_CLOSURE: CL("b") } });
+  const first = await run(shim, ["pulama", "name-successor", "HEAD", "lei=develop"], { envFile: PULAMA_ENV, checkout: "pulama", origin: true, env: { ...LEI, FAKE_IMAGE_CLOSURE: CL("b") } });
   const d = first.stderr.match(/reads (sha256:[0-9a-f]{64}) \(keeper-lei-image-differs\)/)?.[1];
   assert.ok(d, first.stderr);
   const frameOf = (r) => JSON.parse(r.calls.match(/exec -T pulama node \S+ name-successor-lei (\{.*\})/)?.[1] ?? "null");
-  const spend = (env) => run(shim, ["pulama", "name-successor", "--lei", "HEAD", "develop"], { envFile: PULAMA_ENV, checkout: "pulama", origin: true, env: { ...LEI, FAKE_IMAGE_CLOSURE: d, ...env } });
+  const spend = (env) => run(shim, ["pulama", "name-successor", "HEAD", "lei=develop"], { envFile: PULAMA_ENV, checkout: "pulama", origin: true, env: { ...LEI, FAKE_IMAGE_CLOSURE: d, ...env } });
   const redCi = await spend({ FAKE_GH_RUN: "77:completed:failure" });
   assert.equal(redCi.status, 0, redCi.stderr);
   assert.match(redCi.stderr, /CI RED[\s\S]*77:completed:failure[\s\S]*annotation, never a gate/);
@@ -2748,20 +2748,20 @@ test(`${name}: RED web2-annotates-never-decides (ruling 2026-11-25): a red CI ru
   assert.doesNotMatch(noGh.calls, /^GH /m);
 });
 test(`${name}: RED name-successor-lei-stays-internal: the rite's own step refuses a person at a terminal and names the rite; nothing reaches the pūlama`, { skip: skip || shim !== SH || !haveScript }, async () => {
-  const r = await run(shim, ["pulama", "name-successor", "--lei", "HEAD", "develop"], { envFile: PULAMA_ENV, checkout: "pulama", origin: true, tty: "", env: { ...REBUILT } });
+  const r = await run(shim, ["pulama", "name-successor", "HEAD", "lei=develop"], { envFile: PULAMA_ENV, checkout: "pulama", origin: true, tty: "", env: { ...REBUILT } });
   assert.notEqual(r.status, 0);
   assert.match(r.stdout, /the rite's own step[\s\S]*lares rite kukulu/);
   assert.doesNotMatch(r.calls, /name-successor-lei/);
 });
 test(`${name}: RED rebuild-image-names-the-keeper-lei: a moved closure the keeper's lei could spend on reads keeper lei, a stale live commit too; CONTROL: a live, current hand commit or the struck fire due reads no lei`, { skip: skip || shim !== SH }, async () => {
-  const lei = await run(shim, ["rebuild", "--image"], { envFile: PULAMA_ENV, checkout: "clean", env: { ...VESTS, FAKE_PULAMA_STATUS: '{"op":"status","lit":true,"keeper":{"v":1},"keeperLei":{"left":3,"floor":true},"leiReady":true}' } });
+  const lei = await run(shim, ["rebuild", "image=true"], { envFile: PULAMA_ENV, checkout: "clean", env: { ...VESTS, FAKE_PULAMA_STATUS: '{"op":"status","lit":true,"keeper":{"v":1},"keeperLei":{"left":3,"floor":true},"leiReady":true}' } });
   assert.match(lei.stdout, /"keeper":"lei"/);
-  const pending = await run(shim, ["rebuild", "--image"], { envFile: PULAMA_ENV, checkout: "clean", env: { ...VESTS, FAKE_PULAMA_STATUS: `{"op":"status","lit":true,"keeper":{"successor":"${CL("c")}"},"leiReady":true}` } });
+  const pending = await run(shim, ["rebuild", "image=true"], { envFile: PULAMA_ENV, checkout: "clean", env: { ...VESTS, FAKE_PULAMA_STATUS: `{"op":"status","lit":true,"keeper":{"successor":"${CL("c")}"},"leiReady":true}` } });
   assert.doesNotMatch(pending.stdout, /"keeper":"lei"/);
   // A STALE live commit (the pūlama reads `staleSuccessor`) binds nothing current: the lei supersedes it, so the reading names lei.
-  const stale = await run(shim, ["rebuild", "--image"], { envFile: PULAMA_ENV, checkout: "clean", env: { ...VESTS, FAKE_PULAMA_STATUS: `{"op":"status","lit":true,"keeper":{"successor":"${CL("c")}","staleSuccessor":true,"staleSuccessorWhy":"self-successor"},"leiReady":true}` } });
+  const stale = await run(shim, ["rebuild", "image=true"], { envFile: PULAMA_ENV, checkout: "clean", env: { ...VESTS, FAKE_PULAMA_STATUS: `{"op":"status","lit":true,"keeper":{"successor":"${CL("c")}","staleSuccessor":true,"staleSuccessorWhy":"self-successor"},"leiReady":true}` } });
   assert.match(stale.stdout, /"keeper":"lei"/);
-  const due = await run(shim, ["rebuild", "--image"], { envFile: PULAMA_ENV, checkout: "clean", env: { ...VESTS, FAKE_PULAMA_STATUS: '{"op":"status","lit":true,"keeper":{"struckDue":true},"leiReady":true}' } });
+  const due = await run(shim, ["rebuild", "image=true"], { envFile: PULAMA_ENV, checkout: "clean", env: { ...VESTS, FAKE_PULAMA_STATUS: '{"op":"status","lit":true,"keeper":{"struckDue":true},"leiReady":true}' } });
   assert.match(due.stdout, /"keeper":"struck-due"/);
 });
 test(`${name}: rebuild-stops-before-the-down-with-no-terminal: a moved closure, an unlit pūlama, or an image neither admitted nor offered names the hand act and moves nothing`, { skip }, async () => {
@@ -2835,12 +2835,12 @@ test(`${name}: rebuild-picks-up-where-the-house-stands: after a stop, the image 
   assert.match(dark.stdout, /the pūlama did not light \(above\); run `lares rite kukulu` again on a terminal, and it picks up from here/);
   assert.doesNotMatch(dark.calls, /up -d --wait lares|pulama-main\.js admit/);
 });
-test(`${name}: rebuild-reads-the-pulama-into-the-reading: --image names the pūlama's closure, whether it stands lit, whether it admitted the image, and whether a kūkulu offer carries it`, { skip }, async () => {
-  const r = await run(shim, ["rebuild", "--image"], { envFile: PULAMA_ENV, checkout: "clean", houseFiles: OFFER, env: { ...REBUILT, FAKE_IMAGE_CLOSURE: CL("a"), FAKE_PULAMA_CLOSURE: CL("a"), FAKE_PULAMA_STATUS: ADMITTED } });
+test(`${name}: rebuild-reads-the-pulama-into-the-reading: image=true names the pūlama's closure, whether it stands lit, whether it admitted the image, and whether a kūkulu offer carries it`, { skip }, async () => {
+  const r = await run(shim, ["rebuild", "image=true"], { envFile: PULAMA_ENV, checkout: "clean", houseFiles: OFFER, env: { ...REBUILT, FAKE_IMAGE_CLOSURE: CL("a"), FAKE_PULAMA_CLOSURE: CL("a"), FAKE_PULAMA_STATUS: ADMITTED } });
   assert.equal(r.status, 0, r.stderr);
   const reading = JSON.parse(r.stdout.trim().split("\n").at(-1));
   assert.deepEqual({ pulama: reading.pulama, lit: reading.lit, admitted: reading.admitted, offer: reading.offer, vessel: reading.vessel }, { pulama: "closure-level", lit: true, admitted: true, offer: true, vessel: "down" });
-  const moved = await run(shim, ["rebuild", "--image"], { envFile: PULAMA_ENV, checkout: "clean", env: { ...REBUILT, FAKE_IMAGE_CLOSURE: CL("b"), FAKE_PULAMA_CLOSURE: CL("a") } });
+  const moved = await run(shim, ["rebuild", "image=true"], { envFile: PULAMA_ENV, checkout: "clean", env: { ...REBUILT, FAKE_IMAGE_CLOSURE: CL("b"), FAKE_PULAMA_CLOSURE: CL("a") } });
   assert.equal(JSON.parse(moved.stdout.trim().split("\n").at(-1)).pulama, "moved");
 });
 test(`${name}: pulama-restand-recreates-on-the-current-image: it locks a running pūlama, recreates it with --force-recreate, and names it unlit (up on a terminal lights it and admits under the same route); it never lights or admits`, { skip }, async () => {
@@ -3361,7 +3361,7 @@ test("the hand verbs the shims send to the pūlama stay the names it dispatches 
   });
   test("sh: RED a red bench verdict annotates, never steps the tag back: the frame goes to the keeper and the tag stays on the build the rite raised", { skip: handless }, async () => {
     const LEI = { ...REBUILT, FAKE_INTENT_SHOW: '{"devices":1}', FAKE_GH_RUN: "77:completed:success" };
-    const spend = (env, houseFiles = {}) => run(shim, ["pulama", "name-successor", "--lei", "HEAD", "develop"], { envFile: PULAMA_ENV, checkout: "pulama", origin: true, houseFiles, env: { ...LEI, ...env } });
+    const spend = (env, houseFiles = {}) => run(shim, ["pulama", "name-successor", "HEAD", "lei=develop"], { envFile: PULAMA_ENV, checkout: "pulama", origin: true, houseFiles, env: { ...LEI, ...env } });
     const label = await spend({ FAKE_IMAGE_CLOSURE: CL("b") });
     const d = label.stderr.match(/reads (sha256:[0-9a-f]{64}) \(keeper-lei-image-differs\)/)?.[1];
     assert.ok(d, label.stderr);
@@ -3405,7 +3405,7 @@ test("the hand verbs the shims send to the pūlama stay the names it dispatches 
     }
   });
   // ONE PROOF (operator 2026-12-04: "it did ask for my password twice and that's friction"): ONE pūlama exec reads the route once
-  // and strings both halves of the kukulu lei under it (`lei kui '<terms>' --keeper <returns>`); no second `hoala-string` exec.
+  // and strings both halves of the kukulu lei under it (`lei kui '<terms>' keeper=<returns>`); no second `hoala-string` exec.
   test("sh: RED one-proof-strings-both-halves: under a pūlama on a hand's terminal, lei kui rite=kukulu runs ONE pūlama exec that names the keeper half's returns, names the custody before the route, lands the vessel half and says one route, both halves strung; unstring ends both; a refused vessel half strings no keeper half", { skip: !haveScript || handless }, async () => {
     const terms = '{"face":1,"rite":"kukulu","branch":"main","returns":3,"after":null}';
     const answer = '{"op":"lei","reading":"signed","face":1,"record":{"body":{"act":"lei"}},"keeper":{"op":"hoala-string","reading":"strung","returns":3}}';
@@ -3415,13 +3415,13 @@ test("the hand verbs the shims send to the pūlama stay the names it dispatches 
     const lines = r.calls.split("\n");
     const sign = lines.filter((l) => /pulama-main\.js lei kui /.test(l));
     assert.equal(sign.length, 1, `one pūlama exec signs:\n${r.calls}`);
-    assert.match(sign[0], /--profile pulama exec --no-TTY=false pulama node \S+pulama-main\.js lei kui \S+ --keeper 3$/);
+    assert.match(sign[0], /--profile pulama exec --no-TTY=false pulama node \S+pulama-main\.js lei kui \S+ keeper=3$/);
     assert.doesNotMatch(r.calls, /pulama-main\.js hoala-string/);
     assert.ok(lines.findIndex((l) => l.includes("lei land ")) > lines.indexOf(sign[0]), `the vessel half lands after the one signing:\n${r.calls}`);
     assert.match(r.stdout, /the kukulu lei's keeper half rests the keys this keeper holds on THIS machine[\s\S]*`lares lei unstring rite=kukulu` destroys both at once[\s\S]*pūlama route[\s\S]*one route, both halves strung/);
     // A YES confirms the keeper's count, and no returns= rides the rite's own count.
     const yes = await run(shim, ["lei", "kui", "rite=kukulu", "branch=main", "all=true", "yes=true"], { envFile: PULAMA_ENV, tty: "", env });
-    assert.match(yes.calls, /pulama-main\.js lei kui \S+ --keeper 6 --yes$/m);
+    assert.match(yes.calls, /pulama-main\.js lei kui \S+ keeper=6 yes=true$/m);
     // A KEEPER HALF ITS DOOR REFUSED: the vessel half lands, the shim names the refusal and exits non-zero.
     const kept = await run(shim, ["lei", "kui", "rite=kukulu", "branch=main", "returns=3", "all=true"], { envFile: PULAMA_ENV, tty: "", env: { ...env, FAKE_LEI_ANSWER: answer.replace('"reading":"strung"', '"reading":"hoala-device-unseated"') } });
     assert.notEqual(kept.status, 0);

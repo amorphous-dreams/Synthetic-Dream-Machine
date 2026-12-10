@@ -394,7 +394,7 @@ tools/lares-container.sh down                                    # a census that
 mkdir -p ~/.lares-next/config && cp -a ~/.lares/sensoriums ~/.lares/library ~/.lares-next/
 tools/lares-container.sh found hearth=true name="${PET0:?}" chair="${CHAIR0:?}"   # the names persona list read on the standing house
 # re-state the temp consent by hand: projection.temp from ~/.lares/config/config.json into ~/.lares-next/config/config.json
-tools/lares-container.sh up --workspace house-backup=<the keep checkout, as the standing house binds it>   # up unlocks on the attached terminal; the keep's last cut rests there, read where it lies
+tools/lares-container.sh up workspace=house-backup=<the keep checkout, as the standing house binds it>   # up unlocks on the attached terminal; the keep's last cut rests there, read where it lies
 tools/lares-container.sh persona new 1 name="${PET1:?}"   # asks to bind a route of its own: type the same passphrase
 tools/lares-container.sh persona new 2 name="${PET2:?}"   # the same passphrase again
 tools/lares-container.sh wear 1             # each face stands lit in a composition once
@@ -615,6 +615,6 @@ A seat in a Nexus records a Kahu relation, held by a seat key apart from the per
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;nRcvKv0CewOQjjozZMKJrSJPGZ0ti-uWwklLNyLpZ94`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;xp0TJ7TmHZzA1BlLr09mJsp4HIM2hVmMG4-D5IrpXck`>>
 
 <<^ code=`&#x0004;` to=`?`>>

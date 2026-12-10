@@ -36,7 +36,7 @@ function fakes(over: { begin?: RiteVerbAnswer; land?: RiteVerbAnswer; reading?: 
   const ports: RitePorts = {
     checkout: async () => { calls.push("checkout"); return { head: HEAD, branch: "main" }; },
     stage: async (target) => { calls.push(`stage ${JSON.stringify(target)}`); return { code: over.stage ?? 0, reading: { ...READING, ...over.reading } }; },
-    raise: async (rev, keeper) => { calls.push(`raise ${rev}${keeper ? ` --keeper-to ${keeper.to}` : ""}`); return over.raise ?? 0; },
+    raise: async (rev, keeper) => { calls.push(`raise ${rev}${keeper ? ` keeper-to=${keeper.to}` : ""}`); return over.raise ?? 0; },
     ...(over.keeper === undefined ? {} : { keeperStand: async () => { calls.push("keeper-stand"); return over.keeper ?? null; } }),
     // One answer for every lei read, or a list read in order (its last answer repeats): `leiReads` records each read's branch.
     ...(over.leiStands === undefined ? {} : { leiStands: (() => {
@@ -146,7 +146,7 @@ describe("kukulu-asks-a-route-only-where-the-day-owes-one", () => {
     const f = fakes({ tty: false, reading: { pulama: "moved", lit: true, keeper: "vests" }, keeper: { to, closure } });
     expect((await riteKukulu(f.ports, {})).code).toBe(0);
     const offer = `rite-offer ${JSON.stringify({ branch: "main", head: HEAD, image: IMAGE, keeperTo: to, keeperNext: closure })}`;
-    expect(f.calls).toEqual(["checkout", STAGE, BEGIN, "keeper-stand", offer, `raise ${HEAD} --keeper-to ${to}`, LAND]);
+    expect(f.calls).toEqual(["checkout", STAGE, BEGIN, "keeper-stand", offer, `raise ${HEAD} keeper-to=${to}`, LAND]);
     for (const over of [
       { reading: { pulama: "moved" as const, lit: true, keeper: "struck-due" as const }, keeper: { to, closure } },
       { reading: { pulama: "moved" as const, lit: false, keeper: "vests" as const }, keeper: { to, closure } },
@@ -178,7 +178,7 @@ describe("kukulu-asks-a-route-only-where-the-day-owes-one", () => {
     const f = fakes({ tty: false, reading: { pulama: "moved", lit: true, keeper: "lei" }, keeper: { to, closure }, leiSpend: true, leiStands: true });
     expect((await riteKukulu(f.ports, {})).code).toBe(0);
     const offer = `rite-offer ${JSON.stringify({ branch: "main", head: HEAD, image: IMAGE, keeperTo: to, keeperNext: closure })}`;
-    expect(f.calls).toEqual(["checkout", "checkout", STAGE, `keeper-lei-spend ${HEAD} main`, BEGIN, "keeper-stand", offer, `raise ${HEAD} --keeper-to ${to}`, LAND]);
+    expect(f.calls).toEqual(["checkout", "checkout", STAGE, `keeper-lei-spend ${HEAD} main`, BEGIN, "keeper-stand", offer, `raise ${HEAD} keeper-to=${to}`, LAND]);
     expect(f.said.join("\n")).toMatch(/the kukulu lei on main licenses a successor naming the closure of a{12}; the rite's return spends on it, and the living fire passes with no route/);
     const refused = fakes({ tty: false, reading: { pulama: "moved", lit: true, keeper: "lei" }, keeper: { to, closure }, leiSpend: false, leiStands: true });
     expect(await riteKukulu(refused.ports, {})).toMatchObject({ code: 0, data: { begun: false, awaits: "hand" } });
@@ -205,7 +205,7 @@ describe("kukulu-asks-a-route-only-where-the-day-owes-one", () => {
     const f = fakes({ ...keeperLei, leiStands: [null, true] });
     const out = await riteKukulu(f.ports, {});
     const offer = `rite-offer ${JSON.stringify({ branch: "main", head: HEAD, image: IMAGE, keeperTo: to, keeperNext: closure })}`;
-    expect(f.calls).toEqual(["checkout", "checkout", STAGE, `keeper-lei-spend ${HEAD} main`, BEGIN, "keeper-stand", offer, `raise ${HEAD} --keeper-to ${to}`, LAND]);
+    expect(f.calls).toEqual(["checkout", "checkout", STAGE, `keeper-lei-spend ${HEAD} main`, BEGIN, "keeper-stand", offer, `raise ${HEAD} keeper-to=${to}`, LAND]);
     expect(out).toMatchObject({ code: 0, data: { begun: true, landed: true, par: true, tesserae: [{ face: "h0", tessera: TESSERA }] } });
     expect(f.leiReads).toEqual(["main", "main"]);
     expect(f.said.join("\n")).toMatch(/the kukulu lei on main answered no reading before the image step; the rite reads it once more here[\s\S]*the kukulu lei on main stands with a return left[\s\S]*the living fire passes with no route/);
@@ -367,7 +367,7 @@ describe("the closure speaks: a pre-rite reading names whether the kūkulu needs
       else if (row.line.startsWith("needs your hand")) expect(raised, `${row.name}: ${f.said.join(" | ")}`).toBe(false);
       else {
         expect(raised && out.code === 0, `${row.name}: ${f.said.join(" | ")}`).toBe(true);
-        if (row.line.startsWith("keeper vests")) expect(f.calls, row.name).toContain(`raise ${HEAD} --keeper-to ${to}`);
+        if (row.line.startsWith("keeper vests")) expect(f.calls, row.name).toContain(`raise ${HEAD} keeper-to=${to}`);
         if (row.line === "keeper vests under the standing lei") expect(f.calls, row.name).toContain(`keeper-lei-spend ${HEAD} main`);
       }
     }
@@ -810,7 +810,7 @@ describe("kukulu-offer-reaches-the-new-vessel (the host's step)", () => {
     expect(() => plan("offer", "branch=main", `head=${HEAD}`)).toThrow(RiteUsage);
   });
 
-  it("RED: the offer carries the keeper move the vessel reads: `--keeper-to <64 hex> --keeper-next sha256:<64 hex>` plan `keeperTo`/`keeperNext`; CONTROL: one without the other, or a malformed key or closure, refuses by usage and names the cure", () => {
+  it("RED: the offer carries the keeper move the vessel reads: `keeper-to=<64 hex> keeper-next=sha256:<64 hex>` plan `keeperTo`/`keeperNext`; CONTROL: one without the other, or a malformed key or closure, refuses by usage and names the cure", () => {
     const to = "d".repeat(64), closure = "sha256:" + "e".repeat(64);
     expect(plan("offer", "branch=main", `head=${HEAD}`, `image=${IMAGE}`, `keeper-to=${to}`, `keeper-next=${closure}`))
       .toEqual({ verb: "rite-offer", args: { branch: "main", head: HEAD, image: IMAGE, keeperTo: to, keeperNext: closure } });

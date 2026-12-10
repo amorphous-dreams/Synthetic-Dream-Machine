@@ -683,7 +683,7 @@ export function pulamaHandDoor(a: {
         if (!a.hoala.seated()) return { op: "hoala-string", reading: "hoala-device-unseated", detail: "this keeper mounts no device directory, so no device key rests and no hoʻāla lei strings; raise the keeper on an image and compose file that carry the device volume (`lares rite kukulu`), then string again" };
         const returns = f["returns"];
         if (typeof returns !== "number" || !Number.isSafeInteger(returns) || returns < 1) return { op: "hoala-string", reading: "hoala-malformed", detail: "a hoʻāla lei names its returns, a count of at least one: lares lei kui rite=hoala returns=<n>" };
-        if (returns > HOALA_RETURNS_ASK_ABOVE && f["confirm"] !== true) return { op: "hoala-string", reading: "hoala-returns-unconfirmed", detail: `this lei would carry ${returns} returns, more than ${HOALA_RETURNS_ASK_ABOVE}; confirm the count to string it (--yes)` };
+        if (returns > HOALA_RETURNS_ASK_ABOVE && f["confirm"] !== true) return { op: "hoala-string", reading: "hoala-returns-unconfirmed", detail: `this lei would carry ${returns} returns, more than ${HOALA_RETURNS_ASK_ABOVE}; confirm the count to string it (yes=true)` };
         if ((await openFaces()).length === 0) return { op: "hoala-string", reading: "face-locked", detail: "no face stands lit at this keeper, so a restart would relight none; light it with the route that opens your faces (`lares rite hoala` on a terminal), then string again", ...status() };
         if (f["check"] === true) return { op: "hoala-string", reading: "ready", returns };
         const credentials = credentialsOf(f["credentials"]);

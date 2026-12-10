@@ -22,11 +22,11 @@
  *            door's own check), then the door (an unlit pūlama asks no route), then the route on a real terminal, naming the face,
  *            the region and the blob count; the face root signs that one offering at the door, and the answer carries it for the
  *            vessel to land (`lares nexus publish plugins source=<dir> land='<answer>'`)
- *   sign     `sign '<terms>'`: the terms a ward act's `--terms` prints under a pūlama (`lares kahua lift|withdraw|carry terms=true`):
+ *   sign     `sign '<terms>'`: the terms a ward act's `terms=true` prints under a pūlama (`lares kahua lift|withdraw|carry terms=true`):
  *            the face, the record's kind (`pulama-sign`'s closed table) and the one record. The door checks every rule it holds
  *            first (`check`: the kind, the record's shape, the face's root and group), then the route reads on a real terminal,
  *            naming what the root signs; the root signs that one record, and the answer carries it for the vessel to land
- *            (`--land '<answer>'`)
+ *            (`land='<answer>'`)
  *   keep-seat  read the route on a real terminal, hand it to the hand door: the route proves against the lit holder and a fresh
  *            keep pair mints under it. The pūlama's container stands read-only and binds config read-only, so the verb writes NOTHING:
  *            it prints exactly ONE stdout line (`keepSeatLine`) the host's shim writes to the house's `keep-seat.json` at 0600, or
@@ -105,7 +105,7 @@ export function readRoute(label: string, what: string, terminal: RouteTerminal =
   });
 }
 
-export const PULAMA_VERB_USAGE = `usage: pulama-main.js serve | light [<face>…] [admit=true] | admit | unadmit <image digest> | recard <face> | backup <face> | rekey vessel|<face> | lei kui|restring|unstring '{"face":…,"rite":…,"branch":…,…}' | lei kui '{"faces":[…]}' [--keeper <returns> [--yes]] | hoala-string <returns> [--yes] | hoala | hoala-admit | hoala-unstring | publish '{"face":…,"offering":{"offeror":…,"pluginsCid":…,"blobs":[…]}}' | sign '{"face":…,"kind":"kahua-act"|"plugin-offering","record":{…}}' | keep-seat | lock [<face>…] | status | image <digest> | image '{"digest":…,"seed":…,"closure":…}' | tessera | closure <sha256:…> | name-successor <sha256:…> [--devices <n>] [--cosign <json>] | keeper-offer | keeper-vest '{"to":…,"closure":…}' | keeper-receive '{"slot":…}' | keeper-land | take-fire`;
+export const PULAMA_VERB_USAGE = `usage: pulama-main.js serve | light [<face>…] [admit=true] | admit | unadmit <image digest> | recard <face> | backup <face> | rekey vessel|<face> | lei kui|restring|unstring '{"face":…,"rite":…,"branch":…,…}' | lei kui '{"faces":[…]}' [keeper=<returns> [yes=true]] | hoala-string <returns> [yes=true] | hoala | hoala-admit | hoala-unstring | publish '{"face":…,"offering":{"offeror":…,"pluginsCid":…,"blobs":[…]}}' | sign '{"face":…,"kind":"kahua-act"|"plugin-offering","record":{…}}' | keep-seat | lock [<face>…] | status | image <digest> | image '{"digest":…,"seed":…,"closure":…}' | tessera | closure <sha256:…> | name-successor <sha256:…> [devices=<n>] [cosign=<json>] | keeper-offer | keeper-vest '{"to":…,"closure":…}' | keeper-receive '{"slot":…}' | keeper-land | take-fire`;
 
 /**
  * THE STATUS LINES a person reads (`status`, on stderr beside the JSON): the image line (`image <digest> admitted` or
@@ -226,10 +226,10 @@ export async function runHandVerb(verb: string, arg: string | readonly string[] 
     return ports.ask({ op: "unadmit", image: arg, credentials: [{ kind: "passphrase", passphrase }] });
   }
   if (verb === "lei") {
-    // THE LINE: an act and one JSON object of terms, and for a kukulu kui the keeper half's count (`--keeper <returns> [--yes]`);
+    // THE LINE: an act and one JSON object of terms, and for a kukulu kui the keeper half's count (`keeper=<returns> [yes=true]`);
     // a route never rides it.
-    if (!Array.isArray(arg) || (arg.length !== 2 && arg.length !== 4 && arg.length !== 5)) throw new PulamaVerbUsage();
-    const [act, raw, flag, count, yes] = arg as readonly string[];
+    if (!Array.isArray(arg) || (arg.length !== 2 && arg.length !== 3 && arg.length !== 4)) throw new PulamaVerbUsage();
+    const [act, raw, keeperWord, yes] = arg as readonly string[];
     if (act !== "kui" && act !== "restring" && act !== "unstring") throw new PulamaVerbUsage();
     let terms: unknown;
     try { terms = JSON.parse(raw!); } catch { throw new PulamaVerbUsage(); }
@@ -244,9 +244,10 @@ export async function runHandVerb(verb: string, arg: string | readonly string[] 
     // reads proves both halves: each door frame carries that same proof and proves it itself, so neither half takes a weaker one.
     let keeper: { returns: number; confirm?: true } | null = null;
     if (arg.length > 2) {
-      if (flag !== "--keeper" || !/^[1-9]\d{0,3}$/.test(count ?? "") || (yes !== undefined && yes !== "--yes")) throw new PulamaVerbUsage();
+      const count = /^keeper=([1-9]\d{0,3})$/.exec(keeperWord ?? "")?.[1];
+      if (count === undefined || (yes !== undefined && yes !== "yes=true")) throw new PulamaVerbUsage();
       if (act !== "kui" || !each.every((f) => f["rite"] === "kukulu")) throw new PulamaVerbUsage();
-      keeper = { returns: Number(count), ...(yes === "--yes" ? { confirm: true as const } : {}) };
+      keeper = { returns: Number(count), ...(yes === "yes=true" ? { confirm: true as const } : {}) };
     }
     // THE DOOR READS FIRST: an unlit pūlama refuses here, before anybody types a route.
     const standing = await ports.ask({ op: "status" });
@@ -318,17 +319,18 @@ export async function runHandVerb(verb: string, arg: string | readonly string[] 
     return ports.ask({ op: "sign", face: t["face"], kind: t["kind"], record: t["record"], credentials: [{ kind: "passphrase", passphrase }] });
   }
   if (verb === "name-successor") {
-    // `name-successor <sha256:…> [--devices <n>] [--cosign <json>]`: the host shim names the most devices any lit face holds, as the
+    // `name-successor <sha256:…> [devices=<n>] [cosign=<json>]`: the host shim names the most devices any lit face holds, as the
     // vessel read it, and the co-sign the vessel spent over this commit (`lares intent keeper-cosign`: its nonce and each face's proof).
     const words = typeof arg === "string" ? [arg] : Array.isArray(arg) ? [...arg] : [];
     const digest = words[0];
     if (typeof digest !== "string" || !/^sha256:[0-9a-f]{64}$/.test(digest)) throw new PulamaVerbUsage();
     const extra: Record<string, unknown> = {};
-    for (let i = 1; i < words.length; i += 2) {
-      const flag = words[i], value = words[i + 1];
-      if (typeof value !== "string") throw new PulamaVerbUsage();
-      if (flag === "--devices" && !("devices" in extra) && /^[1-9]\d{0,3}$/.test(value)) extra["devices"] = Number(value);
-      else if (flag === "--cosign" && !("cosign" in extra)) { try { extra["cosign"] = JSON.parse(value); } catch { throw new PulamaVerbUsage(); } }
+    for (const word of words.slice(1)) {
+      const eq = typeof word === "string" ? word.indexOf("=") : -1;
+      if (eq < 1) throw new PulamaVerbUsage();
+      const key = word.slice(0, eq), value = word.slice(eq + 1);
+      if (key === "devices" && !("devices" in extra) && /^[1-9]\d{0,3}$/.test(value)) extra["devices"] = Number(value);
+      else if (key === "cosign" && !("cosign" in extra)) { try { extra["cosign"] = JSON.parse(value); } catch { throw new PulamaVerbUsage(); } }
       else throw new PulamaVerbUsage();
     }
     const devices = extra;
@@ -341,11 +343,11 @@ export async function runHandVerb(verb: string, arg: string | readonly string[] 
     return ports.ask({ op: "name-successor", next: digest, ...devices, credentials: [{ kind: "passphrase", passphrase }] });
   }
   if (verb === "hoala-string") {
-    // `hoala-string <returns> [--yes]`: THE DOOR READS FIRST (`check`): an unlit keeper, an unreported closure, no device directory, no
+    // `hoala-string <returns> [yes=true]`: THE DOOR READS FIRST (`check`): an unlit keeper, an unreported closure, no device directory, no
     // lit face and an unconfirmed count each refuse here, before anybody types a route.
     const words = typeof arg === "string" ? [arg] : Array.isArray(arg) ? [...arg] : [];
-    if (words.length < 1 || words.length > 2 || !/^[1-9]\d{0,3}$/.test(words[0]!) || (words.length === 2 && words[1] !== "--yes")) throw new PulamaVerbUsage();
-    const terms = { returns: Number(words[0]), ...(words[1] === "--yes" ? { confirm: true } : {}) };
+    if (words.length < 1 || words.length > 2 || !/^[1-9]\d{0,3}$/.test(words[0]!) || (words.length === 2 && words[1] !== "yes=true")) throw new PulamaVerbUsage();
+    const terms = { returns: Number(words[0]), ...(words[1] === "yes=true" ? { confirm: true } : {}) };
     const ready = await ports.ask({ op: "hoala-string", ...terms, check: true });
     if (ready["reading"] !== "ready") return ready;
     const passphrase = await ports.route(`pūlama route, to string a hoʻāla lei of ${terms.returns} return(s) (each host restart then relights this keeper with no route): `, "a hoʻāla lei");

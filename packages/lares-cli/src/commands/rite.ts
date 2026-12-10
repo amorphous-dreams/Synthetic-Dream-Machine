@@ -303,7 +303,7 @@ const runShim = (shim: string, argv: readonly string[]): Promise<number> => new 
 
 /** The shim's image step (`rebuild image=`): its lines show on this terminal, and its last stdout line carries the reading. */
 const stageShim = (shim: string, target: StageTarget): Promise<{ code: number; reading: StandReading | null }> => new Promise((resolve) => {
-  const child = spawn(shim, ["rebuild", "--image", ...("prior" in target ? ["--prior"] : ["--at", target.at])], { stdio: ["inherit", "pipe", "inherit"] });
+  const child = spawn(shim, ["rebuild", "image=true", "prior" in target ? "prior=true" : `at=${target.at}`], { stdio: ["inherit", "pipe", "inherit"] });
   let text = "";
   child.stdout.setEncoding("utf8").on("data", (chunk: string) => { text += chunk; });
   child.once("error", () => resolve({ code: 127, reading: null }));
@@ -613,7 +613,7 @@ function hostPorts(shim: string, say: (line: string) => void): RitePorts {
     sync: () => syncCheckout(CHECKOUT),
     checkout: async () => ({ head: await git(["rev-parse", "HEAD"]), branch: await git(["rev-parse", "--abbrev-ref", "HEAD"]) }),
     stage: (target) => stageShim(shim, target),
-    raise: (revision, keeper) => runShim(shim, ["rebuild", "--at", revision, "--keep-after-landing", ...(keeper ? ["--keeper-to", keeper.to] : [])]),
+    raise: (revision, keeper) => runShim(shim, ["rebuild", `at=${revision}`, "keep-after-landing=true", ...(keeper ? [`keeper-to=${keeper.to}`] : [])]),
     // THE KEEPER MOVE: the shim stands the successor and prints one JSON line naming its key and closure.
     keeperStand: async () => {
       const line = await shimRead(shim, ["keeper-stand"]);
@@ -623,7 +623,7 @@ function hostPorts(shim: string, say: (line: string) => void): RitePorts {
       } catch { return null; }
     },
     // THE COMMIT THE KUKULU LEI LICENSES: the shim's guards, then the keeper rests it; its lines name any refusal.
-    keeperLeiSpend: async (revision, branch) => (await runShim(shim, ["pulama", "name-successor", "--lei", revision, branch])) === 0,
+    keeperLeiSpend: async (revision, branch) => (await runShim(shim, ["pulama", "name-successor", revision, `lei=${branch}`])) === 0,
     // THE PRE-RAISE IMAGE ADMISSION (trust in the image alone, never a face): with no terminal the shim's `pulama admit` admits the tag's image under the kukulu lei's keeper half, on this raise's one return.
     admitByLei: async () => (await runShim(shim, ["pulama", "admit"])) === 0,
     tty: () => process.stdin.isTTY === true && process.stdout.isTTY === true,
@@ -641,7 +641,7 @@ function hostPorts(shim: string, say: (line: string) => void): RitePorts {
     // THE PERMANENT MARK: written at par, read by the next run's supersede.
     markPermanent: async (mark) => writePermanentMark(mark),
     permanent: async () => readPermanentMark(),
-    // THE KEEP AFTER THE LANDING: the raise defers the keep a down left owed (`--keep-after-landing`), and the rite runs it here.
+    // THE KEEP AFTER THE LANDING: the raise defers the keep a down left owed (`keep-after-landing=true`), and the rite runs it here.
     keepOwed: () => runShim(shim, ["keep-owed"]),
     // THE LAG AFTER THE RAISE: read in the vessel that stands; a household's canon follows the head through the vessel's lay, diff-gated.
     floorCard: async () => { const read = await cliVerb(["vessel", "floor", "status"]); const card = read.ok ? read.output["card"] as { title?: unknown } | undefined : undefined; return typeof card?.title === "string" ? { title: card.title } : null; },

@@ -103,10 +103,10 @@ describe("RED name-successor names one successor under the hand's route", () => 
     const h = await house("name-successor-verb");
     const labels: string[] = [];
     const frames: Array<Readonly<Record<string, unknown>>> = [];
-    const answer = await runHandVerb("name-successor", [D2, "--devices", "1"], { ask: (f) => { frames.push(f); return h.old(f); }, route: async (label) => { labels.push(label); return FIXTURE_PASSPHRASE; } });
+    const answer = await runHandVerb("name-successor", [D2, "devices=1"], { ask: (f) => { frames.push(f); return h.old(f); }, route: async (label) => { labels.push(label); return FIXTURE_PASSPHRASE; } });
     expect(answer).toMatchObject({ reading: "named", next: D2 });
     expect(frames.at(-1)).toMatchObject({ op: "name-successor", devices: 1 });
-    await expect(runHandVerb("name-successor", [D2, "--devices", "0"], { ask: (f) => h.old(f), route: async () => FIXTURE_PASSPHRASE })).rejects.toThrow(/usage/);
+    await expect(runHandVerb("name-successor", [D2, "devices=0"], { ask: (f) => h.old(f), route: async () => FIXTURE_PASSPHRASE })).rejects.toThrow(/usage/);
     expect(labels).toEqual([expect.stringContaining(D2)]);
     expect(handVerbExit("name-successor", answer)).toBe(0);
     expect(handVerbExit("keeper-vest", { op: "keeper-vest", reading: "closure-differs" })).toBe(1);

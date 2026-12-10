@@ -22,7 +22,7 @@
 //
 // THE DASH SPELLINGS BURNED. Every line takes its params as name=value (packages/lares-cli/src/parse-args.ts), and the parser
 // refuses every `--name`, so a named line spelling one (`lares rite kukulu --dry-run`, `lares wiki status --json`) teaches a
-// line that refuses, and reads red here. The host shim's own verbs keep their own grammar, and a token past a bare `--` rides to
+// line that refuses, and reads red here. The host shim's own verbs carry compose's dashes through (`down`, `logs`, `build`), and a token past a bare `--` rides to
 // another program whole. `lares help <door> …` reads its door words as the line they name.
 //
 // Exit 0 = every named command answers and every argument door branches on no word. The pure readers below carry their own

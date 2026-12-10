@@ -1,7 +1,7 @@
 #!/bin/sh
 # lares-container — the HOST shim for the surface vessel (docker-compose.surface.yml).
 #
-#   lares-container.sh up [--capture <dir>]... [--workspace <name>=<dir>]...
+#   lares-container.sh up [capture=<dir>]... [workspace=<name>=<dir>]...
 #                                                stand the vessel (detached) and wait until it answers healthy
 #   lares-container.sh down [compose-down args]  stop it and remove its container (the house stays in LARES_HOUSE),
 #                                                after a census of what a stop would drop (below)
@@ -19,20 +19,20 @@
 #                                                prompt, and the vessel's `persona new` names and pours it; a face that stands
 #                                                already goes straight to the vessel
 #   lares-container.sh logs [compose-logs args]  follow the vessel's log
-#   lares-container.sh build [--at <rev>] [compose-build args]
+#   lares-container.sh build [at=<rev>] [compose-build args]
 #                                                build the vessel image (every package the vessel runs) from one commit
-#                                                (HEAD unless --at names another), unpacked from its archive under the
+#                                                (HEAD unless at= names another), unpacked from its archive under the
 #                                                house's cache, through the env file, stamping that revision as its
 #                                                label; an uncommitted or untracked file never rides it, and a dirty
 #                                                tree builds from HEAD and names what it left out; no checkout refuses
-#   lares-container.sh rebuild [--at <rev> | --prior] [--image]
+#   lares-container.sh rebuild [at=<rev> | prior=true] [image=true]
 #                                                the restand `lares rite kukulu` calls (the one human verb): the image of
 #                                                the revision (the tag, a kept rev tag, or a build), then down (keep,
 #                                                census), the pūlama re-stood and lit on this terminal where its code moved
 #                                                or it stands unlit, up, its admit where owed, the last face worn. It reads
 #                                                where the house stands each run, so a stopped run picks up from there; with
 #                                                no terminal, a light or admit owed stops it before anything moves.
-#                                                `--image` stops after the image and prints the reading as one JSON line; `--keep-after-landing` (the rite's) leaves a keep a down
+#                                                `image=true` stops after the image and prints the reading as one JSON line; `keep-after-landing=true` (the rite's) leaves a keep a down
 #                                                left owed to `keep-owed`, which the rite runs once it lands its halves
 #   lares-container.sh keep-owed                 run the keep a down left owed (`run/keep-owed`) once the census reads
 #                                                clean, or name its deferral; it waits while a kūkulu half rests unlanded
@@ -896,23 +896,23 @@ verb=$1; shift
 
 # A WORKSPACE (cabal-realm#/the-working-layer): an operator-configured directory a private wiki's workspace mirror rests in,
 # bound read-write at `/lar/workspaces/<name>` (a wiki's share row names it: `lares wiki share <wiki> workspace=<name>`).
-# They come from `--workspace <name>=<dir>` on `up` and from LARES_WORKSPACES (the environment or the env file: `;`-separated
+# They come from `workspace=<name>=<dir>` on `up` and from LARES_WORKSPACES (the environment or the env file: `;`-separated
 # `<name>=<dir>` pairs, so they stand on every up). A workspace inside LARES_HOUSE/hearth refuses by name: a re-founding
 # clears the hearth. The checkout and LARES_WORKSPACE bind like any directory (founding road rank 4j: the checkout counts as
 # the cabal's working surface). A name binds once.
 workspace_names=" "
 workspace_bind() { # $1 = name=dir; appends one bind to $workspace_files
   pair=$1
-  case "$pair" in *=*) ;; *) die "--workspace wants <name>=<dir>, and \"$pair\" names no '='" ;; esac
+  case "$pair" in *=*) ;; *) die "workspace= wants <name>=<dir>, and \"$pair\" names no '='" ;; esac
   name=${pair%%=*}; wdir=${pair#*=}
-  printf '%s' "$name" | grep -Eq '^[a-z0-9][a-z0-9._-]{0,63}$' || die "--workspace: \"$name\" names no workspace (lower-case letters, digits, '.', '_' and '-')"
-  case "$workspace_names" in *" $name "*) die "--workspace: \"$name\" binds once" ;; esac
-  real=$(realpath -e -- "$wdir" 2>/dev/null) || die "--workspace $name: $wdir is no directory"
-  [ -d "$real" ] || die "--workspace $name: $wdir is no directory"
+  printf '%s' "$name" | grep -Eq '^[a-z0-9][a-z0-9._-]{0,63}$' || die "workspace=: \"$name\" names no workspace (lower-case letters, digits, '.', '_' and '-')"
+  case "$workspace_names" in *" $name "*) die "workspace=: \"$name\" binds once" ;; esac
+  real=$(realpath -e -- "$wdir" 2>/dev/null) || die "workspace=$name: $wdir is no directory"
+  [ -d "$real" ] || die "workspace=$name: $wdir is no directory"
   hearth_real=$(realpath -m -- "$HOUSE/hearth")
-  case "$real/" in "$hearth_real/"*) die "--workspace $name refuses $real — it rests inside the hearth ($hearth_real)" ;; esac
+  case "$real/" in "$hearth_real/"*) die "workspace=$name refuses $real — it rests inside the hearth ($hearth_real)" ;; esac
   case "$real" in *"
-"*) die "--workspace refuses a path that holds a newline" ;; esac
+"*) die "workspace= refuses a path that holds a newline" ;; esac
   yaml_dir=$(printf '%s' "$real" | sed -e "s/'/''/g" -e 's/\$/$$/g')
   workspace_names="$workspace_names$name "
   workspace_files="$workspace_files
@@ -967,7 +967,7 @@ raise_services() { # $1 = an override file, or nothing; prints the services the 
 }
 
 # THE RESTART KEEPS THE WORKSPACES: compose recreates a container whose configuration moved, so a restart's `up` carries every
-# LARES_WORKSPACES bind, as the operator's `up` did. A workspace named by `--workspace` alone rides that one `up`.
+# LARES_WORKSPACES bind, as the operator's `up` did. A workspace named by `workspace=` alone rides that one `up`.
 up_with_workspaces() {
   workspace_files=""; workspace_names=" "
   configured=$(value_of LARES_WORKSPACES)
@@ -1365,7 +1365,7 @@ EOF
 
 # THE HOST BUILDS FROM THE SAME REVISION. The host's own `lares` runs this checkout's build, so an image built from the
 # commit the checkout stands at takes the host CLI with it (`pnpm run build:host`): one verb keeps the two in step. A
-# checkout standing elsewhere (a `--at` of another commit) keeps its own build, and the line names both revisions.
+# checkout standing elsewhere (an `at=` of another commit) keeps its own build, and the line names both revisions.
 build_host() { # $1 = the checkout's top, $2 = the revision the image carries
   h_head=$(git -C "$1" rev-parse HEAD 2>/dev/null) || h_head=""
   h_short=$(printf '%s' "$2" | cut -c1-12)
@@ -1411,17 +1411,18 @@ up_verb() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
       forge) FORGE_ALONE=yes; shift ;;
-      --capture)
-        [ "$#" -ge 2 ] || die "--capture wants a directory"
-        dir=$(CDPATH= cd -- "$2" 2>/dev/null && pwd -P) || die "--capture: $2 is no directory"
+      capture=*)
+        c_arg=${1#capture=}
+        [ -n "$c_arg" ] || die "capture= wants a directory"
+        dir=$(CDPATH= cd -- "$c_arg" 2>/dev/null && pwd -P) || die "capture=: $c_arg is no directory"
         case "$dir" in
-          /|/home|"$(CDPATH= cd -- "${HOME:-/nonexistent}" 2>/dev/null && pwd -P)") die "--capture refuses $dir — name a session root inside it, never a home directory whole" ;;
+          /|/home|"$(CDPATH= cd -- "${HOME:-/nonexistent}" 2>/dev/null && pwd -P)") die "capture= refuses $dir — name a session root inside it, never a home directory whole" ;;
         esac
-        [ ! -S "$dir" ] || die "--capture refuses $dir — it is a socket, not a session root"
+        [ ! -S "$dir" ] || die "capture= refuses $dir — it holds a socket, not a session root"
         # The path rides the override as a single-quoted YAML scalar (a quote doubles, nothing else escapes), with
         # each dollar sign doubled so compose reads it as a literal and interpolates nothing.
         case "$dir" in *"
-"*) die "--capture refuses a path that holds a newline" ;; esac
+"*) die "capture= refuses a path that holds a newline" ;; esac
         yaml_dir=$(printf '%s' "$dir" | sed -e "s/'/''/g" -e 's/\$/$$/g')
         n=$((n + 1))
         files="$files
@@ -1429,12 +1430,11 @@ up_verb() {
         source: '$yaml_dir'
         target: /capture/$n
         read_only: true"
-        shift 2 ;;
-      --workspace)
-        [ "$#" -ge 2 ] || die "--workspace wants <name>=<dir>"
-        workspace_bind "$2"
-        shift 2 ;;
-      *) die "unknown option $1 for up" ;;
+        shift ;;
+      workspace=*)
+        workspace_bind "${1#workspace=}"
+        shift ;;
+      *) die "up takes forge, capture=<dir> and workspace=<name>=<dir>, and \"$1\" names none of them" ;;
     esac
   done
   configured=$(value_of LARES_WORKSPACES)
@@ -1444,7 +1444,7 @@ up_verb() {
     IFS=$old_ifs
   fi
   if [ -n "$FORGE_ALONE" ]; then
-    [ -z "$files" ] || die "up forge takes no --capture: a capture binds the vessel, which this act leaves standing"
+    [ -z "$files" ] || die "up forge takes no capture=: a capture binds the vessel, which this act leaves standing"
     up_forge_alone; return $?
   fi
   down_if_moved
@@ -1513,9 +1513,9 @@ pulama_restand() {
 # house onto the image of one revision. It reads where the house stands on every run and walks only what remains, so a run
 # that stopped (a refused census, a light not yet typed, no terminal) picks up from wherever the house stands; no file
 # remembers a half-done run.
-#   1  the image of the revision (HEAD, `--at <rev>`, or `--prior`: the newest kept image before the one the tag holds):
+#   1  the image of the revision (HEAD, `at=<rev>`, or `prior=true`: the newest kept image before the one the tag holds):
 #      the tag holds it already; else a kept `<repo>:rev-<12 hex>` tag does, and it takes the tag (no build); else a build
-#      from the commit. `--image` stops here and prints ONE JSON line on stdout naming where the house stands (the rite's
+#      from the commit. `image=true` stops here and prints ONE JSON line on stdout naming where the house stands (the rite's
 #      reading: the revision, the image, the vessel, the pūlama, lit, admitted, a kūkulu offer)
 #   2  under a pūlama: a light is owed where none runs, where its code closure moved, or where it stands unlit; an admit
 #      where a new vessel rises on an image the pūlama has not admitted and no kūkulu offer carries. With no terminal, a
@@ -1559,7 +1559,7 @@ resolve_image() { # $1 = a revision, or nothing for the prior image
   ri_top=$(git -C "$SHIM_DIR" rev-parse --show-toplevel) || die "rebuild refuses: no git checkout answers at $SHIM_DIR"
   if [ -z "$1" ]; then
     R_REV=$(prior_revision)
-    printf '%s' "$R_REV" | grep -Eq '^[0-9a-f]{40}$' || die "rebuild --prior finds no kept image before the one $IMAGE_REF holds (a kept image carries the tag $IMAGE_REPO:rev-<12 hex> and its revision label); nothing moved"
+    printf '%s' "$R_REV" | grep -Eq '^[0-9a-f]{40}$' || die "rebuild prior=true finds no kept image before the one $IMAGE_REF holds (a kept image carries the tag $IMAGE_REPO:rev-<12 hex> and its revision label); nothing moved"
   else
     R_REV=$(git -C "$ri_top" rev-parse --verify --quiet "$1^{commit}") || die "rebuild refuses: $1 names no commit in $ri_top; nothing moved"
   fi
@@ -1577,7 +1577,7 @@ resolve_image() { # $1 = a revision, or nothing for the prior image
     printf 'lares-container: %s now holds the kept image %s; no build\n' "$IMAGE_REF" "$ri_kept"
     return 0
   fi
-  [ -n "$1" ] || die "rebuild --prior: the kept tag $ri_kept no longer holds revision $ri_short; nothing moved"
+  [ -n "$1" ] || die "rebuild prior=true: the kept tag $ri_kept no longer holds revision $ri_short; nothing moved"
   build_image "$R_REV"
   R_HOW=built
 }
@@ -1866,7 +1866,7 @@ kukulu_reading() {
 HAND_LINE='your hand: lares rite kukulu on a terminal'
 # THE KEEP AFTER THE RAISE: a keep a down left owed (`run/keep-owed`, this run's or an earlier one's) runs again once the new
 # vessel's census reads clean, so a restand never skips the keep silently; a census that still names items defers it by name.
-# Under the rite (`rebuild --keep-after-landing`) the raise names it owed, and the rite runs `keep-owed` after its landing.
+# Under the rite (`rebuild keep-after-landing=true`) the raise names it owed, and the rite runs `keep-owed` after its landing.
 R_KEEP_LATER=""
 keep_after_raise() {
   [ -e "$(keep_owed_mark)" ] || return 0
@@ -1881,13 +1881,13 @@ keep_after_raise() {
 }
 # THE HANDED FIRE (the keeper tally) rides a live rite. Before the vessel's offer, the rite stands a successor in the other keeper
 # service (`keeper-stand`): the host reports the image and the closure its container's label reads, and the successor offers a
-# one-handoff key, which the rite's vouches then name. Here, inside the raise (`rebuild --keeper-to <key>`), the lit keeper vests to
+# one-handoff key, which the rite's vouches then name. Here, inside the raise (`rebuild keeper-to=<key>`), the lit keeper vests to
 # that key: the frame carries the rite's offer (`kukulu-offer.json`), the vest begins the rite itself (one lei return), and the
 # successor opens the slot and lands the pair. A refusal or a red pair stops the successor, leaves the lit fire burning and the
 # vessel as it stood, and names the cure that runs from there. The slot crosses this pipe once, sealed to the successor's key.
 KV_OLD=""; KV_NEW=""; R_KEEPER_TO=""
 keeper_reading() { printf '%s' "$1" | tr -d ' \t\r\n' | sed -n 's/.*"reading":"\([a-z-]*\)".*/\1/p'; }
-# THE SUCCESSOR THE KUKULU LEI LICENSES, PANI (internal: `lares rite kukulu` calls `pulama name-successor --lei <rev> <branch>`, never a person at a
+# THE SUCCESSOR THE KUKULU LEI LICENSES, PANI (internal: `lares rite kukulu` calls `pulama name-successor <rev> lei=<branch>`, never a person at a
 # terminal, and no help names it; no route; operator ruling 2026-11-24:
 # the keeper lei keeps no count of its own, it rides the kukulu lei the rite read standing on the branch with returns left, and
 # the vest's live rite spends that lei's return). The host's guards before the keeper rests the commit:
@@ -1901,18 +1901,18 @@ keeper_reading() { printf '%s' "$1" | tr -d ' \t\r\n' | sed -n 's/.*"reading":"\
 # itself, so the real gate stands at host access plus a standing kukulu lei.
 keeper_commit_lei() { # $1 = the revision, $2 = the branch whose kukulu lei licenses it
   kl_cure='or name the successor by hand on a terminal: lares pulama name-successor'
-  printf '%s' "$2" | grep -Eq '^[A-Za-z0-9._/-]+$' || die "pulama name-successor --lei: \"$2\" names no branch (keeper-lei-testimony-malformed); no successor named: run lares rite kukulu again, $kl_cure"
-  command -v node >/dev/null 2>&1 || die "pulama name-successor --lei reads the closure with the host's node, and none answers here; no successor named: install node on the host, $kl_cure"
-  kl_top=$(git -C "$SHIM_DIR" rev-parse --show-toplevel) || die "pulama name-successor --lei reads a revision from a checkout, and none answers at $SHIM_DIR; no successor named: $kl_cure"
-  kl_rev=$(git -C "$kl_top" rev-parse --verify --quiet "$1^{commit}") || die "pulama name-successor --lei: $1 names no commit; no successor named: lares rite kukulu names the revision it raised, $kl_cure"
-  kl_tree=$(git -C "$kl_top" rev-parse "$kl_rev^{tree}") || die "pulama name-successor --lei: the tree of $kl_rev reads nowhere; no successor named: $kl_cure"
+  printf '%s' "$2" | grep -Eq '^[A-Za-z0-9._/-]+$' || die "pulama name-successor lei=: \"$2\" names no branch (keeper-lei-testimony-malformed); no successor named: run lares rite kukulu again, $kl_cure"
+  command -v node >/dev/null 2>&1 || die "pulama name-successor lei= reads the closure with the host's node, and none answers here; no successor named: install node on the host, $kl_cure"
+  kl_top=$(git -C "$SHIM_DIR" rev-parse --show-toplevel) || die "pulama name-successor lei= reads a revision from a checkout, and none answers at $SHIM_DIR; no successor named: $kl_cure"
+  kl_rev=$(git -C "$kl_top" rev-parse --verify --quiet "$1^{commit}") || die "pulama name-successor lei=: $1 names no commit; no successor named: lares rite kukulu names the revision it raised, $kl_cure"
+  kl_tree=$(git -C "$kl_top" rev-parse "$kl_rev^{tree}") || die "pulama name-successor lei=: the tree of $kl_rev reads nowhere; no successor named: $kl_cure"
   kl_reach=""
   for kl_ref in refs/remotes/origin/develop refs/remotes/origin/main; do
     git -C "$kl_top" rev-parse --verify --quiet "$kl_ref" >/dev/null || continue
     if git -C "$kl_top" merge-base --is-ancestor "$kl_rev" "$kl_ref"; then kl_reach=${kl_ref#refs/remotes/}; break; fi
   done
-  [ -n "$kl_reach" ] || die "pulama name-successor --lei: $kl_rev reads reachable from neither origin/develop nor origin/main as fetched (keeper-lei-unreachable), so the kukulu lei licenses no commit on it; land it through the merge gate, then lares rite kukulu again, $kl_cure"
-  [ -z "$(git -C "$kl_top" status --porcelain --untracked-files=no)" ] || die "pulama name-successor --lei: the checkout carries uncommitted tracked changes (keeper-lei-tree-dirty); commit or drop them (git -C $kl_top status), then lares rite kukulu again, $kl_cure"
+  [ -n "$kl_reach" ] || die "pulama name-successor lei=: $kl_rev reads reachable from neither origin/develop nor origin/main as fetched (keeper-lei-unreachable), so the kukulu lei licenses no commit on it; land it through the merge gate, then lares rite kukulu again, $kl_cure"
+  [ -z "$(git -C "$kl_top" status --porcelain --untracked-files=no)" ] || die "pulama name-successor lei=: the checkout carries uncommitted tracked changes (keeper-lei-tree-dirty); commit or drop them (git -C $kl_top status), then lares rite kukulu again, $kl_cure"
   kl_closure() {
     ensure_house; mkdir -p -- "$HOUSE/cache" || return 1
     kl_ctx=$(mktemp -d "$HOUSE/cache/keeper.XXXXXX") || return 1
@@ -1920,11 +1920,11 @@ keeper_commit_lei() { # $1 = the revision, $2 = the branch whose kukulu lei lice
     kl_rc=$?; rm -rf -- "$kl_ctx"; return "$kl_rc"
   }
   kl_d=$(kl_closure) || kl_d=""
-  printf '%s' "$kl_d" | grep -Eq '^sha256:[0-9a-f]{64}$' || die "pulama name-successor --lei: no pūlama closure reads from a clean archive of $kl_rev; no successor named: $kl_cure"
+  printf '%s' "$kl_d" | grep -Eq '^sha256:[0-9a-f]{64}$' || die "pulama name-successor lei=: no pūlama closure reads from a clean archive of $kl_rev; no successor named: $kl_cure"
   kl_again=$(kl_closure) || kl_again=""
-  [ "$kl_again" = "$kl_d" ] || die "pulama name-successor --lei: the fresh-archive re-check reads ${kl_again:-no closure}, not $kl_d (keeper-lei-recheck-differs); no successor named: $kl_cure"
+  [ "$kl_again" = "$kl_d" ] || die "pulama name-successor lei=: the fresh-archive re-check reads ${kl_again:-no closure}, not $kl_d (keeper-lei-recheck-differs); no successor named: $kl_cure"
   kl_label=$(closure_label image "$IMAGE_REF")
-  [ "$kl_label" = "$kl_d" ] || die "pulama name-successor --lei: the built image's closure label reads ${kl_label:-nothing}, and the archive of $kl_rev reads $kl_d (keeper-lei-image-differs); no successor named: rebuild the image from that revision with lares rite kukulu, $kl_cure"
+  [ "$kl_label" = "$kl_d" ] || die "pulama name-successor lei=: the built image's closure label reads ${kl_label:-nothing}, and the archive of $kl_rev reads $kl_d (keeper-lei-image-differs); no successor named: rebuild the image from that revision with lares rite kukulu, $kl_cure"
   # ONE DEVICE PER LIT FACE: the standing vessel reads each lit face's signed admission fold, as the routed commit's count does. A count
   # read nowhere (the vessel locked or down, exactly when the rite heals it) reads one device and says so; a count above one refuses.
   kl_most=""; kl_unread=""
@@ -1937,10 +1937,10 @@ keeper_commit_lei() { # $1 = the revision, $2 = the branch whose kukulu lei lice
     done
   else kl_unread=yes; fi
   if [ -z "$kl_most" ] || { [ -n "$kl_unread" ] && [ "$kl_most" -le 1 ]; }; then
-    [ -z "$kl_unread" ] || printf '%s\n' 'lares-container: name-successor --lei: the vessel read no device count for every lit face; the commit reads one device (unknown, annotated here)' >&2
+    [ -z "$kl_unread" ] || printf '%s\n' 'lares-container: name-successor lei=: the vessel read no device count for every lit face; the commit reads one device (unknown, annotated here)' >&2
     kl_most=1
   fi
-  [ "$kl_most" -eq 1 ] || die "pulama name-successor --lei: a lit face holds $kl_most devices (keeper-lei-cosign-owed), and a keeper lei hands the fire for one-device faces alone; no successor named: name the successor by hand on a terminal, which asks the co-sign: lares pulama name-successor"
+  [ "$kl_most" -eq 1 ] || die "pulama name-successor lei=: a lit face holds $kl_most devices (keeper-lei-cosign-owed), and a keeper lei hands the fire for one-device faces alone; no successor named: name the successor by hand on a terminal, which asks the co-sign: lares pulama name-successor"
   # THE LOCAL WITNESS READS, NEVER RUNS (ruling 2026-11-25-web2-annotates: web2 annotates, never decides). A bench verdict resting
   # under the house's cache over the exact revision and tree the image carries (`node tools/bench-gate.mjs --verdict`, run on the
   # floor beforehand) rides WHOLE to the keeper, which hashes those bytes itself and seals the hash into its signed commit. A verdict
@@ -1952,13 +1952,13 @@ keeper_commit_lei() { # $1 = the revision, $2 = the branch whose kukulu lei lice
   [ -n "$kl_bench_doc" ] || kl_bench_doc=null
   case "$kl_verdict" in
     green\ sha256:*) kl_bench_hash=${kl_verdict#green }; kl_bench_said="the bench verdict $kl_bench_hash green"
-      printf 'lares-container: name-successor --lei: bench verdict %s green over %s: %s\n' "$kl_bench_hash" "$kl_rev" "$kl_bench_line" >&2 ;;
+      printf 'lares-container: name-successor lei=: bench verdict %s green over %s: %s\n' "$kl_bench_hash" "$kl_rev" "$kl_bench_line" >&2 ;;
     red) kl_bench_said="the bench verdict red (annotated)"
-      printf 'lares-container: name-successor --lei: the bench verdict over %s reads %s (keeper-lei-bench-red); an annotation, never a gate: the live raise judges\n' "$kl_rev" "${kl_bench_line:-red}" >&2 ;;
+      printf 'lares-container: name-successor lei=: the bench verdict over %s reads %s (keeper-lei-bench-red); an annotation, never a gate: the live raise judges\n' "$kl_rev" "${kl_bench_line:-red}" >&2 ;;
     differs) kl_bench_said="the bench verdict over another tree (annotated)"
-      printf 'lares-container: name-successor --lei: the bench verdict at %s names another revision or tree than %s (keeper-lei-bench-differs); an annotation, never a gate: the live raise judges\n' "$kl_bench" "$kl_rev" >&2 ;;
+      printf 'lares-container: name-successor lei=: the bench verdict at %s names another revision or tree than %s (keeper-lei-bench-differs); an annotation, never a gate: the live raise judges\n' "$kl_bench" "$kl_rev" >&2 ;;
     *) kl_bench_said="no bench verdict (annotated)"
-      printf 'lares-container: name-successor --lei: no bench verdict rests over %s at %s (keeper-lei-bench-unread); an annotation, never a gate: the live raise judges (the floor writes one: lares floor run -- node tools/bench-gate.mjs --verdict %s)\n' "$kl_rev" "$kl_bench" "$kl_bench" >&2 ;;
+      printf 'lares-container: name-successor lei=: no bench verdict rests over %s at %s (keeper-lei-bench-unread); an annotation, never a gate: the live raise judges (the floor writes one: lares floor run -- node tools/bench-gate.mjs --verdict %s)\n' "$kl_rev" "$kl_bench" "$kl_bench" >&2 ;;
   esac
   # CI DEMOTES TO ANNOTATION: where gh answers, its conclusion rides beside the vest (a red one prints loudly); a gh absent or a
   # GitHub unreachable reads `unread`, and neither blocks.
@@ -1968,12 +1968,12 @@ keeper_commit_lei() { # $1 = the revision, $2 = the branch whose kukulu lei lice
   fi
   printf '%s' "$kl_ci" | grep -Eq '^[0-9]+:[a-z_]+:[a-z_]*$' || kl_ci=unread
   case "$kl_ci" in
-    unread) printf 'lares-container: name-successor --lei: the CI push run on %s reads unread (no gh, or GitHub unreachable); an annotation, never a gate\n' "$kl_rev" >&2 ;;
-    *:completed:success) printf 'lares-container: name-successor --lei: the CI push run on %s reads %s; an annotation, never a gate\n' "$kl_rev" "$kl_ci" >&2 ;;
-    *:completed:*) printf 'lares-container: name-successor --lei: !!! CI RED !!! the CI push run on %s reads %s; the local verdict decides and the vest carries this beside it (an annotation, never a gate): read it with gh run view %s\n' "$kl_rev" "$kl_ci" "${kl_ci%%:*}" >&2 ;;
-    *) printf 'lares-container: name-successor --lei: the CI push run on %s reads %s (not done); an annotation, never a gate\n' "$kl_rev" "$kl_ci" >&2 ;;
+    unread) printf 'lares-container: name-successor lei=: the CI push run on %s reads unread (no gh, or GitHub unreachable); an annotation, never a gate\n' "$kl_rev" >&2 ;;
+    *:completed:success) printf 'lares-container: name-successor lei=: the CI push run on %s reads %s; an annotation, never a gate\n' "$kl_rev" "$kl_ci" >&2 ;;
+    *:completed:*) printf 'lares-container: name-successor lei=: !!! CI RED !!! the CI push run on %s reads %s; the local verdict decides and the vest carries this beside it (an annotation, never a gate): read it with gh run view %s\n' "$kl_rev" "$kl_ci" "${kl_ci%%:*}" >&2 ;;
+    *) printf 'lares-container: name-successor lei=: the CI push run on %s reads %s (not done); an annotation, never a gate\n' "$kl_rev" "$kl_ci" >&2 ;;
   esac
-  printf 'lares-container: name-successor --lei: %s reads reachable from %s, clean, closure %s twice, the image labelled the same, %s, every lit face of one device; the keeper rests the commit the kukulu lei of %s licenses\n' "$kl_rev" "$kl_reach" "$kl_d" "$kl_bench_said" "$2" >&2
+  printf 'lares-container: name-successor lei=: %s reads reachable from %s, clean, closure %s twice, the image labelled the same, %s, every lit face of one device; the keeper rests the commit the kukulu lei of %s licenses\n' "$kl_rev" "$kl_reach" "$kl_d" "$kl_bench_said" "$2" >&2
   kl_frame=$(printf '{"next":"%s","branch":"%s","rev":"%s","tree":"%s","recheck":"same","image":"%s","bench":%s,"ci":"%s","devices":%s}' "$kl_d" "$2" "$kl_rev" "$kl_tree" "$kl_label" "$kl_bench_doc" "$kl_ci" "$kl_most")
   compose --profile pulama exec -T "$(pulama_svc)" node "$PULAMA_MAIN" name-successor-lei "$kl_frame" </dev/null
 }
@@ -2076,8 +2076,8 @@ KL_BY=""; KL_WHY=""; KL_LEFT=""
 HOALA_LEI_STRING='lares lei kui rite=kukulu returns=<n> all=true'
 # THE KUKULU LEI'S KEEPER HALF (one lei, operator ruling 2026-12-03 late; one proof, 2026-12-04): a kui strings the keeper's sealed
 # restart slot with the same returns IN THE SAME pūlama exec as the vessel half, under the ONE route that exec reads (`lei kui
-# '<terms>' --keeper <returns>`); an unstring destroys it with no route. A restring leaves the keeper half standing.
-# `kukulu_keeper_half kui <returns> <--yes>` readies the keeper half before the route reads: it checks the count, reports the
+# '<terms>' keeper=<returns>`); an unstring destroys it with no route. A restring leaves the keeper half standing.
+# `kukulu_keeper_half kui <returns> [yes=true]` readies the keeper half before the route reads: it checks the count, reports the
 # keeper's closure, names the custody the half moves, and sets KH_ARGS (the words the one pūlama exec carries).
 KH_ARGS=""
 kukulu_keeper_half() {
@@ -2090,7 +2090,7 @@ kukulu_keeper_half() {
       [ -z "$kh_closure" ] || compose --profile pulama exec -T "$(pulama_svc)" node "$PULAMA_MAIN" closure "$kh_closure" </dev/null >/dev/null 2>&1 || true
       # THE CUSTODY IT MOVES, said before the route reads: what rests, where, and who could use it.
       printf '%s\n' 'lares-container: the kukulu lei'"'"'s keeper half rests the keys this keeper holds on THIS machine, sealed, in two halves: the slot in the house (hearth/pulama), its key in the keeper'"'"'s own Docker volume. Whoever reads BOTH (Docker as you plus the house directory, or the raw disk) wakes the keeper and admits a raise with no route while a return stands. `lares lei unstring rite=kukulu` destroys both at once.' >&2
-      KH_ARGS="--keeper $kh_returns${3:+ $3}" ;;
+      KH_ARGS="keeper=$kh_returns${3:+ $3}" ;;
     unstring) compose --profile pulama exec -T "$(pulama_svc)" node "$PULAMA_MAIN" hoala-unstring </dev/null ;;
     *) return 0 ;;
   esac
@@ -2492,15 +2492,15 @@ rebuild_verb() {
   r_at=HEAD; r_at_given=""; r_prior=""; r_image=""
   while [ "$#" -gt 0 ]; do
     case "$1" in
-      --at) [ "$#" -ge 2 ] || die "rebuild --at wants a revision"; r_at=$2; r_at_given=yes; shift 2 ;;
-      --prior) r_prior=yes; shift ;;
-      --image) r_image=yes; shift ;;
-      --keep-after-landing) R_KEEP_LATER=yes; shift ;;
-      --keeper-to) [ "$#" -ge 2 ] && printf '%s' "$2" | grep -Eq '^[0-9a-f]{64}$' || die "rebuild --keeper-to wants the successor's key (64 hex), as keeper-stand printed it"; R_KEEPER_TO=$2; shift 2 ;;
-      *) die "rebuild takes --at <rev>, --prior, --image, --keep-after-landing and --keeper-to <key>, and \"$1\" names none of them" ;;
+      at=?*) r_at=${1#at=}; r_at_given=yes; shift ;;
+      prior=true) r_prior=yes; shift ;;
+      image=true) r_image=yes; shift ;;
+      keep-after-landing=true) R_KEEP_LATER=yes; shift ;;
+      keeper-to=*) printf '%s' "${1#keeper-to=}" | grep -Eq '^[0-9a-f]{64}$' || die "rebuild keeper-to= wants the successor's key (64 hex), as keeper-stand printed it"; R_KEEPER_TO=${1#keeper-to=}; shift ;;
+      *) die "rebuild takes at=<rev>, prior=true, image=true, keep-after-landing=true and keeper-to=<key>, and \"$1\" names none of them" ;;
     esac
   done
-  [ -z "$r_prior" ] || [ -z "$r_at_given" ] || die "rebuild takes --at <rev> or --prior, never both"
+  [ -z "$r_prior" ] || [ -z "$r_at_given" ] || die "rebuild takes at=<rev> or prior=true, never both"
   IN_REBUILD=yes
   # Every line the image step prints rides stderr, so stdout carries the reading alone.
   if [ -n "$r_prior" ]; then resolve_image "" >&2; else resolve_image "$r_at" >&2; fi
@@ -2560,11 +2560,12 @@ case "$verb" in
         [ "$#" -eq 1 ] || die "pulama restand takes no arguments"
         pulama_restand ;;
       name-successor)
-        if [ "${2:-}" = --lei ]; then
+        case "${3:-}" in lei=*) ns_lei=${3#lei=} ;; *) ns_lei="" ;; esac
+        if [ -n "$ns_lei" ] || [ "${3:-}" = lei= ]; then
           # INTERNAL: the rite's own step (`lares rite kukulu` calls it with no terminal); a person at a terminal is refused.
-          [ -z "$HAVE_TTY" ] || die "pulama name-successor --lei is the rite's own step, never a hand verb; run lares rite kukulu (no successor named)"
-          [ "$#" -eq 4 ] || die "pulama name-successor --lei takes the revision and the branch whose kukulu lei licenses it, as lares rite kukulu names them"
-          keeper_commit_lei "$3" "$4"
+          [ -z "$HAVE_TTY" ] || die "pulama name-successor lei= names the rite's own step, never a hand verb; run lares rite kukulu (no successor named)"
+          [ "$#" -eq 3 ] && [ -n "$ns_lei" ] || die "pulama name-successor <rev> lei=<branch> takes the revision and the branch whose kukulu lei licenses it, as lares rite kukulu names them"
+          keeper_commit_lei "$2" "$ns_lei"
         else
         # THE CONSENT SCREEN (the keeper tally, closure strength T1): the successor closure D′ of a revision, read on a clean
         # archive of that commit (never the working tree), and the source tree it names; the clean-tree re-check archives it
@@ -2612,7 +2613,7 @@ case "$verb" in
           kc_dev=""
         else
           printf 'lares-container: name-successor: the lit faces hold at most %s device(s)\n' "$kc_most" >&2
-          kc_dev="--devices $kc_most"
+          kc_dev="devices=$kc_most"
         fi
         # THE CARRIED CO-SIGN (keeper-tessera#/vesting): past one device the vessel asks `ward-keeper-vest` over (D′, the chain head,
         # the commit's nonce, the roster) on each lit face, another device of that roster approves it in its own ward dialog, and the
@@ -2643,7 +2644,7 @@ case "$verb" in
         fi
         # shellcheck disable=SC2046,SC2086
         if [ -n "$kc_cosign" ]; then
-          compose --profile pulama exec $(tty_flag) "$(pulama_svc)" node "$PULAMA_MAIN" name-successor "$kc_d" $kc_dev --cosign "$kc_cosign" && rm -f "$kc_held"
+          compose --profile pulama exec $(tty_flag) "$(pulama_svc)" node "$PULAMA_MAIN" name-successor "$kc_d" $kc_dev "cosign=$kc_cosign" && rm -f "$kc_held"
         else
           compose --profile pulama exec $(tty_flag) "$(pulama_svc)" node "$PULAMA_MAIN" name-successor "$kc_d" $kc_dev
         fi
@@ -2815,7 +2816,7 @@ case "$verb" in
   logs)  compose logs "$@" lares ;;
   build)
     at=HEAD
-    if [ "${1:-}" = --at ]; then [ "$#" -ge 2 ] || die "build --at wants a revision"; at=$2; shift 2; fi
+    case "${1:-}" in at=?*) at=${1#at=}; shift ;; at=) die "build at= wants a revision" ;; esac
     ai_restand_gate build; build_image "$at" "$@" ;;
   found)
     ensure_house
@@ -2886,7 +2887,7 @@ case "$verb" in
     # a raise's image) strings and unstrings WITH it under the same hand act. The hoʻāla lei's own verbs stand burned: no second lei.
     lei_rite=""; lei_returns=""; lei_yes=""
     for lei_arg in "$@"; do
-      case "$lei_arg" in rite=*) lei_rite=${lei_arg#rite=} ;; returns=*) lei_returns=${lei_arg#returns=} ;; yes=true) lei_yes=--yes ;; esac
+      case "$lei_arg" in rite=*) lei_rite=${lei_arg#rite=} ;; returns=*) lei_returns=${lei_arg#returns=} ;; yes=true) lei_yes=yes=true ;; esac
     done
     if [ "$lei_rite" = hoala ]; then
       die "lei ${1:-} rite=hoala refused: the hoʻāla lei folded into the kukulu lei: its keeper half strings and unstrings with it: lares lei ${1:-kui} rite=kukulu (nothing moved)"
