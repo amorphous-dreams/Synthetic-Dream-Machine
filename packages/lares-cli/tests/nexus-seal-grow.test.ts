@@ -83,11 +83,10 @@ describe("lares nexus seal grow — the crossing record ceremony", () => {
 
   test("★ THE CROSSING WALKS — open before the rotate, bind after, sign both quorums, witness, seal ★", async () => {
     // Three found; the fourth chair (the arriving operator) pre-commits into the successor set.
-    const founders = await stand(KAHU);
+    await stand(KAHU);
     expect((await rite.seat()).code).toBe(0);
     // Arm the succession: the four-key set, pre-committed an epoch ahead.
-    const rt3 = await generateOrLoadPersonaGroupRoot(3);
-    const fourKeys = [...founders, rt3.verifyingKey];
+    await generateOrLoadPersonaGroupRoot(3);
     expect((await rite.rotate({ face: "0" })).code).toBe(0);
     const fromHead = sealLineageHead(readNexusDoc(larSealHome()))!;
 
@@ -126,7 +125,7 @@ describe("lares nexus seal grow — the crossing record ceremony", () => {
   });
 
   test("★ AN UNSIGNED CROSSING REFUSES TO SEAL — and writes nothing ★", async () => {
-    const founders = await stand(KAHU);
+    await stand(KAHU);
     await rite.seat();
     await rite.rotate({ face: "0" });
     expect((await cmdNexus(args(["seal", "grow", "open"])))).toBe(0);

@@ -13,10 +13,6 @@ import { describe, test, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { confirmedRenames } from "../src/commands/watch.js";
 
-const arrived = (...hashes: string[]) => hashes.map((diskHash) => ({ diskHash, status: "new" }));
-
-const vanished = (rows: Array<[string, string]>) => new Map(rows.map(([uri, syncedHash]) => [uri, { syncedHash, file: `/disk/${uri.split("/").pop()}.mem` }]));
-
 describe("pairedDeletions — content pairs, and nothing else rides", () => {
 
 

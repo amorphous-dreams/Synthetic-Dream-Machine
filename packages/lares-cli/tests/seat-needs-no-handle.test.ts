@@ -50,7 +50,7 @@ describe("a seat claim needs no Handle and exports no chair label", () => {
   });
 
   test("two private labels seat keys; export redacts labels and preserves authority", async () => {
-    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.spyOn(console, "log").mockImplementation(() => {});
     const wire = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
     expect(await cmdPersona(personaArgs("0", "veil-one", { seat: true }))).toBe(0);
     const one = output(wire);

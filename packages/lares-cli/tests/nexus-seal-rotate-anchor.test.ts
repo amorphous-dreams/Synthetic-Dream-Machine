@@ -170,7 +170,7 @@ describe("lares nexus seal rotate — the anchor lands before the head, or nothi
   }
 
   test("★ a lawful rotate lands the anchor while the charter still stands at the closing head ★", async () => {
-    const keys = await seatedGenesis();
+    await seatedGenesis();
     const genesis = sealLineageHead(readNexusDoc(larSealHome()))!;
 
     const r = await rite.rotate({ face: "0" });
@@ -186,7 +186,7 @@ describe("lares nexus seal rotate — the anchor lands before the head, or nothi
   });
 
   test("★ an anchor that cannot be signed or does not count leaves the charter UNWRITTEN ★", async () => {
-    const keys = await seatedGenesis();
+    await seatedGenesis();
     const path = nexusCharterDocPath(larSealHome());
     const before = readFileSync(path);
 
@@ -205,7 +205,7 @@ describe("lares nexus seal rotate — the anchor lands before the head, or nothi
   });
 
   test("CONTROL — a fault of any other kind throws through the anchor step and still writes no head", async () => {
-    const keys = await seatedGenesis();
+    await seatedGenesis();
     const path = nexusCharterDocPath(larSealHome());
     const before = readFileSync(path);
 

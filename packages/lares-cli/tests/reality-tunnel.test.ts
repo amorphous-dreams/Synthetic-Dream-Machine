@@ -1057,7 +1057,6 @@ describe("the cold reader's findings, each a red first", () => {
 });
 
 describe("the second cold reader's findings, each a red first", () => {
-  const free = { release: async (): Promise<void> => {} };
   const file = (p: string, what: Partial<Item>): Item => ({ id: `t.${p}`, radius: "home", host: "t", path: join(dir, p), what: p, ...what });
 
   it("two tends in one radius serialize: neither loses the other's write or its generation", async () => {

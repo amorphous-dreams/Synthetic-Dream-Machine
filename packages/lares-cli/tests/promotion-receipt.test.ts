@@ -36,7 +36,6 @@ import {
 } from "../src/promotion-receipt.js";
 
 const SEED_APPROVER = hexToBytes("a1".repeat(32));
-const SEED_STRANGER = hexToBytes("b2".repeat(32));
 const signWith = (seed: Uint8Array) => async (b: Uint8Array): Promise<string> => hex(await ed.signAsync(b, seed));
 const didOf = async (seed: Uint8Array): Promise<string> => hex(await ed.getPublicKeyAsync(seed));
 

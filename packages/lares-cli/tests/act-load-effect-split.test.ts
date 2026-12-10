@@ -96,7 +96,7 @@ async function standScripted(answers: readonly ((inv: Invocation) => unknown)[])
   return { path, received };
 }
 
-function loadArgs(extra: Record<string, boolean> = {}): ParsedArgs {
+function loadArgs(): ParsedArgs {
   // A nonexistent source path: `cmdAct` catches the stat failure and sends a provenance-only LOAD
   // (no carriers) — exactly the shape this proof needs, with no filesystem fixture to maintain.
   return actLine(
