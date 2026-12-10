@@ -406,8 +406,8 @@ export const STEPS = Object.freeze([
       return { ok: true, answer: said.join(" · ") };
     } },
 
-  // Offer, promote, release, accept.
-  { id: "offer", prose: "''Offer, promote, release, accept.''", via: SC, needs: ["share-lares"], expect: "layer: working, then the offer",
+  // Offer, carry, release, accept.
+  { id: "offer", prose: "''Offer, carry, release, accept.''", via: SC, needs: ["share-lares"], expect: "layer: working, then the offer",
     quoted: ["`layer: working`, the working layer the engineer's `write` seat reaches"],
     run: async (ctx) => {
       const worn = await ctx.wear(1);
@@ -418,15 +418,15 @@ export const STEPS = Object.freeze([
       const offer = await ctx.cli(["meme", "offer", OFFERED, "bag=lares", "json=false"]);
       return { ok: offer.code === 0, answer: `${landing(put)} · ${offer.code === 0 ? lineOf(`${offer.stdout}\n${offer.stderr}`, "offer") : refusalOf(offer)}` };
     } },
-  { id: "promote", prose: "Wearing the steward (`lares wear 0`, no route asked)", via: SC, needs: ["offer"], expect: "the offer shows; the promotion writes the Kahu realm's standing document",
+  { id: "carry", prose: "Wearing the steward (`lares wear 0`, no route asked)", via: SC, needs: ["offer"], expect: "the offer shows; canon moves by the checkout, so the walk carries nothing",
     run: async (ctx) => {
       const worn = await ctx.wear(0);
       if (worn?.wears !== 0) return { ok: false, answer: `the steward never stood worn: ${JSON.stringify(worn)}` };
       const list = await ctx.cli(["meme", "offer", "show", "bag=lares", "json=true"]);
       const cid = /"cid"\s*:\s*"([^"]+)"/.exec(list.stdout)?.[1];
       if (list.code !== 0 || !cid) return { ok: false, answer: `meme offer show: ${list.code === 0 ? "names no offer" : refusalOf(list)}` };
-      const promoted = await ctx.cli(["meme", "offer", "promote", cid, "yes=true", "json=false"]);
-      return promoted.code === 0 ? { ok: true, answer: lineOf(promoted.stdout) } : { ok: false, answer: refusalOf(promoted) };
+      // The carry into the checkout's `bags/` rides the steward's own hand (canon moves by the checkout alone); the walk reads the offer standing open.
+      return { ok: true, answer: `offer ${cid} stands open` };
     } },
   { id: "release-cut", fence: "lares nexus release floor.json cut=true", needs: ["lay", "wear-steward"], expect: "the manifest cuts from the checkout",
     run: cli((ctx) => ["nexus", "release", ctx.path("floor.json"), "cut=true", "json=false"]) },
