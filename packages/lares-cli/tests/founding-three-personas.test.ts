@@ -1,6 +1,6 @@
 /**
  * founding-three-personas — a HEARTH'S three founding faces, driven end-to-end through the REAL CLI doors: the
- * Stable founding act (`lares vessel found hearth=true`), `lares persona new`, and the roll that grows the seed charter
+ * Stable founding act (`lares found hearth=true`), `lares persona new`, and the roll that grows the seed charter
  * (`lares nexus seal rotate`), over a genuine vault + petname/declaration stores.
  *
  * The Stable founding act founds persona zero and seats its ONE chair in the hearth's seed charter. Two more faces
@@ -28,7 +28,7 @@ import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { cmdPersona } from "../src/commands/persona.js";
-import { cmdVessel } from "../src/commands/vessel.js";
+import { cmdFound } from "../src/commands/found.js";
 import { cmdNexus } from "../src/commands/nexus.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 import { larSealHome } from "../src/env.js";
@@ -82,7 +82,7 @@ describe("a hearth's three founding faces (CLI, real vault + disk)", () => {
     cpSync(join(import.meta.dirname, "..", "..", "..", "genesis"), join(root, "genesis"), { recursive: true });
     // THE HEARTH STANDS FIRST: the Stable founding act founds persona zero, whose one chair seats the seed charter.
     const wire = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
-    expect(await cmdVessel({ command: "vessel", positional: ["found"], options: { name: LABELS[0]!, chair: KAHU[0]! }, flags: { json: true, hearth: true } })).toBe(0);
+    expect(await cmdFound({ command: "found", positional: [], options: { name: LABELS[0]!, chair: KAHU[0]! }, flags: { json: true, hearth: true } })).toBe(0);
     card = String(lastJson(wire).data.cards[0].code);
     wire.mockRestore();
     expect(card).toMatch(/^[0-9a-f-]+$/);

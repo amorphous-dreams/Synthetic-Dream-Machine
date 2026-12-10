@@ -194,14 +194,18 @@ export function resolveShare(input: {
 /**
  * HOUSEHOLD SCOPE BY DEFAULT (operator ruling 2026-12-09): every face of the one human seats in every household realm. Each
  * realm wiki `household` names (the slugs the house's realm labels hold) with no row of its own takes the default row, every
- * face reading and writing it (`*`), so the one landing seats its working layer for each face by the road a share walks. A row
- * the share config holds stands as the exception and narrows it; a face-private or malformed slug takes no default.
+ * face reading and writing it (`*`), so the one landing seats its working layer for each face by the road a share walks. The
+ * default row names its OWNER (`ownerOf`: the pet name of the face whose realm binds the wiki's working layer), so a grantee
+ * whose own half names the wiki by reference never reads as its owner; where no owner answers, the wiki takes no default row
+ * this landing. A row the share config holds stands as the exception and narrows it; a face-private or malformed slug takes no default.
  */
-export function householdShareRows(rows: readonly ShareEntry[], household: readonly string[]): ShareEntry[] {
+export function householdShareRows(rows: readonly ShareEntry[], household: readonly string[], ownerOf: (slug: string) => string | null): ShareEntry[] {
   const out = [...rows];
   for (const slug of [...new Set(household)].sort()) {
     if (!SLUG.test(slug) || isFacePrivateSlug(slug) || out.some((r) => r.slug === slug)) continue;
-    out.push({ slug, kind: "wiki", read: "*", write: "*", note: "household scope: every face of the one human (the default; a row in config/share.tid narrows it)" });
+    const owner = ownerOf(slug);
+    if (owner === null || owner === "") continue;
+    out.push({ slug, kind: "wiki", read: "*", write: "*", owner, note: "household scope: every face of the one human (the default; a row in config/share.tid narrows it)" });
   }
   return out;
 }

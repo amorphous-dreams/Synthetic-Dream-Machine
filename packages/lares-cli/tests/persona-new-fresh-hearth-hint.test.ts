@@ -1,6 +1,6 @@
 /**
  * A FRESH HEARTH NAMES ITS FIRST FACE'S ACT. `persona new N` on a place where no face stands refuses, and its hint sends the
- * operator to the Stable founding act (`lares found --hearth --name '<label>'`), which founds persona zero with the hearth;
+ * operator to the Stable founding act (`lares found hearth=true name='<label>'`), which founds persona zero with the hearth;
  * it never names `persona new 0` there.
  */
 import { closeScratch, openScratch, type Scratch } from "../../lararium-node/tests/support/scratch-fixture.js";
@@ -20,7 +20,7 @@ describe("persona new on a place with no face", () => {
     closeScratch(house);
   });
 
-  test("the refusal names `lares found --hearth --name`, never `persona new 0`", async () => {
+  test("the refusal names `lares found hearth=true name=`, never `persona new 0`", async () => {
     const lines: string[] = [];
     vi.spyOn(console, "log").mockImplementation((...a: unknown[]) => { lines.push(a.map(String).join(" ")); });
     vi.spyOn(console, "error").mockImplementation((...a: unknown[]) => { lines.push(a.map(String).join(" ")); });

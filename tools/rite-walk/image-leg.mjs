@@ -449,7 +449,7 @@ export const stageCustody = async (h) => {
 export const found = async (h) => {
   const r = await h.compose(["--profile", "offline", "run", "--rm", "-T", "-v", `${join(h.checkout, "tools")}:/app/tools:ro`,
     "-v", `${join(h.scope.house, ".lar-test-scratch")}:/lar/.lar-test-scratch:ro`, "-e", `NODE_OPTIONS=${TEST_ROUTE}`,
-    "offline", "vessel", "found", "skip-build=true", "root=/lar", "genesis=/app/genesis", "hearth=true", `name=${STEWARD}`, "chair=dreamnet-kahu-0", "json=false"], { timeout: 300_000 });
+    "offline", "found", "skip-build=true", "root=/lar", "genesis=/app/genesis", "hearth=true", `name=${STEWARD}`, "chair=dreamnet-kahu-0", "json=false"], { timeout: 300_000 });
   const text = h.said(r);
   return { ok: r.code === 0 && text.includes("the hearth stands"), answer: r.code === 0 ? lineOf(text, "the hearth stands") : refusal(r), measures: { seconds: Math.round(r.ms / 1000) } };
 };
@@ -503,7 +503,7 @@ export const pulamaStatus = (wantLit) => async (h) => {
   return { ok: status.lit === wantLit, answer: JSON.stringify(status), measures: { status } };
 };
 
-/** THE KEEPER LIGHTS AT `up`: a dark keeper lights on the terminal by one route (`light --admit`, the boot order's
+/** THE KEEPER LIGHTS AT `up`: a dark keeper lights on the terminal by one route (`light admit=true`, the boot order's
  *  `keeper_light`), and the vessel then dials it. A seat that holds no hand reaches no light. */
 export const pulamaLight = async (h) => {
   const r = await h.pty(h.shimLine(["up"]), { says: [{ prompt: "route: ", answer: TEST_PASSPHRASE }], route: TEST_PASSPHRASE, timeout: 420_000 });
@@ -565,12 +565,12 @@ export const upPulama = async (h) => {
 
 /** The admission's answer: the route typed, and the pūlama reads `admitted`; any other reading fails by its name. */
 export function judgePulamaAdmit(r, answer) {
-  const ok = r?.code === 0 && r?.typed === true && answer?.reading === "admitted" && Array.isArray(answer?.lent) && answer.lent.length > 0;
-  return { ok, answer: `exit ${r?.code}; route typed: ${r?.typed === true}; reading ${answer?.reading ?? "(none)"}${answer?.admitted ? ` · admitted ${answer.admitted} for faces ${answer.lent?.map(n => `h${n}`).join(", ")}` : ""}` };
+  const ok = r?.code === 0 && r?.typed === true && answer?.reading === "admitted" && typeof answer?.admitted === "string";
+  return { ok, answer: `exit ${r?.code}; route typed: ${r?.typed === true}; reading ${answer?.reading ?? "(none)"}${answer?.admitted ? ` · admitted ${answer.admitted}` : ""}` };
 }
 
-/** The admission names the selected faces; an empty selection admits every lit face. */
-export const pulamaAdmitArgs = (faces = []) => ["pulama", "admit", ...faces.map(String)];
+/** The admission trusts the image alone and names no face: the faces a vessel wears are the faces the pūlama holds lit. */
+export const pulamaAdmitArgs = () => ["pulama", "admit"];
 
 /** THE OPERATOR'S HAND ADMITS THE IMAGE the host reported at `up`: `pulama admit` reads the route on a terminal (the
  *  published test route here) and proves it against the lit holder; it opens nothing. */

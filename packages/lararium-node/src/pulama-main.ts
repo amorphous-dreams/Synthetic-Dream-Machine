@@ -3,9 +3,13 @@
  *
  * Usage (each inside the pūlama's own container or process):
  *   node dist/src/pulama-main.js serve              stand the pūlama: the vessel socket, the hand door, no key held
- *   node dist/src/pulama-main.js light              the operator lights it: reads the route on a real terminal, no echo
- *   node dist/src/pulama-main.js admit [face]       the operator admits the image the host reports: reads the route on a real
- *                                                   terminal, proves it against the lit holder, opens nothing
+ *   node dist/src/pulama-main.js light [<N>…] [admit=true]  the operator lights it: reads the route on a real terminal, no echo;
+ *                                                   faces named light alone, none named lights every face the route fits;
+ *                                                   `admit=true` admits the image the host reports under the same route
+ *   node dist/src/pulama-main.js lock [<N>…]        no route: faces named darken alone, each closing at every vessel live then
+ *                                                   locking its key; none named darkens the whole keeper
+ *   node dist/src/pulama-main.js admit              the operator admits the IMAGE the host reports: reads the route on a real
+ *                                                   terminal, proves it against the lit holder, opens nothing, names no face
  *   node dist/src/pulama-main.js unadmit <digest>   the operator ends an image's admission: reads the route on a real terminal,
  *                                                   proves it, and rests a signed tombstone naming the admission's tessera
  *   node dist/src/pulama-main.js keep-seat          the operator seats the house's keep pair: reads the route on a real terminal,
@@ -83,7 +87,7 @@ import { pulamaAdmissions } from "./pulama-admit.js";
 import { pulamaHandDoor, type PulamaHandAnswer } from "./pulama-hand.js";
 import { askPulamaHand } from "./pulama-hand-client.js";
 import { readHand } from "./hand-act-gate.js";
-import { PulamaVerbUsage, handVerbExit, keepSeatLine, readRoute, runHandVerb } from "./pulama-verbs.js";
+import { PulamaVerbUsage, statusLines, handVerbExit, keepSeatLine, readRoute, runHandVerb } from "./pulama-verbs.js";
 import { servePulama } from "./pulama-server.js";
 import { listenPulama, pulamaAnswers, socketPathFits } from "./pulama-socket.js";
 import { pulamaImage, pulamaRecords } from "./pulama-state.js";
@@ -231,8 +235,10 @@ async function main(): Promise<void> {
     process.exit(code);
   }
   try {
-    const answer = await runHandVerb(verb, verb === "admit" || verb === "lei" || verb === "hoala-string" || (verb === "name-successor" && args.length > 1) ? args : args.length === 1 ? args[0] : args.length === 0 ? undefined : args, { ask: askHand, route: (label, what) => readRoute(label, what)});
+    const answer = await runHandVerb(verb, verb === "admit" || verb === "light" || verb === "lock" || verb === "lei" || verb === "hoala-string" || (verb === "name-successor" && args.length > 1) ? args : args.length === 1 ? args[0] : args.length === 0 ? undefined : args, { ask: askHand, route: (label, what) => readRoute(label, what)});
     console.log(JSON.stringify(answer, null, 2));
+    // ONE LINE PER FACE beside the JSON (stderr, so a reader of stdout parses the JSON alone).
+    if (verb === "status") for (const line of statusLines(answer)) console.error(line);
     // A REFUSED RECARD EXITS NON-ZERO: the JSON names the refusal, and the status keeps a script from reading it as landed.
     const exit = handVerbExit(verb, answer);
     if (exit !== 0) process.exit(exit);

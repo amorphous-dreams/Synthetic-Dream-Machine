@@ -7,11 +7,11 @@
 //      boot fault. A port comes from the OS (`freePort()`, or a `listen(0)` in a witness). A literal below 1024
 //      stays lawful: an unprivileged run can never bind it, so it names an address that never answers (the
 //      `:9` discard peer) and never a seat the run holds.
-//   2. A GATED VESSEL DOOR WITHOUT `skip-build=true`. Every `vessel` sub-door outside the gate's stated exceptions
-//      rebuilds the whole workspace when source moved since the last stamp, rewriting the `dist/` every other
-//      run executes. A test or witness measures the dist that stands, and builds nothing. The gated set is
-//      DERIVED from the CLI's own table (`SUBS` less `NEVER_STALE`), so a sub-door added later is gated here
-//      the day it lands.
+//   2. A GATED DOOR WITHOUT `skip-build=true`. The root `found` and every `vessel` sub-door outside the gate's
+//      stated exceptions rebuild the whole workspace when source moved since the last stamp, rewriting the `dist/`
+//      every other run executes. A test or witness measures the dist that stands, and builds nothing. The gated
+//      set is DERIVED from the CLI's own tables (`GATED_ROOTS`, and `SUBS` less `NEVER_STALE`), so a door added
+//      later is gated here the day it lands.
 //   3. A SCRATCH PROBE COLLECTED BY EVERYONE. A `zz-*` or `__probe-*` file dropped into `tests/e2e` joins every
 //      other run's whole set while it exists. The e2e config excludes them; a live `vitest list` proves it.
 //
@@ -93,6 +93,12 @@ export function gatedVesselSubs() {
   return subs.filter((s) => !never.has(s));
 }
 
+/** The root doors the CLI's freshness gate rebuilds for (`GATED_ROOTS` in build-freshness.ts). */
+export function gatedRoots() {
+  const gate = readFileSync(join(ROOT, "packages/lares-cli/src/build-freshness.ts"), "utf8");
+  return [...(/GATED_ROOTS[^=]*=\s*new Set\(\[([^\]]*)\]/.exec(gate)?.[1] ?? "").matchAll(/"(\w+)"/g)].map((m) => m[1]);
+}
+
 /** The array literal enclosing `at` in `text` — from its `[` to the matching `]`. */
 function enclosingArray(text, at) {
   let depth = 0, start = -1;
@@ -109,7 +115,7 @@ function enclosingArray(text, at) {
   return text.slice(start);
 }
 
-/** Local TS vars bound to one literal gated-door name: `const sub = "found";` — so `[…, sub]` is a door too. */
+/** Local TS vars bound to one literal gated-door name: `const sub = "stand";` — so `[…, sub]` is a door too. */
 function gatedTsVarBindings(text, gated) {
   const map = new Map();
   const bind = new RegExp(`\\b(?:const|let|var)\\s+(\\w+)\\s*=\\s*["'\`](${gated.join("|")})["'\`]`, "g");
@@ -118,19 +124,28 @@ function gatedTsVarBindings(text, gated) {
 }
 
 /** Every gated vessel door a TypeScript file invokes as an argv array without `skip-build=true`. */
-export function ungatedTs(text, gated) {
+export function ungatedTs(text, gated, roots = gatedRoots()) {
   const hits = [];
   const push = (index, snippet) =>
     hits.push({ line: text.slice(0, index).split("\n").length, text: snippet.replace(/\s+/g, " ").slice(0, 160) });
 
-  // a literal second element: ["vessel", "found"]
+  // a root door as an argv element: ["found", …] · [CLI, "found", …]
+  if (roots.length) {
+    const rootDoor = new RegExp(`(?:\\[|,)\\s*["'\`](${roots.join("|")})["'\`]\\s*[,\\]]`, "g");
+    for (const m of text.matchAll(rootDoor)) {
+      const argv = enclosingArray(text, m.index + 1);
+      if (!/["'`]skip-build=true["'`]/.test(argv)) push(m.index, argv);
+    }
+  }
+
+  // a literal second element: ["vessel", "stand"]
   const door = new RegExp(`["'\`]vessel["'\`]\\s*,\\s*["'\`](${gated.join("|")})["'\`]`, "g");
   for (const m of text.matchAll(door)) {
     const argv = enclosingArray(text, m.index);
     if (!/["'`]skip-build=true["'`]/.test(argv)) push(m.index, argv);
   }
 
-  // a var bound to a literal gated name, substituted for the literal: `const sub = "found"; […, sub]`
+  // a var bound to a literal gated name, substituted for the literal: `const sub = "stand"; […, sub]`
   const bindings = gatedTsVarBindings(text, gated);
   if (bindings.size) {
     const varDoor = /["'`]vessel["'`]\s*,\s*(\w+)\b/g;
@@ -141,7 +156,7 @@ export function ungatedTs(text, gated) {
     }
   }
 
-  // a one-string argv split apart at runtime: `"vessel found".split(" ")`
+  // a one-string argv split apart at runtime: `"vessel stand".split(" ")`
   const splitDoor = new RegExp(`["'\`]vessel\\s+(${gated.join("|")})["'\`]\\s*\\.split\\(`, "g");
   for (const m of text.matchAll(splitDoor)) {
     const lineStart = text.lastIndexOf("\n", m.index) + 1;
@@ -153,7 +168,7 @@ export function ungatedTs(text, gated) {
   return hits;
 }
 
-/** Shell vars bound to one literal gated-door name: `SUB=found` or `export SUB="found"`. */
+/** Shell vars bound to one literal gated-door name: `SUB=stand` or `export SUB="stand"`. */
 function gatedShVarBindings(text, gated) {
   const map = new Map();
   const bind = new RegExp(`^\\s*(?:export\\s+)?(\\w+)=["']?(${gated.join("|")})["']?\\s*$`, "gm");
@@ -176,9 +191,13 @@ function stripTrailingComment(line) {
 
 /** Every gated vessel door a shell line runs without `skip-build=true`. Comments and quoted prose carry no
  *  door; a `-c "…"` / `eval "…"` command string, and a `$VAR` substituted for a bound literal, both do. */
-export function ungatedSh(text, gated) {
+export function ungatedSh(text, gated, roots = gatedRoots()) {
   const hits = [];
-  const door = new RegExp(`\\bvessel\\s+(${gated.join("|")})\\b`);
+  // A vessel sub-door, or a root door after the CLI's own name (`lares`, `lares.mjs`, `lares.js`), a witness's CLI
+  // wrapper (`as_a`), a quoted span blanked to `""` (`run_b "…"`, `node "$REPO/bin/lares.mjs"`) or the offline service.
+  const vesselDoor = new RegExp(`\\bvessel\\s+(${gated.join("|")})\\b`);
+  const rootDoor = roots.length ? new RegExp(`(?:\\blares(?:\\.mjs|\\.js)?|\\bas_[ab]|""|''|\\boffline)\\s+(${roots.join("|")})\\b`) : null;
+  const door = { test: (s) => vesselDoor.test(s) || (rootDoor !== null && rootDoor.test(s)) };
   const varNames = [...gatedShVarBindings(text, gated).keys()];
   const varDoor = varNames.length ? new RegExp(`\\bvessel\\s+["']?\\$\\{?(${varNames.join("|")})\\}?["']?`) : null;
 
@@ -233,35 +252,36 @@ test("CONTROL: the port scanner also reads the lowercase, compound, templated an
 
 test("CONTROL: the gated set is derived from the CLI's own tables, and names the founding and booting doors", () => {
   const gated = gatedVesselSubs();
-  for (const door of ["found", "stand"]) assert.ok(gated.includes(door), `${door} missing from ${gated}`);
+  assert.deepEqual(gatedRoots(), ["found"]);
+  for (const door of ["stand", "lay"]) assert.ok(gated.includes(door), `${door} missing from ${gated}`);
   for (const free of ["read", "stop"]) assert.ok(!gated.includes(free), `${free} is the gate's own exception`);
 });
 
 test("CONTROL: the door scanners read each planted bare door, and pass a gated one", () => {
   const gated = gatedVesselSubs();
   const ts = [
-    `lares(["vessel", "found"]);`,                                           // 1
-    `await cliB(["vessel", "found", "genesis=/g"]);`,                // 2
+    `lares(["found"]);`,                                                     // 1
+    `await cliB(["found", "genesis=/g"]);`,                                  // 2
     `spawn(process.execPath, [CLI, "vessel", "stand",\n  "json=true"])`,        // 3-4
-    `cli(["vessel", "found", "root=/r", "skip-build=true"]);`,  // 5
+    `cli(["found", "root=/r", "skip-build=true"]);`,                         // 5
     `lares(["vessel", "stop"]);`,                                            // 6
-    `const sub = "found";`,                                                  // 7
+    `const sub = "stand";`,                                                  // 7
     `cli(["vessel", sub]);`,                                                 // 8 — a var standing in for the literal
-    `"vessel found".split(" ").forEach((x) => x);`,                         // 9 — a one-string argv split apart
+    `"vessel stand".split(" ").forEach((x) => x);`,                         // 9 — a one-string argv split apart
   ].join("\n");
   assert.deepEqual(ungatedTs(ts, gated).map((h) => h.line), [1, 2, 3, 8, 9]);
   const sh = [
     `run_a "A founds"   vessel stand init=true`,                  // 1
-    `if ! LAR_ROOT="$TB" node "$REPO/bin/lares.mjs" vessel found >"$TB/init.log" 2>&1; then`, // 2
+    `if ! LAR_ROOT="$TB" node "$REPO/bin/lares.mjs" found >"$TB/init.log" 2>&1; then`, // 2
     `run_b "B founds"   vessel stand init=true skip-build=true`,     // 3
-    `# lares vessel found resolves the true-name`,                // 4
+    `# lares found resolves the true-name`,                       // 4
     `say "① vessel stand — the Nexus founds"`,                    // 5
     `as_a vessel stop`,                                           // 6
-    `bash -c "vessel found"`,                                     // 7 — a door inside a quoted bash -c
+    `bash -c "lares found"`,                                      // 7 — a door inside a quoted bash -c
     `eval "vessel stand init=true"`,                              // 8 — a door inside a quoted eval
-    `SUB=found`,                                                   // 9 — a binding, not itself a door
+    `SUB=stand`,                                                   // 9 — a binding, not itself a door
     `vessel "$SUB"`,                                               // 10 — the bound var standing in for the literal
-    `lares vessel found # skip-build=true`,                          // 11 — a skip-build=true a comment alone carries
+    `lares found # skip-build=true`,                                 // 11 — a skip-build=true a comment alone carries
   ].join("\n");
   assert.deepEqual(ungatedSh(sh, gated).map((h) => h.line), [1, 2, 7, 8, 10, 11]);
 });
@@ -275,7 +295,7 @@ test("no e2e file, harness module or witness script binds a literal port", () =>
   assert.deepEqual(found, [], `a literal port refuses a second copy of its own run — ask the OS (freePort / listen(0)):\n${found.join("\n")}`);
 });
 
-test("no e2e file, harness module or witness script opens a gated vessel door without skip-build=true", () => {
+test("no e2e file, harness module or witness script opens a gated door without skip-build=true", () => {
   const gated = gatedVesselSubs();
   const { ts, sh } = surfaces();
   const found = [

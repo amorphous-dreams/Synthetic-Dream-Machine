@@ -29,7 +29,7 @@ import { daemonStood } from "./daemon-stood.mjs";
 // THE DRILL'S HOUSES STAND ON THE OPERATOR'S HAND. A harness shell (Claude Code's `CLAUDECODE=1`, Codex's sandbox marks) hands
 // its mark to every process this test spawns, and a marked `lares` line acts as the AI seat (`harnessSeatMarked`): its
 // `persona new 1` then names a face outside the lend (the lend holds lit faces alone, h0 at that hour) and refuses
-// `face-not-lent`. The test plays the operator founding faces, so its children read as CI does: the marks clear here
+// `face-dark`. The test plays the operator founding faces, so its children read as CI does: the marks clear here
 // (the list `HARNESS_SEAT_MARKS` names in packages/lares-cli/src/local-connector.ts).
 for (const mark of ["CLAUDECODE", "CODEX_SANDBOX", "CODEX_SANDBOX_NETWORK_DISABLED"]) delete process.env[mark];
 
@@ -251,7 +251,7 @@ async function standHouse(tag, name) {
   const port = await freePort();
   const env = { ...process.env, LAR_ROOT: root, LAR_PORT: String(port), LAR_SAME_ORIGIN: "true" };
   const lares = (args) => spawnSync(process.execPath, [cli, ...args], { cwd: repo, encoding: "utf8", env });
-  const found = lares(["vessel", "found", "hearth=true", `name=${name}`, `root=${root}`, "skip-build=true"]);
+  const found = lares(["found", "hearth=true", `name=${name}`, `root=${root}`, "skip-build=true"]);
   assert.equal(found.status, 0, `found ${tag}: ${found.stdout}${found.stderr}`);
   const child = spawn(process.execPath, [nodeMain, "--root", root, "--port", String(port)], { cwd: join(repo, "packages/lararium-node"), env });
   let log = "";

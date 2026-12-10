@@ -3,7 +3,7 @@
  * nothing but the files a person carries between them.
  *
  * Each hearth stands under its own scratch `LAR_ROOT`, its own port, its own custody and its own daemon, founded by
- * the test door (`vessel found --hearth`); every act runs through the real `lares` CLI against that hearth alone, and
+ * the test door (`found hearth=true`); every act runs through the real `lares` CLI against that hearth alone, and
  * the only courier is a directory of files. A one-root shortcut cannot pass: no process here reads both roots.
  *
  *   T1  THE FOUNDING: A opens a cofound offer under a release manifest, B joins typing A's seat fingerprint as heard,

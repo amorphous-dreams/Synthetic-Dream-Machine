@@ -9,14 +9,14 @@ import { cpSync } from "node:fs";
 import { join } from "node:path";
 import { closeScratch, openScratch, type Scratch } from "../../lararium-node/tests/support/scratch-fixture.js";
 import { seatCustody, seatReadBackStandIn } from "@lararium/node";
-import { cmdVessel } from "../src/commands/vessel.js";
+import { cmdFound } from "../src/commands/found.js";
 import { VESSEL_IMAGE_ENV } from "../src/surface-env.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 const found = (options: Record<string, string>, flags: Record<string, boolean> = {}): ParsedArgs =>
-  ({ command: "vessel", positional: ["found"], options, flags: { json: true, ...flags } });
-const outcome = (args: ParsedArgs) => cmdVessel(args).then((code) => `exit ${code}`, (err: Error) => `${err.name}: ${err.message}`);
+  ({ command: "found", positional: [], options, flags: { json: true, ...flags } });
+const outcome = (args: ParsedArgs) => cmdFound(args).then((code) => `exit ${code}`, (err: Error) => `${err.name}: ${err.message}`);
 
 let house: Scratch;
 let errors: string[];

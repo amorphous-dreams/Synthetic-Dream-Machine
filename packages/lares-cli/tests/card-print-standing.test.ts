@@ -12,10 +12,10 @@
  * A refusal naming a card field, or a card that never prints, reads red. The founding runbook's X0 readiness red
  * cites this row.
  *
- *   found    `vessel found --hearth --name …` (a staged root with genesis): the chair's card, charter standing.
- *   place    `vessel found` then `vessel rotate --cold-key <place card>`: the place's card, then its replacement.
- *   charter  `nexus seal seat` over three standing chairs, then `seal rotate --face 0 --cold-key <cards>`, then
- *            `seal cold rehearse --face 0 --cold-key <cards>` (a rehearsal prints no new card and moves nothing).
+ *   found    `found hearth=true name=…` (a staged root with genesis): the chair's card, charter standing.
+ *   place    `found` then `vessel rotate cold-key=<place card>`: the place's card, then its replacement.
+ *   charter  `nexus seal seat` over three standing chairs, then `seal rotate face=0 cold-key=<cards>`, then
+ *            `seal cold rehearse face=0 cold-key=<cards>` (a rehearsal prints no new card and moves nothing).
  */
 import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 // This suite stands as the person at the terminal: its root acts carry no ward route, and the suite's person answers (seat-harness#/the-ward).
@@ -27,6 +27,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { cmdNexus } from "../src/commands/nexus.js";
 import { cmdVessel } from "../src/commands/vessel.js";
+import { cmdFound } from "../src/commands/found.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 import { generateOrLoadPersonaGroupRoot, makeNodePersonaDeclarationStore, makeNodePersonaPetnameStore } from "@lararium/node";
 import { renameOwnPersona } from "@lararium/mesh/persona-petname";
@@ -99,18 +100,20 @@ describe("every cold-key card verb prints its card on the terminal road (staged 
   });
   const vessel = (positional: string[], options: Record<string, string> = {}, flags: Record<string, boolean> = {}): ParsedArgs =>
     ({ command: "vessel", positional, options, flags });
+  const founding = (options: Record<string, string> = {}, flags: Record<string, boolean> = {}): ParsedArgs =>
+    ({ command: "found", positional: [], options, flags });
   const seal = (positional: string[], options: Record<string, string> = {}): ParsedArgs =>
     ({ command: "nexus", positional: ["seal", ...positional], options, flags: {} });
 
-  test("found: `vessel found --hearth` prints the chair's card with its charter line", async () => {
+  test("found: `found hearth=true` prints the chair's card with its charter line", async () => {
     cpSync(join(import.meta.dirname, "..", "..", "..", "genesis"), join(root, "genesis"), { recursive: true });
-    const shown = await show(() => cmdVessel(vessel(["found"], { name: "keeper" }, { hearth: true })));
-    expectCardStands(shown, true, "found --hearth");
+    const shown = await show(() => cmdFound(founding({ name: "keeper" }, { hearth: true })));
+    expectCardStands(shown, true, "found hearth=true");
   });
 
-  test("place: `vessel found` prints the place's card, and `vessel rotate` prints its replacement", async () => {
+  test("place: `found` prints the place's card, and `vessel rotate` prints its replacement", async () => {
     cpSync(join(import.meta.dirname, "..", "..", "..", "genesis"), join(root, "genesis"), { recursive: true });
-    const founded = await show(() => cmdVessel(vessel(["found"])));
+    const founded = await show(() => cmdFound(founding()));
     expect(founded.code, founded.lines.join(" | ")).toBe(0);
     const placeRows = founded.lines.map((l) => l.trim()).filter((l) => ROW.test(l));
     expect(placeRows, "the place card's three code rows").toHaveLength(3);

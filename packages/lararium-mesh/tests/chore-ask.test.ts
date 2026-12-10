@@ -4,7 +4,7 @@
  * RT-core: the lend decides what a chore may name (`wearInside`), and what this process carries decides what it may act as.
  * Before the islands split the process carries the daemon mount alone, so a lent face other than the mount refuses
  * `chore-face-not-mounted`, naming both; no face named over a two-face lend refuses `face-not-named`; an unlent face refuses
- * `face-not-lent`, naming the set. The receipt mark carries the acting face, the asker's hand and its session, and no key,
+ * `face-dark`, naming the set. The receipt mark carries the acting face, the asker's hand and its session, and no key,
  * id or signature.
  */
 import { describe, expect, test } from "vitest";
@@ -43,9 +43,9 @@ describe("actingFaceOf: the acting face of a chore", () => {
     expect(actingFaceOf(ask(null), lent([1]), [0])).toMatchObject({ ok: false, refusal: "chore-face-not-mounted" });
   });
 
-  test("a named face the set never lent refuses face-not-lent, naming the set", () => {
+  test("a named face the set never lent refuses face-dark, naming the set", () => {
     const r = actingFaceOf(ask(2), lent([0, 1]), [0, 1, 2]);
-    expect(r).toMatchObject({ ok: false, refusal: "face-not-lent" });
+    expect(r).toMatchObject({ ok: false, refusal: "face-dark" });
     if (!r.ok) expect(r.message).toMatch(/h0, h1/);
   });
 

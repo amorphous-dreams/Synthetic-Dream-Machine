@@ -60,7 +60,7 @@ describe("RED the stand-by sets no vessel-wide face; the composition names its d
     expect(await by.dial()).toEqual({ session: true, waits: null });
     expect(composed).toEqual([true]);
     expect(mountedFaceOrdinal()).toBeUndefined();
-    expect(lines.join("\n")).toMatch(/lends h0, h2/);
+    expect(lines.join("\n")).toMatch(/standing by the pūlama; lit h0, h2 \(/);
     expect(await unlockedFaceOrdinals()).toEqual([0, 2]);
     // THE FLOOR TRAP: two served faces and none named still stand the sovereign composition, mounted on the steward's face.
     expect(sovereignStands()).toBe(true);

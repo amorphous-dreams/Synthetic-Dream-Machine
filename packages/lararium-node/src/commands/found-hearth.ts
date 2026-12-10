@@ -113,7 +113,7 @@ export class HearthFoundingRefused extends Error {
   /** Under `restore`, the restore's own refusal, by its name (custody#/the-restore). */
   readonly restoreRefusal: RestoreRefusal | null;
   constructor(detail: string, restoreRefusal: RestoreRefusal | null = null) {
-    super(`[lares vessel found hearth=true] ${restoreRefusal ? `${restoreRefusal}: ` : ""}${detail}`);
+    super(`[lares found hearth=true] ${restoreRefusal ? `${restoreRefusal}: ` : ""}${detail}`);
     this.restoreRefusal = restoreRefusal;
   }
 }

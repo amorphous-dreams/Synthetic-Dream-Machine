@@ -2,9 +2,9 @@
  * A founding runs with no vessel standing.
  *
  * Proven:
- *   · RED: `vessel found --force` beside a vessel standing on the same store exits non-zero, names the refusal,
+ *   · RED: `found force=true` beside a vessel standing on the same store exits non-zero, names the refusal,
  *     and leaves every byte of the store, the bootstrap and the identity home as it found them;
- *   · CONTROL: the vessel gone, the same `vessel found --force` runs to completion.
+ *   · CONTROL: the vessel gone, the same `found force=true` runs to completion.
  *
  * The standing vessel here holds the store's rendezvous name exactly as a booted vessel does — the claim the
  * one direct opener (`ownedStore`) and the vessel's own socket share.
@@ -15,7 +15,7 @@ import { cpSync, existsSync, readdirSync, readFileSync, statSync, writeFileSync 
 import { closeScratch, openScratch, type Scratch } from "../../lararium-node/tests/support/scratch-fixture.js";
 import { join } from "node:path";
 import { claimStore } from "@lararium/node";
-import { cmdVessel } from "../src/commands/vessel.js";
+import { cmdFound } from "../src/commands/found.js";
 import { larDataDir, larIdentityDir } from "../src/env.js";
 
 // The room each test and hook takes, stated where the file loads: a founding derives a key and every seat seals a
@@ -25,7 +25,7 @@ vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 let house: Scratch;
 let root: string;
 const found = (force = false) =>
-  cmdVessel({ command: "vessel", positional: ["found"], options: {}, flags: { json: true, ...(force ? { force: true } : {}) } });
+  cmdFound({ command: "found", positional: [], options: {}, flags: { json: true, ...(force ? { force: true } : {}) } });
 
 /** Every file under `dir`, by relative path, to its sha256 — the store as bytes. */
 function hashes(dir: string, base = dir): Record<string, string> {
@@ -53,7 +53,7 @@ afterEach(() => {
   closeScratch(house);
 });
 
-describe("vessel found — only with no vessel standing", () => {
+describe("found — only with no vessel standing", () => {
   it("RED: beside a standing vessel the founding refuses by name, and no byte of the store moves", async () => {
     const said: string[] = [];
     vi.spyOn(console, "error").mockImplementation((...a: unknown[]) => { said.push(a.join(" ")); });

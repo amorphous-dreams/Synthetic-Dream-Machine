@@ -132,7 +132,7 @@ step "the binary answers"
 if node "$LARES" help >/dev/null 2>&1; then ok; else bad "build first: pnpm build"; exit 1; fi
 
 # ── ① VESSEL A — found the Nexus, seat the quorum ────────────────────────────────────────────────
-# THE SEED EACH FOUNDING READS. `lares vessel found` resolves the hearth true-name (the engine CID) from the
+# THE SEED EACH FOUNDING READS. `lares found` resolves the hearth true-name (the engine CID) from the
 # tracked genesis tree, so an isolated root must carry it before a founding can stand. Its own error names
 # this step verbatim — the harness performs it rather than making a reader discover it.
 # SEED FROM DISK, NEVER FROM THE INDEX. `git ls-files` names what the index tracks, and a genesis rebake
@@ -209,7 +209,7 @@ BEFORE=$FAILED
 # "joiner" matched "zero-width joiner" inside vendored engine text and read A's root as leaking B's
 # key. A probe that can appear by accident measures the corpus, never the boundary.
 B_PROBE="bjoiner-$$-xqz"
-run_b "B founds its own hearth (own device key, own vault, own seed charter)"  vessel found hearth=true name="$B_PROBE" skip-build=true
+run_b "B founds its own hearth (own device key, own vault, own seed charter)"  found hearth=true name="$B_PROBE" skip-build=true
 # Persona zero declares its Handle and reads its key back BEFORE B stands, with no vessel holding the store: the
 # label lands on B's sealed rows alone, as it did when the face founded in this same step.
 step "B names its own persona"

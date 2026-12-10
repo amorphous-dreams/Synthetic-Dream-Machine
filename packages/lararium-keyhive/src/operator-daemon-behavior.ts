@@ -2380,10 +2380,18 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           : [];
         const ORIGIN = { kind: "lares-verb", requestId: "share-apply" } as const;
         // HOUSEHOLD SCOPE BY DEFAULT: the realm wikis the hand names (`household`, off the house's realm labels) each land a
-        // default row seating every face, unless a row of the share config narrows that wiki.
+        // default row seating every face, unless a row of the share config narrows that wiki. The row names its owner, the lit
+        // face whose own realm the ledger binds the slug to; with that face shut the wiki waits for a landing under its light.
         const household = Array.isArray(args["household"]) ? (args["household"] as unknown[]).filter((s): s is string => typeof s === "string") : [];
+        const householdOwner = async (): Promise<(slug: string) => string | null> => {
+          const ledger = (await workingLayerLedgerOf(ctx)).doc();
+          return (slug) => {
+            const bound = ledgerWorkingLayerRealms(ledger, slug);
+            return faces.find((f) => f.group !== null && f.petname !== null && bound.includes(privateCabalRealmId(f.group, slug)))?.petname ?? null;
+          };
+        };
         const applied = await applyShares({
-          rows: async () => householdShareRows(await readShareEntries(state), household), faces,
+          rows: async () => householdShareRows(await readShareEntries(state), household, await householdOwner()), faces,
           salt: daemonAuth.placeVerifyingKey,
           log: (line) => console.log(line),
           carry: shareCarryOver(state),

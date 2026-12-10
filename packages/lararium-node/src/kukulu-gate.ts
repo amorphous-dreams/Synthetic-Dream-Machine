@@ -15,12 +15,13 @@
  *
  * ── A VESSEL WITH NO OFFER ENTERS BY ITS IMAGE ──────────────────────────────────────────────────
  * A hello that carries neither lei nor vouch reads the admitted set (`pulama-admit`): where the image the host reports
- * stands admitted, the pūlama lends the faces that admission names again (the lit ones serve, the dark ones wait; with none
- * lit it refuses `kukulu-face-locked`), spends no lei and rests one re-service row. A
- * restart with no rebuild therefore wakes standing. Any other image refuses `pulama-image-unadmitted`, and the refusal
- * names the two acts that admit one: the hand's `pulama admit`, and the rite (`lares rite kukulu`). An admission row whose
- * faces read no lent set refuses by the set's own reading (`lent-faces-empty`, `lent-faces-malformed`), and one whose
- * tesserae name no tessera per face refuses `admission-tesserae-mismatch`.
+ * stands admitted, the session spans every face founded at the pūlama (the faces it holds LIT serve, the dark ones wait; with
+ * none lit it refuses `kukulu-face-locked`), spends no lei and rests one re-service row. ADMISSION TRUSTS THE IMAGE AND REACHES
+ * NO FACE: the hand narrows reach by locking a face at the pūlama and widens it by lighting one. A restart with no rebuild
+ * therefore wakes standing. Any other image refuses `pulama-image-unadmitted`, and the refusal names the acts that admit one:
+ * the hand's `pulama admit` (a route on a terminal), and the rite (`lares rite kukulu`). An admission row whose faces read no set
+ * refuses by the set's own reading (`lent-faces-empty`, `lent-faces-malformed`), and one whose tesserae name no tessera per face
+ * refuses `admission-tesserae-mismatch`.
  *
  * AN ORPHAN OFFER READS AS NO OFFER (Kubernetes ownerReferences): each vouch binds one begun half (its face's group, the line,
  * the head and the image). Where every vouch verifies and every half it names rests nowhere (abandoned, landed, or absent,
@@ -76,6 +77,7 @@ import { pendingBegins } from "@lararium/mesh/swarm-tessera";
 import type { SwarmWikiPort } from "@lararium/mesh/swarm-tiddlers";
 import type { CustodyHolder } from "./custody-holder.js";
 import { personaGroupDigest } from "./persona-group-file.js";
+import { readFaceIndexSync } from "./face-index.js";
 import type { AdmittedFace, PulamaAdmissions } from "./pulama-admit.js";
 import type { PulamaGate, PulamaScope } from "./pulama-server.js";
 
@@ -171,16 +173,6 @@ export function kukuluGate(a: {
 }): PulamaGate {
   const { holder } = a;
   const refuse = (reading: string, why?: string) => ({ ok: false as const, reading, ...(why ? { why } : {}) });
-  /** Each lent face's standing at this pūlama, off the custody ids the admission names; "absent" where one stands absent. */
-  const admittedFaces = async (admitted: readonly AdmittedFace[]): Promise<LentFaces | "absent"> => {
-    const faces = [];
-    for (const f of admitted) {
-      const standing = await holder.faceStanding({ fcid: f.fcid });
-      if (standing === null) return "absent";
-      faces.push(standing);
-    }
-    return lentOf(faces);
-  };
   return {
     async admit(offer) {
       const o = (typeof offer === "object" && offer !== null ? offer : {}) as { lei?: unknown; unstrung?: unknown; vouch?: unknown };
@@ -197,12 +189,16 @@ export function kukuluGate(a: {
           return refuse("pulama-image-unadmitted", "this vessel carries no offer, and the image the host reports stands unadmitted: admit it by hand at the pūlama (`pulama admit`), or raise the vessel by the rite (`lares rite kukulu`)");
         }
         if ("refusal" in admission) return refuse(admission.refusal, admission.message.slice(`${admission.refusal}: `.length));
-        const lent = await admittedFaces(admission.faces);
-        if (lent === "absent") return refuse("kukulu-face-absent", "a face this image stands admitted for stands absent at this pūlama");
-        // PARTIAL LIGHTING: the lent faces that stand lit serve and the dark ones wait; with none lit, nothing serves.
+        // THE IMAGE STANDS ADMITTED, AND ADMISSION REACHES NO FACE: the session spans every face founded here, the faces the pūlama
+        // holds LIT serve and the dark ones wait, so a face the hand lights later serves this session from its light on, and a face
+        // the hand locks leaves it (`pulama lock <face…>`).
+        const founded = readFaceIndexSync(holder.homes.identity).faces.flatMap((f, ordinal) => ("fcid" in f ? [{ fcid: f.fcid, ordinal }] : []));
+        if (founded.length === 0) return refuse("kukulu-face-absent", "no face stands founded at this pūlama");
+        const lent = lentOf(founded);
+        // PARTIAL LIGHTING: the faces lit here serve and the dark ones wait; with none lit, nothing serves.
         const lit = [];
         for (const f of lent) if ((await holder.faceStanding({ fcid: f.fcid! }))?.unlocked) lit.push(f);
-        if (lit.length === 0) return refuse("kukulu-face-locked", `every face this image stands admitted for (${renderLentFaces(lent)}) rests unopened at this pūlama`);
+        if (lit.length === 0) return refuse("kukulu-face-locked", `every face founded here (${renderLentFaces(lent)}) rests dark at this pūlama: \`lares pulama light <face…>\` lights one`);
         // THE RE-SERVICE ROW RESTS FIRST: no lei spends, and the count of such wakes reads off the records.
         await a.admissions.reserved(reported, admittedWire(lent), witness);
         return { ok: true, scope: { faces: lent, coldReads: a.coldReads ?? KUKULU_COLD_READS } };

@@ -4,19 +4,20 @@
  * The hand door answers on a socket of its own, inside the pūlama and mounted nowhere else; no vessel reaches it and no
  * session frame carries one of its acts. One frame in, one answer out.
  *
- *   light    the operator's route opens the vessel key and every face it fits, here, in the pūlama (`admit: true` also admits
- *            the reported image for every lit face under that one route: the struck fire costs one proof; a face lit here that
- *            the standing admission names not, as a face founded after the founding, widens that admission under the same proof). ONLY THIS ACT LIGHTS
- *            THE PŪLAMA: no lei, no vouch and no session carries a route. The unlock bound holds as it does on a vessel's
- *            door, and a vessel's restart never resets it: the count rides the pūlama's own life.
- *   admit    THE HAND ADMITS AN IMAGE. The operator's route PROVES against the lit holder (`CustodyHolder.proves`: it opens
- *            nothing and holds nothing new; a miss spends an unlock attempt as an unlock's miss does), and the image the
- *            host reports then rests admitted for the named open faces, under a tessera whose two halves this act alone rests
- *            (`pulama-admit`). An unlit pūlama refuses `pulama-locked` and an unreported image `image-unreported`, each
- *            before the route reads. The route never leaves the pūlama.
- *   unadmit  THE HAND ENDS AN ADMISSION. The route proves as `admit`'s does, and the admission of the named image digest rests
- *            ended under a signed tombstone naming its tessera (`pulama-admit`); the gate then reads it unadmitted. An unlit
- *            pūlama refuses `pulama-locked` before the route reads; a digest no admission stands for answers
+ *   light    the operator's route opens the vessel key and every face it fits, here, in the pūlama; `faces` (whole ordinals)
+ *            lights the named faces alone, so a face the hand locked stays dark until named. A FACE LIT HERE IS A FACE A VESSEL MAY
+ *            WEAR: the session spans every face founded here, and the lit ones serve. `admit: true` also admits the reported
+ *            IMAGE under that one route: the struck fire costs one proof. ONLY THIS ACT LIGHTS THE PŪLAMA: no lei, no vouch and no
+ *            session carries a route. The unlock bound holds as it does on a vessel's door, and a vessel's restart never resets
+ *            it: the count rides the pūlama's own life.
+ *   admit    THE HAND ADMITS AN IMAGE, and names no face. The operator's route PROVES against the lit holder
+ *            (`CustodyHolder.proves`: it opens nothing and holds nothing new; a miss spends an unlock attempt as an unlock's miss
+ *            does), and the image the host reports then rests admitted, under a tessera whose two halves this act alone rests
+ *            (`pulama-admit`). An unlit pūlama refuses `pulama-locked` and an unreported image `image-unreported`, each before
+ *            the route reads. The route never leaves the pūlama.
+ *   unadmit  THE HAND ENDS AN IMAGE'S ADMISSION. The route proves as `admit`'s does, and the admission of the named image digest
+ *            rests ended under a signed tombstone naming its tessera (`pulama-admit`); the gate then reads it unadmitted. An
+ *            unlit pūlama refuses `pulama-locked` before the route reads; a digest no admission stands for answers
  *            `image-not-admitted` once the route proves.
  *   recard   THE HAND PROVES A STALE FACE'S OWN ROUTE FOR ITS RECARD (`face-recard` under a pūlama): a face whose light on the
  *            vessel refused `FaceHoldsNoPrekeySecret` lights again under its own identity, and the light runs in the vessel,
@@ -34,12 +35,12 @@
  *            its own attempt budget on a miss), opens that one tree, binds the new passphrase and unbinds each single-pin slot
  *            the current route opened. The key stays (no rotation). An unlit pūlama refuses `pulama-locked` before the route reads.
  *   lock     every session drops and every key zero-fills.
- *   close    ONE FACE CLOSES IN TWO PHASES (`face`, by its whole ordinal): the pūlama tells every vessel that lends it, keeps
- *            the key while each drains, and locks it once each answered; one no vessel lends locks at once. It answers
+ *   close    ONE FACE DARKENS IN TWO PHASES (`face`, by its whole ordinal; the verb `lock <face…>`): the pūlama tells every vessel that serves it, keeps
+ *            the key while each drains, and locks it once each answered; one no vessel serves locks at once. It answers
  *            `closing` with the count still to answer, and `status` names each such face ("the vessel has not answered its
  *            close"). No clock locks it: `force: true` is the operator's hand confirming the forced lock.
  *   status   lit or not, the faces open, the sessions standing, attempts left, the image the host reported; while lit, the
- *            admitted digests and the ended ones. Opens nothing.
+ *            admitted digests and the ended ones; ONE LINE PER FACE (`faceLines`: `h<N> sealed · lit · worn`). Opens nothing.
  *   image    THE HOST'S REPORT of the image digest it raises (the kūkulu gate's input port), with an optional seed line: the
  *            seed that image offers beside the founding record, ratchet by ratchet, as the host read it (D1). The pūlama
  *            opens no document, so it names the line and never computes it; `status` and `admit` repeat it, and no admitted
@@ -148,7 +149,6 @@ import {
   type SwarmWikiPort,
 } from "@lararium/mesh/swarm-tiddlers";
 import { type Credential } from "@lararium/mesh/keyslot-door";
-import { lentFacesOf } from "@lararium/mesh/lent-faces";
 import { PULAMA_SIGN_KINDS, pulamaSignKind, type PulamaSignContext } from "./pulama-sign.js";
 import { nativeKdf } from "@lararium/mesh/node";
 import { UNLOCK_ATTEMPTS_PER_BOOT, type CustodyHolder } from "./custody-holder.js";
@@ -164,6 +164,7 @@ import {
   keeperPayloadDrop, keeperRemainLine, keeperSlotBinds, keeperSlotOf, keeperVest, type KeeperEphemeral, type KeeperRiteReading, type KeeperStanding,
 } from "./pulama-keeper.js";
 import type { PulamaAdmissions } from "./pulama-admit.js";
+import { readFaceIndexSync } from "./face-index.js";
 import { HOALA_HAND_CURE, HOALA_RETURNS_ASK_ABOVE, hoalaLand, hoalaOpen, hoalaSpendLit, hoalaPayloadDrop, hoalaStanding, hoalaString, hoalaUnstring, raiseIntent, type HoalaDevice } from "./pulama-hoala.js";
 import type { PulamaBackupGrant, PulamaServer } from "./pulama-server.js";
 
@@ -337,6 +338,19 @@ export function pulamaHandDoor(a: {
     return { admitted: (await a.admissions.list(by)).map((r) => r.image), ended: [...await a.admissions.ended(by)] };
   };
   /**
+   * THE FACE LINES (`status`): one line per face founded here, `h<N> sealed · lit · worn`, each word present only where it holds
+   * (sealed always: a founded face rests sealed under its own tree). Lit names the face the vessels may wear; worn the face a
+   * vessel's wear door last named here.
+   */
+  const faceLines = (): readonly string[] => {
+    const open = new Set(holder.unlockedFaces());
+    const wornNow = a.worn?.();
+    return readFaceIndexSync(holder.homes.identity).faces.flatMap((f, ordinal) => {
+      if (!("fcid" in f)) return [];
+      return [`h${ordinal} ${["sealed", ...(open.has(f.fcid) ? ["lit"] : []), ...(wornNow === ordinal ? ["worn"] : [])].join(" · ")}`];
+    });
+  };
+  /**
    * THE ONE SIGNING PATH (`sign`, and `publish` beneath it): unlit, an unopened face, a kind outside the closed set, a record
    * outside its kind's shape and a face whose root key or group differs from the record's each refuse BEFORE the route reads;
    * `check: true` answers `ready` there and asks for no route (the verb asks it before a person types one). Then the root opens
@@ -381,15 +395,24 @@ export function pulamaHandDoor(a: {
       case "light": {
         const credentials = credentialsOf(f["credentials"]);
         if (credentials === null) return { op: "light", reading: "malformed" };
+        // THE FACES NAMED (`light <face…>`): whole ordinals, each once; none named lights every face the route fits.
+        const rawFaces = f["faces"] ?? [];
+        if (!Array.isArray(rawFaces) || rawFaces.some((n) => typeof n !== "number" || !Number.isSafeInteger(n) || n < 0) || new Set(rawFaces).size !== rawFaces.length) {
+          return { op: "light", reading: "malformed", detail: "a light names its faces by whole ordinals, each once, or none to light every face the route fits" };
+        }
+        const named = rawFaces as number[];
         const opened = await holder.unlock(credentials);
         if (opened.reading !== "opens" && opened.reading !== "already-unlocked") { log(`light: ${opened.reading}`); return { op: "light", ...opened, ...status() }; }
-        const faces = (await holder.unlockFaces(credentials)).map((r) => r.reading);
+        // A NAMED FACE LIGHTS ALONE: the route opens that face's key and no other, so a face locked by hand stays dark until named.
+        const faces = named.length === 0 ? (await holder.unlockFaces(credentials)).map((r) => r.reading)
+          : await Promise.all(named.map(async (n) => (await holder.unlockFace({ ordinal: n }, credentials)).reading));
         if (opened.reading === "opens") litBy = "hand";
         lived = true;
         server.refresh();
-        log(`lit: ${faces.filter((r) => r === "opens" || r === "already-unlocked").length} face(s) open`);
-        // THE STRUCK FIRE IS ONE PROOF: `admit: true` admits the reported image for every lit face under the route that just lit,
-        // so a moved closure asks the passphrase once. An image already admitted stays as it stands.
+        log(`lit: ${faces.filter((r) => r === "opens" || r === "already-unlocked").length} face(s) open${named.length > 0 ? ` (named: ${named.map((n) => `h${n}`).join(", ")})` : ""}`);
+        // THE STRUCK FIRE IS ONE PROOF: `admit: true` admits the reported IMAGE under the route that just lit, so a moved closure
+        // asks the passphrase once. An image already admitted stays as it stands. Admission trusts the image and reaches no face:
+        // the faces a vessel wears are the faces lit here.
         // A KEEPER THAT PASSED ITS FIRE NAMES IT (blind read F4), never a silent skip: its lock spends the passing, then a struck light admits.
         if (f["admit"] === true && passing) return { op: "light", reading: opened.reading, faceReadings: faces, admit: "fire-passing", detail: "this keeper vested its fire to a successor, so it admits nothing; lock it (`lares pulama lock`) and light it again to strike the fire here, or finish the handoff: lares rite kukulu", ...status() };
         if (f["admit"] === true && a.admissions) {
@@ -397,15 +420,11 @@ export function pulamaHandDoor(a: {
           if (image === null) return { op: "light", reading: opened.reading, faceReadings: faces, admit: "image-unreported", ...status() };
           const by = await pulamaSignerOf(holder);
           const standing = await a.admissions.admitted(image, by);
+          if (standing !== null && !("refusal" in standing)) return { op: "light", reading: opened.reading, faceReadings: faces, admit: "already-admitted", ...status() };
           const open = await openFaces();
-          // A FACE LIT HERE THAT THE STANDING ADMISSION NAMES NOT (a face founded after the founding, lit by this same route) widens
-          // it: the admission rests again over every face it named and every face now lit, under this one proof.
-          const admitted = standing !== null && !("refusal" in standing) ? standing.faces : null;
-          if (admitted !== null && open.every((o) => admitted.some((f) => f.fcid === o.fcid))) return { op: "light", reading: opened.reading, faceReadings: faces, admit: "already-admitted", ...status() };
           if (!open.length) return { op: "light", reading: opened.reading, faceReadings: faces, admit: "face-locked", ...status() };
-          const lend = [...(admitted ?? []).filter((f) => !open.some((o) => o.fcid === f.fcid)).map((f) => ({ fcid: f.fcid, ordinal: f.ordinal })), ...open].sort((x, y) => x.ordinal - y.ordinal);
-          const { tessera } = await a.admissions.admitByHand(image, lend, by);
-          log(`admitted by hand at the light: the reported image now serves ${lend.map((o) => `h${o.ordinal}`).join(", ")}`);
+          const { tessera } = await a.admissions.admitByHand(image, open, by);
+          log(`admitted by hand at the light: the reported image ${image} stands admitted`);
           return { op: "light", reading: opened.reading, faceReadings: faces, admit: "admitted", admitted: image, tessera, ...status() };
         }
         return { op: "light", reading: opened.reading, faceReadings: faces, ...status() };
@@ -419,24 +438,15 @@ export function pulamaHandDoor(a: {
         if (image === null) return { op: "admit", reading: "image-unreported", ...status() };
         const credentials = credentialsOf(f["credentials"]);
         if (credentials === null) return { op: "admit", reading: "malformed" };
-        // THE FACES NAMED: whole ordinals, each once; none named admits every lit face. A lone `face` names no set.
-        const raw = f["faces"] ?? [];
-        if (f["face"] !== undefined || !Array.isArray(raw) || raw.some((n) => typeof n !== "number")) return { op: "admit", reading: "lent-faces-malformed" };
-        if (raw.length > 0) { const parsed = lentFacesOf(raw); if (!parsed.ok) return { op: "admit", reading: parsed.refusal }; }
-        const named = raw as number[];
         // THE ROUTE PROVES A PERSON STANDS HERE: it opens a slot of this vessel's tree to the key already held, and opens nothing new.
         const proof = await holder.proves(credentials);
         if (proof.reading !== "proves") { log(`admit: ${proof.reading}`); return { op: "admit", ...proof, ...status() }; }
         const open: Array<{ fcid: string; ordinal: number }> = [];
         for (const fcid of holder.unlockedFaces()) { const at = await holder.faceStanding({ fcid }); if (at !== null) open.push({ fcid: at.fcid, ordinal: at.ordinal }); }
-        const missing = named.find((n) => !open.some((o) => o.ordinal === n));
-        if (missing !== undefined) return { op: "admit", reading: "face-locked", face: missing, openFaces: open.map((o) => o.ordinal), ...status() };
-        const faces = named.length ? open.filter((o) => named.includes(o.ordinal)) : open;
-        if (!faces.length) return { op: "admit", reading: "face-locked", openFaces: [], ...status() };
-        const { tessera } = await a.admissions.admitByHand(image, faces, await pulamaSignerOf(holder));
-        const ordinals = faces.map((face) => face.ordinal).sort((x, y) => x - y);
-        log(`admitted by hand: the reported image now serves ${ordinals.map((n) => `h${n}`).join(", ")}`);
-        return { op: "admit", reading: "admitted", admitted: image, tessera, ...status(), lent: ordinals };
+        if (!open.length) return { op: "admit", reading: "face-locked", openFaces: [], ...status() };
+        const { tessera } = await a.admissions.admitByHand(image, open, await pulamaSignerOf(holder));
+        log(`admitted by hand: the reported image ${image} stands admitted`);
+        return { op: "admit", reading: "admitted", admitted: image, tessera, ...status() };
       }
       case "unadmit": {
         if (passing) return passingRefusal("unadmit");
@@ -662,7 +672,7 @@ export function pulamaHandDoor(a: {
       }
       case "status": {
         const lei = a.hoala ? await hoalaStanding(a.records).catch(() => null) : null;
-        return { op: "status", ...status(), ...await admissionDigests(), ...await keeperDigest(), ...(litBy === "hoala" ? { litBy } : {}), ...(lei !== null ? { hoala: { ...lei, verified: holder.isUnlocked() } } : {}) };
+        return { op: "status", ...status(), faceLines: faceLines(), ...await admissionDigests(), ...await keeperDigest(), ...(litBy === "hoala" ? { litBy } : {}), ...(lei !== null ? { hoala: { ...lei, verified: holder.isUnlocked() } } : {}) };
       }
       case "hoala-string": {
         if (passing) return passingRefusal("hoala-string");
@@ -714,8 +724,8 @@ export function pulamaHandDoor(a: {
           const spent = await hoalaSpendLit(a.records, by, a.hoala, { closure, keys, worn: a.worn?.() ?? null, image, licensed: "admit", intent: raiseIntent(image, by.key) });
           if ("refusal" in spent) { log(`hoala-admit: ${spent.refusal}`); return { op: "hoala-admit", reading: spent.refusal, detail: `${spent.detail} (or admit this image by hand on a terminal: lares pulama admit)`, ...status() }; }
           const { tessera } = await a.admissions.admitByHand(image, spent.faces, by);
-          log(`admitted under the lei: the reported image now serves ${spent.faces.map((o) => `h${o.ordinal}`).join(", ")}; ${spent.reused ? `return ${spent.n} of ${spent.of} already spent for this raise's intent carries it, nothing spent twice` : `return ${spent.n} of ${spent.of} spent`}, no route asked`);
-          return { op: "hoala-admit", reading: "admitted", admitted: image, tessera, lei: spent.lei, n: spent.n, of: spent.of, left: spent.left, receipt: spent.receipt, lent: spent.faces.map((o) => o.ordinal), ...(spent.reused ? { intent: "spent-for-this-intent" } : {}), ...status() };
+          log(`admitted under the lei: the reported image ${image} stands admitted; ${spent.reused ? `return ${spent.n} of ${spent.of} already spent for this raise's intent carries it, nothing spent twice` : `return ${spent.n} of ${spent.of} spent`}, no route asked`);
+          return { op: "hoala-admit", reading: "admitted", admitted: image, tessera, lei: spent.lei, n: spent.n, of: spent.of, left: spent.left, receipt: spent.receipt, ...(spent.reused ? { intent: "spent-for-this-intent" } : {}), ...status() };
         } finally { keys.treeKey.fill(0); for (const face of keys.faces) face.fck.fill(0); }
       }
       case "hoala": {

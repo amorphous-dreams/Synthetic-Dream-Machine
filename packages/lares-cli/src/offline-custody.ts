@@ -54,7 +54,7 @@ export function testScratchRoot(env: NodeJS.ProcessEnv = process.env): boolean {
 
 function refusal(reading: string): OfflineCustodyRefused {
   switch (reading) {
-    case "tree-absent":     return new OfflineCustodyRefused("no custody stands at this root (a founding seals custody from birth: `lares vessel found`).");
+    case "tree-absent":     return new OfflineCustodyRefused("no custody stands at this root (a founding seals custody from birth: `lares found`).");
     case "attempts-spent":  return new OfflineCustodyRefused(attemptWarning(0, "offline-run", UNLOCK_ATTEMPTS_PER_BOOT));
     case "root-unopenable": return new OfflineCustodyRefused("the vessel key opened and the custody root did not; recover the custody root from a backup.");
     default:                return new OfflineCustodyRefused(`the slot tree reads ${reading}.`);

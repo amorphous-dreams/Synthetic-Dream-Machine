@@ -15,7 +15,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   decideRoute, commandScope, CREDENTIAL_TTY_EXIT, HOUSE_ABSENT_EXIT, SHIM_ABSENT_EXIT, FORWARDED_ENV,
-  PATH_OUTSIDE_EXIT, mountsOf, translatePaths, forwardEnvFor, type Mount, type RouteInput,
+  PATH_OUTSIDE_EXIT, mountsOf, translatePaths, forwardEnvFor, shimHelpLines, type Mount, type RouteInput,
 } from "../src/host-bridge.js";
 import { COMMAND_NAMES } from "../src/bin/lares.js";
 import { ownPeerKind } from "@lararium/node";
@@ -156,7 +156,7 @@ describe("decideRoute — every branch", () => {
   });
 
   it("credential verbs refuse by name with no TTY, never falling back to -T", () => {
-    for (const argv of [["vault", "unlock"], ["vault", "bind"], ["vault", "unbind"], ["found"], ["vessel", "found", "hearth=true"], ["persona", "new", "1", "name=joshua-fontany-engineer"]]) {
+    for (const argv of [["vault", "unlock"], ["vault", "bind"], ["vault", "unbind"], ["found"], ["found", "hearth=true"], ["persona", "new", "1", "name=joshua-fontany-engineer"]]) {
       const r = decideRoute(input(argv, { tty: false }));
       expect(typeof r === "object" && r.error.code, argv.join(" ")).toBe(CREDENTIAL_TTY_EXIT);
       expect(typeof r === "object" && r.error.lines.join("\n")).toMatch(/terminal/);
@@ -227,9 +227,9 @@ describe("translatePaths — a host path in a forwarded argv reads as the vessel
   });
 
   it("only /lar/** and /workspace/** pass unchanged: the image's own /app reads as a host path, outside every mount", () => {
-    const r = tr(["vessel", "found", "genesis=/app/genesis"]);
+    const r = tr(["found", "genesis=/app/genesis"]);
     expect("error" in r && r.error.code).toBe(PATH_OUTSIDE_EXIT);
-    expect(ok(["vessel", "found", "genesis=/lar/config/genesis"])).toEqual(["vessel", "found", "genesis=/lar/config/genesis"]);
+    expect(ok(["found", "genesis=/lar/config/genesis"])).toEqual(["found", "genesis=/lar/config/genesis"]);
     // A vessel spelling climbs out of its root no further: `/lar/../app/x` normalizes to /app/x and reads as a host path.
     const climbed = tr(["lar:///carriage.bundle.repacks", "source=/lar/config/b.json", "out=/lar/../app/x.json", "from=b"]);
     expect("error" in climbed && climbed.error.code).toBe(PATH_OUTSIDE_EXIT);
@@ -269,6 +269,18 @@ describe("translatePaths — a host path in a forwarded argv reads as the vessel
   it("a prefix that only shares letters with a mount stays outside it", () => {
     expect("error" in tr(["export", `${H}/configs/b1`])).toBe(true);
     expect("error" in tr(["export", `${W}-old/b1`])).toBe(true);
+  });
+});
+
+describe("shim help — the pūlama row names the LIT face verbs", () => {
+  it("pulama help names light, lock, a bare admit and unadmit; up names no unlock", () => {
+    const pulama = (shimHelpLines("pulama") ?? []).join("\n");
+    expect(pulama).toMatch(/light \[<N>…\] \[admit=true\]/);
+    expect(pulama).toMatch(/lock \[<N>…\]/);
+    expect(pulama).toMatch(/\| admit \|/);
+    expect(pulama).toMatch(/unadmit <digest>/);
+    expect(pulama).not.toMatch(/admit \[face/);
+    expect((shimHelpLines("up") ?? []).join("\n")).not.toMatch(/vault unlock/);
   });
 });
 

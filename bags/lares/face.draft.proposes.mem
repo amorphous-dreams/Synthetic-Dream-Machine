@@ -30,7 +30,7 @@ Any seat proposes. The seat's tool rides a local `seat` session over the @daemon
 
 ```memetic-wikitext
 <<has entity=`example` name=`a-batch` params=`proposals/<proposals> ~ one proposal batch: a list of {title, revision, text or digest, taint}`>>
-<<has entity=`example` name=`on-a-named-face` params=`proposals/<proposals> face/1 ~ propose on one face inside the lent set`>>
+<<has entity=`example` name=`on-a-named-face` params=`proposals/<proposals> face/1 ~ propose on one face the pūlama holds lit`>>
 ```
 
 <<~/ahu>>
@@ -41,7 +41,7 @@ Any seat proposes. The seat's tool rides a local `seat` session over the @daemon
 
 ```memetic-wikitext
 <<has entity=`arg` name=`proposals` params=`takes/json-list needs/required ~ the batch: a list of {title, revision, text | digest, taint}, never empty (a JSON list on the terminal)`>>
-<<has entity=`arg` name=`face` params=`takes/handle-index ~ any face inside the lent set, by persona index (a whole number from 0); absent, the worn face; a face outside the set refuses 'face-not-lent', a shut one 'face-not-open'`>>
+<<has entity=`arg` name=`face` params=`takes/handle-index ~ any face the pūlama holds lit, by persona index (a whole number from 0); absent, the worn face; a face it holds dark refuses 'face-dark', a shut one 'face-not-open'`>>
 <<has entity=`arg` name=`session` params=`takes/session-id skins/mcp ~ the seat session the call rides; absent, the tool's own`>>
 ```
 
@@ -61,12 +61,12 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ kahua-proposal-proposals · proposals-malformed · face-not-lent · face-not-open · proposal-digest
+!! refuses ~ kahua-proposal-proposals · proposals-malformed · face-dark · face-not-open · proposal-digest
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`kahua-proposal-proposals` params=`cure/[[face.draft.proposes proposals/<proposals>]] ~ name proposals as a non-empty list of {title, revision, text | digest, taint}`>>
 <<has entity=`refusal` name=`proposals-malformed` params=`cure/[[face.draft.proposes proposals/<proposals>]] ~ proposals= needs JSON`>>
-<<has entity=`refusal` name=`face-not-lent` params=`~ the face stands outside the lent set the seat may name`>>
+<<has entity=`refusal` name=`face-dark` params=`~ the pūlama holds the face dark, so no seat names it until 'lares pulama light <face>' lights it`>>
 <<has entity=`refusal` name=`face-not-open` params=`~ the face stands shut; open it first`>>
 <<has entity=`refusal` name=`proposal-digest` params=`~ at the lift: a proposal built from the row digest, or whose body differs by a byte from the staged row's, refuses there`>>
 ```
@@ -118,6 +118,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;qgvQzrM3Empk_fCWVNinr2yKkkNYWMMW5rNGVJTR8HA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;EY-LcKH6FAnZLcNd3URsvyB2WxzTpjAGK0QHamjk-Ro`>>
 
 <<^ code=`&#x0004;` to=`?`>>

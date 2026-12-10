@@ -67,7 +67,7 @@ describe("the signing hand stays the human's", () => {
 
   test("the acts that mint, sign, seal or stake are the ones marked", () => {
     const signing = new Set(projectCommands("cli").filter((e) => e.signs).map((e) => e.name));
-    // each of these runs a key: founding (`vessel found`/`seed`), minting a face, staking standing,
+    // each of these runs a key: founding (`found`/`seed`), minting a face, staking standing,
     // sealing an invite, quorum acts
     for (const name of ["vessel", "vault", "persona", "cabal", "edge", "nexus", "fleet"]) {
       expect(signing.has(name)).toBe(true);

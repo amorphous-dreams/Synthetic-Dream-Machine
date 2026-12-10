@@ -6,7 +6,7 @@
 ```toml meta
 cacheable = true
 namespace = "&#x2299;"
-role      = "the dev loop: the idempotent CLI cures after a code change (stand · stand restart=true · rite refresh · rite rebuild · rite founding) + WHERE vessel state lives vs corpus (the repo). Carries the SITING LAW: three words, no synonyms — lares names the SPIRITS, lararium names the HOUSE, lar names the NAMESPACE — so the spirits' vessel, identity, seal and hearth bags stand at <lares>, the acquired shelf and the sensoriums at <lararium>, and the watermarks alone at <state>. Under LAR_ROOT every directory names an XDG kind and the two houses nest inside the data kind. The reach taxonomy + the path law + the invariants the dev loop rests on."
+role      = "the dev loop: the idempotent CLI cures after a code change (stand · stand restart=true · rite refresh · rite rebuild) + WHERE vessel state lives vs corpus (the repo). Carries the SITING LAW: three words, no synonyms — lares names the SPIRITS, lararium names the HOUSE, lar names the NAMESPACE — so the spirits' vessel, identity, seal and hearth bags stand at <lares>, the acquired shelf and the sensoriums at <lararium>, and the watermarks alone at <state>. Under LAR_ROOT every directory names an XDG kind and the two houses nest inside the data kind. The reach taxonomy + the path law + the invariants the dev loop rests on."
 title     = "lar:///ha.ka.ba/lararium/node/dev-loop"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lararium/node/dev-loop"
@@ -31,7 +31,7 @@ A Lararium vessel boots from ''compiled dist'', founds from a ''baked genesis se
 ''vessel state in the operator's home''. After editing code, three things can go stale — the dist,
 the genesis blob, the on-disk vessel — and each has a cure. `stand`, `stand restart=true`, `rite refresh` and `rite rebuild` run ''idempotent'':
 safe from any prior state (running · stale · none), so the loop never needs a clean-slate ritual.
-`stand foreground=true` wants a free port, and `rite founding` wants no vessel standing.
+`stand foreground=true` wants a free port, and the founding (`lares found`, a root door beside this loop) wants no vessel standing.
 
 ''The one to reach for after editing code:'' `lares vessel rite refresh`.
 
@@ -43,13 +43,12 @@ safe from any prior state (running · stale · none), so the loop never needs a 
 
 Ordered by how much they touch — reach for the //least// that fixes your case:
 
-<<~ scale name=`reach` ranks=`stand foreground=true -> stand restart=true -> rite rebuild -> rite refresh -> rite founding`>>
+<<~ scale name=`reach` ranks=`stand foreground=true -> stand restart=true -> rite rebuild -> rite refresh`>>
 
 <<~ has entity=`Cure` name=`refresh` params=```after/CODE-CHANGED does/`lares vessel rite refresh` — `pnpm build` (recompile every dist + stamp the source digest) THEN stop the incumbent on the port + stand ~ THE post-edit cure```>>
 <<~ has entity=`Cure` name=`restart` params=```after/just-converge does/`lares vessel stand restart=true` — stop the incumbent on the port (graceful SIGTERM waited out, by port-access, no PID file) + serve ~ no rebuild, no wipe```>>
 <<~ has entity=`Cure` name=`rebuild` params=```after/DEP-BUMP does/`lares vessel rite rebuild` — stop the incumbent + re-bake the genesis engine under current deps + serve ~ NO wipe, identity-safe (the serde-skew cure)```>>
 <<~ has entity=`Cure` name=`foreground` params=```after/boot-only does/`lares vessel stand foreground=true` — run the dist node, fail-fast ~ no convergence, no rebuild```>>
-<<~ has entity=`Cure` name=`founding` params=```after/nothing-stands does/`lares vessel rite founding` — found · stand · lay, halting at the first step that refuses```>>
 <<~ has entity=`Cure` name=`stand` params=```after/standup does/`lares vessel stand` — attach when the published standing matches the face on disk, re-stand when it differs, or start detached when down; REPORT and hydrate; `init=true` founds where the root holds none and writes `LAR_ROOT` alone, while `lares home tend` keeps the operator's homes```>>
 
 ''The gap `refresh` closes:'' no other dev-loop verb compiles — none runs `pnpm build`. The island
@@ -124,6 +123,6 @@ would put the house inside the checkout.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;R6-1byGBXg-Em27nu4eeU4AjBc7dc6U861jYtygAGOQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;pvnhOToUbOblQuCBKek9MmuILsCF45p-sMV84nZGCiM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

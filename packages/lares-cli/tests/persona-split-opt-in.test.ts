@@ -7,7 +7,7 @@ import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { cmdPersona } from "../src/commands/persona.js";
-import { cmdVessel } from "../src/commands/vessel.js";
+import { cmdFound } from "../src/commands/found.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 import { makeNodePersonaDeclarationStore } from "@lararium/node";
 
@@ -34,7 +34,7 @@ describe("persona root split opt-in", () => {
     cpSync(join(import.meta.dirname, "..", "..", "..", "genesis"), join(root, "genesis"), { recursive: true });
     // A STAGED root (the card's read-back stands in): the Stable founding act founds the hearth and persona zero.
     writeFileSync(join(root, ".lar-test-scratch"), "");
-    expect(await cmdVessel({ command: "vessel", positional: ["found"], options: { name: "veil-one" }, flags: { json: true, hearth: true } })).toBe(0);
+    expect(await cmdFound({ command: "found", positional: [], options: { name: "veil-one" }, flags: { json: true, hearth: true } })).toBe(0);
   });
   afterEach(() => {
     vi.restoreAllMocks();

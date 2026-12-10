@@ -1,6 +1,6 @@
 // herm-mesh-reader — what the herm-mesh witnesses read with. Peers prove first: a hop's FLOW-map crosses only
 // the gated oracle socket, to a dialer that proved itself at that hop's floor gate. The witnesses read as a
-// faceless PLACE the driver founded in a scratch root (`LAR_ROOT`, `lares vessel found`) and joined to the mesh's
+// faceless PLACE the driver founded in a scratch root (`LAR_ROOT`, `lares found`) and joined to the mesh's
 // Nexus the way a herm joins (`nexus carry-for` → `nexus carry --floor-pin` → `nexus carry-take`): it presents the
 // quorum's counted carry over its own vessel key, and dials only at the floor pins its own board replica files.
 //
@@ -18,7 +18,7 @@ import { plainField } from "../packages/lararium-mesh/dist/stored-value.js";
 let pullPromise = null;
 function readerPull() {
   if (!process.env.LAR_ROOT) {
-    throw new Error("LAR_ROOT names no reader vessel — found one first: LAR_ROOT=$(mktemp -d) lares vessel found");
+    throw new Error("LAR_ROOT names no reader vessel — found one first: LAR_ROOT=$(mktemp -d) lares found");
   }
   pullPromise ??= (async () => {
     const [mesh, ident, raise, store, paths, herm, pins] = await Promise.all([

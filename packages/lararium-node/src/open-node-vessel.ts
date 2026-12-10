@@ -244,7 +244,7 @@ import { faceLeafShelf, wikiLeavesOf, type WikiLeaf } from "./wiki-leaves.js";
 import { leafPourOf, mintsAtPour, realmLeafOutside, type LeafPour, type PourOutcome } from "./founding-pour.js";
 import { ledgerWorkingLayers, ledgerWorkingLayerRealms, privateCabalRealmId, workingLayerSeats } from "@lararium/mesh/working-layer";
 import { wikiSlotOf } from "@lararium/mesh/wiki-island-reach";
-import { armCheckoutWatch, armFacePoolWatch, armWorkspaceWatch, tendLitFacePool, CHECKOUT_SEAM, type FacePoolWatch } from "./watch-core.js";
+import { armCheckoutWatch, armFacePoolWatch, armWorkspaceWatch, pourBehindFloor, tendLitFacePool, CHECKOUT_SEAM, type FacePoolWatch } from "./watch-core.js";
 import { ensurePoolTree, healPoolTrees, poolTreeLine } from "./pool-tree.js";
 import { checkoutIngestPorts, islandBaseDoor, islandIngestSubmit, openSyncedTree, poolIngestPorts, workspaceIngestPorts, type BaseRoad } from "./ingest-scan.js";
 import { poolHeads } from "./pool-head.js";
@@ -2665,7 +2665,7 @@ async function prepareNodeBootOn(
   // The document the dial asks for: an explicit option, else the one the admit named beside its pin (`--doc-url`).
   const joinDocUrl     = opts.joinDocUrl     ?? hearthPin?.docUrl ?? null;
   // The operator's OWN light leaf identity (cached ContactCard + bare-Ed25519 signer). A missing card (never
-  // `lares vessel found`-ed) → skip the dial rather than crash the boot (fail-open to inert; a dial needs a real card).
+  // `lares found`-ed) → skip the dial rather than crash the boot (fail-open to inert; a dial needs a real card).
   let nexusDial: NexusClientDial | null = null;
   /** The pin the face dial stands at, once its own presentation composed there; none means the place anchor. */
   const dialAnchor = dialAnchorCell();
@@ -3392,11 +3392,11 @@ async function prepareNodeBootOn(
       // sibling's landing left naming another face: selection and mount resolution agree on one face.
       } = bootFacePlanes(bootstrapTiddlers, custodyGroup);
       // ── THE PLACE STANDS ALONE; THE FACE RIDES OPTIONAL ────────────────────────────────────────
-      // Only the daemon doc reads required — a founding stands a PLACE first (`lares vessel found`) and a FACE
+      // Only the daemon doc reads required — a founding stands a PLACE first (`lares found`) and a FACE
       // later (`lares persona new 0`), so a vessel that carries and serves while holding no persona names
       // none of the social planes here. Absence reads as the WAKING FLOOR.
       if (!daemonUrl) {
-        throw new Error(`[lararium] this vessel names no daemon doc — the place never finished founding. Run \`lares vessel found\`.`);
+        throw new Error(`[lararium] this vessel names no daemon doc — the place never finished founding. Run \`lares found\`.`);
       }
       // A TORN face refuses outright, mirroring `bootDaemonKeyhive`: some pins standing and others absent
       // names a half-finished founding, and guessing which half to trust is the confused-deputy error.
@@ -3560,7 +3560,7 @@ async function prepareNodeBootOn(
     // The cabal rides with the FACE — its members read as PersonaGroups, so a faceless place names none.
     // ── THE FACE, IF ONE STANDS ────────────────────────────────────────────────────────────────
     // The signer pin + edge carry the Binding Gate's authority. Their ABSENCE names a place at the
-    // WAKING FLOOR rather than a fault: a vessel founded by `lares vessel found` and never lit by
+    // WAKING FLOOR rather than a fault: a vessel founded by `lares found` and never lit by
     // `lares persona new 0` holds no persona, by design — canon has it boot permissionlessly on its
     // own key (identity-classes#herm-establishment).
     //
@@ -3685,7 +3685,7 @@ async function prepareNodeBootOn(
       // ── THE CLIMB'S CARRY — run BEFORE the gate walks ────────────────────────────────────────
       // A founding seats this inception on the board keyed by the island resolved AT THAT MOMENT, which
       // for an unconnected hearth is its OWN key. Seating a charter later re-keys the board, and this
-      // gate REFUSES rather than degrades — so the walk `vessel found` → use → `nexus rite quorum` →
+      // gate REFUSES rather than degrades — so the walk `found` → use → `nexus rite quorum` →
       // restart left a vessel that never booted again, its only remedy a re-found. The carry moves the
       // pinned chain onto the island this boot resolved, reading only the islands BELOW it
       // (`nexusIslandsBelow` is empty at the bottom and empty when torn, so nothing ever descends).
@@ -5512,7 +5512,7 @@ async function prepareNodeBootOn(
     // label now if it holds none, so an existing house lays its folders at once with no step.
     const sourced = projection.sourcedSlugs();
     const standingRealms = new Set([...ledgerWorkingLayers(workingLayerLedger?.doc()).map((b) => b.slug), ...shareRows.filter((r) => r.kind === "wiki").map((r) => r.slug)]);
-    for (const slug of [...standingRealms].sort()) if (!sourced.includes(slug) && slug !== "daemon" && slug !== "kahua" && faceLeafShelf(projectionRoot, wornFaceSegment, slug, "wikis") === null) ensureRealm(slug);
+    for (const slug of [...standingRealms].sort()) if (!sourced.includes(slug) && slug !== "daemon" && slug !== "kahua" && faceLeafShelf(projectionRoot, slug, "wikis") === null) ensureRealm(slug);
     // ONE TREE PER ENTITY, HEALED AT THE RE-STAND: each face root and each realm root standing on disk takes its git tree where
     // none stands (the pools' one init, no remote), and a realm root lifts each tree nested below it with its history kept, so a
     // root laid before this step stood heals with no hand act; a standing tree's author, exclude and history stay as they stand.
@@ -5521,10 +5521,10 @@ async function prepareNodeBootOn(
     // A realm root takes its one tree where the mount lays a wiki or bag folder in it (a wiki minted, moved into a realm, or shared
     // in since the re-stand); each realm root is read once a boot.
     const poolsLaid = new Set<string>();
-    // A WIKI THE DISK DECLARES UNDER THE WORN FACE (`faces/<pet>/wikis/<slug>/`) roots its mirrors in that face's own shelves,
-    // the folder that declared it; every other wiki lays under the realm its label names.
+    // A WIKI THE DISK DECLARES UNDER A FACE (`faces/<pet>/wikis/<slug>/`) roots its mirrors in that face's own shelves, the
+    // folder that declared it, whichever face wears; every other wiki lays under the realm its label names.
     const realmBaseOf = (plane: "wikis" | "bags") => (slug: string): string | null => {
-      const faceShelf = faceLeafShelf(projectionRoot, wornFaceSegment, slug, plane);
+      const faceShelf = faceLeafShelf(projectionRoot, slug, plane);
       if (faceShelf !== null) return faceShelf;
       if (!ensureRealm(slug)) return null;
       const placement = realmPlacement(projectionRoot);
@@ -5717,7 +5717,42 @@ async function prepareNodeBootOn(
         .filter((wikiId) => wikiId !== first && (vmManager.mirrorBagsOf(wikiId) ?? []).includes(bag))
         .map((wikiId): BaseRoad => (args) => vmManager.placeWikiVerb(wikiId, { verb: "shore", args, requestedBy }));
       const base = (tree: ReturnType<typeof openSyncedTree>) => islandBaseDoor((bag) => [daemonRoad, ...wikiRoads(bag)], tree);
-      const watch = armFacePoolWatch({ pool, owner: wornFaceSegment, ports: poolIngestPorts({ pool, bags, submit, sense, base, did: requestedBy, heads: poolHeads(pool), log }), log });
+      // THE CHECKOUT WATCH (operator ruling 2026-11-28: the disk stands as one more replica, and a household's canon follows its
+      // checkout). Where the canon source stands in a checkout, the same seat stands over its `bags/`: each settle lands ONE
+      // unattended INGEST wave per holding into that holding's canon bag on the daemon island, `writer: disk`, so an edit a person or
+      // a spirit made in the checkout lands canon live with no lay; a vanish between raises raises the shore's in-wiki alert (remove ·
+      // restore) and tombstones nothing, since the kūkulu alone tombstones what a head switch carried off.
+      // THE FLOOR STANDS BEFORE A POUR COMPARES AGAINST IT: it arms ahead of the face pool and every workspace, and each of those
+      // pours behind its catch-up (`pourBehindFloor`), so a file equal to the canon beneath it finds that canon standing and writes
+      // nothing. With no checkout, nothing lands canon here, and the pours wait on nothing.
+      const canonSource = daemonBagsDir();
+      const checkout = canonSourceStandsInCheckout(canonSource) ? dirname(resolvePath(canonSource)) : null;
+      const ckLog = (line: string): void => console.log(`[checkout] ${line}`);
+      const holdings = (): string[] => projectionRoots({ projectionRoot: larHouseRoot(), canonBags: canonSource }).sourcedSlugs().filter((slug) => !namesTw5Docs(slug));
+      const ckWatch = checkout === null ? null
+        : armCheckoutWatch({ bags: canonSource, ports: checkoutIngestPorts({ bags: canonSource, holdings, submit, sense, base, did: requestedBy, heads: poolHeads(checkout), log: ckLog }), log: ckLog });
+      if (ckWatch !== null) stood.push({ what: "the checkout's canon watch", phase: "producers", down: async () => { await ckWatch.down("lock"); } });
+      // THE CHECKOUT'S HINTS RE-CUT THE HOUSE FLOOR (floor-design §4, §14 Q2): each settle re-cuts and the hash decides. A moved
+      // floor mounts under every island that boots after it; each live wiki carries the floor alert until it restands, since
+      // a node island mounts its floor read-face once at boot.
+      const recut = recutCheckoutFloor;
+      if (recut) {
+        const floorWatch = armCheckoutWatch({
+          bags: canonSource, log: ckLog,
+          ports: checkoutFloorPorts({
+            cut: recut, log: ckLog,
+            moved: async (cut) => {
+              checkoutFloorCid = cut.manifestCid;
+              ckLog(`the checkout floor moved to ${cut.manifestCid.slice(0, 12)}… (${cut.written} member(s) written)`);
+              const remount = floorRemountDecision({ floorSwap: false }, cut.manifestCid);
+              if (remount.act === "alert") await raiseFloorAlert(vmManager, remount).catch(() => []);
+            },
+          }),
+        });
+        stood.push({ what: "the checkout floor's hints", phase: "producers", down: async () => { await floorWatch.down("lock"); } });
+      }
+      const floorLanded: Promise<unknown> = ckWatch?.caughtUp ?? Promise.resolve();
+      const watch = armFacePoolWatch({ pool, owner: wornFaceSegment, ports: pourBehindFloor(poolIngestPorts({ pool, bags, submit, sense, base, did: requestedBy, heads: poolHeads(pool), log }), floorLanded), log });
       facePoolWatch = watch;
       stood.push({ what: "the face pool's watch", phase: "producers", down: async () => { await watch.down("lock"); if (facePoolWatch === watch) facePoolWatch = null; } });
       // THE WATCH OVER EACH SHARED WIKI'S WORKSPACE (a workspace serves as a pool): a wiki's one disk copy whichever face wears,
@@ -5747,7 +5782,7 @@ async function prepareNodeBootOn(
         const wsSense = (uris?: readonly string[]): Promise<unknown> => inWiki(slug, "shore", { op: "sense", ...(uris !== undefined ? { uris: [...uris] } : {}) });
         // The workspace's bases land in that wiki island's own tree, through its shore, as the pool's do in the daemon island's.
         const wsBase = (synced: ReturnType<typeof openSyncedTree>) => islandBaseDoor((bag) => [(args) => inWiki(slug, "shore", args), daemonRoad, ...wikiRoads(bag, slug)], synced);
-        const wsWatch = armWorkspaceWatch({ workspace: dir, tree, name, ports: workspaceIngestPorts({ workspace: dir, slug, submit: wsSubmit, sense: wsSense, base: wsBase, did: requestedBy, heads: poolHeads(tree), log: wsLog }), log: wsLog });
+        const wsWatch = armWorkspaceWatch({ workspace: dir, tree, name, ports: pourBehindFloor(workspaceIngestPorts({ workspace: dir, slug, submit: wsSubmit, sense: wsSense, base: wsBase, did: requestedBy, heads: poolHeads(tree), log: wsLog }), floorLanded), log: wsLog });
         workspaceWatches.add(wsWatch);
         // The last workspace watch's down marks a quiet point: a rename or regroup the operator made while it held the folder moves now.
         stood.push({ what: `the workspace ${name}'s watch`, phase: "producers", down: async () => { await wsWatch.down("lock"); workspaceWatches.delete(wsWatch); if (workspaceWatches.size === 0) settleRealmFolders(); } });
@@ -5856,39 +5891,10 @@ async function prepareNodeBootOn(
           return first.unheld === undefined && first.failed === undefined && first.outside === undefined ? first : leafPourOf(p.leaf, p.slug, await p.watch.pourAgain());
         }))],
       });
-      // THE CHECKOUT WATCH (operator ruling 2026-11-28: the disk stands as one more replica, and a household's canon follows its
-      // checkout). Where the canon source stands in a checkout, the same seat stands over its `bags/`: each settle lands ONE
-      // unattended INGEST wave per holding into that holding's canon bag on the daemon island, `writer: disk`, so an edit a person or
-      // a spirit made in the checkout lands canon live with no lay; a vanish between raises raises the shore's in-wiki alert (remove ·
-      // restore) and tombstones nothing, since the kūkulu alone tombstones what a head switch carried off. Beside it, each sourced
-      // wiki's working layer in the checkout (`wikis/<slug>`, which `workspaceFolders` leaves to the checkout) takes the working layer seat:
-      // its waves land in that wiki's working layer. Neither seam commits: the checkout keeps its own history (`CHECKOUT_SEAM`).
-      const canonSource = daemonBagsDir();
-      if (canonSourceStandsInCheckout(canonSource)) {
-        const checkout = dirname(resolvePath(canonSource));
-        const ckLog = (line: string): void => console.log(`[checkout] ${line}`);
-        const holdings = (): string[] => projectionRoots({ projectionRoot: larHouseRoot(), canonBags: canonSource }).sourcedSlugs().filter((slug) => !namesTw5Docs(slug));
-        const ckWatch = armCheckoutWatch({ bags: canonSource, ports: checkoutIngestPorts({ bags: canonSource, holdings, submit, sense, base, did: requestedBy, heads: poolHeads(checkout), log: ckLog }), log: ckLog });
-        stood.push({ what: "the checkout's canon watch", phase: "producers", down: async () => { await ckWatch.down("lock"); } });
-        // THE CHECKOUT'S HINTS RE-CUT THE HOUSE FLOOR (floor-design §4, §14 Q2): each settle re-cuts and the hash decides. A moved
-        // floor mounts under every island that boots after it; each live wiki carries the floor alert until it restands, since
-        // a node island mounts its floor read-face once at boot.
-        const recut = recutCheckoutFloor;
-        if (recut) {
-          const floorWatch = armCheckoutWatch({
-            bags: canonSource, log: ckLog,
-            ports: checkoutFloorPorts({
-              cut: recut, log: ckLog,
-              moved: async (cut) => {
-                checkoutFloorCid = cut.manifestCid;
-                ckLog(`the checkout floor moved to ${cut.manifestCid.slice(0, 12)}… (${cut.written} member(s) written)`);
-                const remount = floorRemountDecision({ floorSwap: false }, cut.manifestCid);
-                if (remount.act === "alert") await raiseFloorAlert(vmManager, remount).catch(() => []);
-              },
-            }),
-          });
-          stood.push({ what: "the checkout floor's hints", phase: "producers", down: async () => { await floorWatch.down("lock"); } });
-        }
+      // Beside the checkout watch (armed above, ahead of the face pool), each sourced wiki's working layer in the checkout
+      // (`wikis/<slug>`, which `workspaceFolders` leaves to the checkout) takes the working layer seat: its waves land in that
+      // wiki's working layer, behind the canon's landing. Neither seam commits: the checkout keeps its own history (`CHECKOUT_SEAM`).
+      if (checkout !== null) {
         const benches = new Set(readWorkspaces().map((w) => resolvePath(w.dir)));
         for (const slug of holdings()) {
           const dir = join(checkout, "wikis", slug);
@@ -5896,7 +5902,7 @@ async function prepareNodeBootOn(
           const wsSubmit = islandIngestSubmit((_verb, args) => inWiki(slug, routingString(args, "verb", "wiki-act"), routingObject(args, "args", "wiki-act")));
           const wsSense = (uris?: readonly string[]): Promise<unknown> => inWiki(slug, "shore", { op: "sense", ...(uris !== undefined ? { uris: [...uris] } : {}) });
           const wsBase = (synced: ReturnType<typeof openSyncedTree>) => islandBaseDoor((bag) => [(args) => inWiki(slug, "shore", args), daemonRoad, ...wikiRoads(bag, slug)], synced);
-          const ports = { ...workspaceIngestPorts({ workspace: dir, slug, submit: wsSubmit, sense: wsSense, base: wsBase, did: requestedBy, heads: poolHeads(checkout), log: ckLog }), commit: async () => CHECKOUT_SEAM };
+          const ports = { ...pourBehindFloor(workspaceIngestPorts({ workspace: dir, slug, submit: wsSubmit, sense: wsSense, base: wsBase, did: requestedBy, heads: poolHeads(checkout), log: ckLog }), floorLanded), commit: async () => CHECKOUT_SEAM };
           const benchWatch = armWorkspaceWatch({ workspace: dir, tree: checkout, name: `wikis/${slug}`, ports, log: ckLog });
           stood.push({ what: `the checkout workspace ${slug}'s watch`, phase: "producers", down: async () => { await benchWatch.down("lock"); } });
         }

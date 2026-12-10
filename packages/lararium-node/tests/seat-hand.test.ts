@@ -6,7 +6,7 @@
  *   SH2 — no seat kind (the CLI's seed, import, share and vault doors) may name any open face
  *   SH3 — a `seat` session opening another face's ref refuses; the worn face's opens; a non-ordinal ref names none
  *   SH4 — the channel wires the rule into both doors: the one-shot verb line and the session opening
- *   SH5 — inside the lent set a seat names any lent face; outside it refuses `face-not-lent` naming the set; a set that
+ *   SH5 — inside the lent set a seat names any lent face; outside it refuses `face-dark` naming the set; a set that
  *         reads empty or doubled refuses by its own reading; where custody names no set, SH1 rules
  *   SH6 — both doors read the lent set (`lentOrdinals`), and main hands it the faces the holder names open
  *   SH7 — A LIT FACE RECEIVES VISITS (operator ruling 2026-11-20): a read naming another LIT face as its `target` (by ordinal or
@@ -68,15 +68,15 @@ describe("the AI seat acts inside the lent set", () => {
     expect(readFileSync(join(import.meta.dirname, "..", "src", "main.ts"), "utf8")).toMatch(/mountOrdinal:\s+\(\) => result\.mountOrdinal\(\)/);
   });
 
-  test("SH5 — inside the lent set a seat names any lent face; outside it refuses face-not-lent naming the set; an empty or doubled set refuses by its reading; no set, the worn face alone", () => {
+  test("SH5 — inside the lent set a seat names any lent face; outside it refuses face-dark naming the set; an empty or doubled set refuses by its reading; no set, the worn face alone", () => {
     expect(seatFaceRefusal({ seat: "ai", named: 1, worn: 0, lent: [0, 1] })).toBeNull();
     expect(seatFaceRefusal({ seat: "ai", named: 0, worn: 0, lent: [0, 1] })).toBeNull();
     const outside = seatFaceRefusal({ seat: "ai", named: 2, worn: 0, lent: [0, 1] });
-    expect(outside).toMatch(/^face-not-lent:/);
+    expect(outside).toMatch(/^face-dark:/);
     expect(outside).toContain("h0, h1");
-    expect(seatRefusalClass(outside!)).toBe("face-not-lent");
+    expect(seatRefusalClass(outside!)).toBe("face-dark");
     // The worn face outside the lent set refuses as well: the set rules where one stands.
-    expect(seatFaceRefusal({ seat: "ai", named: 0, worn: 0, lent: [1] })).toMatch(/^face-not-lent:/);
+    expect(seatFaceRefusal({ seat: "ai", named: 0, worn: 0, lent: [1] })).toMatch(/^face-dark:/);
     // A set that reads empty or doubled refuses by the set's own reading, never by the worn rule.
     expect(seatFaceRefusal({ seat: "ai", named: 0, worn: 0, lent: [] })).toMatch(/^lent-faces-empty:/);
     expect(seatFaceRefusal({ seat: "ai", named: 0, worn: 0, lent: [0, 0] })).toMatch(/^lent-faces-duplicate:/);

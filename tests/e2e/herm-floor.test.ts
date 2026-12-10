@@ -269,7 +269,7 @@ describe("the herm — the floor of the lararium cap stack", () => {
   test("R1 — a herm reaches live: found, stood, and NO face ever lit", async () => {
     root = standHermRoot();
     seedTestCustody(root, "ignore");   // the harness names the founding route
-    execFileSync(process.execPath, [CLI, "vessel", "found", "skip-build=true"], {
+    execFileSync(process.execPath, [CLI, "found", "skip-build=true"], {
       env: { ...process.env, LAR_ROOT: root }, cwd: REPO, stdio: "ignore",
     });
     const { live, log } = await standHerm(root);
@@ -393,7 +393,7 @@ describe("the herm — the floor of the lararium cap stack", () => {
     expect(unseeded.said).toMatch(/no seed charter stands here/);
     // The lift: the Stable founding act over the standing place, with no vessel holding the store.
     await stopVessel();
-    const lit = run(["vessel", "found", "hearth=true", "name=the lift", "skip-build=true"]);
+    const lit = run(["found", "hearth=true", "name=the lift", "skip-build=true"]);
     expect(lit.code, `the Stable founding act refused the lift:\n${lit.said}`).toBe(0);
     const { live, log } = await standHerm(root);
     // CARRY THE BOOT INTO THE FAILURE. A bare `expected false to be true` names a vessel that did not

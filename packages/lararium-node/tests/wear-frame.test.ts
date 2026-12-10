@@ -164,7 +164,7 @@ function pulamaDoor(lent: readonly number[], open: readonly number[]) {
   return { send: sender(handle), unlockFaceCalls, composed };
 }
 
-describe("RED wear under a pūlama: the lent set bounds it", () => {
+describe("RED wear under a pūlama: only a face the pūlama holds lit wears", () => {
   test("wear-under-a-pulama-takes-a-lent-face and calls no holder unlock", async () => {
     setMountedFace(0);
     const d = pulamaDoor([0, 2], [0, 2]);
@@ -173,13 +173,24 @@ describe("RED wear under a pūlama: the lent set bounds it", () => {
     expect(d.unlockFaceCalls).toEqual([]);
   });
 
-  test("wear-under-a-pulama-refuses-a-face-outside-the-lend, naming the lent set", async () => {
+  test("wear-under-a-pulama-refuses-a-face-outside-the-session, naming the faces lit and the light that cures it", async () => {
     setMountedFace(0);
     const d = pulamaDoor([0, 2], [0, 1, 2]);
     const a = await d.send({ op: "wear", face: 1 });
-    expect(a).toMatchObject({ op: "wear", status: "error", refusal: { reason: "face-not-lent", lent: [0, 2] } });
+    expect(a).toMatchObject({ op: "wear", status: "error", refusal: { reason: "face-dark", lit: [0, 2] } });
+    expect(String(a["errorMessage"])).toContain("lares pulama light 1");
     expect(d.composed).toEqual([]);
     expect(mountedFaceOrdinal()).toBe(0);
+    expect(d.unlockFaceCalls).toEqual([]);
+  });
+
+  test("RED wear-on-a-dark-face refuses face-dark by name: the pūlama locked h2, so the wear neither composes nor asks a key", async () => {
+    setMountedFace(0);
+    const d = pulamaDoor([0, 2], [0]);
+    const a = await d.send({ op: "wear", face: 2 });
+    expect(a).toMatchObject({ op: "wear", status: "error", refusal: { reason: "face-dark", lit: [0] } });
+    expect(String(a["errorMessage"])).toMatch(/the pūlama holds h2 dark \(lit: h0\): `lares pulama light 2` lights it from your route/);
+    expect(d.composed).toEqual([]);
     expect(d.unlockFaceCalls).toEqual([]);
   });
 });

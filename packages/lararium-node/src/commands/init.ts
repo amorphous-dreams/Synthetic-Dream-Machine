@@ -194,7 +194,7 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
       await retireApplyCheckpoint((await openVesselSecretHome(opts.repo)).handle, atomSeed);
       await opts.repo.flush();
     }
-    console.log(`[lares vessel found] ${bootstrap} already exists — skipping.`);
+    console.log(`[lares found] ${bootstrap} already exists — skipping.`);
     console.log("  Pass force=true or delete the file to re-seed.");
     return { skipped: true, bootstrapPath: bootstrap, storageDir, genesisDir };
   }
@@ -219,11 +219,11 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
   const engineCid = GENESIS_ENGINE_CID(genesisDir);
   const genesisUsed = genesisResolutionAt(genesisDir, { explicit: process.env["LAR_GENESIS"], configured: loadLaresConfig().resources?.genesis, corpusRoot: daemonCorpusRoot(), shippedRoot: repoRoot });
   if (engineCid) {
-    console.log(`[lares vessel found] ${genesisFoundingLine(genesisUsed)}`);
+    console.log(`[lares found] ${genesisFoundingLine(genesisUsed)}`);
   }
   if (!engineCid) {
     throw new Error(
-      "[lares vessel found] cannot found: the genesis engine CID reads absent from " + genesisDir + " —\n" +
+      "[lares found] cannot found: the genesis engine CID reads absent from " + genesisDir + " —\n" +
       "  the genesis seed carries it. In this repo: `pnpm --filter @lararium/node build:genesis`.\n" +
       "  Founding an ISOLATED root (LAR_ROOT)? Seed the tracked genesis into it first:\n" +
       "    (cd <repo> && git ls-files -z genesis/ | xargs -0 -I{} cp --parents \"{}\" \"$LAR_ROOT/\")",
@@ -243,7 +243,7 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
     // THE KEY COMES FIRST: this act seals rows under the standing key, so it opens the seat before it mints or
     // writes anything. A vessel whose key stays shut refuses here, by name, with the identity home untouched.
     await openedCustody();
-    console.log("[lares vessel found] custody already sealed (s-slots.bin stands) — the S key and its slots stay as they are.");
+    console.log("[lares found] custody already sealed (s-slots.bin stands) — the S key and its slots stay as they are.");
     // A FRESH BOOTSTRAP NAMES NO FACE, AND `faceStands` READS ONLY THE BOOTSTRAP. So re-seeding over a vessel
     // whose persona roots stand drops it to the waking floor while every other reading still answers that the
     // face stands — `persona list` reads the ROSTER and keeps naming it. The root stays held (`persona new <i>`
@@ -252,7 +252,7 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
     // roster yet and has nothing to say.
     const standingRoots = await listPersonaRoots();
     if (standingRoots.length > 0) {
-      console.log(`[lares vessel found] ${standingRoots.length} persona root(s) stand: ${standingRoots.join(", ")}`);
+      console.log(`[lares found] ${standingRoots.length} persona root(s) stand: ${standingRoots.join(", ")}`);
       console.log("  This bootstrap names none of them, so the vessel stands FACELESS at the waking floor.");
       console.log(`  Re-light each one (the root loads, it is not re-minted):  lares persona new ${standingRoots[0]} name='<label>'`);
     }
@@ -262,11 +262,11 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
     await holder.adopt(founded.treeKey);
     founded.treeKey.fill(0);
     seatCustody(holder);
-    console.log("[lares vessel found] custody sealed from birth: s-slots.bin and the custody root.");
+    console.log("[lares found] custody sealed from birth: s-slots.bin and the custody root.");
   }
 
   const operatorIdentity = await generateOrLoadVesselIdentity({ ...(opts.placeFoundingCard ? { placeFoundingCard: opts.placeFoundingCard } : {}), ...(opts.entropy ? { entropy: opts.entropy } : {}) });
-  console.log(`[lares vessel found] operator verifyingKey  ${operatorIdentity.verifyingKey.slice(0, 16)}…`);
+  console.log(`[lares found] operator verifyingKey  ${operatorIdentity.verifyingKey.slice(0, 16)}…`);
 
   const repo = opts.repo;
 
@@ -431,10 +431,10 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
   // NO anchors land here. The veiled-Handle anchor set keys by handle-index and names a PERSONA's
   // planes — a place that holds no face holds no handle to anchor. `runFoundTheFace` writes the set.
 
-  console.log(`[lares vessel found] ${bootstrap} written`);
+  console.log(`[lares found] ${bootstrap} written`);
   console.log(`  daemon-doc    ${place.daemonUrl}`);
   console.log(`  engine        ${engineCid.slice(0, 20)}…  (the genesis engine this place boots)`);
-  console.log("[lares vessel found] the PLACE stands — carrying, serving the public shelf, faceless.");
+  console.log("[lares found] the PLACE stands — carrying, serving the public shelf, faceless.");
   console.log("  stand it:      lares vessel stand");
   console.log("  light a face:  lares persona new 0 name='<label>'");
 
@@ -590,7 +590,7 @@ export async function runFoundTheFace(opts: FoundFaceOptions): Promise<FoundFace
   const bootstrap   = larBootstrapPath();
 
   if (!existsSync(bootstrap)) {
-    throw new Error("[lares persona new] no place stands here — run `lares vessel found` first.");
+    throw new Error("[lares persona new] no place stands here — run `lares found` first.");
   }
   const packed = readPackedTiddlers(bootstrap);
 
@@ -634,13 +634,13 @@ export async function runFoundTheFace(opts: FoundFaceOptions): Promise<FoundFace
   // THE HEARTH'S TRUE NAME IS ITS SEED CHARTER'S AID. A face binds (device × the hearth's own first Nexus), so an
   // edge minted at one of a human's hearths names that hearth and no other: the engine CID every hearth shares
   // would let it pass at all of them. A place with no seed charter holds no hearth for a face to bind to; the
-  // Stable founding act (`lares vessel found hearth=true`) seats the charter before it founds persona zero.
+  // Stable founding act (`lares found hearth=true`) seats the charter before it founds persona zero.
   if (!GENESIS_ENGINE_CID(genesisDir)) {
     throw new Error(`[lares persona new] the engine CID stands absent from ${genesisDir} — this place did not finish founding.`);
   }
   const hearthTrueName = hearthAid();
   if (!hearthTrueName) {
-    throw new Error("[lares persona new] no seed charter stands here, so no hearth stands for a face to bind to — found the hearth with `lares vessel found hearth=true name='<label>'`.");
+    throw new Error("[lares persona new] no seed charter stands here, so no hearth stands for a face to bind to — found the hearth with `lares found hearth=true name='<label>'`.");
   }
 
   const vesselIdentity = await generateOrLoadVesselIdentity();

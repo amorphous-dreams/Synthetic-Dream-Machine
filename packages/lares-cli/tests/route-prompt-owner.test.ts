@@ -36,7 +36,7 @@ describe("RED route prompts name their owner", () => {
   });
 
   test("route-prompt-names-the-bundle", async () => {
-    await gatherCredentials("lares vessel found hearth=true restore=true", { kind: "bundle" } as never);
+    await gatherCredentials("lares found hearth=true restore=true", { kind: "bundle" } as never);
     expect(asked[0]).toMatch(/the backup bundle's key/);
   });
 });

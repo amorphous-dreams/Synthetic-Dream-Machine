@@ -26,7 +26,9 @@ async function said(argv: string[]): Promise<{ code: number; out: string; err: s
 describe("the per-command help, rendered by the wiki", () => {
   test("every verb the host shim answers holds a help row: `lares help <shim verb>` reads it, never `unknown command`", async () => {
     expect([...SHIM_VERBS].sort()).toEqual(["build", "down", "found", "logs", "pulama", "rebuild", "reset", "up"]);
-    for (const verb of SHIM_VERBS) {
+    // `found` stands in the CLI table too: its help reads its carrier through the wiki, as every command's does.
+    expect(COMMANDS.some((c) => c.name === "found")).toBe(true);
+    for (const verb of [...SHIM_VERBS].filter((v) => !COMMANDS.some((c) => c.name === v))) {
       const r = await said(["help", verb]);
       expect({ verb, code: r.code, err: r.err }).toEqual({ verb, code: 0, err: "" });
       expect(r.out).toContain(`lares ${verb}`);

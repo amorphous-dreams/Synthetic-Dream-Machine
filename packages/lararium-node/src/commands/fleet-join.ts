@@ -6,7 +6,7 @@
  *   OFFER    the root holder names the face, its root key, a fresh nonce and every (face key, Nexus) scope the
  *            face stands at. A scope stands where the face holds its per-Nexus key; the offer mints one key alone,
  *            the face's at its HOUSEHOLD Nexus (`face-household-admit`), since the answer carries the face's admit there.
- *   REQUEST  the joining vessel, a PLACE already founded (`lares vessel found`), mints one face-scoped key per
+ *   REQUEST  the joining vessel, a PLACE already founded (`lares found`), mints one face-scoped key per
  *            offered scope into its own custody, requests a certificate over each, and keeps the join pending
  *            beside the X25519 secret the answer seals to.
  *   ANSWER   the root holder reads the request against the offer rebuilt over today's scopes and the request's

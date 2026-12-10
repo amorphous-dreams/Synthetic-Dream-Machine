@@ -1,7 +1,7 @@
 /**
  * faceless-place-stands — the WAKING FLOOR is a place that boots.
  *
- * A founding splits in two: `vessel found` stands a PLACE that carries and serves the public shelf, and
+ * A founding splits in two: `found` stands a PLACE that carries and serves the public shelf, and
  * `persona new 0` lights the first FACE on it. Between those two acts a vessel stands FACELESS, and the
  * runbook's own rite walks that window every time a human founds by hand.
  *

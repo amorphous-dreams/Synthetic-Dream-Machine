@@ -52,7 +52,7 @@ describe("a folded sub-path refuses the flags it does not read", () => {
     expect(needsFreshBuild(parseArgs(["vessel", "request", "req-1", "cancel=true"]))).toBe(false);
     expect(needsFreshBuild(parseArgs(["vessel", "request", "req-1"]))).toBe(false);
     // CONTROL: a founding sub-door still gates.
-    expect(needsFreshBuild(parseArgs(["vessel", "found"]))).toBe(true);
+    expect(needsFreshBuild(parseArgs(["found"]))).toBe(true);
   });
 
   test("★ a call verb folds no flag on this side: every dash spelling refuses `dash-flag-refused`, naming the door's help (the carrier's #/takes binds params in the VM) ★", async () => {

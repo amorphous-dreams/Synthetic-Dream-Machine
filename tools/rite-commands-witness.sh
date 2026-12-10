@@ -69,8 +69,6 @@ if _orphans:
     sys.exit(1)
 _bare_shim = {c for c in cmds if c.split()[0] in HOST_SHIM}
 cmds -= _bare_shim
-if any(c.split()[0] == "found" for c in _bare_shim):
-    cmds.add("vessel found")
 
 # A rite that walks the container instructs through the HOST SHIM. The shim answers some verbs itself (the engine's
 # up, down, logs, build; reset, which clears the hearth on the host; the pūlama's own verb; rebuild, the restand `lares rite kukulu` calls), spells the
@@ -107,7 +105,7 @@ for m in re.finditer(
                 rf'(?m)^\s*(?:[a-z][a-z0-9-]*\|)*{re.escape(words[1])}(?:\|[a-z][a-z0-9-]*)*\)', _arms[words[0]]):
             shim_fail.append(f"{m.group(1)!r} — `{words[1]}` names no branch in the shim's own `{words[0]})` arm")
         continue
-    cmds.add("vessel found" if words[0] == "found" else m.group(1))
+    cmds.add("found" if words[0] == "found" else m.group(1))
 cmds = sorted(cmds)
 
 # ── THE DOOR TABLES COME FROM THE CLI'S OWN ROWS ────────────────────────────────────────────────

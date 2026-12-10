@@ -294,7 +294,7 @@ describe("RED the lend draws one kūkulu lei per lent face", () => {
     expect((await s.records.list(swarmTesseraPrefix())).length).toBe(4);
   });
 
-  test("RED a par kūkulu over two faces admits the image on every lent face's tessera pair, each face naming its own rite's tessera; CONTROL: the admitted set lends both faces again", async () => {
+  test("RED a par kūkulu over two faces admits the image on every lent face's tessera pair, each face naming its own rite's tessera; CONTROL: the admitted image serves every face founded again, the lit ones", async () => {
     let records: SwarmWikiPort | null = null;
     const admissions: PulamaAdmissions = {
       admitted: (image, by) => pulamaAdmissions(records!).admitted(image, by), admitByRite: (image, rites, by) => pulamaAdmissions(records!).admitByRite(image, rites, by),
@@ -318,7 +318,9 @@ describe("RED the lend draws one kūkulu lei per lent face", () => {
     await vessel.lock();
     const again = s.fx.vessel({});
     expect((await again.unlock([])).reading).toBe("opens");
-    expect(again.lends()).toEqual([0, 2]);
+    // ADMISSION REACHES NO FACE: the session spans every face founded here, and every one stands lit.
+    expect(again.lends()).toEqual([0, 1, 2]);
+    expect(again.waiting()).toEqual([]);
   });
 
   test("a vouched face whose lei is missing waits by name and the lend stands for the rest; a lei one face's hand strung for another face lends nothing", async () => {
@@ -353,7 +355,7 @@ describe("RED the lend draws one kūkulu lei per lent face", () => {
   });
 });
 
-describe("RED the admitted image lends its set (L4)", () => {
+describe("RED the admitted image serves every face founded, the lit ones (L4)", () => {
   /** An admitted set stub: the row names `faces`, as the admission records carry a lend. */
   const admittedSet = (faces: () => ReadonlyArray<{ fcid: string; ordinal: number }>) => {
     const reserved: unknown[] = [];
@@ -365,25 +367,27 @@ describe("RED the admitted image lends its set (L4)", () => {
     return { admissions, reserved };
   };
 
-  test("an image admitted for {h0, h2} serves a scope of both; a dark h2 waits and h0 serves; every lent face dark refuses by name; h1 stays outside", async () => {
+  test("an image admitted over {h0, h2} serves every face founded: the faces lit serve, a dark one waits; every face dark refuses by name", async () => {
     let lent: Array<{ fcid: string; ordinal: number }> = [];
     const { admissions, reserved } = admittedSet(() => lent);
     const s = await standLend(admissions);
     lent = [{ fcid: s.faces[0]!.fcid, ordinal: 0 }, { fcid: s.faces[2]!.fcid, ordinal: 2 }];
     const vessel = s.fx.vessel({});
     expect((await vessel.unlock([])).reading).toBe("opens");
-    expect(vessel.lends()).toEqual([0, 2]);
+    // THE ADMISSION'S FACES NAME ITS PROOF, NEVER THE REACH: h1, lit and outside the row, serves too.
+    expect(vessel.lends()).toEqual([0, 1, 2]);
     expect(vessel.waiting()).toEqual([]);
-    await expect(vessel.readRecord("identity", faceAtomGroupFile(GROUPS[1]))).rejects.toMatchObject({ reading: "outside-the-lei" });
+    expect(await vessel.readRecord("identity", faceAtomGroupFile(GROUPS[1]))).toMatchObject({ reading: expect.any(String) });
     expect(reserved).toHaveLength(1);
     await vessel.lock();
     await s.fx.kept.lockFace(s.faces[2]!.fcid);
     const partial = s.fx.vessel({});
     expect((await partial.unlock([])).reading).toBe("opens");
-    expect(partial.lends()).toEqual([0, 2]);
+    expect(partial.lends()).toEqual([0, 1, 2]);
     expect(partial.waiting()).toEqual([2]);
     await partial.lock();
     await s.fx.kept.lockFace(s.faces[0]!.fcid);
+    await s.fx.kept.lockFace(s.faces[1]!.fcid);
     expect(await s.hello({})).toBe("kukulu-face-locked");
   });
 
@@ -397,7 +401,7 @@ describe("RED the admitted image lends its set (L4)", () => {
     const stale = await signKukuluVouch({ group: GROUPS[0]!, branch: BRANCH, head: HEAD, tree: TREE, image: "sha256:" + "a0".repeat(32) }, await vouchSignerOf(s.fx.local));
     const vessel = s.fx.vessel({ lei: [lei], vouch: [stale] });
     expect((await vessel.unlock([])).reading).toBe("opens");
-    expect(vessel.lends()).toEqual([0]);
+    expect(vessel.lends()).toEqual([0, 1, 2]);
     expect(reserved).toHaveLength(1);
     expect(await s.returns(lei)).toBe(0);
     expect(await s.records.list(swarmTesseraPrefix())).toEqual([]);

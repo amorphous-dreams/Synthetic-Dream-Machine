@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cpSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { cmdNexus } from "../src/commands/nexus.js";
-import { cmdVessel } from "../src/commands/vessel.js";
+import { cmdFound } from "../src/commands/found.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { generateOrLoadPersonaGroupRoot } from "@lararium/node";
@@ -54,7 +54,7 @@ async function stand(): Promise<void> {
   // source (H3: publish reads a local `--source`, never genesis) — something must still found the vessel.
   cpSync(join(import.meta.dirname, "..", "..", "..", "genesis"), join(root, "genesis"), { recursive: true });
   writeFileSync(join(root, ".lar-test-scratch"), "");   // a staged root: the place card's read-back stands in
-  await cmdVessel({ command: "vessel", positional: ["found"], options: {}, flags: { json: true } });
+  await cmdFound({ command: "found", positional: [], options: {}, flags: { json: true } });
   await generateOrLoadPersonaGroupRoot(0);
 }
 

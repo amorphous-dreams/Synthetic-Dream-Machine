@@ -1,9 +1,10 @@
 /**
  * lent-faces — the set of faces a pūlama lends one vessel, and the one face a session wears inside it.
  *
- * Three acts stand apart: the human LIGHTS faces at the pūlama, the pūlama LENDS a vessel a set of them, a session WEARS one
- * face chosen inside that set. This core holds the lend and the wear as pure reads: no IO, no custody, no host. The node's
- * pūlama scope, guard and seat bind it, and a browser tab binds it over its own PersonaGroup memberships.
+ * The operator meets ONE face word, LIT: the human lights a face at the pūlama (or locks it dark), and a session WEARS one lit
+ * face. Inside, the set a session spans (its lend: every face founded at the pūlama, or the faces a kūkulu's rite began) and the
+ * lit faces within it stay pure reads here: no IO, no custody, no host. The node's pūlama scope, guard and seat bind it (a seat
+ * reads the lit faces as its set), and a browser tab binds it over its own PersonaGroup memberships.
  *
  *   lentFacesOf(raw)           a wire value parses into the canonical set (sorted by ordinal), or refuses by class
  *   isLent(set, ordinal)       membership by ordinal
@@ -27,7 +28,7 @@ export type LentFacesRefusal = "lent-faces-empty" | "lent-faces-duplicate" | "le
 export type LentFacesParse = { readonly ok: true; readonly faces: LentFaces } | { readonly ok: false; readonly refusal: LentFacesRefusal; readonly message: string };
 
 /** The classes a session's wear refuses by. */
-export type WearRefusal = "face-not-lent" | "face-not-named";
+export type WearRefusal = "face-dark" | "face-not-named";
 export type WearInside = { readonly ok: true; readonly face: LentFace } | { readonly ok: false; readonly refusal: WearRefusal; readonly message: string };
 
 const isOrdinal = (v: unknown): v is number => typeof v === "number" && Number.isSafeInteger(v) && v >= 0;
@@ -86,7 +87,7 @@ export function servedOf(set: LentFaces, lit: readonly number[]): { readonly ser
 }
 
 /**
- * The face a session wears inside the lent set. A named face passes where the set lends it and refuses `face-not-lent`
+ * The face a session wears inside the set (a seat reads the lit faces as it). A named face passes where the set holds it and refuses `face-dark`
  * otherwise. With no face named: the worn face (the daemon mount) where the set lends it, else the set's sole face, else
  * `face-not-named`. Each refusal names the lent set.
  */
@@ -95,10 +96,10 @@ export function wearInside(set: LentFaces, named: number | null, worn: number | 
   if (named !== null) {
     const face = set.find(f => f.ordinal === named);
     return face !== undefined ? { ok: true, face }
-      : { ok: false, refusal: "face-not-lent", message: `face-not-lent: this call names h${named}, and this vessel serves ${lentNames} alone` };
+      : { ok: false, refusal: "face-dark", message: `face-dark: this call names h${named}, and this vessel serves ${lentNames} lit alone` };
   }
   const wornFace = worn === null ? undefined : set.find(f => f.ordinal === worn);
   if (wornFace !== undefined) return { ok: true, face: wornFace };
   if (set.length === 1) return { ok: true, face: set[0]! };
-  return { ok: false, refusal: "face-not-named", message: `face-not-named: this vessel serves ${lentNames}; name the face this session wears (\`--face N\`)` };
+  return { ok: false, refusal: "face-not-named", message: `face-not-named: this vessel serves ${lentNames}; name the face this session wears (\`face=N\`)` };
 }

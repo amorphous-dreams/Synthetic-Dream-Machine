@@ -156,7 +156,7 @@ Each slice lands red-first with its control. The sizes read as house estimates (
 # ''Slice 7, the vessel reads its own durability (M; a house decision the operator may overrule).'' The vessel reads `persisted()` and the engine's storage class and shows the durability on the page through `status`; a founding or a join on storage that may get erased names that plainly before it binds (for one: //"this browser may forget this device after 7 days unless you add it to your Home Screen"//); the page forwards the `persist()` request, since only the page offers it. A vessel whose keystore vanished boots as a new vessel by name (a fresh per-face tag, a fresh join), never as a crash. Durability status distinguishes a requested drain or an in-memory flush from a storage-backed acknowledgement and a confirmed projection hash. Red: a stubbed storage class, not persisted and erasable, shows the warning, a wiped keystore boots as a new vessel by name, and a drain request alone never reads as a storage-backed acknowledgement.
 # ''The X0b sweep over the browser vessel (M).'' A replay, a reboot and a retry land nothing new: every record names itself by its content or its causal id, and a re-run founding reaches the same end rather than minting a fresh atom and group that orphans the earlier records. Red: a founding run twice from the same floor leaves one atom, one group and no orphan record.
 
-''The pre-rite gate ~ joined founding.'' Slice 5b and the X0b sweep stand inside this gate. Red (e2e): a joined node and browser found end to end: the node founds through `lares vessel found`; the browser founds or joins through the lifted vessel and the ceremony document; both boot and see each other. The gate folds the real-device probe into founding-runbook step 8's `tools/capability-probe/` phone walk (a pre-rite gate item), with lifecycle reds; no seed crosses `join:offer` or `join:answer`; each device mints its own key in the worker; the ceremony refuses by name on an insecure origin.
+''The pre-rite gate ~ joined founding.'' Slice 5b and the X0b sweep stand inside this gate. Red (e2e): a joined node and browser found end to end: the node founds through `lares found`; the browser founds or joins through the lifted vessel and the ceremony document; both boot and see each other. The gate folds the real-device probe into founding-runbook step 8's `tools/capability-probe/` phone walk (a pre-rite gate item), with lifecycle reds; no seed crosses `join:offer` or `join:answer`; each device mints its own key in the worker; the ceremony refuses by name on an insecure origin.
 
 The order follows the dependencies: 0, 1, 2, 1b, 3 with 5a, 3b, 5b, 6, 7, then the X0b sweep, then the pre-rite gate, and the rite follows the gate.
 
@@ -191,7 +191,7 @@ Gone already (2026-12-09, Slice 4's `?holder` cut): `?holder`, `holder-routes`' 
 # The vessel asks `bind-first`; the ceremony document takes the secret and sends the bytes down its brokered port; the slot binds and the root mints under the ward from the same route, zeroed after.
 # The ceremony mints the atom, the anchor and the bootstrap; the daemon island builds with its record; frames reach the mirror.
 # The join: `join:offer` raises an ask and answers `join:request`; `join:answer` hands the vessel the admit, which it lands and re-enters.
-# The node founds through `lares vessel found`, and the crossing dials from the vessel worker.
+# The node founds through `lares found`, and the crossing dials from the vessel worker.
 
 <<~/ahu>>
 
@@ -260,6 +260,6 @@ Gone already (2026-12-09, Slice 4's `?holder` cut): `?holder`, `holder-routes`' 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;kvDpXnRtwuSpcNg60PRkyWrzYLfcCpuzNagGq4uECUE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;H33OVAF2Ff5BGsdXKBUyjP7MtHzzKNo9UtNwECE9jtc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

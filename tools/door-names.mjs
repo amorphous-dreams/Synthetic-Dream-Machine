@@ -94,7 +94,7 @@ export function deadDoorOver({ rows, shim }) {
       const dash = burnedDash(words.slice(1));
       if (dash !== null) return `--${dash}: dash flags refused; params ride as name=value`;
     }
-    // THE HELP DOOR reads the door words it names (`lares help vessel found`).
+    // THE HELP DOOR reads the door words it names (`lares help found`).
     if (door === 'help' && words.length > 1 && words[1] !== '' && !words[1].includes('=')) return /^<[^>]+>$/.test(words[1]) ? null : read(`lares ${words.slice(1).join(' ')}`);
     // A KEYWORD LINE (`lares rite=kukulu mu=_0`, `lares get=<title>`, `lares mu=*0`): each word names a keyword; the line
     // answers where some keyword names a door, an act keyword of the call door, or the bare door's own shaping

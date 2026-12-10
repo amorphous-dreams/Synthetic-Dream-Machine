@@ -22,7 +22,7 @@ import { join } from "node:path";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { cmdNexus } from "../src/commands/nexus.js";
 import { publishLanding } from "../src/commands/nexus-publish.js";
-import { cmdVessel } from "../src/commands/vessel.js";
+import { cmdFound } from "../src/commands/found.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 import { generateOrLoadPersonaGroupRoot, wardRootSigner } from "@lararium/node";
 import { signPluginOffering, verifyPluginOffering } from "@lararium/mesh/plugin-offering";
@@ -114,7 +114,7 @@ describe("lares nexus publish — the operator's own collection, apart from the 
     const out: string[] = [];
     const write = vi.spyOn(process.stdout, "write").mockImplementation((chunk: unknown) => { out.push(String(chunk)); return true; });
     writeFileSync(join(process.env["LAR_ROOT"]!, ".lar-test-scratch"), "");
-    expect(await cmdVessel({ command: "vessel", positional: ["found"], options: {}, flags: { json: true } })).toBe(0);
+    expect(await cmdFound({ command: "found", positional: [], options: {}, flags: { json: true } })).toBe(0);
     await generateOrLoadPersonaGroupRoot(0);
     out.length = 0; logs.length = 0;
 
@@ -140,7 +140,7 @@ describe("lares nexus publish — the operator's own collection, apart from the 
 
   test("★ `--apply json=true` emits the structured success boundary, without human-only prose ★", async () => {
     // Founding itself needs the genesis seed (the engine CID etc.) regardless of this door's own
-    // source — that dependency is `vessel found`'s, not `nexus publish`'s (H3: publish reads a local
+    // source — that dependency is `found`'s, not `nexus publish`'s (H3: publish reads a local
     // `--source`, never genesis, but SOMETHING must still found the vessel this test applies into).
     cpSync(join(import.meta.dirname, "..", "..", "..", "genesis"), join(root, "genesis"), { recursive: true });
     const source = offeringSourceDir(root);
@@ -153,7 +153,7 @@ describe("lares nexus publish — the operator's own collection, apart from the 
     // Stand the minimum real place + face context. The command under test remains the production CLI
     // door; no adapter is mocked and no offering is assembled by the test.
     writeFileSync(join(process.env["LAR_ROOT"]!, ".lar-test-scratch"), "");   // a staged root: the place card's read-back stands in
-    expect(await cmdVessel({ command: "vessel", positional: ["found"], options: {}, flags: { json: true } })).toBe(0);
+    expect(await cmdFound({ command: "found", positional: [], options: {}, flags: { json: true } })).toBe(0);
     await generateOrLoadPersonaGroupRoot(0);
     out.length = 0;
 

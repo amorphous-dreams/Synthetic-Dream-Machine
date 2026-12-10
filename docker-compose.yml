@@ -64,7 +64,7 @@ services:
       # vessel state remains isolated in the house-root volume above.
       LAR_DEV_REPO_ROOT: "1"
       LAR_PRONAOS_FOUNDER_RECEIPT: /app/.lararium-data/pronaos-founder-receipt.json
-    command: ["sh", "-ec", "node packages/lares-cli/dist/src/bin/lares.js vessel found --skip-build; test -s /app/.lararium-data/hearth/vessel/social-bootstrap.json; printf '%s\\n' '{\"kind\":\"pronaos-founder\",\"bootstrap\":\"/app/.lararium-data/hearth/vessel/social-bootstrap.json\"}' > /app/.lararium-data/pronaos-founder-receipt.json"]
+    command: ["sh", "-ec", "node packages/lares-cli/dist/src/bin/lares.js found skip-build=true; test -s /app/.lararium-data/hearth/vessel/social-bootstrap.json; printf '%s\\n' '{\"kind\":\"pronaos-founder\",\"bootstrap\":\"/app/.lararium-data/hearth/vessel/social-bootstrap.json\"}' > /app/.lararium-data/pronaos-founder-receipt.json"]
 
   # ─── dev — hot-reload node peer (tsx watch, full source mounted) ────────────
   lararium-dev:

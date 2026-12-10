@@ -329,7 +329,7 @@ export async function standVessel() {
   execFileSync(process.execPath, [join(SHORE, "tools/seed-test-custody.mjs"), root], { stdio: "pipe" });
   let port = await freePort();
   const wardArgs = (...a) => ["--import", WARD_ROUTE, CLI_BIN, ...a];
-  const found = spawnSync(process.execPath, ["--import", WARD_ROUTE, CLI_BIN, "vessel", "found", "hearth=true", "name=shows-press", `root=${root}`, "skip-build=true", "json=true"], {
+  const found = spawnSync(process.execPath, ["--import", WARD_ROUTE, CLI_BIN, "found", "hearth=true", "name=shows-press", `root=${root}`, "skip-build=true", "json=true"], {
     cwd: SHORE, env: isolatedEnv(process.env, root, port, "hand"), encoding: "utf8",
   });
   if (found.status !== 0) throw new Error(`the founding refused (exit ${found.status}):\n${(found.stdout ?? "").slice(-400)}\n${(found.stderr ?? "").slice(-800)}`);

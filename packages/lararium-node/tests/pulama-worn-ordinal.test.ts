@@ -108,7 +108,7 @@ describe("RED one-composition-per-raise: a raise whose pūlama forgot the worn f
     const b = await boot(undefined, { worn: 2 });
     expect(b.composed).toEqual([undefined]);
     expect(mountedFaceOrdinal()).toBeUndefined();
-    expect(b.lines.join("\n")).toMatch(/house remembers h2 worn.*outside the lent set/);
+    expect(b.lines.join("\n")).toMatch(/house remembers h2 worn.*serves this vessel no such face/);
   });
 
   test("CONTROL: a house-remembered face whose composition refuses never refuses the boot", async () => {
@@ -186,7 +186,7 @@ describe("RED pulama-remembers-the-worn-face: a Docker-driven restart wears the 
     lent.now = [0, 1];
     const again = await restart();
     expect(again.vessel.worn()).toBe(2);
-    expect(again.lines.join("\n")).toMatch(/remembers h2 worn.*(outside|not).*lent/i);
+    expect(again.lines.join("\n")).toMatch(/remembers h2 worn.*serves this vessel no such face/i);
   });
 
   test("CONTROL: a remembered face lent but dark at the pūlama falls back too", async () => {
