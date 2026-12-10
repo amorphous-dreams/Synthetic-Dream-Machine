@@ -8,10 +8,10 @@ Proves, over a SYNTHETIC session (a main transcript + `subagents/agent-<id>.json
                        finished notification's <result>, a hand-back agent-message, a completed Agent
                        result); a readable spirit alone yields none. A delivered SendMessage yields a
                        message edge.
-  · one main chain   — every main-transcript event (each spawn placed at its Agent launch row, each
+  · one main chain   — every main-transcript event (each spawn placed at its Agent launch tiddler, each
                        handback, each message) links by parentKey to the run's previous event, so the
                        replay orders the run's own events by its transcript and never by content.
-  · unplaced spirits — a spirit whose launch row the main transcript lacks rides no edge; the feed names it.
+  · unplaced spirits — a spirit whose launch tiddler the main transcript lacks rides no edge; the feed names it.
   · sibling messages — a spirit's message to its sibling rides unlinked, and the replay names it a gap.
   · PLAIN identity   — the run-root reads the session basename (NOT the veiled wl-<hash>), so the
                        operator's `<sessionId>.<agentId>` handles name the same worldlines the compare projects.
@@ -92,7 +92,7 @@ def test_subagent_edges_derives_spawn_rounds_and_messages(tmp_path):
     server = CaptureSessionServer(str(tmp_path / ".mem"))
     out = server.subagent_edges({"transcript": main})
     run = "sess-xyz"
-    # ccc carries a transcript but no launch row in the main transcript: it rides no edge, named unplaced
+    # ccc carries a transcript but no launch tiddler in the main transcript: it rides no edge, named unplaced
     assert out["unplaced"] == ["ccc"]
     assert out["run"] == run
     by_object = {p["spawn"]["object"]: p for p in out["spirits"]}

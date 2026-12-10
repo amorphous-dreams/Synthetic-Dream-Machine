@@ -29,9 +29,9 @@ def _run(raw: str) -> str:
 
 
 def _main_line(uuid, parent, role, text, ts):
-    row = {"type": role, "uuid": uuid, "parentUuid": parent, "sessionId": "sess-xyz",
+    entry = {"type": role, "uuid": uuid, "parentUuid": parent, "sessionId": "sess-xyz",
            "timestamp": ts, "message": {"role": role, "content": [{"type": "text", "text": text}]}}
-    return json.dumps(row)
+    return json.dumps(entry)
 
 
 def _synth_session(tmp_path):

@@ -66,12 +66,12 @@ def _duplicate_source(tmp_path, name):
     receipt, _ = frozen(tmp_path, name, "the whale breached at dawn")
     freeze = json.loads(receipt.read_text())
     evidence = Path(freeze["evidence"])
-    row = json.loads(evidence.read_text().strip())
-    row2 = {**row, "uuid": "turn-2"}
-    raw = (json.dumps(row) + "\n" + json.dumps(row2) + "\n").encode()
+    entry = json.loads(evidence.read_text().strip())
+    entry2 = {**entry, "uuid": "turn-2"}
+    raw = (json.dumps(entry) + "\n" + json.dumps(entry2) + "\n").encode()
     evidence.write_bytes(raw)
     freeze.update({"evidence_bytes": len(raw), "evidence_sha256": hashlib.sha256(raw).hexdigest(),
-                   "native_size": len(raw), "rows_by_type": {"user": 2}})
+                   "native_size": len(raw), "entries_by_type": {"user": 2}})
     receipt.write_text(json.dumps(freeze))
     return receipt, raw
 
@@ -92,9 +92,9 @@ def test_real_model_duplicates_revisions_crash_and_cold_recall(tmp_path, model_h
     assert second.returncode == 0, second.stderr
     assert json.loads(second.stdout)["semantic_frontier"] == 0
 
-    # Chroma accepts A's rows before SQLite receipts them. The next process must
+    # Chroma accepts A's entries before SQLite receipts them. The next process must
     # verify and reuse both occurrence IDs, then close the contiguous frontier.
-    dead = _run(state, owned, one["observation_id"], model_home, cut="after_rows")
+    dead = _run(state, owned, one["observation_id"], model_home, cut="after_entries")
     assert dead.returncode == 37, dead.stderr
     first = _run(state, owned, one["observation_id"], model_home)
     assert first.returncode == 0, first.stderr
@@ -125,20 +125,20 @@ def test_real_model_duplicates_revisions_crash_and_cold_recall(tmp_path, model_h
     store = ContentStore(sensorium_paths(str(owned)).content,
                          expected_dim=384, expected_model="minilm", append_only=True)
     assert store._col.count() == 3
-    a_rows = store._col.get(where={"lar_revision_sha256": one["revision_sha256"]},
+    a_entries = store._col.get(where={"lar_revision_sha256": one["revision_sha256"]},
                             include=["documents", "metadatas", "embeddings"])
-    assert len(a_rows["ids"]) == 2
-    assert len(set(a_rows["ids"])) == 2
-    assert {m["lar_text_sha256"] for m in a_rows["metadatas"]} == {
+    assert len(a_entries["ids"]) == 2
+    assert len(set(a_entries["ids"])) == 2
+    assert {m["lar_text_sha256"] for m in a_entries["metadatas"]} == {
         hashlib.sha256(b"the whale breached at dawn").hexdigest()}
-    assert {m["lar_source_row"] for m in a_rows["metadatas"]} == {0, 1}
-    assert all(m["lar_source_byte_length"] > 0 for m in a_rows["metadatas"])
-    assert all(len(vector) == 384 for vector in a_rows["embeddings"])
-    assert "lar_verbatim_sha" not in a_rows["metadatas"][0]
-    hit = store.search([float(x) for x in a_rows["embeddings"][0]], k=3,
+    assert {m["lar_source_entry"] for m in a_entries["metadatas"]} == {0, 1}
+    assert all(m["lar_source_byte_length"] > 0 for m in a_entries["metadatas"])
+    assert all(len(vector) == 384 for vector in a_entries["embeddings"])
+    assert "lar_verbatim_sha" not in a_entries["metadatas"][0]
+    hit = store.search([float(x) for x in a_entries["embeddings"][0]], k=3,
                        where={"lar_revision_sha256": current_revision(state, one["source_key"])})
     assert len(hit["matches"]) == 2
-    assert {m["cid"] for m in hit["matches"]} == set(a_rows["ids"])
+    assert {m["cid"] for m in hit["matches"]} == set(a_entries["ids"])
 
 
 def test_explicit_cuda_refuses_absent_provider(tmp_path, model_home):

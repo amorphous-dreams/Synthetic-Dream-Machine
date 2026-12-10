@@ -1,6 +1,6 @@
 {
-  "_doc": "THE TIDDLER DOOR'S VERB TABLE — one row per verb, read by BOTH skins' tests (`lares-cli/tests/tiddler-door.test.ts` and `scripts/test_tiddler_tools.py`). `cli` spells the `lares` command line (parsed), `call` (on a call-shape row) the `{verb, params}` the CLI's call door sends the vessel's `call` verb (the VM binds them to the same wire), `mcp` the MCP tool's kwargs, `wire` the one `{verb, args}` both must put on the daemon's socket, and `output` a daemon answer both must hand back verbatim (the CLI as `json=true` `data`, the MCP seat as the tool's result). A skin that renames an arg, drops one, or reshapes the answer reds its own half; a row missing a skin reds both (wiki-surface-scout #/a-lean, red `verb-table-parity`).",
-  "rows": [
+  "_doc": "THE TIDDLER DOOR'S VERB TABLE — one entry per verb, read by BOTH skins' tests (`lares-cli/tests/tiddler-door.test.ts` and `scripts/test_tiddler_tools.py`). `cli` spells the `lares` command line (parsed), `call` (on a call-shape entry) the `{verb, params}` the CLI's call door sends the vessel's `call` verb (the VM binds them to the same wire), `mcp` the MCP tool's kwargs, `wire` the one `{verb, args}` both must put on the daemon's socket, and `output` a daemon answer both must hand back verbatim (the CLI as `json=true` `data`, the MCP seat as the tool's result). A skin that renames an arg, drops one, or reshapes the answer reds its own half; an entry missing a skin reds both (wiki-surface-scout #/a-lean, red `verb-table-parity`).",
+  "entries": [
     {
       "tool": "act",
       "cli": { "command": "lar:///render.sidebar.lays", "positional": ["recipe=kahu", "expected=fixed-fluid", "resulting=fluid-fixed"], "options": {}, "flags": {} },
@@ -37,7 +37,7 @@
       "output": {
         "recipe": "default",
         "filter": "[tag[memory]sort[title]]",
-        "rows": [
+        "entries": [
           {
             "title": "Note 01",
             "fields": {
@@ -73,7 +73,7 @@
       "output": {
         "recipe": "default",
         "filter": "[prefix[lar:///ha.ka.ba/kahua/memory/road/]sort[title]]",
-        "rows": [
+        "entries": [
           {
             "title": "lar:///ha.ka.ba/kahua/memory/road/wave/one",
             "fields": {},
@@ -124,7 +124,7 @@
       "output": {
         "recipe": "default",
         "filter": "[prefix[lar:///ha.ka.ba/kahua/memory/]search:text[ is ]]",
-        "rows": [
+        "entries": [
           {
             "title": "lar:///ha.ka.ba/kahua/memory/state/handoff",
             "fields": {},

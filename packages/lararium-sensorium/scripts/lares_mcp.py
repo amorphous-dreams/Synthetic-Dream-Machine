@@ -93,11 +93,11 @@ from plane_query import (crossplane_hit as _crossplane_hit, open_plane_store, pl
 from sensorium import sensorium_paths, read_stream_manifest, sensorium_dir, derived_views
 
 # The sensorium lifecycle acts the seat runs by address (`seat_acts` in `build_mcp`): pour, recall, status, worldline,
-# kapae, un_kapae, analyze and flow, each the handler a carrier's `handler/seat` row names. `pour` carries the bulk pass
+# kapae, un_kapae, analyze and flow, each the handler a carrier's `handler/seat` entry names. `pour` carries the bulk pass
 # (`bulk`, the sweep spine) and `analyze` carries every read instrument as a lens (ANALYZE_LENSES).
 
 # THE LENSES `analyze` READS THROUGH — the CLI's `lares sense analyze --lens <lens>`, one door for every read
-# instrument: five read the poured sensorium, and lead · forecast · mismatch read the `rows` matrix a caller hands in. The lens CHOOSES which instrument runs; nothing merges their computations:
+# instrument: five read the poured sensorium, and lead · forecast · mismatch read the `entries` matrix a caller hands in. The lens CHOOSES which instrument runs; nothing merges their computations:
 # each lens keeps its own coordinator method and its own @daemon wire verb (the value here, in the coordinator's
 # python spelling). Plain-English names spell the lens; a house name answers only where canon pins it
 # (li-ki-integrities names the postures `li` and `ki`). `fixtures/cli-verbs.json` carries the CLI's own table
@@ -108,9 +108,9 @@ ANALYZE_LENSES = {
     "couple": "ki",           # do the sensorium's coupled peers reconcile (the H¹ coupling gate, TS hull)
     "cohere": "li",           # do the sensorium's planes glue (li-radius + the H¹ gate, TS hull)
     "square": "jing",         # do a child-host's lobes round-trip to one self (bare: the mesh)
-    "lead": "couple_r",       # who leads whom across `rows` (the R transfer-entropy reference)
-    "forecast": "forecast",   # does a regime shift approach over `rows` (the R early-warning read)
-    "mismatch": "mismatch",   # do `couple` and `lead` agree over the same `rows`
+    "lead": "couple_r",       # who leads whom across `entries` (the R transfer-entropy reference)
+    "forecast": "forecast",   # does a regime shift approach over `entries` (the R early-warning read)
+    "mismatch": "mismatch",   # do `couple` and `lead` agree over the same `entries`
 }
 ANALYZE_LENS_ALIASES = {"ki": "couple", "li": "cohere"}
 # What each lens READS, spelled as the CLI spells its flags (the fixture carries the CLI's own lists as
@@ -179,8 +179,8 @@ MSG_ADDRESS = "lar:///engine.msg.lands"
 
 # The KAHUA stage (lar:///face.draft.proposes · reads) — an AI seat's reach onto its face's kahua stage, the fleet's
 # working-memory stage. `kahua_propose` posts ONE batch of proposals on the face's intents plane (titles, daemon
-# revisions, body digests, taint; a proposal grants nothing); a row reaches the face's local canon `bags/daemon-<F>` through
-# the wiki's own put (`put`, local and unsigned: the row a lift later names); `kahua_get` reads the stage's VERIFIED items (the fold,
+# revisions, body digests, taint; a proposal grants nothing); an entry reaches the face's local canon `bags/daemon-<F>` through
+# the wiki's own put (`put`, local and unsigned: the entry a lift later names); `kahua_get` reads the stage's VERIFIED items (the fold,
 # never a raw tiddler). Each rides a local SESSION under the `seat` hand (`lares_uds.session_act`), whose profile the vessel
 # refuses every kahua pin, lift, withdraw and carry. THE SEAT PROPOSES AND STAGES; THE OPERATOR'S HAND LIFTS.
 
@@ -188,14 +188,14 @@ MSG_ADDRESS = "lar:///engine.msg.lands"
 # reads the pinned law first (the boot seed, then the Mu family), then every root meme under a bag's `api/` tree, each with
 # its one line (description, else role); `law_pin` / `law_unpin` order the pins. The filters are `@lararium/tw5`'s
 # `daemon-law-tiddlers`: the law by address (every root meme under a bag's `api/` tree), the pin set the worn face's daemon
-# wiki holds (`$:/config/lares/law/pins`), and a canon guard that keeps every row to a record a canon layer answers (the
+# wiki holds (`$:/config/lares/law/pins`), and a canon guard that keeps every entry to a record a canon layer answers (the
 # oracle floor, the system canon bags) under a title that reads as one `lar:` address, so nothing a face writes prints as
 # law. Every read runs the tiddler door's `wiki-filter`, and a pin lands through `tiddler-put` in the face's working layer,
 # never in house canon (the seat's canon fence holds); a pin orders canon law and adds none.
 LAW_PINS_TITLE = "$:/config/lares/law/pins"
 LAW_PINS_FILTER = "[lares.law.pins[]]"
 LAW_INDEX_FILTER = "[lares.law[]]"
-LAW_ROW_FIELDS = ("description", "role")
+LAW_ENTRY_FIELDS = ("description", "role")
 
 # THE HEARTH ROSTER (lar:///face.roster.reads) — who is home, offered beside the law: `vessel_roster` reads the worn face and
 # who holds that slot, the seats in two grains (here by presence on the vessel's socket, far by last signed act on the face
@@ -255,8 +255,8 @@ def menu_digest(pack=None) -> str:
     """The menu's own name: twelve hex of the digest over each act's bearing and role, so a seated carrier changes it."""
     import hashlib
     pack = read_affordance_pack() if pack is None else pack
-    rows = [f"{a}\t{str(c.get('role') or '').strip()}" for a, c in sorted((pack.get("carriers") or {}).items())]
-    return hashlib.sha256("\n".join(rows).encode("utf-8")).hexdigest()[:12]
+    entries = [f"{a}\t{str(c.get('role') or '').strip()}" for a, c in sorted((pack.get("carriers") or {}).items())]
+    return hashlib.sha256("\n".join(entries).encode("utf-8")).hexdigest()[:12]
 
 
 def menu_diff(old, new):
@@ -869,7 +869,7 @@ class LaresCoordinator:
         raise SeatVerbOwed("jing: the coherence verdict is TS-native (the li∘ki square rides @lararium/mesh) — "
                            "reach it via the @daemon (`lares sense analyze --lens square`), not the standalone python coordinator")
 
-    def couple_r(self, *, rows=None, names=None, shuffles: int = 100, nboot: int = 100,
+    def couple_r(self, *, entries=None, names=None, shuffles: int = 100, nboot: int = 100,
                  seed: int = 1, alpha: float = 0.05, **_) -> dict:
         """The R effective-transfer-entropy coupling reference (coupling.R RTransferEntropy::calc_ete) over an
         N-signal matrix — the py/R twin of the TS-hull `ki`. UNLIKE ki/li/jing (TS cohomology, routed to the
@@ -878,17 +878,17 @@ class LaresCoordinator:
         R / RTransferEntropy is absent."""
         import numpy as np
         from bands import couple_streams
-        M = np.asarray(rows or [], dtype=float)
+        M = np.asarray(entries or [], dtype=float)
         return couple_streams(M, names=list(names) if names else None,
                               shuffles=shuffles, nboot=nboot, seed=seed, alpha=alpha)
 
-    def forecast(self, *, rows=None, window: int = 50, nsurr: int = 200, alpha: float = 0.05,
+    def forecast(self, *, entries=None, window: int = 50, nsurr: int = 200, alpha: float = 0.05,
                  minbands: int = 2, seed: int = 1, **_) -> dict:
         """The R early-warning plane (ews.R critical-slowing-down forecast) over an N-signal matrix — like
         couple_r, this COMPUTES py-side (the predictive plane is the R plane). Stateless matrix→verdict."""
         import numpy as np
         from bands import forecast_ews
-        M = np.asarray(rows or [], dtype=float)
+        M = np.asarray(entries or [], dtype=float)
         return forecast_ews(M, window=window, n_surr=nsurr, alpha=alpha, min_bands=minbands, seed=seed)
 
     def mismatch(self, **_) -> dict:
@@ -944,7 +944,7 @@ class LaresCoordinator:
         return {"plane": "structure", "present": True, "kind": res.get("kind"), "matches": res["matches"]}
 
     def recall_form(self, query_or_cid: str, k: int = 8) -> dict:
-        """Interrogate the FORM plane (read-only): a cid fetches its induced-template membership row,
+        """Interrogate the FORM plane (read-only): a cid fetches its induced-template membership entry,
         then rides its OWN stored vector into nearest-by-membership neighbors (self dropped). A text
         query answers an honest null — text→membership needs the induced constructicon, which the
         store keeps only as per-record vectors, never as a queryable grammar."""
@@ -956,13 +956,13 @@ class LaresCoordinator:
             return {"plane": "form", "present": True, "matches": [],
                     "note": "form: text queries need the induced constructicon (not persisted as a "
                             "queryable grammar) — query by cid, or ride recall_structure/plane_record"}
-        row = store.get(query_or_cid)
-        if row is None:
+        entry = store.get(query_or_cid)
+        if entry is None:
             return {"plane": "form", "present": True, "cid": query_or_cid, "record": None, "matches": []}
         got = store._col.get(ids=[query_or_cid], include=["embeddings"])  # noqa: SLF001 — the stored vector drives the neighbor read
         embs = got.get("embeddings")
         vec = [float(x) for x in embs[0]] if embs is not None and len(embs) else []
-        meta = row.get("metadata") or {}
+        meta = entry.get("metadata") or {}
         record = {"dimension": meta.get("dimension"), "count": meta.get("count"),
                   "struct_hash": meta.get("struct_hash", ""),
                   "active_templates": sum(1 for v in vec if v > 0.0)}
@@ -1218,7 +1218,7 @@ def build_mcp(coordinator: LaresCoordinator):
         `couple` — do the sensorium's coupled peers reconcile (the H¹ gate; house name `ki`) · `cohere` — do its
         planes glue into one section (li-radius + H¹; house name `li`; the default cover reads as a nested-cover
         plumbing witness) · `square` — do a child-host's lobes round-trip to one self (bare: the mesh) · `lead` — who
-        leads whom across a `rows` matrix (rows=time, cols=signals; `names` labels them; the R transfer-entropy
+        leads whom across a `rows` matrix (lines=time, cols=signals; `names` labels them; the R transfer-entropy
         reference) · `forecast` — does a regime shift approach over `rows` (the R early-warning read) · `mismatch` —
         do `couple` and `lead` agree over the same `rows`. `sensorium` names the sensorium (absent → memory). An
         argument the lens does not read refuses by name (ANALYZE_LENS_READS, the CLI's own table)."""
@@ -1239,9 +1239,9 @@ def build_mcp(coordinator: LaresCoordinator):
         elif verb == "rejim":
             out = _call("rejim", sensorium, repour=repour, channel=channel or "content")
         elif verb in ("couple_r", "mismatch"):
-            out = _call(verb, None, rows=rows, names=names)
+            out = _call(verb, None, entries=rows, names=names)
         elif verb == "forecast":
-            out = _call("forecast", None, rows=rows)
+            out = _call("forecast", None, entries=rows)
         else:
             out = _call(verb, sensorium)
         return {"lens": resolved, **out} if isinstance(out, dict) else {"lens": resolved, "result": out}
@@ -1251,7 +1251,7 @@ def build_mcp(coordinator: LaresCoordinator):
              sensorium: "str | None" = None) -> dict:
         # THE SEAT'S OWN ACT FOR lar:///sense.record.flows: the vessel binds its args against the carrier and answers handler/seat;
         # this function keeps behaviour alone, and the carrier holds its words.
-        return _call("flow", sensorium, petname=petname, targets=target, rows=signal, names=names)
+        return _call("flow", sensorium, petname=petname, targets=target, entries=signal, names=names)
 
     def plane_record(cid: str, sensorium: "str | None" = None) -> dict:
         """Read a record across the sensorium planes.
@@ -1332,14 +1332,14 @@ def build_mcp(coordinator: LaresCoordinator):
         (`recipe="default"` names the @daemon's own wiki); neither, or both, refuses as `no-container`. Slugs ride bare. `tree` nests each root's slot tree
         (`slots: [{slot, uri, slots}]`) beneath it; off, roots + hash alone. THREE ANSWERS: a `bag` lists that
         bag's own records and returns {bag, roots, next}; a named `recipe` lists the roots its whole stack resolves,
-        each row naming the `bag` that answered, and returns {recipe, bags, roots, next} (`bags` names the stack top
+        each entry naming the `bag` that answered, and returns {recipe, bags, roots, next} (`bags` names the stack top
         first; `unreached` rides beside it where a layer stood out of reach); `recipe="default"` lists the @daemon's
         own wiki across its whole stack and returns {bag, roots, next}, where the one `bag` names the layer a write
-        lands in and labels the whole answer: under `recipe="default"` no row names a `bag`, so a root there may
+        lands in and labels the whole answer: under `recipe="default"` no entry names a `bag`, so a root there may
         answer from a floor bag beneath (house canon) and the listing never says which. THE FLOOR WORD: `floor: true`
         marks a read the bag's floor snapshot answered, where this face holds no read on the live house canon
         document: a `bag` listing carries it on the seat, {bag, floor, roots, next}, and a named `recipe` carries it
-        on each row a floor bag answered. A live read carries no `floor`. THE LISTING PAGES: one
+        on each entry a floor bag answered. A live read carries no `floor`. THE LISTING PAGES: one
         answer carries a bounded page of roots in title order and `next` names the cursor of the page behind it;
         hand it back as `after` until `next` reads null. A plain tiddler never lists. A LIT FACE RECEIVES VISITS: `target` names another lit face this read visits, by handle index (`"h1"`, `"1"`) or by its pet name, while the seat keeps the face it wears; the answer names the face it read (`face`) and the face worn (`worn`). A visit reads that face's daemon wiki (`recipe="default"`) through a view of its canon and working layer, never its personal or draft layer (private: a title only there reads absent, a personal or draft bag refuses `cross-face-private`); a shut face refuses `face-not-open`; a visit takes no write. Rides the
         @daemon wire, never a store."""
@@ -1491,8 +1491,8 @@ def build_mcp(coordinator: LaresCoordinator):
             after = nxt
 
     def _law_line(fields) -> str:
-        """A row's one line: its description, else its role, its whitespace folded."""
-        for name in LAW_ROW_FIELDS:
+        """An entry's one line: its description, else its role, its whitespace folded."""
+        for name in LAW_ENTRY_FIELDS:
             value = " ".join(str((fields or {}).get(name) or "").split())
             if value:
                 return value
@@ -1568,18 +1568,18 @@ def build_mcp(coordinator: LaresCoordinator):
         # this function keeps behaviour alone, and the carrier holds its words.
         pins = _law_titles(LAW_PINS_FILTER)
         pinned = set(pins)
-        rows: list = []
+        entries: list = []
         page: dict = {}
         cursor = after or None
         while True:
-            args: dict = {"recipe": "default", "filter": LAW_INDEX_FILTER, "fields": list(LAW_ROW_FIELDS)}
+            args: dict = {"recipe": "default", "filter": LAW_INDEX_FILTER, "fields": list(LAW_ENTRY_FIELDS)}
             if limit is not None:
                 args["limit"] = limit
             if cursor:
                 args["after"] = cursor
             page = _meme_wire("wiki-filter", args) or {}
-            rows.extend({"title": r.get("title"), "description": _law_line(r.get("fields")), "pinned": r.get("title") in pinned}
-                        for r in (page.get("rows") or []))
+            entries.extend({"title": r.get("title"), "description": _law_line(r.get("fields")), "pinned": r.get("title") in pinned}
+                        for r in (page.get("entries") or []))
             nxt = page.get("next")
             # `all` follows every cursor to the end, as `lares law index --all` does; otherwise one page answers.
             if not all or not nxt or nxt == cursor:
@@ -1587,7 +1587,7 @@ def build_mcp(coordinator: LaresCoordinator):
             cursor = nxt
         total = page.get("total")
         return {"filter": LAW_INDEX_FILTER, "pinsTitle": LAW_PINS_TITLE, "pins": pins,
-                "rows": rows, "total": total if isinstance(total, int) else len(rows), "next": page.get("next") or None}
+                "entries": entries, "total": total if isinstance(total, int) else len(entries), "next": page.get("next") or None}
 
     def law_pin(uri: str) -> dict:
         # THE SEAT'S OWN ACT FOR lar:///engine.law.pins: the vessel binds its args against the carrier and answers handler/seat;
@@ -1605,14 +1605,14 @@ def build_mcp(coordinator: LaresCoordinator):
         """Read WHO IS HOME — mirrors `lares vessel roster json=true`. The vessel answers from what it holds now and places
         nothing. Returns {grain, rotation, seats, asker, lanes, lanesGap, vota, unread, counts, more}: `rotation` names the face
         this vessel wears, the session seats holding that slot (`holders`) and any seat acting under another face
-        (`underOther`); `seats` carries one row shape in two grains: `local` (a session bound on the vessel's socket, standing
+        (`underOther`); `seats` carries one entry shape in two grains: `local` (a session bound on the vessel's socket, standing
         while its process holds the socket; `kind` `ai` for a harness's seat, `hand` for a person's hand, the operator's
         among them as an equal) and `far` (a signer on a worn face's intent plane, read only by `lastHeard`, the acts none of
         its own later acts cite: no global now, so nobody far reads online); `lanes` reads the intent claims standing, and
         `lanesGap` names what the house records no claim for (a leap or a road meme); `vota` lists each intent still waiting
         on an answer, an outcome (`owedBy` the atom that owes it, else unclaimed) or a frontier; `unread` names each face
-        whose plane did not read, by its code; each face keeps eight rows per list, `counts` counts every row and `more` the rows
-        left out. The rows come from the vessel's live reading: a seat here by the kernel's hold
+        whose plane did not read, by its code; each face keeps eight entries per list, `counts` counts every entry and `more` the entries
+        left out. The entries come from the vessel's live reading: a seat here by the kernel's hold
         on its socket, a far seat by its signature; turn them through the five tools."""
         out = _meme_wire(HEARTH_ROSTER_VERB, {})
         if not isinstance(out, dict):
@@ -1636,8 +1636,8 @@ def build_mcp(coordinator: LaresCoordinator):
         def unpaged(island, why):
             return uds.LaresVerbError(f"shore-list-unpaged: the {island} island: {why}")
 
-        # EVERY PAGE OF EACH ISLAND, under readShoreList's guards (lares-cli shore-core): rows where a count stands, a page with no
-        # mark, a cursor that stands still or rows short of the count refuse `shore-list-unpaged`; a mark that moves refuses
+        # EVERY PAGE OF EACH ISLAND, under readShoreList's guards (lares-cli shore-core): entries where a count stands, a page with no
+        # mark, a cursor that stands still or entries short of the count refuse `shore-list-unpaged`; a mark that moves refuses
         # `shore-list-moved`. A list never states a shore nobody measured.
         for island in islands:
             after = None
@@ -1738,7 +1738,7 @@ def build_mcp(coordinator: LaresCoordinator):
         if cid is not None and (bag is not None or all or after is not None or limit is not None):
             raise SeatArgumentRefused("meme_offer_show: a CID refuses list filters bag, all, after and limit")
         if limit is not None and (not isinstance(limit, int) or isinstance(limit, bool) or limit < 1):
-            raise SeatArgumentRefused("meme_offer_show: limit takes a positive whole row count")
+            raise SeatArgumentRefused("meme_offer_show: limit takes a positive whole entry count")
         args: dict = {"cid": cid} if cid is not None else {}
         if bag:
             args["bag"] = _offer_bag("meme_offer_show", bag)
@@ -1780,7 +1780,7 @@ def build_mcp(coordinator: LaresCoordinator):
         if title is not None and (after is not None or limit is not None):
             raise SeatArgumentRefused("kahua_get: a title refuses list pagination")
         if limit is not None and (not isinstance(limit, int) or isinstance(limit, bool) or limit < 1):
-            raise SeatArgumentRefused("kahua_get: limit takes a positive whole row count")
+            raise SeatArgumentRefused("kahua_get: limit takes a positive whole entry count")
         args: dict = {"action": "get", "title": title} if title is not None else {"action": "list"}
         if history:
             args["history"] = True
@@ -1908,7 +1908,7 @@ def build_mcp(coordinator: LaresCoordinator):
 
     def _run_seat(address: str, bound: dict):
         """Run one seat act with the args the vessel bound: each neutral name in its Python spelling, the handler's own names alone
-        (a shared row's default the handler takes no word for stays at the vessel)."""
+        (a shared entry's default the handler takes no word for stays at the vessel)."""
         import inspect
         handler = seat_acts.get(address)
         if handler is None:
@@ -2235,31 +2235,31 @@ class DaemonCoordinator:
             args["sensoriumRoot"] = sensorium_root
         return uds.output("jing", args)
 
-    def couple_r(self, *, rows=None, names=None, **kw) -> dict:
+    def couple_r(self, *, entries=None, names=None, **kw) -> dict:
         # Route the R coupling reference to the @daemon `couple-r` verb (registry.register("couple-r") → the
         # capture_session couple_r serve-op → couple_streams → coupling.R). Stateless matrix→verdict.
-        args: dict = {"rows": rows or [], **({"names": list(names)} if names else {})}
+        args: dict = {"rows": entries or [], **({"names": list(names)} if names else {})}
         for k in ("shuffles", "nboot", "seed", "alpha"):
             if k in kw and kw[k] is not None:
                 args[k] = kw[k]
         return uds.output("couple-r", args)
 
-    def forecast(self, *, rows=None, **kw) -> dict:
+    def forecast(self, *, entries=None, **kw) -> dict:
         # Route the R early-warning forecast to the @daemon `forecast` verb (→ capture_session forecast
         # serve-op → forecast_ews → ews.R). Stateless matrix→verdict.
-        args: dict = {"rows": rows or []}
+        args: dict = {"rows": entries or []}
         for k in ("window", "nsurr", "alpha", "minbands", "seed"):
             if k in kw and kw[k] is not None:
                 args[k] = kw[k]
         return uds.output("forecast", args)
 
-    def mismatch(self, *, rows=None, names=None, **_) -> dict:
+    def mismatch(self, *, entries=None, names=None, **_) -> dict:
         # Route the ki↔R comparator to the @daemon `mismatch` verb — the daemon runs the TS-hull coupling
         # (coupleMesh) beside the R couple_r serve-op and diffs. Only the daemon reaches BOTH hulls.
-        args: dict = {"rows": rows or [], **({"names": list(names)} if names else {})}
+        args: dict = {"rows": entries or [], **({"names": list(names)} if names else {})}
         return uds.output("mismatch", args)
 
-    def flow(self, *, petname=None, targets=None, rows=None, names=None,
+    def flow(self, *, petname=None, targets=None, entries=None, names=None,
              sensorium_root: "str | None" = None, **_) -> dict:
         # Route the composed-flow runner to the @daemon `flow` verb — the daemon looks the pet-named cap-stack
         # up (flowSeedByPetname) and runs each step routed by hull. Bare (no petname) lists the flow-set. Only
@@ -2270,8 +2270,8 @@ class DaemonCoordinator:
             args["petname"] = petname
         if targets:
             args["targets"] = list(targets)
-        if rows:
-            args["rows"] = rows
+        if entries:
+            args["rows"] = entries
         if names:
             args["names"] = list(names)
         if sensorium_root:

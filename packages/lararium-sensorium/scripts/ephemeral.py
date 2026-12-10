@@ -11,7 +11,7 @@ the original. The TS capture leg reads `ephemeral.ts`; this holds the same gate,
 import os
 import tempfile
 
-from wing_derive import read_cwd_from_transcript  # the same cwd row the wing law reads
+from wing_derive import read_cwd_from_transcript  # the same cwd entry the wing law reads
 
 
 def scratch_roots():

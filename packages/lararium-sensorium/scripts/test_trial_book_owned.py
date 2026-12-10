@@ -46,27 +46,27 @@ def _stub_content(monkeypatch, tmp_path):
 
 
 def _read_selected(state: Path, observation: int):
-    return [row for row in read_book_occurrences(state, observation)
-            if row["metadata"]["lar_book_region"] == "book-text"]
+    return [entry for entry in read_book_occurrences(state, observation)
+            if entry["metadata"]["lar_book_region"] == "book-text"]
 
 
-def test_book_content_reuses_chroma_rows_after_unreceipted_crash(tmp_path, monkeypatch):
+def test_book_content_reuses_chroma_entries_after_unreceipted_crash(tmp_path, monkeypatch):
     _stub_content(monkeypatch, tmp_path)
     state, intake, typed = _land_book(tmp_path)
     selected = _read_selected(state, intake["observation_id"])
-    all_rows = read_book_occurrences(state, intake["observation_id"])
+    all_entries = read_book_occurrences(state, intake["observation_id"])
     assert len(selected) == typed["region_blocks"]["book-text"]
-    assert len(all_rows) > len(selected)
+    assert len(all_entries) > len(selected)
     root = tmp_path / "owned-content"
 
-    def crash_after_rows(stage):
-        if stage == "after_rows":
-            raise RuntimeError("simulated process cut after Chroma rows")
+    def crash_after_entries(stage):
+        if stage == "after_entries":
+            raise RuntimeError("simulated process cut after Chroma entries")
 
     with pytest.raises(RuntimeError, match="process cut"):
         owned.project_book_content(state, root, intake["observation_id"],
                                    model_state_root=Path.home(), device="cpu",
-                                   cut_hook=crash_after_rows)
+                                   cut_hook=crash_after_entries)
     with sqlite3.connect(state / "book-trial-v1.sqlite3") as conn:
         status, receipt = conn.execute(
             "SELECT status,receipt_json FROM semantic_projection").fetchone()
@@ -88,11 +88,11 @@ def test_book_content_reuses_chroma_rows_after_unreceipted_crash(tmp_path, monke
                          expected_dim=384, expected_model="minilm", append_only=True)
     chroma = store._col.get(include=["metadatas"])
     chroma_ids = set(chroma["ids"])
-    selected_ids = {row["cid"] for row in selected}
-    envelope_ids = {row["cid"] for row in all_rows} - selected_ids
+    selected_ids = {entry["cid"] for entry in selected}
+    envelope_ids = {entry["cid"] for entry in all_entries} - selected_ids
     assert chroma_ids == selected_ids
     assert not chroma_ids.intersection(envelope_ids)
-    assert all(row["parser_version"] == "book-lines-v1" for row in selected)
+    assert all(entry["parser_version"] == "book-lines-v1" for entry in selected)
     assert all(meta["lar_parser_version"] == "book-lines-v1" for meta in chroma["metadatas"])
     assert all(meta["lar_embedder_model"] == "minilm" for meta in chroma["metadatas"])
 
@@ -108,7 +108,7 @@ def test_book_li_basis_replays_and_joins_the_content_cid_set(tmp_path, monkeypat
     _stub_content(monkeypatch, tmp_path)
     state, intake, _typed = _land_book(tmp_path)
     selected = _read_selected(state, intake["observation_id"])
-    selected_ids = {row["cid"] for row in selected}
+    selected_ids = {entry["cid"] for entry in selected}
     root = tmp_path / "owned-content"
     content_receipt = owned.project_book_content(
         state, root, intake["observation_id"], model_state_root=Path.home(), device="cpu")
@@ -153,9 +153,9 @@ def test_book_li_basis_replays_and_joins_the_content_cid_set(tmp_path, monkeypat
                                  require_constituency=True) == receipt
 
     with sqlite3.connect(state / "book-trial-v1.sqlite3") as conn:
-        shape_ids = {row[0] for row in conn.execute(
+        shape_ids = {entry[0] for entry in conn.execute(
             "SELECT occurrence_id FROM li_shape WHERE basis_sha256=?", (receipt["basis_sha256"],))}
-        membership_ids = {row[0] for row in conn.execute(
+        membership_ids = {entry[0] for entry in conn.execute(
             "SELECT occurrence_id FROM li_idiom WHERE basis_sha256=?", (receipt["basis_sha256"],))}
     assert shape_ids == membership_ids == selected_ids
     assert len(parsed) == len(selected_ids)  # carrier-envelope CIDs never reached the parser

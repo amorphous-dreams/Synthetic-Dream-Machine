@@ -218,7 +218,7 @@ def test_a_stray_builtin_error_stays_unnamed_and_only_a_house_raised_refusal_cro
 
     @mcp.tool()
     def lib_decode() -> dict:
-        return {"n": int("the-private-row-text")}
+        return {"n": int("the-private-entry-text")}
 
     @mcp.tool()
     def lib_runtime() -> dict:
@@ -227,7 +227,7 @@ def test_a_stray_builtin_error_stays_unnamed_and_only_a_house_raised_refusal_cro
     for name in ("os_denied", "lib_decode", "lib_runtime"):
         crashed = _seat_call(name, {}, mcp)
         assert crashed.is_error and _said(crashed) == f"Error executing tool {name}", _said(crashed)
-        assert str(tmp_path) not in _said(crashed) and "the-private-row-text" not in _said(crashed)
+        assert str(tmp_path) not in _said(crashed) and "the-private-entry-text" not in _said(crashed)
     # CONTROL: the same three builtin families, raised by the house under its own refusal classes, still cross in their own
     # words (an argument guard, a shaping this seat never routes, an address that walks out of the shrine).
     daemon.answers = [seated(PROJECTS, {"uri": _URI, "to": "html"})]

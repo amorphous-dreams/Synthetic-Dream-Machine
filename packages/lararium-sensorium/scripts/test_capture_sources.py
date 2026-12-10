@@ -222,11 +222,11 @@ def test_copilot_reads_sqlite_not_events_jsonl(tmp_path):
         '{"type":"user.message","data":{"content":"DECOY from events.jsonl"}}\n', encoding="utf-8")
 
     recs = list(copilot_source(wing="wing_proj")(str(db)))
-    assert len(recs) == 4                             # two turn-rows → each SPLITS into operator + agent blocks
+    assert len(recs) == 4                             # two turn-entries → each SPLITS into operator + agent blocks
     assert [r["seq"] for r in recs] == [1, 2, 3, 4]   # one dense running seq across the session
     texts = "\n".join(r["text"] for r in recs)
     assert "DECOY from events.jsonl" not in texts     # the SQLite path never touched events.jsonl
-    # the row's two columns land as DISTINCT blocks: the operator's message, then the agent's response
+    # the tiddler's two columns land as DISTINCT blocks: the operator's message, then the agent's response
     assert recs[0]["text"] == "read the sqlite store" and recs[0]["metadata"]["lar_speaker"] == "operator"
     assert recs[1]["text"] == "not the deleted events.jsonl" and recs[1]["metadata"]["lar_speaker"] == "agent"
     m = recs[0]["metadata"]
@@ -240,7 +240,7 @@ def test_copilot_sqlite_source_can_select_one_native_session(tmp_path):
     _build_copilot_db(str(db))
     selected = list(copilot_source(wing="wing_proj", session_id="cop-sess-1")(str(db)))
     missing = list(copilot_source(wing="wing_proj", session_id="absent")(str(db)))
-    assert len(selected) == 4 and not missing         # two rows → operator + agent blocks each
+    assert len(selected) == 4 and not missing         # two tiddlers → operator + agent blocks each
 
 
 def test_copilot_sqlite_adapter_lists_and_exports_only_the_selected_session(tmp_path):
@@ -338,7 +338,7 @@ def test_corpus_source_edit_keeps_cid_breaks_chain(tmp_path):
 
 
 def test_corpus_source_multi_root_and_collision_fails_loud(tmp_path):
-    # The rows align so the two roots differ ONLY in name — the comparison IS the assertion.
+    # The tiddlers align so the two roots differ ONLY in name — the comparison IS the assertion.
     r1 = tmp_path / "one";  r1.mkdir();  (r1 / "x.md").write_text("# One\n", encoding="utf-8")  # noqa: E702
     r2 = tmp_path / "two";  r2.mkdir();  (r2 / "y.md").write_text("# Two\n", encoding="utf-8")  # noqa: E702
     pointer = os.pathsep.join([str(r1), str(r2)])

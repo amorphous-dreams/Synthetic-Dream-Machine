@@ -8,7 +8,7 @@ Proves, over REAL content_io palaces + the two PINNED sensoria (Memory=immutable
                     sensoria; the other turns stay intact.
   · un-kapae      — restores the branch across all sensoria (the entries reappear).
   · move-not-delete — the edges stay, the kapae-log only GROWS (polarity 1 then -1), the content
-                    rows persist while muted; no hard removal anywhere.
+                    tiddlers persist while muted; no hard removal anywhere.
   · restart       — the mute survives reopening the rhizome sqlite + the chroma palaces.
 
     PYTHONPATH=mempalace ./.venv/bin/python -m pytest packages/lararium-sensorium/scripts/test_worldline_io.py -q
@@ -20,7 +20,7 @@ from sensorium import compose_content_land, compose_sensorium
 
 
 def _embed(_text):
-    # One shared embedding so EVERY row is a near neighbor — recall then returns all live rows,
+    # One shared embedding so EVERY tiddler is a near neighbor — recall then returns all live tiddlers,
     # and the kapae exclusion is the only thing that drops any.
     return [1.0, 0.0]
 
@@ -161,7 +161,7 @@ def _two_sensoria(tmp_path):
         land=compose_content_land(str(tmp_path / ".dream"), append_only=False),
     )
     mst, dst = mem._land.store, dream._land.store
-    # Memory (immutable ground) carries wing/room; both stores tag each row with its worldline turn.
+    # Memory (immutable ground) carries wing/room; both stores tag each tiddler with its worldline turn.
     mst.put("m-A", "mem A", [1.0, 0.0], {"wing": "w", "room": "r", "lar_turn_key": "t-A"})
     mst.put("m-B", "mem B", [1.0, 0.0], {"wing": "w", "room": "r", "lar_turn_key": "t-B"})
     mst.put("m-B1", "mem B1", [1.0, 0.0], {"wing": "w", "room": "r", "lar_turn_key": "t-B1"})
@@ -203,7 +203,7 @@ def test_kapae_branch_excludes_then_unkapae_restores_across_both_sensoria(tmp_pa
 def test_worldline_of_climbs_to_the_braid_root(tmp_path):
     # the demux membership query: a sub-agent turn resolves to the MAIN-session root, not its own start.
     w = wl.WorldlineStore(str(tmp_path / ".wl-root"))
-    # One braid per row — the semicolon holds a chain together so each row reads as one lineage.
+    # One braid per tiddler — the semicolon holds a chain together so each tiddler reads as one lineage.
     w.linear("m0", "m1", 1); w.linear("m1", "m2", 2)   # noqa: E702 — main chain m0→m1→m2
     w.fork("m1", "s0", 2); w.linear("s0", "s1", 3)      # noqa: E702 — m1 spawns sub-agent s0→s1
     w.linear("n0", "n1", 1)                             # a separate braid n0→n1
@@ -224,14 +224,14 @@ def test_move_not_delete_history_preserved(tmp_path):
 
     # the STRUCTURE never changed — kapae rides its own polarity-log, not the edges
     assert len(store.dag()["edges"]) == edge_count
-    # the kapae-log only GREW: polarity=1 (2 rows) then polarity=-1 (2 rows), nothing removed
+    # the kapae-log only GREW: polarity=1 (2 tiddlers) then polarity=-1 (2 tiddlers), nothing removed
     log = store.kapae_log()
     assert [e["polarity"] for e in log] == [1, 1, -1, -1]
     assert {e["turn_key"] for e in log} == {"t-B", "t-B1"}
-    # the content rows persist through the whole cycle (muted, then restored) — never deleted
+    # the content tiddlers persist through the whole cycle (muted, then restored) — never deleted
     assert mst.get("m-B") is not None and mst.get("m-B1") is not None
     assert dst.get("d-B") is not None
-    # while muted (re-kapae), the immutable-ground Memory row STILL carries its verbatim block
+    # while muted (re-kapae), the immutable-ground Memory tiddler STILL carries its verbatim block
     wl.cascade_kapae(store, [mst, dst], "t-B", tick=7)
     assert mst.get("m-B")["document"] == "mem B"            # the block untouched — mute is metadata
 

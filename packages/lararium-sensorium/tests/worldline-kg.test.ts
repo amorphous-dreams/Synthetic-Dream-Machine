@@ -55,9 +55,9 @@ describe("worldline-kg arg/NDJSON building (fake exec)", () => {
     expect(c.args).toContain("add");
     expect(c.args).toContain("--palace");
     expect(c.args).toContain("/tmp/palaceX");
-    const rows = (c.ndjson ?? "").trim().split("\n").map((l) => JSON.parse(l));
-    expect(rows[0]).toMatchObject({ subject: "run", predicate: "prov:Delegation", object: "run.child", turn_key: "t1" });
-    expect(rows[1]).toMatchObject({ subject: "operator", predicate: "prov:Communication", turn_key: "t2" });
+    const entries = (c.ndjson ?? "").trim().split("\n").map((l) => JSON.parse(l));
+    expect(entries[0]).toMatchObject({ subject: "run", predicate: "prov:Delegation", object: "run.child", turn_key: "t1" });
+    expect(entries[1]).toMatchObject({ subject: "operator", predicate: "prov:Communication", turn_key: "t2" });
   });
 
   test("close → `invalidate` subcommand by S/P/O", () => {
@@ -133,7 +133,7 @@ const SUBMODULE = join(REPO_ROOT, "mempalace");
 /**
  * WHY THE PROBE RIDES MODULE SCOPE AND NOT A `beforeAll`.
  *
- * These two tests carry the ONLY proof that the worldline shore writes bi-temporal rows into the real mempalace
+ * These two tests carry the ONLY proof that the worldline shore writes bi-temporal entries into the real mempalace
  * knowledge graph. They used to open with `if (!kgImportable) return;` under a comment reading "treat as skip" —
  * but a bare `return` from a test body reports PASSED, never skipped. Demonstrated: run this file against a tree
  * with the `mempalace` submodule absent and it reports `8 passed`, byte-identical in shape to a run where the
@@ -166,7 +166,7 @@ const skipReason = integrationSkipReason();
 describe.skipIf(skipReason)(
   `worldline-kg ↔ real mempalace KG (integration)${skipReason ? ` [SKIPPED: ${skipReason}]` : ""}`,
 () => {
-  /** Dump (predicate, valid_from, valid_to, source_drawer_id) rows for assertion. */
+  /** Dump (predicate, valid_from, valid_to, source_drawer_id) entries for assertion. */
   function dump(palace: string): Array<[string, string | null, string | null, string | null]> {
     const code =
       "import sqlite3,sys,json;" +
@@ -195,26 +195,26 @@ describe.skipIf(skipReason)(
         opts,
       );
       expect(added.added).toBe(2);
-      let rows = dump(palace);
-      expect(rows.length).toBe(2);
-      const deleg = rows.find((r) => r[0] === "prov:delegation")!;
-      const comm = rows.find((r) => r[0] === "prov:communication")!;
+      let entries = dump(palace);
+      expect(entries.length).toBe(2);
+      const deleg = entries.find((r) => r[0] === "prov:delegation")!;
+      const comm = entries.find((r) => r[0] === "prov:communication")!;
       expect(deleg[2]).toBeNull(); // valid_to open
       expect(comm[3]).toBe("inject-turn"); // turnKey rode source_drawer_id
 
       // HANDBACK — close the Delegation interval by S/P/O
       const closed = closeWorldlineEdges([retireClose("run", "run.child", "2026-06-29T02:00:00Z")], opts);
       expect(closed.invalidated).toBe(1);
-      rows = dump(palace);
-      expect(rows.find((r) => r[0] === "prov:delegation")![2]).toBe("2026-06-29T02:00:00Z");
-      expect(rows.find((r) => r[0] === "prov:communication")![2]).toBeNull(); // inject still open
+      entries = dump(palace);
+      expect(entries.find((r) => r[0] === "prov:delegation")![2]).toBe("2026-06-29T02:00:00Z");
+      expect(entries.find((r) => r[0] === "prov:communication")![2]).toBeNull(); // inject still open
 
       // KAPAE — rewind the inject turn: close its edge, never delete it
       const kap = kapaeTurn("inject-turn", { ...opts, ended: "2026-06-29T03:00:00Z" });
       expect(kap.closed).toBe(1);
-      rows = dump(palace);
-      expect(rows.length).toBe(2); // HISTORY KEPT — nothing dropped
-      expect(rows.find((r) => r[0] === "prov:communication")![2]).toBe("2026-06-29T03:00:00Z");
+      entries = dump(palace);
+      expect(entries.length).toBe(2); // HISTORY KEPT — nothing dropped
+      expect(entries.find((r) => r[0] === "prov:communication")![2]).toBe("2026-06-29T03:00:00Z");
 
       // KAPAE is idempotent — a re-run closes nothing new
       expect(kapaeTurn("inject-turn", { ...opts, ended: "2026-06-29T04:00:00Z" }).closed).toBe(0);
@@ -223,7 +223,7 @@ describe.skipIf(skipReason)(
     }
   });
 
-  test("a MILLISECOND ISO rides the shore into the KG — the row LANDS whole-second, zero traceback", () => {
+  test("a MILLISECOND ISO rides the shore into the KG — the entry LANDS whole-second, zero traceback", () => {
     const dir = mkdtempSync(join(tmpdir(), "lar-wl-kg-ms-"));
     const palace = join(dir, "palace");
     mkdirSync(palace, { recursive: true });
@@ -238,10 +238,10 @@ describe.skipIf(skipReason)(
       // CLOSE with a ms `ended` — the retirement leg crosses the same shore law.
       const closed = closeWorldlineEdges([retireClose("run", "run.child", "2026-06-29T02:00:01.234Z")], opts);
       expect(closed.invalidated).toBe(1);
-      const rows = dump(palace);
-      expect(rows.length).toBe(1);
-      expect(rows[0]![1]).toBe("2026-06-29T00:00:56Z"); // valid_from landed, whole-second
-      expect(rows[0]![2]).toBe("2026-06-29T02:00:01Z"); // valid_to landed, whole-second
+      const entries = dump(palace);
+      expect(entries.length).toBe(1);
+      expect(entries[0]![1]).toBe("2026-06-29T00:00:56Z"); // valid_from landed, whole-second
+      expect(entries[0]![2]).toBe("2026-06-29T02:00:01Z"); // valid_to landed, whole-second
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

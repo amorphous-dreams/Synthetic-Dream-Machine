@@ -1,8 +1,8 @@
 """Witness — the seat's kahua acts (lar:///face.draft.proposes · stages · reads): an AI seat's reach onto its face's kahua stage.
 
 THE SEAT PROPOSES, STAGES AND READS; THE OPERATOR'S HAND LIFTS. Each tool opens a local SESSION under the `seat` hand (the vessel
-seats the `seat` profile, which refuses the kahua pin, lift and withdraw rows at the socket), runs ONE `session:act`
-naming the store door's row (`kahua-propose`, `kahua-stage`, `kahua-read`), and closes. No seat act lifts, withdraws or
+seats the `seat` profile, which refuses the kahua pin, lift and withdraw entries at the socket), runs ONE `session:act`
+naming the store door's entry (`kahua-propose`, `kahua-stage`, `kahua-read`), and closes. No seat act lifts, withdraws or
 mints. The witness stands a FAKE vessel on a temp unix socket that records every frame and answers
 the session protocol, so each assertion reads the exact frames the tool put on the wire.
 
@@ -23,7 +23,7 @@ KAHUA_ACTS = {"kahua_propose": "lar:///face.draft.proposes", "kahua_get": "lar:/
 OFFER_SHOWS = "lar:///realm.offer.shows"
 
 with open(os.path.join(os.path.dirname(__file__), "fixtures", "tiddler-door-answers.json"), encoding="utf-8") as _f:
-    PLANE_ROWS = [r for r in json.load(_f)["rows"] if r["tool"] in {"kahua_get", "meme_offer_show"}]
+    PLANE_ENTRIES = [r for r in json.load(_f)["entries"] if r["tool"] in {"kahua_get", "meme_offer_show"}]
 
 
 class _FakeVessel:
@@ -138,27 +138,27 @@ def test_offer_show_folds_list_and_item_over_the_existing_wire(monkeypatch):
     assert len(calls) == 2
 
 
-@pytest.mark.parametrize("row", PLANE_ROWS, ids=lambda r: f"{r['tool']}:{r['wire']['verb']}")
-def test_plane_fixture_parity(row, vessel, monkeypatch):
-    if row["tool"] == "kahua_get":
-        vessel.answer = {"status": "done", "output": row["output"]}
-        result = _tools()["kahua_get"](**row["mcp"])
-        assert vessel.acts() == [{"act": row["wire"]["verb"], "args": row["wire"]["args"]}]
+@pytest.mark.parametrize("entry", PLANE_ENTRIES, ids=lambda r: f"{r['tool']}:{r['wire']['verb']}")
+def test_plane_fixture_parity(entry, vessel, monkeypatch):
+    if entry["tool"] == "kahua_get":
+        vessel.answer = {"status": "done", "output": entry["output"]}
+        result = _tools()["kahua_get"](**entry["mcp"])
+        assert vessel.acts() == [{"act": entry["wire"]["verb"], "args": entry["wire"]["args"]}]
     else:
         calls = []
-        bound = {k.replace("_", "-"): v for k, v in row["mcp"].items()}
+        bound = {k.replace("_", "-"): v for k, v in entry["mcp"].items()}
         def wire(verb, args):
             calls.append({"verb": verb, "args": args})
-            out = {"handler": "seat", "address": OFFER_SHOWS, "params": bound} if verb == "call" else row["output"]
+            out = {"handler": "seat", "address": OFFER_SHOWS, "params": bound} if verb == "call" else entry["output"]
             return {"results": {"summary": {"ok": True, "output": out}}}
         monkeypatch.setattr(uds, "call", wire)
         mcp = build_mcp(DaemonCoordinator(wing="w"))
-        result = mcp._tool_manager.get_tool("act").fn(address=OFFER_SHOWS, args=row["mcp"])  # noqa: SLF001 — the registered skin
-        assert calls == [{"verb": "call", "args": {"verb": OFFER_SHOWS, "params": bound, "surface": "mcp"}}, row["wire"]]
-    assert result == row["output"]
+        result = mcp._tool_manager.get_tool("act").fn(address=OFFER_SHOWS, args=entry["mcp"])  # noqa: SLF001 — the registered skin
+        assert calls == [{"verb": "call", "args": {"verb": OFFER_SHOWS, "params": bound, "surface": "mcp"}}, entry["wire"]]
+    assert result == entry["output"]
 
 
-def test_kahua_propose_opens_a_seat_session_on_the_resolved_face_and_runs_the_propose_row(vessel):
+def test_kahua_propose_opens_a_seat_session_on_the_resolved_face_and_runs_the_propose_entry(vessel):
     vessel.answer = {"status": "done", "output": {"verb": "kahua-propose", "id": "i" * 64, "cid": "c" * 64}}
     proposals = [{"title": "T", "revision": "r1", "text": "body", "taint": ["web:example"]}]
     out = _tools()["kahua_propose"](proposals=proposals)
@@ -169,7 +169,7 @@ def test_kahua_propose_opens_a_seat_session_on_the_resolved_face_and_runs_the_pr
     assert any(f.get("op") == "session:close" for f in vessel.frames)
 
 
-def test_kahua_get_runs_the_read_row_on_the_named_worn_face(vessel):
+def test_kahua_get_runs_the_read_entry_on_the_named_worn_face(vessel):
     vessel.answer = {"status": "done", "output": {"verb": "kahua-read", "items": []}}
     vessel.worn = 1
     assert _tools()["kahua_get"](face=1) == {"items": []}
@@ -237,7 +237,7 @@ def test_a_named_face_that_stands_shut_refuses_by_name_and_opens_no_session(vess
     assert not any(f.get("op") == "session:open" for f in vessel.frames)
 
 
-def test_a_row_refusal_and_a_session_refusal_raise_by_name(vessel):
+def test_a_entry_refusal_and_a_session_refusal_raise_by_name(vessel):
     vessel.worn = 0
     vessel.answer = {"status": "done", "output": {"refused": "kahua-unpinned: the face pins no stage", "refusal": "KahuaRefused"}}
     with pytest.raises(uds.LaresVerbError, match="kahua-unpinned"):
@@ -249,9 +249,9 @@ def test_a_row_refusal_and_a_session_refusal_raise_by_name(vessel):
         _tools()["kahua_propose"](proposals=[], face=0)
 
 
-def test_the_seat_holds_no_stage_act_a_row_stages_through_put(vessel):
+def test_the_seat_holds_no_stage_act_a_entry_stages_through_put(vessel):
     # THE SEAT STAGES THROUGH PUT, THE HAND LIFTS: no `kahua_stage` act and no lar:///face.draft.stages address stand on
-    # the seat; a row reaches the face's local canon through the wiki's own put, which lands a framed meme as its family.
+    # the seat; an entry reaches the face's local canon through the wiki's own put, which lands a framed meme as its family.
     acts = build_mcp(DaemonCoordinator(wing="w")).seat_acts
     assert "lar:///face.draft.stages" not in acts
     assert set(KAHUA_ACTS.values()) <= set(acts)

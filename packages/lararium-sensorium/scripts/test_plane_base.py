@@ -8,10 +8,10 @@ after this repair the house cannot compare them by accident. The tests below pin
      (every bed on disk, and the live memory registry), the extension map is the IDENTITY and every
      published number stands. The mistype was a LOADED GUN, not a fired one.
   2. THE PUSHFORWARD EARNS ITS KEEP WHERE THE MAP FANS OUT — a record exhibiting two patterns gets
-     BOTH, summed. The collapse it replaces kept whichever pattern the store's row order handed over
+     BOTH, summed. The collapse it replaces kept whichever pattern the store's entry order handed over
      last, which is not a choice anyone made.
   3. THE GATES REFUSE. Mixed base, missing base — both raise, in the H0 radius and the H1 gate.
-  4. THE CEILING SCORES THE RIGHT BASE. A pattern plane asked about its own rows scores its primary
+  4. THE CEILING SCORES THE RIGHT BASE. A pattern plane asked about its own entries scores its primary
      key and reads 100%; asked about the record base it reads the truth.
 """
 from __future__ import annotations
@@ -193,10 +193,10 @@ def test_an_unknown_base_never_mints_a_section():
 # ── 4. the ceiling scores the record base, never its own primary key ──────────────────────
 
 
-def test_a_pattern_plane_scoring_its_own_rows_reads_one_hundred_percent_by_construction():
+def test_a_pattern_plane_scoring_its_own_entries_reads_one_hundred_percent_by_construction():
     """THE SELF-MANUFACTURE. Every structural hash is distinct, so H over the structure plane's own
     id column is log2(N_patterns) — a perfect score against itself, telling nobody anything. That is
-    the reading the ceiling used to print for the live memory sensorium: 870 rows, 9.765 bits, 100%."""
+    the reading the ceiling used to print for the live memory sensorium: 870 entries, 9.765 bits, 100%."""
     hashes = [f"h{i}" for i in range(870)]
     assert partition_entropy(hashes) == pytest.approx(math.log2(870))
 

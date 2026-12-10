@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Freeze one inventoried Claude JSONL excerpt into a private disposable trial root.
 
-The native file is opened read-only. Every selected row must still match its
+The native file is opened read-only. Every selected record must still match its
 inventory offset, length and SHA-256; a changed source refuses the freeze.
-All timestamped row types stay in evidence. The current Claude content parser
-projects user/assistant rows only, and the receipt names that narrower claim.
+All timestamped record types stay in evidence. The current Claude content parser
+projects user/assistant records only, and the receipt names that narrower claim.
 """
 
 from __future__ import annotations
@@ -30,16 +30,16 @@ def freeze_one(inventory_path: Path, source_path: Path, trial_root: Path) -> dic
         raise ValueError("source lies outside inventoried native root")
     if trial_root.is_relative_to(native_root) or trial_root.is_relative_to(repo_root):
         raise ValueError("trial root must stay outside native history and repository")
-    matches = [row for row in inventory["files"] if Path(row["path"]).resolve() == source_path]
+    matches = [record for record in inventory["files"] if Path(record["path"]).resolve() == source_path]
     if len(matches) != 1 or not matches[0]["selected"]:
-        raise ValueError("source must occur once in inventory with selected rows")
+        raise ValueError("source must occur once in inventory with selected records")
     entry = matches[0]
-    rows = entry["selected"]
+    records = entry["selected"]
     if any(not isinstance(r["offset"], int) or not isinstance(r["length"], int)
-           or r["offset"] < 0 or r["length"] <= 0 for r in rows):
-        raise ValueError("invalid row coordinates")
-    if any(a["offset"] + a["length"] > b["offset"] for a, b in zip(rows, rows[1:])):
-        raise ValueError("selected rows overlap or run out of order")
+           or r["offset"] < 0 or r["length"] <= 0 for r in records):
+        raise ValueError("invalid record coordinates")
+    if any(a["offset"] + a["length"] > b["offset"] for a, b in zip(records, records[1:])):
+        raise ValueError("selected records overlap or run out of order")
 
     # Verify before creating any trial output. An active producer may append or
     # rewrite after inventory; this gate refuses even an otherwise matching tail.
@@ -47,11 +47,11 @@ def freeze_one(inventory_path: Path, source_path: Path, trial_root: Path) -> dic
         stat = os.fstat(native.fileno())
         if stat.st_size != entry["size"] or stat.st_mtime_ns != entry["mtime_ns"]:
             raise ValueError("native source changed after inventory")
-        for row in rows:
-            native.seek(row["offset"])
-            raw = native.read(row["length"])
-            if hashlib.sha256(raw).hexdigest() != row["sha256"]:
-                raise ValueError(f"native row changed at offset {row['offset']}")
+        for record in records:
+            native.seek(record["offset"])
+            raw = native.read(record["length"])
+            if hashlib.sha256(raw).hexdigest() != record["sha256"]:
+                raise ValueError(f"native record changed at offset {record['offset']}")
         after = os.fstat(native.fileno())
         if (after.st_size, after.st_mtime_ns) != (stat.st_size, stat.st_mtime_ns):
             raise ValueError("native source changed during verification")
@@ -69,11 +69,11 @@ def freeze_one(inventory_path: Path, source_path: Path, trial_root: Path) -> dic
         fd = os.open(evidence, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         try:
             with os.fdopen(fd, "wb") as target:
-                for row in rows:
-                    native.seek(row["offset"])
-                    raw = native.read(row["length"])
-                    if hashlib.sha256(raw).hexdigest() != row["sha256"]:
-                        raise ValueError(f"native row changed during copy at offset {row['offset']}")
+                for record in records:
+                    native.seek(record["offset"])
+                    raw = native.read(record["length"])
+                    if hashlib.sha256(raw).hexdigest() != record["sha256"]:
+                        raise ValueError(f"native record changed during copy at offset {record['offset']}")
                     target.write(raw)
                     digest.update(raw)
                     written += len(raw)
@@ -87,8 +87,8 @@ def freeze_one(inventory_path: Path, source_path: Path, trial_root: Path) -> dic
             raise
 
     by_type: dict[str, int] = {}
-    for row in rows:
-        name = str(row.get("type"))
+    for record in records:
+        name = str(record.get("type"))
         by_type[name] = by_type.get(name, 0) + 1
     receipt = {
         "schema": "lararium.sensorium.trial-freeze.claude.v1",
@@ -97,11 +97,11 @@ def freeze_one(inventory_path: Path, source_path: Path, trial_root: Path) -> dic
         "native_source": str(source_path),
         "native_size": entry["size"], "native_mtime_ns": entry["mtime_ns"],
         "evidence": str(evidence), "evidence_bytes": written,
-        "evidence_sha256": digest.hexdigest(), "rows_by_type": by_type,
-        "rows_without_event_time": entry["rows_without_event_time"],
+        "evidence_sha256": digest.hexdigest(), "entries_by_type": by_type,
+        "entries_without_event_time": entry["entries_without_event_time"],
         "invalid_json": entry["invalid_json"],
         "scope": "partial session" if written != entry["size"] else "whole source",
-        "projection_policy": "only user/assistant rows enter current Claude content parser",
+        "projection_policy": "only user/assistant records enter current Claude content parser",
         "status": "frozen evidence; projection and custody transaction unproven",
     }
     receipt_path = trial_root / "freeze-receipt.json"
@@ -126,7 +126,7 @@ def main() -> None:
         parser.error(str(exc))
     print(json.dumps({"trial_root": str(args.trial_root), "scope": receipt["scope"],
                       "evidence_bytes": receipt["evidence_bytes"],
-                      "rows_by_type": receipt["rows_by_type"]}))
+                      "entries_by_type": receipt["entries_by_type"]}))
 
 
 if __name__ == "__main__":

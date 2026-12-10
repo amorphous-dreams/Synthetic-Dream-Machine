@@ -121,11 +121,11 @@ def test_score_panel_is_per_facet_not_averaged():
     # (floor). An AVERAGE would let philosopher mask poet; the per-facet gate must not.
     phil = {"i0": 2, "i1": 6, "i2": 10, "i3": 14, "i4": 18, "i5": 4}
     poet_by_judge = {"j0": 2, "j1": 18, "j2": 10}
-    rows = []
+    entries = []
     for item, base in phil.items():
         for judge, poet in poet_by_judge.items():
-            rows.append((item, judge, {"philosopher": base, "poet": poet}))
-    verdict = sa.score_panel(rows, facets=("philosopher", "poet"), n_resamples=300, seed=0)
+            entries.append((item, judge, {"philosopher": base, "poet": poet}))
+    verdict = sa.score_panel(entries, facets=("philosopher", "poet"), n_resamples=300, seed=0)
     assert verdict.facets["philosopher"].gate_pass is True
     assert verdict.facets["poet"].gate_pass is False
     assert verdict.all_pass is False
@@ -141,10 +141,10 @@ def test_read_raw_tsv_parses_profiles(tmp_path):
         "\"humorist\": 7, \"private\": 13}\n",
         encoding="utf-8",
     )
-    rows = sa.read_raw_tsv(tsv)
-    assert len(rows) == 2
-    assert rows[0][0] == "item1" and rows[0][1] == "judgeA"
-    assert rows[0][2]["philosopher"] == 12.0
+    entries = sa.read_raw_tsv(tsv)
+    assert len(entries) == 2
+    assert entries[0][0] == "item1" and entries[0][1] == "judgeA"
+    assert entries[0][2]["philosopher"] == 12.0
 
 
 # ---------------------------------------------------------------------------

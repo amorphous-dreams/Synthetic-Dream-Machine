@@ -301,7 +301,7 @@ def _device_cap() -> str:
 
 def _bound_sentences(text: str, cap: int = _MAX_SENT_CHARS) -> str:
     """Truncate any candidate sentence over `cap` chars so the O(n³) constituency parse stays bounded. Splits
-    on sentence terminals and hard line breaks (a table's rows, a run-on's absent terminals), keeps each
+    on sentence terminals and hard line breaks (a table's entries, a run-on's absent terminals), keeps each
     segment's head, and rejoins preserving the delimiters — graceful degradation of the pathological tail,
     never a hang. Prose sentences sit far under the cap; only data/layout runs get clipped."""
     parts = _re.split(r"([.!?\n])", text)          # keep the delimiters so layout survives

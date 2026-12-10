@@ -123,7 +123,7 @@ def test_refresh_which_rederives_one_enrichment(tmp_path):
     out = server.refresh({"which": "worldline-ffz"})
     assert set(out["refreshed"]) == {"worldline-ffz"}                     # only the named enrichment ran
     assert out["refreshed"]["worldline-ffz"]["stamped"] >= 1              # slots assigned across the braids
-    got = server._content_store()._col.get(include=["metadatas"])         # noqa: SLF001 — the test reads raw rows
+    got = server._content_store()._col.get(include=["metadatas"])         # noqa: SLF001 — the test reads raw tiddlers
     assert any(a and "/" in a for a in [(m or {}).get("lar_ffz") for m in (got.get("metadatas") or [])])
 
 
@@ -153,7 +153,7 @@ def _captured_server(tmp_path):
 
 
 def _turn_keys(server):
-    got = server._content_store()._col.get(include=["metadatas"])   # noqa: SLF001 — the test walks the raw rows
+    got = server._content_store()._col.get(include=["metadatas"])   # noqa: SLF001 — the test walks the raw tiddlers
     return sorted({(m or {}).get("lar_turn_key") for m in (got.get("metadatas") or []) if (m or {}).get("lar_turn_key")})
 
 
@@ -301,23 +301,23 @@ def test_real_warm_embed_wires_the_keystone(tmp_path, _):
 # burned pour leg fired only the KG valid-close, its structurepalace leg reached an unimplemented
 # `kapaeAst`, and `stampKapaeSalience` had no caller even at the span base. A branch-shape detector cannot
 # stand in: measured over 252 real transcripts, sibling steering prompts with live sub-trees (queued and
-# hook rows) and parallel same-type assistant rows outnumber any rewind, so the old same-type rule would
+# hook tiddlers) and parallel same-type assistant tiddlers outnumber any rewind, so the old same-type rule would
 # mute live content. The cure waits on a reliable rewind marker (an operator ruling). STRICT: the day the
 # mute lands, this flips to XPASS and reds, so the marker comes off with the cure.
 @pytest.mark.xfail(strict=True, reason="LOW-5: capture holds no rewind mute; a branch-shape detector mis-mutes live content (measured)")
 def test_a_rewound_claude_turn_reads_muted_after_capture(tmp_path):
-    def row(t, u, p, content):
+    def tiddler(t, u, p, content):
         msg = {"role": t, "content": content if t == "user" else [{"type": "text", "text": content}]}
         return json.dumps({"type": t, "uuid": u, "parentUuid": p, "sessionId": "s",
                            "timestamp": "2026-11-01T00:00:00Z", "message": msg})
     path = tmp_path / "rewind.jsonl"
-    path.write_text("\n".join([row("user", "u1", None, "open the door"), row("assistant", "a1", "u1", "opened"),
-                               row("user", "u2", "a1", "RETRACTED prompt"), row("assistant", "a2", "u2", "RETRACTED reply")]) + "\n")
+    path.write_text("\n".join([tiddler("user", "u1", None, "open the door"), tiddler("assistant", "a1", "u1", "opened"),
+                               tiddler("user", "u2", "a1", "RETRACTED prompt"), tiddler("assistant", "a2", "u2", "RETRACTED reply")]) + "\n")
     server = CaptureSessionServer(str(tmp_path / ".mem"), embed_factory=_stub_embed_factory())
     req = {"surface": "claude", "pointer": str(path), "wing": "wing_proj", "room": "conversations"}
     server.capture(req)
     with path.open("a") as fh:   # the operator rewinds to a1 and asks again: u2/a2 orphan in place
-        fh.write(row("user", "u2b", "a1", "the prompt asked again") + "\n" + row("assistant", "a2b", "u2b", "answered") + "\n")
+        fh.write(tiddler("user", "u2b", "a1", "the prompt asked again") + "\n" + tiddler("assistant", "a2b", "u2b", "answered") + "\n")
     server.capture(req)
     from capture_sources import _source_key
     store = server._content_store()

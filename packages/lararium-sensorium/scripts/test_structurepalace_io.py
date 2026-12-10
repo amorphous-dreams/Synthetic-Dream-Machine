@@ -267,7 +267,7 @@ def test_embed_falls_back_when_ast_json_unparseable():
 
 def test_structure_embeddings_reader_expands_provenance_skips_tombstoned(tmp_path):
     """The structure-plane reader (the FFZ 3rd-plane feed): expands each live structure across
-    its provenance verbatim_shas (one row per sha, the structure's vector), and SKIPS a
+    its provenance verbatim_shas (one record per sha, the structure's vector), and SKIPS a
     tombstoned (kapae'd) structure."""
     import io
 
@@ -284,16 +284,16 @@ def test_structure_embeddings_reader_expands_provenance_skips_tombstoned(tmp_pat
 
     out = io.StringIO()
     written = ap._structure_embeddings(palace, out)
-    rows = [json.loads(x) for x in out.getvalue().splitlines() if x.strip()]
-    shas = {r["verbatim_sha"] for r in rows}
+    records = [json.loads(x) for x in out.getvalue().splitlines() if x.strip()]
+    shas = {r["verbatim_sha"] for r in records}
 
     assert written == 2
     assert shas == {"vshaA1", "vshaA2"}      # HA expanded across both turns
     assert "vshaB" not in shas               # tombstoned HB skipped
-    # every row carries a full-dimension vector, and HA's two rows share the SAME vector.
-    for r in rows:
+    # every record carries a full-dimension vector, and HA's two records share the SAME vector.
+    for r in records:
         assert len(r["embedding"]) == ap._EMBED_DIM
-    assert rows[0]["embedding"] == rows[1]["embedding"]
+    assert records[0]["embedding"] == records[1]["embedding"]
 
 
 def test_put_appends_turn_key_to_provenance_and_reverse_index(tmp_path):
@@ -310,7 +310,7 @@ def test_put_appends_turn_key_to_provenance_and_reverse_index(tmp_path):
     assert store._index.lookup("nope") is None
 
 
-def test_kapae_decrements_and_tombstones_at_zero_keeping_the_row(tmp_path):
+def test_kapae_decrements_and_tombstones_at_zero_keeping_the_entry(tmp_path):
     store = _store(tmp_path)
     store.put(H1, '{"t":1}', "wing/s.jsonl", "vshaA", "turn-A")
     # A SECOND distinct turn unfolds the SAME structure → count 2, two provenance lines.
@@ -327,12 +327,12 @@ def test_kapae_decrements_and_tombstones_at_zero_keeping_the_row(tmp_path):
     assert [p["turn_key"] for p in e1["provenance"]] == ["turn-B"]
     assert "tombstoned" not in e1  # still live
 
-    # kapae turn-B → count 1→0 → TOMBSTONED, the chroma row KEPT (get still returns it).
+    # kapae turn-B → count 1→0 → TOMBSTONED, the chroma record KEPT (get still returns it).
     r2 = store.kapae("turn-B")
     assert r2["closed"] == 1
     assert r2["tombstoned"] == [H1]
     e2 = store.get(H1)
-    assert e2 is not None  # row kept, never deleted
+    assert e2 is not None  # record kept, never deleted
     assert e2["count"] == 0
     assert e2.get("tombstoned")  # the set-aside marker stamped
 
@@ -373,7 +373,7 @@ def test_put_revives_a_tombstoned_structure(tmp_path):
 def test_put_edit_same_uuid_retracts_the_old_structure_tally(tmp_path):
     """The stale-tally fix: editing content under an UNCHANGED turn-uuid repoints the reverse-index
     to the new structure AND retracts the OLD structure's tally — count decremented + tombstoned-at-
-    zero (row KEPT), never orphaned. A re-put to the SAME structure is a no-op (the guard never fires).
+    zero (record KEPT), never orphaned. A re-put to the SAME structure is a no-op (the guard never fires).
     """
     H2 = "b" * 64
     store = _store(tmp_path)
@@ -385,9 +385,9 @@ def test_put_edit_same_uuid_retracts_the_old_structure_tally(tmp_path):
     # EDIT: the SAME turn-A now unfolds to a DIFFERENT structure H2 (content edited in place).
     store.put(H2, '{"t":2}', "wing/s.jsonl", "vshaB", "turn-A")
 
-    # The OLD structure H1 is retracted: count 1→0, TOMBSTONED, the row KEPT (no orphaned tally).
+    # The OLD structure H1 is retracted: count 1→0, TOMBSTONED, the record KEPT (no orphaned tally).
     e1 = store.get(H1)
-    assert e1 is not None                                   # row kept, never deleted
+    assert e1 is not None                                   # record kept, never deleted
     assert e1["count"] == 0
     assert e1.get("tombstoned")                          # the set-aside marker stamped
     assert [p.get("turn_key") for p in e1["provenance"]] == []  # turn-A's line dropped

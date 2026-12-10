@@ -11,7 +11,7 @@ directly. Where the census and a status verb disagree, the status verb lies.
 The census NEVER writes, never imports chromadb, and never guesses a palace:
 an unnamed target refuses LOUD (designation carries authority).
 
-Emits NDJSON, one row per (palace, collection), in total order — a double run
+Emits NDJSON, one entry per (palace, collection), in total order — a double run
 yields identical bytes:
 
     {"palace": "<dir>", "collection": "<name>", "records": N}
@@ -26,7 +26,7 @@ import sqlite3
 import sys
 
 # The record count lives on the METADATA segment: every stored record lands a
-# metadata row, while vectors ride the HNSW index dir and leave the VECTOR
+# metadata entry, while vectors ride the HNSW index dir and leave the VECTOR
 # segment's sqlite count at zero. Counting VECTOR here would report an honest
 # store as empty — the exact failure this organ exists to catch.
 _CENSUS_SQL = """

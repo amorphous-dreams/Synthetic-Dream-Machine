@@ -2,7 +2,7 @@
 """Find a source-declared Claude Agent delegation across frozen trial sources.
 
 A typed edge requires Agent tool_use -> matching tool_result -> agentId label,
-with the result's parentUuid pointing to the tool-use row and the child's own
+with the result's parentUuid pointing to the tool-use entry and the child's own
 agentId/sessionId agreeing. A free-text mention does not qualify.
 """
 
@@ -16,7 +16,7 @@ import re
 from pathlib import Path
 
 
-def _verified_rows(receipt_path: Path) -> tuple[dict, list[dict]]:
+def _verified_entries(receipt_path: Path) -> tuple[dict, list[dict]]:
     with receipt_path.open(encoding="utf-8") as handle:
         receipt = json.load(handle)
     evidence = Path(receipt["evidence"])
@@ -26,8 +26,8 @@ def _verified_rows(receipt_path: Path) -> tuple[dict, list[dict]]:
     return receipt, [json.loads(line) for line in raw.splitlines()]
 
 
-def _blocks(row: dict) -> list[dict]:
-    message = row.get("message")
+def _blocks(entry: dict) -> list[dict]:
+    message = entry.get("message")
     content = message.get("content") if isinstance(message, dict) else None
     return [block for block in content if isinstance(block, dict)] if isinstance(content, list) else []
 
@@ -47,42 +47,42 @@ def probe_linked(trial_root: Path) -> dict:
         link = json.load(handle)
     if link.get("schema") != "lararium.sensorium.trial-linked-freeze.claude.v1":
         raise ValueError("unsupported linked freeze receipt")
-    main, main_rows = _verified_rows(Path(link["main_receipt"]))
-    child, child_rows = _verified_rows(Path(link["subagent_receipt"]))
+    main, main_entries = _verified_entries(Path(link["main_receipt"]))
+    child, child_entries = _verified_entries(Path(link["subagent_receipt"]))
     parent_id = Path(main["native_source"]).stem
     child_id = Path(child["native_source"]).stem.removeprefix("agent-")
-    if not child_id or not child_rows:
+    if not child_id or not child_entries:
         raise ValueError("empty frozen sub-agent evidence")
-    if {row.get("sessionId") for row in child_rows if row.get("sessionId")} != {parent_id}:
+    if {entry.get("sessionId") for entry in child_entries if entry.get("sessionId")} != {parent_id}:
         raise ValueError("child session IDs do not match parent")
-    if {row.get("agentId") for row in child_rows if row.get("agentId")} != {child_id}:
+    if {entry.get("agentId") for entry in child_entries if entry.get("agentId")} != {child_id}:
         raise ValueError("child agent IDs do not match filename")
 
     calls: dict[str, str] = {}
-    for row in main_rows:
-        if row.get("type") != "assistant" or not row.get("uuid"):
+    for entry in main_entries:
+        if entry.get("type") != "assistant" or not entry.get("uuid"):
             continue
-        for block in _blocks(row):
+        for block in _blocks(entry):
             if block.get("type") == "tool_use" and block.get("name") == "Agent" and block.get("id"):
-                calls[str(block["id"])] = str(row["uuid"])
+                calls[str(block["id"])] = str(entry["uuid"])
     label = re.compile(r"(?:^|\n)agentId:\s*" + re.escape(child_id) + r"(?:\s|$)")
     edges = []
-    for row in main_rows:
-        if row.get("type") != "user" or not row.get("uuid"):
+    for entry in main_entries:
+        if entry.get("type") != "user" or not entry.get("uuid"):
             continue
-        for block in _blocks(row):
+        for block in _blocks(entry):
             tool_id = block.get("tool_use_id")
             if (block.get("type") != "tool_result" or not isinstance(tool_id, str)
-                    or calls.get(tool_id) != row.get("parentUuid")):
+                    or calls.get(tool_id) != entry.get("parentUuid")):
                 continue
             if label.search(_result_text(block.get("content"))):
                 edges.append({"tool_use_id": tool_id, "agent_call_uuid": calls[tool_id],
-                              "tool_result_uuid": row["uuid"], "child_agent_id": child_id})
+                              "tool_result_uuid": entry["uuid"], "child_agent_id": child_id})
     return {"schema": "lararium.sensorium.trial-delegation-probe.claude.v1",
             "main_evidence_sha256": main["evidence_sha256"],
             "subagent_evidence_sha256": child["evidence_sha256"],
             "typed_source_declared_edges": edges,
-            "scope": "frozen excerpt only; no claim about excluded rows or other sub-agents"}
+            "scope": "frozen excerpt only; no claim about excluded entries or other sub-agents"}
 
 
 def main() -> None:
