@@ -20,27 +20,31 @@ uri-path  = "face.mount.wears"
 
 A wear that turns the face flushes every shore first, inside the vessel, while the face it leaves still stands mounted, and its answer names one line per island. Where the flush leaves a record unwritten, a person at a terminal answers whether to turn anyway; an agent carries `yes=true`. A wear that lands replays the share landing, as an unlock does, and names what moved and what still waits on a shut face. A pipe reads one sentence of prose; `json=true` reads the envelope.
 
+`pour=true` waits for the worn face's pour: every wiki leaf under its root and under each realm it holds runs its catch-up through INGEST, and the answer reads that pour's own outcome. A pour that did not land whole (a leaf failed, stood unheld or refused a carrier) answers `pour-torn` with each leaf's reason, never success off a watch that armed; a realm leaf another face holds reads apart and fails nothing.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/shows`>>
 
-!! shows ~ wear-face · turn-anyway
+!! shows ~ wear-face · turn-anyway · read-the-pour
 
 ```memetic-wikitext
 <<has entity=`example` name=`wear-face` params=`index/2 ~ wear face h2, already standing open`>>
 <<has entity=`example` name=`turn-anyway` params=`index/2 yes/true ~ turn even where the shore's flush left records unwritten`>>
+<<has entity=`example` name=`read-the-pour` params=`index/0 pour/true ~ wear face h0 and read what its pour landed`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ index · face · yes
+!! takes ~ index · face · yes · pour
 
 ```memetic-wikitext
 <<has entity=`arg` name=`index` params=`takes/handle-index needs/one-of:index,face seat/1 as/<N> ~ the face to wear, by persona index (a whole number from 0)`>>
 <<has entity=`arg` name=`face` params=`takes/handle-index needs/one-of:index,face ~ the face to wear, as a flag beside the positional`>>
 <<has entity=`arg` name=`yes` params=`kind/switch ~ turn the face even where the shore's flush left records unwritten; an agent's confirm`>>
+<<has entity=`arg` name=`pour` params=`kind/switch ~ wait for the worn face's pour and answer its outcome; a pour that did not land whole answers pour-torn`>>
 ```
 
 <<~/ahu>>
@@ -59,7 +63,7 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ usage · daemon-unreachable · custody-locked · shore-unwritten · wear-refused
+!! refuses ~ usage · daemon-unreachable · custody-locked · shore-unwritten · wear-refused · pour-torn
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`usage` params=`cure/[[face.mount.wears index/2]] ~ name the face to wear by its index`>>
@@ -67,6 +71,7 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`refusal` name=`custody-locked` params=`~ the vessel holds no key; lares vault unlock opens it, and a wear opens nothing`>>
 <<has entity=`refusal` name=`shore-unwritten` params=`cure/[[face.mount.wears index/2 yes/true]] ~ the shore's flush left records unwritten on the face this wear leaves; each rides the answer`>>
 <<has entity=`refusal` name=`wear-refused` params=`~ the composition wearing the face did not stand; the answer names the face worn again, or a dropped key`>>
+<<has entity=`refusal` name=`pour-torn` params=`cure/[[face.mount.wears index/0 pour/true]] ~ the worn face's pour did not land whole; each leaf's reason rides the answer, and a wear after the cure pours again`>>
 ```
 
 <<~/ahu>>
@@ -107,6 +112,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;OixzIrC99kphMy3XNOgF9-MWmpvKXYbA2V6btEXs0hg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;TIh6SXNDnJBEHNPNTUMqlF0NZvPFtlk8UDRs9wk2n1I`>>
 
 <<^ code=`&#x0004;` to=`?`>>
