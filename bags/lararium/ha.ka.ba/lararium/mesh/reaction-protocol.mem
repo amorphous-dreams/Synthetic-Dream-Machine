@@ -79,8 +79,8 @@ Live wiring map + handler registry.
 | Method | Behaviour |
 |---|---|
 | `load(bindings)` | Replace entire binding set |
-| `updateUri(uri, bindings)` | Replace all bindings referencing `uri` (incremental nalu update) |
-| `removeUri(uri)` | Remove all bindings referencing `uri` (tiddler deleted) |
+| `updateUri(uri, bindings)` | Replace the wires `uri`'s body declares (incremental nalu update); wires other records declare stay standing |
+| `removeUri(uri)` | Forget the wires `uri`'s body declares, whichever ends they join (body lost them, or tiddler deleted) |
 | `bindings` | Flat readonly array of all current bindings |
 
 ''Subscription API:''
@@ -165,6 +165,6 @@ appears in production paths.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;OX-sI9AJxYsoBN257HmNBp_nkUUyXOs-rycdjXnZMU8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;S_0iGRBFfJlrWVuHV4AmyN4VZBVqmMNtOj0BblmJcaU`>>
 
 <<^ code=`&#x0004;` to=`?`>>
