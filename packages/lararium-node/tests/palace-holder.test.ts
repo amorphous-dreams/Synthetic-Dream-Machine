@@ -169,3 +169,62 @@ describe("PalaceHolder — a sick holder surfaces its stderr (the footgun cure)"
     expect(reg.size()).toBe(0);
   });
 });
+
+describe("a python holder's named jobs stand on the wait board (lar:///waits.stand-on-one-board)", () => {
+  /** A holder whose `bands` op runs a named job that never exits on its own: its table rides the stdout road, and the
+   *  interrupt ends the job by name, answering the call JobEnded while the holder lives. */
+  function jobSpawn(kills: string[]): PalaceHolderSpawn {
+    return () => {
+      const stdout = new EventEmitter() as EventEmitter & { setEncoding(): void };
+      stdout.setEncoding = () => {};
+      const stderr = new EventEmitter() as EventEmitter & { setEncoding(): void };
+      stderr.setEncoding = () => {};
+      const events = new EventEmitter();
+      let running: number | null = null;
+      const say = (msg: unknown): void => { stdout.emit("data", JSON.stringify(msg) + "\n"); };
+      return {
+        stdin: { write: (line: string) => {
+          const { id, op } = JSON.parse(line.trim());
+          queueMicrotask(() => {
+            if (op === "ping") { say({ id, ok: true, result: { ready: true } }); return; }
+            running = id;
+            say({ jobs: ["rscript couple"] });
+          });
+          return true;
+        }, end: () => {} } as unknown as NodeJS.WritableStream,
+        stdout: stdout as unknown as NodeJS.ReadableStream,
+        stderr: stderr as unknown as NodeJS.ReadableStream,
+        on: (ev: "exit" | "error", cb: (arg: never) => void) => { events.on(ev, cb); },
+        kill: (signal?: NodeJS.Signals) => {
+          kills.push(signal ?? "SIGTERM");
+          if (signal === "SIGINT" && running !== null) {
+            const id = running;
+            running = null;
+            say({ jobs: [] });
+            say({ id, ok: false, error: "a person ended the job rscript couple while it ran" });
+          }
+        },
+      } satisfies PalaceHolderProc;
+    };
+  }
+
+  test("RED: a running job shows as job/<name>, the board's end door interrupts it by name, and the board clears", async () => {
+    const { composeHolder, holderJobWaitRoad } = await import("../src/sensorium.js");
+    const { waitBoard } = await import("@lararium/mesh/nalu");
+    const kills: string[] = [];
+    const holder = composeHolder("bands-witness", "bands-witness", jobSpawn(kills));
+    const board = waitBoard();
+    board.stand(holderJobWaitRoad);
+    const call = holder.send("bands").then(() => "answered", (e: unknown) => (e as Error).message);
+    for (let i = 0; i < 8 && board.standing().length === 0; i++) await new Promise((r) => setTimeout(r, 0));
+    expect(board.standing()).toEqual([expect.objectContaining({ wait: "job/rscript couple", waitsOn: "the bands-witness holder's job rscript couple, running to its own exit" })]);
+    expect(board.end("job/rscript couple", "a person")?.outcome).toEqual({ interrupted: true, job: "rscript couple" });
+    expect(await call).toBe("a person ended the job rscript couple while it ran");
+    expect(kills).toEqual(["SIGINT"]);
+    expect(board.standing()).toEqual([]);
+    // CONTROL: the holder lives on; with no job standing the end door finds nothing and sends no interrupt.
+    expect(board.end("job/rscript couple", "again")).toBeNull();
+    expect(kills).toEqual(["SIGINT"]);
+    await holder.close();
+  });
+});

@@ -16,18 +16,19 @@ uri-path  = "vessel.wait.ends"
 
 ! vessel.wait.ends ~ the one end door over the vessel's wait board
 
-Every wait a person may end stands on one board, one record per wait: what it waits on, its blocker where it reads one, and the outcome its end lands (the nalu wave board's sibling). `lares vessel end` reads them; `lares vessel end <wait>` ends the one named by the person's word, each by its own end: a wiki island's teardown answers unacked and a late answer lands nowhere, the mempalace holder's calls reject by the person's words and the holder dies, never retried as a death. No clock ends a wait. The browser vessel's console door holds the same family (`lares("vessel", "end", …)`), and its glass lists what stands.
+Every wait a person may end stands on one board, one record per wait: what it waits on, its blocker where it reads one, and the outcome its end lands (the nalu wave board's sibling). `lares vessel end` reads them; `lares vessel end <wait>` ends the one named by the person's word, each by its own end: a wiki island's teardown answers unacked and a late answer lands nowhere, the mempalace holder's calls reject by the person's words and the holder dies, never retried as a death. A python holder's named job (an Rscript leg, a mine) stands as `job <name>` off the holder's own road, and its end interrupts that job alone: it answers `JobEnded` by name and the holder lives on. No clock ends a wait. The browser vessel's console door holds the same family (`lares("vessel", "end", …)`), and its glass lists what stands.
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/shows`>>
 
-!! shows ~ read · mempalace · wiki
+!! shows ~ read · mempalace · wiki · job
 
 ```memetic-wikitext
 <<has entity=`example` name=`read` params=`~ every wait standing, with what it waits on and its end`>>
 <<has entity=`example` name=`mempalace` params=`wait/mempalace ~ end the calls a wedged mempalace holder holds`>>
 <<has entity=`example` name=`wiki` params=`wait/wiki-<wikiId> ~ end one wiki island's wake, teardown ack or parked calls`>>
+<<has entity=`example` name=`job` params=`wait/job-rscript-couple ~ interrupt one named job a python holder runs`>>
 ```
 
 <<~/ahu>>
@@ -101,6 +102,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;381dAwsz2EyGK_d8yTUKSaJYYjXikkRw_F8jyCuN4FI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;mSU4zNJDaoFlLOLbgIWgDY3D5IgaCkss-ITXgSb9fMk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

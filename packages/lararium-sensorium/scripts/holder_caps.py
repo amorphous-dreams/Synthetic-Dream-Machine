@@ -443,7 +443,26 @@ def serve_loop(dispatch, in_fd: int, out, *, on_drained=None) -> None:
     ``on_drained`` (optional) runs when the request queue drains: at least one request dispatched since it last
     ran, no whole line waits in the buffer and no bytes wait on the pipe. A holder drives its background work
     from that event (the derived enrichments after captures land): requests that arrive while the work runs queue
-    behind it and owe one more drain. Its errors stay swallowed, so that work never crashes the serve loop."""
+    behind it and owe one more drain. Its errors stay swallowed, so that work never crashes the serve loop.
+
+    THE JOBS A PERSON MAY END ride the same road (lar:///waits.stand-on-one-board): each move of the named-job table
+    (`named_job`) writes one unsolicited ``{"jobs": [...]}`` line, so the parent reads which jobs stand while the serial
+    loop is busy running one, and its interrupt to this holder ends the running job by name (`JobEnded`)."""
+    import named_job
+
+    def jobs_line(names: list[str]) -> None:
+        out.write(json.dumps({"jobs": names}) + "\n")
+        out.flush()
+
+    named_job.on_standing = jobs_line
+    try:
+        _serve_lines(dispatch, in_fd, out, on_drained)
+    finally:
+        if named_job.on_standing is jobs_line:
+            named_job.on_standing = None
+
+
+def _serve_lines(dispatch, in_fd: int, out, on_drained) -> None:
     buf = b""
     served = False
     while True:

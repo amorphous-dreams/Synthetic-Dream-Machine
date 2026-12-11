@@ -2,7 +2,8 @@
  * vessel-end — `lares vessel end [<wait>]`, the node vessel's one end door over its wait board (lar:///waits.stand-on-one-board;
  * the browser vessel's console holds the same family). Bare, it reads every wait a person may end in the standing vessel: what
  * each waits on, its blocker, the outcome its end lands. Named (`lares vessel end mempalace`, `lares vessel end wiki <wikiId>`),
- * it ends that wait by the person's word and prints the wait as it stood with its outcome. No clock ends a wait here.
+ * it ends that wait by the person's word (`lares vessel end job rscript couple` interrupts a python holder's named job) and
+ * prints the wait as it stood with its outcome. No clock ends a wait here.
  */
 
 /** One wait as the vessel reads it out. */
@@ -20,8 +21,10 @@ export type VesselEndAsk = (args: { readonly wait?: string }) => Promise<{ reado
 const waitLine = (w: WaitReading): string =>
   `${w.wait.replace("/", " ")} — waits on ${w.waitsOn}${w.blocker ? ` (${w.blocker})` : ""}; its end: ${w.ends}`;
 
-/** The wait the argv names: its words joined at the kind (`wiki <wikiId>` → `wiki/<wikiId>`), or null for a bare read. */
-export const waitNamed = (words: readonly string[]): string | null => (words.length ? words.join("/") : null);
+/** The wait the argv names: its kind, then the rest as one name (`wiki <wikiId>` → `wiki/<wikiId>`, `job rscript couple` →
+ *  `job/rscript couple`), or null for a bare read. */
+export const waitNamed = (words: readonly string[]): string | null =>
+  (words.length === 0 ? null : words.length === 1 ? words[0]! : `${words[0]}/${words.slice(1).join(" ")}`);
 
 /** Run the door: print what stands, or end the named wait. Answers the exit code. */
 export async function runVesselEnd(words: readonly string[], ask: VesselEndAsk, say: (line: string) => void = console.log, warn: (line: string) => void = console.error): Promise<number> {

@@ -6,7 +6,7 @@
  *           stand refuses by name and prints what does.
  */
 import { expect, test } from "vitest";
-import { runVesselEnd, type VesselEndAnswer } from "../src/commands/vessel-end.js";
+import { runVesselEnd, waitNamed, type VesselEndAnswer } from "../src/commands/vessel-end.js";
 
 const MEMPALACE = { wait: "mempalace", waitsOn: "1 call on the mempalace holder (mempalace_search #4)", blocker: null, ends: "every call rejects by the person's words" };
 
@@ -34,4 +34,11 @@ test("E2 RED: named, the door ends the wait with its named outcome; a wait that 
   expect(await runVesselEnd(["island"], async () => ({ ok: true, answer: { ok: false, refusal: "wait-not-standing", why: "no wait named island stands on the board", waits: [MEMPALACE] } }), () => {}, (l) => warned.push(l))).toBe(2);
   expect(warned[0]).toBe("lares vessel end: wait-not-standing: no wait named island stands on the board");
   expect(warned[1]).toContain("stands: lares vessel end mempalace");
+});
+
+test("the argv names a wait by its kind, then the rest as one name", () => {
+  expect(waitNamed([])).toBeNull();
+  expect(waitNamed(["mempalace"])).toBe("mempalace");
+  expect(waitNamed(["wiki", "lar:///ha.ka.ba/bags/notes/wiki"])).toBe("wiki/lar:///ha.ka.ba/bags/notes/wiki");
+  expect(waitNamed(["job", "rscript", "couple"])).toBe("job/rscript couple");
 });

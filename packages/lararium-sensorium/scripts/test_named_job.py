@@ -54,3 +54,27 @@ def test_control_an_exit_settles_the_job():
     assert done.returncode == 0 and done.stdout.strip() == "OK"
     with pytest.raises(subprocess.CalledProcessError):
         named_job.run("fails", [sys.executable, "-c", "raise SystemExit(3)"], check=True)
+
+
+def test_j3_a_holder_road_hears_the_table_move_and_the_serve_loop_writes_it_as_a_jobs_line():
+    """lar:///waits.stand-on-one-board: the holder's serve loop seats `on_standing`, so each move of the job table rides its
+    own NDJSON road as an unsolicited `{"jobs": [...]}` line, between the requests' replies, and leaves when the loop ends."""
+    import io
+    import json
+
+    import holder_caps
+
+    def dispatch(req, out):
+        named_job.run("echo", [sys.executable, "-c", "print('ok')"])
+        out.write(json.dumps({"id": req["id"], "ok": True, "result": None}) + "\n")
+        out.flush()
+
+    r, w = os.pipe()
+    os.write(w, b'{"id": 1, "op": "x"}\n')
+    os.close(w)
+    out = io.StringIO()
+    holder_caps.serve_loop(dispatch, r, out)
+    os.close(r)
+    lines = [json.loads(line) for line in out.getvalue().splitlines()]
+    assert lines == [{"jobs": ["echo"]}, {"jobs": []}, {"id": 1, "ok": True, "result": None}]
+    assert named_job.on_standing is None
