@@ -12,7 +12,7 @@
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, renameSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, linkSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,6 +21,21 @@ const HERE = fileURLToPath(new URL(".", import.meta.url));
 const SCRIPT = join(HERE, "..", "scripts", "build-genesis-island.ts");
 const ATTESTATION = join(HERE, "..", "..", "lararium-tw5", "dist-plugin", "lares-memetic-wikitext.attestation.json");
 const BACKUP = `${ATTESTATION}.genesis-attestation-required-test-backup`;
+const TRACKED_CAS = join(HERE, "..", "..", "..", "genesis", "cas");
+
+/**
+ * THE BAKE WRITES ONLY WHAT MOVED. A first write lands each CAS member whole and flushed (a temp file, a flush, a rename, a
+ * flush of the directory), so a bake into an empty dir waits on ~10k flushed writes, and that wait alone outruns the test's
+ * budget. The genesis dir starts as a bake over the checkout's own genesis does: its members stand already (hard links, so no
+ * byte of the tracked tree moves; a copy where the dirs share no filesystem), and the bake verifies each and writes none.
+ */
+function seedCasFromCheckout(genesisDir: string): void {
+  const cas = join(genesisDir, "cas");
+  mkdirSync(cas, { recursive: true });
+  for (const name of readdirSync(TRACKED_CAS)) {
+    try { linkSync(join(TRACKED_CAS, name), join(cas, name)); } catch { copyFileSync(join(TRACKED_CAS, name), join(cas, name)); }
+  }
+}
 
 const made: string[] = [];
 afterEach(() => {
@@ -56,6 +71,7 @@ describe("★ the genesis bake refuses an absent attestation, never bakes an una
   test("CONTROL: the attestation present bakes a seed that folds it", () => {
     const genesisDir = mkdtempSync(join(tmpdir(), "genesis-bake-present-"));
     made.push(genesisDir);
+    seedCasFromCheckout(genesisDir);
     const r = bake(genesisDir);
     expect(r.status).toBe(0);
     const seedPath = join(genesisDir, "seed.json");
