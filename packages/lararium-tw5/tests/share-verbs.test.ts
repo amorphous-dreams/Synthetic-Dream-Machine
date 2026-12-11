@@ -35,7 +35,7 @@ describe("the share entries in the control document", () => {
     await set({ slug: "cold-shelf", kind: "wiki", read: "referee", write: "", owner: "steward" }, ctx(control));
     const refused = set({ slug: "cold-shelf", kind: "bag", read: "engineer referee", write: "" }, ctx(control));
     await expect(refused).rejects.toMatchObject({ reason: "share-kind-standing" });
-    await expect(set({ slug: "cold-shelf", kind: "bag", read: "x", write: "" }, ctx(control))).rejects.toThrow(/stands shared as a wiki record.*unshare it first/);
+    await expect(set({ slug: "cold-shelf", kind: "bag", read: "x", write: "" }, ctx(control))).rejects.toThrow(/stands shared as a wiki entry.*unshare it first/);
     expect((await list({}, ctx(control)))["entries"], "the wiki tiddler stands whole").toEqual([{ slug: "cold-shelf", kind: "wiki", read: "referee", write: "", owner: "steward" }]);
     await set({ slug: "cold-shelf", remove: true }, ctx(control));
     await set({ slug: "cold-shelf", kind: "bag", read: "engineer", write: "" }, ctx(control));

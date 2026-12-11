@@ -83,6 +83,7 @@ import { toLarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { fieldStringsOf } from "@lararium/mesh/carrier-form";
 import { isVolatileVmUri } from "@lararium/mesh/lar-uris";
+import { WAVE } from "./herm-eyes.js";
 import { draftsOffLive, parallelDraftTitle } from "@lararium/mesh/parallel-drafts";
 import { edgeDescendantsOf, rootAddressOf, type FamilyView } from "@lararium/mesh/family";
 import { BAG_PATHS_CONFIG, routeBag, type RouteVerdict } from "./bag-cascade.js";
@@ -132,9 +133,11 @@ export function landingFailedAlertTitle(title: string): string {
 }
 
 /** True for a title that never persists: the volatile VM plane, the watch records (`stay-home`'s `WATCH_RECORD_PREFIX`: a watch
- *  lives as long as the engine that answers it), alert rail, and TW5 core prompts. */
+ *  lives as long as the engine that answers it), the herm's wave records (`WAVE`: each road resends its wave to an engine that
+ *  mounts, and a wave record that reached the store would echo back through the landing queue and move a road of its own
+ *  thread), alert rail, and TW5 core prompts. */
 export function neverPersists(title: string): boolean {
-  return isVolatileVmUri(title) || title.startsWith("$:/state/lares/watch/") || title.startsWith("$:/temp/lares/alert/") || title.startsWith("$:/temp/confirm/") || title.startsWith("$:/temp/alerts/") || title.startsWith(KAHUA_SHADOW_PREFIX);
+  return isVolatileVmUri(title) || title.startsWith("$:/state/lares/watch/") || title.startsWith(WAVE) || title.startsWith("$:/temp/lares/alert/") || title.startsWith("$:/temp/confirm/") || title.startsWith("$:/temp/alerts/") || title.startsWith(KAHUA_SHADOW_PREFIX);
 }
 
 /**
