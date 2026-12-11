@@ -396,7 +396,7 @@ mkdir -p ~/.lares-next/config && cp -a ~/.lares/sensoriums ~/.lares/library ~/.l
 tools/lares-container.sh found hearth=true name="${PET0:?}" chair="${CHAIR0:?}"   # the names persona list read on the standing house
 # re-state the temp consent by hand: projection.temp from ~/.lares/config/config.json into ~/.lares-next/config/config.json
 tools/lares-container.sh up workspace=house-backup=<the keep checkout, as the standing house binds it>   # up unlocks on the attached terminal; the keep's last cut rests there, read where it lies
-tools/lares-container.sh persona new 1 name="${PET1:?}"   # asks to bind a route of its own: type the same passphrase
+tools/lares-container.sh persona new 1 name="${PET1:?}"   # names and pours the face sealed at founding; no route asked
 tools/lares-container.sh persona new 2 name="${PET2:?}"   # the same passphrase again
 tools/lares-container.sh wear 1             # each face stands lit in a composition once
 tools/lares-container.sh wear $N && tools/lares-container.sh vessel lay apply=true yes=true   # each face: that face's mirrors; canon reads the floor
@@ -523,7 +523,7 @@ lares nexus release floor.json approval=approval.json                   # the re
 
 The cut reads the checkout's tracked carriers through the one assembly the build and the boot share, so it lands on the steward's checkout house alone; a hearth whose canon source stands in no checkout refuses `floor-cut-refused`. A floor door's refusal answers under its own name (`floor-no-charter`, `floor-no-genesis`, `floor-cut-refused`). Then `lares vessel floor accept`: the accepted floor swaps live under every island whose recipe mounts it, and only a release that moves the engine or the plugin offering waits for a restand. A checkout house keeps its own floor: its moved checkout swaps under every live island at the hint.
 
-''A browser crosses in.'' Open the page URL the banner prints: the hearth's bare origin, with no query and no fragment, and no page source reads a query. The bare arrival boots a veil with no ask. Carry the banner's floor card in at the page's carriage door (paste or file), and the anchor as its own act. To join the engineer: `lares fleet join offer face=1 out=offer.json` → paste the offer → the page answers a request file → `lares fleet join answer request.json out=answer.json` → paste the answer. The landing founds the browser's place, so the vessel asks twice, and each ask names itself on its own button at the top of the page while the boot line reads "waiting on you": first the place card ceremony (the card written on paper and typed back), then the first passphrase ceremony. The ceremony's window closes between the two; the second ask stands on the page and the boot has not hung. The browser's veil wikis lift into the face, and the mirror opens full, styled, on the welcome landing. At any point the browser's console answers the CLI's own read verbs (`lares("help")`, `lares("vessel", "read")`, `lares("vault", "status")`): `vessel read` names the standing, the faces joined and worn, the relay, the floor pin and every ask the page still waits on. To walk the browser leg again from nothing, `lares("vessel", "reset")` or the page's "Reset this browser's vessel" button raises the reset ask; its ceremony burns only for an ask a page of this origin raised and passes the confirm gate: where the browser holds custody (a first passphrase bound, or a face joined) it asks a passphrase that opens it, and a wrong one burns nothing; at a bare floor it takes the typed words `reset this browser`. It then returns every tab of the site to the anon floor. A holder who lost every passphrase clears this site's data in the browser's own settings. (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/browser-vessel-lift`>> #/the-console-door, #/the-reset, #/the-confirm-gate).
+''A browser crosses in.'' The browser first stands on its own anon floor, with local content and no mesh admission. TW5 tiddlers carry the glass ceremony; `lares-dispatch` buttons name each human hand act and ask the human route there. The carriage carries the floor card, offer, request and answer as records through that glass. A joined face opens its wikis above the floor, and the visitor can return to the anon floor. The human's password gates the hand act at the terminal or glass; no AI seat's value approves it. (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/browser-vessel-lift`>>).
 
 ''Carry across a re-founding'' (11a's law; this walk adds the three faces):
 
@@ -616,6 +616,6 @@ A seat in a Nexus records a Kahu relation, held by a seat key apart from the per
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;fb3SQKl7FHBnHdIRGdUHNQu2XJMMay2M9tuzjLkLtvU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;VzCU1IhySVYnj-4i8H9izg_jKLp4DivVuFswzInzpg0`>>
 
 <<^ code=`&#x0004;` to=`?`>>
