@@ -2393,11 +2393,16 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           island: () => daemon,
           dropMounted: async () => { if (bootedAtomKey) await daemon.dropFace(bootedAtomKey); },
           restart: (reason) => daemonHolder.restart(reason),
+          custodyIdOf: (group) => faceTreeIdOf(idbName, group),
           nonce: globalThis.crypto.randomUUID(),
           log: (line) => console.warn(line),
         });
         faceLivesNow = lives;
         held.stood.push({ what: "the lit set", down: async () => { await lives.closeAll("the vessel stands down"); } });
+        // THE KEEPER'S CLOSE REACHES EVERY LIT FACE (B2c): a sibling it names closing closes through its actor before the key
+        // locks; the worn face keeps its own listener (the lift's close, above).
+        const keeperOfLives = keeperSeatOf(idbName);
+        if (keeperOfLives) held.stood.push({ what: "the lit set's close", down: keeperOfLives.onClosing((custodyId) => lives.closing(custodyId)) });
         daemonHolder.onRestarted(() => lives.recomposed());
       }
       standDaemonIsland();

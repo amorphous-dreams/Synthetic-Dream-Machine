@@ -7,8 +7,10 @@
  * so a restart re-lights them from the entries their lights proved, held in memory, and nothing replays a seed (the holder runs
  * `faces: "manifest"`). The open answers the actors through `recomposed`, naming the faces it composed with.
  *
- * Owed beyond this seat: per-face sealing (each lit sibling's own device slots, B2b) and the keeper's close for every lit face
- * (B2c). A sibling's drain drains nothing yet, since no save seals under a sibling's session on this vessel.
+ * THE KEEPER'S CLOSE REACHES EVERY LIT FACE (B2c): each light reads its face's custody id (`custodyIdOf`, the face tree's), and
+ * `closing` closes each lit sibling under the custody id the keeper names, through its actor, before the keeper locks the key.
+ * Owed beyond this seat: per-face sealing (each lit sibling's own device slots, B2b). A sibling's drain drains nothing yet,
+ * since no save seals under a sibling's session on this vessel.
  */
 import { faceLives, type FaceLit, type FaceLives } from "@lararium/mesh/face-lifecycle";
 import type { JoinedFaceAuth } from "@lararium/mesh/island-protocol";
@@ -24,6 +26,8 @@ export interface BrowserFaceLivesSeat {
   readonly island: () => { lightFace(entry: JoinedFaceAuth): Promise<void>; dropFace(atomKey: string): Promise<void> };
   /** Drop the worn face's provider from the island (its own lock's drop). */
   readonly dropMounted: () => Promise<void>;
+  /** The custody id the keeper names a face's tree by (its two-phase close names it), or null where none stands. */
+  readonly custodyIdOf: (group: string) => Promise<string | null>;
   /** Compose the island again (the holder's restart). */
   readonly restart: (reason: string) => Promise<unknown>;
   readonly nonce: string;
@@ -37,6 +41,8 @@ export interface BrowserFaceLives {
   joinedFaces(): JoinedFaceAuth[];
   /** The island stood again with the faces the last `joinedFaces` read named. */
   recomposed(): void;
+  /** THE KEEPER NAMES A FACE CLOSING (its custody id): each lit sibling under it closes through its actor; answers at CLOSED. */
+  closing(custodyId: string): Promise<void>;
   /** Close every sibling (the vessel's stand-down). */
   closeAll(reason: string): Promise<unknown>;
   readonly life: FaceLives;
@@ -51,9 +57,10 @@ export function browserFaceLives(seat: BrowserFaceLivesSeat): BrowserFaceLives {
       const proved = await seat.prove(ordinal, live);
       if (!proved) throw new Error(`face h${ordinal} stands shut, or proves nothing here`);
       if (!live()) throw new Error(`face h${ordinal} closed while it lit`);
+      const custody = await seat.custodyIdOf(proved.personaGroupId);
       await seat.island().lightFace(proved);
       entries.set(ordinal, proved);
-      return { atomKey: proved.atom.key, custody: null };
+      return { atomKey: proved.atom.key, custody };
     },
     drainSaves: async () => {},
     dropWorker: (_ordinal, atomKey) => seat.island().dropFace(atomKey),
@@ -89,6 +96,10 @@ export function browserFaceLives(seat: BrowserFaceLivesSeat): BrowserFaceLives {
       return lit.map((ordinal) => entries.get(ordinal)!);
     },
     recomposed: () => life.recomposed(composedWith),
+    closing: async (custodyId) => {
+      const under = life.lit().filter((ordinal) => life.custodyOf(ordinal) === custodyId);
+      await Promise.all(under.map((ordinal) => life.close(ordinal, "the keeper closes it", { custody: custodyId })));
+    },
     closeAll: (reason) => life.closeAll(reason),
   };
 }

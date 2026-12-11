@@ -8,6 +8,8 @@
  *   L3  a drop closes the sibling through its actor: the island drops its atom key and the next open composes without it.
  *   L4  a face this browser holds no custody for refuses `face-not-held`; a sibling whose proof refuses answers `face-not-lit`
  *       naming the cause, and stays out of the open.
+ *   L5  B2c: the keeper names a sibling's custody id closing: that sibling closes through its actor (the island drops it) and
+ *       every other lit face serves on; a custody id no lit face carries closes nothing.
  */
 import { describe, expect, test } from "vitest";
 import type { JoinedFaceAuth } from "@lararium/mesh/island-protocol";
@@ -27,6 +29,7 @@ function seat(over: Partial<BrowserFaceLivesSeat> = {}) {
     }),
     dropMounted: async () => { calls.mountedDrops += 1; },
     restart: async () => { calls.restarts += 1; },
+    custodyIdOf: async (group) => `tree-${group}`,
     nonce: "test",
     log: () => {},
     ...over,
@@ -69,5 +72,17 @@ describe("the browser vessel's lit set (B2a)", () => {
     await expect(lives.provider.lit("stranger")).rejects.toThrow(/^face-not-held:/);
     await expect(lives.provider.lit("group-2")).rejects.toThrow(/^face-not-lit: face h2 did not light \(.*proves nothing here/);
     expect(lives.joinedFaces()).toEqual([]);
+  });
+
+  test("L5: the keeper's close names one sibling's custody: it closes through its actor, and the other serves on", async () => {
+    const { lives, calls } = seat();
+    await lives.provider.lit("group-1");
+    await lives.provider.lit("group-2");
+    await lives.closing("tree-group-9");
+    expect(lives.life.lit()).toEqual([1, 2]);
+    await lives.closing("tree-group-1");
+    expect(calls.dropped).toEqual(["atom-1"]);
+    expect(lives.life.lit()).toEqual([2]);
+    expect(lives.joinedFaces().map((e) => e.atom.key)).toEqual(["atom-2"]);
   });
 });
