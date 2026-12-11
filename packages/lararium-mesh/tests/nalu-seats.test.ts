@@ -66,6 +66,59 @@ describe("CoalesceSeat, level-triggered", () => {
   });
 });
 
+describe("CoalesceSeat, counted lanes: each slot frees on its own completion", () => {
+  test("★ one silent fetch among 32 never stalls the other 31; its withdrawal frees the slot ★", async () => {
+    const silent = gate();
+    const landed: number[] = [];
+    let flying = 0, deepest = 0;
+    const signals = new Map<number, AbortSignal>();
+    const seat = new CoalesceSeat<number>({
+      ...ports, lanes: 8,
+      run: async (key, signal) => {
+        signals.set(key, signal);
+        flying++; deepest = Math.max(deepest, flying);
+        try { if (key === 0) await silent.held; else await Promise.resolve(); landed.push(key); }
+        finally { flying--; }
+      },
+    });
+    for (let i = 0; i < 32; i++) seat.mark(i);
+    await vi.waitFor(() => expect(landed).toHaveLength(31));
+    expect(landed).not.toContain(0);
+    expect(deepest).toBe(8);
+    expect(seat.pending()).toEqual([0]);
+    let idle = false;
+    void seat.idle().then(() => { idle = true; });
+    await Promise.resolve();
+    expect(idle).toBe(false);                            // the silent run still holds its one slot
+    expect(seat.withdraw(0)).toBe(true);
+    expect(signals.get(0)!.aborted).toBe(true);
+    await seat.idle();
+    expect(seat.pending()).toEqual([]);
+    expect(seat.leftBehind()).toEqual([0]);              // it ignored its signal: named until it ends
+    silent.open();
+    await vi.waitFor(() => expect(seat.leftBehind()).toEqual([]));
+    expect(seat.stats().drained).toBe(31);               // its late end lands unheard
+  });
+
+  test("a due key waits in arrival order and starts as a flight ends; a waiting key withdraws without a run", async () => {
+    const opened = [gate(), gate()];
+    const started: string[] = [];
+    const seat = new CoalesceSeat<string>({
+      ...ports, lanes: 2,
+      run: async (key) => { started.push(key); if (key === "a") await opened[0]!.held; if (key === "b") await opened[1]!.held; },
+    });
+    for (const k of ["a", "b", "c", "d"]) seat.mark(k);
+    await vi.waitFor(() => expect(started).toEqual(["a", "b"]));
+    expect(seat.withdraw("c")).toBe(true);
+    opened[1]!.open();
+    await vi.waitFor(() => expect(started).toEqual(["a", "b", "d"]));
+    opened[0]!.open();
+    await seat.idle();
+    expect(started).toEqual(["a", "b", "d"]);
+    expect(seat.withdraw("z")).toBe(false);
+  });
+});
+
 describe("CoalesceSeat, started after one host yield", () => {
   test("RED: marks across microtasks fold into one run that starts when the host comes back, and no timer arms", async () => {
     const timeouts = vi.spyOn(globalThis, "setTimeout");

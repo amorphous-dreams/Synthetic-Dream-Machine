@@ -48,6 +48,7 @@ import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { casKeyOfCanonicalUri } from "@lararium/mesh/pointer-address";
 import { FLOOR_CID_FIELD, withoutFloorMarkers } from "@lararium/mesh/floor-bag";
 import { openFloorEnvelope } from "@lararium/mesh/floor-envelope";
+import { CoalesceSeat } from "@lararium/mesh/nalu";
 import type { TW5Engine } from "./tw5-vm.js";
 import { FLOOR_HYDRATOR } from "./place-meme.js";
 import type { LaresTw5Extension } from "./types/lares-globals.js";
@@ -223,22 +224,18 @@ export function installLazyResolver(tw5: TW5Engine, resolveByCid: CarrierResolve
     }
   };
 
-  // THE DRAIN HOLDS A COUNT, NEVER A CLOCK (clockless D): at most `LAZY_RESOLVES_IN_FLIGHT` bodies resolve at once; a title asked
-  // past that waits in arrival order (once, however often TW5 re-fires it) and starts as a resolve settles. A render that asks a
-  // whole list of skinny titles at once thus walks the CAS a few reads deep, and the island's task queue stays free for its ports.
-  const waiting = new Set<string>();
-  let active = 0;
-  const pump = (): void => {
-    while (active < LAZY_RESOLVES_IN_FLIGHT && waiting.size > 0) {
-      const title = waiting.values().next().value as string;
-      waiting.delete(title);
-      active += 1;
-      void resolveOne(title)
-        .catch((error: unknown) => console.error(`[lazy-resolver] ${title}: ${error instanceof Error ? error.message : String(error)}`))
-        .finally(() => { active -= 1; pump(); });
-    }
-  };
-  const handler = (title: string): void => { waiting.add(title); pump(); };
+  // THE DRAIN HOLDS A COUNT, NEVER A CLOCK (clockless D): the nalu coalesce seat on counted lanes resolves at most
+  // `LAZY_RESOLVES_IN_FLIGHT` bodies at once; a title asked past that waits in arrival order (once, however often TW5 re-fires
+  // it; a re-fire during its resolve owes one more) and starts as any resolve settles, so one silent CAS read holds one lane
+  // and never the rest. A render that asks a whole list of skinny titles at once walks the CAS a few reads deep, and the
+  // island's task queue stays free for its ports.
+  const seat = new CoalesceSeat<string>({
+    lanes: LAZY_RESOLVES_IN_FLIGHT,
+    run: (title) => resolveOne(title),
+    yieldPort: () => Promise.resolve(),
+    report: (error, title) => console.error(`[lazy-resolver] ${String(title)}: ${error instanceof Error ? error.message : String(error)}`),
+  });
+  const handler = (title: string): void => { seat.mark(title); };
   wiki.addEventListener("lazyLoad", handler);
-  return () => { wiki.removeEventListener?.("lazyLoad", handler); waiting.clear(); delete (wiki as Record<string, unknown>)[FLOOR_HYDRATOR]; };
+  return () => { wiki.removeEventListener?.("lazyLoad", handler); void seat.settle(); delete (wiki as Record<string, unknown>)[FLOOR_HYDRATOR]; };
 }
