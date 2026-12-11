@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/uds-channel-receipts"
 role          = "code-meme: answers a receipt read, a receipt after the engine fell and a session receipt from the ring, the record and the book"
 source-file   = "packages/lararium-node/src/uds-channel/receipts.ts"
-source-sha256 = "sha256:56671b6dc6e822df8b84f5a295d9d66ee11dfa9d21123b0ccd67bc5366d9f051"
+source-sha256 = "sha256:35e3b53a9a73b09477f632926eac8d397b6bd503cf3bb4d81a93e1a68920a182"
 title         = "lar:///ha.ka.ba/lararium/mesh/uds-channel-receipts"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/uds-channel-receipts"
@@ -29,6 +29,6 @@ uri-path      = "ha.ka.ba/lararium/mesh/uds-channel-receipts"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;dHvi9nKPYUuajoPLk82DbCOWpuU9jZlijkLd8MjNXFo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;DC-Kf1mG_gjTKVB7G2AT4pZ6p49t4z4FbAOgcYTu-Dc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

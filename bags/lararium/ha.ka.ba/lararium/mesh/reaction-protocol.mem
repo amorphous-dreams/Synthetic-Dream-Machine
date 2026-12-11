@@ -8,7 +8,7 @@ cacheable     = true
 namespace     = "&#x0950; &#x0901;"
 role          = "invariant: within-island reaction dispatch substrate — ReactionGraph, ReactionBinding, ReactionHandler, extractReactionBindings; scope boundary = one TW5 wiki instance"
 source-file   = "packages/lararium-mesh/src/reaction-graph.ts"
-source-sha256 = "sha256:0144153e7dc49ff0469e7efed936dc008234384d68aca79ea83b3be8741a41b7"
+source-sha256 = "sha256:7385ecd5eb4bb2df75ff7309f52e3ece42c0c79f360de81992afeee7801abe9a"
 tags          = ["api/pono/meme"]
 title         = "lar:///ha.ka.ba/lararium/mesh/reaction-protocol"
 type          = "text/memetic-wikitext+tiddlywiki"
@@ -165,6 +165,6 @@ appears in production paths.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;S_0iGRBFfJlrWVuHV4AmyN4VZBVqmMNtOj0BblmJcaU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;w0ZuT-fzD0jFOFoWvCWe4N3VyyrIU29CND5UK8824hs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

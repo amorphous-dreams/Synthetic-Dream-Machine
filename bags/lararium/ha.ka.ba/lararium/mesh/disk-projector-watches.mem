@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/disk-projector-watches"
 role          = "code-meme: arms settle wakes and watches each carrier's next reconcile"
 source-file   = "packages/lararium-node/src/disk-projector/watches.ts"
-source-sha256 = "sha256:01188a417bfe05419c61a06bc4c3edc1f3e7601c333c761167a20138c96681d0"
+source-sha256 = "sha256:0d4932099ad3a4b6e42c2ca20228124efc112c077b9889a2ac435a0fde5188b5"
 title         = "lar:///ha.ka.ba/lararium/mesh/disk-projector-watches"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-watches"
@@ -29,6 +29,6 @@ uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-watches"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;iUDf7eVBfUytHOQ3S-N4qN2kQ-hrH8LqMQD9IG5Ib10`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;RGKWI-sT4qhk7QfA_AkOq3ZmR7LjqBvZW5Jq7KCs9fU`>>
 
 <<^ code=`&#x0004;` to=`?`>>
