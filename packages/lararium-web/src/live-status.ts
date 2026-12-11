@@ -146,7 +146,8 @@ function setOrRemove(element: HTMLElement, name: string, value: string | null): 
 }
 
 /** Paint the vessel's replica of its current relay state; this reports the adapter's causal edges. A readings model, where one
- *  stands, hears the crossing and mode wording alone (never the gate key or the document URL the line's attributes carry). */
+ *  stands, hears the crossing and mode wording alone (never the gate key or the document URL the line's attributes carry).
+ *  `reconnect` stands as a button while the crossing reads disconnected, and as the person's end of a dial while one hangs. */
 export function mountLiveStatus(parent: HTMLElement, state: Pick<BrowserConnectionState, "getSnapshot" | "subscribe">,
   readings?: { set(k: string, v: string, tone?: ConnectionPresentation["tone"]): unknown }, reconnect?: () => void): () => void {
   const connectionLine = makeLine(parent, "crossing", "connection");
@@ -157,7 +158,12 @@ export function mountLiveStatus(parent: HTMLElement, state: Pick<BrowserConnecti
   parent.append(retry);
   let authenticatedBefore = false;
   const paint = (snapshot: BrowserConnectionSnapshot): void => {
-    retry.hidden = snapshot.status !== "disconnected" || !reconnect;
+    // A DIAL THAT HANGS STANDS ENDABLE (clockless pattern P): a half-open path may raise no close for hours, so while a dial
+    // stands pending the person may end it, and the vessel's re-present cancels that dial and dials once more. No clock ends it.
+    const dialing = snapshot.status === "connecting";
+    retry.hidden = (snapshot.status !== "disconnected" && !dialing) || !reconnect;
+    retry.textContent = dialing ? "End this dial and dial again" : "Reconnect";
+    retry.dataset["liveRetry"] = dialing ? "end-dial" : "reconnect";
     if (snapshot.status === "connected") authenticatedBefore = true;
     const presentation = connectionPresentation(snapshot, authenticatedBefore);
     connectionLine.value.textContent = presentation.connection;

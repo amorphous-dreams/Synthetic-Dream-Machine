@@ -4,7 +4,7 @@
  */
 
 /** Which of the two dual families a seat belongs to. A tag only: no base class, no shared behavior. */
-export type NaluFamily = "accumulate" | "coalesce";
+export type NaluFamily = "accumulate" | "coalesce" | "landing";
 
 /** Hand the host its next slice. */
 export type YieldPort = () => Promise<void>;

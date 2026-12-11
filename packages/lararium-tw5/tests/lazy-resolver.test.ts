@@ -317,4 +317,21 @@ describe("installLazyResolver — the drain holds a count", () => {
     expect(asked).toBe(many);
     expect(new Set(enqueued.map((c) => c.title)).size).toBe(many);
   });
+
+  test("one silent CAS read among 32 never stalls the other 31: each lane frees on its own completion", async () => {
+    const { engine, enqueued, setTiddler, fireLazyLoad } = makeFakeEngine();
+    const bodies = new Map<string, string>();
+    for (let i = 0; i < 32; i++) {
+      const body = `quiet body ${i}`;
+      bodies.set(cidOf(body), body);
+      setTiddler({ title: `lar:///t/quiet/${i}`, _is_skinny: "", textCid: cidOf(body) });
+    }
+    const silentCid = cidOf("quiet body 0");
+    installLazyResolver(engine, async (cid) => (cid === silentCid ? new Promise<Uint8Array | null>(() => {}) : bytesOf(bodies.get(cid)!)));
+    for (let i = 0; i < 32; i++) fireLazyLoad(`lar:///t/quiet/${i}`);
+    for (let i = 0; i < 8; i++) await flush();
+    const titles = new Set(enqueued.map((c) => c.title));
+    expect(titles.size).toBe(31);
+    expect(titles.has("lar:///t/quiet/0")).toBe(false);
+  });
 });

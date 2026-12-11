@@ -275,7 +275,7 @@ export function makeCaptureEngine(shores: CaptureEngineShores): CaptureEngine {
       enqueueTail = run.catch(() => { /* a failed append never wedges the tail */ });
       return run;
     },
-    drained: () => nalu.drained(),
+    drained: () => nalu.rested(),
     retry: () => nalu.retry(),
     async recover() {
       // Replay the WAL AND seed the dedup index from it — the WAL is the island's own log, so a

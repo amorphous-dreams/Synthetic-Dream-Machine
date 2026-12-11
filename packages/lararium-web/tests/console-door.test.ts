@@ -159,3 +159,22 @@ test("D8 RED vessel read answers the page's own reading beside the vessel's, and
   const help = await line(vessel)("help") as { data: { entries: readonly { verb: string; holder: string }[] } };
   expect(help.data.entries.filter((e) => e.verb === "vessel read")).toEqual([{ verb: "vessel read", summary: "read this vessel", holder: "page" }]);
 });
+
+test("RED: a teardown that waits stands its end as a line while it waits, and the line ends that step by the person's word (lar:///waits.end-by-a-hand/teardown)", async () => {
+  const { vesselConsoleLines } = await import("../src/workers/console-lines.js");
+  let ended = 0;
+  let wait: { what: string; waitsOn: string | null; end: () => void } | null = { what: "repo", waitsOn: "the IndexedDB open of \"s:replica\" stands blocked", end: () => { ended++; } };
+  const ctx = {
+    idbName: () => null, house: async () => null, session: () => null, lit: () => null, wearsLit: () => false, asks: () => [],
+    relayUrl: () => null, seedRest: async () => ({ seedRest: "open" }), readFace: "", teardown: () => wait,
+  };
+  const table = standConsoleVerbs(() => vesselConsoleLines(ctx));
+  const help = await table.help();
+  expect(help.entries.find((e) => e.verb === "vessel end teardown")?.summary).toContain("stands blocked");
+  expect(await table.run(["vessel", "end", "teardown"])).toEqual({ ended: "repo", blocker: "the IndexedDB open of \"s:replica\" stands blocked" });
+  expect(ended).toBe(1);
+  // CONTROL: once the step settled the line leaves, and the verb refuses as one the table does not hold.
+  wait = null;
+  const refused = await table.run(["vessel", "end", "teardown"]).catch((e: unknown) => e);
+  expect((refused as ConsoleRefused).refusal).toBe("verb-not-held");
+}, 60_000);   // the lines' module loads the browser vessel's whole graph on its first import

@@ -6,7 +6,7 @@
 import { describe, expect, test } from "vitest";
 // `?raw` because this suite runs in a browser: the weld reads the boot's own source, never through `node:fs`.
 import bootSrc from "../src/open-browser-vessel.ts?raw";
-import { guardedBoot, BootTeardownRefusal, type BootHold } from "../src/guarded-boot.js";
+import { guardedBoot, BootTeardownRefusal, type BootHold, type TeardownWait } from "../src/guarded-boot.js";
 import type { VesselLockHold } from "../src/vessel-lock.js";
 
 function hold(log: string[]): BootHold {
@@ -41,6 +41,31 @@ describe("a boot that throws after it stood things", () => {
     expect(String((err as BootTeardownRefusal).cause)).toContain("the original fault");
     expect(log).toEqual(["repo down"]);                         // the rest still came down; the lock stayed held
     expect(log).not.toContain("lock released");
+  });
+
+  test("RED: a step that never settles names its wait and its blocker; the person's end keeps the lock and refuses by name (lar:///waits.end-by-a-hand/teardown)", async () => {
+    const log: string[] = [];
+    const waits: (Omit<TeardownWait, "end"> | null)[] = [];
+    let standing: TeardownWait | null = null;
+    const held: BootHold = { ...hold(log), onWait: (wait) => { standing = wait; waits.push(wait && { what: wait.what, waitsOn: wait.waitsOn }); } };
+    const refused = guardedBoot(held, async () => {
+      held.stood.push({ what: "relay adapter", down: () => { log.push("adapter down"); } });
+      // A Repo whose store open another connection blocks: its flush awaits an event that never comes.
+      held.stood.push({ what: "repo", down: () => new Promise<never>(() => {}), waitsOn: () => "the IndexedDB open of \"s:replica\" stands blocked" });
+      throw new Error("the original fault");
+    }).catch((e: unknown) => e);
+    for (let i = 0; i < 50 && standing === null; i++) await Promise.resolve();
+    expect(waits, "the teardown names the step it waits on and the blocker the step reads").toEqual([{ what: "repo", waitsOn: "the IndexedDB open of \"s:replica\" stands blocked" }]);
+    let settled = false;
+    void refused.then(() => { settled = true; });
+    for (let i = 0; i < 50; i++) await Promise.resolve();
+    expect(settled, "nothing but the person ends the wait").toBe(false);
+    standing!.end();
+    const err = await refused;
+    expect(err).toBeInstanceOf(BootTeardownRefusal);
+    expect((err as BootTeardownRefusal).failed).toEqual(["repo"]);
+    expect(log, "the steps after it still come down, and the lock stays held").toEqual(["adapter down"]);
+    expect(waits.at(-1), "the named wait clears once the teardown ends").toBeNull();
   });
 
   test("a boot that stands and returns keeps everything, lock included", async () => {

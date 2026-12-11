@@ -93,6 +93,7 @@ import { splitBodyTiddler, quoteblockFence } from "./deserializer.js";
 import { familyRefsOf, retitleSlotsInWiki, wikiFamilyView, type FamilyRenameWiki } from "./place-meme.js";
 import { LandedLedger, same, sameWithStamp } from "./landed-ledger.js";
 import { naluFieldsOf, naluLands } from "./nalu-form.js";
+import { islandTap } from "@lararium/mesh/nalu";
 import { WaveLanding } from "./wave-landing.js";
 import { Drain, macrotask, type DrainOutcome, type DrainSettling } from "./drain.js";
 import {
@@ -430,6 +431,8 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
       // THE ENGINE'S CREST DOOR: each slice's applies land as one crest the engine names (`applyNaluCrest`). An engine whose
       // applier carries no door (a fake engine) lands the same run bare, in the same one tick.
       crestDoorOf(lares),
+      // THE SHORE'S QUEUE STANDS ON THE WAVE BOARD: its depth, its owed titles and its actual landings read beside every seat.
+      islandTap("landing"),
     );
     this.landing = landing;
     this.engineApply = apply;

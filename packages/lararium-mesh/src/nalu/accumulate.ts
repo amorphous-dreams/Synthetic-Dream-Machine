@@ -9,6 +9,12 @@
  *     reads different when a drain starts or the owner calls `wake()` on a named change.
  *   - with no cause to read, until the person's `retry()` (or `release`).
  * No host turn retries a held item on its own. Past `maxRetries` an item dead-letters.
+ *
+ * EVERY ACCEPTED ASK STAYS ACCOUNTED. An overflowed or dead-lettered item goes to the owner's durable sink where one stands;
+ * where none stands, the seat KEEPS its payload in a named sink of its own (`kept()`, `takeKept()`), never a bare count.
+ * Three waits name three different quiets: `rested()` — no drain owed or running (held items may remain); `drained()` — the
+ * pool, the flight and HELD all read empty, the seat owes nothing in hand; `durable()` — drained, and nothing rests in the
+ * seat's own kept sink, so every accepted item was filed or handed to a durable sink.
  */
 
 import type { NaluFamily, ReportPort, YieldPort } from "./ports.js";
@@ -52,9 +58,9 @@ export interface AccumulateSinks<T> {
   readonly yieldPort: YieldPort;
   /** where a refused wave's fault lands */
   readonly report: ReportPort;
-  /** the durable reserve for overflow. Absent: the drop counts in `spilled`. */
+  /** the durable reserve for overflow. Absent: the seat keeps the payload in `kept().overflow`. */
   readonly onOverflow?: (items: readonly T[]) => void;
-  /** the durable quarantine. Absent: the drop counts in `deadLettered`. */
+  /** the durable quarantine. Absent: the seat keeps the payload in `kept().deadLetter`. */
   readonly onDeadLetter?: (items: readonly T[]) => void;
   /** pull up to `room` items back from the reserve after a landing */
   readonly refill?: (room: number) => readonly T[];
@@ -62,10 +68,18 @@ export interface AccumulateSinks<T> {
   readonly wave?: WaveTap;
 }
 
+/** What the seat keeps in hand for want of a durable sink: every overflowed and dead-lettered payload. */
+export interface AccumulateKept<T> {
+  readonly overflow: readonly T[];
+  readonly deadLetter: readonly T[];
+}
+
 export interface AccumulateStats {
   readonly depth: number;
   readonly failures: number;
+  /** items overflowed into the seat's own kept sink (no durable reserve stood) */
   readonly spilled: number;
+  /** items dead-lettered into the seat's own kept sink (no durable quarantine stood) */
   readonly deadLettered: number;
   /** items resting under their cause */
   readonly held: number;
@@ -94,6 +108,10 @@ export class AccumulateSeat<T> {
   private deadLettered = 0;
   private drained_ = 0;
   private waiters: Array<() => void> = [];
+  /** waiters on an empty hand (`drained`) and on an empty hand plus an empty kept sink (`durable`) */
+  private handWaiters: Array<{ readonly durable: boolean; readonly resolve: () => void }> = [];
+  private keptOverflow: T[] = [];
+  private keptDeadLetter: T[] = [];
 
   constructor(
     private readonly sinks: AccumulateSinks<T>,
@@ -139,9 +157,54 @@ export class AccumulateSeat<T> {
   }
 
   /** Resolve once no drain stands owed or runs: the pool reads empty, or the seat closed. Held items do not hold this. */
-  drained(): Promise<void> {
+  rested(): Promise<void> {
     if (!this.draining) return Promise.resolve();
     return new Promise((resolve) => this.waiters.push(resolve));
+  }
+
+  /** Resolve once the seat holds nothing in hand: the pool, the flight and HELD read empty. A held item holds this until it
+   *  files, dead-letters, or the owner drops it; closing the seat never answers it. */
+  drained(): Promise<void> {
+    return this.handQuiet(false);
+  }
+
+  /** Resolve once drained and the seat's own kept sink reads empty: every accepted item filed or reached a durable sink. */
+  durable(): Promise<void> {
+    return this.handQuiet(true);
+  }
+
+  /** The payloads the seat keeps for want of a durable sink. */
+  kept(): AccumulateKept<T> {
+    return { overflow: [...this.keptOverflow], deadLetter: [...this.keptDeadLetter] };
+  }
+
+  /** Take the kept payloads out of the seat (the owner files them elsewhere); the kept sink reads empty after. */
+  takeKept(): AccumulateKept<T> {
+    const taken = { overflow: this.keptOverflow, deadLetter: this.keptDeadLetter };
+    this.keptOverflow = [];
+    this.keptDeadLetter = [];
+    this.checkHand();
+    return taken;
+  }
+
+  private handEmpty(): boolean {
+    return !this.draining && this.pool.length === 0 && this.inFlight === 0 && this.held.length === 0;
+  }
+
+  private handQuiet(durable: boolean): Promise<void> {
+    if (this.handEmpty() && (!durable || (this.keptOverflow.length === 0 && this.keptDeadLetter.length === 0))) return Promise.resolve();
+    return new Promise((resolve) => this.handWaiters.push({ durable, resolve }));
+  }
+
+  private checkHand(): void {
+    if (!this.handEmpty() || this.handWaiters.length === 0) return;
+    const keptEmpty = this.keptOverflow.length === 0 && this.keptDeadLetter.length === 0;
+    const still: typeof this.handWaiters = [];
+    for (const waiter of this.handWaiters) {
+      if (waiter.durable && !keptEmpty) still.push(waiter);
+      else waiter.resolve();
+    }
+    this.handWaiters = still;
   }
 
   /** Held items the predicate picks rejoin now, their refusal counts kept. Answers how many. */
@@ -154,6 +217,7 @@ export class AccumulateSeat<T> {
     const gone = [...this.pool, ...this.held].filter((entry) => pick(entry.item)).map((entry) => entry.item);
     this.pool = this.pool.filter((entry) => !pick(entry.item));
     this.held = this.held.filter((entry) => !pick(entry.item));
+    this.checkHand();
     return gone;
   }
 
@@ -184,6 +248,7 @@ export class AccumulateSeat<T> {
       const waiters = this.waiters;
       this.waiters = [];
       for (const resolve of waiters) resolve();
+      this.checkHand();
     }
   }
 
@@ -255,12 +320,12 @@ export class AccumulateSeat<T> {
 
   private deadLetter(items: readonly T[]): void {
     if (this.sinks.onDeadLetter) this.sinks.onDeadLetter(items);
-    else this.deadLettered += items.length;
+    else { this.keptDeadLetter.push(...items); this.deadLettered += items.length; }
   }
 
   private spill(items: readonly T[]): void {
     if (this.sinks.onOverflow) this.sinks.onOverflow(items);
-    else this.spilled += items.length;
+    else { this.keptOverflow.push(...items); this.spilled += items.length; }
     this.publish();
   }
 }

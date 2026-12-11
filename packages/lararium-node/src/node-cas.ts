@@ -18,7 +18,7 @@ import { FLOOR_INDEX_MIME, floorIndexEnvelopeCids } from "@lararium/mesh/floor-m
 import { graceForTier, tiersByGraceDescending, pinnedCids, type PinCap } from "@lararium/mesh/cas-caps";
 import { realmPace } from "@lararium/mesh/ahi-ka";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
-import { verifyCidBytes, makeCidResolver, type CasTransitTransport } from "@lararium/mesh/cas-transit";
+import { verifyCidBytes, makeCidResolver, type CasHolder, type CasTransitTransport } from "@lararium/mesh/cas-transit";
 import { type CabalRealmMaintenanceProvenance } from "@lararium/mesh/cabal-realm-clock";
 import { runtimeCasOverride } from "./lares-config.js";
 import { atomicWriteFileSync } from "./fs-atomic.js";
@@ -191,10 +191,10 @@ export function hermCasTransit(readFaceUrl: string): CasTransitTransport {
   const holder = `${HERM_HOLDER_PREFIX}${base}`;
   return {
     discover: async () => [holder],
-    fetchBlock: async (cid, h) => {
+    fetchBlock: async (cid, h, signal) => {
       if (h !== holder) return null;
       try {
-        const res = await fetch(`${base}/cas/${cid}`);
+        const res = await fetch(`${base}/cas/${cid}`, signal ? { signal } : {});
         if (!res.ok) return null;
         return new Uint8Array(await res.arrayBuffer());
       } catch { return null; }
@@ -202,14 +202,38 @@ export function hermCasTransit(readFaceUrl: string): CasTransitTransport {
   };
 }
 
-/** The fleet leg FIRST, the Herm leg after (null → the fleet leg alone, unchanged). Holders concatenate in that
- *  order and each block ask routes to the leg whose holder it names. */
+/** The fleet leg and the Herm leg discover side by side (null → the fleet leg alone, unchanged): each holder flows
+ *  out as its leg names it, so a fleet discovery that never ends holds back no Herm holder. Each block ask routes to
+ *  the leg whose holder it names. */
 export function composeCasTransits(fleet: CasTransitTransport, herm: CasTransitTransport | null): CasTransitTransport {
   if (!herm) return fleet;
   return {
-    discover: async (cid) => [...(await fleet.discover(cid)), ...(await herm.discover(cid))],
-    fetchBlock: (cid, holder) => (holder.startsWith(HERM_HOLDER_PREFIX) ? herm.fetchBlock(cid, holder) : fleet.fetchBlock(cid, holder)),
+    discover: (cid, signal) => mergeDiscoveries([fleet.discover(cid, signal), herm.discover(cid, signal)]),
+    fetchBlock: (cid, holder, signal) => (holder.startsWith(HERM_HOLDER_PREFIX) ? herm : fleet).fetchBlock(cid, holder, signal),
   };
+}
+
+/** Several discoveries as one stream: every holder flows out as soon as its own discovery names it. */
+async function* mergeDiscoveries(answers: ReturnType<CasTransitTransport["discover"]>[]): AsyncGenerator<CasHolder> {
+  const found: CasHolder[] = [];
+  let open = answers.length;
+  let wake: (() => void) | null = null;
+  const nudge = (): void => { const w = wake; wake = null; w?.(); };
+  for (const answer of answers) {
+    void (async () => {
+      try {
+        if (Symbol.asyncIterator in answer) { for await (const h of answer) { found.push(h); nudge(); } }
+        else found.push(...(await answer));
+      } catch { /* a faulted discovery names no holder */ }
+      open--;
+      nudge();
+    })();
+  }
+  for (;;) {
+    while (found.length > 0) yield found.shift()!;
+    if (open === 0) return;
+    await new Promise<void>((resolve) => { wake = resolve; });
+  }
 }
 
 /** The Herm shore a vessel dials for public bytes — `LAR_HERM_SHORE` (`http://host:port`, the Herm's read-face);

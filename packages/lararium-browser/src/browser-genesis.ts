@@ -17,6 +17,7 @@ import { cidV1Sha256, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { casBlobEntries, type CasBlobLike, type GenesisCasManifest } from "@lararium/mesh/cas";
 import { verifyCidBytes } from "@lararium/mesh/cas-transit";
 import { FLOOR_INDEX_MIME, floorIndexEnvelopeCids } from "@lararium/mesh/floor-manifest";
+import { CoalesceSeat } from "@lararium/mesh/nalu";
 import { holdOpfs, OpfsReleased, opfsReleased } from "./opfs-hold.js";
 
 // ── OPFS content-addressed store (CAS) — engine + plugin bytes by CID ──────────
@@ -59,16 +60,21 @@ export async function writeBlobsToCasOpfs(
  */
 export const GENESIS_CAS_IN_FLIGHT = 32;
 
-/** Run `each` over `items` with at most `depth` in flight; the first refusal stops new starts and rejects once the flight lands. */
-async function drainCounted<T>(items: Iterable<T>, depth: number, each: (item: T) => Promise<void>): Promise<void> {
-  const it = items[Symbol.iterator]();
+/**
+ * Run `each` over `cids` on the nalu coalesce seat's counted lanes: at most `GENESIS_CAS_IN_FLIGHT` fly, and each lane frees
+ * on its own completion, so one silent fetch holds one lane and never the rest. The first refusal settles the seat: nothing
+ * new starts, every flying fetch's signal aborts, and the fill rejects with that refusal.
+ */
+async function fillCounted(cids: Iterable<string>, each: (cid: string, signal: AbortSignal) => Promise<void>): Promise<void> {
   let failed: { readonly err: unknown } | null = null;
-  const lane = async (): Promise<void> => {
-    for (let next = it.next(); !next.done && failed === null; next = it.next()) {
-      try { await each(next.value); } catch (err) { failed ??= { err }; }
-    }
-  };
-  await Promise.all(Array.from({ length: depth }, lane));
+  const seat: CoalesceSeat<string> = new CoalesceSeat<string>({
+    lanes: GENESIS_CAS_IN_FLIGHT,
+    run: (cid, signal) => each(cid, signal),
+    yieldPort: () => Promise.resolve(),
+    report: (err) => { if (failed === null) { failed = { err }; void seat.settle(); } },
+  });
+  for (const cid of cids) seat.mark(cid);
+  await seat.idle();
   if (failed !== null) throw (failed as { readonly err: unknown }).err;
 }
 
@@ -116,18 +122,18 @@ export async function fetchGenesisCasToOpfs(
   const base = baseUrl.replace(/\/$/, "");
   const root = await navigator.storage.getDirectory();
   const cas  = await root.getDirectoryHandle(OPFS_CAS_DIR, { create: true });
-  const ensure = async (cid: string, what: string): Promise<void> => {
+  const ensure = async (cid: string, what: string, signal: AbortSignal): Promise<void> => {
     let existing: Uint8Array | null = null;
     try { existing = await readCasFileBytes(await cas.getFileHandle(cid)); } catch { /* absent → fetch below */ }
     if (existing && sha256HexBytesSync(existing) === cid) return;
-    const res = await fetch(`${base}/cas/${cid}`);
+    const res = await fetch(`${base}/cas/${cid}`, { signal });
     if (!res.ok) throw new Error(`[browser-genesis] genesis CAS fetch of ${what} ${cid} → HTTP ${res.status}`);
     const bytes = new Uint8Array(await res.arrayBuffer());
     if (sha256HexBytesSync(bytes) !== cid) throw new Error(`[browser-genesis] genesis CAS fetch of ${what} ${cid} failed content-address verification`);
     await writeCasFile(await cas.getFileHandle(cid, { create: true }) as CasFileHandle, bytes);
     written += 1;
   };
-  await drainCounted(manifest.blobs.map((b) => b.cid), GENESIS_CAS_IN_FLIGHT, (cid) => ensure(cid, "the blob"));
+  await fillCounted(manifest.blobs.map((b) => b.cid), (cid, signal) => ensure(cid, "the blob", signal));
   // THE FLOOR'S ENVELOPES REST WHERE ISLANDS READ THEM (floor-design §18 G3), as the node mirror copies them: each envelope a
   // genesis record index names, fetched by its own CID and re-hashed.
   const envelopes = new Set<string>();
@@ -137,7 +143,7 @@ export async function fetchGenesisCasToOpfs(
     if (!index) throw new Error(`[browser-genesis] the genesis record index ${cid} rests in no OPFS CAS file`);
     for (const envelope of floorIndexEnvelopeCids(index, cid)) envelopes.add(envelope);
   }
-  await drainCounted(envelopes, GENESIS_CAS_IN_FLIGHT, (envelope) => ensure(envelope, "the floor envelope"));
+  await fillCounted(envelopes, (envelope, signal) => ensure(envelope, "the floor envelope", signal));
   console.log(`[browser-genesis] OPFS CAS: fetched ${written} blob(s) by CID from ${base}/cas`);
   return written;
 }

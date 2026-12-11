@@ -47,7 +47,7 @@ import { OPFS_HOLD_LOCK, RESET_CHANNEL, type ResetSignal } from "../src/ceremony
 import { askIdOf, resetAskOf } from "../src/ceremony/ceremony-core.js";
 import { passCriticalGate, typedConfirms as phraseConfirms, type GatePass } from "../src/ceremony/critical-gate.js";
 import {
-  ambientResetEnv, burnPlace, clearOwnedKeys, forgetResetAsk, OWNED_STORAGE_PREFIX, recordResetAsk, RESET_PHRASE, RESET_PROCEDURE, resetAskBurned, resetAskKey, resetAskStands,
+  ambientResetEnv, burnPlace, clearOwnedKeys, END_HOLDER_OFFER, forgetResetAsk, OWNED_STORAGE_PREFIX, RETRY_FILES_OFFER, recordResetAsk, RESET_PHRASE, RESET_PROCEDURE, resetAskBurned, resetAskKey, resetAskStands,
   ResetRefused, resetRefusal, type AskRecord, type ResetEnv,
 } from "../src/ceremony/reset-core.js";
 import { mirrorEvidenceKey, mirrorStandingKey } from "../src/glass/stand.js";
@@ -188,6 +188,74 @@ test("R3b RED the files burn only once every tab let go of its vessel worker's f
   const free = await burnWith("00000000-0000-4000-8000-0000000000b2");
   expect((await free.burn).files).toBe(1);
   expect(free.waited).toEqual([null]);
+});
+
+test("R3c RED A WORKER THAT NEVER LETS GO: the burn offers the person its end, the holding tab ends it, a refusal from its lingering handles names itself and retries on the person's word (lar:///waits.end-by-a-hand/opfs-release)", async () => {
+  if (typeof navigator.locks === "undefined") return;       // an engine with no Web Locks burns its files at once (filesFree null)
+  const ask = "00000000-0000-4000-8000-0000000000c1";
+  const log: string[] = [], said: string[] = [], signals: ResetSignal[] = [];
+  const offers: Array<{ offer: string; take: () => void; withdrawn: () => boolean }> = [];
+  // A TAB HOLDS THE FILES for a worker that never answers its release: only the person's end lets go.
+  let letGo!: () => void;
+  const hold = new Promise<void>((resolve) => { letGo = resolve; });
+  let granted!: () => void;
+  const holding = new Promise<void>((resolve) => { granted = resolve; });
+  const tab = navigator.locks.request(OPFS_HOLD_LOCK, { mode: "shared" }, () => { granted(); return hold; });
+  await holding;
+  let refusals = 1;                                            // the ended worker's handles refuse the first removal
+  const ambient = ambientResetEnv(() => {}, () => {});
+  const env: ResetEnv = {
+    databases: async () => [], deleteDatabase: async () => {}, caches: null, storages: [], record: raised(ask).storage, workers: null,
+    opfs: async () => ({ entries: async () => ["cas"], remove: async (name) => {
+      if (refusals-- > 0) throw new DOMException("the file is held", "NoModificationAllowedError");
+      log.push(`file ${name}`);
+    } }),
+    filesFree: ambient.filesFree ?? null,
+    signal: (msg) => { signals.push(msg); if (msg.t === "reset:end-holder") letGo(); },
+    say: (words) => { said.push(words); },
+    askWord: (offer, withdraw) => new Promise<void>((resolve) => { offers.push({ offer, take: resolve, withdrawn: () => withdraw.aborted }); }),
+  };
+  let landed = false;
+  const burn = burnPlace(env, ask, await passed()).then((report) => { landed = true; return report; });
+  const until = async (what: string, ok: () => boolean): Promise<void> => { for (let i = 0; i < 200 && !ok(); i++) await new Promise((r) => setTimeout(r, 10)); expect(ok(), what).toBe(true); };
+  await until("the burn offers the person the holder's end", () => offers.length === 1);
+  expect(offers[0]!.offer).toBe(END_HOLDER_OFFER);
+  await new Promise((r) => setTimeout(r, 50));
+  expect([landed, log], "nothing but the person ends the wait").toEqual([false, []]);
+  expect(signals.map((m) => m.t)).toEqual(["reset:stand-down"]);
+  offers[0]!.take();
+  await until("the burn offers a retry once the ended holder's handles refuse", () => offers.length === 2);
+  expect(signals.at(-1)).toEqual({ t: "reset:end-holder", askId: ask });
+  expect(offers[1]!.offer).toBe(RETRY_FILES_OFFER);
+  expect(said.some((w) => w.includes("still refuse") && w.includes("held")), "the refusal names itself").toBe(true);
+  expect(landed).toBe(false);
+  offers[1]!.take();
+  expect((await burn).files).toBe(1);
+  expect(log).toEqual(["file cas"]);
+  expect(offers[0]!.withdrawn(), "the end's offer leaves once the files burned").toBe(true);
+  await tab;
+});
+
+test("R4b RED a tab ends its holder only on the person's word for an ask it stood down for; CONTROL: another ask's word moves nothing", async () => {
+  const ceremony = new BroadcastChannel(RESET_CHANNEL);
+  const heard = new BroadcastChannel(RESET_CHANNEL);
+  const acts: string[] = [];
+  standResetTab({
+    listen: (listener) => heard.addEventListener("message", (e: MessageEvent) => listener(e.data)),
+    standDown: () => { acts.push("stand-down"); }, endHolder: () => { acts.push("end-holder"); }, reload: () => { acts.push("reload"); },
+    session: null, settle: () => {}, say: () => {}, record: raised(ASK).storage, shows: () => false,
+  });
+  const settled = async (what: string, ok: () => boolean): Promise<void> => { for (let i = 0; i < 200 && !ok(); i++) await new Promise((r) => setTimeout(r, 10)); expect(ok(), what).toBe(true); };
+  ceremony.postMessage({ t: "reset:end-holder", askId: ASK } satisfies ResetSignal);
+  ceremony.postMessage({ t: "reset:stand-down", askId: ASK } satisfies ResetSignal);
+  await settled("the tab stands down", () => acts.includes("stand-down"));
+  expect(acts, "an end before the stand-down ends nothing").toEqual(["stand-down"]);
+  ceremony.postMessage({ t: "reset:end-holder", askId: "00000000-0000-4000-8000-0000000000ff" } satisfies ResetSignal);
+  ceremony.postMessage({ t: "reset:end-holder", askId: ASK } satisfies ResetSignal);
+  await settled("the tab ends its holder", () => acts.includes("end-holder"));
+  expect(acts).toEqual(["stand-down", "end-holder"]);
+  heard.close();
+  ceremony.close();
 });
 
 test("R4 RED a second tab stands its vessel down on the ceremony's word, boots afresh once the place burned, and a decline moves nothing else", async () => {

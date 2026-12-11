@@ -16,6 +16,9 @@
  * this tab's session holds open. `vault lock` stands in no line: a browser vessel locks when its face's last tab leaves (each
  * tab holds its own unlock), and the door says so by name.
  *
+ * `vessel end teardown` stands only while a teardown waits on a step that has not settled (a Repo whose IndexedDB open another
+ * connection blocks): `vessel read` names that step and its blocker, and the line ends it by the person's word, never a clock.
+ *
  * WHAT A SESSION THAT HAS NOT UNLOCKED READS. Custody AT REST reaches it: how the place and each face rest (`reading`), the
  * roster, the seed's resting state. All of that rests in the clear in this browser's own store, so the door discloses nothing
  * a reader of that store lacks. What the vessel holds OPEN NOW does not reach it until its own unlock admits it: whether the
@@ -50,6 +53,8 @@ export interface VesselConsoleCtx {
   readonly asks: () => readonly StandingAsk[];
   /** The relay the first hello named, or null for a local boot. */
   readonly relayUrl: () => string | null;
+  /** The step a teardown waits on, with its blocker and the person's end for it; null while no teardown waits. */
+  readonly teardown?: () => { readonly what: string; readonly waitsOn: string | null; readonly end: () => void } | null;
   /** The seed's resting state for a face (null: this browser itself), named and never its bytes. */
   readonly seedRest: (face: string | null) => Promise<{ readonly seedRest: string; readonly seedWrapClass?: string }>;
   /** The origin the page reads its hearth's porch at. */
@@ -74,8 +79,23 @@ const atRest = <T extends object>(reading: T): Omit<T, "unlocked"> => {
 const orWhy = <T>(read: Promise<T>): Promise<T | { readonly unread: string }> =>
   read.catch((err: unknown) => ({ unread: err instanceof Error ? err.message : String(err) }));
 
+/** The teardown wait as public words: the step and its blocker, never its end. */
+function teardownReading(ctx: VesselConsoleCtx): { readonly waitsOn: string; readonly blocker: string | null } | null {
+  const wait = ctx.teardown?.() ?? null;
+  return wait ? { waitsOn: wait.what, blocker: wait.waitsOn } : null;
+}
+
 export function vesselConsoleLines(ctx: VesselConsoleCtx): ConsoleVerbLine[] {
+  const wait = ctx.teardown?.() ?? null;
+  // A TEARDOWN THAT WAITS stands its end as a line while it waits (clockless pattern P): the person ends that step, it reads as
+  // one that would not come down, the store lock stays held, and the boot refuses by name. The line leaves once the step settles.
+  const endLines: ConsoleVerbLine[] = wait ? [{
+    path: ["vessel", "end", "teardown"],
+    summary: `end the teardown's wait on ${wait.what}${wait.waitsOn ? ` (${wait.waitsOn})` : ""}: the store stays locked and the boot refuses by name; reload the page to stand again`,
+    run: async () => { wait.end(); return { ended: wait.what, blocker: wait.waitsOn }; },
+  }] : [];
   return [
+    ...endLines,
     {
       path: ["vessel", "read"],
       summary: "read this browser vessel: its place, standing, faces, relay, floor pin, pending asks and custody at rest",
@@ -106,6 +126,7 @@ export function vesselConsoleLines(ctx: VesselConsoleCtx): ConsoleVerbLine[] {
           relay: { dials: ctx.relayUrl(), connection: lit && worn ? lit.connectionState.getSnapshot() : null },
           floorPin,
           asks: ctx.asks(),
+          teardown: teardownReading(ctx),
           custody: { place: custody, face: faceCustody, ...("unread" in seed ? { seed } : seed), ...(admitted ? { held: house.census() } : {}) },
           vessel: lit && worn ? { did: didFromVerifyingKey(lit.identity.verifyingKey), verifyingKey: lit.identity.verifyingKey, activeWikiId: lit.activeWikiId, ...(lit.wikiAwaitsFace ? { wikiAwaits: lit.wikiAwaitsFace.message } : {}) } : null,
           withheld: admitted ? [] : ["faces.worn", "custody.place.unlocked", "custody.face.unlocked", "custody.held"],

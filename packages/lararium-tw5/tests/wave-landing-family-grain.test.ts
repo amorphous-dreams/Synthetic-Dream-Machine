@@ -63,4 +63,18 @@ describe("the landing queue tells each slice it lands", () => {
     await quiet.checkpoint();
     expect(idle).toEqual([]);
   });
+
+  test("the breath tells actual landings, never attempts; the queue's wave stands on the board with its owed titles", async () => {
+    const told: number[] = [];
+    const waves: Array<{ depth: number; reserve: number; drained: number; family: string }> = [];
+    const tap = { road: "landing", port: { moved: (_road: string, read: () => { depth: number; reserve: number; drained: number; family: string }) => { waves.push(read()); } } };
+    const landing = new WaveLanding(async (c) => { if (c.title.endsWith("/red")) throw new Error("red"); }, async () => {}, () => {}, () => {}, (landed) => { told.push(landed); }, undefined, tap);
+    await landing.checkpoint();
+    for (const t of ["a", "b", "red"]) landing.enqueue(change(`lar:///t/tally/${t}`));
+    await landing.idle();
+    expect(told).toEqual([2]);                         // three attempted, two landed
+    const last = waves[waves.length - 1]!;
+    expect(last).toMatchObject({ family: "landing", depth: 0, reserve: 1, drained: 2 });
+    expect(waves.some((w) => w.depth === 3)).toBe(true);
+  });
 });

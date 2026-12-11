@@ -24,7 +24,7 @@ import type { PortIslandToVesselMsg } from "@lararium/mesh/record-port";
 import type { VesselRestState } from "@lararium/mesh/vessel-island-pool-core-door";
 import type { PortPolicy, PortPlacement } from "@lararium/mesh/port-lease";
 import { Repo }                              from "@automerge/automerge-repo";
-import { StrictIndexedDBStorageAdapter } from "./strict-idb-adapter.js";
+import { StrictIndexedDBStorageAdapter, idbOpenBlocked } from "./strict-idb-adapter.js";
 import { browserDeviceFiling } from "./browser-device-filing.js";
 import { writeBrowserFaceLabel } from "./browser-face-labels.js";
 import { shoreStorage } from "@lararium/mesh/prototype-key-shore-door";
@@ -244,7 +244,7 @@ import { nameFace, faceTreeIdOf, faceTreeStands } from "./browser-face-custody.j
 import { keeperSeatOf } from "./keeper-seat.js";
 import { clearCustodyVerb, standFounderFace, type CustodyAsk, type CustodyAnswer } from "./browser-boot-custody.js";
 import { sweepOrphanBrowserWards } from "./browser-ward-tree.js";
-import { guardedBoot, takeDownBoot, BootTeardownRefusal, type BootHold } from "./guarded-boot.js";
+import { guardedBoot, takeDownBoot, BootTeardownRefusal, type BootHold, type TeardownWait } from "./guarded-boot.js";
 import { daemonIslandDown } from "./daemon-island-down.js";
 import { shoreInbound } from "@lararium/mesh/prototype-key-shore-door";
 // ── Bootstrap artifact (IDB-persisted) ──────────────────────────────────────────
@@ -404,6 +404,12 @@ export interface BrowserVesselOptions extends LarariumVesselOptions {
    * ask names its kind: `open` reads a standing ward, and a bind asks `bind` then `retype` and binds only where both match.
    */
   askWardRoute?: (act: string, kind: WardAskKind) => Promise<WardRoute>;
+  /**
+   * A FAILED BOOT'S TEARDOWN NAMES ITS WAIT (`guarded-boot`): each step it waits on, with its blocker where it reads one (a
+   * store whose IndexedDB open stands blocked), and the person's `end` for that step; null once the teardown ends. Absent, a
+   * step that never settles holds the page until the blocker lets go.
+   */
+  onTeardownWait?: (wait: TeardownWait | null) => void;
   portPolicy?: PortPolicy;
   onPortMessage?: (binding: string, islandKey: string, msg: PortIslandToVesselMsg) => void;
   idbName?:        string;
@@ -707,7 +713,7 @@ export async function openBrowserVessel(opts: BrowserVesselOptions): Promise<Bro
   // daemon worker) and THEN gives the lock back, so a refused boot (`sealed-locked` and the rest)
   // can retry in the same page over one copy of the store. A boot that cannot take its things down keeps the lock and
   // refuses by name (`BootTeardownRefusal`). A booted vessel keeps both.
-  const held: BootHold = { lock: null, stood: [] };
+  const held: BootHold = { lock: null, stood: [], ...(opts.onTeardownWait ? { onWait: opts.onTeardownWait } : {}) };
   const opened = await guardedBoot(held, () => bootUnderLock(opts, held));
   let closing: Promise<void> | null = null;
   return Object.assign(opened, {
@@ -857,10 +863,11 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // THE HOMES BY FATE (fate-storage, the node's one router): custody holds the held homes and each carried face's selves
   // record, replica what a bag, a device filing, the shelf or a local caller names, transit the rest in this tab's memory.
   const clearRoster = clearRosterOf({ names: (documentId) => sealedMap.names(documentId) || deviceDocs.has(documentId), shelf: () => clearShelf });
+  const homeStores = [new StrictIndexedDBStorageAdapter(`${idbName}:custody`), new StrictIndexedDBStorageAdapter(`${idbName}:replica`)] as const;
   const vesselFate = fateStorage({
     homes: {
-      custody: shoreStorage(new StrictIndexedDBStorageAdapter(`${idbName}:custody`)),
-      replica: shoreStorage(new StrictIndexedDBStorageAdapter(`${idbName}:replica`)),
+      custody: shoreStorage(homeStores[0]),
+      replica: shoreStorage(homeStores[1]),
       transit: memoryStorage(),
     },
     fateOf: async (documentId) => secretHomes.has(documentId) || selvesRecordBagOf(documentId, carriedSelves(), litDevices()) !== null
@@ -1039,7 +1046,9 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     }
     return handle;
   };
-  held.stood.push({ what: "repo", down: () => { sealedRest.store.endHydration(); return repo.shutdown(); } });
+  held.stood.push({ what: "repo", down: () => { sealedRest.store.endHydration(); return repo.shutdown(); },
+    // The Repo's flush waits on its stores' opens: one another connection blocks names that blocker.
+    waitsOn: () => homeStores.map(idbOpenBlocked).filter((why): why is string => why !== null).join("; ") || null });
   // The first stand reads the keystore, so it runs once the Repo's stand-down stands recorded: a read that faults ends the
   // boot through its own teardown, never around it.
   let floorKeyGrant = await standFloorKey();
