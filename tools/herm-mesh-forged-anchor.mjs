@@ -9,7 +9,6 @@ import * as ident from "../packages/lararium-node/dist/src/node-vessel-identity.
 import * as raise from "../packages/lararium-node/dist/src/vessel-raise.js";
 import * as store from "../packages/lararium-node/dist/src/owned-store.js";
 import * as paths from "../packages/lararium-node/dist/src/vessel-paths.js";
-import * as pins from "../packages/lararium-node/dist/src/hearth-gate-pins.js";
 import { readPins } from "./mesh-pins.mjs";
 
 const [bundlePath, fromArg] = process.argv.slice(2);
@@ -58,7 +57,7 @@ try {
     const present = (arm) => mesh.pullAndVerifyFlow(`http://localhost:${process.env.MESH_PORT_RELAY_2 ?? "18093"}`, {
       pins: index, hearth: publisher, nexus: Buffer.from(bundle.aid, "utf8").toString("hex"),
       presentation: { kind: "place", placeKey: own, sign: async (bytes) => mesh.hexToBytes(await signOwn.signFloor(mesh.carriageFloorDutyOf(bytes), bytes)), arm },
-      audience: mesh.DAEMON_BAG_ID, deadlines: pins.dialDeadlines(), verifyingKey: publisher,
+      audience: mesh.DAEMON_BAG_ID, verifyingKey: publisher,
     });
     const twin = await present(armWith(real));
     if (!twin.ok) throw new Error(`the opening carry under A's own roll anchor did not verify at relay-2: ${JSON.stringify(twin)}`);
