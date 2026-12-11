@@ -52,3 +52,6 @@ Build-stamped classes: A code-memes (bags/lararium/.../mesh/*.mem source-sha256 
 7. git merge --no-ff into develop.
 8. Build on develop; an empty diff, else a bake over the merge (c4f9d32ab precedent).
 Between now and step 7: each bench push that moved a stamped source bakes small first.
+
+## Canon drift owed at step 7 (walk batch 6, 2026-12-11)
+The nalu canon still teaches burned clocks: `bags/lares/.../api/pono/nalu.mem:100-107` (a "20 Hz setInterval lar-event-bus loop", `LarTickCounter`: no code holds it now), `bags/lararium/.../api/nalu-engine.mem:143` ("a per-URI debounce"), `projection-nalu.mem` ("window GROWS"). True each to the clockless patterns (H E D C P S) and the landed F1/F2/F4 shapes; the remaining setIntervals in code (engine-meter, main.ts heap meter, store-door ticker, boot-wait) pace or sample, never decide; read store-door.ts:319 and boot-wait.ts:47 once to confirm.
