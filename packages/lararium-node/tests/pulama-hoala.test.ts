@@ -76,7 +76,7 @@ describe("RED a hoʻāla lei wakes a restarted keeper: lit, one return spent, on
     // THE RECEIPT rests signed under the pūlama's key, naming the lei, the return and the faces lit.
     const by = await pulamaSignerOf(woken.holder);
     const receipt = verifiedPulamaRecord(await h.records.read(hoalaReceiptTitle(String(strung["lei"]), 1)), by.key);
-    expect(receipt?.body).toMatchObject({ act: "hoala-woke", lei: strung["lei"], n: 1, of: 2, closure: D, image: IMAGE, faces: [{ fcid: h.face.fcid, ordinal: 0 }] });
+    expect(receipt?.body).toMatchObject({ act: "hoala-woke", lei: strung["lei"], n: 1, of: 2, closure: D, image: IMAGE, faces: [{ custodyId: h.face.custodyId, ordinal: 0 }] });
     // THE RATCHET: the slot moved to the next return under a fresh device key, and the key before it stands destroyed.
     expect(await woken.door({ op: "status" })).toMatchObject({ lit: true, litBy: "hoala", hoala: { returns: 2, left: 1, verified: true } });
     expect(h.keys()).toHaveLength(1);
@@ -249,7 +249,7 @@ describe("RED the lei's caps license the admit: a standing lei spends a return a
     const admitted = await h.lit({ op: "hoala-admit" });
     expect(admitted).toMatchObject({ op: "hoala-admit", reading: "admitted", admitted: IMAGE, lei: strung["lei"], n: 1, of: 2, left: 1 });
     expect(admitted["tessera"]).toEqual(expect.stringMatching(/^[0-9a-f]{64}$/));
-    expect(await admissions.admitted(IMAGE, by)).toMatchObject({ faces: [{ fcid: h.face.fcid, ordinal: 0 }] });
+    expect(await admissions.admitted(IMAGE, by)).toMatchObject({ faces: [{ custodyId: h.face.custodyId, ordinal: 0 }] });
     const receipt = verifiedPulamaRecord(await h.records.read(hoalaReceiptTitle(String(strung["lei"]), 1)), by.key);
     expect(receipt?.body).toMatchObject({ act: "hoala-woke", licensed: "admit", n: 1, of: 2, image: IMAGE });
     expect(await h.lit({ op: "status" })).toMatchObject({ hoala: { left: 1 } });

@@ -47,7 +47,7 @@ This table covers every `buildTable()` entry in `packages/lararium-node/src/vaul
 | `vessel-rotating` | floor | ''S:'' the staged replacement signer and its signed rotation, present only between a rotation's stage and publish. |
 | `s-slots` `:246-248` | floor | ''D/S split:'' the node S tree wraps one random S key and seals `gate-root` alone. Each face has its own FCK tree, and no face FCK wraps under a node key. |
 | `sk-slots` `:249-251` | floor | ''S conditional, node:'' retire current S-key-to-SK wrapping. No serving record exists today (`:12-14`). A future serving payload gets its own named S key and boot rule before this tree survives. |
-| `fk-slots` `face-custody.ts` | floor | ''D (the face's own tree):'' one tree per face at `faces/<fcid>/fk-slots.bin`, wrapping that face's random custody key under each human route that face asked for. No S key wraps it and no sibling face's route opens it; the face's records and this tree rest in one directory, so a bundle or a removal moves them together. |
+| `fk-slots` `face-custody.ts` | floor | ''D (the face's own tree):'' one tree per face at `faces/<custodyId>/fk-slots.bin`, wrapping that face's random custody key under each human route that face asked for. No S key wraps it and no sibling face's route opens it; the face's records and this tree rest in one directory, so a bundle or a removal moves them together. |
 | `face-index` `face-index.ts` | floor-plain | ''F:'' the one floor record that names the faces a node can unlock before any face opens: the count of faces (tombstones included), each group's digest, each founding ask's digest and each random directory name, and no other byte. It routes and never decides; see #/the-floor-index. |
 | `vessel-card` `:254-256` | retired | A stored Keyhive place ContactCard refuses the boot by name; the public place founding card and KEL remain F. |
 | `charter` `:257-259` | floor-plain | ''F:'' signed public founding charter. |
@@ -71,11 +71,11 @@ This table covers every `buildTable()` entry in `packages/lararium-node/src/vaul
 | `grant-pending` `:297-298` | hot, reserved | ''D, LEAD:'' split per granting/target face and bind the authority relation; reject an unassigned pending secret. There is no current writer. |
 | `admissions` `:299-300` | hot, reserved | ''D, LEAD:'' confidential admission state partitions by owning face; public signed proof may be F after payload audit. There is no current writer. |
 | `anchors` `:301-302` | face-hot | ''D:'' face-indexed anchor lines and private identity state under that face. Current `bundle: lines` is an export selector, not key separation. |
-| `persona-roster` `node-vessel-identity.ts` | face-hot | ''D:'' each face keeps its own root line at `faces/<fcid>/.persona-roster-h<N>.json`, selected by handle index (= ordinal). No shared roster stands: the floor index names the faces, and a locked `persona list` prints those public indices alone. `bundle: lines` carries the one line that names the face's root. |
+| `persona-roster` `node-vessel-identity.ts` | face-hot | ''D:'' each face keeps its own root line at `faces/<custodyId>/.persona-roster-h<N>.json`, selected by handle index (= ordinal). No shared roster stands: the floor index names the faces, and a locked `persona list` prints those public indices alone. `bundle: lines` carries the one line that names the face's root. |
 | `persona-petnames` `node-vessel-identity.ts` | face-hot | ''D:'' per-face private name in the face's own record (`.persona-petnames-h<N>.json`); it appears only after that face unlocks. |
 | `persona-declarations` `node-vessel-identity.ts` | face-hot | ''D:'' each face's private declaration (handle, seat claim, chair) in its own record (`.persona-declarations-h<N>.json`). A signed, intentionally public declaration travels by its own published record and never by this record. |
 | `public-handles` `node-vessel-identity.ts` | face-hot | ''D:'' the owner mapping of a face's own published record in its own record (`.persona-public-handles-h<N>.json`); public handle bytes ride their own signed record. |
-| `vessel-face-key` `face-key-custody.ts` | face-hot | ''D:'' the private face-scoped vessel key rests in the local face whose proof key the scope names, `faces/<fcid>/vessel-face-key-h<N>-<scope digest>.bin`; the founding or join that minted it binds it, and a reader finds it by the scope digest across the face directories (names alone) before that face's key opens it. It stays local, outside a face bundle. |
+| `vessel-face-key` `face-key-custody.ts` | face-hot | ''D:'' the private face-scoped vessel key rests in the local face whose proof key the scope names, `faces/<custodyId>/vessel-face-key-h<N>-<scope digest>.bin`; the founding or join that minted it binds it, and a reader finds it by the scope digest across the face directories (names alone) before that face's key opens it. It stays local, outside a face bundle. |
 | `face-address-secret` `fleet-join-custody.ts` | face-hot | ''D:'' the face's fleet address secret rests in that face, `face-address-secret-g<sha256 of its PersonaGroup>.bin`; the name's digest is the group digest the floor index holds. Local unless a defined face recovery route includes it. |
 | `vessel-face-tag` `vessel-face-tag-store.ts` | face-hot | ''D:'' the face's tag secret, 32 random bytes this vessel mints at the face's founding or its first join request, `vessel-face-tag-g<group digest>.bin` in that face; no seed derives it, so no place seed or floor key computes any face's blinded tag. A re-join on the face presents the same tag. It stays on its vessel (`bundle: stays`). |
 | `vessel-face-tag-ask` `vessel-face-tag-store.ts` | face-hot | ''D:'' the same secret while a founding's ask names the face, `vessel-face-tag-ask-<ask digest>.bin`; the founding's settle moves it onto the group's record. It stays on its vessel. |
@@ -126,7 +126,7 @@ The exact `CUSTODY_RECORD` alternatives are at `packages/lararium-browser/src/br
 | `nexus-key/h<N>/*` | ''D:'' that face's private per-Nexus keys; public verification line F if separately represented. |
 | `vessel-face-key/*|*` | ''D:'' the face named by authenticated relation, never inferred from delimiter text alone; add owner lookup/binding. |
 | `face-address-secret/*` | ''D:'' that face's address secret, the one its catalog half's address derives from (`faceCatalogDocUrl`); it rides the face's bundle and a fleet join's answer, and lands under the face's own record; add authenticated owner mapping. |
-| `vessel-face-tag/<PersonaGroup>` | ''D:'' that face's random tag secret, minted at the face's founding or first join request and derived from no seed; it rests under that face's own tree (`face-sealed/<fcid>/vessel-face-tag`) beside the pending join. |
+| `vessel-face-tag/<PersonaGroup>` | ''D:'' that face's random tag secret, minted at the face's founding or first join request and derived from no seed; it rests under that face's own tree (`face-sealed/<custodyId>/vessel-face-tag`) beside the pending join. |
 | `fleet-join-pending` `fleet-join-custody.ts` | face-hot | ''D:'' one pending join per target face, `fleet-join-pending-g<group digest>.json` in that face (its X25519 secret and request); the joiner founds the face's custody at its request, so a pending join with no face refuses by name. |
 | `walk/*` | ''D/F split, LEAD:'' private face receipt/relationship D; proved blind ciphertext carriage F. |
 
@@ -213,7 +213,7 @@ A node with no omnibus key still has to name the faces it can unlock before any 
 
 ''The index routes and never decides.'' It rests at F, unauthenticated, so a swapped or tampered entry could point a group at another face's tree. After an unlock, the D anchors record under that face's own FCK names its PersonaGroup; the vessel compares that group with the index entry's digest and refuses by name on a mismatch, before it seats anything. The index never chooses a worn face's authority either: `readFace` reads the sealed anchor.
 
-''The owner in every D context is the face custody id (`fcid`),'' a random 16-byte id minted with the face's slot tree at the founding's start. It is immutable and never reused. Records that exist before the PersonaGroup does (the persona root, the founding's atom ask) seal under it, and so do the records after, so nothing re-seals when the group arrives. The anchors record binds the fcid to the PersonaGroup. Records are local and never cross vessels, so the id needs no cross-vessel stability.
+''The owner in every D context is the face custody id (`custodyId`),'' a random 16-byte id minted with the face's slot tree at the founding's start. It is immutable and never reused. Records that exist before the PersonaGroup does (the persona root, the founding's atom ask) seal under it, and so do the records after, so nothing re-seals when the group arrives. The anchors record binds the custodyId to the PersonaGroup. Records are local and never cross vessels, so the id needs no cross-vessel stability.
 
 The reds: the index of two founded faces carries no field beyond the entries' tree filename, group digest and ask digest and no byte of either face's name, handle, KEL prefix, root key or label, and reads the same whether the faces are locked or open; swapping two entries' trees makes an unlock open a tree and then refuse at the anchors check, with no face seated. The controls: the digests in the index are the digests the carriers on disk bear, the honest index seats its face, and `vault status` prints the count and the digests alone.
 
@@ -255,7 +255,7 @@ Wave D audit of every child the sealed custody root derives and of the vessel's 
 
 ''The serving tree'' (`sk-slots.bin`) stands on its own: the serving key (SK) wraps under its own slots, bound over the founding route with a wrapped key, salt and slot ids of their own, and no other key wraps it. A rotation of the S key moves no byte of it.
 
-''The face tree'' (`faces/<fcid>/fk-slots.bin`) wraps that face's FCK under the face's routes. The three trees stay independent whatever route they share: a rotation or unbind on one leaves the others opening (`face-s-independence.test.ts`).
+''The face tree'' (`faces/<custodyId>/fk-slots.bin`) wraps that face's FCK under the face's routes. The three trees stay independent whatever route they share: a rotation or unbind on one leaves the others opening (`face-s-independence.test.ts`).
 
 ''One typed credential per light.'' The pūlama's light (`lares pulama light`) opens S and the faces it lights; `lares wear N` names the face the composition mounts. A vessel holding several faces and told none refuses `face-not-named`. The credential reaches only the trees it fits; a face it does not fit stays shut.
 
@@ -281,6 +281,6 @@ Wave D audit of every child the sealed custody root derives and of the vessel's 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/research/custody-per-face-2026`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/sealed-store`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;2QkcGXyCG7Ak8qWPjhp6cQnmUGCWKeMUpyAVtRjx1yc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Xjnsy-MmNttTyF6LJRMatzSb2_MJX29kwgvAo4Of99M`>>
 
 <<^ code=`&#x0004;` to=`?`>>

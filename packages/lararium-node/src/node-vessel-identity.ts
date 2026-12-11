@@ -811,10 +811,10 @@ export function sovereignStands(): boolean {
   const holder = standingCustody();
   if (holder === null || !holder.isUnlocked()) return false;
   const faces = readFaceIndexSync(larIdentityDir()).faces;
-  const named = faces.flatMap((f, ordinal) => ("fcid" in f ? [{ ordinal, fcid: f.fcid }] : []));
+  const named = faces.flatMap((f, ordinal) => ("custodyId" in f ? [{ ordinal, custodyId: f.custodyId }] : []));
   if (named.length === 0) return true;
   const open = new Set(holder.unlockedFaces());
-  const openOrdinals = named.filter((f) => open.has(f.fcid)).map((f) => f.ordinal);
+  const openOrdinals = named.filter((f) => open.has(f.custodyId)).map((f) => f.ordinal);
   return daemonMountOf(openOrdinals) !== undefined;
 }
 

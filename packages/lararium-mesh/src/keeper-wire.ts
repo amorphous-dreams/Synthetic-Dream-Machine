@@ -48,7 +48,7 @@ export const KEEPER_PROTOCOL_TABLE = {
     refused: { reading: 1, why: 0 },
     res:     { id: 1, ok: 1, v: 0, err: 0 },
     ev:      { standing: 1, derived: 1 },
-    closing: { fcid: 1, opening: 1 },
+    closing: { custodyId: 1, opening: 1 },
   },
   laws: [
     "one frame per line, JSON; bytes ride as {$b: base64} wherever a value holds a Uint8Array",
@@ -64,7 +64,7 @@ export function keeperProtocolAddressOf(table: unknown): string {
 }
 
 /** THIS BUILD'S KEEPER PROTOCOL: `keeperProtocolAddressOf(KEEPER_PROTOCOL_TABLE)`, pinned. */
-export const KEEPER_PROTOCOL = "8dd6905800e462511e5815b5fffcb1aa247ddb4d7550ff4c8f0991c0b0cc5b58";
+export const KEEPER_PROTOCOL = "86246981f86018099cf288beceda092bfc060f78c06d758be2a4e1738c787f4a";
 
 /** The refusal a keeper gives a hello that names another protocol. */
 export const KEEPER_PROTOCOL_SKEW = "protocol-skew";
@@ -97,7 +97,7 @@ export const KEEPER_MAX_LINE = 96 * 1024 * 1024;
 export type RecordReading =
   | { readonly reading: "opens"; readonly plaintext: Uint8Array }
   | { readonly reading: "absent" }
-  | { readonly reading: "locked"; readonly fcid?: string }
+  | { readonly reading: "locked"; readonly custodyId?: string }
   | { readonly reading: "unavailable"; readonly why: string };
 
 /** A refusal the keeper names: a hello it does not serve, an operation outside the session, a keeper that rests unlit. */
@@ -160,14 +160,14 @@ export function decodeFrame(line: string): KeeperFrame | null {
 }
 
 /** A refusal as it rides a `res` frame: its class name, its message, and the fields its class carries. */
-export interface PackedRefusal { readonly name: string; readonly message: string; readonly fcid?: string; readonly home?: string; readonly file?: string; readonly reading?: string }
+export interface PackedRefusal { readonly name: string; readonly message: string; readonly custodyId?: string; readonly home?: string; readonly file?: string; readonly reading?: string }
 
 export function packRefusal(err: unknown): PackedRefusal {
   if (!(err instanceof Error)) return { name: "Error", message: String(err) };
-  const e = err as Error & { fcid?: unknown; home?: unknown; file?: unknown; reading?: unknown };
+  const e = err as Error & { custodyId?: unknown; home?: unknown; file?: unknown; reading?: unknown };
   return {
     name: e.name, message: e.message,
-    ...(typeof e.fcid === "string" ? { fcid: e.fcid } : {}), ...(typeof e.home === "string" ? { home: e.home } : {}),
+    ...(typeof e.custodyId === "string" ? { custodyId: e.custodyId } : {}), ...(typeof e.home === "string" ? { home: e.home } : {}),
     ...(typeof e.file === "string" ? { file: e.file } : {}), ...(typeof e.reading === "string" ? { reading: e.reading } : {}),
   };
 }
@@ -199,17 +199,17 @@ export function sameReading(a: RecordReading, b: RecordReading): boolean {
   if (a.reading !== b.reading) return false;
   if (a.reading === "opens" && b.reading === "opens") return sameBytes(a.plaintext, b.plaintext);
   if (a.reading === "unavailable" && b.reading === "unavailable") return a.why === b.why;
-  if (a.reading === "locked" && b.reading === "locked") return a.fcid === b.fcid;
+  if (a.reading === "locked" && b.reading === "locked") return a.custodyId === b.custodyId;
   return true;
 }
 
 /** A reading as it arrived off the channel, or null where the value forms none. */
 export function readingOf(raw: unknown): RecordReading | null {
-  const r = raw as { reading?: unknown; plaintext?: unknown; why?: unknown; fcid?: unknown } | null;
+  const r = raw as { reading?: unknown; plaintext?: unknown; why?: unknown; custodyId?: unknown } | null;
   if (typeof r !== "object" || r === null) return null;
   if (r.reading === "opens" && r.plaintext instanceof Uint8Array) return { reading: "opens", plaintext: r.plaintext };
   if (r.reading === "absent") return { reading: "absent" };
-  if (r.reading === "locked") return typeof r.fcid === "string" ? { reading: "locked", fcid: r.fcid } : { reading: "locked" };
+  if (r.reading === "locked") return typeof r.custodyId === "string" ? { reading: "locked", custodyId: r.custodyId } : { reading: "locked" };
   if (r.reading === "unavailable" && typeof r.why === "string") return { reading: "unavailable", why: r.why };
   return null;
 }

@@ -64,15 +64,15 @@ describe("the roll — two live epochs, nothing older", () => {
     expect(existsSync(hostingDirPath(1, AID)!)).toBe(false);
     const rolled = await rollHosting({ nexusAid: AID, leafSeed: LEAF, face: 1 });
     const record = hostingDirPath(1, AID)!;
-    expect(record).toBe(join(c.homes.identity, "faces", other.fcid, ...hostingRecordDir(1, AID).split("/")));
+    expect(record).toBe(join(c.homes.identity, "faces", other.custodyId, ...hostingRecordDir(1, AID).split("/")));
     expect(existsSync(join(record, "state.json"))).toBe(true);
     expect(readFckCarrier(readFileSync(join(record, "state.json")))).toBe("sealed");
     expect(existsSync(hostingDirPath(0, AID)!)).toBe(false);
-    await c.holder.lockFace(other.fcid);
+    await c.holder.lockFace(other.custodyId);
     expect(await refusal(readHostingState(AID))).toBeInstanceOf(FaceLocked);
     expect((await c.holder.faceStanding({ ordinal: 0 }))?.unlocked).toBe(true);
     expect(await c.holder.unlockFace({ ordinal: 1 }, [{ kind: "passphrase", passphrase: FIXTURE_PASSPHRASE }])).toMatchObject({ reading: "opens" });
-    await c.holder.lockFace(first!.fcid);
+    await c.holder.lockFace(first!.custodyId);
     expect((await readHostingState(AID))?.current).toEqual(rolled.act);
   });
 
@@ -295,7 +295,7 @@ describe("the burn — once, sealed, refuse before destroy", () => {
     expect(rollHosting.length).toBe(1);
     await rollHosting({ nexusAid: AID, leafSeed: LEAF });
     const face = await c.holder.faceStanding({ ordinal: 0 });
-    expect(hostingDirPath(0, AID)!).toBe(join(c.homes.identity, "faces", face!.fcid, ...hostingRecordDir(0, AID).split("/")));
+    expect(hostingDirPath(0, AID)!).toBe(join(c.homes.identity, "faces", face!.custodyId, ...hostingRecordDir(0, AID).split("/")));
     expect(existsSync(join(hostingDirPath(0, AID)!, "state.json"))).toBe(true);
     // A hosting directory that refuses its listing refuses the count by name: it never reads as zero.
     rmSync(hostingDirPath(0, AID)!, { recursive: true });

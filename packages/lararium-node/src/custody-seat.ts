@@ -151,7 +151,7 @@ export async function readCustodyRecord(home: CustodyHome, file: string): Promis
   const r = await (await openedCustody()).readRecord(home, file);
   if (r.reading === "opens") return r.plaintext;
   if (r.reading === "absent") return null;
-  if (r.reading === "locked") throw r.fcid ? new FaceLocked(r.fcid) : new CustodyLocked();
+  if (r.reading === "locked") throw r.custodyId ? new FaceLocked(r.custodyId) : new CustodyLocked();
   throw new CustodyRecordUnavailable(home, file, r.why);
 }
 
@@ -170,7 +170,7 @@ export async function updateCustodyRecord<T>(
   return (await openedCustody()).updateRecord(home, file, (r) => {
     if (r.reading === "opens") return decide(r.plaintext);
     if (r.reading === "absent") return decide(null);
-    if (r.reading === "locked") throw r.fcid ? new FaceLocked(r.fcid) : new CustodyLocked();
+    if (r.reading === "locked") throw r.custodyId ? new FaceLocked(r.custodyId) : new CustodyLocked();
     throw new CustodyRecordUnavailable(home, file, r.why);
   });
 }
@@ -230,7 +230,7 @@ export async function updateColdCustodyRecord<T>(
   return (await openedCustody()).updateColdRecord(home, file, (r) => {
     if (r.reading === "opens") return decide(r.plaintext);
     if (r.reading === "absent") return decide(null);
-    if (r.reading === "locked") throw r.fcid ? new FaceLocked(r.fcid) : new CustodyLocked();
+    if (r.reading === "locked") throw r.custodyId ? new FaceLocked(r.custodyId) : new CustodyLocked();
     throw new CustodyRecordUnavailable(home, file, r.why);
   });
 }
@@ -288,20 +288,20 @@ export async function foundFaceCustody(args: Parameters<CustodyHolder["foundFace
   return (await openedCustody()).foundFace(args);
 }
 /** Bind a founded face to its group's digest. */
-export async function bindFaceCustody(fcid: string, groupDigest: string): Promise<void> {
-  return (await openedCustody()).bindFace(fcid, groupDigest);
+export async function bindFaceCustody(custodyId: string, groupDigest: string): Promise<void> {
+  return (await openedCustody()).bindFace(custodyId, groupDigest);
 }
 /** Retire a bound face's founding ask from the floor index. */
-export async function retireFaceAskCustody(fcid: string): Promise<void> {
-  return (await openedCustody()).retireFaceAsk(fcid);
+export async function retireFaceAskCustody(custodyId: string): Promise<void> {
+  return (await openedCustody()).retireFaceAsk(custodyId);
 }
 /** What the floor index names for a face and whether it stands unlocked. Null when the index names none. */
 export async function faceStandingCustody(face: FaceRef): ReturnType<CustodyHolder["faceStanding"]> {
   return (await openedCustody()).faceStanding(face);
 }
 /** A reserved face takes its founding ask. */
-export async function bindFaceAskCustody(fcid: string, askDigest: string): Promise<void> {
-  return (await openedCustody()).bindFaceAsk(fcid, askDigest);
+export async function bindFaceAskCustody(custodyId: string, askDigest: string): Promise<void> {
+  return (await openedCustody()).bindFaceAsk(custodyId, askDigest);
 }
 
 /**
@@ -324,7 +324,7 @@ export async function unlockedFaceOrdinals(): Promise<number[]> {
   const open = new Set(holder.unlockedFaces());
   const index = readFaceIndexSync(larIdentityDir());
   const out: number[] = [];
-  index.faces.forEach((f, ordinal) => { if ("fcid" in f && open.has(f.fcid)) out.push(ordinal); });
+  index.faces.forEach((f, ordinal) => { if ("custodyId" in f && open.has(f.custodyId)) out.push(ordinal); });
   return out;
 }
 
@@ -336,7 +336,7 @@ export async function unlockedFaceOrdinals(): Promise<number[]> {
 export async function openFaceFileNames(): Promise<string[]> {
   const open = new Set((await openedCustody()).unlockedFaces());
   const dir = larIdentityDir();
-  return [...new Set(listFaceFiles(dir, readFaceIndexSync(dir)).filter(([fcid]) => open.has(fcid)).map(([, name]) => name))].sort();
+  return [...new Set(listFaceFiles(dir, readFaceIndexSync(dir)).filter(([custodyId]) => open.has(custodyId)).map(([, name]) => name))].sort();
 }
 
 // ── the ward: one fresh unlock of a face's ward key per act (seat-harness#/the-ward) ─────────────────────────────────

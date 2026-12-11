@@ -12,7 +12,7 @@
  * (`requireArchiveOf`), so an Archive of another identity refuses with nothing moved.
  *
  * THE KEYSTORE KEEPS NONE. A `veil-archive-g<PersonaGroup>` record an earlier custody left in the keystore (resting as
- * `face-sealed/<fcid>/veil-archive`) stays orphaned and unread: nothing here opens it, and removing it stays the operator's
+ * `face-sealed/<custodyId>/veil-archive`) stays orphaned and unread: nothing here opens it, and removing it stays the operator's
  * hand act (founding-runbook#/veil-orphans).
  *
  * Meme: lar:///ha.ka.ba/lararium/browser/browser-keyhive-archive

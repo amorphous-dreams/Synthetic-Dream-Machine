@@ -150,7 +150,7 @@ interface Cut {
   /** The working address the face derived on A for one wiki, from the address secret A held. */
   readonly workingUrl: string;
   /** The custody keys of A as A held them, read before A was destroyed: the face's FCK and the node key (S). */
-  readonly heldKeys: { readonly fck: Uint8Array; readonly nodeKey: Uint8Array; readonly fcid: string };
+  readonly heldKeys: { readonly fck: Uint8Array; readonly nodeKey: Uint8Array; readonly custodyId: string };
   /** Where the face enrolled recovery contacts before the cut: the bundle cut BEFORE that enrolment, each recovery contact's own half, and A's board after it. */
   readonly enrolled?: {
     readonly early: { readonly sealedBody: Uint8Array; readonly bundleKey: Uint8Array; readonly body: FaceBundleBody };
@@ -159,15 +159,15 @@ interface Cut {
   };
 }
 /** The face's FCK and the node key as the standing vessel's trees open them under the test route: what a bundle must never carry. */
-async function readHeldKeys(): Promise<{ fck: Uint8Array; nodeKey: Uint8Array; fcid: string }> {
+async function readHeldKeys(): Promise<{ fck: Uint8Array; nodeKey: Uint8Array; custodyId: string }> {
   const homes = { identity: larIdentityDir(), storage: larDataDir(), seal: larSealHome() };
   const io = new FsCustodyIo(homes);
   const creds = [{ kind: "passphrase" as const, passphrase: TEST_PASSPHRASE }, { kind: "passphrase" as const, passphrase: FIXTURE_PASSPHRASE }];
   const standing = (await seatedCustody()!.faceStanding({ ordinal: 0 }))!;
-  const face = await openFaceTree({ io, homes, fcid: standing.fcid, credentials: creds });
+  const face = await openFaceTree({ io, homes, custodyId: standing.custodyId, credentials: creds });
   const node = await unlockCustody({ io, homes, credentials: creds });
   if (face.reading !== "opens" || node.reading !== "opens") throw new Error(`the fixture's trees do not open under the test routes: face ${face.reading}, node ${node.reading}`);
-  return { fck: Uint8Array.from(face.fck), nodeKey: Uint8Array.from(node.treeKey), fcid: standing.fcid };
+  return { fck: Uint8Array.from(face.fck), nodeKey: Uint8Array.from(node.treeKey), custodyId: standing.custodyId };
 }
 
 /** Cut face 0's bundle on the standing vessel under a fresh key, with an empty memory section. */
@@ -363,7 +363,7 @@ describe("a face returns from its bundle onto a fresh vessel", () => {
     expect(forms(a.heldKeys.fck).some((f) => planted.includes(f))).toBe(true);
     expect(carries(a.heldKeys.fck)).toBe(false);
     expect(carries(a.heldKeys.nodeKey)).toBe(false);
-    expect(bodyText).not.toContain(a.heldKeys.fcid);
+    expect(bodyText).not.toContain(a.heldKeys.custodyId);
   });
 
   test("R13 — a restore opens no sibling: with the sibling face LOCKED the face still returns, and the sibling's ciphertext stays byte-identical", async () => {
@@ -373,16 +373,16 @@ describe("a face returns from its bundle onto a fresh vessel", () => {
     const sibling = (await holder.faceStanding({ ordinal: 0 }))!;
     const siblingBytes = (): string => {
       const h = createHash("sha256");
-      const dir = join(larIdentityDir(), "faces", sibling.fcid);
+      const dir = join(larIdentityDir(), "faces", sibling.custodyId);
       for (const name of readdirSync(dir).sort()) h.update(name).update(readFileSync(join(dir, name)));
       return h.digest("hex");
     };
     const before = siblingBytes();
-    await holder.lockFace(sibling.fcid);                                     // the sibling rests shut for the whole restore
+    await holder.lockFace(sibling.custodyId);                                     // the sibling rests shut for the whole restore
     expect(holder.unlockedFaces()).toEqual([]);
     const restored = await restoreFaceBundle({ sealedBody: a.sealedBody, bundleKey: a.bundleKey, as: 1, withRepo });
     expect(restored.face).toEqual({ handleIndex: 1, verifyingKey: a.rootKey });
-    expect(holder.unlockedFaces().includes(sibling.fcid)).toBe(false);       // the restore opened nothing of the sibling
+    expect(holder.unlockedFaces().includes(sibling.custodyId)).toBe(false);       // the restore opened nothing of the sibling
     expect(siblingBytes()).toBe(before);                                     // and moved nothing of it
   });
 

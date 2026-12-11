@@ -4181,18 +4181,18 @@ async function prepareNodeBootOn(
         // and the same opening still stands when the proof is accepted; a lock, or a lock and re-open, voids it. Nothing it
         // reads reaches the live Repo, proved or not. Under a pūlama, a lock not yet heard stays a message's latency wide; the gate's
         // contract (`SiblingFaceGate`) names that window and why a read inside it proves nothing a read before the lock would not.
-        let opened: { readonly fcid: string; readonly opening: string } | null = null;
+        let opened: { readonly custodyId: string; readonly opening: string } | null = null;
         const sibling = await proveSiblingFromRest({ storage: sealedRest.store, personaUrl: plane.url, group: plane.personaGroupId,
           face: {
             open: async () => {
               const holder = standingCustody();
               if (holder === null || !holder.isUnlocked()) return null;
               const standing = await holder.faceStanding({ group: personaGroupDigest(plane.personaGroupId) });
-              const opening = standing?.unlocked === true ? holder.faceOpening?.(standing.fcid) ?? null : null;
-              opened = standing && opening !== null ? { fcid: standing.fcid, opening } : null;
-              return opened ? `${opened.fcid}#${opened.opening}` : null;
+              const opening = standing?.unlocked === true ? holder.faceOpening?.(standing.custodyId) ?? null : null;
+              opened = standing && opening !== null ? { custodyId: standing.custodyId, opening } : null;
+              return opened ? `${opened.custodyId}#${opened.opening}` : null;
             },
-            stillOpen: () => { const holder = standingCustody(); return opened !== null && holder !== null && holder.isUnlocked() && holder.faceOpening?.(opened.fcid) === opened.opening; },
+            stillOpen: () => { const holder = standingCustody(); return opened !== null && holder !== null && holder.isUnlocked() && holder.faceOpening?.(opened.custodyId) === opened.opening; },
           },
           carried: [secretHome?.handle.doc()],
           prove: (records) => {
@@ -4415,14 +4415,14 @@ async function prepareNodeBootOn(
     };
     /** The custody opening a face stands under now, read off the standing holder by the custody id; null where none reads. */
     const custodyOpeningNow = (ordinal: number): string | null => {
-      const fcid = custodyIdOf.get(ordinal);
-      return fcid !== undefined ? standingCustody()?.faceOpening?.(fcid) ?? null : null;
+      const custodyId = custodyIdOf.get(ordinal);
+      return custodyId !== undefined ? standingCustody()?.faceOpening?.(custodyId) ?? null : null;
     };
     /** Read and keep a face's custody id; its custody opening now, under that id. */
     const noteCustody = async (ordinal: number): Promise<string | null> => {
       const standing = await standingCustody()?.faceStanding({ ordinal }).catch(() => null) ?? null;
       if (standing === null) return null;
-      custodyIdOf.set(ordinal, standing.fcid);
+      custodyIdOf.set(ordinal, standing.custodyId);
       return custodyOpeningNow(ordinal);
     };
     /** The faces the island's LAST open composed with: a restart releases every closing face it left out (the supervisor). */
@@ -4539,10 +4539,10 @@ async function prepareNodeBootOn(
       served: () => unlockedFaceOrdinals(),
       closingAtSource: () => standingCustody()?.closingFaces?.() ?? [],
       custodyIdOf: (ordinal) => custodyIdOf.get(ordinal),
-      ordinalOf: (fcid) => { for (const [ordinal, id] of custodyIdOf) if (id === fcid) return ordinal; return undefined; },
+      ordinalOf: (custodyId) => { for (const [ordinal, id] of custodyIdOf) if (id === custodyId) return ordinal; return undefined; },
       custodyOpeningNow, noteCustody,
       faceStanding: async (face) => await standingCustody()?.faceStanding(face) ?? null,
-      faceClosed: async (fcid, opening) => { await standingCustody()?.faceClosed?.(fcid, opening); },
+      faceClosed: async (custodyId, opening) => { await standingCustody()?.faceClosed?.(custodyId, opening); },
       lightFace: async (ordinal) => { await lightFace(ordinal); },
       mountClosed,
       log: (line) => console.warn(line),
@@ -4555,8 +4555,8 @@ async function prepareNodeBootOn(
     const stopLightOpened = standingCustody()?.onOpened?.(sweep) ?? null;
     const stopLightClosed = standingCustody()?.onClosed?.(sweep) ?? null;
     // TWO-PHASE CLOSE, THE VESSEL'S HALF: a face this composition holds no actor for answers at once: nothing here serves it.
-    const stopLightClosing = standingCustody()?.onClosing?.((fcid, opening) => {
-      void light.closing(fcid, opening).catch((e: unknown) => console.warn(`[lit-set] the close the pūlama asked did not answer: ${e instanceof Error ? e.message : String(e)}`));
+    const stopLightClosing = standingCustody()?.onClosing?.((custodyId, opening) => {
+      void light.closing(custodyId, opening).catch((e: unknown) => console.warn(`[lit-set] the close the pūlama asked did not answer: ${e instanceof Error ? e.message : String(e)}`));
     }) ?? null;
     stood.push({ what: "the lit set's light watch", down: () => {
       faceLife.stop();

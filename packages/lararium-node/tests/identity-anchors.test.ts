@@ -112,11 +112,11 @@ describe("the identity home's sealed family", () => {
     for (const [file, path, recordName] of [
       ["anchors-h0.json", at("anchors-h0.json"), "anchors"],
     ] as const) {
-      const fcid = basename(dirname(path));
+      const custodyId = basename(dirname(path));
       const record = carrierTable().find((r) => r.record === recordName)!;
       await expect(writeFaceCarrier({
-        io: c.io, key: mintFck(), treePath: faceTreePath(c.homes.identity, fcid),
-        carrier: faceCarrierFor(c.homes, fcid, file, record), plaintext: bytesOf("under-B"),
+        io: c.io, key: mintFck(), treePath: faceTreePath(c.homes.identity, custodyId),
+        carrier: faceCarrierFor(c.homes, custodyId, file, record), plaintext: bytesOf("under-B"),
       })).rejects.toThrow(TreeKeyRefusal);
     }
     expect(readFileSync(at("anchors-h0.json")).equals(anchorStanding), "the face record never moved").toBe(true);

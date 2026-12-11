@@ -85,21 +85,21 @@ const hand = (keeper: Worker, verb: string, args: Record<string, unknown> = {}):
 const refusal = (p: Promise<unknown>): Promise<string> => p.then(() => "landed", (e: unknown) => (e as { reading?: string }).reading ?? String(e));
 
 /** A store with a sealed place record and one face's record, every key then dropped from this thread. */
-async function foundedStore(): Promise<{ idbName: string; fcid: string }> {
+async function foundedStore(): Promise<{ idbName: string; custodyId: string }> {
   const idbName = `keeper-worker-${crypto.randomUUID()}`;
   await bindSyntheticBrowserCustodySlot(idbName, "group-a");
   await writeKeystoreRecord(idbName, "secret-home", KEY);
   await writeKeystoreRecord(idbName, "face-atom/group-a", new Uint8Array(32).fill(7));
-  const fcid = (await readFaceIndexEntries(idbName)).find((e) => e !== null)!.fcid;
+  const custodyId = (await readFaceIndexEntries(idbName)).find((e) => e !== null)!.custodyId;
   overwriteEveryFaceCustody(idbName);
   lockBrowserCustody(idbName);
   expect(await refusal(readKeystoreRecord(idbName, "secret-home")), "this thread holds no place key").toBe("sealed-locked");
-  return { idbName, fcid };
+  return { idbName, custodyId };
 }
 
 describe("the browser keeper worker", () => {
   it("KW1 + KW2: the keys rest at the keeper, and survive the vessel's restart", async () => {
-    const { idbName, fcid } = await foundedStore();
+    const { idbName, custodyId } = await foundedStore();
     const keeper = await keeperWorker();
     const first = dial(keeper, idbName);
 
@@ -110,7 +110,7 @@ describe("the browser keeper worker", () => {
     expect(await unlockBrowserCustody(idbName, [ROUTE])).toMatchObject({ reading: "opens" });
     expect(await unlockFaceCustody(idbName, "group-a", [ROUTE])).toMatchObject({ reading: "opens" });
     expect(browserCustodyUnlocked(idbName), "the mirror reads the keeper's unlock").toBe(true);
-    expect(heldFaceIds(idbName), "the mirror names the face the keeper holds").toEqual([fcid]);
+    expect(heldFaceIds(idbName), "the mirror names the face the keeper holds").toEqual([custodyId]);
 
     expect(await readKeystoreRecord(idbName, "secret-home")).toEqual(KEY);
     expect(await readKeystoreRecord(idbName, "face-atom/group-a")).toEqual(new Uint8Array(32).fill(7));
@@ -217,25 +217,25 @@ describe("the browser keeper worker", () => {
   }, SLOW);
 
   it("KW7: the page's hand closes a lit face LIVE in two phases — the vessel stops serving it, answers, and only then the key locks", async () => {
-    const { idbName, fcid } = await foundedStore();
+    const { idbName, custodyId } = await foundedStore();
     const keeper = await keeperWorker();
     const client = dial(keeper, idbName);
     await unlockBrowserCustody(idbName, [ROUTE]);
     await unlockFaceCustody(idbName, "group-a", [ROUTE]);
     expect(await readKeystoreRecord(idbName, "face-atom/group-a"), "a live session serves the lit face").toEqual(new Uint8Array(32).fill(7));
-    expect(await hand(keeper, "status")).toMatchObject({ place: true, faces: [{ face: 0, fcid, lit: true }], closing: [], sessions: 1 });
+    expect(await hand(keeper, "status")).toMatchObject({ place: true, faces: [{ face: 0, custodyId, lit: true }], closing: [], sessions: 1 });
 
     // THE VESSEL'S HALF: the listener holds the close open (its flush) until the test lets it land.
     let flush!: () => void;
     const flushed = new Promise<void>((r) => { flush = r; });
     const told: string[] = [];
     const unhear = client.onClosing(async (closing) => { told.push(closing); await flushed; });
-    const locked = new Promise<void>((resolve) => { const off = onFaceSeat(idbName, (id, opened) => { if (id === fcid && !opened) { off(); resolve(); } }); });
+    const locked = new Promise<void>((resolve) => { const off = onFaceSeat(idbName, (id, opened) => { if (id === custodyId && !opened) { off(); resolve(); } }); });
 
     expect(await hand(keeper, "lock", { faces: [0] }), "the close waits on the one lit session").toEqual([{ reading: "closing", face: 0, unanswered: 1 }]);
     await new Promise<void>((r) => { const off = client.onClosing(() => { off(); r(); }); if (told.length) { off(); r(); } });
-    expect(told, "the keeper told the vessel which face closes").toEqual([fcid]);
-    expect(heldFaceIds(idbName), "the key stands while the vessel flushes").toEqual([fcid]);
+    expect(told, "the keeper told the vessel which face closes").toEqual([custodyId]);
+    expect(heldFaceIds(idbName), "the key stands while the vessel flushes").toEqual([custodyId]);
     expect(await hand(keeper, "status")).toMatchObject({ faces: [{ face: 0, lit: true }], closing: [{ face: 0, unanswered: 1 }] });
     flush();
     await locked;
@@ -247,7 +247,7 @@ describe("the browser keeper worker", () => {
     // CONTROL: with no listener serving it, a face answers its close at once.
     await unlockFaceCustody(idbName, "group-a", [ROUTE]);
     expect(await readKeystoreRecord(idbName, "face-atom/group-a")).toEqual(new Uint8Array(32).fill(7));
-    const lockedAgain = new Promise<void>((resolve) => { const off = onFaceSeat(idbName, (id, opened) => { if (id === fcid && !opened) { off(); resolve(); } }); });
+    const lockedAgain = new Promise<void>((resolve) => { const off = onFaceSeat(idbName, (id, opened) => { if (id === custodyId && !opened) { off(); resolve(); } }); });
     await hand(keeper, "lock", { faces: [0] });
     await lockedAgain;
     expect(heldFaceIds(idbName)).toEqual([]);
@@ -261,14 +261,14 @@ describe("the browser keeper worker", () => {
   }, SLOW);
 
   it("KW8: the vessel's sync mirror carries every custody change the keeper answered, in the same tick", async () => {
-    const { idbName, fcid } = await foundedStore();
+    const { idbName, custodyId } = await foundedStore();
     const keeper = await keeperWorker();
     dial(keeper, idbName);
     // THE VESSEL'S OWN ACT: its answer carries the keeper's mirror, set before the act resolves.
     await unlockBrowserCustody(idbName, [ROUTE]);
     expect(browserCustodyUnlocked(idbName), "same tick as the unlock's answer").toBe(true);
     await unlockFaceCustody(idbName, "group-a", [ROUTE]);
-    expect(heldFaceIds(idbName), "same tick as the face's unlock").toEqual([fcid]);
+    expect(heldFaceIds(idbName), "same tick as the face's unlock").toEqual([custodyId]);
     // ANOTHER DOOR'S CHANGE (the page's hand): its answer lands only once every vessel's mirror carries it.
     await hand(keeper, "lock", { faces: [0], force: true });
     expect(heldFaceIds(idbName), "same tick as the hand's forced close").toEqual([]);

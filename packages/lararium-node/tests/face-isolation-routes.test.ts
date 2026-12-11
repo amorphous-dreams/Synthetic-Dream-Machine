@@ -44,9 +44,9 @@ async function twoFaces(act: (b: { recordB: string; bytesB: Buffer; seedB: Uint8
     await seedFaceAtom(1, GROUP_B);
     const holder = seatedCustody()!;
     const standingB = (await holder.faceStanding({ group: personaGroupDigest(GROUP_B) }))!;
-    const recordB = join(faceDir(larIdentityDir(), standingB.fcid), faceAtomGroupFile(GROUP_B));
+    const recordB = join(faceDir(larIdentityDir(), standingB.custodyId), faceAtomGroupFile(GROUP_B));
     const seedB = await atomSeedOf(1);
-    if (onlyA) await holder.lockFace(standingB.fcid);
+    if (onlyA) await holder.lockFace(standingB.custodyId);
     try { await act({ recordB, bytesB: readFileSync(recordB), seedB }); } finally { await holder.lock(); unseatCustody(holder); }
   });
 }

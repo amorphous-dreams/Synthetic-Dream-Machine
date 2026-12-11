@@ -14,7 +14,7 @@
  *                 store refuses one by name (`walk-receipt-unhomed`, `browser-walk.ts`).
  *   `secret-home` S: the vessel's secret home's address, its document id and the held key its rest seals it under
  *                 (`browser-secret-home.ts`). The home holds this vessel's group-secret seals, dyads and Keyhive cap events.
- * THE FACE RECORDS rest under their own face's tree (`browser-face-custody.ts`, `face-sealed/<fcid>/<record>`), each named by the
+ * THE FACE RECORDS rest under their own face's tree (`browser-face-custody.ts`, `face-sealed/<custodyId>/<record>`), each named by the
  * face's PersonaGroup and never by a handle index: `veil-archive-g<G>`, `face-atom/<G>`, `face-anchor/<G>`,
  * `face-address-secret/<G>`, `vessel-face-tag/<G>`, `fleet-join-pending/<G>`, `vessel-face-key/<G>|<nexus>|<faceKey>`,
  * `nexus-key/<G>/<aid>`, `promoted/<G>`, `kapae/<G>`, `veil-lift/<G>` and `face-record/<G>/<record>`. A face record never rests under the place tree, and no face's record

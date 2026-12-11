@@ -221,7 +221,7 @@ function keeperRed(begun: Begun, landed: Landed, recs: Recs, prev: string | null
   if (h.begun !== begun.cid || h.prev !== begun.cid) return "landed-names-another";
   if (h.v !== g.v || g.prev !== prev) return "version-skew";
   if (h.closure !== g.next) return "closure-differs";
-  if (g.faces.some((f) => !h.faces.some((x) => x.fcid === f.fcid))) return "faces-short";
+  if (g.faces.some((f) => !h.faces.some((x) => x.custodyId === f.custodyId))) return "faces-short";
   if (h.vest !== null && (recs.vested.get(g.tessera)?.begun !== begun.cid)) return "vest-unwitnessed";
   return null;
 }
@@ -274,15 +274,15 @@ export async function keeperNameSuccessor(records: SwarmWikiPort, by: KukuluSign
  */
 export interface VestPayload {
   readonly node: Uint8Array;
-  readonly faces: ReadonlyArray<{ readonly fcid: string; readonly ordinal: number; readonly fck: Uint8Array; readonly spent: number }>;
+  readonly faces: ReadonlyArray<{ readonly custodyId: string; readonly ordinal: number; readonly fck: Uint8Array; readonly spent: number }>;
   readonly spent: number; readonly worn: number | null;
 }
 /** THE WIRE VERSION THIS IMAGE WRITES. THE READER RULE: a reader accepts every version an older image could write (each frozen as
  *  a golden slot in `pulama-keeper.test.ts`), so a successor never locks on a slot its elder sealed; a new version adds its golden. */
 const PAYLOAD_V = 1, KEY = 32;
-/** Pack a payload: v1 · node(32) · spent u32 · worn i32 (-1 null) · faces u16 · each [fcid u16+utf8 · ordinal u32 · fck(32) · spent u32]. */
-export function keeperPayloadPack(p: { readonly node: Uint8Array; readonly faces: ReadonlyArray<{ readonly fcid: string; readonly ordinal: number; readonly fck: Uint8Array; readonly spent: number }>; readonly spent: number; readonly worn: number | null }): Uint8Array {
-  const ids = p.faces.map((f) => new TextEncoder().encode(f.fcid));
+/** Pack a payload: v1 · node(32) · spent u32 · worn i32 (-1 null) · faces u16 · each [custodyId u16+utf8 · ordinal u32 · fck(32) · spent u32]. */
+export function keeperPayloadPack(p: { readonly node: Uint8Array; readonly faces: ReadonlyArray<{ readonly custodyId: string; readonly ordinal: number; readonly fck: Uint8Array; readonly spent: number }>; readonly spent: number; readonly worn: number | null }): Uint8Array {
+  const ids = p.faces.map((f) => new TextEncoder().encode(f.custodyId));
   const out = new Uint8Array(1 + KEY + 4 + 4 + 2 + ids.reduce((n, id) => n + 2 + id.length + 4 + KEY + 4, 0));
   const view = new DataView(out.buffer);
   let at = 0;
@@ -302,14 +302,14 @@ export function keeperPayloadUnpack(b: Uint8Array): VestPayload | null {
   if (!need(1 + KEY + 10) || b[at++] !== PAYLOAD_V) return null;
   const node = b.slice(at, at + KEY); at += KEY;
   const spent = view.getUint32(at); at += 4; const wornRaw = view.getInt32(at); at += 4; const n = view.getUint16(at); at += 2;
-  const faces: { fcid: string; ordinal: number; fck: Uint8Array; spent: number }[] = [];
+  const faces: { custodyId: string; ordinal: number; fck: Uint8Array; spent: number }[] = [];
   for (let i = 0; i < n; i++) {
     if (!need(2)) { node.fill(0); for (const f of faces) f.fck.fill(0); return null; }
     const len = view.getUint16(at); at += 2;
     if (!need(len + 4 + KEY + 4)) { node.fill(0); for (const f of faces) f.fck.fill(0); return null; }
-    const fcid = new TextDecoder().decode(b.subarray(at, at + len)); at += len;
+    const custodyId = new TextDecoder().decode(b.subarray(at, at + len)); at += len;
     const ordinal = view.getUint32(at); at += 4; const fck = b.slice(at, at + KEY); at += KEY; const fspent = view.getUint32(at); at += 4;
-    faces.push({ fcid, ordinal, fck, spent: fspent });
+    faces.push({ custodyId, ordinal, fck, spent: fspent });
   }
   if (at !== b.length) { node.fill(0); for (const f of faces) f.fck.fill(0); return null; }
   return { node, faces, spent, worn: wornRaw < 0 ? null : wornRaw };
@@ -327,7 +327,7 @@ export type KeeperRiteBegun = { readonly ok: true; readonly rite: readonly strin
  *  check passes, so a refusal spends no lei return and rests no begun half. */
 export type KeeperRiteReading = { readonly ok: true; readonly devices: number; readonly faces: readonly KeeperVouchedFace[]; readonly begin: () => Promise<KeeperRiteBegun> } | { readonly ok: false; readonly refusal: string; readonly detail: string };
 /** The keys a vest seals, copied out of the lit holder for one seal (the caller's copies zero-fill after). */
-export type KeeperKeys = { readonly treeKey: Uint8Array; readonly faces: ReadonlyArray<{ readonly fcid: string; readonly ordinal: number; readonly fck: Uint8Array; readonly spent?: number }> };
+export type KeeperKeys = { readonly treeKey: Uint8Array; readonly faces: ReadonlyArray<{ readonly custodyId: string; readonly ordinal: number; readonly fck: Uint8Array; readonly spent?: number }> };
 
 /**
  * THE VOUCH MAPS EACH ORDINAL TO ITS GROUP (coordinator ruling, 2026-11-23): a carried co-sign answers its face only where the rite's
@@ -425,9 +425,9 @@ export async function keeperVest(records: SwarmWikiPort, by: KukuluSigner, at: {
     // EVERY CHECK PASSED: only now does the rite begin (it claims a lei return and rests its begun half), and only then does a key leave.
     const started = await rite.begin();
     if (!started.ok) return lapse(refuse(started.refusal, started.detail), started.begun ?? []);
-    const mark = await signPulamaRecord<"keeper-vested">({ act: "keeper-vested", tessera, begun, next, to: sha256HexBytesSync(unhex(at.to)), node: true, faces: keys.faces.map((f) => f.fcid), nonce: randomUUID(), rite: [...started.rite], ...(started.leis && started.leis.length > 0 ? { leis: started.leis.map((l) => ({ lei: l.lei, n: l.n })) } : {}), ...(license?.bench !== undefined ? { bench: license.bench } : {}) }, by);
+    const mark = await signPulamaRecord<"keeper-vested">({ act: "keeper-vested", tessera, begun, next, to: sha256HexBytesSync(unhex(at.to)), node: true, faces: keys.faces.map((f) => f.custodyId), nonce: randomUUID(), rite: [...started.rite], ...(started.leis && started.leis.length > 0 ? { leis: started.leis.map((l) => ({ lei: l.lei, n: l.n })) } : {}), ...(license?.bench !== undefined ? { bench: license.bench } : {}) }, by);
     if (!(await records.writeNew(pulamaKeeperTitle(tessera, "vest"), JSON.stringify(mark)))) return refuse("vest-spent", "this commit already spent its one rite attempt; commit again on a terminal (`lares pulama name-successor`), or light the successor by hand: lares rite kukulu");
-    const plain = keeperPayloadPack({ node: keys.treeKey, faces: keys.faces.map((f) => ({ fcid: f.fcid, ordinal: f.ordinal, fck: f.fck, spent: f.spent ?? 0 })), spent: at.spent, worn: at.worn });
+    const plain = keeperPayloadPack({ node: keys.treeKey, faces: keys.faces.map((f) => ({ custodyId: f.custodyId, ordinal: f.ordinal, fck: f.fck, spent: f.spent ?? 0 })), spent: at.spent, worn: at.worn });
     let box;
     try { box = sealToRecipient({ recipientPub: unhex(at.to), plaintext: plain, info: VEST_INFO, extraSalt: [unhex(begun), new TextEncoder().encode(next)] }); } finally { plain.fill(0); }
     const slot = await signPulamaRecord<"keeper-slot">({ act: "keeper-slot", tessera, begun, next, to: at.to, box: { e: hex(box.senderEphemeralPub), n: hex(box.aeadNonce), c: hex(box.ciphertext) } }, by);

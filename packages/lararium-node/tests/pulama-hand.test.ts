@@ -105,9 +105,9 @@ describe("only the hand door lights the pūlama", () => {
     expect(await door({ op: "close", face: "h0" })).toMatchObject({ op: "close", reading: "malformed" });
     expect(await door({ op: "close", face: 0 })).toMatchObject({ op: "close", reading: "closing", face: 0, unanswered: 1 });
     expect(await door({ op: "status" })).toMatchObject({ closing: [{ face: 0, unanswered: 1, note: "face h0: the vessel has not answered its close; close it again to tell the vessel again, or force it by hand" }] });
-    expect(fx.kept.unlockedFaces()).toContain(face.fcid);
+    expect(fx.kept.unlockedFaces()).toContain(face.custodyId);
     expect(await door({ op: "close", face: 0, force: true })).toMatchObject({ op: "close", reading: "locked", forced: true });
-    expect(fx.kept.unlockedFaces()).not.toContain(face.fcid);
+    expect(fx.kept.unlockedFaces()).not.toContain(face.custodyId);
     expect(await door({ op: "status" })).not.toHaveProperty("closing");
   });
 });

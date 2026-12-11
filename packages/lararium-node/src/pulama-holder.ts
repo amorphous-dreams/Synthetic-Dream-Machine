@@ -156,7 +156,7 @@ export function makePulamaHolder(a: {
   let refused: string | null = null;
   const openedListeners = new Set<() => void>();
   const closedListeners = new Set<() => void>();
-  const closingListeners = new Set<(fcid: string, opening: string | null) => void>();
+  const closingListeners = new Set<(custodyId: string, opening: string | null) => void>();
   const fire = (set: Set<() => void>): void => { for (const l of [...set]) { try { l(); } catch { /* a listener's fault never reaches the holder */ } } };
 
   const drop = (s: Session): void => {
@@ -189,10 +189,10 @@ export function makePulamaHolder(a: {
       s.standing = standingOf(f["standing"]);
       s.derived = derivedOf(f["derived"]);
       fire(openedListeners);
-    } else if (f.t === "closing" && typeof f["fcid"] === "string" && (f["opening"] === null || typeof f["opening"] === "string")) {
+    } else if (f.t === "closing" && typeof f["custodyId"] === "string" && (f["opening"] === null || typeof f["opening"] === "string")) {
       // THE FIRST PHASE: the pūlama asks this vessel to stop serving a lit face; it keeps the key until `faceClosed` answers.
-      const fcid = f["fcid"], opening = f["opening"] as string | null;
-      for (const l of [...closingListeners]) { try { l(fcid, opening); } catch { /* a listener's fault never reaches the holder */ } }
+      const custodyId = f["custodyId"], opening = f["opening"] as string | null;
+      for (const l of [...closingListeners]) { try { l(custodyId, opening); } catch { /* a listener's fault never reaches the holder */ } }
     }
   };
 
@@ -302,8 +302,8 @@ export function makePulamaHolder(a: {
   };
 
   const faceOf = async (face: FaceRef) => await call("face.standing", { face }) as Awaited<ReturnType<CustodyHolder["faceStanding"]>>;
-  const faceUnlock = (f: { readonly ordinal: number; readonly fcid: string; readonly unlocked: boolean }): FaceUnlock =>
-    f.unlocked ? { reading: "already-unlocked", fcid: f.fcid, ordinal: f.ordinal } : { reading: "attempts-spent", fcid: f.fcid, attemptsLeft: 0 };
+  const faceUnlock = (f: { readonly ordinal: number; readonly custodyId: string; readonly unlocked: boolean }): FaceUnlock =>
+    f.unlocked ? { reading: "already-unlocked", custodyId: f.custodyId, ordinal: f.ordinal } : { reading: "attempts-spent", custodyId: f.custodyId, attemptsLeft: 0 };
 
   return {
     homes: a.homes,
@@ -390,7 +390,7 @@ export function makePulamaHolder(a: {
       return found === null ? { reading: "face-absent" } : faceUnlock(found);
     },
     async unlockFaces() {
-      return (await call("faces") as Array<{ ordinal: number; fcid: string; unlocked: boolean }>).map(faceUnlock);
+      return (await call("faces") as Array<{ ordinal: number; custodyId: string; unlocked: boolean }>).map(faceUnlock);
     },
     bindFaceAsk: () => needsHuman("a face's founding ask"),
     retireFaceAsk: () => needsHuman("a face's founding ask"),
@@ -398,11 +398,11 @@ export function makePulamaHolder(a: {
     lockFace: () => needsHuman("a face's lock"),
     unlockedFaces: () => session?.standing.faces ?? [],
     // THE OPENING COMES FROM ITS SOURCE: the pūlama's own number, verbatim; a face it names no opening for reads none (fail closed).
-    faceOpening: (fcid) => (session?.standing.faces.includes(fcid) ? session.standing.openings[fcid] ?? null : null),
+    faceOpening: (custodyId) => (session?.standing.faces.includes(custodyId) ? session.standing.openings[custodyId] ?? null : null),
     onClosing(listener) { closingListeners.add(listener); return () => { closingListeners.delete(listener); }; },
     closingFaces: () => session?.standing.closing ?? [],
     // THE SECOND PHASE: this vessel's face actor reached closed; the pūlama locks once every session it told answered.
-    async faceClosed(fcid, opening) { await call("face.closed", { fcid, opening }); },
+    async faceClosed(custodyId, opening) { await call("face.closed", { custodyId, opening }); },
     withWardKey: () => needsHuman("a ward act"),
     async wardPublicKey(face) { return await call("face.ward-key", { face }) as string | null; },
     watchWardKeys() { /* this side opens no ward key */ },

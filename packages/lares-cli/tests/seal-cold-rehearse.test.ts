@@ -88,7 +88,7 @@ describe("lares nexus seal cold rehearse", () => {
     // Every entry file's BYTES, not only its name: a rehearsal reseals nothing.
     const identity = custody.homes.identity;
     const entryBytes = (): string[] => listFaceFiles(identity, readFaceIndexSync(identity)).filter(([, n]) => n.startsWith("seat-key-")).sort()
-      .map(([fcid, n]) => `${n}:${readFileSync(join(faceDir(identity, fcid), n)).toString("hex")}`);
+      .map(([custodyId, n]) => `${n}:${readFileSync(join(faceDir(identity, custodyId), n)).toString("hex")}`);
     const entriesBefore = entryBytes();
     expect(entriesBefore).toHaveLength(3);
     const doc = readNexusDoc(larSealHome())!;

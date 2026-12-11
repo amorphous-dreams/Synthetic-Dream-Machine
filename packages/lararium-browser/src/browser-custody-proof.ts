@@ -8,7 +8,7 @@
  * the proof needs the keystore's own records and a KDF, never an unlock, a session or a vessel worker.
  *
  *   the place tree   `custody-slots`: this browser's own place custody (`browser-custody.ts`).
- *   a face's tree    `face-slots/<fcid>`: one per face bound or joined here, and a stopped founding's unnamed one
+ *   a face's tree    `face-slots/<custodyId>`: one per face bound or joined here, and a stopped founding's unnamed one
  *                    (`browser-face-custody.ts`). The proof reads every tree that stands, whatever the index routes to.
  *
  * A PROOF HOLDS NO KEY. Each opened tree key zero-fills before the proof answers, and nothing seats on this thread: a proof

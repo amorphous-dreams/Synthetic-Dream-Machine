@@ -472,7 +472,7 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
     // `lockFace` only ever drops a key this vessel's own holder opened.
     const refuseFaces = async (reading: "face-refused" | "face-not-named", detail: object): Promise<CustodyAnswer> => {
       if (freshly) await holder.lock();           // a key never rests over a floor
-      else for (const fcid of holder.unlockedFaces()) if (!openBefore.has(fcid)) await holder.lockFace(fcid);
+      else for (const custodyId of holder.unlockedFaces()) if (!openBefore.has(custodyId)) await holder.lockFace(custodyId);
       deps.onLog(`unlock: ${reading}`);
       return { op: "unlock", reading, ...detail, standing: deps.standing() };
     };
@@ -486,11 +486,11 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
       const readings = await holder.unlockFaces(credentials);
       const opened = readings.filter((r) => r.reading === "opens" || r.reading === "already-unlocked").map((r) => (r as { ordinal: number }).ordinal);
       openedOrdinals = opened;
-      const byFcid = new Map(readings.flatMap((r) => ("fcid" in r ? [[r.fcid, r.reading] as const] : [])));
+      const byCustodyId = new Map(readings.flatMap((r) => ("custodyId" in r ? [[r.custodyId, r.reading] as const] : [])));
       faceReadings = [];
       for (const ordinal of standing) {
         const at = await holder.faceStanding({ ordinal });
-        const reading = opened.includes(ordinal) ? "opened" : at !== null && at.unlocked ? "opened" : at !== null ? (byFcid.get(at.fcid) ?? "stayed-shut") : "stayed-shut";
+        const reading = opened.includes(ordinal) ? "opened" : at !== null && at.unlocked ? "opened" : at !== null ? (byCustodyId.get(at.custodyId) ?? "stayed-shut") : "stayed-shut";
         faceReadings.push({ face: ordinal, reading: reading === "opened" ? "opened" : `stayed-shut:${reading}` });
       }
       if (standing.length > 0 && opened.length === 0) return refuseFaces("face-refused", { faces: readings.map((r) => r.reading), faceReadings });
@@ -533,7 +533,7 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
     if (!freshly && mountedWasOpen && mountedBefore !== undefined && (mounted === undefined || mounted === mountedBefore) && deps.lightFace) {
       for (const ordinal of openedOrdinals) {
         const face = await holder.faceStanding({ ordinal });
-        if (ordinal !== mountedBefore && face?.unlocked && !openBefore.has(face.fcid)) await deps.lightFace(ordinal);
+        if (ordinal !== mountedBefore && face?.unlocked && !openBefore.has(face.custodyId)) await deps.lightFace(ordinal);
       }
       return { op: "unlock", ...u, ...perFace, standing: deps.standing(), held: true };
     }
@@ -603,14 +603,14 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
     // host side down, the face held dark), so no act queued behind this lock holds that close, and only now does the key lock.
     // A PŪLAMA HOLDS THIS VESSEL'S FACE KEYS: a face lock lands at the pūlama alone (its hand's `close`), never here.
     if (deps.pulama) throw new Error(`face h${ordinal}'s key rests with this vessel's pūlama: close it there, by its hand`);
-    await holder.lockFace(named.fcid);
+    await holder.lockFace(named.custodyId);
     deps.onLog(`locked: face h${ordinal} key dropped`);
     // A MOUNT THE OPENING (OR THE DEFAULT RULE) CHOSE SLIDES: locked, it moves to the next open face holding anchors, and the
     // vessel composes there. With none, NO MOUNT stands: the vessel composes at the floor (no default rule picks a pending face),
     // and the next opening chooses afresh. A mount a person named does not slide: its lock leaves the floor.
     if (wasOpen && ordinal === mountBefore && !namedMount) {
       const open = new Set(holder.unlockedFaces());
-      const next = await lowestAnchored(listFaceCustodyIds().filter((f) => open.has(f.fcid)).map((f) => f.ordinal));
+      const next = await lowestAnchored(listFaceCustodyIds().filter((f) => open.has(f.custodyId)).map((f) => f.ordinal));
       if (next !== undefined) { setMountedFace(next); mountByOpening = true; } else clearDaemonMount();
       deps.onLog(next !== undefined ? `the mount slides to h${next}, the next face standing open that holds anchors` : `no open face holding anchors takes h${ordinal}'s mount; the vessel stands at the floor`);
       const stood = await deps.recompose(true);
@@ -1013,8 +1013,8 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
           try {
             const open = new Set(holder.unlockedFaces());
             const faces = listFaceCustodyIds();
-            facesLocked = faces.filter((f) => !open.has(f.fcid)).map((f) => f.ordinal);
-            facesLit = faces.filter((f) => open.has(f.fcid)).map((f) => f.ordinal);
+            facesLocked = faces.filter((f) => !open.has(f.custodyId)).map((f) => f.ordinal);
+            facesLit = faces.filter((f) => open.has(f.custodyId)).map((f) => f.ordinal);
           } catch { facesLocked = []; facesLit = []; }
         }
         // `worn` names the daemon mount under a held key, absent where none wears: a stop over faces lit and none worn names the

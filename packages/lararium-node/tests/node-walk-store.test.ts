@@ -256,7 +256,7 @@ describe("a walk record at rest", () => {
     expect((await listWalkRecords()).map(({ face, gatePubKey }) => ({ face, gatePubKey }))).toEqual([
       { face: 1, gatePubKey: OTHER_GATE }, { face: 0, gatePubKey: GATE },
     ]);
-    await c.holder.lockFace(findFace(readFaceIndexSync(c.homes.identity), { ordinal: 1 })!.fcid);
+    await c.holder.lockFace(findFace(readFaceIndexSync(c.homes.identity), { ordinal: 1 })!.custodyId);
     expect((await listWalkRecords()).map(({ face }) => face)).toEqual([0]);
     await expect(nodeWalkStore({ face: 0, oneHearth: true }).update(GATE, (held) => held)).rejects.toBeInstanceOf(WalksElsewhere);
     expect(await store().read(GATE)).toEqual({ nexusAid: AID });

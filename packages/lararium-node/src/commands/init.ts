@@ -549,7 +549,7 @@ export async function armRecoveryAtFounding(
  */
 async function refuseFreshGroupAtHeldHandle(handleIndex: number, ask: FoundingAtomAsk, repo: Repo, anchoredResume: string | null): Promise<void> {
   const held = readFaceIndexSync(larIdentityDir()).faces[handleIndex];
-  if (held === undefined || !("fcid" in held) || held.group === null) return;
+  if (held === undefined || !("custodyId" in held) || held.group === null) return;
   // A FOUNDING STOPPED AFTER ITS ANCHORS LANDED resumes its own group: the handle's anchors name the bound group and this ask.
   if (anchoredResume !== null && personaGroupDigest(anchoredResume) === held.group) return;
   const home = await openVesselSecretHomeIfNamed(repo);
@@ -606,7 +606,7 @@ export async function runFoundTheFace(opts: FoundFaceOptions): Promise<FoundFace
   // open, so an added face lands beside a founding face that rests locked (a restore opens no sibling).
   if (handleIndex > 0) {
     const h0 = readFaceIndexSync(larIdentityDir()).faces[0];
-    const bound = h0 !== undefined && "fcid" in h0 && h0.group !== null;
+    const bound = h0 !== undefined && "custodyId" in h0 && h0.group !== null;
     const founding = bound && (await unlockedFaceOrdinals()).includes(0) ? await loadIdentityAnchors(0) : null;
     if (!bound || (founding !== null && !packed[personaScopedBagIds(founding.personaGroupId).identities]?.text)) {
       throw new Error("[lares persona new] no founding face stands yet — found the hearth and its first face with `lares found hearth=true name='<label>'` first.");

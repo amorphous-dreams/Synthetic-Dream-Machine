@@ -56,7 +56,7 @@ export const pulamaAdmitTesseraTitle = (tessera: string, half: "guest" | "host")
 export const pulamaUnadmittedTitle = (image: string, tessera: string): string => `${PREFIX}unadmitted/${imageKey(image)}/${tessera}`;
 
 /** The face an admission serves, as the pūlama's custody names it. */
-export interface AdmittedFace { readonly fcid: string; readonly ordinal: number }
+export interface AdmittedFace { readonly custodyId: string; readonly ordinal: number }
 /** One lit face's tessera on an admission: the rite's own for that face, or the hand's one tessera. */
 export interface AdmittedTessera { readonly ordinal: number; readonly tessera: string }
 /** One face a par kūkulu admits, with the tessera its own rite began and landed under. */
@@ -223,7 +223,7 @@ function admittedFacesOf(raw: unknown): { readonly ok: true; readonly faces: rea
   const parsed = litFacesOf(raw);
   if (!parsed.ok) return parsed;
   const wire = litFacesWire(parsed.faces);
-  if (wire.some(face => face.fcid === undefined)) return { ok: false, refusal: "lit-faces-malformed", message: "lit-faces-malformed: admission faces need custody ids" };
+  if (wire.some(face => face.custodyId === undefined)) return { ok: false, refusal: "lit-faces-malformed", message: "lit-faces-malformed: admission faces need custody ids" };
   return { ok: true, faces: wire as readonly AdmittedFace[] };
 }
 function canonicalFaces(raw: unknown): readonly AdmittedFace[] {
@@ -275,7 +275,7 @@ export function pulamaAdmissions(records: SwarmWikiPort): PulamaAdmissions {
     admitted,
     async admitByRite(image, rites, by) {
       for (const r of rites) if (typeof r.tessera !== "string" || !TESSERA.test(r.tessera)) throw new Error(`admission-tessera-malformed: the rite of h${r.ordinal} names no tessera`);
-      const faces = canonicalFaces(rites.map((r) => ({ fcid: r.fcid, ordinal: r.ordinal })));
+      const faces = canonicalFaces(rites.map((r) => ({ custodyId: r.custodyId, ordinal: r.ordinal })));
       const tesserae = faces.map((f) => ({ ordinal: f.ordinal, tessera: rites.find((r) => r.ordinal === f.ordinal)!.tessera }));
       await rest(image, faces, "rite", tesseraOfSet(tesserae), tesserae, by);
     },

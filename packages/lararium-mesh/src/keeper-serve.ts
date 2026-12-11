@@ -56,7 +56,7 @@
  *
  * ── A FACE CLOSES IN TWO PHASES ─────────────────────────────────────────────────────────────────
  * No global now: a vessel cannot learn of a lock by sampling, since every sample arrives old. So the pūlama never locks a lit
- * face first. `closeFace` sends `{t:"closing", fcid, opening}` to every session that holds it lit, keeps the key (its records still
+ * face first. `closeFace` sends `{t:"closing", custodyId, opening}` to every session that holds it lit, keeps the key (its records still
  * serve the vessel's drain) and names the face closing in every standing; each vessel answers `face.closed` once its face actor
  * stopped admitting, refused its undelivered visits, drained its saves and told its island. Only then does the key lock. A
  * face no session holds lit, and no ended life it lit still holds, locks at once. A vessel that never answers leaves the face closing with no clock: `closing()` names it
@@ -85,10 +85,10 @@ import {
 import { inLitSet, litFacesOf, litFacesWire, renderLitFaces, servedOf, type LitFaces } from "./lit-faces.js";
 
 /** A face as a session names it: by its ordinal, its group, its custody id or its ask. */
-export type KeeperFaceRef = { readonly ordinal: number } | { readonly group: string } | { readonly fcid: string } | { readonly ask: string };
+export type KeeperFaceRef = { readonly ordinal: number } | { readonly group: string } | { readonly custodyId: string } | { readonly ask: string };
 
 /** A face's standing as the holder reads it. */
-export interface KeeperFaceStanding { readonly ordinal: number; readonly fcid: string; readonly group: string | null; readonly ask: string | null; readonly unlocked: boolean }
+export interface KeeperFaceStanding { readonly ordinal: number; readonly custodyId: string; readonly group: string | null; readonly ask: string | null; readonly unlocked: boolean }
 
 /** What a holder's update door decides: the record's next plaintext (`null` writes nothing) and the caller's answer. */
 export interface KeeperRecordUpdate<T> { readonly plaintext: Uint8Array | null; readonly value: T }
@@ -119,7 +119,7 @@ export interface KeeperHolder {
   attemptsLeft(): number;
   openedSlot(): string | null;
   unlockedFaces(): readonly string[];
-  faceOpening?(fcid: string): string | null;
+  faceOpening?(custodyId: string): string | null;
   onOpened?(listener: () => void): () => void;
   onClosed?(listener: () => void): () => void;
   derive(domain: string): Uint8Array;
@@ -135,7 +135,7 @@ export interface KeeperHolder {
   exclusive<T>(act: () => Promise<T>): Promise<T>;
   faceStanding(face: KeeperFaceRef): Promise<KeeperFaceStanding | null>;
   wardPublicKey(face: KeeperFaceRef): Promise<string | null>;
-  lockFace(fcid: string): Promise<void>;
+  lockFace(custodyId: string): Promise<void>;
   lock(): Promise<void>;
   /** Whether a home name names one this holder's records rest in. */
   isHome(home: string): boolean;
@@ -252,10 +252,10 @@ export function serveKeeper(a: {
   const recardGrants = new Set<string>();
   /** THE BACKUP GRANTS the hand door rested, by custody id: each spends once (`face.backup-seal`); memory alone, zero-filled at the lock. */
   const backupGrants = new Map<string, KeeperBackupGrant>();
-  const forgetBackup = (fcid: string): void => {
-    const g = backupGrants.get(fcid);
+  const forgetBackup = (custodyId: string): void => {
+    const g = backupGrants.get(custodyId);
     if (g === undefined) return;
-    g.bundleKey.fill(0); g.seed.fill(0); backupGrants.delete(fcid);
+    g.bundleKey.fill(0); g.seed.fill(0); backupGrants.delete(custodyId);
   };
   /**
    * THE FACES CLOSING, by custody id: the opening the close names, the sessions still to answer it, and the vessel lives it waits
@@ -271,16 +271,16 @@ export function serveKeeper(a: {
    * custody id at the hello) or one whose custody id the index names anew still finds its lives; a lit set that named ANOTHER custody
    * id at the ordinal never served this face's records and holds nothing of it.
    */
-  const litLives = new Map<number, Array<{ readonly life: LifeName; readonly fcid?: string }>>();
-  /** The named lives the face at `ordinal` stood lit for, each whose lit set could serve custody id `fcid`. */
-  const livesLit = (ordinal: number, fcid: string): LifeName[] =>
-    [...new Set((litLives.get(ordinal) ?? []).filter((l) => l.fcid === undefined || l.fcid === fcid).map((l) => l.life))];
+  const litLives = new Map<number, Array<{ readonly life: LifeName; readonly custodyId?: string }>>();
+  /** The named lives the face at `ordinal` stood lit for, each whose lit set could serve custody id `custodyId`. */
+  const livesLit = (ordinal: number, custodyId: string): LifeName[] =>
+    [...new Set((litLives.get(ordinal) ?? []).filter((l) => l.custodyId === undefined || l.custodyId === custodyId).map((l) => l.life))];
   /** Record the named lives a session's lit set covers, each with the custody id the lit set names at that ordinal. */
   const recordLit = (s: Session): void => {
     if (s.life === null) return;
     for (const face of s.scope.faces) {
       const lives = litLives.get(face.ordinal) ?? [];
-      if (!lives.some((l) => l.life === s.life && l.fcid === face.fcid)) lives.push({ life: s.life, ...(face.fcid !== undefined ? { fcid: face.fcid } : {}) });
+      if (!lives.some((l) => l.life === s.life && l.custodyId === face.custodyId)) lives.push({ life: s.life, ...(face.custodyId !== undefined ? { custodyId: face.custodyId } : {}) });
       litLives.set(face.ordinal, lives);
     }
   };
@@ -296,25 +296,25 @@ export function serveKeeper(a: {
 
   /** Whether the session's lit set names this face: its ordinal in the set, and its custody id where the set names one. */
   /** Whether a face closes and `s` stands outside the sessions its close told: such a session reads the face shut. */
-  const closedTo = (s: Session, fcid: string): boolean => { const held = closings.get(fcid); return held !== undefined && !held.awaiting.has(s); };
-  const lights = (s: { readonly scope: KeeperScope }, face: { readonly ordinal: number; readonly fcid: string }): boolean =>
-    inLitSet(s.scope.faces, face.ordinal) && s.scope.faces.every((f) => f.ordinal !== face.ordinal || f.fcid === undefined || f.fcid === face.fcid);
+  const closedTo = (s: Session, custodyId: string): boolean => { const held = closings.get(custodyId); return held !== undefined && !held.awaiting.has(s); };
+  const lights = (s: { readonly scope: KeeperScope }, face: { readonly ordinal: number; readonly custodyId: string }): boolean =>
+    inLitSet(s.scope.faces, face.ordinal) && s.scope.faces.every((f) => f.ordinal !== face.ordinal || f.custodyId === undefined || f.custodyId === face.custodyId);
   /** The holder's standing as one session reads it: the faces that stand lit (by custody id) serve, the lit faces
    *  still dark wait (by ordinal), and a lit face outside the lit set never shows. */
   const standing = (s: Session) => {
     const open = new Set(holder.unlockedFaces());
     const index = holder.faceIds();
-    const fcidAt = (ordinal: number): string | null => index[ordinal] ?? null;
+    const custodyIdAt = (ordinal: number): string | null => index[ordinal] ?? null;
     // A FACE CLOSING SERVES ONLY THE SESSIONS ITS CLOSE TOLD (they drain under it); any other session, one admitted after the
     // close among them, reads it shut, so it never lights the face and never stands outside the close's answer set.
-    const lit = s.scope.faces.flatMap((f) => { const fcid = fcidAt(f.ordinal); return fcid !== null && open.has(fcid) && !closedTo(s, fcid) && lights(s, { ordinal: f.ordinal, fcid }) ? [f.ordinal] : []; });
+    const lit = s.scope.faces.flatMap((f) => { const custodyId = custodyIdAt(f.ordinal); return custodyId !== null && open.has(custodyId) && !closedTo(s, custodyId) && lights(s, { ordinal: f.ordinal, custodyId }) ? [f.ordinal] : []; });
     const { served, waiting } = servedOf(s.scope.faces, lit);
-    const faces = served.map((f) => fcidAt(f.ordinal)!);
+    const faces = served.map((f) => custodyIdAt(f.ordinal)!);
     // EACH SERVED FACE'S OPENING, as this holder numbers it (`faceOpening`): a lock and re-light here carries a new number, so the
     // vessel reads the opening from its source and never infers it from the membership it happened to observe.
-    const openings = Object.fromEntries(faces.flatMap((fcid) => { const n = holder.faceOpening?.(fcid); return typeof n === "string" ? [[fcid, n]] : []; }));
+    const openings = Object.fromEntries(faces.flatMap((custodyId) => { const n = holder.faceOpening?.(custodyId); return typeof n === "string" ? [[custodyId, n]] : []; }));
     // A face closing still serves the told sessions' records (each vessel drains under it), and the standing names it closing.
-    const closingNow = s.scope.faces.flatMap((f) => { const fcid = fcidAt(f.ordinal); return fcid !== null && closings.has(fcid) ? [fcid] : []; });
+    const closingNow = s.scope.faces.flatMap((f) => { const custodyId = custodyIdAt(f.ordinal); return custodyId !== null && closings.has(custodyId) ? [custodyId] : []; });
     return { slot: holder.openedSlot(), attemptsLeft: holder.attemptsLeft(), faces, openings, waiting: waiting.map((f) => f.ordinal),
       ...(closingNow.length ? { closing: closingNow } : {}), ...(worn !== undefined ? { worn } : {}) };
   };
@@ -354,7 +354,7 @@ export function serveKeeper(a: {
     }
     if (c.kind === "face") {
       const found = await holder.faceStanding(c.selector);
-      if (found !== null && closedTo(s, found.fcid)) throw new PulamaRefused("face-closing", `face h${found.ordinal} closes now, and this session stands outside its close`);
+      if (found !== null && closedTo(s, found.custodyId)) throw new PulamaRefused("face-closing", `face h${found.ordinal} closes now, and this session stands outside its close`);
       if (found !== null && !lights(s, found)) {
         throw new PulamaRefused("outside-the-lei", `the pūlama lights this vessel ${renderLitFaces(s.scope.faces)}; this ${c.record} record selects ${JSON.stringify(c.selector)}, face h${found.ordinal}`);
       }
@@ -375,12 +375,12 @@ export function serveKeeper(a: {
     if (typeof f === "object" && f !== null) {
       if (typeof f["ordinal"] === "number") return { ordinal: f["ordinal"] };
       if (typeof f["group"] === "string") return { group: f["group"] };
-      if (typeof f["fcid"] === "string") return { fcid: f["fcid"] };
+      if (typeof f["custodyId"] === "string") return { custodyId: f["custodyId"] };
       if (typeof f["ask"] === "string") return { ask: f["ask"] };
     }
     throw new PulamaRefused("pulama-frame-malformed", "a face rides by its ordinal, its group, its custody id or its ask");
   };
-  const inScope = (s: Session, found: { readonly ordinal: number; readonly fcid: string } | null): boolean => found === null || lights(s, found);
+  const inScope = (s: Session, found: { readonly ordinal: number; readonly custodyId: string } | null): boolean => found === null || lights(s, found);
 
   /** A record's standing reading through the holder's update door, which reads under the holder's own claim and writes nothing. */
   const standingRecord = (home: string, file: string, cold: boolean): Promise<RecordReading> =>
@@ -475,13 +475,13 @@ export function serveKeeper(a: {
         const found = await holder.faceStanding(faceOf(args["face"]));
         if (!inScope(s, found)) return null;
         // A session outside a closing face's close reads it locked: it never lights the face.
-        return found !== null && closedTo(s, found.fcid) ? { ...found, unlocked: false } : found;
+        return found !== null && closedTo(s, found.custodyId) ? { ...found, unlocked: false } : found;
       }
       case "face.closed": {
-        if (typeof args["fcid"] !== "string" || (args["opening"] !== null && typeof args["opening"] !== "string") || Object.keys(args).some((k) => k !== "fcid" && k !== "opening")) {
+        if (typeof args["custodyId"] !== "string" || (args["opening"] !== null && typeof args["opening"] !== "string") || Object.keys(args).some((k) => k !== "custodyId" && k !== "opening")) {
           throw new PulamaRefused("pulama-frame-malformed", "a closed names one custody id and the opening its closing named, and nothing beside them");
         }
-        const held = closings.get(args["fcid"]);
+        const held = closings.get(args["custodyId"]);
         // NOTHING NAMED BACK: a face not closing, outside this session's lit set, or under another opening answers null alike.
         if (held === undefined || !held.awaiting.has(s) || held.opening !== args["opening"]) return null;
         held.awaiting.delete(s);
@@ -489,7 +489,7 @@ export function serveKeeper(a: {
         // each drop of that life clears with this answer.
         if (s.life !== null) held.dropped = held.dropped.filter((d) => d.life !== s.life);
         settleDrops(held);
-        if (held.awaiting.size === 0 && held.dropped.length === 0 && held.locking === null) await lockClosed(args["fcid"]);
+        if (held.awaiting.size === 0 && held.dropped.length === 0 && held.locking === null) await lockClosed(args["custodyId"]);
         return null;
       }
       case "face.ward-key": {
@@ -500,9 +500,9 @@ export function serveKeeper(a: {
       }
       case "faces": {
         const open = new Set(holder.unlockedFaces());
-        const out: Array<{ ordinal: number; fcid: string; unlocked: boolean }> = [];
-        holder.faceIds().forEach((fcid, ordinal) => {
-          if (fcid !== null && inScope(s, { ordinal, fcid })) out.push({ ordinal, fcid, unlocked: open.has(fcid) && !closedTo(s, fcid) });
+        const out: Array<{ ordinal: number; custodyId: string; unlocked: boolean }> = [];
+        holder.faceIds().forEach((custodyId, ordinal) => {
+          if (custodyId !== null && inScope(s, { ordinal, custodyId })) out.push({ ordinal, custodyId, unlocked: open.has(custodyId) && !closedTo(s, custodyId) });
         });
         return out;
       }
@@ -515,8 +515,8 @@ export function serveKeeper(a: {
         if (found === null) return false;
         if (!lights(s, found)) throw new PulamaRefused("outside-the-lei", `the pūlama lights this vessel ${renderLitFaces(s.scope.faces)}; h${String(ordinal)} stands outside it`);
         // THE GRANT SPENDS ONCE, and only while the face stands lit here and open to this session: a closing face reads shut.
-        if (!recardGrants.has(found.fcid) || !found.unlocked || closedTo(s, found.fcid)) return false;
-        recardGrants.delete(found.fcid);
+        if (!recardGrants.has(found.custodyId) || !found.unlocked || closedTo(s, found.custodyId)) return false;
+        recardGrants.delete(found.custodyId);
         log(`recard: h${found.ordinal}'s grant spent by a vessel; it arms that face's next light`);
         return true;
       }
@@ -530,8 +530,8 @@ export function serveKeeper(a: {
         const found = await holder.faceStanding({ ordinal: ordinal as number });
         if (found === null) return null;
         if (!lights(s, found)) throw new PulamaRefused("outside-the-lei", `the pūlama lights this vessel ${renderLitFaces(s.scope.faces)}; h${String(ordinal)} stands outside it`);
-        const grant = backupGrants.get(found.fcid);
-        if (grant === undefined || !found.unlocked || closedTo(s, found.fcid)) return null;
+        const grant = backupGrants.get(found.custodyId);
+        if (grant === undefined || !found.unlocked || closedTo(s, found.custodyId)) return null;
         if (op === "face.backup-key") { const pair = bundleMemoryKeypair(grant.bundleKey); pair.secret.fill(0); return hex(pair.public); }
         // THE BODY NAMES THIS FACE'S OWN ROOT, with the placeholder where the seed stands: anything else seals nothing.
         const body = readFaceBundleBody(base64ToBytes(args["body"] as string));
@@ -543,7 +543,7 @@ export function serveKeeper(a: {
           const bundle = encodeFaceBundle(grant.tree, sealFaceBundleBody(whole, grant.bundleKey));
           log(`backup: h${found.ordinal}'s bundle sealed for a vessel; the grant spent`);
           return bytesToBase64(bundle);
-        } finally { whole.fill(0); forgetBackup(found.fcid); }
+        } finally { whole.fill(0); forgetBackup(found.custodyId); }
       }
       case "face.worn": {
         const ordinal = args["ordinal"];
@@ -573,16 +573,16 @@ export function serveKeeper(a: {
           if (kept.length > 0) litLives.set(ordinal, kept); else litLives.delete(ordinal);
         }
         const ready: string[] = [];
-        for (const [fcid, held] of closings) {
+        for (const [custodyId, held] of closings) {
           for (const t of leaving) held.awaiting.delete(t);
           held.dropped = held.dropped.filter((d) => d.life !== life);
           settleDrops(held);
-          if (held.awaiting.size === 0 && held.dropped.length === 0 && held.locking === null) ready.push(fcid);
+          if (held.awaiting.size === 0 && held.dropped.length === 0 && held.locking === null) ready.push(custodyId);
         }
         farewells.set(s, leaving);
         log(`${lifeShown(life)} said goodbye: every save drained; ${leaving.length} session(s) end`);
         // A lock that throws leaves its face closing (`lockClosed`), and the heard goodbye stands.
-        for (const fcid of ready) void lockClosed(fcid).catch((e: unknown) => log(`face lock after a goodbye did not land: ${e instanceof Error ? e.message : String(e)}`));
+        for (const custodyId of ready) void lockClosed(custodyId).catch((e: unknown) => log(`face lock after a goodbye did not land: ${e instanceof Error ? e.message : String(e)}`));
         return null;
       }
       case "rite.land": {
@@ -626,22 +626,22 @@ export function serveKeeper(a: {
    * sessions still owing an answer (a forced lock clears them): each live one owes it again, and each that ended meanwhile counts
    * dropped, so no later plain close locks over any of them.
    */
-  const lockClosed = (fcid: string): Promise<void> => {
-    const held = closings.get(fcid);
+  const lockClosed = (custodyId: string): Promise<void> => {
+    const held = closings.get(custodyId);
     if (held === undefined) return Promise.resolve();
     if (held.locking !== null) return held.locking;
     const owed = [...held.awaiting];
     held.awaiting = new Set();
     held.locking = (async () => {
       try {
-        await holder.lockFace(fcid);
+        await holder.lockFace(custodyId);
       } catch (error) {
         held.locking = null;
         held.awaiting = new Set(owed.filter((s) => s.open));
         held.dropped.push(...owed.filter((s) => !s.open).map((s) => ({ life: s.life, told: true })));
         throw error;
       }
-      if (closings.get(fcid) === held) closings.delete(fcid);
+      if (closings.get(custodyId) === held) closings.delete(custodyId);
       // The key locked, so a life the face stood lit for before holds nothing of it now; the lives still holding it lit start the count over.
       litLives.delete(held.ordinal);
       for (const s of live) recordLit(s);
@@ -723,7 +723,7 @@ export function serveKeeper(a: {
       for (const s of [...live]) end(s);
       worn = undefined;
       recardGrants.clear();
-      for (const fcid of [...backupGrants.keys()]) forgetBackup(fcid);
+      for (const custodyId of [...backupGrants.keys()]) forgetBackup(custodyId);
       closings.clear();
       litLives.clear();
       await holder.lock();
@@ -731,17 +731,17 @@ export function serveKeeper(a: {
     },
     refresh() { releaseHeld(); for (const s of live) withDerived((derived) => s.channel.send({ t: "ev", standing: standing(s), derived })); },
     async closeFace(ordinal, options) {
-      const fcid = holder.faceIds()[ordinal] ?? null;
-      if (fcid === null) return { reading: "face-absent", face: ordinal };
-      if (!holder.unlockedFaces().includes(fcid)) return { reading: "face-locked", face: ordinal };
+      const custodyId = holder.faceIds()[ordinal] ?? null;
+      if (custodyId === null) return { reading: "face-absent", face: ordinal };
+      if (!holder.unlockedFaces().includes(custodyId)) return { reading: "face-locked", face: ordinal };
       if (options?.force === true) {
         // THE OPERATOR'S HAND: the lock lands now, whoever has not answered.
-        if (!closings.has(fcid)) closings.set(fcid, { ordinal, opening: null, awaiting: new Set(), dropped: [], locking: null });
-        await lockClosed(fcid);
+        if (!closings.has(custodyId)) closings.set(custodyId, { ordinal, opening: null, awaiting: new Set(), dropped: [], locking: null });
+        await lockClosed(custodyId);
         log(`face h${ordinal}: a forced lock by the operator's hand`);
         return { reading: "locked", face: ordinal, forced: true };
       }
-      const already = closings.get(fcid);
+      const already = closings.get(custodyId);
       if (already !== undefined && already.locking !== null) {
         // A close whose key already locks: this ask joins that lock.
         await already.locking;
@@ -752,41 +752,41 @@ export function serveKeeper(a: {
         // new session): each joins the close's answer set, its records open to its drain, and a vessel whose drain faulted drains
         // again. With no live lit session it locks only where no drop still stands: a drop clears once the hearth names another life.
         settleDrops(already);
-        const owed = [...live].filter((s) => lights(s, { ordinal, fcid }));
+        const owed = [...live].filter((s) => lights(s, { ordinal, custodyId }));
         if (owed.length === 0 && already.dropped.length === 0) {
-          await lockClosed(fcid);
+          await lockClosed(custodyId);
           log(`face h${ordinal} locked: no session holds it lit, and no drop stands`);
           return { reading: "locked", face: ordinal };
         }
         already.awaiting = new Set(owed);
-        for (const s of owed) s.channel.send({ t: "closing", fcid, opening: already.opening });
+        for (const s of owed) s.channel.send({ t: "closing", custodyId, opening: already.opening });
         for (const s of live) withDerived((derived) => s.channel.send({ t: "ev", standing: standing(s), derived }));
         log(`face h${ordinal} closing again: ${owed.length} session(s) told${already.dropped.length > 0 ? `; ${already.dropped.length} vessel life(s) dropped, so the close waits on them` : ""}`);
         return { reading: "closing", face: ordinal, unanswered: owed.length };
       }
-      const told = [...live].filter((s) => lights(s, { ordinal, fcid }));
-      const opening = holder.faceOpening?.(fcid) ?? null;
+      const told = [...live].filter((s) => lights(s, { ordinal, custodyId }));
+      const opening = holder.faceOpening?.(custodyId) ?? null;
       if (told.length === 0) {
         // A LIFE THE FACE STOOD LIT FOR ENDED BEFORE THIS CLOSE, while the hearth still names it (or reads nothing), may hold a save it
         // never sealed: the close holds on it as on a drop, and clears by the same line.
         const now = hearthLife();
-        const before = livesLit(ordinal, fcid).filter((life) => !lifeEnded(life, now));
+        const before = livesLit(ordinal, custodyId).filter((life) => !lifeEnded(life, now));
         if (before.length > 0) {
-          closings.set(fcid, { ordinal, opening, awaiting: new Set(), dropped: before.map((life) => ({ life, told: false })), locking: null });
+          closings.set(custodyId, { ordinal, opening, awaiting: new Set(), dropped: before.map((life) => ({ life, told: false })), locking: null });
           for (const s of live) withDerived((derived) => s.channel.send({ t: "ev", standing: standing(s), derived }));
           log(`face h${ordinal} closing: no session holds it lit, and ${before.map(lifeShown).join(", ")} held it lit and ended before the close`);
           return { reading: "closing", face: ordinal, unanswered: 0 };
         }
         // No session holds it lit: the close stands through the lock's wait, so a session admitted meanwhile reads it shut.
-        closings.set(fcid, { ordinal, opening, awaiting: new Set(), dropped: [], locking: null });
-        await lockClosed(fcid);
+        closings.set(custodyId, { ordinal, opening, awaiting: new Set(), dropped: [], locking: null });
+        await lockClosed(custodyId);
         log(`face h${ordinal} locked: no session holds it lit`);
         return { reading: "locked", face: ordinal };
       }
       // The close tells the live lit sessions. A life that held the face lit and ended before it, with no session of it live, stands
       // outside this close: a live lit session stands, so the vessel itself still stands under some life.
-      closings.set(fcid, { ordinal, opening, awaiting: new Set(told), dropped: [], locking: null });
-      for (const s of told) s.channel.send({ t: "closing", fcid, opening });
+      closings.set(custodyId, { ordinal, opening, awaiting: new Set(told), dropped: [], locking: null });
+      for (const s of told) s.channel.send({ t: "closing", custodyId, opening });
       for (const s of live) withDerived((derived) => s.channel.send({ t: "ev", standing: standing(s), derived }));
       log(`face h${ordinal} closing: ${told.length} session(s) to answer`);
       return { reading: "closing", face: ordinal, unanswered: told.length };
@@ -802,19 +802,19 @@ export function serveKeeper(a: {
     sessions: () => live.size,
     worn: () => worn,
     grantRecard(ordinal) {
-      const fcid = holder.faceIds()[ordinal] ?? null;
-      if (fcid === null) return null;
-      recardGrants.add(fcid);
+      const custodyId = holder.faceIds()[ordinal] ?? null;
+      if (custodyId === null) return null;
+      recardGrants.add(custodyId);
       log(`recard: h${ordinal}'s own route proved at the hand; one grant stands for a vessel that holds it lit`);
-      return fcid;
+      return custodyId;
     },
     grantBackup(ordinal, grant) {
-      const fcid = holder.faceIds()[ordinal] ?? null;
-      if (fcid === null) return null;
-      forgetBackup(fcid);
-      backupGrants.set(fcid, grant);
+      const custodyId = holder.faceIds()[ordinal] ?? null;
+      if (custodyId === null) return null;
+      forgetBackup(custodyId);
+      backupGrants.set(custodyId, grant);
       log(`backup: h${ordinal}'s own route proved at the hand; one backup grant stands for a vessel that holds it lit`);
-      return fcid;
+      return custodyId;
     },
   };
 }

@@ -231,7 +231,7 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
     // A FOUNDED HOUSE by default: the floor index names faces h0..h2 founded, so `persona new N` names a face the keeper already
     // founded and routes to the vessel (a test that plants its own index overrides this one).
     await mkdir(join(house, "hearth", "identity"), { recursive: true });
-    await writeFile(join(house, "hearth", "identity", "face-index.json"), JSON.stringify({ faces: [{ fcid: "f0" }, { fcid: "f1" }, { fcid: "f2" }] }) + "\n");
+    await writeFile(join(house, "hearth", "identity", "face-index.json"), JSON.stringify({ faces: [{ custodyId: "f0" }, { custodyId: "f1" }, { custodyId: "f2" }] }) + "\n");
     for (const [rel, text] of Object.entries(houseFiles)) { if (afterCheckout(rel, text)) continue; await mkdir(join(house, rel, ".."), { recursive: true }); await writeFile(join(house, rel), text); }
     if (keepSeat !== undefined) { await mkdir(join(house, "config"), { recursive: true }); await writeFile(join(house, "config", "keep-seat.json"), JSON.stringify(keepSeat) + "\n", { mode: 0o600 }); }
     const fill = (v) => typeof v === "string" ? v.replaceAll("@HOUSE@", house) : v;

@@ -5,7 +5,7 @@
  * trusts, are bound by the ward (operator, 2026-11-04). A ward act opens the WARD KEY fresh from a human route, through the minted
  * KDF port, signs that one act and zeroes the key. No unlocked custody, no session and no script holding either reaches it.
  *
- *   · THE TREE. The ward key rests in its own slot tree (`faces/<fcid>/ward-slots.bin` on a node), a keyslot tree like any other,
+ *   · THE TREE. The ward key rests in its own slot tree (`faces/<custodyId>/ward-slots.bin` on a node), a keyslot tree like any other,
  *     beside and apart from the face custody key's tree: the face's FCK never wraps it and it never wraps the FCK.
  *   · HUMAN ROUTES ALONE. A passkey is a web2.5 registry route (an authenticator vendor's PRF, never pono web3), so the ward binds
  *     none, opens no tree that carries one (a hand-edited tree too), and reads no passkey credential: `ward-passkey-refused`.

@@ -171,7 +171,7 @@ export function dialBrowserKeeper(a: { readonly idbName: string; readonly port: 
       if (f.t === "ev") { if (state.kind === "live" && state.channel === channel) takeChildren(f["derived"]); return; }
       if (f.t === "pending") { state = { kind: "pending", channel, index, moved: movedOnce }; first(); return; }
       if (f.t === "refused") { state = { kind: "none" }; first(); moved(); return; }
-      if (f.t === "closing" && typeof f["fcid"] === "string" && (f["opening"] === null || typeof f["opening"] === "string")) { void closeFace(channel, door, f["fcid"], f["opening"]); return; }
+      if (f.t === "closing" && typeof f["custodyId"] === "string" && (f["opening"] === null || typeof f["opening"] === "string")) { void closeFace(channel, door, f["custodyId"], f["opening"]); return; }
       if (f.t === "res") {
         const held = reqs.get(f["id"] as number);
         if (!held) return;
@@ -192,11 +192,11 @@ export function dialBrowserKeeper(a: { readonly idbName: string; readonly port: 
 
   /** The keeper named a lit face closing on `channel`: every listener stops serving it, then this session answers `face.closed`
    *  with the opening the keeper named, unless that session dropped meanwhile (the keeper then reads the drop). */
-  const closingListeners = new Set<(fcid: string) => Promise<void> | void>();
-  const closeFace = async (channel: KeeperChannel, door: KeeperSessionDoor, fcid: string, opening: string | null): Promise<void> => {
-    await Promise.allSettled([...closingListeners].map(async (l) => { await l(fcid); }));
+  const closingListeners = new Set<(custodyId: string) => Promise<void> | void>();
+  const closeFace = async (channel: KeeperChannel, door: KeeperSessionDoor, custodyId: string, opening: string | null): Promise<void> => {
+    await Promise.allSettled([...closingListeners].map(async (l) => { await l(custodyId); }));
     if (state.kind !== "live" || state.channel !== channel) return;
-    try { await door.ask("face.closed", { fcid, opening }); }
+    try { await door.ask("face.closed", { custodyId, opening }); }
     catch (e) { console.warn(`[keeper-client] the keeper refused face.closed: ${e instanceof Error ? e.message : String(e)}`); }
   };
 

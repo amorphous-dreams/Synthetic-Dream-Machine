@@ -18,7 +18,7 @@ describe("RED pulama-admission-names-a-set", () => {
     const by = { key: await ed25519VerifyingKeyFromSeed(seed), sign: ed25519SignerFromSeed(seed) };
     const admissions = pulamaAdmissions(records);
     const facesOf = async () => { const a = await admissions.admitted("image", by); return a !== null && "faces" in a ? a.faces : a; };
-    const faces = [{ fcid: "two", ordinal: 2 }, { fcid: "zero", ordinal: 0 }];
+    const faces = [{ custodyId: "two", ordinal: 2 }, { custodyId: "zero", ordinal: 0 }];
     await admissions.admitByHand("image", faces, by);
     expect(await facesOf()).toEqual([faces[1], faces[0]]);
     await admissions.admitByRite("image", [{ ...faces[0]!, tessera: "0a".repeat(32) }], by);
@@ -28,7 +28,7 @@ describe("RED pulama-admission-names-a-set", () => {
       const body = { kind: PULAMA_TESSERA_DOMAIN, act: "image-admitted", image: "image", by: "hand", tessera: "t", ...fields };
       recs.set(pulamaAdmittedTitle("image"), JSON.stringify({ body, signer: by.key, sig: await by.sign(canonicalJsonBytes(body)) }));
     };
-    await rest({ fcid: "zero", ordinal: 0 });
+    await rest({ custodyId: "zero", ordinal: 0 });
     expect(await admissions.admitted("image", by)).toMatchObject({ refusal: "lit-faces-empty" });
     await rest({ faces: "h0" });
     expect(await admissions.admitted("image", by)).toMatchObject({ refusal: "lit-faces-malformed" });

@@ -41,7 +41,7 @@ async function standThree(lent: { now: number[] }, dark: number[] = []) {
   const faces = [];
   for (const [i, group] of GROUPS.entries()) faces.push(await fx.kept.foundFace({ group: personaGroupDigest(group), ordinal: i, slots: fixtureSlots }));
   for (const group of GROUPS) await fx.kept.writeRecord("identity", faceAtomGroupFile(group), randomBytes(32));
-  for (const o of dark) await fx.kept.lockFace(faces[o]!.fcid);
+  for (const o of dark) await fx.kept.lockFace(faces[o]!.custodyId);
   return faces;
 }
 
@@ -192,7 +192,7 @@ describe("RED pulama-remembers-the-worn-face: a Docker-driven restart wears the 
     const faces = await standThree({ now: [0, 1, 2] });
     const first = await boot();
     expect(await first.send({ op: "wear", face: 1 })).toMatchObject({ op: "wear", face: 1, held: true });
-    await fx!.kept.lockFace(faces[1]!.fcid);
+    await fx!.kept.lockFace(faces[1]!.custodyId);
     await restart();
     expect(mountedFaceOrdinal()).toBeUndefined();
     expect(await daemonMountOrdinal()).toBe(0);
@@ -212,8 +212,8 @@ describe("RED pulama-remembers-the-worn-face: a Docker-driven restart wears the 
   test("a pūlama that never answers the tell holds no custody act: the wear answers, and the next frame answers too", async () => {
     setMountedFace(0);
     const holder = {
-      isUnlocked: () => true, attemptsLeft: () => 0, openedSlot: () => "pulama", unlockedFaces: () => ["fcid-0", "fcid-1"],
-      faceStanding: async ({ ordinal }: { ordinal: number }) => ({ ordinal, fcid: `fcid-${ordinal}`, unlocked: true }),
+      isUnlocked: () => true, attemptsLeft: () => 0, openedSlot: () => "pulama", unlockedFaces: () => ["custodyId-0", "custodyId-1"],
+      faceStanding: async ({ ordinal }: { ordinal: number }) => ({ ordinal, custodyId: `custodyId-${ordinal}`, unlocked: true }),
     } as unknown as PulamaHolder;
     const door = custodyFrameHandler({
       holder, testScratch: false, standing: () => "hearth", onLog: () => {}, recompose: async () => ({ standing: "hearth" }),

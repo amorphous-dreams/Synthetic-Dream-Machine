@@ -103,10 +103,10 @@ export async function gatherFaceRoute(label: string): Promise<readonly SlotSpec[
  * Make sure custody stands for the face of `group`: found it under a route the face asks for when the index names none.
  * A face that stands and rests locked refuses `FaceLocked` at its first entry; this act never opens a face by guessing.
  */
-export async function ensureFaceCustodyOfGroup(group: string, onRoute?: OnFaceRoute): Promise<{ readonly fcid: string; readonly ordinal: number }> {
+export async function ensureFaceCustodyOfGroup(group: string, onRoute?: OnFaceRoute): Promise<{ readonly custodyId: string; readonly ordinal: number }> {
   const digest = personaGroupDigest(group);
   const standing = await faceStandingCustody({ group: digest });
-  if (standing !== null) return { fcid: standing.fcid, ordinal: standing.ordinal };
+  if (standing !== null) return { custodyId: standing.custodyId, ordinal: standing.ordinal };
   // A joinee takes the next handle index at request time: its ordinal in the floor index.
   const slots = await gatherFaceRoute(`g${digest.slice(0, 8)}`);
   onRoute?.(slots);
@@ -116,17 +116,17 @@ export async function ensureFaceCustodyOfGroup(group: string, onRoute?: OnFaceRo
 /** Found custody for a face that has no group yet, under its founding ask; the caller binds the group when it stands. */
 export async function ensureFaceCustodyOfAsk(askDigest: string, label: string, handleIndex?: number, onRoute?: OnFaceRoute): Promise<string> {
   const standing = await faceStandingCustody({ ask: askDigest });
-  if (standing !== null) return standing.fcid;
+  if (standing !== null) return standing.custodyId;
   // A face's handle index is its ordinal: a face already settled at this index (its ask retired) serves the re-entry.
   if (handleIndex !== undefined) {
     const there = await faceStandingCustody({ ordinal: handleIndex });
-    if (there !== null && there.group !== null) return there.fcid;
+    if (there !== null && there.group !== null) return there.custodyId;
     // A face RESERVED at this handle index (its first entry rested before the ask could be named) takes the ask.
-    if (there !== null && there.ask === null) { await bindFaceAskCustody(there.fcid, askDigest); return there.fcid; }
+    if (there !== null && there.ask === null) { await bindFaceAskCustody(there.custodyId, askDigest); return there.custodyId; }
   }
   const slots = await gatherFaceRoute(label);
   onRoute?.(slots);
-  return (await foundFaceCustody({ ask: askDigest, slots, ...(handleIndex !== undefined ? { ordinal: handleIndex } : {}) })).fcid;
+  return (await foundFaceCustody({ ask: askDigest, slots, ...(handleIndex !== undefined ? { ordinal: handleIndex } : {}) })).custodyId;
 }
 
 /**
@@ -135,10 +135,10 @@ export async function ensureFaceCustodyOfAsk(askDigest: string, label: string, h
  */
 export async function ensureFaceCustodyAtHandle(handleIndex: number, label: string, onRoute?: OnFaceRoute): Promise<string> {
   const there = await faceStandingCustody({ ordinal: handleIndex });
-  if (there !== null) return there.fcid;
+  if (there !== null) return there.custodyId;
   const slots = await gatherFaceRoute(label);
   onRoute?.(slots);
-  return (await foundFaceCustody({ ordinal: handleIndex, slots })).fcid;
+  return (await foundFaceCustody({ ordinal: handleIndex, slots })).custodyId;
 }
 
 /**
@@ -152,7 +152,7 @@ export async function settleFaceCustody(askDigest: string, group: string, moveEn
     if (await faceStandingCustody({ group: digest }) === null) throw new Error("[face-route] the face of this founding stands in no custody; found it again");
     return;
   }
-  await bindFaceCustody(byAsk.fcid, digest);
+  await bindFaceCustody(byAsk.custodyId, digest);
   await moveEntries();
-  await retireFaceAskCustody(byAsk.fcid);
+  await retireFaceAskCustody(byAsk.custodyId);
 }

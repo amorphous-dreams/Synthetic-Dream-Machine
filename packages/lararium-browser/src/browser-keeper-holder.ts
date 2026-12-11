@@ -75,7 +75,7 @@ export async function browserKeeperHolder(idbName: string, opts: { readonly life
   /** Each face's opening, as this holder numbers its seats: a lock and re-seat names a new one. */
   const openings = new Map<string, number>();
   let nextOpening = 1;
-  for (const fcid of heldFaceIds(idbName)) openings.set(fcid, nextOpening++);
+  for (const custodyId of heldFaceIds(idbName)) openings.set(custodyId, nextOpening++);
   const opened = new Set<() => void>(), closed = new Set<() => void>();
   const tell = (set: Set<() => void>): void => { for (const l of [...set]) l(); };
 
@@ -100,8 +100,8 @@ export async function browserKeeperHolder(idbName: string, opts: { readonly life
   await loading;
   const unseats = [
     onFaceIndex(idbName, (entries) => { index = entries; }),
-    onFaceSeat(idbName, (fcid, open) => {
-      if (open) { openings.set(fcid, nextOpening++); tell(opened); } else { openings.delete(fcid); tell(closed); }
+    onFaceSeat(idbName, (custodyId, open) => {
+      if (open) { openings.set(custodyId, nextOpening++); tell(opened); } else { openings.delete(custodyId); tell(closed); }
     }),
     onBrowserCustodyUnlock(idbName, () => {
       loading = loadSeed().then(() => tell(opened), (e: unknown) => { console.warn("[keeper-holder] the floor's rest seed did not load:", e); });
@@ -121,11 +121,11 @@ export async function browserKeeperHolder(idbName: string, opts: { readonly life
     index = live;
     let ordinal = -1;
     if ("ordinal" in face) ordinal = live[face.ordinal] ? face.ordinal : -1;
-    else if ("fcid" in face) ordinal = live.findIndex((e) => e?.fcid === face.fcid);
+    else if ("custodyId" in face) ordinal = live.findIndex((e) => e?.custodyId === face.custodyId);
     else if ("group" in face) { const digest = await faceGroupDigest(face.group); ordinal = live.findIndex((e) => e?.group === digest); }
     if (ordinal < 0) return null;
     const entry = live[ordinal]!;
-    return { ordinal, fcid: entry.fcid, group: entry.group, ask: null, unlocked: heldFaceOf(idbName, entry.fcid) !== null };
+    return { ordinal, custodyId: entry.custodyId, group: entry.group, ask: null, unlocked: heldFaceOf(idbName, entry.custodyId) !== null };
   };
 
   return {
@@ -133,7 +133,7 @@ export async function browserKeeperHolder(idbName: string, opts: { readonly life
     attemptsLeft: () => ATTEMPT_BUDGET,
     openedSlot: () => openedCustodySlot(idbName),
     unlockedFaces: () => heldFaceIds(idbName),
-    faceOpening: (fcid) => { const n = openings.get(fcid); return n === undefined ? null : String(n); },
+    faceOpening: (custodyId) => { const n = openings.get(custodyId); return n === undefined ? null : String(n); },
     onOpened: (l) => { opened.add(l); return () => { opened.delete(l); }; },
     onClosed: (l) => { closed.add(l); return () => { closed.delete(l); }; },
     derive: (domain) => {
@@ -192,10 +192,10 @@ export async function browserKeeperHolder(idbName: string, opts: { readonly life
     faceStanding: standingOf,
     wardPublicKey: async (face) => {
       const found = await standingOf(face);
-      if (found === null || !(await browserWardStands(idbName, found.fcid))) return null;
-      return readBrowserWardKey(idbName, found.fcid);
+      if (found === null || !(await browserWardStands(idbName, found.custodyId))) return null;
+      return readBrowserWardKey(idbName, found.custodyId);
     },
-    lockFace: async (fcid) => { const face = heldFaceOf(idbName, fcid); if (face !== null) lockFaceCustody(idbName, face); },
+    lockFace: async (custodyId) => { const face = heldFaceOf(idbName, custodyId); if (face !== null) lockFaceCustody(idbName, face); },
     lock: async () => { overwriteEveryFaceCustody(idbName); await overwriteBrowserCustody(idbName); },
     isHome: (home) => home === KEYSTORE_HOME,
     classify: (home, file): KeeperRecordClass => {
@@ -209,7 +209,7 @@ export async function browserKeeperHolder(idbName: string, opts: { readonly life
       if (isCustodyRecord(file)) return { kind: "node", cold: false, record: file.split("/")[0]! };
       return { kind: "unknown" };
     },
-    faceIds: () => index.map((e) => e?.fcid ?? null),
+    faceIds: () => index.map((e) => e?.custodyId ?? null),
     hearthLife: () => opts.life?.() ?? null,
     isLife: (value): value is string => typeof value === "string" && LIFE_SHAPE.test(value),
     settled: () => loading,

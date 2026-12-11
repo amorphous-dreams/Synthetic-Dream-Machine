@@ -361,14 +361,14 @@ A live vessel may continue with its local corpus while household HTTPS, browser 
 
 Each face's veil archive rests in its island's custody (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/island-protocol`>>). A hearth raised before that crossing still holds its vessel-side records, orphaned: no code opens, rewrites or removes them, and the face stands from its seed until `lares vault recard face=N` re-mints its veil. Removing them stays the operator's hand act, taken once every face stands lit again under its own card. No custody tree commits these records, so removing them moves no other record.
 
-''Do'', on a node vessel (host path `$LARES_HOUSE/hearth/identity/`, `/lar/hearth/identity/` inside the container): remove, in `faces/<fcid>/` and in the identity root itself, every file named `veil-archive-g<64 hex>.bin`, `veil-archive-g<64 hex>.bin.prev`, `veil-archive-g<64 hex>.bin.mismatch-<16 hex>`, and any `.s-sealing` sidecar beside one of them:
+''Do'', on a node vessel (host path `$LARES_HOUSE/hearth/identity/`, `/lar/hearth/identity/` inside the container): remove, in `faces/<custodyId>/` and in the identity root itself, every file named `veil-archive-g<64 hex>.bin`, `veil-archive-g<64 hex>.bin.prev`, `veil-archive-g<64 hex>.bin.mismatch-<16 hex>`, and any `.s-sealing` sidecar beside one of them:
 
 ```sh
 find "$LARES_HOUSE/hearth/identity" -maxdepth 3 -type f -regextype posix-extended \
   -regex '.*/veil-archive-g[0-9a-f]{64}\.bin(\.prev|\.mismatch-[0-9a-f]{16})?(\.s-sealing)?' -print   # read the list, then -delete
 ```
 
-''Do'', on a browser vessel: in the page's developer tools (Application → IndexedDB), open the vessel's database (`lares:vessel` unless the page names another), its object store `keystore`, and delete each key `face-sealed/<fcid>/veil-archive` (and `face-sealed/<fcid>/veil-archive.s-sealing` where one stands). Leave every other key, and every `lares:sealed-store:<atom>` database (the island's own rest, which now holds each veil).
+''Do'', on a browser vessel: in the page's developer tools (Application → IndexedDB), open the vessel's database (`lares:vessel` unless the page names another), its object store `keystore`, and delete each key `face-sealed/<custodyId>/veil-archive` (and `face-sealed/<custodyId>/veil-archive.s-sealing` where one stands). Leave every other key, and every `lares:sealed-store:<atom>` database (the island's own rest, which now holds each veil).
 
 ''See'': each face lights from its island's rest; `lares vault status` reads every face lit.
 
@@ -616,6 +616,6 @@ A seat in a Nexus records a Kahu relation, held by a seat key apart from the per
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;nt11qex8nVqymAk3zFdDYtywDuvXvqoYIr7yF28MlqE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;nKQIODoo_Hqzy2YmErGT6Pk_12rr2ELyN9hTwtD7Zqg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

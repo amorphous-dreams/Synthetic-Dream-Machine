@@ -42,7 +42,7 @@ async function standThree(lent: number[], dark: number[] = []) {
   const faces = [];
   for (const [i, group] of GROUPS.entries()) faces.push(await fx.kept.foundFace({ group: personaGroupDigest(group), ordinal: i, slots: fixtureSlots }));
   for (const group of GROUPS) await fx.kept.writeRecord("identity", faceAtomGroupFile(group), randomBytes(32));
-  for (const o of dark) await fx.kept.lockFace(faces[o]!.fcid);
+  for (const o of dark) await fx.kept.lockFace(faces[o]!.custodyId);
   const vessel = fx.vessel();
   seatCustody(vessel);
   seated = vessel;
@@ -138,7 +138,7 @@ describe("RED composition-readers-ask-only-the-lit-set: every face-scoped reader
 
   test("WELD: TWO-PHASE CLOSE, THE VESSEL'S HALF: a pūlama's closing closes the face through its actor before the vessel answers face.closed", () => {
     const source = readFileSync(join(import.meta.dirname, "..", "src", "open-node-vessel.ts"), "utf8");
-    expect(source.slice(source.indexOf("onClosing?.((fcid, opening)")).indexOf("light.closing(fcid, opening)")).toBeGreaterThan(-1);
+    expect(source.slice(source.indexOf("onClosing?.((custodyId, opening)")).indexOf("light.closing(custodyId, opening)")).toBeGreaterThan(-1);
     const lend = readFileSync(join(import.meta.dirname, "..", "src", "face-light.ts"), "utf8");
     const half = lend.slice(lend.indexOf("async closing("));
     expect(half.indexOf("faceLife.close(")).toBeGreaterThan(-1);

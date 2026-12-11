@@ -23,12 +23,12 @@ describe("a face's join entries rest in that face", () => {
     const b = await ensureFaceCustodyOfGroup(B);
     await mintFaceAddressSecret(B);
     await mintFaceAddressSecret(A);
-    await seat.holder.lockFace(b.fcid);
+    await seat.holder.lockFace(b.custodyId);
     await expect(readFaceAddressSecret(B)).rejects.toBeInstanceOf(FaceLocked);
     await expect(mintFaceAddressSecret(B)).rejects.toBeInstanceOf(FaceLocked);
     const own = await readFaceAddressSecret(A);
     expect(own).toHaveLength(32);
-    expect(existsSync(join(faceDir(seat.homes.identity, a.fcid), faceAddressSecretFile(A)))).toBe(true);
+    expect(existsSync(join(faceDir(seat.homes.identity, a.custodyId), faceAddressSecretFile(A)))).toBe(true);
     expect(existsSync(join(seat.homes.identity, faceAddressSecretFile(A)))).toBe(false);
     expect(faceAddressSecretFile(A)).toContain(personaGroupDigest(A));
     expect(fleetJoinPendingFile(A)).toContain(personaGroupDigest(A));

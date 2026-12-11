@@ -2029,7 +2029,7 @@ switch ($verb) {
       $name = ($rest | Where-Object { $_ -like 'name=*' } | Select-Object -Last 1)
       $indexPath = Join-Path (Join-Path (Join-Path $House 'hearth') 'identity') 'face-index.json'
       $stands = $false
-      try { $faces = (Get-Content -LiteralPath $indexPath -Raw | ConvertFrom-Json).faces; $stands = ($n -lt @($faces).Count) -and [bool]@($faces)[$n].fcid } catch { $stands = $false }
+      try { $faces = (Get-Content -LiteralPath $indexPath -Raw | ConvertFrom-Json).faces; $stands = ($n -lt @($faces).Count) -and [bool]@($faces)[$n].custodyId } catch { $stands = $false }
       if (-not $stands) {
         if (-not $name) { Die "persona new $n needs the face's private label: name='<pet>' (nothing founded)" }
         if (-not $Tty) { Die "face h$n founds at the pūlama on your terminal (your route once); run lares-container.ps1 persona new $n name=<pet> on one (nothing founded)" }

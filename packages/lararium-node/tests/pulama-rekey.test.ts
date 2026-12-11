@@ -64,10 +64,10 @@ async function twoFaces() {
   const door = pulamaHandDoor({ holder: fx.kept, server: fx.server, image: pulamaImage(dir), records: pulamaRecords(dir), onLog: (l) => lines.push(l) });
   const homes = fx.kept.homes, io = new FsCustodyIo(homes);
   const opensNode = async (route: typeof OLD) => { const o = await openCustodyNodeKey({ io, homes, credentials: route }); if (o.reading === "opens") o.treeKey.fill(0); return o.reading; };
-  const opensFace = async (i: number, route: typeof OLD) => { const o = await openFaceTree({ io, homes, fcid: faces[i]!.fcid, credentials: route }); if (o.reading === "opens") o.fck.fill(0); return o.reading; };
+  const opensFace = async (i: number, route: typeof OLD) => { const o = await openFaceTree({ io, homes, custodyId: faces[i]!.custodyId, credentials: route }); if (o.reading === "opens") o.fck.fill(0); return o.reading; };
   const opensServing = async (route: typeof OLD) => { const o = await openServingTree({ io, homes, credentials: route }); if (o.reading === "opens") o.sk.fill(0); return o.reading; };
   const opensWard = async (i: number, route: typeof OLD) => {
-    const read = decodeSlotTree(new Uint8Array(readFileSync(wardTreePath(homes.identity, faces[i]!.fcid))));
+    const read = decodeSlotTree(new Uint8Array(readFileSync(wardTreePath(homes.identity, faces[i]!.custodyId))));
     if (read.reading !== "readable") return read.reading;
     const o = await openWardKey(read.tree, route, nativeKdf); if (o.reading === "opens") o.treeKey.fill(0); return o.reading;
   };
@@ -162,12 +162,12 @@ describe("the pūlama's hand door rekeys one slot and no other", () => {
 
   test("K8 a ward tree absent reads tree-absent; a ward under its own route reads route-opens-none and stays; the face tree moves in both", async () => {
     const p = await twoFaces();
-    unlinkSync(wardTreePath(p.homes.identity, p.faces[0]!.fcid));
+    unlinkSync(wardTreePath(p.homes.identity, p.faces[0]!.custodyId));
     const absent = await p.door({ op: "rekey", slot: 0, credentials: OLD, next: NEXT });
     expect(absent).toMatchObject({ op: "rekey", reading: "rekeyed", slot: 0, companion: { reading: "tree-absent", tree: "ward" } });
     expect(await p.opensFace(0, NEW)).toBe("opens");
     const OWN = [{ kind: "passphrase" as const, passphrase: "the-ward-holds-its-own-route" }];
-    expect(await rekeyWardTree(p.io, p.homes, p.faces[1]!.fcid, OLD, { t: 1, pins: [{ kind: "passphrase", passphrase: OWN[0]!.passphrase }] })).toMatchObject({ reading: "rekeyed", tree: "ward" });
+    expect(await rekeyWardTree(p.io, p.homes, p.faces[1]!.custodyId, OLD, { t: 1, pins: [{ kind: "passphrase", passphrase: OWN[0]!.passphrase }] })).toMatchObject({ reading: "rekeyed", tree: "ward" });
     const own = await p.door({ op: "rekey", slot: 1, credentials: OLD, next: NEXT });
     expect(own).toMatchObject({ op: "rekey", reading: "rekeyed", slot: 1, companion: { reading: "route-opens-none", tree: "ward" } });
     expect(await p.opensFace(1, NEW)).toBe("opens");
@@ -177,7 +177,7 @@ describe("the pūlama's hand door rekeys one slot and no other", () => {
 
   test("K9 every rekey's answer carries the rotation offer; a copy taken before the rekey opens under the old route to the same key", async () => {
     const p = await twoFaces();
-    const path = faceTreePath(p.homes.identity, p.faces[1]!.fcid);
+    const path = faceTreePath(p.homes.identity, p.faces[1]!.custodyId);
     const before = new Uint8Array(readFileSync(path));
     const f = await p.door({ op: "rekey", slot: 1, credentials: OLD, next: NEXT });
     const v = await p.door({ op: "rekey", slot: "vessel", credentials: OLD, next: NEXT });

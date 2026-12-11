@@ -37,8 +37,8 @@ describe("a face founds under the route it asks for", () => {
   test("CONTROL: with a route seated the ask founds one face and a second ask of the same digest founds none", async () => {
     seat = await seatScratchCustody("face-route");
     seatFaceRoute(async () => [{ t: 1, pins: [{ kind: "passphrase", passphrase: "face-h0" }] }]);
-    const fcid = await ensureFaceCustodyOfAsk(foundingAskDigest(ask), "h0");
-    expect(await ensureFaceCustodyOfAsk(foundingAskDigest(ask), "h0")).toBe(fcid);
+    const custodyId = await ensureFaceCustodyOfAsk(foundingAskDigest(ask), "h0");
+    expect(await ensureFaceCustodyOfAsk(foundingAskDigest(ask), "h0")).toBe(custodyId);
     const index = JSON.parse(readFileSync(faceIndexPath(seat.homes.identity), "utf8")) as { faces: unknown[] };
     expect(index.faces).toHaveLength(1);
   });
@@ -48,8 +48,8 @@ describe("a face founds under the route it asks for", () => {
     seatFaceRoute(null);
     const ref = parkFaceRoute([{ t: 1, pins: [{ kind: "passphrase", passphrase: "scoped-face" }] }], "persona-new", faceRouteBindDigest("persona-new", { handleIndex: 0 }));
     await expect(ensureFaceCustodyOfAsk(foundingAskDigest(ask), "h0")).rejects.toBeInstanceOf(FaceRouteAbsent);
-    const fcid = await withFaceRoute(ref, "persona-new", faceRouteBindDigest("persona-new", { handleIndex: 0 }), () => ensureFaceCustodyOfAsk(foundingAskDigest(ask), "h0"));
-    expect(await seatedCustody()!.faceStanding({ ask: foundingAskDigest(ask) })).toMatchObject({ fcid, unlocked: true });
+    const custodyId = await withFaceRoute(ref, "persona-new", faceRouteBindDigest("persona-new", { handleIndex: 0 }), () => ensureFaceCustodyOfAsk(foundingAskDigest(ask), "h0"));
+    expect(await seatedCustody()!.faceStanding({ ask: foundingAskDigest(ask) })).toMatchObject({ custodyId, unlocked: true });
   });
 
   test("the ask's seed rests in the face, moves under the group, and the ask retires from the index", async () => {

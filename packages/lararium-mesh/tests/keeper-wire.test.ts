@@ -30,11 +30,11 @@ describe("the keeper codec", () => {
   });
 
   test("W2 a refusal raises the reader's own class", () => {
-    class FaceLocked extends Error { override readonly name = "FaceLocked"; constructor(readonly fcid: string) { super(fcid); } }
+    class FaceLocked extends Error { override readonly name = "FaceLocked"; constructor(readonly custodyId: string) { super(custodyId); } }
     const packed = packRefusal(Object.assign(new FaceLocked("fc-1"), { message: "face fc-1 rests unopened" }));
-    const raised = unpackRefusal(packed, { FaceLocked: (p) => new FaceLocked(p.fcid ?? "") });
+    const raised = unpackRefusal(packed, { FaceLocked: (p) => new FaceLocked(p.custodyId ?? "") });
     expect(raised).toBeInstanceOf(FaceLocked);
-    expect((raised as FaceLocked).fcid).toBe("fc-1");
+    expect((raised as FaceLocked).custodyId).toBe("fc-1");
     expect(raised.message).toBe("face fc-1 rests unopened");
     const refused = unpackRefusal(packRefusal(new PulamaRefused("outside-the-lei", "face 2")));
     expect(refused).toBeInstanceOf(PulamaRefused);

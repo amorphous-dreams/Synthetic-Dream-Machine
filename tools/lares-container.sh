@@ -2947,7 +2947,7 @@ case "$verb" in
       for arg in "$@"; do case "$arg" in name=*) pn_name=${arg#name=} ;; esac; done
       pn_index="$HOUSE/hearth/identity/face-index.json"
       command -v node >/dev/null 2>&1 || die "persona new reads the floor index with the host's node, and none answers here; nothing founded"
-      if ! node -e 'const f=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).faces[Number(process.argv[2])]; process.exit(f && f.fcid ? 0 : 1)' "$pn_index" "$pn_n" 2>/dev/null; then
+      if ! node -e 'const f=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).faces[Number(process.argv[2])]; process.exit(f && f.custodyId ? 0 : 1)' "$pn_index" "$pn_n" 2>/dev/null; then
         [ -n "$pn_name" ] || die "persona new $pn_n needs the face's private label: name='<pet>' (nothing founded)"
         [ -n "$HAVE_TTY" ] || die "face h$pn_n founds at the pūlama on your terminal (your route once); run tools/lares-container.sh persona new $pn_n name=<pet> on one (nothing founded)"
         printf 'lares-container: face h%s founds at the pūlama: the vessel stands down, the keeper founds, lights and admits the face by your route (once), then the vessel stands again and names it\n' "$pn_n" >&2

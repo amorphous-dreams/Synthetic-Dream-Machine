@@ -2317,8 +2317,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         // THE KEEPER CLOSES ONE FACE LIVE (two phases): the worn face's lift flushes and drops here, then the keeper locks its key.
         const keeperHere = keeperSeatOf(idbName);
         const liftGroup = wornGroup;
-        if (keeperHere) held.stood.push({ what: "the lift's close", down: keeperHere.onClosing(async (fcid) => {
-          if ((await faceTreeIdOf(idbName, liftGroup)) === fcid) await lockThenDrop();
+        if (keeperHere) held.stood.push({ what: "the lift's close", down: keeperHere.onClosing(async (custodyId) => {
+          if ((await faceTreeIdOf(idbName, liftGroup)) === custodyId) await lockThenDrop();
         }) });
       }
       const daemonFloorCid = await recordFloorMount(assembly.islandHandle, "daemon", await vesselFloorCid(floorArgsFor("daemon", () => assembly.islandHandle.doc())));

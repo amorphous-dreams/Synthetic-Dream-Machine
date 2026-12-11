@@ -84,7 +84,7 @@ function harness(opts: {
       return { reading: "no-slot-opens", attemptsLeft: BOUND - spent };
     },
     lock: async () => { unlocked = false; },
-    unlockFace: async (_face: unknown) => ({ reading: "opens", fcid: "00".repeat(16), ordinal: 0, slot: "face-slot" }),
+    unlockFace: async (_face: unknown) => ({ reading: "opens", custodyId: "00".repeat(16), ordinal: 0, slot: "face-slot" }),
     unlockFaces: async () => [],
     unlockedFaces: () => [],
     faceStanding: async () => null,
@@ -542,7 +542,7 @@ describe("the census frame", () => {
   const door = (heldSaves?: () => readonly import("@lararium/mesh/sealed-doc-store").HeldSaves[] | null, unlocked = false, allFacesOpen = true, floorStanding?: () => string | null) => custodyFrameHandler({
     holder: {
       isUnlocked: () => unlocked, openedSlot: () => null, attemptsLeft: () => 3,
-      unlockedFaces: () => (unlocked && allFacesOpen ? listFaceCustodyIds().map((f) => f.fcid) : []),
+      unlockedFaces: () => (unlocked && allFacesOpen ? listFaceCustodyIds().map((f) => f.custodyId) : []),
     } as unknown as CustodyHolder,
     testScratch: false, standing: () => "hearth", recompose: async () => ({ standing: "hearth" }), onLog: () => {},
     ...(heldSaves ? { heldSaves } : {}),

@@ -126,11 +126,11 @@ describe("each face's records rest under its own key", () => {
     await bindFirstFaceSlot(idbName, b, PASS_A);
     lockFaceCustody(idbName, a); lockFaceCustody(idbName, b);
     const io = browserKeystoreCustodyIo(idbName);
-    const raw = JSON.parse(text(await io.read(FACE_INDEX_RECORD))!) as { entries: { group: string; fcid: string }[] };
+    const raw = JSON.parse(text(await io.read(FACE_INDEX_RECORD))!) as { entries: { group: string; custodyId: string }[] };
     expect(raw.entries.length).toBe(2);
     expect(JSON.stringify(raw), "the index names no face in the clear").not.toContain(a);
     const [ea, eb] = raw.entries;
-    const swapped = { entries: [{ ...ea!, fcid: eb!.fcid }, { ...eb!, fcid: ea!.fcid }] };
+    const swapped = { entries: [{ ...ea!, custodyId: eb!.custodyId }, { ...eb!, custodyId: ea!.custodyId }] };
     await io.write(FACE_INDEX_RECORD, bytes(JSON.stringify(swapped)));
     await expect(unlockFaceCustody(idbName, a, [PASS_A])).rejects.toMatchObject({ reading: "face-index-mismatch" });
     expect(faceCustodyKeysHeld(idbName), "no face seated").toBe(0);

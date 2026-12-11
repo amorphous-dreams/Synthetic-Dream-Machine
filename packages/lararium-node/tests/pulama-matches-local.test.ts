@@ -31,7 +31,7 @@ async function outcome<T>(run: () => Promise<T> | T): Promise<unknown> {
 async function stand() {
   fx = await standPulama("pulama-matches", () => openGate({ faces: litSet(0), coldReads: ["face-proof-key"] }));
   const face = await fx.local.foundFace({ group: personaGroupDigest(GROUP), ordinal: 0, slots: fixtureSlots });
-  expect((await fx.kept.unlockFace({ fcid: face.fcid }, fixtureRoute)).reading).toBe("opens");
+  expect((await fx.kept.unlockFace({ custodyId: face.custodyId }, fixtureRoute)).reading).toBe("opens");
   const remote = fx.vessel();
   expect(await remote.unlock([])).toEqual({ reading: "opens", slot: "pulama", opener: [] });
   /** Run one call on the in-process holder, then on the vessel's side of the pūlama, and hold the two answers equal. */
@@ -88,10 +88,10 @@ describe("RED remote-holder-matches-local: the vessel's side of a pūlama answer
 
   test("a face's standing, its ward key, the derived children and the cold read the scope names answer alike", async () => {
     const { both, fx: f, face, remote } = await stand();
-    expect(await both((h) => h.faceStanding({ ordinal: 0 }))).toEqual({ value: { ordinal: 0, fcid: face.fcid, group: personaGroupDigest(GROUP), ask: null, unlocked: true } });
+    expect(await both((h) => h.faceStanding({ ordinal: 0 }))).toEqual({ value: { ordinal: 0, custodyId: face.custodyId, group: personaGroupDigest(GROUP), ask: null, unlocked: true } });
     expect(await both((h) => h.faceStanding({ ordinal: 4 }))).toEqual({ value: null });
-    expect(await both((h) => h.isFaceUnlocked({ fcid: face.fcid }))).toEqual({ value: true });
-    expect(await both((h) => h.unlockedFaces())).toEqual({ value: [face.fcid] });
+    expect(await both((h) => h.isFaceUnlocked({ custodyId: face.custodyId }))).toEqual({ value: true });
+    expect(await both((h) => h.unlockedFaces())).toEqual({ value: [face.custodyId] });
     expect(((await both((h) => h.wardPublicKey({ ordinal: 0 }))) as { value: string }).value).toMatch(/^[0-9a-f]{64}$/);
     expect(await both((h) => h.isUnlocked())).toEqual({ value: true });
     for (const domain of [FLOOR_REST_KEY_INFO, GATE_BUNDLE_INFO]) expect(((await both((h) => h.derive(domain))) as { value: Uint8Array }).value).toHaveLength(32);
@@ -106,9 +106,9 @@ describe("RED remote-holder-matches-local: the vessel's side of a pūlama answer
 
   test("a locked pūlama answers the vessel as a locked holder answers: records refuse CustodyLocked, a locked face FaceLocked", async () => {
     const { fx: f, face, remote } = await stand();
-    await f.kept.lockFace(face.fcid);
+    await f.kept.lockFace(face.custodyId);
     await expect(remote.writeRecord("identity", faceAtomGroupFile(GROUP), bytes(1))).rejects.toBeInstanceOf(FaceLocked);
-    expect(await remote.readRecord("identity", faceAtomGroupFile(GROUP))).toEqual({ reading: "locked", fcid: face.fcid });
+    expect(await remote.readRecord("identity", faceAtomGroupFile(GROUP))).toEqual({ reading: "locked", custodyId: face.custodyId });
     await f.local.writeRecord("identity", HOT, bytes(1));
     await f.local.updateRecord("identity", HOT, () => ({ plaintext: bytes(0xff), value: null }));
     // A record that stands and does not open names what stands, across the channel, as the same class.

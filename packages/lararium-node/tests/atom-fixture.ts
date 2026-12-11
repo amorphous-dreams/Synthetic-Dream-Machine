@@ -14,7 +14,7 @@ import { loadIdentityAnchors, persistIdentityAnchors } from "../src/identity-anc
  */
 export async function seedFaceAtom(handleIndex = 0, personaGroupId = `group-fixture-h${handleIndex}`): Promise<FaceAtomKey> {
   const reserved = await faceStandingCustody({ ordinal: handleIndex });
-  if (reserved !== null && reserved.group === null) await bindFaceCustody(reserved.fcid, personaGroupDigest(personaGroupId));
+  if (reserved !== null && reserved.group === null) await bindFaceCustody(reserved.custodyId, personaGroupDigest(personaGroupId));
   await ensureFaceCustodyOfGroup(personaGroupId);
   const seed = await standFaceAtom(personaGroupId);
   await persistIdentityAnchors({ personaGroupId, meshCabalDocIdHex: "ab".repeat(32) }, handleIndex);

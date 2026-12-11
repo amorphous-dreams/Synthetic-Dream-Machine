@@ -1,7 +1,7 @@
 /**
  * browser-ward-face-owner — A ROOT RESTS UNDER ITS OWN FACE'S TREE (persona-circle#/the-atom: keyed by the face, never by handle index).
  *
- * A face's root rests under a ward filed by that face's own custody tree (`ward/root/<fcid>/…`, the tree the face index joins to its
+ * A face's root rests under a ward filed by that face's own custody tree (`ward/root/<custodyId>/…`, the tree the face index joins to its
  * PersonaGroup at the naming), so the path names the owner and no second record has to:
  *
  *   WO1 RED   two faces founded on one browser hold two roots, each under its own tree, and neither record names the other: the first

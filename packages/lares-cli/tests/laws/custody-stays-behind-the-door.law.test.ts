@@ -178,7 +178,7 @@ function literalsOf(source: string): string[] {
 /** How a source names one entry: its subtree as a whole path segment, or the literal its file name's matcher spells. */
 type EntryName = { readonly segment: string } | { readonly literal: string };
 function entryName(entry: (typeof SEALED_RECORDS)[number]): EntryName | null {
-  // A face entry rests at faces/<fcid>/<file>: the file's own matcher names it, never the shared `faces` directory.
+  // A face entry rests at faces/<custodyId>/<file>: the file's own matcher names it, never the shared `faces` directory.
   if (entry.under !== "" && entry.faceRecord === undefined) return { segment: entry.under };
   // The longest literal the matcher spells names the file; a short run (`h`, `json`) names nothing by itself.
   const longest = literalsOf(entry.faceRecord ? entry.faceRecord.inner.source.replace(/^\^\(\?:/, "").replace(/\)\$$/, "") : entry.match.source).sort((a, b) => b.length - a.length)[0] ?? "";
