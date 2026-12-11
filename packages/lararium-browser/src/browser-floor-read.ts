@@ -2,7 +2,7 @@
  * browser-floor-read — the browser reads the Nexus's floor off its hearth's porch, and verifies every step itself.
  *
  * The browser holds the Nexus AID on its own trust line (the hearth floor card the arrival URL carried, or the admit that made
- * it a member) and nothing else. It fetches `GET <hearth>/floor/<AID>` (the release rows the board carries, each with the
+ * it a member) and nothing else. It fetches `GET <hearth>/floor/<AID>` (the release records the board carries, each with the
  * charter's epoch lineage) and the head's blobs by CID from `<hearth>/cas/<cid>`, and `readFloorAnswer` refuses at each
  * step before the floor is used: the genesis epoch must re-derive the AID, each epoch step must verify, each release must
  * seal as a seat of ITS epoch and carry the cabal's approval over the manifest's exact bytes, and every fetched blob must hash

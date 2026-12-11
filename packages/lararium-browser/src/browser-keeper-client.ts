@@ -11,10 +11,10 @@
  * same codec a node's pūlama speaks (`keeperPortChannel`).
  *
  * ── THE SESSION FOLLOWS THE KEEPER ───────────────────────────────────────────────────────────────
- * A hello the keeper holds pending (its place rests locked) seats no session: the row doors then run on this thread, which
+ * A hello the keeper holds pending (its place rests locked) seats no session: the record doors then run on this thread, which
  * holds no key. The held hello passes once the keeper unlocks, and its session frame seats the session. A face the keeper names
- * anew (an act moved its face index) stands outside the lit set an older session carries, so the next row door dials afresh;
- * a session whose channel drops dials afresh the same way. The keeper's keys never cross: a row's plaintext crosses as its
+ * anew (an act moved its face index) stands outside the lit set an older session carries, so the next record door dials afresh;
+ * a session whose channel drops dials afresh the same way. The keeper's keys never cross: a record's plaintext crosses as its
  * reading, as on node.
  *
  * ── ROUTES REST AT THE KEEPER ───────────────────────────────────────────────────────────────────
@@ -58,14 +58,14 @@ export type VesselToKeeper =
 export interface KeeperMirrorWire extends KeeperMirror { readonly index: number }
 
 /** An act's refusal as it crosses: its class, its message, and each field its class carries. */
-export interface ActRefusal { readonly name: string; readonly message: string; readonly reading?: string; readonly row?: string; readonly attemptsLeft?: number }
+export interface ActRefusal { readonly name: string; readonly message: string; readonly reading?: string; readonly record?: string; readonly attemptsLeft?: number }
 
 export const EMPTY_MIRROR: KeeperMirrorWire = { place: false, slot: null, faces: [], index: 0 };
 
 /** A refusal raised by the class it named, carrying its own message, so a caller's `instanceof` and `.reading` read true. */
 export function actRefusalError(idbName: string, e: ActRefusal): Error {
-  const made = e.name === "BrowserCustodyRefused" ? new BrowserCustodyRefused((e.reading ?? "record-unopened") as BrowserCustodyRefusalReading, idbName, e.row)
-    : e.name === "FaceCustodyRefused" ? new FaceCustodyRefused((e.reading ?? "face-locked") as FaceCustodyRefusalReading, e.row)
+  const made = e.name === "BrowserCustodyRefused" ? new BrowserCustodyRefused((e.reading ?? "record-unopened") as BrowserCustodyRefusalReading, idbName, e.record)
+    : e.name === "FaceCustodyRefused" ? new FaceCustodyRefused((e.reading ?? "face-locked") as FaceCustodyRefusalReading, e.record)
     : e.name === "BrowserWardRefused" ? new BrowserWardRefused(e.reading ?? "ward-refused", e.message, e.attemptsLeft)
     : e.name === "WardRefused" ? new WardRefused(e.reading ?? "ward-refused", e.message, e.attemptsLeft)
     : e.name === "PulamaRefused" ? new PulamaRefused(e.reading ?? "refused")
@@ -76,7 +76,7 @@ export function actRefusalError(idbName: string, e: ActRefusal): Error {
 
 /** The refusal classes a session's answers raise on this vessel kind (`unpackRefusal`). */
 function sessionRefusals(idbName: string): RefusalTable {
-  const of = (p: Partial<PackedRefusal>): ActRefusal => ({ name: p.name ?? "Error", message: p.message ?? "", ...(p.reading ? { reading: p.reading } : {}), ...(p.file ? { row: p.file } : {}) });
+  const of = (p: Partial<PackedRefusal>): ActRefusal => ({ name: p.name ?? "Error", message: p.message ?? "", ...(p.reading ? { reading: p.reading } : {}), ...(p.file ? { record: p.file } : {}) });
   return {
     BrowserCustodyRefused: (p) => actRefusalError(idbName, of(p)),
     FaceCustodyRefused: (p) => actRefusalError(idbName, of(p)),

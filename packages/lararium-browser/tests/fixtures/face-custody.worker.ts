@@ -40,7 +40,7 @@ scope.addEventListener("message", (event) => {
     const bWriteRefusal = await refusalOf(writeFaceRecord(idbName, b, "ledger/1", enc("A writes over B")));
     // THE BYPASS: A's held key against B's bytes, no router between.
     const aKeyOpensB = await faceKeyOpens(idbName, a, b, "ledger/1");
-    // B's ciphertext planted in A's place: A's writer meets an occupied row its key never opens, and replaces nothing.
+    // B's ciphertext planted in A's place: A's writer meets an occupied record its key never opens, and replaces nothing.
     const aPlanted = await faceRecordPath(idbName, a, "ledger/1");
     await io.write(aPlanted, bBefore);
     const bOccupiedReplaceRefusal = await refusalOf(writeFaceRecord(idbName, a, "ledger/1", enc("A writes over B's bytes")));

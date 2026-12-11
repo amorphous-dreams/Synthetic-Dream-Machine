@@ -65,8 +65,8 @@ export function parseAdmitCarriage(carriage: string): CarriedAdmitPayload | null
   const frontier = p["edgeFrontier"] as Record<string, unknown> | undefined;
   if (!Array.isArray(p["personaActs"])) throw new StaleAdmitCarriage("personaActs");
   if (!frontier || !Array.isArray(frontier["records"]) || !Array.isArray(frontier["snapshots"])) throw new StaleAdmitCarriage("edgeFrontier");
-  if (!frontier["snapshots"].every((row: unknown) => Array.isArray(row) && row.length === 2
-    && typeof row[0] === "string" && Array.isArray(row[1]) && row[1].every((cid: unknown) => typeof cid === "string"))) throw new StaleAdmitCarriage("edgeFrontier");
+  if (!frontier["snapshots"].every((record: unknown) => Array.isArray(record) && record.length === 2
+    && typeof record[0] === "string" && Array.isArray(record[1]) && record[1].every((cid: unknown) => typeof cid === "string"))) throw new StaleAdmitCarriage("edgeFrontier");
   return payload as CarriedAdmitPayload;
 }
 

@@ -1,14 +1,14 @@
 /**
  * The one keeper session server (`@lararium/mesh/keeper-serve`) serves a browser keystore through the browser holder port, as it
- * serves a node's custody holder: a hello seats a session over the lit set, a lit face's row opens, a sibling face's row refuses
- * `outside-the-lei`, a warded row refuses `needs-the-human`, a face closes in two phases (the `closing` frame, then the vessel's
+ * serves a node's custody holder: a hello seats a session over the lit set, a lit face's record opens, a sibling face's record refuses
+ * `outside-the-lei`, a warded record refuses `needs-the-human`, a face closes in two phases (the `closing` frame, then the vessel's
  * `face.closed` locks its key), and the whole lock drops the place unlock. Chromium (IndexedDB, Web Locks).
  */
 import { describe, expect, it } from "vitest";
 import { keeperChannelPair, type KeeperFrame } from "@lararium/mesh/keeper-wire";
 import { serveKeeper } from "@lararium/mesh/keeper-serve";
 import { litFacesOf, type LitFaces } from "@lararium/mesh/lit-faces";
-import { browserCustodyUnlocked, custodyRowValue, lockBrowserCustody, openedCustodySlot, sealBrowserKeystore, unlockBrowserCustody, writeKeystoreRecord } from "../src/browser-custody.js";
+import { browserCustodyUnlocked, custodyRecordValue, lockBrowserCustody, openedCustodySlot, sealBrowserKeystore, unlockBrowserCustody, writeKeystoreRecord } from "../src/browser-custody.js";
 import { heldFaceIds, readFaceIndexEntries } from "../src/browser-face-custody.js";
 import { KEYSTORE_HOME, browserKeeperHolder } from "../src/browser-keeper-holder.js";
 import { FLOOR_REST_KEY_INFO } from "@lararium/mesh/domains";
@@ -64,7 +64,7 @@ describe("browser keeper holder: the one session server over the browser keystor
     expect(place["ok"]).toBe(true);
     const placeBytes = (place["v"] as { reading: string; plaintext: Uint8Array });
     expect(placeBytes.reading).toBe("opens");
-    expect(custodyRowValue("secret-home", placeBytes.plaintext)).toEqual(new Uint8Array([4, 5, 6]));
+    expect(custodyRecordValue("secret-home", placeBytes.plaintext)).toEqual(new Uint8Array([4, 5, 6]));
     const floor = await v.ask("record.read", { home: KEYSTORE_HOME, file: "floor-rest" });
     expect((floor["err"] as { reading: string }).reading, "no session reads the floor's rest seed").toBe("needs-the-human");
 

@@ -155,7 +155,7 @@ export function hearthCrossingOf(at: {
   /** Open the worn face's proven planes at the own-hearth crossing (`provenCrossingPlanes`); true where the gate widened. */
   readonly openFacePlanes: (urls: readonly unknown[]) => boolean;
   /**
-   * Open the HEARTH'S DAEMON WORKING DOCUMENT at the own-hearth crossing (road row `L4f`): the url the worn face's signed
+   * Open the HEARTH'S DAEMON WORKING DOCUMENT at the own-hearth crossing (road line `L4f`): the url the worn face's signed
    * log names for this device (`provenHearthDaemon`). Answers the document id the gate now federates, which the vessel's
    * share verdict lets reach the relay; null at every other crossing (a guest page), for an absent name, a torn url or a
    * reserved document.
@@ -185,7 +185,7 @@ export function hearthCrossingOf(at: {
 }
 
 /**
- * THE HEARTH'S DAEMON WORKING DOCUMENT AS THE FACE'S SIGNED LOG NAMES IT FOR THIS DEVICE (road row `L4f`). The root holder's
+ * THE HEARTH'S DAEMON WORKING DOCUMENT AS THE FACE'S SIGNED LOG NAMES IT FOR THIS DEVICE (road line `L4f`). The root holder's
  * admit door signs the name into the device's `device-edge` act, and the face proof folds it (`hearthDaemons`); the
  * bootstrap carries no copy, so nothing unsigned names the document. Null where the log names none for `deviceKey`, or
  * names a torn url.

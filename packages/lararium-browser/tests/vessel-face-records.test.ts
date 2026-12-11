@@ -1,19 +1,19 @@
 /**
- * vessel-face-records — A PRODUCTION FACE KEEPS ITS ROWS UNDER ITS OWN TREE (browser-vessel-lift slice 3's production reach;
+ * vessel-face-records — A PRODUCTION FACE KEEPS ITS RECORDS UNDER ITS OWN TREE (browser-vessel-lift slice 3's production reach;
  * k15-custody-step-zero#/record-census-browser).
  *
- *   FR1 RED a production founding binds the founder face's tree before its first row, and every face-private row it lands
+ *   FR1 RED a production founding binds the founder face's tree before its first record, and every face-private record it lands
  *       (the persona root, the atom, the address secret, the veil Archive, the sealed anchor) rests at
- *       `face-sealed/<fcid>/<row>` under that face's own key, the fcid the clear index names for the founded PersonaGroup;
- *       no face-private row rests under the shared tree (`sealed/<row>` or a clear row). CONTROL: the shared tree keeps the
- *       place rows alone (the vessel key rests outside custody, clear in bootstrap).
+ *       `face-sealed/<fcid>/<record>` under that face's own key, the fcid the clear index names for the founded PersonaGroup;
+ *       no face-private record rests under the shared tree (`sealed/<record>` or a clear record). CONTROL: the shared tree keeps the
+ *       place records alone (the vessel key rests outside custody, clear in bootstrap).
  *   FR2 RED a face whose last session left reads nothing while the place key stands held for another face: its atom
  *       refuses `face-locked`, and a second face bound on the same browser opens only under its own unlock and opens none
- *       of the first face's rows. CONTROL: the first face's own unlock reads its atom again.
- *   FR4 RED a face switch (row `B8`) rests its intent and its outcome in the switching session's face-private home: the
+ *       of the first face's records. CONTROL: the first face's own unlock reads its atom again.
+ *   FR4 RED a face switch (line `B8`) rests its intent and its outcome in the switching session's face-private home: the
  *       target face's own tree holds `face-switch/<sessionId>`, the intent before the fence and the outcome after the advance.
- *   FR3 RED a face row never rests under the place tree: a keystore holding a face's row beside the place seed (an
- *       `h<N>`-keyed persona root, a clear or sealed face row) refuses the boot `face-record-shared`, and the row door
+ *   FR3 RED a face record never rests under the place tree: a keystore holding a face's record beside the place seed (an
+ *       `h<N>`-keyed persona root, a clear or sealed face record) refuses the boot `face-record-shared`, and the record door
  *       refuses the `h<N>` spelling `face-names-a-handle`.
  *
  * Faces and secrets stay synthetic, over scratch stores. Each tree derives with scrypt, so the cases run slow.
@@ -62,12 +62,12 @@ async function foundHalted(tag: string): Promise<{ idbName: string; group: strin
 
 const FACE_PRIVATE = /^(?:sealed\/)?(?:persona-root-h|veil-archive-g|face-atom\/|face-anchor\/|face-address-secret\/|vessel-face-tag\/|fleet-join-pending\/|vessel-face-key\/|nexus-key\/|promoted\/|kapae\/)/;
 
-describe("a production founding keeps its face's rows under the face's own tree", () => {
-  test("FR1 RED the founding's face rows rest at face-sealed/<fcid>/<row>, none under the shared tree — CONTROL: the shared tree keeps the place seed alone", async () => {
+describe("a production founding keeps its face's records under the face's own tree", () => {
+  test("FR1 RED the founding's face records rest at face-sealed/<fcid>/<record>, none under the shared tree — CONTROL: the shared tree keeps the place seed alone", async () => {
     const { idbName, group, asked } = await foundHalted("found");
     expect(asked, "the founding asked one first bind, for both trees").toEqual(["bind-first"]);
     const keys = await keystoreKeys(idbName);
-    expect(keys.filter((k) => FACE_PRIVATE.test(k)), "no face-private row rests under the shared tree").toEqual([]);
+    expect(keys.filter((k) => FACE_PRIVATE.test(k)), "no face-private record rests under the shared tree").toEqual([]);
     const db = await openVesselIdb(idbName);
     let fcid: string;
     try {
@@ -76,8 +76,8 @@ describe("a production founding keeps its face's rows under the face's own tree"
       fcid = index.entries[0]!.fcid;
     } finally { db.close(); }
     const under = keys.filter((k) => k.startsWith(`face-sealed/${fcid}/`)).map((k) => k.slice(`face-sealed/${fcid}/`.length)).sort();
-    // The veil archive rests in the face island's own custody (veil.archive.homes), so no keystore row carries it.
-    expect(under, "the face's rows rest under its own tree").toEqual(["anchor", "face-address-secret", "face-anchor", "face-atom", "veil-lift", "vessel-face-tag"]);
+    // The veil archive rests in the face island's own custody (veil.archive.homes), so no keystore record carries it.
+    expect(under, "the face's records rest under its own tree").toEqual(["anchor", "face-address-secret", "face-anchor", "face-atom", "veil-lift", "vessel-face-tag"]);
     expect(keys, "the face's tree stands").toContain(`face-slots/${fcid}`);
     // The face's root rests under its own ward, never under a custody tree; the ward's public roster rests beside the place seed.
     expect(keys, "the face's root rests under its ward").toContain(`ward/root/${fcid}/persona-root`);
@@ -92,7 +92,7 @@ describe("a production founding keeps its face's rows under the face's own tree"
     await expect(readBrowserFaceAtom(idbName, group), "a locked face's atom reads nothing under the place key").rejects.toMatchObject({ reading: "face-locked" });
     const second = `pg-second-${crypto.randomUUID()}`;
     await bindFirstFaceSlot(idbName, second, OTHER);
-    expect(await faceKeyOpens(idbName, second, group, "face-atom"), "the second face's key opens none of the first face's rows").toBe(false);
+    expect(await faceKeyOpens(idbName, second, group, "face-atom"), "the second face's key opens none of the first face's records").toBe(false);
     expect(await faceKeyOpens(idbName, second, group, "vessel-face-tag")).toBe(false);
     expect((await unlockFaceCustody(idbName, group, [OTHER])).reading, "the second face's route opens no tree of the first").toBe("no-slot-opens");
     expect((await unlockFaceCustody(idbName, group, [ROUTE])).reading, "CONTROL: the face's own route opens it").toBe("opens");
@@ -100,8 +100,8 @@ describe("a production founding keeps its face's rows under the face's own tree"
   }, SLOW);
 });
 
-describe("a face row never rests under the place tree", () => {
-  test("FR3 RED a face's row beside the place seed refuses the boot face-record-shared; the h<N> spelling refuses at the row door", async () => {
+describe("a face record never rests under the place tree", () => {
+  test("FR3 RED a face's record beside the place seed refuses the boot face-record-shared; the h<N> spelling refuses at the record door", async () => {
     const idbName = `face-records-old-${crypto.randomUUID()}`;
     await sealBrowserKeystore(idbName, ROUTE);
     // A persona root keyed by its handle index beside the place seed, under the place tree.

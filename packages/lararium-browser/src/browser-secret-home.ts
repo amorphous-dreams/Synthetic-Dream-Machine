@@ -1,12 +1,12 @@
 /**
- * browser-secret-home — where a browser vessel keeps its SECRET home's address: one place-tree row, `secret-home`.
+ * browser-secret-home — where a browser vessel keeps its SECRET home's address: one place-tree record, `secret-home`.
  *
  * The browser stands the same secret home the node stands (`@lararium/mesh` `secret-home`): one vessel-held document
  * where group-secret seals, dyads and Keyhive cap events rest, sealed under a held key on the vessel's own sealed rest
- * from its first byte. Its address (document id and held key) rests in one sealed row of this browser's keystore under
+ * from its first byte. Its address (document id and held key) rests in one sealed record of this browser's keystore under
  * the place tree, never in the boot keys: those read before any key opens.
  *
- * ORDER: the place tree stands open; the home enrolls on the Repo's bound rest and its first byte rests sealed; the row
+ * ORDER: the place tree stands open; the home enrolls on the Repo's bound rest and its first byte rests sealed; the record
  * lands after the document flushed; only then does any seal, dyad or cap event write.
  */
 import type { Repo } from "@automerge/automerge-repo";
@@ -21,7 +21,7 @@ import {
 } from "@lararium/mesh/secret-home";
 import { readKeystoreRecord, withCustodyRecords } from "./browser-custody.js";
 
-/** The keystore row the browser's secret home's address rests in. */
+/** The keystore record the browser's secret home's address rests in. */
 export const SECRET_HOME_RECORD = "secret-home";
 
 /** Open the home this browser's keystore names; a browser that names none refuses by name, never mints. */
@@ -38,16 +38,16 @@ export async function standBrowserSecretHome(idbName: string, repo: Repo): Promi
   const held = await readKeystoreRecord(idbName, SECRET_HOME_RECORD);
   if (held !== undefined) {
     const address = held instanceof Uint8Array ? decodeSecretHomeAddress(held) : null;
-    if (address === null) throw new SecretHomeUnavailable("the keystore's secret-home row reads malformed");
+    if (address === null) throw new SecretHomeUnavailable("the keystore's secret-home record reads malformed");
     return openSecretHome(repo, address);
   }
   const address = mintSecretHomeAddress();
   const home = await enrollSecretHome(repo, address);
   await repo.flush([home.handle.documentId]);
-  await withCustodyRecords(idbName, async (rows) => {
-    const standing = await rows.read(SECRET_HOME_RECORD);
+  await withCustodyRecords(idbName, async (records) => {
+    const standing = await records.read(SECRET_HOME_RECORD);
     if (standing !== undefined) throw new SecretHomeUnavailable("another secret home's address landed first");
-    await rows.write(SECRET_HOME_RECORD, encodeSecretHomeAddress(address));
+    await records.write(SECRET_HOME_RECORD, encodeSecretHomeAddress(address));
   });
   return home;
 }

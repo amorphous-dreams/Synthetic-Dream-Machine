@@ -2,7 +2,7 @@
  * browser-ward — THE VESSEL'S DOOR TO ONE WARD ACT (seat-harness#/the-ward): the face root signs in a per-act worker, fresh from the
  * route a person typed for this act, and the vessel's own unlock never takes part.
  *
- * The door reads the face's ward tree and its warded root row as raw bytes (it opens nothing; `browser-ward-tree.ts`), spawns one
+ * The door reads the face's ward tree and its warded root record as raw bytes (it opens nothing; `browser-ward-tree.ts`), spawns one
  * worker, hands the request over a MessagePort, reads one answer and terminates the worker. The answer holds the root's public key
  * and one signature. `readBrowserCustody(...).unlocked` reads the same before, during and after: the act never touches the vessel's
  * held key, and the keystore's tree key opens no part of the root. The route arrives from the unlock ceremony's clean document,
@@ -22,7 +22,7 @@
  * Residual, named: the ceremony document's own (browser-vessel-lift#/the-ceremony); no page script reads the route.
  */
 import { browserKeystoreCustodyIo, BrowserWardRefused } from "./browser-custody.js";
-import { chargeWardAttempt, landBrowserWardRows, readBrowserWardKey, readBrowserWardRows, wornFaceTreeOf } from "./browser-ward-tree.js";
+import { chargeWardAttempt, landBrowserWardRecords, readBrowserWardKey, readBrowserWardRecords, wornFaceTreeOf } from "./browser-ward-tree.js";
 import {
   wardCredentialOf, wardSignRecordsOf, type WardActAnswer, type WardActRequest, type WardKeyActRequest, type WardKeyMintAnswer, type WardKeyMintRequest, type WardRoute,
 } from "./ward-core.js";
@@ -88,7 +88,7 @@ const refusedBy = (e: unknown): never => {
   throw e;
 };
 
-/** A face's ward key rows, a malformed face name refusing in this page's own class (`ward-key-unnamed`). */
+/** A face's ward key records, a malformed face name refusing in this page's own class (`ward-key-unnamed`). */
 const signRecordsOf = (group: string): ReturnType<typeof wardSignRecordsOf> => { try { return wardSignRecordsOf(group); } catch (e) { return refusedBy(e); } };
 
 /**
@@ -112,8 +112,8 @@ export async function browserWardSign(idbName: string, handleIndex: number, rout
 /** Sign `bytes` as the root of the face on `faceTree` in one ward act, on this thread: the keeper's half of `browserWardSign`. */
 export async function browserWardSignOnTree(idbName: string, faceTree: string, route: WardRoute, bytes: Uint8Array, spawn: WardWorkerSpawn = defaultSpawn): Promise<{ readonly key: string; readonly signature: string }> {
   try { wardCredentialOf(route); } catch (e) { refusedBy(e); }
-  const rows = await readBrowserWardRows(idbName, faceTree).catch(refusedBy);
-  return chargeWardAttempt(idbName, () => browserWardSignOnce({ ...rows, faceTree, route, bytes }, spawn)).catch(refusedBy);
+  const records = await readBrowserWardRecords(idbName, faceTree).catch(refusedBy);
+  return chargeWardAttempt(idbName, () => browserWardSignOnce({ ...records, faceTree, route, bytes }, spawn)).catch(refusedBy);
 }
 
 /** The PUBLIC half of face `group`'s ward key on this browser, off plain bytes beside its ward (no seed opens), or null where none stands. */
@@ -121,7 +121,7 @@ export async function browserWardKeyOf(idbName: string, group: string): Promise<
   const bytes = await browserKeystoreCustodyIo(idbName).read(signRecordsOf(group).key);
   if (bytes === null) return null;
   const key = new TextDecoder().decode(bytes);
-  if (!/^[0-9a-f]{64}$/.test(key)) throw new BrowserWardRefused("ward-key-unreadable", "the face's ward key row reads malformed");
+  if (!/^[0-9a-f]{64}$/.test(key)) throw new BrowserWardRefused("ward-key-unreadable", "the face's ward key record reads malformed");
   return key;
 }
 
@@ -133,8 +133,8 @@ export async function browserWardKeySign(idbName: string, group: string, route: 
   const keeper = keeperSeatOf(idbName);
   if (keeper) return keeper.act("ward.key-sign", [group, route, bytes]);
   try { wardCredentialOf(route); } catch (e) { refusedBy(e); }
-  const rows = signRecordsOf(group), io = browserKeystoreCustodyIo(idbName);
-  const [tree, sealedSeed] = await Promise.all([io.read(rows.tree), io.read(rows.seed)]);
+  const records = signRecordsOf(group), io = browserKeystoreCustodyIo(idbName);
+  const [tree, sealedSeed] = await Promise.all([io.read(records.tree), io.read(records.seed)]);
   if (tree === null || sealedSeed === null) throw new BrowserWardRefused("ward-absent", `face ${group} holds no ward key in this browser`);
   const request: WardKeyActRequest = { act: "ward-key-sign", group, tree, sealedSeed, route, bytes };
   return chargeWardAttempt(idbName, () => browserWardSignOnce(request, spawn)).catch(refusedBy);
@@ -149,11 +149,11 @@ export async function browserWardKeyMint(idbName: string, group: string, deviceK
   const keeper: KeeperSeat | null = keeperSeatOf(idbName);
   if (keeper) return keeper.act("ward.key-mint", [group, deviceKey, route]);
   try { wardCredentialOf(route); } catch (e) { refusedBy(e); }
-  const rows = signRecordsOf(group);
+  const records = signRecordsOf(group);
   const request: WardKeyMintRequest = { act: "ward-key-mint", group, deviceKey, route };
   const minted = await chargeWardAttempt(idbName, () => browserWardActOnce<WardKeyMintAnswer>(request, spawn)).catch(refusedBy);
   if ("refused" in minted) throw new BrowserWardRefused(minted.refused);
-  const landed = await landBrowserWardRows(idbName, [[rows.tree, minted.tree], [rows.seed, minted.sealedSeed], [rows.key, new TextEncoder().encode(minted.key)]]);
+  const landed = await landBrowserWardRecords(idbName, [[records.tree, minted.tree], [records.seed, minted.sealedSeed], [records.key, new TextEncoder().encode(minted.key)]]);
   return landed ? { key: minted.key, pop: minted.signature } : null;
 }
 

@@ -39,7 +39,7 @@ async function snapshot(idbName: string): Promise<unknown[]> {
   } finally { db.close(); }
 }
 
-describe("browser boot custody asks before secret rows rest", () => {
+describe("browser boot custody asks before secret records rest", () => {
   test("RED: the clear verb asks the custody door nothing before the yes; the yes asks once and clears", async () => {
     const idbName = vessel();
     await generateOrLoadBrowserVesselIdentity(idbName);
@@ -51,7 +51,7 @@ describe("browser boot custody asks before secret rows rest", () => {
       expect(await clearCustodyVerb({ idbName, confirmed, clears: CLEAR_CUSTODY_CLEARS, askCustody }), String(confirmed)).toEqual({ reading: "asks", question: CLEAR_CUSTODY_QUESTION });
     }
     // A yes binds to the scope its question named: a yes over any other scope, or none, clears nothing and asks the true question.
-    for (const clears of [undefined, "", "the rows of another face"]) {
+    for (const clears of [undefined, "", "the records of another face"]) {
       expect(await clearCustodyVerb({ idbName, confirmed: "yes", clears, askCustody }), String(clears)).toEqual({ reading: "asks", question: CLEAR_CUSTODY_QUESTION });
     }
     expect(asked, "no route was asked before a yes over the scope this act clears").toEqual([]);
@@ -101,7 +101,7 @@ describe("browser boot custody asks before secret rows rest", () => {
     expect(await readKeystoreRecord(idbName, "floor-rest")).not.toBeUndefined();
   });
 
-  test("CONTROL: wrong routes make three asks and preserve every keystore row", async () => {
+  test("CONTROL: wrong routes make three asks and preserve every keystore record", async () => {
     const idbName = vessel();
     await generateOrLoadBrowserVesselIdentity(idbName);
     await sealBrowserKeystore(idbName, { kind: "passphrase", passphrase: "right route" });
@@ -169,7 +169,7 @@ describe("browser boot custody asks before secret rows rest", () => {
     expect(calls).toBe(0);
   });
 
-  test("RED: a clear keystore binds its first slot before a walk row rests, and the write that refused lands after", async () => {
+  test("RED: a clear keystore binds its first slot before a walk record rests, and the write that refused lands after", async () => {
     const idbName = vessel();
     const ROSTER = { roots: [{ tree: "f".repeat(32), verifyingKey: "a".repeat(64) }] };
     await generateOrLoadBrowserVesselIdentity(idbName);
@@ -184,7 +184,7 @@ describe("browser boot custody asks before secret rows rest", () => {
     expect(await readKeystoreRecord(idbName, "walk/ab")).toEqual(walk);
   });
 
-  test("RED: the founder face's tree stands before its first row on the first bind's one route; a declined bind or no door refuses no-custody-slot", async () => {
+  test("RED: the founder face's tree stands before its first record on the first bind's one route; a declined bind or no door refuses no-custody-slot", async () => {
     const idbName = vessel();
     await generateOrLoadBrowserVesselIdentity(idbName);
     await expect(standFounderFace({ idbName })).rejects.toMatchObject({ reading: "no-custody-slot" });

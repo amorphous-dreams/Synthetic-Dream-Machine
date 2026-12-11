@@ -1,6 +1,6 @@
 /**
  * handle-owner-fixture — seat a persona's SEALED ANCHOR and a verified persona-KEL chain, the two things a Handle act reads its
- * owner from (K15-H). `sealOwnerFace` mints a real inception under the persona root at `handleIndex`, keeps the face-anchor row
+ * owner from (K15-H). `sealOwnerFace` mints a real inception under the persona root at `handleIndex`, keeps the face-anchor record
  * under a PersonaGroup the identity anchors name, and returns the per-Nexus KEL board the chain rides on.
  */
 import { FIXTURE_WARD } from "./browser-custody-fixture.js";
@@ -28,7 +28,7 @@ export interface SealedOwnerFace {
   readonly inception: PersonaKelEvent;
 }
 
-/** Seat persona `handleIndex`: its root, its identity anchors row, its sealed face-anchor row, and a KEL inception on `kelBoard`. */
+/** Seat persona `handleIndex`: its root, its identity anchors record, its sealed face-anchor record, and a KEL inception on `kelBoard`. */
 export async function sealOwnerFace(
   idbName: string, handleIndex: number, kelBoard: { doc(): LarDoc } = stableBoard(),
 ): Promise<SealedOwnerFace> {
@@ -41,7 +41,7 @@ export async function sealOwnerFace(
   const inception = mintPersonaInception(did, "recovery-" + handleIndex.toString(16).padStart(2, "0").repeat(30));
   const vault = await makeBrowserIdbPersonaVault(idbName);
   vault.anchors.save(handleIndex, { personaGroupId: group, meshCabalDocIdHex: "00" });
-  // the vault's write-through is fire-and-forget: read until a fresh vault sees the row (a causal read, no clock)
+  // the vault's write-through is fire-and-forget: read until a fresh vault sees the record (a causal read, no clock)
   while (!(await (await makeBrowserIdbPersonaVault(idbName)).anchors.load(handleIndex))) await Promise.resolve();
   await keepBrowserFaceAnchor(idbName, mintFaceAnchor({ personaGroup: group, personaKelPrefix: inception.prefix, personaRootDid: did, edge: { h: handleIndex }, leaseEpoch: 0 }));
   writePersonaKelEvent(kelBoard.doc(), inception);

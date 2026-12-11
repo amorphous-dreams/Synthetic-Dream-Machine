@@ -26,16 +26,16 @@
  *   by the invite    an invite seed the person carried in through the page's own door admits the Nexus floor pin and the
  *                    bundle digest it names (`browser-invite-seed.ts`)
  *
- * THE ONE ROW rests in custody under the place tree (`admitted-roots`), so it reads and writes only while the place stands
- * unlocked, and a row written by anything that never held the tree key opens as nothing. No vessel session reaches it: the
- * holder classifies it as a warded row, which every session refuses (`browser-keeper-holder.ts`). It holds digests and the act that
+ * THE ONE RECORD rests in custody under the place tree (`admitted-roots`), so it reads and writes only while the place stands
+ * unlocked, and a record written by anything that never held the tree key opens as nothing. No vessel session reaches it: the
+ * holder classifies it as a warded record, which every session refuses (`browser-keeper-holder.ts`). It holds digests and the act that
  * admitted each, no time: no clock decides an admission.
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/the-worn-house#/the-pulama
  */
 import { readKeystoreRecord, writeKeystoreRecord } from "./browser-custody.js";
 
-/** The custody row the admitted roots rest in. */
+/** The custody record the admitted roots rest in. */
 export const ADMITTED_ROOTS_RECORD = "admitted-roots";
 
 /** The act that admitted a root. */
@@ -81,10 +81,10 @@ function parseRoots(bytes: unknown): AdmittedRoots {
   return { images, floors };
 }
 
-/** The roots this place admits; none where the row rests absent. Reads only while the place stands unlocked. */
+/** The roots this place admits; none where the record rests absent. Reads only while the place stands unlocked. */
 export async function readAdmittedRoots(idbName: string): Promise<AdmittedRoots> {
-  // A ROW THAT OPENS AS NOTHING throws (`record-unopened`): the gate then faults and serves no key, rather than reading a tampered
-  // row as "no admission yet", which the founding rule would answer by admitting whatever image asked.
+  // A RECORD THAT OPENS AS NOTHING throws (`record-unopened`): the gate then faults and serves no key, rather than reading a tampered
+  // record as "no admission yet", which the founding rule would answer by admitting whatever image asked.
   return parseRoots(await readKeystoreRecord(idbName, ADMITTED_ROOTS_RECORD));
 }
 

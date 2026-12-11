@@ -1,10 +1,10 @@
 /**
- * browser-custody — the browser keystore's place tree, and the one row door every custody row rides; a face root rests under its ward.
+ * browser-custody — the browser keystore's place tree, and the one record door every custody record rides; a face root rests under its ward.
  *
  * ── WHAT RESTS WHERE ─────────────────────────────────────────────────────────────────────────────
- * The vessel's IndexedDB `keystore` keeps two kinds of custody row (k15-custody-step-zero#/record-census-browser).
- * THE PLACE ROWS rest under this browser's own place tree (`custody-slots`), each sealed at `sealed/R` under the place key, its
- * AEAD binding the carrier name `browser-keystore/R`, so bytes moved from one row to another open nowhere. Two kinds stand
+ * The vessel's IndexedDB `keystore` keeps two kinds of custody record (k15-custody-step-zero#/record-census-browser).
+ * THE PLACE RECORDS rest under this browser's own place tree (`custody-slots`), each sealed at `sealed/R` under the place key, its
+ * AEAD binding the carrier name `browser-keystore/R`, so bytes moved from one record to another open nowhere. Two kinds stand
  * there, sorted by capability (the 2026-10-19 sort), beside the ward's public roster (below):
  *   `floor-rest`  F: the floor's rest seed; the keeper DERIVES the floor's rest key from it (`FLOOR_REST_KEY_INFO`) and no
  *                 session reads it. It may stand clear before the place tree binds, the throwaway rung.
@@ -14,11 +14,11 @@
  *                 store refuses one by name (`walk-receipt-unhomed`, `browser-walk.ts`).
  *   `secret-home` S: the vessel's secret home's address, its document id and the held key its rest seals it under
  *                 (`browser-secret-home.ts`). The home holds this vessel's group-secret seals, dyads and Keyhive cap events.
- * THE FACE ROWS rest under their own face's tree (`browser-face-custody.ts`, `face-sealed/<fcid>/<row>`), each named by the
+ * THE FACE RECORDS rest under their own face's tree (`browser-face-custody.ts`, `face-sealed/<fcid>/<record>`), each named by the
  * face's PersonaGroup and never by a handle index: `veil-archive-g<G>`, `face-atom/<G>`, `face-anchor/<G>`,
  * `face-address-secret/<G>`, `vessel-face-tag/<G>`, `fleet-join-pending/<G>`, `vessel-face-key/<G>|<nexus>|<faceKey>`,
- * `nexus-key/<G>/<aid>`, `promoted/<G>`, `kapae/<G>`, `veil-lift/<G>` and `face-record/<G>/<row>`. A face row never rests under the place tree, and no face's row
- * rests before its own tree binds (`no-custody-slot`). Every other keystore row (`catalog-url`, public by construction)
+ * `nexus-key/<G>/<aid>`, `promoted/<G>`, `kapae/<G>`, `veil-lift/<G>` and `face-record/<G>/<record>`. A face record never rests under the place tree, and no face's record
+ * rests before its own tree binds (`no-custody-slot`). Every other keystore record (`catalog-url`, public by construction)
  * stays as it stood.
  * THE VESSEL KEY rests outside custody, as a node's `.vessel-key.json` rests beside its KEL: clear in the `bootstrap` store
  * beside `place-kel` (`browser-vessel-identity.ts`). It routes the vessel and signs the place KEL alone; no keeper holds it.
@@ -29,15 +29,15 @@
  * one: each refuses `ward-needs-fresh-unlock` by name. The ward's roster (`persona-root-roster`: each held root's face tree and its
  * PUBLIC key, no seed) rests sealed under the place tree beside it.
  *
- * ── A FACE ROW NEVER RESTS UNDER THE PLACE TREE ──────────────────────────────────────────────────
- * A face row standing under the place tree (clear or sealed), or a custody row spelled by handle index (`persona-root-h<N>`,
- * `nexus-key/h<N>/…`), names no face: the boot refuses `face-record-shared` and the row door `face-names-a-handle`.
+ * ── A FACE RECORD NEVER RESTS UNDER THE PLACE TREE ──────────────────────────────────────────────────
+ * A face record standing under the place tree (clear or sealed), or a custody record spelled by handle index (`persona-root-h<N>`,
+ * `nexus-key/h<N>/…`), names no face: the boot refuses `face-record-shared` and the record door `face-names-a-handle`.
  *
  * ── ONE WRITER ───────────────────────────────────────────────────────────────────────────────────
  * Every place byte and the tree itself pass through the mesh's one writer (`sealed-writer.ts`) over an IndexedDB
  * `CustodyIo` port (`browserKeystoreCustodyIo`): the tree key in hand proves itself against the standing tree, a write
  * seals to a sidecar, reads it back, opens it, and only then renames over the carrier. A write never replaces a
- * sealed carrier until the new seal reopens. The act lock (`lares:custody-act:<idbName>`) keeps row doors outside a
+ * sealed carrier until the new seal reopens. The act lock (`lares:custody-act:<idbName>`) keeps record doors outside a
  * custody act; the writer lock (`lares:custody:<idbName>`) holds each mesh write inside it.
  *
  * ── THE REFUSAL DESTROYS NOTHING ─────────────────────────────────────────────────────────────────
@@ -47,12 +47,12 @@
  * ── LOCKED AND UNLOCKED ──────────────────────────────────────────────────────────────────────────
  * An unlock holds the opened place key in this thread's memory alone, keyed by vessel; `lockBrowserCustody` drops it, and a
  * fresh thread starts locked. While the place tree stands sealed and locked, every place reader and writer refuses
- * `sealed-locked` by name: nothing mints over a sealed seed and nothing writes a clear row beside the tree. A clear
- * place row standing beside the tree (a fault between steps) reads `unsettled`: the next unlock moves it under the seal
+ * `sealed-locked` by name: nothing mints over a sealed seed and nothing writes a clear record beside the tree. A clear
+ * place record standing beside the tree (a fault between steps) reads `unsettled`: the next unlock moves it under the seal
  * when its sealed carrier stands absent or equal, and never chooses between two different values.
  *
  * ── THE CLEAR-PASSWORD ACT ASKS THROUGH THE CONFIRM DOOR ─────────────────────────────────────────
- * Returning the place rows to the clear takes the route AND a person's answer, asked the way the wiki asks
+ * Returning the place records to the clear takes the route AND a person's answer, asked the way the wiki asks
  * (`$tw.utils.confirm`, `lar:///ha.ka.ba/lares/docs/pono/dreamdom#/the-question`): the door answers false on the
  * first ask, the question parks, and the act abandons having written nothing; the person's "yes" re-dispatches the
  * asking message, the act runs from the top, and the door answers true on that pass. No closure resumes and no
@@ -102,17 +102,17 @@ export const CUSTODY_TREE_RECORD = "custody-slots";
 export const SEALED_RECORD_PREFIX = "sealed/";
 export const KEYSTORE_CARRIER_PREFIX = "browser-keystore/";
 
-/** The floor's rest seed row (`browser-floor-key.ts` `FLOOR_REST_RECORD`): 32 random bytes the floor's rest key derives from. */
+/** The floor's rest seed record (`browser-floor-key.ts` `FLOOR_REST_RECORD`): 32 random bytes the floor's rest key derives from. */
 const FLOOR_REST_RECORD = "floor-rest";
 const CUSTODY_RECORD = /^(?:floor-rest|persona-root-roster|secret-home|admitted-roots|walk\/.+)$/;
 
-/** Is `row` one the place tree wraps: the floor's rest seed, the ward's public roster, the secret home, the keeper's admitted
+/** Is `record` one the place tree wraps: the floor's rest seed, the ward's public roster, the secret home, the keeper's admitted
  *  images (`browser-keeper-admit.ts`; no session reaches it) or a walk. */
-export function isCustodyRecord(row: string): boolean { return CUSTODY_RECORD.test(row); }
+export function isCustodyRecord(record: string): boolean { return CUSTODY_RECORD.test(record); }
 
 const hexUtf8 = (s: string): string => [...new TextEncoder().encode(s)].map((b) => b.toString(16).padStart(2, "0")).join("");
 
-/** The face-private row spellings: each names its face's PersonaGroup, and rests under that face's tree as the second part. */
+/** The face-private record spellings: each names its face's PersonaGroup, and rests under that face's tree as the second part. */
 const FACE_RECORDS: readonly (readonly [RegExp, (m: RegExpExecArray) => string])[] = [
   [/^veil-archive-g(.+)$/, () => "veil-archive"],
   [/^face-atom\/(.+)$/, () => "face-atom"],
@@ -126,27 +126,27 @@ const FACE_RECORDS: readonly (readonly [RegExp, (m: RegExpExecArray) => string])
   [/^veil-lift\/(.+)$/, () => "veil-lift"],
   [/^vessel-face-key\/([^|]+)\|([^|]+)\|([^|]+)$/, (m) => `vessel-face-key/${hexUtf8(m[2]!)}/${m[3]!.toLowerCase()}`],
   [/^nexus-key\/([^/]+)\/(.+)$/, (m) => `nexus-key/${hexUtf8(m[2]!)}`],
-  // A face row named by its face and row (`faceRowFile`): the keeper's session spells `readFaceRecord` and kin so.
+  // A face record named by its face and record (`faceRecordFile`): the keeper's session spells `readFaceRecord` and kin so.
   [/^face-record\/([^/]+)\/(.+)$/, (m) => m[2]!],
 ];
 
-/** A face-private row's face (its PersonaGroup) and the row it rests as under that face's own tree; null for any other row. */
-export function faceRecordOf(row: string): { readonly face: string; readonly row: string } | null {
-  if (HANDLE_RECORD.test(row)) return null;
+/** A face-private record's face (its PersonaGroup) and the record it rests as under that face's own tree; null for any other record. */
+export function faceRecordOf(record: string): { readonly face: string; readonly record: string } | null {
+  if (HANDLE_RECORD.test(record)) return null;
   for (const [form, inner] of FACE_RECORDS) {
-    const m = form.exec(row);
-    if (m) return { face: m[1]!, row: inner(m) };
+    const m = form.exec(record);
+    if (m) return { face: m[1]!, record: inner(m) };
   }
   return null;
 }
 
-/** A custody row spelled by handle index, or a vessel Archive: none names a face. (The ward's roster names roots by index
+/** A custody record spelled by handle index, or a vessel Archive: none names a face. (The ward's roster names roots by index
  *  under the ward's law, and rests under the place tree; see the header.) */
 const HANDLE_RECORD = /^(?:persona-root-h\d+|nexus-key\/h\d+\/.+|vessel-face-key\/[^|]+\|[^|]+|keyhive-archive)$/;
 
-/** The rows a ward holds: a face root's and a face ward key's logical names, and every ward tree and warded row. No custody door reaches one. */
+/** The records a ward holds: a face root's and a face ward key's logical names, and every ward tree and warded record. No custody door reaches one. */
 const WARD_RECORD = /^(?:persona-root-h\d+|face-root\/.+|ward-sign\/.+|ward\/.*)$/;
-export function isWardRow(row: string): boolean { return WARD_RECORD.test(row); }
+export function isWardRecord(record: string): boolean { return WARD_RECORD.test(record); }
 
 /** A ward act refused by name: no credential and no byte of the root rides the error. */
 export class BrowserWardRefused extends Error {
@@ -154,16 +154,16 @@ export class BrowserWardRefused extends Error {
   constructor(readonly reading: string, detail = "the face root opened to no ward act in this browser", readonly attemptsLeft?: number) { super(`${reading}: ${detail}`); }
 }
 
-/** Refuse a ward row at a door of unlocked custody: the root opens only fresh, for one ward act. */
-function refuseWardRow(row: string): void {
-  if (isWardRow(row)) throw new BrowserWardRefused("ward-needs-fresh-unlock", `${row} rests under its face's ward, which opens only fresh from the face's own route for one act; unlocked custody never reaches it`);
+/** Refuse a ward record at a door of unlocked custody: the root opens only fresh, for one ward act. */
+function refuseWardRecord(record: string): void {
+  if (isWardRecord(record)) throw new BrowserWardRefused("ward-needs-fresh-unlock", `${record} rests under its face's ward, which opens only fresh from the face's own route for one act; unlocked custody never reaches it`);
 }
 
-/** The sealed carrier a custody row rests in once a slot binds. */
-export function sealedCarrierOf(row: string): SealedCarrier {
-  refuseWardRow(row);
-  if (!isCustodyRecord(row)) throw new Error(`[browser-custody] "${row}" names no custody row`);
-  return { name: `${KEYSTORE_CARRIER_PREFIX}${row}`, path: `${SEALED_RECORD_PREFIX}${row}` };
+/** The sealed carrier a custody record rests in once a slot binds. */
+export function sealedCarrierOf(record: string): SealedCarrier {
+  refuseWardRecord(record);
+  if (!isCustodyRecord(record)) throw new Error(`[browser-custody] "${record}" names no custody record`);
+  return { name: `${KEYSTORE_CARRIER_PREFIX}${record}`, path: `${SEALED_RECORD_PREFIX}${record}` };
 }
 
 export type BrowserCustodyRefusalReading =
@@ -172,34 +172,34 @@ export type BrowserCustodyRefusalReading =
 
 const SAYS: Record<BrowserCustodyRefusalReading, string> = {
   "sealed-locked": "the keystore rests sealed and this page holds no unlock; unlock it with its passphrase first",
-  "no-custody-slot": "this secret row needs a passphrase or paper slot before it can be kept",
+  "no-custody-slot": "this secret record needs a passphrase or paper slot before it can be kept",
   "already-sealed": "a slot tree already stands; bind another slot instead of sealing again",
   "not-sealed": "no slot tree stands; the keystore rests in the clear",
-  "unsettled": "a clear row stands beside the slot tree; an unlock settles it, and nothing chooses between two values",
+  "unsettled": "a clear record stands beside the slot tree; an unlock settles it, and nothing chooses between two values",
   "tree-unreadable": "the slot tree does not read, so no route can be judged against it; nothing was written",
-  "record-unopened": "the key this page holds does not open the sealed row; nothing was written",
-  "torn-without-tree": "a sealed row stands with no slot tree beside it, so no route can open it; nothing was written",
-  "face-names-a-handle": "a face's row names its PersonaGroup, never a local handle index h<N>; this row's shape names no face",
-  "face-record-shared": "a face's row rests under this browser's place tree, where no face row rests; nothing here reads that row, and this browser founds afresh once its site data clears",
+  "record-unopened": "the key this page holds does not open the sealed record; nothing was written",
+  "torn-without-tree": "a sealed record stands with no slot tree beside it, so no route can open it; nothing was written",
+  "face-names-a-handle": "a face's record names its PersonaGroup, never a local handle index h<N>; this record's shape names no face",
+  "face-record-shared": "a face's record rests under this browser's place tree, where no face record rests; nothing here reads that record, and this browser founds afresh once its site data clears",
 };
 
 /**
- * Refuse a keystore whose place tree holds a face's row (clear or sealed), or a row spelled by handle index: each face's rows
- * rest under its own tree alone. Nothing is read or written past the row names.
+ * Refuse a keystore whose place tree holds a face's record (clear or sealed), or a record spelled by handle index: each face's records
+ * rest under its own tree alone. Nothing is read or written past the record names.
  */
 export async function refuseSharedTreeFaceRecords(idbName: string): Promise<void> {
   const shared = (await keystoreKeys(idbName)).filter((k) => {
-    const row = k.startsWith(SEALED_RECORD_PREFIX) ? k.slice(SEALED_RECORD_PREFIX.length).replace(new RegExp(`(?:${reEscape(SEALING_SUFFIX)}|${reEscape(ROTATING_SUFFIX)})$`), "") : k;
-    return HANDLE_RECORD.test(row) || faceRecordOf(row) !== null;
+    const record = k.startsWith(SEALED_RECORD_PREFIX) ? k.slice(SEALED_RECORD_PREFIX.length).replace(new RegExp(`(?:${reEscape(SEALING_SUFFIX)}|${reEscape(ROTATING_SUFFIX)})$`), "") : k;
+    return HANDLE_RECORD.test(record) || faceRecordOf(record) !== null;
   });
   if (shared.length > 0) throw new BrowserCustodyRefused("face-record-shared", idbName, shared[0], shared.join(", "));
 }
 
-/** A custody act or row the keystore's standing state refuses. Nothing was written. */
+/** A custody act or record the keystore's standing state refuses. Nothing was written. */
 export class BrowserCustodyRefused extends Error {
   override readonly name = "BrowserCustodyRefused";
-  constructor(readonly reading: BrowserCustodyRefusalReading, readonly idbName: string, readonly row?: string, detail?: string) {
-    super(`[browser-custody] ${reading} — "${idbName}"${row ? ` row ${row}` : ""}: ${SAYS[reading]}${detail ? ` (${detail})` : ""}`);
+  constructor(readonly reading: BrowserCustodyRefusalReading, readonly idbName: string, readonly record?: string, detail?: string) {
+    super(`[browser-custody] ${reading} — "${idbName}"${record ? ` record ${record}` : ""}: ${SAYS[reading]}${detail ? ` (${detail})` : ""}`);
   }
   /** THE NAME A CALLER READS, one across platforms: a sealed keystore this page holds no unlock for refuses `vessel-locked`,
    *  the name a node vessel's verb door and the CLI's direct holder answer; every other reading names itself. */
@@ -238,7 +238,7 @@ export function onBrowserCustodyUnlock(idbName: string, listener: () => void): (
   return () => { set.delete(listener); };
 }
 
-/** Drop this page's unlock of the vessel. The sealed rows stay; every custody read refuses until the next unlock. */
+/** Drop this page's unlock of the vessel. The sealed records stay; every custody read refuses until the next unlock. */
 export function lockBrowserCustody(idbName: string): void {
   const keeper = keeperSeatOf(idbName);
   if (keeper) { keeper.actNow("lock", [], (m) => ({ ...m, place: false, slot: null })); return; }
@@ -284,16 +284,16 @@ function txDone(tx: IDBTransaction, what: string): Promise<void> {
   });
 }
 
-function asBytes(held: unknown, idbName: string, row: string): Uint8Array | null {
+function asBytes(held: unknown, idbName: string, record: string): Uint8Array | null {
   if (held === undefined) return null;
   if (held instanceof Uint8Array) return new Uint8Array(held);
-  throw new Error(`[browser-custody] the ${row} row of "${idbName}" holds no bytes; the custody port reads bytes alone`);
+  throw new Error(`[browser-custody] the ${record} record of "${idbName}" holds no bytes; the custody port reads bytes alone`);
 }
 
 /**
- * The mesh `CustodyIo` over the vessel's keystore: each path names one keystore row, each write completes with its
- * transaction, a rename moves one row onto another inside ONE transaction, and `exclusive` holds the vessel's one
- * custody Web Lock. `list` names only rows that hold bytes. An engine without Web Locks refuses: no lock, no holder.
+ * The mesh `CustodyIo` over the vessel's keystore: each path names one keystore record, each write completes with its
+ * transaction, a rename moves one record onto another inside ONE transaction, and `exclusive` holds the vessel's one
+ * custody Web Lock. `list` names only records that hold bytes. An engine without Web Locks refuses: no lock, no holder.
  */
 export function browserKeystoreCustodyIo(idbName: string): CustodyIo {
   const run = async <T>(mode: IDBTransactionMode, what: string, body: (s: IDBObjectStore, tx: IDBTransaction) => Promise<T> | T): Promise<T> => {
@@ -341,17 +341,17 @@ export function browserKeystoreCustodyIo(idbName: string): CustodyIo {
   };
 }
 
-// ── the rows, raw ──────────────────────────────────────────────────────────────────────────────────
+// ── the records, raw ──────────────────────────────────────────────────────────────────────────────────
 
 interface RecordState { readonly tree: unknown; readonly clear: unknown; readonly sealed: unknown }
 
-async function recordState(idbName: string, row: string): Promise<RecordState> {
+async function recordState(idbName: string, record: string): Promise<RecordState> {
   const idb = await openVesselIdb(idbName);
   try {
     const tx = idb.transaction(STORE, "readonly");
     const s = tx.objectStore(STORE);
     const req = (k: string) => new Promise<unknown>((resolve, reject) => { const r = s.get(k); r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); });
-    const [tree, clear, sealed] = await Promise.all([req(CUSTODY_TREE_RECORD), req(row), req(`${SEALED_RECORD_PREFIX}${row}`)]);
+    const [tree, clear, sealed] = await Promise.all([req(CUSTODY_TREE_RECORD), req(record), req(`${SEALED_RECORD_PREFIX}${record}`)]);
     return { tree, clear, sealed };
   } finally { idb.close(); }
 }
@@ -367,19 +367,19 @@ async function keystoreKeys(idbName: string): Promise<string[]> {
   } finally { idb.close(); }
 }
 
-/** Put a clear row only while the keystore holds no tree, checked inside the same transaction. */
-async function putClearWhileNoTree(idbName: string, row: string, value: unknown): Promise<void> {
+/** Put a clear record only while the keystore holds no tree, checked inside the same transaction. */
+async function putClearWhileNoTree(idbName: string, record: string, value: unknown): Promise<void> {
   const idb = await openVesselIdb(idbName);
   try {
     const tx = idb.transaction(STORE, "readwrite", { durability: "strict" });
-    const done = txDone(tx, `write ${row}`);
+    const done = txDone(tx, `write ${record}`);
     const s = tx.objectStore(STORE);
     const refused = await new Promise<BrowserCustodyRefused | null>((resolve, reject) => {
       const t = s.get(CUSTODY_TREE_RECORD);
       t.onerror = () => reject(t.error);
       t.onsuccess = () => {
-        if (t.result !== undefined) { resolve(new BrowserCustodyRefused("sealed-locked", idbName, row)); return; }
-        s.put(value instanceof Uint8Array ? new Uint8Array(value) : value, row);
+        if (t.result !== undefined) { resolve(new BrowserCustodyRefused("sealed-locked", idbName, record)); return; }
+        s.put(value instanceof Uint8Array ? new Uint8Array(value) : value, record);
         resolve(null);
       };
     });
@@ -388,22 +388,22 @@ async function putClearWhileNoTree(idbName: string, row: string, value: unknown)
   } finally { idb.close(); }
 }
 
-/** Delete a clear row only while it still holds `expected`: a row another hand changed meanwhile stays. */
-async function deleteClearIfUnchanged(idbName: string, row: string, expected: Uint8Array): Promise<boolean> {
+/** Delete a clear record only while it still holds `expected`: a record another hand changed meanwhile stays. */
+async function deleteClearIfUnchanged(idbName: string, record: string, expected: Uint8Array): Promise<boolean> {
   const idb = await openVesselIdb(idbName);
   try {
     const tx = idb.transaction(STORE, "readwrite", { durability: "strict" });
-    const done = txDone(tx, `settle ${row}`);
+    const done = txDone(tx, `settle ${record}`);
     const s = tx.objectStore(STORE);
     const gone = await new Promise<boolean>((resolve, reject) => {
-      const g = s.get(row);
+      const g = s.get(record);
       g.onerror = () => reject(g.error);
       g.onsuccess = () => {
         if (g.result === undefined) { resolve(false); return; }
         let now: Uint8Array;
-        try { now = codecOf(row).toBytes(g.result); } catch { resolve(false); return; }
+        try { now = codecOf(record).toBytes(g.result); } catch { resolve(false); return; }
         if (!constantTimeBytesEqual(now, expected)) { resolve(false); return; }
-        s.delete(row); resolve(true);
+        s.delete(record); resolve(true);
       };
     });
     await done;
@@ -411,22 +411,22 @@ async function deleteClearIfUnchanged(idbName: string, row: string, expected: Ui
   } finally { idb.close(); }
 }
 
-// ── the codecs: a row's clear value and its sealed plaintext ─────────────────────────────────────
+// ── the codecs: a record's clear value and its sealed plaintext ─────────────────────────────────────
 
 interface RecordCodec { toBytes(value: unknown): Uint8Array; fromBytes(bytes: Uint8Array): unknown }
 
 const archiveCodec: RecordCodec = {
   toBytes(value) {
-    if (!(value instanceof Uint8Array) || value.byteLength === 0) throw new Error("[browser-custody] an Archive row holds non-empty bytes");
+    if (!(value instanceof Uint8Array) || value.byteLength === 0) throw new Error("[browser-custody] an Archive record holds non-empty bytes");
     return new Uint8Array(value);
   },
   fromBytes: (bytes) => new Uint8Array(bytes),
 };
 
-/** A face row named by its face and row holds its own bytes as the face custody module keeps them, an empty row too. */
-const faceRowCodec: RecordCodec = {
+/** A face record named by its face and record holds its own bytes as the face custody module keeps them, an empty record too. */
+const faceRecordCodec: RecordCodec = {
   toBytes(value) {
-    if (!(value instanceof Uint8Array)) throw new Error("[browser-custody] a face row holds bytes");
+    if (!(value instanceof Uint8Array)) throw new Error("[browser-custody] a face record holds bytes");
     return new Uint8Array(value);
   },
   fromBytes: (bytes) => new Uint8Array(bytes),
@@ -501,162 +501,162 @@ const personaRosterCodec: RecordCodec = {
   },
 };
 
-/** A custody row's value as the bytes its own codec writes: what a keeper seals and hands back, the same on either side of a channel. */
-export function custodyRowBytes(row: string, value: unknown): Uint8Array { return codecOf(row).toBytes(value); }
-/** A custody row's bytes as its own codec reads them. */
-export function custodyRowValue(row: string, bytes: Uint8Array): unknown { return codecOf(row).fromBytes(bytes); }
+/** A custody record's value as the bytes its own codec writes: what a keeper seals and hands back, the same on either side of a channel. */
+export function custodyRecordBytes(record: string, value: unknown): Uint8Array { return codecOf(record).toBytes(value); }
+/** A custody record's bytes as its own codec reads them. */
+export function custodyRecordValue(record: string, bytes: Uint8Array): unknown { return codecOf(record).fromBytes(bytes); }
 
-const codecOf = (row: string): RecordCodec =>
-  row === "persona-root-roster" ? personaRosterCodec
-    : row === FLOOR_REST_RECORD || row.startsWith("nexus-key/") || row.startsWith("vessel-face-key/") || row.startsWith("face-atom/") || row.startsWith("vessel-face-tag/") ? key32Codec
-    : row.startsWith("face-anchor/") ? archiveCodec
-    : row.startsWith("fleet-join-pending/") ? pendingCodec
-    : row.startsWith("walk/") ? walkCodec
-    : row.startsWith("face-record/") ? faceRowCodec : archiveCodec;
+const codecOf = (record: string): RecordCodec =>
+  record === "persona-root-roster" ? personaRosterCodec
+    : record === FLOOR_REST_RECORD || record.startsWith("nexus-key/") || record.startsWith("vessel-face-key/") || record.startsWith("face-atom/") || record.startsWith("vessel-face-tag/") ? key32Codec
+    : record.startsWith("face-anchor/") ? archiveCodec
+    : record.startsWith("fleet-join-pending/") ? pendingCodec
+    : record.startsWith("walk/") ? walkCodec
+    : record.startsWith("face-record/") ? faceRecordCodec : archiveCodec;
 
-// ── the row door: every custody reader and writer rides it ───────────────────────────────────────
+// ── the record door: every custody reader and writer rides it ───────────────────────────────────────
 
-/** Hold the vessel's custody act lock for one body: `exclusive` keeps every row door and act out, `shared` runs beside other readers. */
+/** Hold the vessel's custody act lock for one body: `exclusive` keeps every record door and act out, `shared` runs beside other readers. */
 export function withCustodyAct<T>(idbName: string, mode: LockMode, body: () => Promise<T>): Promise<T> { return withCustodyActLock(idbName, mode, body); }
 
 async function withCustodyActLock<T>(idbName: string, mode: LockMode, body: () => Promise<T>): Promise<T> {
   const locks = (globalThis as { navigator?: { locks?: LockManager } }).navigator?.locks;
-  // NO WEB LOCKS: row doors run unlocked; acts that write refuse at the mesh writer's exclusive lock.
+  // NO WEB LOCKS: record doors run unlocked; acts that write refuse at the mesh writer's exclusive lock.
   if (!locks) return body();
   return locks.request(`lares:custody-act:${idbName}`, { mode }, body) as Promise<T>;
 }
 
-function treeOrRefuse(idbName: string, held: unknown, row?: string): SlotTree {
+function treeOrRefuse(idbName: string, held: unknown, record?: string): SlotTree {
   const reading = decodeSlotTree(held instanceof Uint8Array ? held : null);
   if (reading.reading === "readable") return reading.tree;
-  if (reading.reading === "absent") throw new BrowserCustodyRefused("tree-unreadable", idbName, row, "the tree row holds no bytes");
-  throw new BrowserCustodyRefused("tree-unreadable", idbName, row, reading.why);
+  if (reading.reading === "absent") throw new BrowserCustodyRefused("tree-unreadable", idbName, record, "the tree record holds no bytes");
+  throw new BrowserCustodyRefused("tree-unreadable", idbName, record, reading.why);
 }
 
 /**
- * A custody row's clear value: as it rests in the clear, or opened under this page's unlock. `undefined` when the
- * row never stood. Sealed and locked refuses `sealed-locked`; a clear row beside a tree refuses `unsettled`.
+ * A custody record's clear value: as it rests in the clear, or opened under this page's unlock. `undefined` when the
+ * record never stood. Sealed and locked refuses `sealed-locked`; a clear record beside a tree refuses `unsettled`.
  */
-export async function readKeystoreRecord(idbName: string, row: string): Promise<unknown> {
-  refuseWardRow(row);
+export async function readKeystoreRecord(idbName: string, record: string): Promise<unknown> {
+  refuseWardRecord(record);
   const session = await keeperSessionOf(idbName);
-  if (session) return valueOfReading(idbName, row, await session.ask("record.read", { home: KEYSTORE_HOME, file: row }));
-  const face = faceRecordOf(row);
-  if (face) return readFaceDoor(face, row, idbName);
-  return withCustodyActLock(idbName, "shared", () => readKeystoreRecordHeld(idbName, row));
+  if (session) return valueOfReading(idbName, record, await session.ask("record.read", { home: KEYSTORE_HOME, file: record }));
+  const face = faceRecordOf(record);
+  if (face) return readFaceDoor(face, record, idbName);
+  return withCustodyActLock(idbName, "shared", () => readKeystoreRecordHeld(idbName, record));
 }
 
-/** A face row through its own face's tree: `no-custody-slot` before the tree binds, `face-locked` while it stands locked. */
-async function readFaceDoor(face: { readonly face: string; readonly row: string }, row: string, idbName: string): Promise<unknown> {
-  const bytes = await readFaceRecord(idbName, face.face, face.row);
+/** A face record through its own face's tree: `no-custody-slot` before the tree binds, `face-locked` while it stands locked. */
+async function readFaceDoor(face: { readonly face: string; readonly record: string }, record: string, idbName: string): Promise<unknown> {
+  const bytes = await readFaceRecord(idbName, face.face, face.record);
   if (bytes === null) return undefined;
-  try { return codecOf(row).fromBytes(bytes); } finally { bytes.fill(0); }
+  try { return codecOf(record).fromBytes(bytes); } finally { bytes.fill(0); }
 }
 
-async function writeFaceDoor(face: { readonly face: string; readonly row: string }, row: string, idbName: string, value: unknown): Promise<void> {
-  const plaintext = codecOf(row).toBytes(value);
-  try { await writeFaceRecord(idbName, face.face, face.row, plaintext); } finally { plaintext.fill(0); }
+async function writeFaceDoor(face: { readonly face: string; readonly record: string }, record: string, idbName: string, value: unknown): Promise<void> {
+  const plaintext = codecOf(record).toBytes(value);
+  try { await writeFaceRecord(idbName, face.face, face.record, plaintext); } finally { plaintext.fill(0); }
 }
 
-function refuseHandleRecord(idbName: string, row: string): void {
-  if (HANDLE_RECORD.test(row)) throw new BrowserCustodyRefused("face-names-a-handle", idbName, row);
+function refuseHandleRecord(idbName: string, record: string): void {
+  if (HANDLE_RECORD.test(record)) throw new BrowserCustodyRefused("face-names-a-handle", idbName, record);
 }
 
-async function readKeystoreRecordHeld(idbName: string, row: string): Promise<unknown> {
-    const face = faceRecordOf(row);
-    if (face) return readFaceDoor(face, row, idbName);
-    refuseHandleRecord(idbName, row);
-    const carrier = sealedCarrierOf(row);
-    const st = await recordState(idbName, row);
+async function readKeystoreRecordHeld(idbName: string, record: string): Promise<unknown> {
+    const face = faceRecordOf(record);
+    if (face) return readFaceDoor(face, record, idbName);
+    refuseHandleRecord(idbName, record);
+    const carrier = sealedCarrierOf(record);
+    const st = await recordState(idbName, record);
     if (st.tree === undefined) {
-      if (st.sealed !== undefined) throw new BrowserCustodyRefused("torn-without-tree", idbName, row);
+      if (st.sealed !== undefined) throw new BrowserCustodyRefused("torn-without-tree", idbName, record);
       return st.clear;
     }
-    treeOrRefuse(idbName, st.tree, row);
-    if (st.clear !== undefined) throw new BrowserCustodyRefused("unsettled", idbName, row);
-    // LOCKED REFUSES BEFORE ABSENT ANSWERS: a sealed keystore whose row never stood still names its lock, so no mint
+    treeOrRefuse(idbName, st.tree, record);
+    if (st.clear !== undefined) throw new BrowserCustodyRefused("unsettled", idbName, record);
+    // LOCKED REFUSES BEFORE ABSENT ANSWERS: a sealed keystore whose record never stood still names its lock, so no mint
     // reads "no seed yet" off a keystore it cannot open.
     const treeKey = unlocked.get(idbName);
-    if (!treeKey) throw new BrowserCustodyRefused("sealed-locked", idbName, row);
+    if (!treeKey) throw new BrowserCustodyRefused("sealed-locked", idbName, record);
     if (st.sealed === undefined) return undefined;
     const opened = await openSealedCarrier({ io: browserKeystoreCustodyIo(idbName), treeKey, carrier });
-    if (opened.reading !== "opens") throw new BrowserCustodyRefused("record-unopened", idbName, row, opened.reading);
-    return codecOf(row).fromBytes(opened.plaintext);
+    if (opened.reading !== "opens") throw new BrowserCustodyRefused("record-unopened", idbName, record, opened.reading);
+    return codecOf(record).fromBytes(opened.plaintext);
 }
 
 /**
- * Keep a custody row: device and Archive rows may stand clear before binding; roots require a slot. A sealed
+ * Keep a custody record: device and Archive records may stand clear before binding; roots require a slot. A sealed
  * write lands through the mesh writer, so the standing seal stays until the new one reads back and opens.
  */
-export async function writeKeystoreRecord(idbName: string, row: string, value: unknown): Promise<void> {
-  refuseWardRow(row);
+export async function writeKeystoreRecord(idbName: string, record: string, value: unknown): Promise<void> {
+  refuseWardRecord(record);
   const session = await keeperSessionOf(idbName);
-  if (session) { await askWithBytes(session, "record.write", { home: KEYSTORE_HOME, file: row }, codecOf(row).toBytes(value)); return; }
-  const face = faceRecordOf(row);
-  if (face) return writeFaceDoor(face, row, idbName, value);
-  return withCustodyActLock(idbName, "shared", () => writeKeystoreRecordHeld(idbName, row, value));
+  if (session) { await askWithBytes(session, "record.write", { home: KEYSTORE_HOME, file: record }, codecOf(record).toBytes(value)); return; }
+  const face = faceRecordOf(record);
+  if (face) return writeFaceDoor(face, record, idbName, value);
+  return withCustodyActLock(idbName, "shared", () => writeKeystoreRecordHeld(idbName, record, value));
 }
 
-async function writeKeystoreRecordHeld(idbName: string, row: string, value: unknown): Promise<void> {
-    const face = faceRecordOf(row);
-    if (face) return writeFaceDoor(face, row, idbName, value);
-    refuseHandleRecord(idbName, row);
-    const carrier = sealedCarrierOf(row);
-    const plaintext = codecOf(row).toBytes(value);
-    const st = await recordState(idbName, row);
+async function writeKeystoreRecordHeld(idbName: string, record: string, value: unknown): Promise<void> {
+    const face = faceRecordOf(record);
+    if (face) return writeFaceDoor(face, record, idbName, value);
+    refuseHandleRecord(idbName, record);
+    const carrier = sealedCarrierOf(record);
+    const plaintext = codecOf(record).toBytes(value);
+    const st = await recordState(idbName, record);
     if (st.tree === undefined) {
-      if (st.sealed !== undefined) throw new BrowserCustodyRefused("torn-without-tree", idbName, row);
+      if (st.sealed !== undefined) throw new BrowserCustodyRefused("torn-without-tree", idbName, record);
       // THE PRE-BIND WINDOW: the floor's rest seed (the veil floor's own key, the-veil-ladder#/the-base-model, in-house
       // ruling 6) stands clear before the place tree binds, and the first bind moves it under the seal
-      // (`settleClearRows`). The page reports that window as open. The secret home's address never stands here: it mints
+      // (`settleClearRecords`). The page reports that window as open. The secret home's address never stands here: it mints
       // with a face, under the seal (operator ruling 2026-11-09). A walk takes the slot first.
-      if (row !== FLOOR_REST_RECORD) throw new BrowserCustodyRefused("no-custody-slot", idbName, row);
-      return putClearWhileNoTree(idbName, row, value);
+      if (record !== FLOOR_REST_RECORD) throw new BrowserCustodyRefused("no-custody-slot", idbName, record);
+      return putClearWhileNoTree(idbName, record, value);
     }
-    treeOrRefuse(idbName, st.tree, row);
-    if (st.clear !== undefined) throw new BrowserCustodyRefused("unsettled", idbName, row);
+    treeOrRefuse(idbName, st.tree, record);
+    if (st.clear !== undefined) throw new BrowserCustodyRefused("unsettled", idbName, record);
     const treeKey = unlocked.get(idbName);
-    if (!treeKey) throw new BrowserCustodyRefused("sealed-locked", idbName, row);
+    if (!treeKey) throw new BrowserCustodyRefused("sealed-locked", idbName, record);
     await writeSealedCarrier({ io: browserKeystoreCustodyIo(idbName), treeKey, treePath: CUSTODY_TREE_RECORD, carrier, plaintext });
 }
 
-/** Hold one exclusive act across a read, decision and any number of custody row writes. */
+/** Hold one exclusive act across a read, decision and any number of custody record writes. */
 export interface CustodyRecordsAct {
-  read(row: string): Promise<unknown>;
-  write(row: string, value: unknown): Promise<void>;
-  delete(row: string): Promise<void>;
+  read(record: string): Promise<unknown>;
+  write(record: string, value: unknown): Promise<void>;
+  delete(record: string): Promise<void>;
 }
 
-export function withCustodyRecords<T>(idbName: string, body: (rows: CustodyRecordsAct) => Promise<T>): Promise<T> {
+export function withCustodyRecords<T>(idbName: string, body: (records: CustodyRecordsAct) => Promise<T>): Promise<T> {
   if (keeperSeatOf(idbName)) return keeperRecordsAct(idbName, body);
   if (!(globalThis as { navigator?: { locks?: LockManager } }).navigator?.locks) {
-    throw new Error("[browser-custody] this engine offers no Web Locks, so a custody rows act cannot hold the keystore alone");
+    throw new Error("[browser-custody] this engine offers no Web Locks, so a custody records act cannot hold the keystore alone");
   }
   return withCustodyActLock(idbName, "exclusive", () => body(localRecordsAct(idbName)));
 }
 
-/** The rows act on this thread's own keys, under the act lock its caller holds. */
+/** The records act on this thread's own keys, under the act lock its caller holds. */
 function localRecordsAct(idbName: string): CustodyRecordsAct {
   return {
-    read: async (row) => { refuseWardRow(row); return readKeystoreRecordHeld(idbName, row); },
-    write: async (row, value) => { refuseWardRow(row); return writeKeystoreRecordHeld(idbName, row, value); },
-    delete: async (row) => {
-      refuseWardRow(row);
-      const face = faceRecordOf(row);
-      if (face) { await removeFaceRecord(idbName, face.face, face.row); return; }
-      refuseHandleRecord(idbName, row);
-      const carrier = sealedCarrierOf(row);
-      const st = await recordState(idbName, row);
-      if (st.tree === undefined) throw new BrowserCustodyRefused("no-custody-slot", idbName, row);
-      treeOrRefuse(idbName, st.tree, row);
-      if (st.clear !== undefined) throw new BrowserCustodyRefused("unsettled", idbName, row);
+    read: async (record) => { refuseWardRecord(record); return readKeystoreRecordHeld(idbName, record); },
+    write: async (record, value) => { refuseWardRecord(record); return writeKeystoreRecordHeld(idbName, record, value); },
+    delete: async (record) => {
+      refuseWardRecord(record);
+      const face = faceRecordOf(record);
+      if (face) { await removeFaceRecord(idbName, face.face, face.record); return; }
+      refuseHandleRecord(idbName, record);
+      const carrier = sealedCarrierOf(record);
+      const st = await recordState(idbName, record);
+      if (st.tree === undefined) throw new BrowserCustodyRefused("no-custody-slot", idbName, record);
+      treeOrRefuse(idbName, st.tree, record);
+      if (st.clear !== undefined) throw new BrowserCustodyRefused("unsettled", idbName, record);
       const treeKey = heldOrRefuse(idbName);
       await removeSealedCarrier({ io: browserKeystoreCustodyIo(idbName), treeKey, treePath: CUSTODY_TREE_RECORD, carrier });
     },
   };
 }
 
-// ── the keeper's session: the row doors where a keeper worker holds the keys (`keeper-seat.ts`) ──────
+// ── the keeper's session: the record doors where a keeper worker holds the keys (`keeper-seat.ts`) ──────
 
 /** The session a seated keeper serves this store, or null where none seats or it holds the hello pending. */
 async function keeperSessionOf(idbName: string): Promise<KeeperSessionDoor | null> {
@@ -664,40 +664,40 @@ async function keeperSessionOf(idbName: string): Promise<KeeperSessionDoor | nul
   return keeper ? keeper.session() : null;
 }
 
-/** A row's reading off the session, as the row door answers it: its value, `undefined` absent, or the lock's refusal by name. */
-function valueOfReading(idbName: string, row: string, raw: unknown): unknown {
+/** A record's reading off the session, as the record door answers it: its value, `undefined` absent, or the lock's refusal by name. */
+function valueOfReading(idbName: string, record: string, raw: unknown): unknown {
   const r = raw as { reading?: unknown; plaintext?: unknown; why?: unknown } | null;
   if (r?.reading === "absent") return undefined;
   if (r?.reading === "opens" && r.plaintext instanceof Uint8Array) {
-    try { return codecOf(row).fromBytes(r.plaintext); } finally { r.plaintext.fill(0); }
+    try { return codecOf(record).fromBytes(r.plaintext); } finally { r.plaintext.fill(0); }
   }
   if (r?.reading === "locked") {
-    if (faceRecordOf(row)) throw new FaceCustodyRefused("face-locked", row);
-    throw new BrowserCustodyRefused("sealed-locked", idbName, row);
+    if (faceRecordOf(record)) throw new FaceCustodyRefused("face-locked", record);
+    throw new BrowserCustodyRefused("sealed-locked", idbName, record);
   }
-  throw new BrowserCustodyRefused("record-unopened", idbName, row, typeof r?.why === "string" ? r.why : "the keeper's session named no reading");
+  throw new BrowserCustodyRefused("record-unopened", idbName, record, typeof r?.why === "string" ? r.why : "the keeper's session named no reading");
 }
 
 async function askWithBytes(session: KeeperSessionDoor, op: string, a: Record<string, unknown>, plaintext: Uint8Array): Promise<unknown> {
   try { return await session.ask(op, { ...a, plaintext }); } finally { plaintext.fill(0); }
 }
 
-/** ONE RECORDS ACT AT THE KEEPER: the keeper holds its own claim across the body; each row rides the claim. With the hello
+/** ONE RECORDS ACT AT THE KEEPER: the keeper holds its own claim across the body; each record rides the claim. With the hello
  *  pending, the act runs on this thread, which holds no key. */
-async function keeperRecordsAct<T>(idbName: string, body: (rows: CustodyRecordsAct) => Promise<T>): Promise<T> {
+async function keeperRecordsAct<T>(idbName: string, body: (records: CustodyRecordsAct) => Promise<T>): Promise<T> {
   const session = await keeperSessionOf(idbName);
   if (!session) return withCustodyActLock(idbName, "exclusive", () => body(localRecordsAct(idbName)));
   const { claim } = await session.ask("claim.begin", { kind: "records" }) as { claim: number };
   try {
     return await body({
-      read: async (row) => {
-        refuseWardRow(row);
-        const bytes = await session.ask("records.read", { claim, home: KEYSTORE_HOME, file: row });
+      read: async (record) => {
+        refuseWardRecord(record);
+        const bytes = await session.ask("records.read", { claim, home: KEYSTORE_HOME, file: record });
         if (!(bytes instanceof Uint8Array)) return undefined;
-        try { return codecOf(row).fromBytes(bytes); } finally { bytes.fill(0); }
+        try { return codecOf(record).fromBytes(bytes); } finally { bytes.fill(0); }
       },
-      write: async (row, value) => { refuseWardRow(row); await askWithBytes(session, "records.write", { claim, home: KEYSTORE_HOME, file: row }, codecOf(row).toBytes(value)); },
-      delete: async (row) => { refuseWardRow(row); await session.ask("records.remove", { claim, home: KEYSTORE_HOME, file: row }); },
+      write: async (record, value) => { refuseWardRecord(record); await askWithBytes(session, "records.write", { claim, home: KEYSTORE_HOME, file: record }, codecOf(record).toBytes(value)); },
+      delete: async (record) => { refuseWardRecord(record); await session.ask("records.remove", { claim, home: KEYSTORE_HOME, file: record }); },
     });
   } finally { await session.ask("claim.end", { claim }).catch(() => false); }
 }
@@ -705,7 +705,7 @@ async function keeperRecordsAct<T>(idbName: string, body: (rows: CustodyRecordsA
 // ── the acts ─────────────────────────────────────────────────────────────────────────────────────
 
 /**
- * A CLEAR AT THE KEEPER, its confirm door asked here: the keeper runs the act once with no answer (it opens every row and names
+ * A CLEAR AT THE KEEPER, its confirm door asked here: the keeper runs the act once with no answer (it opens every record and names
  * whether it reached the question, writing nothing), then this thread asks the person with no lock held and the keeper runs the
  * act again on that answer. A route that opens no slot never reaches the question, so the person is never asked for it.
  */
@@ -732,7 +732,7 @@ async function readBrowserCustodyHeld(idbName: string): Promise<BrowserCustodySt
   const reading = decodeSlotTree(held);
   if (reading.reading === "absent") {
     const torn = (await keystoreKeys(idbName)).filter((k) => k.startsWith(SEALED_RECORD_PREFIX));
-    return torn.length > 0 ? { reading: "unreadable", why: `sealed rows stand with no slot tree: ${torn.join(", ")}` } : { reading: "clear" };
+    return torn.length > 0 ? { reading: "unreadable", why: `sealed records stand with no slot tree: ${torn.join(", ")}` } : { reading: "clear" };
   }
   if (reading.reading === "unreadable") return { reading: "unreadable", why: reading.why };
   return {
@@ -780,27 +780,27 @@ async function proveRouteOpens(tree: SlotTree, treeKey: TreeKey, route: CustodyB
 const reEscape = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 async function standingCarriers(idbName: string): Promise<SealedCarrier[]> {
-  const rows = new Set<string>();
+  const records = new Set<string>();
   for (const key of await keystoreKeys(idbName)) {
-    if (isCustodyRecord(key)) rows.add(key);
+    if (isCustodyRecord(key)) records.add(key);
     else if (key.startsWith(SEALED_RECORD_PREFIX)) {
-      const row = key.slice(SEALED_RECORD_PREFIX.length).replace(new RegExp(`(?:${reEscape(SEALING_SUFFIX)}|${reEscape(ROTATING_SUFFIX)})$`), "");
-      if (isCustodyRecord(row)) rows.add(row);
+      const record = key.slice(SEALED_RECORD_PREFIX.length).replace(new RegExp(`(?:${reEscape(SEALING_SUFFIX)}|${reEscape(ROTATING_SUFFIX)})$`), "");
+      if (isCustodyRecord(record)) records.add(record);
     }
   }
-  return [...rows].sort().map(sealedCarrierOf);
+  return [...records].sort().map(sealedCarrierOf);
 }
 
-/** A clear custody row a settle left standing beside the tree, and why. Readers name it `unsettled`. */
-export interface UnsettledRecord { readonly row: string; readonly why: string }
+/** A clear custody record a settle left standing beside the tree, and why. Readers name it `unsettled`. */
+export interface UnsettledRecord { readonly record: string; readonly why: string }
 
 /**
- * Move every clear custody row under the seal: write its sealed carrier when none stands (the writer's read-back
- * proves the seal opens), or meet an equal one; then remove the clear row, only while it still holds what got
- * sealed. A clear row whose sealed carrier holds a DIFFERENT value stays, and so does every row the settle cannot
+ * Move every clear custody record under the seal: write its sealed carrier when none stands (the writer's read-back
+ * proves the seal opens), or meet an equal one; then remove the clear record, only while it still holds what got
+ * sealed. A clear record whose sealed carrier holds a DIFFERENT value stays, and so does every record the settle cannot
  * judge; each one returns in `left` with its reason, and the readers name it `unsettled`.
  */
-async function settleClearRows(idbName: string, treeKey: TreeKey): Promise<{ moved: string[]; left: UnsettledRecord[] }> {
+async function settleClearRecords(idbName: string, treeKey: TreeKey): Promise<{ moved: string[]; left: UnsettledRecord[] }> {
   const io = browserKeystoreCustodyIo(idbName);
   const moved: string[] = [];
   const left: UnsettledRecord[] = [];
@@ -809,26 +809,26 @@ async function settleClearRows(idbName: string, treeKey: TreeKey): Promise<{ mov
     const st = await recordState(idbName, key);
     if (st.clear === undefined) continue;
     let plaintext: Uint8Array;
-    try { plaintext = codecOf(key).toBytes(st.clear); } catch (e) { left.push({ row: key, why: `the clear row holds no ${key} value (${(e as Error).message})` }); continue; }
+    try { plaintext = codecOf(key).toBytes(st.clear); } catch (e) { left.push({ record: key, why: `the clear record holds no ${key} value (${(e as Error).message})` }); continue; }
     const standing = await openSealedCarrier({ io, treeKey, carrier });
     if (standing.reading === "absent") {
       await writeSealedCarrier({ io, treeKey, treePath: CUSTODY_TREE_RECORD, carrier, plaintext });
     } else if (standing.reading !== "opens") {
-      left.push({ row: key, why: `its sealed row reads ${standing.reading}` }); continue;
+      left.push({ record: key, why: `its sealed record reads ${standing.reading}` }); continue;
     } else if (!constantTimeBytesEqual(standing.plaintext, plaintext)) {
-      left.push({ row: key, why: "its sealed row holds a different value; nothing chooses between the two" }); continue;
+      left.push({ record: key, why: "its sealed record holds a different value; nothing chooses between the two" }); continue;
     }
     const back = await openSealedCarrier({ io, treeKey, carrier });
-    if (back.reading !== "opens" || !constantTimeBytesEqual(back.plaintext, plaintext)) { left.push({ row: key, why: "its seal did not read back" }); continue; }
+    if (back.reading !== "opens" || !constantTimeBytesEqual(back.plaintext, plaintext)) { left.push({ record: key, why: "its seal did not read back" }); continue; }
     if (await deleteClearIfUnchanged(idbName, key, plaintext)) moved.push(key);
-    else left.push({ row: key, why: "the clear row changed while it settled" });
+    else left.push({ record: key, why: "the clear record changed while it settled" });
   }
   return { moved, left };
 }
 
 /**
- * Bind the keystore's first slot under `route` and move every custody row under the seal. The route reopens the
- * tree before the tree lands; the tree lands before any row moves; each row moves only after its seal reads back
+ * Bind the keystore's first slot under `route` and move every custody record under the seal. The route reopens the
+ * tree before the tree lands; the tree lands before any record moves; each record moves only after its seal reads back
  * and opens. An empty keystore seals too, so the slot stands before the first mint. Leaves this page unlocked.
  */
 export async function sealBrowserKeystore(idbName: string, route: CustodyBindRoute): Promise<{ readonly slot: string; readonly sealed: readonly string[]; readonly unsettled: readonly UnsettledRecord[] }> {
@@ -844,7 +844,7 @@ export async function sealBrowserKeystore(idbName: string, route: CustodyBindRou
     await commitSlotTree({ io, path: CUSTODY_TREE_RECORD, expected: null, treeKey, tree, carriers: await standingCarriers(idbName) });
     unlocked.set(idbName, treeKey);
     openedSlots.set(idbName, slot);
-    const { moved, left } = await settleClearRows(idbName, treeKey);
+    const { moved, left } = await settleClearRecords(idbName, treeKey);
     // THE FIRST SEAL OPENS THE PLACE, as an unlock does: its listeners hear it (a keeper's holder loads the floor's rest seed
     // and lets its held hello through), or a founding vessel waits forever on its first keystore read.
     for (const listener of [...unlockListeners.get(idbName) ?? []]) listener();
@@ -866,7 +866,7 @@ async function openWith(idbName: string, credentials: readonly Credential[]): Pr
 
 /**
  * Open the keystore's tree key with the person's route and hold it for this page. A route that opens no slot answers
- * `no-slot-opens` and writes nothing. An opening settles first: a stray sidecar goes, and a clear row a fault left
+ * `no-slot-opens` and writes nothing. An opening settles first: a stray sidecar goes, and a clear record a fault left
  * moves under the seal.
  */
 export async function unlockBrowserCustody(idbName: string, routes: readonly CustodyRoute[]): Promise<BrowserCustodyUnlock> {
@@ -883,7 +883,7 @@ export async function unlockBrowserCustody(idbName: string, routes: readonly Cus
     unlocked.set(idbName, o.opened.treeKey);
     openedSlots.set(idbName, o.opened.slot);
     if (prior && prior !== o.opened.treeKey) prior.fill(0);
-    const { moved, left } = await settleClearRows(idbName, o.opened.treeKey);
+    const { moved, left } = await settleClearRecords(idbName, o.opened.treeKey);
     for (const listener of [...unlockListeners.get(idbName) ?? []]) listener();
     return { reading: "opens", slot: o.opened.slot, settled: moved, unsettled: left };
   });
@@ -933,7 +933,7 @@ export async function unbindBrowserCustodySlot(idbName: string, slotId: string):
 /** The door the clear-password act asks through: false parks the question, true on the person's confirmed pass. */
 export type ConfirmDoor = (question: string) => boolean;
 
-/** What this browser's place clear returns to the clear, as the question names it: the place rows alone; a face's rows clear
+/** What this browser's place clear returns to the clear, as the question names it: the place records alone; a face's records clear
  *  with that face, and each face root stays under its face's ward. */
 export const CLEAR_CUSTODY_CLEARS = "this browser's place custody: the floor's rest seed, its walk records and the persona-root roster (each face root stays under its face's ward)";
 export const CLEAR_CUSTODY_QUESTION = clearCustodyQuestion(CLEAR_CUSTODY_CLEARS);
@@ -944,22 +944,22 @@ export type BrowserCustodyClear =
   | { readonly reading: "no-slot-opens"; readonly notes: readonly string[] };
 
 /**
- * THE CLEAR-PASSWORD ACT: return every custody row to the clear. The route opens first (a wrong one answers
+ * THE CLEAR-PASSWORD ACT: return every custody record to the clear. The route opens first (a wrong one answers
  * `no-slot-opens`, asks nothing and writes nothing); then the confirm door asks, and a parked question abandons the
- * act with nothing written. On the confirmed pass every sealed row opens before any byte moves; each clear row
- * lands before its sealed carrier leaves; the tree leaves last, once no sealed row stands.
+ * act with nothing written. On the confirmed pass every sealed record opens before any byte moves; each clear record
+ * lands before its sealed carrier leaves; the tree leaves last, once no sealed record stands.
  */
 export async function clearBrowserCustody(idbName: string, routes: readonly CustodyRoute[], confirm: ConfirmDoor): Promise<BrowserCustodyClear> {
   const keeper = keeperSeatOf(idbName);
   if (keeper) return keeperClear(keeper, "clear", [routes], confirm);
   const credentials = credentialsOf(routes);
-  // THE QUESTION HOLDS NO LOCK: the route and every sealed row open, reading only, and the person answers before the
-  // act lock is taken, so a door that waits on a person never holds another tab's row doors.
+  // THE QUESTION HOLDS NO LOCK: the route and every sealed record open, reading only, and the person answers before the
+  // act lock is taken, so a door that waits on a person never holds another tab's record doors.
   const o = await openWith(idbName, credentials);
   if (!o.opened) return { reading: "no-slot-opens", notes: o.notes };
   const { treeKey } = o.opened;
-  // Every sealed row opens BEFORE the person is asked, so a confirmed clear never meets a refusal it could have named.
-  await openEverySealedRow(idbName, treeKey);
+  // Every sealed record opens BEFORE the person is asked, so a confirmed clear never meets a refusal it could have named.
+  await openEverySealedRecord(idbName, treeKey);
   // Only a literal `true` answers: a door that hands back anything else (a pending promise, a truthy string) parks.
   if (confirm(CLEAR_CUSTODY_QUESTION) !== true) return { reading: "asks", question: CLEAR_CUSTODY_QUESTION };
   return withCustodyActLock(idbName, "exclusive", async () => {
@@ -971,22 +971,22 @@ export async function clearBrowserCustody(idbName: string, routes: readonly Cust
     }
     await settleRotation({ io, treePath: CUSTODY_TREE_RECORD, carriers: await standingCarriers(idbName) });
     const cleared: string[] = [];
-    for (const { row, carrier, frame, plaintext } of await openEverySealedRow(idbName, treeKey)) {
-      // ONE TRANSACTION: the clear row lands only while the sealed row still holds the very frame this act opened, so
+    for (const { record, carrier, frame, plaintext } of await openEverySealedRecord(idbName, treeKey)) {
+      // ONE TRANSACTION: the clear record lands only while the sealed record still holds the very frame this act opened, so
       // a newer seal another tab wrote meanwhile refuses the clear rather than losing to an older value.
-      await putClearWhileSealedHolds(idbName, row, codecOf(row).fromBytes(plaintext), frame);
-      const back = (await recordState(idbName, row)).clear;
-      if (back === undefined || !constantTimeBytesEqual(codecOf(row).toBytes(back), plaintext)) {
-        throw new Error(`[browser-custody] the clear ${row} row did not read back as opened; its sealed row stays`);
+      await putClearWhileSealedHolds(idbName, record, codecOf(record).fromBytes(plaintext), frame);
+      const back = (await recordState(idbName, record)).clear;
+      if (back === undefined || !constantTimeBytesEqual(codecOf(record).toBytes(back), plaintext)) {
+        throw new Error(`[browser-custody] the clear ${record} record did not read back as opened; its sealed record stays`);
       }
       // The sealed carrier leaves only while it still opens to what now rests in the clear.
       const gone = await removeSealedCarrier({ io, treeKey, treePath: CUSTODY_TREE_RECORD, carrier, when: (p) => constantTimeBytesEqual(p, plaintext) });
-      if (!gone) throw new BrowserCustodyRefused("unsettled", idbName, row, "its sealed row changed during the clear; both rows stay");
-      cleared.push(row);
+      if (!gone) throw new BrowserCustodyRefused("unsettled", idbName, record, "its sealed record changed during the clear; both records stay");
+      cleared.push(record);
     }
     await io.exclusive(async () => {
       const left = (await io.list()).filter((k) => k.startsWith(SEALED_RECORD_PREFIX));
-      if (left.length > 0) throw new Error(`[browser-custody] sealed rows still stand (${left.join(", ")}); the tree stays`);
+      if (left.length > 0) throw new Error(`[browser-custody] sealed records still stand (${left.join(", ")}); the tree stays`);
       const now = await io.read(CUSTODY_TREE_RECORD);
       if (now === null || !constantTimeBytesEqual(now, o.bytes)) throw new Error("[browser-custody] the slot tree moved during the clear; it stays");
       await io.remove(CUSTODY_TREE_RECORD);
@@ -996,43 +996,43 @@ export async function clearBrowserCustody(idbName: string, routes: readonly Cust
   });
 }
 
-/** Open every sealed custody row under `treeKey`, reading only: a row that will not open, or a clear row beside it, refuses. */
-async function openEverySealedRow(idbName: string, treeKey: TreeKey): Promise<{ row: string; carrier: SealedCarrier; frame: Uint8Array; plaintext: Uint8Array }[]> {
+/** Open every sealed custody record under `treeKey`, reading only: a record that will not open, or a clear record beside it, refuses. */
+async function openEverySealedRecord(idbName: string, treeKey: TreeKey): Promise<{ record: string; carrier: SealedCarrier; frame: Uint8Array; plaintext: Uint8Array }[]> {
   const io = browserKeystoreCustodyIo(idbName);
-  const out: { row: string; carrier: SealedCarrier; frame: Uint8Array; plaintext: Uint8Array }[] = [];
+  const out: { record: string; carrier: SealedCarrier; frame: Uint8Array; plaintext: Uint8Array }[] = [];
   for (const carrier of await standingCarriers(idbName)) {
-    const row = carrier.path.slice(SEALED_RECORD_PREFIX.length);
-    const st = await recordState(idbName, row);
-    if (st.clear !== undefined) throw new BrowserCustodyRefused("unsettled", idbName, row);
+    const record = carrier.path.slice(SEALED_RECORD_PREFIX.length);
+    const st = await recordState(idbName, record);
+    if (st.clear !== undefined) throw new BrowserCustodyRefused("unsettled", idbName, record);
     if (st.sealed === undefined) continue;
-    if (!(st.sealed instanceof Uint8Array)) throw new BrowserCustodyRefused("record-unopened", idbName, row, "the sealed row holds no bytes");
+    if (!(st.sealed instanceof Uint8Array)) throw new BrowserCustodyRefused("record-unopened", idbName, record, "the sealed record holds no bytes");
     const sealed = await openSealedCarrier({ io, treeKey, carrier });
-    if (sealed.reading !== "opens") throw new BrowserCustodyRefused("record-unopened", idbName, row, sealed.reading);
-    out.push({ row, carrier, frame: new Uint8Array(st.sealed), plaintext: sealed.plaintext });
+    if (sealed.reading !== "opens") throw new BrowserCustodyRefused("record-unopened", idbName, record, sealed.reading);
+    out.push({ record, carrier, frame: new Uint8Array(st.sealed), plaintext: sealed.plaintext });
   }
   return out;
 }
 
-/** Put a clear row in ONE transaction that first reads its sealed row still holding `frame` and no clear row standing. */
-async function putClearWhileSealedHolds(idbName: string, row: string, value: unknown, frame: Uint8Array): Promise<void> {
+/** Put a clear record in ONE transaction that first reads its sealed record still holding `frame` and no clear record standing. */
+async function putClearWhileSealedHolds(idbName: string, record: string, value: unknown, frame: Uint8Array): Promise<void> {
   const idb = await openVesselIdb(idbName);
   try {
     const tx = idb.transaction(STORE, "readwrite", { durability: "strict" });
-    const done = txDone(tx, `clear ${row}`);
+    const done = txDone(tx, `clear ${record}`);
     done.catch(() => undefined);
     const s = tx.objectStore(STORE);
     const refused = await new Promise<BrowserCustodyRefused | null>((resolve, reject) => {
-      const g = s.get(`${SEALED_RECORD_PREFIX}${row}`);
+      const g = s.get(`${SEALED_RECORD_PREFIX}${record}`);
       g.onerror = () => reject(g.error);
       g.onsuccess = () => {
         if (!(g.result instanceof Uint8Array) || !constantTimeBytesEqual(g.result, frame)) {
-          resolve(new BrowserCustodyRefused("unsettled", idbName, row, "its sealed row changed since the clear opened it; nothing was written")); return;
+          resolve(new BrowserCustodyRefused("unsettled", idbName, record, "its sealed record changed since the clear opened it; nothing was written")); return;
         }
-        const c = s.get(row);
+        const c = s.get(record);
         c.onerror = () => reject(c.error);
         c.onsuccess = () => {
-          if (c.result !== undefined) { resolve(new BrowserCustodyRefused("unsettled", idbName, row)); return; }
-          s.put(value, row); resolve(null);
+          if (c.result !== undefined) { resolve(new BrowserCustodyRefused("unsettled", idbName, record)); return; }
+          s.put(value, record); resolve(null);
         };
       };
     });

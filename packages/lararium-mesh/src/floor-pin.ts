@@ -27,14 +27,14 @@
  *
  * ONE DECISION, BOTH HOSTS. `floorStatusOf`, `decideFloorAccept`, `floorRemountDecision` and `floorCidToMount` hold the
  * whole logic; `readFloorStatus` and `acceptFloorRelease` compose them over capability-named ports (the daemon document, the
- * board's rows, the CAS fetch, the CAS stage, the mount), which the node vessel and the browser vessel each bind.
+ * board's entries, the CAS fetch, the CAS stage, the mount), which the node vessel and the browser vessel each bind.
  *
  * THE ACCEPT. It fast-forwards along `prior` from the accept to the named release, or to the sole head where the act names none.
  * It refuses a release that does not descend (`floor-not-descendant`), refuses while two heads stand (`floor-fork-unsettled`),
  * and stages the floor's manifest, indexes and envelopes whole in the local CAS BEFORE the record moves. A replayed accept lands
  * nothing. Nothing accepts by itself.
  *
- * THE REMOUNT, BY CAPABILITY. A vessel whose islands follow their floor rows (`floorSwap`) rewrites each recipe's row in the
+ * THE REMOUNT, BY CAPABILITY. A vessel whose islands follow their floor entries (`floorSwap`) rewrites each recipe's entry in the
  * floor document (`publishFloorMounts`), and every island, node and browser alike, swaps itself on that document's change
  * (`followFloorMount`); one that holds no live island raises the reboot-pending alert, naming why.
  *
@@ -188,9 +188,9 @@ export function floorPinOf(stateDoc: LarDoc | null | undefined, nexus: string, g
 /** Every accept the daemon document holds, one per Nexus; a torn record drops. */
 export function floorPinsOf(stateDoc: LarDoc | null | undefined): FloorPin[] {
   const out: FloorPin[] = [];
-  for (const [title, row] of Object.entries(stateDoc?.tiddlers ?? {})) {
+  for (const [title, entry] of Object.entries(stateDoc?.tiddlers ?? {})) {
     if (!title.startsWith(FLOOR_ACCEPT_PREFIX)) continue;
-    const text = tiddlerText(row);
+    const text = tiddlerText(entry);
     if (text === null) continue;
     try { const pin = readFloorPin(JSON.parse(text), title.slice(FLOOR_ACCEPT_PREFIX.length)); if (pin) out.push(pin); } catch { continue; }
   }
@@ -316,9 +316,9 @@ export function decideFloorAccept(args: { readonly pin: FloorPin; readonly stand
   }
   const release = counted.get(target);
   if (release === undefined) {
-    const refusedRow = standing.refused.find((r) => r.keyCid === target);
-    if (refusedRow?.reason === "unsigned-release") return { ok: false, refusal: "floor-release-unsigned", detail: `the board refused ${target}: unsigned-release` };
-    return { ok: false, refusal: "floor-release-unknown", detail: refusedRow ? `the board refused ${target}: ${refusedRow.reason}${refusedRow.detail ? ` (${refusedRow.detail})` : ""}` : `no counted release ${target} stands on the board` };
+    const refusedEntry = standing.refused.find((r) => r.keyCid === target);
+    if (refusedEntry?.reason === "unsigned-release") return { ok: false, refusal: "floor-release-unsigned", detail: `the board refused ${target}: unsigned-release` };
+    return { ok: false, refusal: "floor-release-unknown", detail: refusedEntry ? `the board refused ${target}: ${refusedEntry.reason}${refusedEntry.detail ? ` (${refusedEntry.detail})` : ""}` : `no counted release ${target} stands on the board` };
   }
   const path = floorPathFromPin(pin, target, counted);
   if (path === null) {
@@ -383,7 +383,7 @@ export function confirmLocalFloor(pin: FloorPin): FloorLocalAct {
   return { ok: true, moved: true, pin: Object.freeze({ ...pin, local: Object.freeze({ ...pin.local, state: "confirmed" as const }) }) };
 }
 
-/** Revert a local floor to the pin it kept (red, or the hand's word): a forward row that writes the prior back, never a deletion. Pure. */
+/** Revert a local floor to the pin it kept (red, or the hand's word): a forward entry that writes the prior back, never a deletion. Pure. */
 export function revertLocalFloor(pin: FloorPin): FloorLocalAct {
   if (!pin.local) return { ok: false, refusal: "adopt-none-local", detail: "this pin stands on no local floor, so nothing reverts" };
   const p = pin.local.prior;
@@ -470,8 +470,8 @@ export interface FloorPinPorts {
   readonly genesisManifest: string;
   /** The blob ids every mount needs, off this vessel's island (`floorRequiredBlobIds`): an accepted floor's offering keeps each. */
   readonly requiredBlobIds: readonly string[];
-  /** The release rows in reach: a board replica, or a porch answer. */
-  readonly rows:            () => Promise<ReadonlyArray<{ readonly keyCid: string; readonly record: unknown }>>;
+  /** The release entries in reach: a board replica, or a porch answer. */
+  readonly entries:            () => Promise<ReadonlyArray<{ readonly keyCid: string; readonly record: unknown }>>;
   /** The board heads the person reads as they accept (the replica's heads); absent, the accept records none. */
   readonly boardHeads?:     () => readonly string[];
   /** Bytes by CID from wherever this host reaches them; the readers re-hash every byte. */
@@ -491,17 +491,17 @@ export function landOnFloor(ports: Pick<FloorPinPorts, "home" | "floorKey">, fn:
   ports.home.change(fn);
 }
 
-async function standingOf(ports: Pick<FloorPinPorts, "rows" | "fetchCas" | "nexus">): Promise<FloorReleaseStanding> {
+async function standingOf(ports: Pick<FloorPinPorts, "entries" | "fetchCas" | "nexus">): Promise<FloorReleaseStanding> {
   const cache = new Map<string, Uint8Array | null>();
   const fetch = async (cid: string) => {
     if (!cache.has(cid)) cache.set(cid, await ports.fetchCas(cid).catch(() => null));
     return cache.get(cid) ?? null;
   };
-  return foldFloorReleases({ rows: await ports.rows(), nexus: ports.nexus, manifestBytesOf: fetch });
+  return foldFloorReleases({ entries: await ports.entries(), nexus: ports.nexus, manifestBytesOf: fetch });
 }
 
 /** `floor status`: the accept, the newest release seen, whether it descends (a fast-forward), and whether a fork stands. */
-export async function readFloorStatus(ports: Pick<FloorPinPorts, "home" | "nexus" | "genesisManifest" | "rows" | "fetchCas">): Promise<FloorStatus> {
+export async function readFloorStatus(ports: Pick<FloorPinPorts, "home" | "nexus" | "genesisManifest" | "entries" | "fetchCas">): Promise<FloorStatus> {
   const pinned = floorPinOf(ports.home.doc(), ports.nexus, ports.genesisManifest);
   return floorStatusOf(pinned, await standingOf(ports));
 }
@@ -785,7 +785,7 @@ export interface CarriedFloor { readonly cid: string; readonly head: string; rea
  * nothing accepts, nothing writes to the daemon document. No head, a fork, an engine that differs, or bytes out of reach
  * answer null, and the mount stands on genesis. No clock reads.
  */
-export async function carriedFloorOf(ports: Pick<FloorPinPorts, "rows" | "fetchCas" | "stage" | "nexus" | "genesisManifest" | "requiredBlobIds">): Promise<CarriedFloor | null> {
+export async function carriedFloorOf(ports: Pick<FloorPinPorts, "entries" | "fetchCas" | "stage" | "nexus" | "genesisManifest" | "requiredBlobIds">): Promise<CarriedFloor | null> {
   const standing = await standingOf(ports);
   if (standing.standing !== "released") return null;
   const head = standing.head;
@@ -941,13 +941,13 @@ export async function raiseFloorAlert(pool: FloorAlertPool, remount: Extract<Flo
   return reached;
 }
 
-/** The floor-document rows that name the floor each recipe mounts, one per recipe slug (`floorMountTitle`). */
+/** The floor-document entries that name the floor each recipe mounts, one per recipe slug (`floorMountTitle`). */
 export const FLOOR_MOUNT_PREFIX = "lar:///ha.ka.ba/bags/floor/mount/" as const;
 
-/** The row naming the floor `slug`'s recipe mounts: the daemon island reads `daemon`, a wiki island its own slug. */
+/** The entry naming the floor `slug`'s recipe mounts: the daemon island reads `daemon`, a wiki island its own slug. */
 export function floorMountTitle(slug: string): string { return `${FLOOR_MOUNT_PREFIX}${slug}`; }
 
-/** The floor `slug`'s row names in the floor document, or null where no row stands (the island keeps the floor it booted). */
+/** The floor `slug`'s entry names in the floor document, or null where no entry stands (the island keeps the floor it booted). */
 export function floorMountOf(islandDoc: LarDoc | null | undefined, slug: string): string | null {
   const cid = plainRecordOrNull(ownEntry(islandDoc?.tiddlers, floorMountTitle(slug)))?.tiddler["cid"];
   return typeof cid === "string" && HEX64.test(cid) ? cid : null;
@@ -959,16 +959,16 @@ export interface FloorMountDoc {
   change(fn: (draft: LarDoc) => void): void;
 }
 
-/** One row a publish moved: the slug, the floor its row named before (null where none stood), and the floor it names now. */
+/** One entry a publish moved: the slug, the floor its entry named before (null where none stood), and the floor it names now. */
 export interface FloorMountMove { readonly slug: string; readonly from: string | null; readonly to: string }
 
 /**
- * THE VESSEL WRITES, EVERY ISLAND PULLS (floor-design §4, §14 Q2, §18 G7). The floor each recipe mounts lands as one row in the
- * floor document, the document every island already syncs for its engine and its genesis floor: the vessel writes the row as
+ * THE VESSEL WRITES, EVERY ISLAND PULLS (floor-design §4, §14 Q2, §18 G7). The floor each recipe mounts lands as one entry in the
+ * floor document, the document every island already syncs for its engine and its genesis floor: the vessel writes the entry as
  * it boots a recipe and again when the house's floor moves (a checkout re-cut that moved, or an accept), and each island
- * follows its own row on that document's change event (`followFloorMount`). A row carries a public floor's manifest CID
- * alone, so no island reads more than its floor already showed it. `floorOf` reads one recipe's floor (null leaves its row
- * as it stands); a row already naming its floor writes nothing. Answers each row it moved, in `slugs` order.
+ * follows its own entry on that document's change event (`followFloorMount`). An entry carries a public floor's manifest CID
+ * alone, so no island reads more than its floor already showed it. `floorOf` reads one recipe's floor (null leaves its entry
+ * as it stands); an entry already naming its floor writes nothing. Answers each entry it moved, in `slugs` order.
  */
 export async function publishFloorMounts(
   handle: FloorMountDoc,
@@ -992,7 +992,7 @@ export async function publishFloorMounts(
   return moves;
 }
 
-/** A recipe's boot names its floor: the vessel writes that row before the island reads it, so a later change never swaps it back. */
+/** A recipe's boot names its floor: the vessel writes that entry before the island reads it, so a later change never swaps it back. */
 export async function recordFloorMount(handle: FloorMountDoc, slug: string, floor: string | null): Promise<string | null> {
   if (floor !== null) await publishFloorMounts(handle, [slug], () => floor);
   return floor;
@@ -1009,10 +1009,10 @@ export interface FloorMountFeed {
 export type FloorMountSwap = { readonly ok: true } | { readonly ok: false; readonly refusal?: string; readonly why?: string };
 
 /**
- * AN ISLAND FOLLOWS ITS OWN ROW. On each change event of the floor document the island reads the row its recipe slug names and,
+ * AN ISLAND FOLLOWS ITS OWN ENTRY. On each change event of the floor document the island reads the entry its recipe slug names and,
  * where it names another floor than the one standing, swaps (`swap` resolves the floor by its CID and verifies every envelope
- * the floor opens by its hash before it publishes). Swaps run one at a time, each against the row as it reads then. A refused
- * swap keeps the standing floor and names its refusal once for that floor (`refused`); the next moved row swaps again. No
+ * the floor opens by its hash before it publishes). Swaps run one at a time, each against the entry as it reads then. A refused
+ * swap keeps the standing floor and names its refusal once for that floor (`refused`); the next moved entry swaps again. No
  * clock: the change event and the CID decide. Answers the unsubscribe.
  */
 export function followFloorMount(args: {
@@ -1061,10 +1061,10 @@ export async function floorRecordCid(manifestCid: string, title: string, resolve
 export type FloorSettle = { readonly settled: true; readonly floor: string } | { readonly settled: false; readonly why: "withdrawn" };
 
 /**
- * THE SETTLE DOOR (step-5b §N): has the house's canon source followed a checkout write? The vessel moves `slug`'s row in the floor
- * document once its re-cut publishes (`publishFloorMounts`); this read holds on that document's change event until the row names
+ * THE SETTLE DOOR (step-5b §N): has the house's canon source followed a checkout write? The vessel moves `slug`'s entry in the floor
+ * document once its re-cut publishes (`publishFloorMounts`); this read holds on that document's change event until the entry names
  * a floor whose record index carries `title` at envelope CID `cid`, and answers that floor. A floor lacking the record, carrying
- * other bytes under it, or resting in no CAS this shore reaches holds on. Reads run one at a time, each against the row as it
+ * other bytes under it, or resting in no CAS this shore reaches holds on. Reads run one at a time, each against the entry as it
  * reads then. The caller's leaving (`signal`: a dropped line, a closed port) ends it; no clock does.
  */
 export function holdFloorSettle(args: {

@@ -56,7 +56,7 @@ describe("an unlock belongs to one tab", () => {
     try {
       expect(await readBrowserCustody(idbName)).toMatchObject({ reading: "sealed", unlocked: true });   // CONTROL: the first tab holds its unlock
       expect(await ask(second, { op: "status", idbName })).toMatchObject({ reading: "sealed", unlocked: false });
-      expect(await ask(second, { op: "read-record", idbName, row: "floor-rest" })).toMatchObject({ refused: "sealed-locked" });
+      expect(await ask(second, { op: "read-record", idbName, record: "floor-rest" })).toMatchObject({ refused: "sealed-locked" });
     } finally { second.terminate(); }
   }, SLOW);
 
@@ -76,12 +76,12 @@ async function everythingTheOriginKeeps(idbName: string): Promise<string[]> {
   const db = await openVesselIdb(idbName);
   try {
     for (const store of Array.from(db.objectStoreNames)) {
-      const rows = await new Promise<unknown[]>((resolve, reject) => {
+      const records = await new Promise<unknown[]>((resolve, reject) => {
         const req = db.transaction(store, "readonly").objectStore(store).getAll();
         req.onsuccess = () => resolve(req.result as unknown[]);
         req.onerror = () => reject(req.error);
       });
-      for (const row of rows) out.push(row instanceof Uint8Array ? hex(row) : JSON.stringify(row, (_k, v) => (v instanceof Uint8Array ? hex(v) : v)));
+      for (const record of records) out.push(record instanceof Uint8Array ? hex(record) : JSON.stringify(record, (_k, v) => (v instanceof Uint8Array ? hex(v) : v)));
     }
   } finally { db.close(); }
   for (const area of [globalThis.localStorage, globalThis.sessionStorage]) {

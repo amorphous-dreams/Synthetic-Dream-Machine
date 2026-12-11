@@ -1,19 +1,19 @@
 /**
  * browser-face-custody — EACH FACE KEEPS ITS OWN FIRE: a face custody key (FCK) per PersonaGroup, wrapped in that face's own
- * slot tree, its rows sealed under it (browser-vessel-lift slice 3 part ii; k15-custody-step-zero#/record-census-browser).
+ * slot tree, its records sealed under it (browser-vessel-lift slice 3 part ii; k15-custody-step-zero#/record-census-browser).
  *
- *   FC1 RED (on the vessel worker's thread): found faces A and B with independent trees and occupied rows; unlock A alone;
- *       bypass every router and session: A's key opens no B row, a B read and a B write refuse `face-locked`, an occupied B
- *       row takes no replacement, A's ciphertext copied into B's place opens under neither, and every B byte stands
- *       unchanged. CONTROL: A reads its own rows, and B opens its own once B unlocks.
+ *   FC1 RED (on the vessel worker's thread): found faces A and B with independent trees and occupied records; unlock A alone;
+ *       bypass every router and session: A's key opens no B record, a B read and a B write refuse `face-locked`, an occupied B
+ *       record takes no replacement, A's ciphertext copied into B's place opens under neither, and every B byte stands
+ *       unchanged. CONTROL: A reads its own records, and B opens its own once B unlocks.
  *   FC2 RED: a face's first persistence refuses `no-custody-slot` until its slot tree binds; the root mint refuses
- *       `no-custody-slot` the same way. CONTROL: once bound, the row and the root land and read back; once locked, they
+ *       `no-custody-slot` the same way. CONTROL: once bound, the record and the root land and read back; once locked, they
  *       refuse `face-locked`.
  *   FC3 RED: a clear names one face: a clear naming none refuses `face-absent`; a wrong route clears nothing; the confirm
- *       door parks the first ask. CONTROL: the confirmed clear removes A's tree and rows alone, B's bytes stand.
+ *       door parks the first ask. CONTROL: the confirmed clear removes A's tree and records alone, B's bytes stand.
  *   FC4 RED: a face names a PersonaGroup, never `h<N>` (`face-names-a-handle`); the index routes and never decides: two
  *       faces' index entries swapped open a tree and refuse at the anchor (`face-index-mismatch`), seating nothing.
- *   FC5 RED: the leaf's ember row rests under its face's slot and answers signed asks only while that face stands unlocked
+ *   FC5 RED: the leaf's ember record rests under its face's slot and answers signed asks only while that face stands unlocked
  *       (`face-locked`); an unsigned or forged ask refuses `ember-ask-unsigned`. CONTROL: the unlocked face answers.
  *
  * Ceremony and custody reds run on scratch stores with synthetic names and secrets.
@@ -41,8 +41,8 @@ const text = (b: Uint8Array | null): string | null => b === null ? null : new Te
 const workers: Worker[] = [];
 afterEach(() => { for (const w of workers.splice(0)) w.terminate(); });
 
-describe("each face's rows rest under its own key", () => {
-  test("FC1 RED on the vessel worker's thread: A unlocked opens no B row by any door; every B byte stands", async () => {
+describe("each face's records rest under its own key", () => {
+  test("FC1 RED on the vessel worker's thread: A unlocked opens no B record by any door; every B byte stands", async () => {
     const w = await readyWorker(new URL("./fixtures/face-custody.worker.ts", import.meta.url));
     workers.push(w);
     const out = await new Promise<Record<string, unknown>>((resolve) => {
@@ -92,12 +92,12 @@ describe("each face's rows rest under its own key", () => {
     const io = browserKeystoreCustodyIo(idbName);
     const census = async (): Promise<Record<string, string>> => {
       const out: Record<string, string> = {};
-      for (const row of await io.list()) out[row] = [...(await io.read(row))!].join(",");
+      for (const record of await io.list()) out[record] = [...(await io.read(record))!].join(",");
       return out;
     };
     const before = await census();
-    const aRow = await faceRecordPath(idbName, a, "outbox/1"), bRow = await faceRecordPath(idbName, b, "outbox/1");
-    const treeOf = (row: string): string => `face-slots/${row.split("/")[1]!}`;
+    const aRecord = await faceRecordPath(idbName, a, "outbox/1"), bRecord = await faceRecordPath(idbName, b, "outbox/1");
+    const treeOf = (record: string): string => `face-slots/${record.split("/")[1]!}`;
 
     await expect(clearFaceCustody(idbName, null, [PASS_A], () => true)).rejects.toMatchObject({ reading: "face-absent" });
     await expect(clearFaceCustody(idbName, undefined as unknown as string, [PASS_A], () => true)).rejects.toMatchObject({ reading: "face-absent" });
@@ -109,11 +109,11 @@ describe("each face's rows rest under its own key", () => {
     expect(await readFaceCustody(idbName, a)).toEqual({ reading: "absent" });
     expect(faceCustodyHeld(idbName, a)).toBe(false);
     const after = await census();
-    expect(after[aRow], "A's row leaves").toBeUndefined();
-    expect(after[treeOf(aRow)], "A's tree leaves").toBeUndefined();
-    expect(before[bRow]).toBeDefined();
-    expect(after[bRow], "B's row stands byte-identical").toBe(before[bRow]);
-    expect(after[treeOf(bRow)], "B's tree stands byte-identical").toBe(before[treeOf(bRow)]);
+    expect(after[aRecord], "A's record leaves").toBeUndefined();
+    expect(after[treeOf(aRecord)], "A's tree leaves").toBeUndefined();
+    expect(before[bRecord]).toBeDefined();
+    expect(after[bRecord], "B's record stands byte-identical").toBe(before[bRecord]);
+    expect(after[treeOf(bRecord)], "B's tree stands byte-identical").toBe(before[treeOf(bRecord)]);
     expect(text(await readFaceRecord(idbName, b, "outbox/1")), "CONTROL: B still reads its own").toBe("B");
   }, SLOW);
 
@@ -140,13 +140,13 @@ describe("each face's rows rest under its own key", () => {
   }, SLOW);
 });
 
-describe("the leaf's ember row", () => {
+describe("the leaf's ember record", () => {
   test("FC5 RED the ember answers signed asks only while its face stands unlocked — CONTROL: the unlocked face answers", async () => {
     const idbName = store("ember"), a = face("a"), b = face("b");
     const hearthSeed = ed25519.utils.randomSecretKey();
     const hearthKey = await ed25519.getPublicKeyAsync(hearthSeed);
     const hearth = "hearth-synthetic";
-    // A stand-in exchange: the pin's group lands with the ember pin's own build; the row and its door stand here.
+    // A stand-in exchange: the pin's group lands with the ember pin's own build; the record and its door stand here.
     const exchange = {
       publicOf: (s: Uint8Array) => s.slice().reverse(),
       answer: (s: Uint8Array, blinded: Uint8Array) => blinded.map((x, i) => x ^ s[i % s.length]!),

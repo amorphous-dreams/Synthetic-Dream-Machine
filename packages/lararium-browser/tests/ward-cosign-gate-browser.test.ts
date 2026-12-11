@@ -1,5 +1,5 @@
 /**
- * ward-cosign-gate-browser — row 7's S3b table under the browser vessel's own port (`browserWardCosignPort`), in chromium: the
+ * ward-cosign-gate-browser — line 7's S3b table under the browser vessel's own port (`browserWardCosignPort`), in chromium: the
  * worn face's plane and roster, the leaf's fleet board reading for standing, and a lower whose root signs in the real per-act
  * ward worker under the passphrase typed for it. The browser holds the kāpae lower alone of the three co-signed acts.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness#/the-swarm-slices

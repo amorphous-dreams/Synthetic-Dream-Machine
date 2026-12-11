@@ -6,7 +6,7 @@
  * sealed store), and the island's start hands it this shore. No bare key crosses a port and none reaches IndexedDB.
  *
  * FOUR SHELVES, ONE DATABASE, as the node keeps four directories:
- *   rest     lockboxes, signed records and index rows, by `<kind>/<name>`: no secret, no name, no key in the clear.
+ *   rest     lockboxes, signed records and index records, by `<kind>/<name>`: no secret, no name, no key in the clear.
  *   values   the sealed values themselves, by `blake3:` address; a value reads back only where its bytes still
  *            recompute to its address.
  *   staged   the cleartext-local tier a staged body reads from and an opened body lands in, by its plaintext's SHA-256.

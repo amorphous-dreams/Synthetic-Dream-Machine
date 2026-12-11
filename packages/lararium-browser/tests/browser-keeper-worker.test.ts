@@ -3,22 +3,22 @@
  * vessel's custody doors reach it through the seat (`keeper-seat.ts`, `browser-keeper-client.ts`) with no key on the vessel's
  * thread. Chromium (IndexedDB, Web Locks, real workers); this page plays the vessel worker.
  *
- *   KW1 THE KEYS REST AT THE KEEPER: seated, a locked keeper's face row refuses `face-locked` and the place reads locked; the
- *       unlock and the face's unlock ride the act door, and then the place row and the face row read over the session, a write
+ *   KW1 THE KEYS REST AT THE KEEPER: seated, a locked keeper's face record refuses `face-locked` and the place reads locked; the
+ *       unlock and the face's unlock ride the act door, and then the place record and the face record read over the session, a write
  *       lands and reads back, and a records act reads and writes inside the keeper's claim.
  *   KW2 CUSTODY SURVIVES THE VESSEL'S RESTART: the vessel leaves its keeper (its seat and session go), and THIS thread, unseated,
- *       reads the sealed place row locked, so no key ever rested here; a fresh dial (a new vessel life) reads both rows with no
+ *       reads the sealed place record locked, so no key ever rested here; a fresh dial (a new vessel life) reads both records with no
  *       second unlock. CONTROL: a fresh keeper worker (the page reloaded) holds nothing, and the same read refuses.
  *   KW3 THE LOCK RIDES THE ACT DOOR: the vessel's sync lock darkens its mirror at once and the keeper locks, so a later dial
  *       reads the place locked.
  *   KW4 THE ROUTE RESTS AT THE KEEPER: a ceremony's port crosses to the keeper, which reads the answer; this thread holds a
  *       ticket naming the route's kind and no byte of the passphrase, and the unlock it carries opens. A newer vessel's open lets
  *       the older vessel's tickets go, so the same ticket then refuses `needs-the-human`; a declined ask answers null.
- *   KW5 A FACE ROW BY ITS FACE AND ROW RIDES THE SESSION (`face-record/<G>/<row>`): locked, it refuses `face-locked`; unlocked, a
- *       write, read and remove land at the keeper and an empty row reads back; the act door holds no `face.read` act, so no row
+ *   KW5 A FACE RECORD BY ITS FACE AND RECORD RIDES THE SESSION (`face-record/<G>/<record>`): locked, it refuses `face-locked`; unlocked, a
+ *       write, read and remove land at the keeper and an empty record reads back; the act door holds no `face.read` act, so no record
  *       passes outside the lit-set law. CONTROL: unseated, this thread holds no face key and the same read refuses.
  *   KW6 THE FLOOR'S REST KEY DERIVES AT THE KEEPER: the session frame carries the child under `FLOOR_REST_KEY_INFO`, equal to
- *       the one a node's custody root derives over the same seed (`seedFloorDoor`); no session reads the `floor-rest` row; the
+ *       the one a node's custody root derives over the same seed (`seedFloorDoor`); no session reads the `floor-rest` record; the
  *       vessel key rests outside custody and reads while the place stands locked. CONTROL: locked, the keeper derives none.
  *
  * Meme: lar:///ha.ka.ba/lararium/browser/browser-custody
@@ -41,7 +41,7 @@ import { KEYSTORE_HOME } from "../src/keeper-seat.js";
 
 const SLOW = 120_000;
 const ROUTE = { kind: "passphrase", passphrase: "browser fixture custody slot" } as const;
-const KEY = new Uint8Array([4, 5, 6]);   // the secret home's address bytes stand in for a place row
+const KEY = new Uint8Array([4, 5, 6]);   // the secret home's address bytes stand in for a place record
 const workers: Worker[] = [];
 const clients: BrowserKeeperClient[] = [];
 afterEach(() => { for (const c of clients.splice(0)) c.dispose(); for (const w of workers.splice(0)) w.terminate(); });
@@ -74,7 +74,7 @@ const hand = (keeper: Worker, verb: string, args: Record<string, unknown> = {}):
 };
 const refusal = (p: Promise<unknown>): Promise<string> => p.then(() => "landed", (e: unknown) => (e as { reading?: string }).reading ?? String(e));
 
-/** A store with a sealed place row and one face's row, every key then dropped from this thread. */
+/** A store with a sealed place record and one face's record, every key then dropped from this thread. */
 async function foundedStore(): Promise<{ idbName: string; fcid: string }> {
   const idbName = `keeper-worker-${crypto.randomUUID()}`;
   await bindSyntheticBrowserCustodySlot(idbName, "group-a");
@@ -93,8 +93,8 @@ describe("the browser keeper worker", () => {
     const keeper = await keeperWorker();
     const first = dial(keeper, idbName);
 
-    expect(await refusal(readKeystoreRecord(idbName, "face-atom/group-a")), "a locked keeper's face row").toBe("face-locked");
-    expect(await refusal(readKeystoreRecord(idbName, "secret-home")), "a locked keeper's place row").toBe("sealed-locked");
+    expect(await refusal(readKeystoreRecord(idbName, "face-atom/group-a")), "a locked keeper's face record").toBe("face-locked");
+    expect(await refusal(readKeystoreRecord(idbName, "secret-home")), "a locked keeper's place record").toBe("sealed-locked");
     expect(browserCustodyUnlocked(idbName)).toBe(false);
 
     expect(await unlockBrowserCustody(idbName, [ROUTE])).toMatchObject({ reading: "opens" });
@@ -106,12 +106,12 @@ describe("the browser keeper worker", () => {
     expect(await readKeystoreRecord(idbName, "face-atom/group-a")).toEqual(new Uint8Array(32).fill(7));
     await writeKeystoreRecord(idbName, "face-atom/group-a", new Uint8Array(32).fill(3));
     expect(await readKeystoreRecord(idbName, "face-atom/group-a")).toEqual(new Uint8Array(32).fill(3));
-    const swapped = await withCustodyRecords(idbName, async (rows) => {
-      const before = await rows.read("face-atom/group-a");
-      await rows.write("face-atom/group-a", new Uint8Array(32).fill(5));
+    const swapped = await withCustodyRecords(idbName, async (records) => {
+      const before = await records.read("face-atom/group-a");
+      await records.write("face-atom/group-a", new Uint8Array(32).fill(5));
       return before;
     });
-    expect(swapped, "the claim read the row it then rewrote").toEqual(new Uint8Array(32).fill(3));
+    expect(swapped, "the claim read the record it then rewrote").toEqual(new Uint8Array(32).fill(3));
 
     // THE VESSEL RESTARTS: its seat and session go. This thread, unseated, never held a key.
     first.dispose();
@@ -120,7 +120,7 @@ describe("the browser keeper worker", () => {
     const second = dial(keeper, idbName);
     expect(second.life).not.toBe(first.life);
     expect(await readKeystoreRecord(idbName, "secret-home"), "the re-dial reads the place with no second unlock").toEqual(KEY);
-    expect(await readKeystoreRecord(idbName, "face-atom/group-a"), "and the face's row").toEqual(new Uint8Array(32).fill(5));
+    expect(await readKeystoreRecord(idbName, "face-atom/group-a"), "and the face's record").toEqual(new Uint8Array(32).fill(5));
     second.dispose();
 
     // CONTROL: a fresh keeper (the page reloaded) holds no key, so the same read refuses.
@@ -164,22 +164,22 @@ describe("the browser keeper worker", () => {
     expect(await refusal(unlockBrowserCustody(idbName, [ticket!])), "the older vessel's ticket went with its life").toBe("needs-the-human");
   }, SLOW);
 
-  it("KW5: a face row by its face and row rides the session, and the act door serves none", async () => {
+  it("KW5: a face record by its face and record rides the session, and the act door serves none", async () => {
     const { idbName } = await foundedStore();
     const keeper = await keeperWorker();
     const first = dial(keeper, idbName);
     const said = new TextEncoder().encode("A's recipe");
-    expect(await refusal(readFaceRecord(idbName, "group-a", "recipe/1")), "a locked keeper's face row").toBe("face-locked");
+    expect(await refusal(readFaceRecord(idbName, "group-a", "recipe/1")), "a locked keeper's face record").toBe("face-locked");
     await unlockBrowserCustody(idbName, [ROUTE]);
     await unlockFaceCustody(idbName, "group-a", [ROUTE]);
     await writeFaceRecord(idbName, "group-a", "recipe/1", said);
     expect(await readFaceRecord(idbName, "group-a", "recipe/1")).toEqual(said);
     await writeFaceRecord(idbName, "group-a", "empty/1", new Uint8Array(0));
-    expect(await readFaceRecord(idbName, "group-a", "empty/1"), "an empty row reads back empty").toEqual(new Uint8Array(0));
+    expect(await readFaceRecord(idbName, "group-a", "empty/1"), "an empty record reads back empty").toEqual(new Uint8Array(0));
     expect(await removeFaceRecord(idbName, "group-a", "recipe/1")).toBe(true);
     expect(await readFaceRecord(idbName, "group-a", "recipe/1"), "removed").toBeNull();
     expect(await removeFaceRecord(idbName, "group-a", "recipe/1"), "nothing stood").toBe(false);
-    expect(await refusal(first.act("face.read", ["group-a", "empty/1"])), "the act door holds no face row act").toBe("needs-the-human");
+    expect(await refusal(first.act("face.read", ["group-a", "empty/1"])), "the act door holds no face record act").toBe("needs-the-human");
     first.dispose();
     expect(await refusal(readFaceRecord(idbName, "group-a", "empty/1")), "CONTROL: unseated, no face key rests here").toBe("face-locked");
   }, SLOW);
@@ -203,7 +203,7 @@ describe("the browser keeper worker", () => {
     expect(child && [...child], "the session's child is the one the seed derives").toEqual([...seedFloorDoor(floorSeed)(FLOOR_REST_KEY_INFO)]);
     const session = await first.session();
     expect(await refusal(session!.ask("record.read", { home: KEYSTORE_HOME, file: "floor-rest" })), "no session reads the seed").toBe("needs-the-human");
-    expect(await refusal(readKeystoreRecord(idbName, "floor-rest")), "nor any row door seated on the keeper").toBe("needs-the-human");
+    expect(await refusal(readKeystoreRecord(idbName, "floor-rest")), "nor any record door seated on the keeper").toBe("needs-the-human");
   }, SLOW);
 
   it("KW7: the page's hand closes a lit face LIVE in two phases — the vessel stops serving it, answers, and only then the key locks", async () => {
@@ -294,7 +294,7 @@ describe("the browser keeper worker", () => {
     admitted.dispose();
     // NO SESSION REACHES THE ADMISSIONS: a vessel that could write them would admit itself.
     const vessel = dial(keeper, idbName);
-    expect(await refusal(readKeystoreRecord(idbName, "admitted-roots")), "the session refuses the keeper's own row").toBe("needs-the-human");
+    expect(await refusal(readKeystoreRecord(idbName, "admitted-roots")), "the session refuses the keeper's own record").toBe("needs-the-human");
     vessel.dispose();
     // THE HAND ENDS AN ADMISSION: the bundle's next dial gets no session.
     expect(await hand(keeper, "unadmit", { image: OTHER })).toMatchObject({ reading: "unadmitted", image: OTHER });

@@ -2,7 +2,7 @@
  * browser-keeper-host — THE BROWSER'S KEEPER: the body a keeper worker runs beside the vessel worker, never nested in it, so a
  * vessel worker that restarts (a new bundle, a crash, a refused teardown) leaves every key where it rests.
  *
- * The keeper holds one store's custody on its own thread: the place unlock, every seated face key, and the keystore's rows
+ * The keeper holds one store's custody on its own thread: the place unlock, every seated face key, and the keystore's records
  * (`browser-custody.ts`, `browser-face-custody.ts` on this thread hold the keys, with no seat). Each vessel worker the page builds
  * reaches it over an act door (`browser-keeper-client.ts`):
  *
@@ -20,7 +20,7 @@
  * root's seed open on no vessel thread, and the page's attempt budget outlives a rebuilt vessel worker.
  *
  * THE GATE lights the faces the face index names, and the next ordinal free beside them (the face a founding names next), so a
- * session serves the rows a light reads; a face named after a session's hello stands outside it, and the vessel dials afresh.
+ * session serves the records a light reads; a face named after a session's hello stands outside it, and the vessel dials afresh.
  * The browser lights one face at a time today; a lit set the person narrows by hand rides the keeper's light (K4).
  * Meme: lar:///ha.ka.ba/lararium/browser/browser-custody
  */
@@ -101,7 +101,7 @@ const ACTS: Readonly<Record<string, Act>> = {
   "face.lock": (idb, [face]) => lockFaceCustody(idb, face as string),
   "face.overwrite-every": (idb) => overwriteEveryFaceCustody(idb),
   "face.names": (idb, [face]) => faceRecordNames(idb, face as string),
-  "face.key-opens": (idb, [keyFace, rowFace, row]) => faceKeyOpens(idb, keyFace as string, rowFace as string, row as string),
+  "face.key-opens": (idb, [keyFace, recordFace, record]) => faceKeyOpens(idb, keyFace as string, recordFace as string, record as string),
   "face.bind-first": (idb, [face, route]) => bindFirstFaceSlot(idb, face as string, route as Parameters<typeof bindFirstFaceSlot>[2]),
   "face.stand-unnamed": (idb, [route]) => standUnnamedFace(idb, route as Parameters<typeof standUnnamedFace>[1]),
   "face.name": (idb, [unnamed, face]) => nameFace(idb, unnamed as string, face as string),
@@ -121,11 +121,11 @@ const ACTS: Readonly<Record<string, Act>> = {
 
 const refusalOf = (err: unknown): ActRefusal => {
   if (!(err instanceof Error)) return { name: "Error", message: String(err) };
-  const e = err as Error & { reading?: unknown; refusal?: unknown; row?: unknown; attemptsLeft?: unknown };
+  const e = err as Error & { reading?: unknown; refusal?: unknown; record?: unknown; attemptsLeft?: unknown };
   const reading = typeof e.reading === "string" ? e.reading : typeof e.refusal === "string" ? e.refusal : null;
   return {
     name: e.name, message: e.message,
-    ...(reading !== null ? { reading } : {}), ...(typeof e.row === "string" ? { row: e.row } : {}),
+    ...(reading !== null ? { reading } : {}), ...(typeof e.record === "string" ? { record: e.record } : {}),
     ...(typeof e.attemptsLeft === "number" ? { attemptsLeft: e.attemptsLeft } : {}),
   };
 };

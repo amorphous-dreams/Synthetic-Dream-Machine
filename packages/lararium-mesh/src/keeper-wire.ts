@@ -37,10 +37,10 @@ export interface KeeperChannel {
   close(): void;
 }
 
-/** The longest line a side reads: one sealed row's plaintext, base64, and its envelope. */
+/** The longest line a side reads: one sealed record's plaintext, base64, and its envelope. */
 export const KEEPER_MAX_LINE = 96 * 1024 * 1024;
 
-/** A row's reading as the keeper's holder answers it. */
+/** A record's reading as the keeper's holder answers it. */
 export type RecordReading =
   | { readonly reading: "opens"; readonly plaintext: Uint8Array }
   | { readonly reading: "absent" }
@@ -134,14 +134,14 @@ export function unpackRefusal(raw: unknown, table: RefusalTable = {}): Error {
   return made;
 }
 
-/** A row's reading, copied: the bytes a holder hands a decision zero-fill once it returns, so what crosses holds its own. */
+/** A record's reading, copied: the bytes a holder hands a decision zero-fill once it returns, so what crosses holds its own. */
 export function copyReading(r: RecordReading): RecordReading {
   return r.reading === "opens" ? { reading: "opens", plaintext: Uint8Array.from(r.plaintext) } : r;
 }
 
 export const sameBytes = (a: Uint8Array, b: Uint8Array): boolean => a.length === b.length && a.every((x, i) => x === b[i]);
 
-/** Whether two readings name the same standing row: the same reading, the same bytes, the same refusal. */
+/** Whether two readings name the same standing record: the same reading, the same bytes, the same refusal. */
 export function sameReading(a: RecordReading, b: RecordReading): boolean {
   if (a.reading !== b.reading) return false;
   if (a.reading === "opens" && b.reading === "opens") return sameBytes(a.plaintext, b.plaintext);

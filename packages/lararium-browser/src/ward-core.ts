@@ -7,7 +7,7 @@
  * PersonaGroup at the naming, so no handle index files a root (persona-circle#/the-atom). The frame reads `lares-ward-seal`, domain `custody-carrier-ward`. The keystore's tree key wraps neither, so no unlocked custody
  * opens the root.
  *
- * The act receives the ward tree and the warded root row as raw bytes (no key rides them), the route the person typed for this act,
+ * The act receives the ward tree and the warded root record as raw bytes (no key rides them), the route the person typed for this act,
  * and the bytes to sign. It opens the ward key FRESH from that route through noble's scrypt (the minted KDF port), opens the root
  * under it, signs once, and zero-fills the ward key and the seed. What leaves is the root's public key and the one signature, and
  * nothing else; a refusal leaves by name and carries no byte of a credential.
@@ -47,42 +47,42 @@ import { treeKeyEquals } from "@lararium/mesh/tree-key-door";
 import { wardKeyPopImage } from "@lararium/mesh/ward-answer";
 import { type FaceCarrier } from "@lararium/mesh/fck";
 
-/** The keystore rows a face's ward holds: its tree, and its root under it. Every name starts `ward/`. */
+/** The keystore records a face's ward holds: its tree, and its root under it. Every name starts `ward/`. */
 export const WARD_RECORD_PREFIX = "ward/";
-/** Every root ward's rows start here; the next segment names the face's custody tree. */
+/** Every root ward's records start here; the next segment names the face's custody tree. */
 export const WARD_ROOT_PREFIX = `${WARD_RECORD_PREFIX}root/`;
 const FACE_TREE_ID = /^[0-9a-f]{32}$/;
 /**
- * A face root's rows, FILED BY THE FACE'S OWN CUSTODY TREE (its fcid): the ward tree, the root under it, and the root's PUBLIC key
+ * A face root's records, FILED BY THE FACE'S OWN CUSTODY TREE (its fcid): the ward tree, the root under it, and the root's PUBLIC key
  * beside them (so a ward act's signer names its key with the page's custody locked). The path names the owner, so a second face
- * neither inherits nor collides, and a face's clear removes the rows under its tree. A name that reads as no tree id refuses.
+ * neither inherits nor collides, and a face's clear removes the records under its tree. A name that reads as no tree id refuses.
  */
-export function wardRootRowsOf(faceTree: string): { readonly prefix: string; readonly tree: string; readonly root: string; readonly key: string } {
+export function wardRootRecordsOf(faceTree: string): { readonly prefix: string; readonly tree: string; readonly root: string; readonly key: string } {
   if (!FACE_TREE_ID.test(faceTree)) throw new WardRefused("ward-absent", "a root ward names its face's custody tree");
   const prefix = `${WARD_ROOT_PREFIX}${faceTree}/`;
   return { prefix, tree: `${prefix}slots`, root: `${prefix}persona-root`, key: `${prefix}public-key` };
 }
-/** The face tree a root ward row names, or null for any other row. */
-export function wardRootTreeOf(row: string): string | null {
-  const m = /^ward\/root\/([0-9a-f]{32})\//.exec(row);
+/** The face tree a root ward record names, or null for any other record. */
+export function wardRootTreeOf(record: string): string | null {
+  const m = /^ward\/root\/([0-9a-f]{32})\//.exec(record);
   return m ? m[1]! : null;
 }
 
-/** A face's ward key rows: its own ward tree, its seed under that ward, and its PUBLIC half beside it (plain bytes, opening nothing). */
+/** A face's ward key records: its own ward tree, its seed under that ward, and its PUBLIC half beside it (plain bytes, opening nothing). */
 export function wardSignRecordsOf(group: string): { readonly tree: string; readonly seed: string; readonly key: string } {
   if (group.length === 0 || group.includes("/")) throw new WardRefused("ward-key-unnamed", "a ward key names its PersonaGroup");
   return { tree: `${WARD_RECORD_PREFIX}sign/${group}/slots`, seed: `${WARD_RECORD_PREFIX}sign/${group}/seed`, key: `${WARD_RECORD_PREFIX}sign/${group}/public-key` };
 }
 
-/** The carrier the ward key seed's AEAD binds: bytes moved to another face's row, or to a root's row, open nowhere. */
+/** The carrier the ward key seed's AEAD binds: bytes moved to another face's record, or to a root's record, open nowhere. */
 export function wardSignCarrier(group: string): FaceCarrier {
   const path = wardSignRecordsOf(group).seed;
   return { name: `browser-ward/sign/${group}/seed`, path, kind: "ward-sign", ref: group, owner: group, store: WARD_STORE };
 }
 
-/** The carrier the warded root's AEAD binds: bytes moved to another face's row open nowhere. */
+/** The carrier the warded root's AEAD binds: bytes moved to another face's record open nowhere. */
 export function wardRootCarrier(faceTree: string): FaceCarrier {
-  return { name: `browser-ward/root/${faceTree}/persona-root`, path: wardRootRowsOf(faceTree).root, kind: "persona-root", ref: faceTree, owner: faceTree, store: WARD_STORE };
+  return { name: `browser-ward/root/${faceTree}/persona-root`, path: wardRootRecordsOf(faceTree).root, kind: "persona-root", ref: faceTree, owner: faceTree, store: WARD_STORE };
 }
 
 /** A ward route as the page hands it: the typed passphrase, a credential, or the ticket a keeper holds it under (`keeper-seat`).
@@ -111,7 +111,7 @@ export function wardPinOf(credential: Credential): PinSpec {
   throw new WardRefused("ward-passkey-refused", "the ward binds human routes alone");
 }
 
-/** The keypair a warded row opens to under `wardKey`; any other reading refuses by name. The plaintext zero-fills before this returns. */
+/** The keypair a warded record opens to under `wardKey`; any other reading refuses by name. The plaintext zero-fills before this returns. */
 export function openWardedRoot(wardKey: WardKey, faceTree: string, bytes: Uint8Array | null): { readonly verifyingKey: string; readonly signingKey: string } {
   const opened = openUnderWard(wardKey, wardRootCarrier(faceTree), bytes);
   if (opened.reading === "absent") throw new WardRefused("ward-absent", "no warded root stands for this face");
@@ -130,7 +130,7 @@ export function openWardedRoot(wardKey: WardKey, faceTree: string, bytes: Uint8A
 export interface WardActRequest {
   readonly tree: Uint8Array;
   readonly sealedRoot: Uint8Array;
-  /** The custody tree of the face whose root signs: the warded row's seal binds it. */
+  /** The custody tree of the face whose root signs: the warded record's seal binds it. */
   readonly faceTree: string;
   readonly route: WardRoute;
   readonly bytes: Uint8Array;
@@ -154,7 +154,7 @@ export interface WardKeyMintRequest {
   readonly route: WardRoute;
 }
 
-/** What a mint answers: the ward key, its pop over (group, atom, ward key), and the two rows to land (they open under no page key). */
+/** What a mint answers: the ward key, its pop over (group, atom, ward key), and the two records to land (they open under no page key). */
 export type WardKeyMintAnswer = { readonly key: string; readonly signature: string; readonly tree: Uint8Array; readonly sealedSeed: Uint8Array } | { readonly refused: string };
 
 /** What a ward act answers: the root's public key and one signature, or the refusal's name. */
@@ -215,25 +215,25 @@ async function runWardKeyAct(req: WardKeyActRequest, kdf: KdfPort, watch?: (secr
   }
 }
 
-/** The seed a face's ward key row opens to under its ward; any other reading refuses by name. The plaintext zero-fills here. */
+/** The seed a face's ward key record opens to under its ward; any other reading refuses by name. The plaintext zero-fills here. */
 function openWardKeySeed(wardKey: WardKey, group: string, bytes: Uint8Array | null): Uint8Array {
   const opened = openUnderWard(wardKey, wardSignCarrier(group), bytes);
   if (opened.reading === "absent") throw new WardRefused("ward-absent", "no ward key seed stands for this face");
   if (opened.reading !== "opens") throw new WardRefused("ward-key-unopenable", `the ward key seed reads ${opened.reading}`);
   try {
     const record = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(opened.plaintext)) as { signingKey?: unknown };
-    if (typeof record.signingKey !== "string" || !/^[0-9a-f]{64}$/.test(record.signingKey)) throw new WardRefused("ward-key-unopenable", "the ward key row holds no seed");
+    if (typeof record.signingKey !== "string" || !/^[0-9a-f]{64}$/.test(record.signingKey)) throw new WardRefused("ward-key-unopenable", "the ward key record holds no seed");
     return signingSeedFromHex(record.signingKey);
   } catch (e) {
     if (e instanceof WardRefused) throw e;
-    throw new WardRefused("ward-key-unopenable", "the ward key row does not parse");
+    throw new WardRefused("ward-key-unopenable", "the ward key record does not parse");
   } finally { opened.plaintext.fill(0); }
 }
 
 /**
  * MINT one face's ward key inside the act: a fresh ward key binds one slot over the typed route (proved to reopen under it), a fresh
  * seed seals under that ward key (proved to reopen), and the seed signs the admission's pop once. The ward key, the seed and every
- * plaintext zero-fill before this returns; what leaves is the public key, the pop and the two sealed rows.
+ * plaintext zero-fill before this returns; what leaves is the public key, the pop and the two sealed records.
  */
 export async function runWardKeyMint(req: WardKeyMintRequest, kdf: KdfPort = nobleKdf, watch?: (secret: Uint8Array) => void): Promise<WardKeyMintAnswer> {
   let ward: WardKey | null = null, seed: Uint8Array | null = null, plaintext: Uint8Array | null = null;

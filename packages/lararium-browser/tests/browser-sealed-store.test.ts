@@ -58,7 +58,7 @@ describe("the browser island's rest for the sealed store", () => {
       expect(reply["thread"], "the holder stands on a worker's thread").toBe("undefined");
       expect(reply["text"], "a restarted holder reopens the body").toBe(secret);
       const bytes = await everyByte(dbName);
-      // THE SETUP TOOK: the rest holds lockboxes, records, rows and the sealed value.
+      // THE SETUP TOOK: the rest holds lockboxes, records, records and the sealed value.
       expect(bytes.length).toBeGreaterThan(3);
       expect(bytes.some((b) => holds(b, new TextEncoder().encode(secret)))).toBe(false);
     } finally { await deleteIdb(dbName); }

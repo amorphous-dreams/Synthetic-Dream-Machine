@@ -3,7 +3,7 @@
  * both run, so a vessel asks the same frames of either and hears the same answers.
  *
  * The keeper owns one custody holder, seen here through a port (`KeeperHolder`): the record doors, the face doors, the
- * derivations, and the four readings only the vessel kind can answer (which carrier row a `(home, file)` names, the custody id
+ * derivations, and the four readings only the vessel kind can answer (which carrier record a `(home, file)` names, the custody id
  * at each face ordinal, the vessel life the hearth names now, and whether a value spells a life). The node seats its
  * `custody-holder` there (`pulama-server`); the browser seats its keystore holder. The operator lights the keeper by their
  * own hand; each rebuilt vessel (a kūkulu, a restarted vessel worker) then dials it and asks record operations and
@@ -19,15 +19,15 @@
  * reading. The gate claims the lei's return before it answers, so nothing serves ahead of the claim.
  *
  * ── THE SESSION SERVES A WORKING VESSEL AND NOTHING A HUMAN ROUTE GUARDS ────────────────────────
- *   hot rows       read, write, update, move, remove, and the two claims (`withRecords`, `exclusive`); a records claim writes
+ *   hot records       read, write, update, move, remove, and the two claims (`withRecords`, `exclusive`); a records claim writes
  *                  too (`records.write`) where the holder's own claim writes
- *   face rows      of the faces the pūlama lights this vessel (`LitFaces`, the lit set); a face outside the set refuses
+ *   face records      of the faces the pūlama lights this vessel (`LitFaces`, the lit set); a face outside the set refuses
  *                  `outside-the-lei`, naming the set. The standing a session carries names open only the lit faces that
  *                  stand lit and names the faces still dark as waiting, so a vessel walking its open faces asks no
- *                  row outside the lit set. A lit set always names its faces: a scope with no set refuses the hello by name.
- *   cold rows      refuse `needs-the-human`, but for a READ of a row the scope's `coldReads` names (the rows a boot to
- *                  composition reads unattended); a cold write, a cold removal and every other cold row refuse
- *   warded rows    refuse `needs-the-human`: a ward opens only fresh from a human route
+ *                  record outside the lit set. A lit set always names its faces: a scope with no set refuses the hello by name.
+ *   cold records      refuse `needs-the-human`, but for a READ of a record the scope's `coldReads` names (the records a boot to
+ *                  composition reads unattended); a cold write, a cold removal and every other cold record refuse
+ *   warded records    refuse `needs-the-human`: a ward opens only fresh from a human route
  *   derivations    the children under the domains `derives` names, carried in the session frame; no other domain derives
  *   `rite.land`    the vessel says it composed over its session; the pūlama rests the host half of the tessera the gate
  *                  began, once (the scope's `land`), and answers whether the pair reads par
@@ -56,7 +56,7 @@
  *
  * ── A FACE CLOSES IN TWO PHASES ─────────────────────────────────────────────────────────────────
  * No global now: a vessel cannot learn of a lock by sampling, since every sample arrives old. So the pūlama never locks a lit
- * face first. `closeFace` sends `{t:"closing", fcid, opening}` to every session that holds it lit, keeps the key (its rows still
+ * face first. `closeFace` sends `{t:"closing", fcid, opening}` to every session that holds it lit, keeps the key (its records still
  * serve the vessel's drain) and names the face closing in every standing; each vessel answers `face.closed` once its face actor
  * stopped admitting, refused its undelivered visits, drained its saves and told its island. Only then does the key lock. A
  * face no session holds lit, and no ended life it lit still holds, locks at once. A vessel that never answers leaves the face closing with no clock: `closing()` names it
@@ -90,10 +90,10 @@ export type KeeperFaceRef = { readonly ordinal: number } | { readonly group: str
 /** A face's standing as the holder reads it. */
 export interface KeeperFaceStanding { readonly ordinal: number; readonly fcid: string; readonly group: string | null; readonly ask: string | null; readonly unlocked: boolean }
 
-/** What a holder's update door decides: the row's next plaintext (`null` writes nothing) and the caller's answer. */
+/** What a holder's update door decides: the record's next plaintext (`null` writes nothing) and the caller's answer. */
 export interface KeeperRecordUpdate<T> { readonly plaintext: Uint8Array | null; readonly value: T }
 
-/** The rows a records claim reads and removes, inside the holder's own claim. */
+/** The records a records claim reads and removes, inside the holder's own claim. */
 export interface KeeperRecordsAct {
   read(home: string, file: string): Promise<Uint8Array | null>;
   remove(home: string, file: string, when?: (bytes: Uint8Array) => boolean): Promise<boolean>;
@@ -102,16 +102,16 @@ export interface KeeperRecordsAct {
   write?(home: string, file: string, plaintext: Uint8Array): Promise<void>;
 }
 
-/** Which carrier row a `(home, file)` names, as the vessel kind's own resolver reads its table. */
+/** Which carrier record a `(home, file)` names, as the vessel kind's own resolver reads its table. */
 export type KeeperRecordClass =
-  | { readonly kind: "node"; readonly cold: boolean; readonly row: string }
-  | { readonly kind: "face"; readonly cold: boolean; readonly row: string; readonly selector: KeeperFaceRef }
+  | { readonly kind: "node"; readonly cold: boolean; readonly record: string }
+  | { readonly kind: "face"; readonly cold: boolean; readonly record: string; readonly selector: KeeperFaceRef }
   | { readonly kind: "warded" }
   | { readonly kind: "unknown" };
 
 /**
  * THE HOLDER PORT the session server reads and writes through: the custody holder's own doors, plus the four readings the
- * vessel kind answers (`classify`, `faceIds`, `hearthLife`, `isLife`) and the homes its rows rest in (`isHome`). A node seats its
+ * vessel kind answers (`classify`, `faceIds`, `hearthLife`, `isLife`) and the homes its records rest in (`isHome`). A node seats its
  * custody holder over the hearth's homes; a browser seats its keystore holder over IndexedDB. No method hands out a key.
  */
 export interface KeeperHolder {
@@ -137,9 +137,9 @@ export interface KeeperHolder {
   wardPublicKey(face: KeeperFaceRef): Promise<string | null>;
   lockFace(fcid: string): Promise<void>;
   lock(): Promise<void>;
-  /** Whether a home name names one this holder's rows rest in. */
+  /** Whether a home name names one this holder's records rest in. */
   isHome(home: string): boolean;
-  /** Which carrier row a `(home, file)` names. */
+  /** Which carrier record a `(home, file)` names. */
   classify(home: string, file: string): KeeperRecordClass;
   /** The custody id the face index names at each ordinal, null where an ordinal names none (retired, unnamed). */
   faceIds(): ReadonlyArray<string | null>;
@@ -156,7 +156,7 @@ export interface KeeperScope {
   readonly faces: LitFaces;
   /** The faces the gate read and left out of the lit set, each with its reading (a face whose lei is missing waits by name). */
   readonly unlit?: ReadonlyArray<{ readonly ordinal: number; readonly reading: string }>;
-  /** The carrier rows (by row name) whose COLD plaintext the session may read; every other cold row refuses. */
+  /** The carrier records (by record name) whose COLD plaintext the session may read; every other cold record refuses. */
   readonly coldReads: readonly string[];
   /** Rest the host half of the tessera this session began under, once the vessel composed; absent where the gate began no rite. */
   readonly land?: () => Promise<{ readonly par: boolean }>;
@@ -269,7 +269,7 @@ export function serveKeeper(a: {
    * THE LIVES THIS PŪLAMA LIT EACH FACE FOR, by ordinal, since that face last locked: each named life a session's lit set covered, with
    * the custody id that lit set named where it named one. Keyed by the ordinal a lit set names, so a face lit before it stood (no
    * custody id at the hello) or one whose custody id the index names anew still finds its lives; a lit set that named ANOTHER custody
-   * id at the ordinal never served this face's rows and holds nothing of it.
+   * id at the ordinal never served this face's records and holds nothing of it.
    */
   const litLives = new Map<number, Array<{ readonly life: LifeName; readonly fcid?: string }>>();
   /** The named lives the face at `ordinal` stood lit for, each whose lit set could serve custody id `fcid`. */
@@ -313,7 +313,7 @@ export function serveKeeper(a: {
     // EACH SERVED FACE'S OPENING, as this holder numbers it (`faceOpening`): a lock and re-light here carries a new number, so the
     // vessel reads the opening from its source and never infers it from the membership it happened to observe.
     const openings = Object.fromEntries(faces.flatMap((fcid) => { const n = holder.faceOpening?.(fcid); return typeof n === "string" ? [[fcid, n]] : []; }));
-    // A face closing still serves the told sessions' rows (each vessel drains under it), and the standing names it closing.
+    // A face closing still serves the told sessions' records (each vessel drains under it), and the standing names it closing.
     const closingNow = s.scope.faces.flatMap((f) => { const fcid = fcidAt(f.ordinal); return fcid !== null && closings.has(fcid) ? [fcid] : []; });
     return { slot: holder.openedSlot(), attemptsLeft: holder.attemptsLeft(), faces, openings, waiting: waiting.map((f) => f.ordinal),
       ...(closingNow.length ? { closing: closingNow } : {}), ...(worn !== undefined ? { worn } : {}) };
@@ -341,22 +341,22 @@ export function serveKeeper(a: {
     log("session dropped");
   };
 
-  /** THE SCOPE'S READING of one row, before the holder is asked: a refusal by name, or nothing. */
+  /** THE SCOPE'S READING of one record, before the holder is asked: a refusal by name, or nothing. */
   const guard = async (s: Session, home: string, file: string, use: "hot" | "cold-read" | "cold-write"): Promise<void> => {
     const c = holder.classify(home, file);
-    if (c.kind === "unknown") return;                      // the holder names what no row matches
-    if (c.kind === "warded") throw new PulamaRefused("needs-the-human", "a warded row opens only fresh from the face's own route");
+    if (c.kind === "unknown") return;                      // the holder names what no record matches
+    if (c.kind === "warded") throw new PulamaRefused("needs-the-human", "a warded record opens only fresh from the face's own route");
     if (c.cold) {
-      if (use === "hot") return;                            // the holder refuses a cold row at a hot door by its own name
-      if (use === "cold-write" || !s.scope.coldReads.includes(c.row)) {
-        throw new PulamaRefused("needs-the-human", `a session ${use === "cold-write" ? "writes no cold row" : `reads no cold ${c.row} row`}`);
+      if (use === "hot") return;                            // the holder refuses a cold record at a hot door by its own name
+      if (use === "cold-write" || !s.scope.coldReads.includes(c.record)) {
+        throw new PulamaRefused("needs-the-human", `a session ${use === "cold-write" ? "writes no cold record" : `reads no cold ${c.record} record`}`);
       }
     }
     if (c.kind === "face") {
       const found = await holder.faceStanding(c.selector);
       if (found !== null && closedTo(s, found.fcid)) throw new PulamaRefused("face-closing", `face h${found.ordinal} closes now, and this session stands outside its close`);
       if (found !== null && !lights(s, found)) {
-        throw new PulamaRefused("outside-the-lei", `the pūlama lights this vessel ${renderLitFaces(s.scope.faces)}; this ${c.row} row selects ${JSON.stringify(c.selector)}, face h${found.ordinal}`);
+        throw new PulamaRefused("outside-the-lei", `the pūlama lights this vessel ${renderLitFaces(s.scope.faces)}; this ${c.record} record selects ${JSON.stringify(c.selector)}, face h${found.ordinal}`);
       }
     }
   };
@@ -382,7 +382,7 @@ export function serveKeeper(a: {
   };
   const inScope = (s: Session, found: { readonly ordinal: number; readonly fcid: string } | null): boolean => found === null || lights(s, found);
 
-  /** A row's standing reading through the holder's update door, which reads under the holder's own claim and writes nothing. */
+  /** A record's standing reading through the holder's update door, which reads under the holder's own claim and writes nothing. */
   const standingRecord = (home: string, file: string, cold: boolean): Promise<RecordReading> =>
     cold ? holder.updateColdRecord(home, file, (r) => ({ plaintext: null, value: copyReading(r) }))
       : holder.updateRecord(home, file, (r) => ({ plaintext: null, value: copyReading(r) }));
@@ -457,8 +457,8 @@ export function serveKeeper(a: {
         if (!claim || claim.records === null) throw new PulamaRefused("pulama-claim-absent", "no records claim stands under that name");
         const { home, file } = recordOf(args);
         await guard(s, home, file, "hot");
-        // The claim may have ended while the scope read: a row touched after it would move outside any claim.
-        if (s.claims.get(args["claim"] as number) !== claim) throw new PulamaRefused("pulama-claim-absent", "that claim ended before the pūlama reached this row");
+        // The claim may have ended while the scope read: a record touched after it would move outside any claim.
+        if (s.claims.get(args["claim"] as number) !== claim) throw new PulamaRefused("pulama-claim-absent", "that claim ended before the pūlama reached this record");
         return op === "records.read" ? claim.records.read(home, file) : claim.records.remove(home, file);
       }
       case "records.write": {
@@ -467,7 +467,7 @@ export function serveKeeper(a: {
         const { home, file } = recordOf(args);
         const plaintext = bytesOf(args["plaintext"]);
         await guard(s, home, file, "cold-write");
-        if (s.claims.get(args["claim"] as number) !== claim) throw new PulamaRefused("pulama-claim-absent", "that claim ended before the pūlama reached this row");
+        if (s.claims.get(args["claim"] as number) !== claim) throw new PulamaRefused("pulama-claim-absent", "that claim ended before the pūlama reached this record");
         if (!claim.records.write) throw new PulamaRefused("claim-writes-none", "this keeper's records claim reads and removes; its writes ride record.swap");
         return claim.records.write(home, file, plaintext);
       }
@@ -611,7 +611,7 @@ export function serveKeeper(a: {
       },
       (err: unknown) => {
         if (!s.open) return;
-        // A refusal rides by its class name and its own fields; the holder's refusals name a row and a reading, never a key.
+        // A refusal rides by its class name and its own fields; the holder's refusals name a record and a reading, never a key.
         s.channel.send({ t: "res", id, ok: false, err: packRefusal(err) });
       },
     );
@@ -619,7 +619,7 @@ export function serveKeeper(a: {
 
   /**
    * The second phase: every told session answered (or the operator's hand forced it), so the key locks. THE CLOSE STANDS UNTIL
-   * THE KEY LOCKED: the holder's lock waits its turn (an unlock ahead of it, the rows in flight), and through that wait the face
+   * THE KEY LOCKED: the holder's lock waits its turn (an unlock ahead of it, the records in flight), and through that wait the face
    * still reads closing and shut to every session (its answer set stands empty), so no standing sent meanwhile (an open, a
    * refresh, a new session) shows it lit and no vessel relights it to take a save the key then locks over. One lock runs per close:
    * a second answer, a re-close or a force joins it. A lock that throws leaves the face closing, its key open, and puts back the
@@ -746,7 +746,7 @@ export function serveKeeper(a: {
       }
       if (already !== undefined) {
         // THE CLOSE ASKED AGAIN tells every live session that holds the face lit, a late one included (a vessel that came back under a
-        // new session): each joins the close's answer set, its rows open to its drain, and a vessel whose drain faulted drains
+        // new session): each joins the close's answer set, its records open to its drain, and a vessel whose drain faulted drains
         // again. With no live lit session it locks only where no drop still stands: a drop clears once the hearth names another life.
         settleDrops(already);
         const owed = [...live].filter((s) => lights(s, { ordinal, fcid }));

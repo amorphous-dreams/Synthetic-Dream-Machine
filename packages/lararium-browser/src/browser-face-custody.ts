@@ -1,29 +1,29 @@
 /**
  * browser-face-custody — each face keeps its own fire: a face custody key (FCK) per PersonaGroup, wrapped in that face's own
- * slot tree, and that face's rows sealed under it (lar:///ha.ka.ba/lares/docs/pono/k15-custody-step-zero#/record-census-browser;
+ * slot tree, and that face's records sealed under it (lar:///ha.ka.ba/lares/docs/pono/k15-custody-step-zero#/record-census-browser;
  * lar:///ha.ka.ba/lares/docs/pono/browser-vessel-lift#/the-slices).
  *
  * ── WHAT RESTS WHERE ─────────────────────────────────────────────────────────────────────────────
- * In the vessel's IndexedDB `keystore`, beside the place rows:
+ * In the vessel's IndexedDB `keystore`, beside the place records:
  *   `face-index`               F, clear: one entry per face, `{ group, fcid }`, where `group` reads the SHA-256 hex of the
  *                              PersonaGroup and `fcid` the face custody id (16 random bytes, hex) minted with the face's tree.
  *                              It names no face, no handle and no key byte. A cleared face leaves a tombstone.
  *   `face-slots/<fcid>`        the face's own slot tree: its wrapped FCK, its salts, its slot ids, and nothing of a sibling.
- *   `face-sealed/<fcid>/<row>` a D row of that face, sealed under its FCK (`@lararium/mesh` `sealUnderFck`), its context binding
- *                              the store, the fcid as owner, the row name, its kind and its full reference, so bytes moved to
- *                              another face's place or another row's name open nowhere.
- * The face's `anchor` row, sealed at the bind, names its PersonaGroup: the index routes and never decides, so an unlock
+ *   `face-sealed/<fcid>/<record>` a D record of that face, sealed under its FCK (`@lararium/mesh` `sealUnderFck`), its context binding
+ *                              the store, the fcid as owner, the record name, its kind and its full reference, so bytes moved to
+ *                              another face's place or another record's name open nowhere.
+ * The face's `anchor` record, sealed at the bind, names its PersonaGroup: the index routes and never decides, so an unlock
  * compares the anchor's group with the face it opened for and refuses `face-index-mismatch` before it seats anything.
  *
  * ── THE FIRST PERSISTENCE ────────────────────────────────────────────────────────────────────────
- * A face holds no row before its tree binds: a write, the root mint and an ember's mint refuse `no-custody-slot` until
+ * A face holds no record before its tree binds: a write, the root mint and an ember's mint refuse `no-custody-slot` until
  * `bindFirstFaceSlot` stands the face's tree (the first fleet join included). A bound face whose key this thread does not hold
  * refuses `face-locked`.
  *
  * ── A FOUNDING FACE BEFORE ITS NAME ──────────────────────────────────────────────────────────────
  * A founding mints its persona root before its PersonaGroup exists (the root signs the act that mints the group), so the
  * founder's tree stands first and unnamed (`standUnnamedFace`): a fresh fcid and FCK, the route proved, the tree written, the
- * key seated on this thread under a key of its own (`unnamed:<fcid>`) and no index entry. Its first row (the root) seals under
+ * key seated on this thread under a key of its own (`unnamed:<fcid>`) and no index entry. Its first record (the root) seals under
  * it. Once the ceremony names the group, `nameFace` seals the anchor naming it, writes the index entry and seats the key
  * under the group. An unnamed tree a stopped founding left routes nowhere and opens nothing.
  *
@@ -33,13 +33,13 @@
  * one face's key and leaves every other face as it stood; the house calls it at the face's last session.
  *
  * ── THE WRITER ───────────────────────────────────────────────────────────────────────────────────
- * One writer lock per store (the keystore port's `exclusive`). A write replaces a standing row only when that row opens under
- * the writer's own key (an occupied row the key never opens refuses `record-unopened`, every byte left), seals to a sidecar, reads
+ * One writer lock per store (the keystore port's `exclusive`). A write replaces a standing record only when that record opens under
+ * the writer's own key (an occupied record the key never opens refuses `record-unopened`, every byte left), seals to a sidecar, reads
  * it back, opens it, and only then renames over the carrier.
  *
  * ── A CLEAR NAMES ONE FACE ───────────────────────────────────────────────────────────────────────
  * `clearFaceCustody` takes one PersonaGroup (none refuses `face-absent`), a route that opens THAT face's tree, its sealed anchor
- * naming that face (`face-index-mismatch` otherwise, nothing removed), and a person's answer through the confirm door; it removes that face's tree and rows alone and leaves a tombstone in the index. A wrong
+ * naming that face (`face-index-mismatch` otherwise, nothing removed), and a person's answer through the confirm door; it removes that face's tree and records alone and leaves a tombstone in the index. A wrong
  * route answers `no-slot-opens` and writes nothing; the confirm door's first "no" parks the act with nothing written.
  *
  * Meme: lar:///ha.ka.ba/lararium/browser/browser-custody
@@ -50,20 +50,20 @@ import { treeKeyEquals } from "@lararium/mesh/tree-key-door";
 import {
   BrowserCustodyRefused, browserKeystoreCustodyIo, custodyPinOf, keeperClear, readBrowserCustody, withCustodyRecords, type ConfirmDoor, type CustodyBindRoute,
 } from "./browser-custody.js";
-import { KEYSTORE_HOME, credentialsOf, faceRowFile, keeperMirrors, keeperSeatOf, type CustodyRoute, type KeeperMirror, type KeeperSessionDoor } from "./keeper-seat.js";
-import { WARD_RECORD_PREFIX, wardRootRowsOf } from "./ward-core.js";
+import { KEYSTORE_HOME, credentialsOf, faceRecordFile, keeperMirrors, keeperSeatOf, type CustodyRoute, type KeeperMirror, type KeeperSessionDoor } from "./keeper-seat.js";
+import { WARD_RECORD_PREFIX, wardRootRecordsOf } from "./ward-core.js";
 
-/** The ward's roster row under the place tree (`browser-ward-tree.ts` owns its codec). */
+/** The ward's roster record under the place tree (`browser-ward-tree.ts` owns its codec). */
 const PERSONA_ROSTER_RECORD = "persona-root-roster";
 
 export const FACE_INDEX_RECORD = "face-index";
 export const FACE_TREE_PREFIX = "face-slots/";
 export const FACE_SEALED_PREFIX = "face-sealed/";
 const ANCHOR_RECORD = "anchor";
-/** A persona root rests under its face's ward (`ward/root/<fcid>/…`), never under a face key: the row name refuses at every face door. */
+/** A persona root rests under its face's ward (`ward/root/<fcid>/…`), never under a face key: the record name refuses at every face door. */
 const ROOT_RECORD = "persona-root";
 const SIDECAR = ".sealing";
-const ROW_NAME = /^[A-Za-z0-9][A-Za-z0-9._:/-]*$/;
+const RECORD_NAME = /^[A-Za-z0-9][A-Za-z0-9._:/-]*$/;
 
 export type FaceCustodyRefusalReading =
   | "face-absent" | "face-names-a-handle" | "no-custody-slot" | "face-locked" | "already-bound" | "record-unopened"
@@ -72,13 +72,13 @@ export type FaceCustodyRefusalReading =
 const SAYS: Record<FaceCustodyRefusalReading, string> = {
   "face-absent": "the act names no face; a face custody act names one PersonaGroup",
   "face-names-a-handle": "a face names its PersonaGroup, never a local handle index h<N>",
-  "no-custody-slot": "this face holds no slot tree yet; its first row waits until a passphrase or paper slot binds",
+  "no-custody-slot": "this face holds no slot tree yet; its first record waits until a passphrase or paper slot binds",
   "face-locked": "this face's custody stands locked on this thread; the face's own unlock opens it",
   "already-bound": "this face's slot tree already stands; bind another slot over it instead",
-  "record-unopened": "the face's key does not open the row standing there; nothing was written",
+  "record-unopened": "the face's key does not open the record standing there; nothing was written",
   "face-index-mismatch": "the tree the index routed to anchors another PersonaGroup; nothing was seated",
   "tree-unreadable": "this face's slot tree does not read; no route can be judged against it",
-  "record-name-refused": "a face row names itself by a plain path, never the anchor, the persona root (it rests under its ward), a sidecar or a climb",
+  "record-name-refused": "a face record names itself by a plain path, never the anchor, the persona root (it rests under its ward), a sidecar or a climb",
   "passkey-alone-refused": "a face's first slot binds a passphrase or paper route; a passkey binds beside one",
   "face-name-reserved": "the `unnamed:` spelling keys a founding's tree on this thread alone and names no face",
   "face-not-worn": "the act names a face this session does not wear; a root mints only for the face the vessel wears",
@@ -87,8 +87,8 @@ const SAYS: Record<FaceCustodyRefusalReading, string> = {
 /** A face custody act the face's standing state refuses. Nothing was written. */
 export class FaceCustodyRefused extends Error {
   override readonly name = "FaceCustodyRefused";
-  constructor(readonly reading: FaceCustodyRefusalReading, readonly row?: string, detail?: string) {
-    super(`[browser-face-custody] ${reading}${row ? ` (row ${row})` : ""}: ${SAYS[reading]}${detail ? ` — ${detail}` : ""}`);
+  constructor(readonly reading: FaceCustodyRefusalReading, readonly record?: string, detail?: string) {
+    super(`[browser-face-custody] ${reading}${record ? ` (record ${record})` : ""}: ${SAYS[reading]}${detail ? ` — ${detail}` : ""}`);
   }
 }
 
@@ -101,7 +101,7 @@ export function checkFaceName(face: unknown): string {
   return named;
 }
 
-/** The key a row door seats a face under on this thread: a checked PersonaGroup, or a founding's own `unnamed:<fcid>`. */
+/** The key a record door seats a face under on this thread: a checked PersonaGroup, or a founding's own `unnamed:<fcid>`. */
 function checkFaceKey(face: unknown): string {
   if (typeof face !== "string" || face.length === 0) throw new FaceCustodyRefused("face-absent");
   if (/^h\d+$/.test(face)) throw new FaceCustodyRefused("face-names-a-handle");
@@ -109,7 +109,7 @@ function checkFaceKey(face: unknown): string {
 }
 
 function checkRecordName(record: string): string {
-  if (!ROW_NAME.test(record) || record === ANCHOR_RECORD || record === ROOT_RECORD || record.endsWith(SIDECAR) || record.split("/").some((p) => p === "" || p === "." || p === "..")) {
+  if (!RECORD_NAME.test(record) || record === ANCHOR_RECORD || record === ROOT_RECORD || record.endsWith(SIDECAR) || record.split("/").some((p) => p === "" || p === "." || p === "..")) {
     throw new FaceCustodyRefused("record-name-refused", record);
   }
   return record;
@@ -278,19 +278,19 @@ async function entryOf(idbName: string, face: string): Promise<IndexEntry | null
 }
 
 const treePath = (fcid: string): string => `${FACE_TREE_PREFIX}${fcid}`;
-const rowPath = (fcid: string, row: string): string => `${FACE_SEALED_PREFIX}${fcid}/${row}`;
+const recordPath = (fcid: string, record: string): string => `${FACE_SEALED_PREFIX}${fcid}/${record}`;
 
-function carrierOf(idbName: string, fcid: string, row: string): FaceCarrier {
-  const path = rowPath(fcid, row);
-  return { name: row, path, kind: row.split("/")[0]!, ref: `browser-keystore/${path}`, owner: fcid, store: idbName };
+function carrierOf(idbName: string, fcid: string, record: string): FaceCarrier {
+  const path = recordPath(fcid, record);
+  return { name: record, path, kind: record.split("/")[0]!, ref: `browser-keystore/${path}`, owner: fcid, store: idbName };
 }
 
-/** The keystore row a face row rests at (for a census): resolves through the index, routing only. */
-export async function faceRecordPath(idbName: string, face: string, row: string): Promise<string> {
+/** The keystore record a face record rests at (for a census): resolves through the index, routing only. */
+export async function faceRecordPath(idbName: string, face: string, record: string): Promise<string> {
   checkFaceKey(face);
   const fcid = seatedFcid(idbName, face) ?? (await entryOf(idbName, face))?.fcid;
   if (!fcid) throw new FaceCustodyRefused("no-custody-slot");
-  return rowPath(fcid, checkRecordName(row));
+  return recordPath(fcid, checkRecordName(record));
 }
 
 // ── reading the face ──────────────────────────────────────────────────────────────────────────────
@@ -358,91 +358,91 @@ async function keyFor(idbName: string, face: string): Promise<Seated> {
 
 // ── the seal ──────────────────────────────────────────────────────────────────────────────────────
 
-async function sealFaceRecord(idbName: string, fcid: string, fck: FaceCustodyKey, row: string, plaintext: Uint8Array, face?: string): Promise<void> {
+async function sealFaceRecord(idbName: string, fcid: string, fck: FaceCustodyKey, record: string, plaintext: Uint8Array, face?: string): Promise<void> {
   const io = browserKeystoreCustodyIo(idbName);
-  const carrier = carrierOf(idbName, fcid, row);
+  const carrier = carrierOf(idbName, fcid, record);
   await io.exclusive(async () => {
     // NO COPY OUTLIVES ITS ACT: a write whose face locked while it waited for the writer seals nothing under its copy.
-    if (face !== undefined && seated.get(idbName)?.get(face)?.fcid !== fcid) throw new FaceCustodyRefused("face-locked", row);
+    if (face !== undefined && seated.get(idbName)?.get(face)?.fcid !== fcid) throw new FaceCustodyRefused("face-locked", record);
     const standing = await io.read(carrier.path);
     if (standing !== null) {
       const opened = openUnderFck(fck, carrier, standing);
-      if (opened.reading !== "opens") throw new FaceCustodyRefused("record-unopened", row);
+      if (opened.reading !== "opens") throw new FaceCustodyRefused("record-unopened", record);
       opened.plaintext.fill(0);
     }
     const side = `${carrier.path}${SIDECAR}`;
     await io.write(side, sealUnderFck(fck, carrier, plaintext));
     const back = openUnderFck(fck, carrier, await io.read(side));
-    if (back.reading !== "opens") { await io.remove(side); throw new Error(`[browser-face-custody] the sealed ${row} did not read back; nothing was replaced`); }
+    if (back.reading !== "opens") { await io.remove(side); throw new Error(`[browser-face-custody] the sealed ${record} did not read back; nothing was replaced`); }
     back.plaintext.fill(0);
     await io.rename(side, carrier.path);
   });
 }
 
-function openFaceRecord(idbName: string, fcid: string, fck: FaceCustodyKey, row: string, bytes: Uint8Array | null): Uint8Array | null {
+function openFaceRecord(idbName: string, fcid: string, fck: FaceCustodyKey, record: string, bytes: Uint8Array | null): Uint8Array | null {
   if (bytes === null) return null;
-  const opened = openUnderFck(fck, carrierOf(idbName, fcid, row), bytes);
-  if (opened.reading !== "opens") throw new FaceCustodyRefused("record-unopened", row, opened.reading);
+  const opened = openUnderFck(fck, carrierOf(idbName, fcid, record), bytes);
+  if (opened.reading !== "opens") throw new FaceCustodyRefused("record-unopened", record, opened.reading);
   return opened.plaintext;
 }
 
-// ── a face row by its face and row, where a keeper holds the keys ─────────────────────────────────
+// ── a face record by its face and record, where a keeper holds the keys ─────────────────────────────────
 
-/** THE KEEPER'S SESSION serves a face row named by its face and row as `face-record/<G>/<row>` (`faceRowFile`), under the lit-set
- *  law that governs every face row; null where no keeper seats or it holds the hello pending, so the door runs on this thread,
+/** THE KEEPER'S SESSION serves a face record named by its face and record as `face-record/<G>/<record>` (`faceRecordFile`), under the lit-set
+ *  law that governs every face record; null where no keeper seats or it holds the hello pending, so the door runs on this thread,
  *  which then holds no face key and refuses by name. */
-async function faceRowSession(idbName: string): Promise<KeeperSessionDoor | null> {
+async function faceRecordSession(idbName: string): Promise<KeeperSessionDoor | null> {
   const keeper = keeperSeatOf(idbName);
   return keeper ? keeper.session() : null;
 }
 
-/** A face row's reading off the session: its bytes, null absent, or the face's lock by name. */
-function faceRowOfReading(row: string, raw: unknown): Uint8Array | null {
+/** A face record's reading off the session: its bytes, null absent, or the face's lock by name. */
+function faceRecordOfReading(record: string, raw: unknown): Uint8Array | null {
   const r = raw as { reading?: unknown; plaintext?: unknown; why?: unknown } | null;
   if (r?.reading === "absent") return null;
   if (r?.reading === "opens" && r.plaintext instanceof Uint8Array) return r.plaintext;
-  if (r?.reading === "locked") throw new FaceCustodyRefused("face-locked", row);
-  throw new FaceCustodyRefused("record-unopened", row, typeof r?.why === "string" ? r.why : "the keeper's session named no reading");
+  if (r?.reading === "locked") throw new FaceCustodyRefused("face-locked", record);
+  throw new FaceCustodyRefused("record-unopened", record, typeof r?.why === "string" ? r.why : "the keeper's session named no reading");
 }
 
-/** Seal one row of `face` under its own key. */
-export async function writeFaceRecord(idbName: string, face: string, row: string, value: Uint8Array): Promise<void> {
-  checkRecordName(row);
-  const session = await faceRowSession(idbName);
-  if (session) { await session.ask("record.write", { home: KEYSTORE_HOME, file: faceRowFile(checkFaceKey(face), row), plaintext: value.slice() }); return; }
+/** Seal one record of `face` under its own key. */
+export async function writeFaceRecord(idbName: string, face: string, record: string, value: Uint8Array): Promise<void> {
+  checkRecordName(record);
+  const session = await faceRecordSession(idbName);
+  if (session) { await session.ask("record.write", { home: KEYSTORE_HOME, file: faceRecordFile(checkFaceKey(face), record), plaintext: value.slice() }); return; }
   const { fcid, fck } = await keyFor(idbName, face);
-  try { await sealFaceRecord(idbName, fcid, fck, row, value, face); } finally { fck.fill(0); }
+  try { await sealFaceRecord(idbName, fcid, fck, record, value, face); } finally { fck.fill(0); }
 }
 
-/** Open one row of `face` under its own key; null where none rests. */
-export async function readFaceRecord(idbName: string, face: string, row: string): Promise<Uint8Array | null> {
-  checkRecordName(row);
-  const session = await faceRowSession(idbName);
-  if (session) return faceRowOfReading(row, await session.ask("record.read", { home: KEYSTORE_HOME, file: faceRowFile(checkFaceKey(face), row) }));
+/** Open one record of `face` under its own key; null where none rests. */
+export async function readFaceRecord(idbName: string, face: string, record: string): Promise<Uint8Array | null> {
+  checkRecordName(record);
+  const session = await faceRecordSession(idbName);
+  if (session) return faceRecordOfReading(record, await session.ask("record.read", { home: KEYSTORE_HOME, file: faceRecordFile(checkFaceKey(face), record) }));
   const { fcid, fck } = await keyFor(idbName, face);
-  try { return openFaceRecord(idbName, fcid, fck, row, await browserKeystoreCustodyIo(idbName).read(rowPath(fcid, row))); } finally { fck.fill(0); }
+  try { return openFaceRecord(idbName, fcid, fck, record, await browserKeystoreCustodyIo(idbName).read(recordPath(fcid, record))); } finally { fck.fill(0); }
 }
 
-/** Remove one row of `face`, only where it opens under the face's own key; answers whether one stood. */
-export async function removeFaceRecord(idbName: string, face: string, row: string): Promise<boolean> {
-  checkRecordName(row);
-  const session = await faceRowSession(idbName);
-  if (session) return (await session.ask("record.remove", { home: KEYSTORE_HOME, file: faceRowFile(checkFaceKey(face), row) })) === true;
+/** Remove one record of `face`, only where it opens under the face's own key; answers whether one stood. */
+export async function removeFaceRecord(idbName: string, face: string, record: string): Promise<boolean> {
+  checkRecordName(record);
+  const session = await faceRecordSession(idbName);
+  if (session) return (await session.ask("record.remove", { home: KEYSTORE_HOME, file: faceRecordFile(checkFaceKey(face), record) })) === true;
   const { fcid, fck } = await keyFor(idbName, face);
   try {
     const io = browserKeystoreCustodyIo(idbName);
     return await io.exclusive(async () => {
-      const path = rowPath(fcid, row);
+      const path = recordPath(fcid, record);
       const standing = await io.read(path);
       if (standing === null) return false;
-      openFaceRecord(idbName, fcid, fck, row, standing)?.fill(0);
+      openFaceRecord(idbName, fcid, fck, record, standing)?.fill(0);
       await io.remove(path);
       return true;
     });
   } finally { fck.fill(0); }
 }
 
-/** The rows of `face` this thread holds a key for, by name (a census for the house; never a byte). */
+/** The records of `face` this thread holds a key for, by name (a census for the house; never a byte). */
 export async function faceRecordNames(idbName: string, face: string): Promise<string[]> {
   const keeper = keeperSeatOf(idbName);
   if (keeper) return keeper.act("face.names", [face]);
@@ -454,16 +454,16 @@ export async function faceRecordNames(idbName: string, face: string): Promise<st
 
 /**
  * The isolation probe's door, bypassing every router: does the key this thread holds for `keyFace` open the bytes resting at
- * `rowFace`'s row. It hands out no key and no plaintext; the plaintext of an open zero-fills before this answers.
+ * `recordFace`'s record. It hands out no key and no plaintext; the plaintext of an open zero-fills before this answers.
  */
-export async function faceKeyOpens(idbName: string, keyFace: string, rowFace: string, row: string): Promise<boolean> {
+export async function faceKeyOpens(idbName: string, keyFace: string, recordFace: string, record: string): Promise<boolean> {
   const keeper = keeperSeatOf(idbName);
-  if (keeper) return keeper.act("face.key-opens", [keyFace, rowFace, row]);
+  if (keeper) return keeper.act("face.key-opens", [keyFace, recordFace, record]);
   const { fck } = await keyFor(idbName, keyFace);
   try {
-    const entry = await entryOf(idbName, checkFaceName(rowFace));
+    const entry = await entryOf(idbName, checkFaceName(recordFace));
     if (!entry) return false;
-    const carrier = carrierOf(idbName, entry.fcid, checkRecordName(row));
+    const carrier = carrierOf(idbName, entry.fcid, checkRecordName(record));
     const opened = openUnderFck(fck, carrier, await browserKeystoreCustodyIo(idbName).read(carrier.path));
     if (opened.reading !== "opens") return false;
     opened.plaintext.fill(0);
@@ -474,7 +474,7 @@ export async function faceKeyOpens(idbName: string, keyFace: string, rowFace: st
 // ── the bind, the unlock ──────────────────────────────────────────────────────────────────────────
 
 /**
- * Stand `face`'s first slot tree, before its first row: a fresh FCK and fcid, the route proved to reopen the tree before it
+ * Stand `face`'s first slot tree, before its first record: a fresh FCK and fcid, the route proved to reopen the tree before it
  * lands, the anchor sealed, then the index entry. Leaves the face unlocked on this thread.
  */
 export async function bindFirstFaceSlot(idbName: string, face: string, route: CustodyBindRoute): Promise<{ readonly slot: string }> {
@@ -510,7 +510,7 @@ export async function bindFirstFaceSlot(idbName: string, face: string, route: Cu
 
 /**
  * Stand a founding face's tree before its PersonaGroup exists: a fresh FCK and fcid, the route proved to reopen the tree before
- * it lands, no anchor and no index entry. The key seats on this thread under the answered key (`unnamed:<fcid>`), and every row
+ * it lands, no anchor and no index entry. The key seats on this thread under the answered key (`unnamed:<fcid>`), and every record
  * door takes that key as the face until `nameFace` names it.
  */
 export async function standUnnamedFace(idbName: string, route: CustodyBindRoute): Promise<{ readonly face: string; readonly slot: string }> {
@@ -580,7 +580,7 @@ export async function unlockFaceCustody(idbName: string, face: string, routes: r
   if (opened.reading !== "opens") return { reading: "no-slot-opens", notes: opened.notes };
   // THE INDEX ROUTES AND NEVER DECIDES: the anchor under the opened key names the face's PersonaGroup.
   let anchor: Uint8Array | null = null;
-  try { anchor = openFaceRecord(idbName, entry.fcid, opened.treeKey, ANCHOR_RECORD, await browserKeystoreCustodyIo(idbName).read(rowPath(entry.fcid, ANCHOR_RECORD))); } catch { anchor = null; }
+  try { anchor = openFaceRecord(idbName, entry.fcid, opened.treeKey, ANCHOR_RECORD, await browserKeystoreCustodyIo(idbName).read(recordPath(entry.fcid, ANCHOR_RECORD))); } catch { anchor = null; }
   const named = anchor === null ? null : new TextDecoder().decode(anchor);
   anchor?.fill(0);
   if (named !== face) { opened.treeKey.fill(0); throw new FaceCustodyRefused("face-index-mismatch"); }
@@ -591,10 +591,10 @@ export async function unlockFaceCustody(idbName: string, face: string, routes: r
 // ── the clear ─────────────────────────────────────────────────────────────────────────────────────
 
 export const CLEAR_FACE_QUESTION =
-  "Remove this face's custody from this browser? Its slot tree and every row sealed under it leave this browser, and nothing here opens them again.";
+  "Remove this face's custody from this browser? Its slot tree and every record sealed under it leave this browser, and nothing here opens them again.";
 
 export type FaceCustodyClear =
-  | { readonly reading: "cleared"; readonly rows: number }
+  | { readonly reading: "cleared"; readonly records: number }
   | { readonly reading: "asked" }
   | { readonly reading: "no-slot-opens"; readonly notes: readonly string[] };
 
@@ -613,14 +613,14 @@ export async function clearFaceCustody(idbName: string, face: string | null, rou
   if (opened.reading !== "opens") return { reading: "no-slot-opens", notes: opened.notes };
   // THE INDEX ROUTES AND NEVER DECIDES: the sealed anchor under the opened key names the face the clear removes, before any byte goes.
   let anchor: Uint8Array | null = null;
-  try { anchor = openFaceRecord(idbName, entry.fcid, opened.treeKey, ANCHOR_RECORD, await io.read(rowPath(entry.fcid, ANCHOR_RECORD))); } catch { anchor = null; }
+  try { anchor = openFaceRecord(idbName, entry.fcid, opened.treeKey, ANCHOR_RECORD, await io.read(recordPath(entry.fcid, ANCHOR_RECORD))); } catch { anchor = null; }
   opened.treeKey.fill(0);
   const anchored = anchor === null ? null : new TextDecoder().decode(anchor);
   anchor?.fill(0);
   if (anchored !== named) throw new FaceCustodyRefused("face-index-mismatch");
   // THE FACE'S ROOT GOES WITH IT: the ward filed under this face's tree (`ward/root/<fcid>/…`), its roster line under the place tree,
-  // and its ward key's rows (`ward/sign/<G>/…`). The roster needs the place tree open, so a locked one refuses before the ask.
-  const wardPrefix = wardRootRowsOf(entry.fcid).prefix;
+  // and its ward key's records (`ward/sign/<G>/…`). The roster needs the place tree open, so a locked one refuses before the ask.
+  const wardPrefix = wardRootRecordsOf(entry.fcid).prefix;
   const warded = (await io.list()).some((r) => r.startsWith(wardPrefix));
   if (warded) {
     const place = await readBrowserCustody(idbName);
@@ -631,12 +631,12 @@ export async function clearFaceCustody(idbName: string, face: string | null, rou
     await withCustodyRecords(idbName, async (act) => {
       const raw = await act.read(PERSONA_ROSTER_RECORD) as { roots?: readonly { readonly tree: string }[] } | undefined;
       if (raw?.roots?.some((l) => l.tree === entry.fcid)) await act.write(PERSONA_ROSTER_RECORD, { roots: raw.roots.filter((l) => l.tree !== entry.fcid) });
-      // THE PATH NAMES THE FACE: a clear torn partway leaves rows under this tree, and the clear run again finds them standing.
+      // THE PATH NAMES THE FACE: a clear torn partway leaves records under this tree, and the clear run again finds them standing.
       for (const r of await io.list()) if (r.startsWith(wardPrefix)) await io.remove(r);
     });
   }
   for (const r of await io.list()) if (r.startsWith(`${WARD_RECORD_PREFIX}sign/${named}/`)) await io.remove(r);
-  const rows = await io.exclusive(async () => {
+  const records = await io.exclusive(async () => {
     const prefix = `${FACE_SEALED_PREFIX}${entry.fcid}/`;
     const mine = (await io.list()).filter((r) => r.startsWith(prefix));
     for (const r of mine) await io.remove(r);
@@ -646,5 +646,5 @@ export async function clearFaceCustody(idbName: string, face: string | null, rou
     return mine.length;
   });
   lockFaceCustody(idbName, named);
-  return { reading: "cleared", rows };
+  return { reading: "cleared", records };
 }

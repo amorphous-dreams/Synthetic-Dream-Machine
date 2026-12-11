@@ -1,15 +1,15 @@
 /**
- * browser-ward-root — row 7's S2b (seat-harness#/the-swarm-slices): the browser's face root rests under a per-face WARD tree, the
+ * browser-ward-root — line 7's S2b (seat-harness#/the-swarm-slices): the browser's face root rests under a per-face WARD tree, the
  * browser twin of the node's `ward-slots.bin`, and no door of unlocked custody reaches it. Every red pairs with a CONTROL.
  *
- *   r1  an unlocked custody reader, writer or remover refuses the root `ward-needs-fresh-unlock`; CONTROL: the rows that are not
+ *   r1  an unlocked custody reader, writer or remover refuses the root `ward-needs-fresh-unlock`; CONTROL: the records that are not
  *       the root (the device seed, the roster) open as before.
  *   r2  a ward-bound act signs once per fresh route: the signer a route opens signs ONE act and refuses a second, and the ward key
  *       and the seed read zeroed once the act ends; CONTROL: the one signature verifies under the root.
  *   r3  a passkey route refuses `ward-passkey-refused`, at the act and at the mint, and the mint writes nothing; CONTROL: a
  *       passphrase route signs.
  *   r4  a mint, and the browser's own founding, land the root under the ward from the start: a ward tree per face and a
- *       `lares-ward-seal` row, never a row the keystore's tree key opens; CONTROL: the founding edge names the warded root.
+ *       `lares-ward-seal` record, never a record the keystore's tree key opens; CONTROL: the founding edge names the warded root.
  *   r5  the walk's possession check reads no seed: with the root warded, the walk presents the face unattended (no route, no
  *       prompt); CONTROL: a face this vessel holds no root for presents nowhere.
  */
@@ -31,10 +31,10 @@ import { BootHalted } from "./wire-vessel-rig.js";
 import { bindSyntheticBrowserCustodySlot } from "./browser-custody-fixture.js";
 import { browserKeystoreCustodyIo } from "../src/browser-custody.js";
 
-/** The one root ward's row of that name in this keystore (a root files under its face's custody tree), or a name no row holds. */
-async function wardRow(idbName: string, row: string): Promise<string> {
-  const held = (await browserKeystoreCustodyIo(idbName).list()).filter((r) => /^ward\/root\/[0-9a-f]{32}\//.test(r) && r.endsWith(`/${row}`));
-  return held.length === 1 ? held[0]! : `ward/root/none/${row}`;
+/** The one root ward's record of that name in this keystore (a root files under its face's custody tree), or a name no record holds. */
+async function wardRecord(idbName: string, record: string): Promise<string> {
+  const held = (await browserKeystoreCustodyIo(idbName).list()).filter((r) => /^ward\/root\/[0-9a-f]{32}\//.test(r) && r.endsWith(`/${record}`));
+  return held.length === 1 ? held[0]! : `ward/root/none/${record}`;
 }
 
 const CUSTODY = { kind: "passphrase", passphrase: "this browser's custody" } as const;
@@ -45,9 +45,9 @@ const FACE = "g-ward-root";
 const fresh = (tag: string) => `lares:ward-root-${tag}-${globalThis.crypto.randomUUID()}`;
 const SLOW = 120_000;
 
-async function rowOf(idbName: string, row: string): Promise<unknown> {
+async function recordOf(idbName: string, record: string): Promise<unknown> {
   const db = await openVesselIdb(idbName);
-  try { return await idbGet<unknown>(db, "keystore", row); } finally { db.close(); }
+  try { return await idbGet<unknown>(db, "keystore", record); } finally { db.close(); }
 }
 async function keystoreKeys(idbName: string): Promise<string[]> {
   const db = await openVesselIdb(idbName);
@@ -83,20 +83,20 @@ async function wardedVessel(tag: string) {
 }
 
 describe("r1 · unlocked custody never reaches the face root", () => {
-  test("RED: with custody unlocked, the ordinary row doors refuse the root `ward-needs-fresh-unlock` and change no byte; CONTROL: the device seed and the roster still open", async () => {
+  test("RED: with custody unlocked, the ordinary record doors refuse the root `ward-needs-fresh-unlock` and change no byte; CONTROL: the device seed and the roster still open", async () => {
     const { idbName } = await wardedVessel("r1");
     const before = await keystoreKeys(idbName);
     expect(readingOf(await settle(readKeystoreRecord(idbName, "persona-root-h0")))).toBe("ward-needs-fresh-unlock");
     expect(readingOf(await settle(writeKeystoreRecord(idbName, "persona-root-h0", { verifyingKey: "a".repeat(64), signingKey: "b".repeat(64) })))).toBe("ward-needs-fresh-unlock");
-    expect(readingOf(await settle(withCustodyRecords(idbName, (rows) => rows.delete("persona-root-h0"))))).toBe("ward-needs-fresh-unlock");
-    expect(readingOf(await settle(withCustodyRecords(idbName, (rows) => rows.read("persona-root-h0"))))).toBe("ward-needs-fresh-unlock");
+    expect(readingOf(await settle(withCustodyRecords(idbName, (records) => records.delete("persona-root-h0"))))).toBe("ward-needs-fresh-unlock");
+    expect(readingOf(await settle(withCustodyRecords(idbName, (records) => records.read("persona-root-h0"))))).toBe("ward-needs-fresh-unlock");
     expect(await keystoreKeys(idbName)).toEqual(before);
-    // CONTROL: the rows that are not the root write, open and leave under the same unlock.
+    // CONTROL: the records that are not the root write, open and leave under the same unlock.
     const nexusKey = globalThis.crypto.getRandomValues(new Uint8Array(32));
     await bindFirstFaceSlot(idbName, FACE, CUSTODY);
     await writeKeystoreRecord(idbName, `nexus-key/${FACE}/nexus-a`, nexusKey);
     expect(await readKeystoreRecord(idbName, `nexus-key/${FACE}/nexus-a`)).toEqual(nexusKey);
-    await withCustodyRecords(idbName, (rows) => rows.delete(`nexus-key/${FACE}/nexus-a`));
+    await withCustodyRecords(idbName, (records) => records.delete(`nexus-key/${FACE}/nexus-a`));
     expect(await readKeystoreRecord(idbName, `nexus-key/${FACE}/nexus-a`)).toBeUndefined();
     expect(await listBrowserPersonaRoots(idbName)).toEqual([0]);
   }, SLOW);
@@ -138,15 +138,15 @@ describe("r3 · a passkey never opens or binds the ward", () => {
     expect(await keystoreKeys(bare)).toEqual(before);
     expect(await listBrowserPersonaRoots(idbName)).toEqual([0]);
     // A hand-edited ward tree that carries a passkey pin refuses before any derivation.
-    const tree = await rowOf(idbName, await wardRow(idbName, "slots"));
+    const tree = await recordOf(idbName, await wardRecord(idbName, "slots"));
     expect(decodeSlotTree(tree instanceof Uint8Array ? tree : null).reading).toBe("readable");
     const passkeyPin = { kind: "passkey", credentialId: new Uint8Array([9]), prfSalt: new Uint8Array(32).fill(1), prfOutput: new Uint8Array(32).fill(2) } as const;
     const widened = await bindSlot(null, new Uint8Array(32).fill(3), { t: 1, pins: [{ kind: "passphrase", passphrase: (WARD as { passphrase: string }).passphrase }, passkeyPin] }, nobleKdf);
     const db = await openVesselIdb(idbName);
-    try { await idbPut(db, "keystore", await wardRow(idbName, "slots"), encodeSlotTree(widened)); } finally { db.close(); }
+    try { await idbPut(db, "keystore", await wardRecord(idbName, "slots"), encodeSlotTree(widened)); } finally { db.close(); }
     expect(readingOf(await settle(browserWardSign(idbName, 0, WARD, new Uint8Array([1]), spawnCore(watched))))).toBe("ward-passkey-refused");
     const db2 = await openVesselIdb(idbName);
-    try { await idbPut(db2, "keystore", await wardRow(idbName, "slots"), tree); } finally { db2.close(); }
+    try { await idbPut(db2, "keystore", await wardRecord(idbName, "slots"), tree); } finally { db2.close(); }
     // CONTROL: the human route signs.
     const signed = await browserWardSign(idbName, 0, WARD, new Uint8Array([1]), spawnCore(watched));
     expect(signed.key).toBe(rootKey);
@@ -154,12 +154,12 @@ describe("r3 · a passkey never opens or binds the ward", () => {
 });
 
 describe("r4 · the root rests under the ward from its first write", () => {
-  test("RED: a mint lands a ward tree for the face and a `lares-ward-seal` root row, and no root row the keystore's tree key opens; CONTROL: the ward signs as that root", async () => {
+  test("RED: a mint lands a ward tree for the face and a `lares-ward-seal` root record, and no root record the keystore's tree key opens; CONTROL: the ward signs as that root", async () => {
     const { idbName, rootKey } = await wardedVessel("r4");
-    expect(decodeSlotTree((await rowOf(idbName, await wardRow(idbName, "slots"))) as Uint8Array).reading).toBe("readable");
-    expect(startsWard(await rowOf(idbName, await wardRow(idbName, "persona-root")))).toBe(true);
-    expect(await rowOf(idbName, "sealed/persona-root-h0")).toBeUndefined();
-    expect(await rowOf(idbName, "persona-root-h0")).toBeUndefined();
+    expect(decodeSlotTree((await recordOf(idbName, await wardRecord(idbName, "slots"))) as Uint8Array).reading).toBe("readable");
+    expect(startsWard(await recordOf(idbName, await wardRecord(idbName, "persona-root")))).toBe(true);
+    expect(await recordOf(idbName, "sealed/persona-root-h0")).toBeUndefined();
+    expect(await recordOf(idbName, "persona-root-h0")).toBeUndefined();
     expect((await browserWardSign(idbName, 0, WARD, new Uint8Array([2]), spawnCore([]))).key).toBe(rootKey);
   }, SLOW);
 
@@ -171,8 +171,8 @@ describe("r4 · the root rests under the ward from its first write", () => {
     await expect(openBrowserVessel({ idbName, foundFace: true, askWardRoute: async (_act: string, kind?: unknown) => { asked.push(kind); return (WARD as { passphrase: string }).passphrase; },
       onPhase: (phase: string) => { if (phase === "bootstrap-kept") throw new BootHalted(); } } as BrowserVesselOptions)).rejects.toBeInstanceOf(BootHalted);
     expect(asked, "a founding that binds the ward asks the route twice").toEqual(["bind", "retype"]);
-    expect(startsWard(await rowOf(idbName, await wardRow(idbName, "persona-root")))).toBe(true);
-    expect(await rowOf(idbName, "sealed/persona-root-h0")).toBeUndefined();
+    expect(startsWard(await recordOf(idbName, await wardRecord(idbName, "persona-root")))).toBe(true);
+    expect(await recordOf(idbName, "sealed/persona-root-h0")).toBeUndefined();
     const db = await openVesselIdb(idbName);
     const social = await idbGet<{ deviceEdge: DeviceDelegationTiddler }>(db, "bootstrap", "social-bootstrap");
     db.close();
@@ -191,8 +191,8 @@ describe("r4b · a founding's ward binds only over a route retyped alike", () =>
       onPhase: (phase: string) => { if (phase === "bootstrap-kept") throw new BootHalted(); } } as BrowserVesselOptions)
       .then(() => "landed", (e: { reading?: string; message: string }) => e.reading ?? e.message);
     expect(reading).toBe("ward-route-mismatch");
-    expect(await rowOf(idbName, await wardRow(idbName, "persona-root"))).toBeUndefined();
-    expect(await rowOf(idbName, await wardRow(idbName, "slots"))).toBeUndefined();
+    expect(await recordOf(idbName, await wardRecord(idbName, "persona-root"))).toBeUndefined();
+    expect(await recordOf(idbName, await wardRecord(idbName, "slots"))).toBeUndefined();
   }, SLOW);
 });
 
@@ -207,7 +207,7 @@ describe("r5 · the walk's possession check reads no seed", () => {
     const AID = "nexus-" + "a".repeat(64);
     const leaf = await browserWalkLeaf(idbName, AID, FACE);
     expect(leaf.seed).toHaveLength(32);
-    expect((await keystoreKeys(idbName)).filter((k) => /persona-root(?!-roster)/.test(k))).toEqual([await wardRow(idbName, "persona-root")]);
+    expect((await keystoreKeys(idbName)).filter((k) => /persona-root(?!-roster)/.test(k))).toEqual([await wardRecord(idbName, "persona-root")]);
     await expect(browserWalkLeaf(idbName, AID, "g-held-nowhere")).rejects.toThrow();
   }, SLOW);
 });

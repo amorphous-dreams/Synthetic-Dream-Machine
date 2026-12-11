@@ -2,13 +2,13 @@
  * keeper-seat — WHERE A BROWSER VESSEL'S CUSTODY DOORS FIND THE KEEPER THAT HOLDS ITS KEYS, by store.
  *
  * A vessel worker that dials a keeper worker (`browser-keeper-client.ts`) seats it here under its store's name; the custody
- * modules (`browser-custody.ts`, `browser-face-custody.ts`) read the seat at each door, so every caller of a row door, a status
+ * modules (`browser-custody.ts`, `browser-face-custody.ts`) read the seat at each door, so every caller of a record door, a status
  * reader or an act stays as it stood while the keys rest on the keeper's thread:
  *
- *   rows         ride the keeper's SESSION (`@lararium/mesh/keeper-serve`), the one server a node's pūlama runs, under its
- *                lit-set law; while the keeper holds the hello pending (its place rests locked) a row door runs on this
- *                thread, which holds no key, so a sealed row refuses locked and a clear row reads as it rests
- *                a face row named by its face and row (`readFaceRecord` and kin) rides the session as `face-record/<G>/<row>`
+ *   records         ride the keeper's SESSION (`@lararium/mesh/keeper-serve`), the one server a node's pūlama runs, under its
+ *                lit-set law; while the keeper holds the hello pending (its place rests locked) a record door runs on this
+ *                thread, which holds no key, so a sealed record refuses locked and a clear record reads as it rests
+ *                a face record named by its face and record (`readFaceRecord` and kin) rides the session as `face-record/<G>/<record>`
  *   acts         (an unlock, a seal, a bind, a face's first bind, a founding's unnamed face and its naming, a clear, a lock) ride
  *                the keeper's ACT DOOR
  *   derived      the children the keeper derives (the floor's rest key) ride each session frame, as a node's do; no seed crosses
@@ -88,14 +88,14 @@ export interface KeeperSeat {
   onFloors(listener: () => void): () => void;
 }
 
-/** The one home a browser keystore's rows rest in, as the keeper's session names it. */
+/** The one home a browser keystore's records rest in, as the keeper's session names it. */
 export const KEYSTORE_HOME = "keystore";
 
-/** THE SESSION'S SPELLING of a face row named by its face and row: `face-record/<G>/<row>`, a face-private row (`faceRecordOf`)
- *  whose PersonaGroup selects it, so the lit set governs it as it governs every face row. A group holds no `/`. */
-export function faceRowFile(face: string, row: string): string {
+/** THE SESSION'S SPELLING of a face record named by its face and record: `face-record/<G>/<record>`, a face-private record (`faceRecordOf`)
+ *  whose PersonaGroup selects it, so the lit set governs it as it governs every face record. A group holds no `/`. */
+export function faceRecordFile(face: string, record: string): string {
   if (face.includes("/")) throw Object.assign(new Error(`face-absent: a face's group holds no "/" (${face})`), { name: "FaceCustodyRefused", reading: "face-absent" });
-  return `face-record/${face}/${row}`;
+  return `face-record/${face}/${record}`;
 }
 
 const seats = new Map<string, KeeperSeat>();

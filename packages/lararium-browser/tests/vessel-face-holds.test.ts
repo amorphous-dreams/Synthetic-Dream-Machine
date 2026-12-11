@@ -17,7 +17,7 @@
  *   FH6 RED the reserved founding spelling `unnamed:` names no face at any door. CONTROL: a PersonaGroup opens a session.
  *   FH7 RED a PRF seed wrap gates on the face's own tree, never the place tree: a face whose tree stands refuses the wrap
  *       while the place tree reads clear. CONTROL: a face with no tree keeps the opt-in wrap door.
- *   FH8 RED the walk record (`walk/<gate>`, the place tree's LEAD row) holds no face secret: a carry receipt (a document key
+ *   FH8 RED the walk record (`walk/<gate>`, the place tree's LEAD record) holds no face secret: a carry receipt (a document key
  *       the face's carry secret derives) refuses `walk-receipt-unhomed`. CONTROL: an invite, a wallet and a grant rest.
  *
  * Faces and secrets stay synthetic, over scratch stores; each tree derives with scrypt, so the cases run slow.

@@ -72,7 +72,7 @@ describe("the browser reads the floor and verifies every step", () => {
     const second = await released(c1, f2, first.cid);
     const read = await readHearthFloor({ baseUrl: "ws://hearth.example:8787/ws", nexusPin: pinOf(c0.aid), fetchFn: porch(c0.aid, [first, second], cas) });
     expect(read.ok).toBe(true);
-    if (read.ok) { expect(read.head.cid).toBe(second.cid); expect(Object.keys(read.rows["lares"]!)).toEqual(["lar:///t/two/lares"]); }
+    if (read.ok) { expect(read.head.cid).toBe(second.cid); expect(Object.keys(read.entries["lares"]!)).toEqual(["lar:///t/two/lares"]); }
   });
 
   test("no Nexus known, and a silent porch, each refuse by name", async () => {
