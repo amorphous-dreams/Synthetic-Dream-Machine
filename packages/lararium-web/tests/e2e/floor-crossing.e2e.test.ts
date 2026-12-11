@@ -74,6 +74,16 @@ async function freshDevice(): Promise<Page> {
   return page;
 }
 
+/**
+ * Open the vessel console where the wiki takes the page: once the mirror stands it fills the viewport, and the identity & admit
+ * panel (the fleet door) sits beneath it, one tap on the corner toggle away, as a person reaches it.
+ */
+async function openConsole(page: Page): Promise<void> {
+  if (await page.locator("#lar-console-toggle").isChecked()) return;
+  if (await page.locator("#mirror").getAttribute("data-lar-shown") !== "mirror") return;
+  await page.locator("label.console-toggle").click();
+}
+
 const tail = (page: Page): string => (consoles.get(page) ?? []).filter((l) => !l.startsWith("Warning: Global assignment")).slice(-120).join("\n");
 
 /** Wait for the vessel panel's status line to read live; a boot failure names itself. */
@@ -95,7 +105,8 @@ async function floorOutcome(page: Page): Promise<string> {
     if (panel.includes("verified floor")) return "verified";
     const status = document.querySelector("#floor-status")?.textContent ?? "";
     return status.startsWith("✗") ? status : false;
-  }, undefined, { timeout: WAIT }).then((h) => h.jsonValue() as Promise<string>).catch(() => "no outcome");
+  }, undefined, { timeout: WAIT }).then((h) => h.jsonValue() as Promise<string>)
+    .catch(async () => `no outcome (the status still reads: ${await page.locator("#floor-status").textContent().catch(() => "unread")})`);
 }
 
 /** The genesis floor manifest's bytes, copied beside the run, and the approval file the seat signs over them. */
@@ -235,6 +246,7 @@ describe("a browser device at the floor, then under a joined face", () => {
     const offerFile = join(scratch, "offer.json"), requestFile = join(scratch, "request.json"), answerFile = join(scratch, "answer.json");
     const offered = await hearth!.cli(["fleet", "join", "offer", `out=${offerFile}`]);
     expect(offered.code, offered.stderr).toBe(0);
+    await openConsole(page);
     await page.locator("#admit-paste").fill(readFileSync(offerFile, "utf8"));
     await page.locator("#admit-apply").click();
     const minted = await page.waitForFunction(() => {
