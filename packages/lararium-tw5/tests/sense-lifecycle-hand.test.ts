@@ -36,10 +36,10 @@ const HAND_ONLY: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
 
 describe("the sense lifecycle reactors read the hand the door booked", () => {
   for (const [verb, args] of HAND_ONLY) {
-    test(`RED: ${verb} refuses a seat (approve: true counts for nothing), a tab and an unread ask; CONTROL: a terminal lands it`, async () => {
+    test(`RED: ${verb} refuses a seat (approve: true counts for nothing) and an unread ask; CONTROL: a terminal lands it`, async () => {
       const { table, calls } = stand();
       const run = table.get(verb)!;
-      for (const asker of ["seat", "tab", "watcher", undefined] as const) {
+      for (const asker of ["seat", "watcher", undefined] as const) {
         await expect(run(args, ctx(asker as VerbContext["asker"])), `${verb} · ${asker ?? "unread"}`).rejects.toThrow(/sense-needs-hand/);
       }
       expect(calls, `${verb}: nothing reached the executor`).toEqual([]);

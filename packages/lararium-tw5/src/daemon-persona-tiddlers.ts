@@ -75,7 +75,8 @@ const SURFACE_BODY = `\\whitespace trim
 </div>
 
 <$list filter="[{${PERSONA_STATE_TITLE}!!custody}match[sealed]]" variable="_">
-<div class="lares-persona-custody"><$button class="lares-persona-clear-btn" message="tm-clear-password" param={{${PERSONA_STATE_TITLE}!!custodyClears}} data-lares-clear-password="1">Clear the passphrase</$button></div>
+<div class="lares-persona-custody"><$button class="lares-persona-clear-btn" message="tm-clear-password" param={{${PERSONA_STATE_TITLE}!!custodyClears}} data-lares-clear-password="1">Clear the passphrase</$button>
+<$button class="lares-persona-rekey-btn" data-lares-rekey="1"><$action-setfield $tiddler="${VERB_PREFIX}custody-rekey" verb="custody-rekey" ${LARES_DISPATCH_FIELD}="1"/>Change the passphrase</$button></div>
 </$list>
 
 </div>`;

@@ -16,6 +16,17 @@
  *            so no passphrase or passkey output ever reaches a vessel thread. `drop` lets a ticket go, and a newer vessel's
  *            open lets go every ticket an older vessel held
  *
+ * THE HAND PASS (`hand.prove`, `hand.spend`, `floor.admit`; rulings/2026-12-10-hand-acts-at-terminal-or-glass): a hand act asked at
+ * the glass reads its route through a `hand` ceremony ask, as every route does, and the keeper keeps that ask's painted act and
+ * digest beside the ticket. `hand.prove` proves the route against the custody slot trees (`proveCustodyRoute`: it opens nothing
+ * and seats nothing), spends the ticket, and mints ONE pass bound to the door, the act and the digest the window painted; at a
+ * bare floor, where no password stands yet, the person's typed words must name the act itself. `hand.spend` spends the pass on
+ * that act once, and only then does the vessel book `tab` for it. `floor.admit` spends a `floor accept` pass by admitting the
+ * floor pin the accept landed, in the same act (no admission by hand after). `hand.rekey` (the glass twin of the pūlama's
+ * `rekey`) reads three routes its `hand` asks painted as `vault rekey` (the current passphrase, the new one, the new one again)
+ * and moves every custody tree the current one opens to the new one (`browser-custody-rekey`). No frame's own word mints a pass, and no clock
+ * ends one: a spend, a newer vessel's open, or the keeper's end does.
+ *
  * THE WARD ACTS run here too (`ward.*`): the keeper spawns each act's per-act ward worker, so the route, the ward key and the
  * root's seed open on no vessel thread, and the page's attempt budget outlives a rebuilt vessel worker.
  *
@@ -39,9 +50,12 @@ import {
 import { browserKeeperHolder } from "./browser-keeper-holder.js";
 import { admitFloor, admitImage, gateRoots, readAdmittedRoots, isFloorManifest, isFloorNexus, isImageDigest, unadmitFloor, unadmitImage, type AdmittedRoots, type FloorRoot, type ServedRoots } from "./browser-keeper-admit.js";
 import { readInviteSeed } from "./browser-invite-seed.js";
+import { floorNexusOf } from "./browser-floor-read.js";
+import { proveCustodyRoute, readCustodyStanding } from "./browser-custody-proof.js";
 import { browserWardKeyMint, browserWardKeySign, browserWardSignOnTree } from "./browser-ward.js";
 import { mintBrowserWardedRoot, openBrowserWardedRoot } from "./browser-ward-tree.js";
-import { isKeeperRoute, type KeeperRoute } from "./keeper-seat.js";
+import { FLOOR_ACCEPT_ACT, VAULT_REKEY_ACT, isKeeperRoute, type KeeperRoute } from "./keeper-seat.js";
+import { BrowserRekeyRefused, rekeyBrowserCustody } from "./browser-custody-rekey.js";
 import { PulamaRefused } from "@lararium/mesh/keeper-wire";
 import type { Credential } from "@lararium/mesh/keyslot-door";
 import type { ActRefusal, KeeperActPort, KeeperMirrorWire, KeeperToVessel, VesselToKeeper } from "./browser-keeper-client.js";
@@ -134,6 +148,19 @@ const refusalOf = (err: unknown): ActRefusal => {
  *  port. Answers the credential, or null where the person declined; a refusal names itself. */
 export type RouteReader = (ask: unknown, port: MessagePort) => Promise<Credential | null>;
 
+/** What a ceremony window painted for the route it read: the ask's kind, its act's public label, and the digest of its words. */
+interface PaintedAsk { readonly kind: string; readonly act: string; readonly digest: string }
+
+/** The painted ask, its digest checked against its own words (`askId`, `kind`, `act`, as the vessel's door hashes them); an ask whose
+ *  digest disagrees, or that names no act, reads as none, so no pass can bind it. */
+async function paintedOf(ask: unknown): Promise<PaintedAsk | null> {
+  const a = ask !== null && typeof ask === "object" ? ask as Record<string, unknown> : {};
+  if (typeof a["askId"] !== "string" || typeof a["kind"] !== "string" || typeof a["act"] !== "string" || typeof a["digest"] !== "string") return null;
+  const hashed = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify([a["askId"], a["kind"], a["act"]]))));
+  const hex = [...hashed].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return hex === a["digest"] ? { kind: a["kind"], act: a["act"], digest: hex } : null;
+}
+
 const ticketOf = (): string => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
 
 /** Stand the keeper on this thread: `serve` takes each act door the page hands it, one per vessel worker. */
@@ -170,7 +197,74 @@ export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader } = 
 } {
   const stores = new Map<string, Promise<StoreKeeper>>();
   /** Every route a ticket names, with the store and the act door it was read for. */
-  const routes = new Map<string, { readonly store: string; readonly door: KeeperActPort; readonly credential: Credential }>();
+  const routes = new Map<string, { readonly store: string; readonly door: KeeperActPort; readonly credential: Credential; readonly painted: PaintedAsk | null }>();
+  /** THE HAND PASSES the keeper minted from a proved route: each names its store, its door, and the act its window painted. */
+  const passes = new Map<string, { readonly store: string; readonly door: KeeperActPort; readonly act: string; readonly digest: string }>();
+  /** Spend one pass for `act` on `door`, or refuse by name; a spent pass never answers again. */
+  const spendPass = (idbName: string, door: KeeperActPort, pass: unknown, act: (painted: string) => boolean): { readonly act: string; readonly digest: string } => {
+    const held = typeof pass === "string" ? passes.get(pass) : undefined;
+    if (!held || held.store !== idbName || held.door !== door) throw new PulamaRefused("hand-pass-unknown", "that pass names no hand pass this keeper minted for this door; the act asks the person again");
+    if (!act(held.act)) throw new PulamaRefused("hand-pass-other-act", `that pass proved ${JSON.stringify(held.act)}, and this act names another`);
+    passes.delete(pass as string);
+    return { act: held.act, digest: held.digest };
+  };
+  /** The hand acts: they read the door and the ticket itself, so they run beside the route-opening acts. */
+  const HAND_ACTS: Readonly<Record<string, (idbName: string, door: KeeperActPort, args: readonly unknown[], k: StoreKeeper) => Promise<unknown>>> = {
+    "hand.prove": async (idbName, door, [route]) => {
+      if (!isKeeperRoute(route)) throw new PulamaRefused("pulama-frame-malformed", "hand.prove names the route ticket its hand ask read");
+      const held = routes.get(route.ticket);
+      if (!held || held.store !== idbName || held.door !== door) throw new PulamaRefused("needs-the-human", "that route ticket names no route this keeper holds for this door; the act asks its route afresh");
+      // THE ROUTE SPENDS ON ITS ONE PROOF, whatever the proof reads: a second proof asks the person again.
+      routes.delete(route.ticket);
+      if (held.painted === null || held.painted.kind !== "hand") throw new PulamaRefused("hand-ask-unpainted", "a hand pass proves a route read through a hand ask, whose window painted the act");
+      const credential = held.credential;
+      const standing = await readCustodyStanding(idbName);
+      if (standing.reading === "held") {
+        const proof = await proveCustodyRoute(idbName, [credential]);
+        if (proof.reading !== "opens") throw new PulamaRefused(proof.reading, proof.reading === "no-slot-opens" ? "that passphrase opens no custody this browser holds; the act did not run" : "no custody tree here reads, so no passphrase can be judged");
+      } else if (standing.reading === "bare") {
+        // THE ANON FLOOR holds no password yet: the person's typed words confirm the act by naming it, over the same island path.
+        if (credential.kind !== "passphrase" || credential.passphrase !== held.painted.act) throw new PulamaRefused("hand-words-differ", "this browser binds no passphrase yet: type the act's own words, as the window shows them, to confirm it");
+      } else throw new PulamaRefused("unverifiable", "sealed records stand with no slot tree beside them, so no passphrase can be judged");
+      const pass = ticketOf();
+      passes.set(pass, { store: idbName, door, act: held.painted.act, digest: held.painted.digest });
+      return { pass, act: held.painted.act, digest: held.painted.digest };
+    },
+    // THE GLASS'S REKEY (the pūlama's `rekey`): the current route proves the person as a hand act's does, and the new route
+    // arrives twice alike; every tree the current route opens takes the new one (`rekeyBrowserCustody`). All three tickets spend
+    // here, whatever the act reads, so a second rekey asks the person again.
+    "hand.rekey": async (idbName, door, [current, next, again]) => {
+      if (!isKeeperRoute(current) || !isKeeperRoute(next) || !isKeeperRoute(again)) throw new PulamaRefused("pulama-frame-malformed", "hand.rekey names three route tickets: the current passphrase, the new one, and the new one again");
+      const held = [current, next, again].map((t) => { const h = routes.get(t.ticket); routes.delete(t.ticket); return h; });
+      if (held.some((h) => !h || h.store !== idbName || h.door !== door)) throw new PulamaRefused("needs-the-human", "a route ticket names no route this keeper holds for this door; the rekey asks its routes afresh");
+      if (held.some((h) => h!.painted === null || h!.painted.kind !== "hand" || h!.painted.act !== VAULT_REKEY_ACT)) throw new PulamaRefused("hand-ask-unpainted", `a rekey reads routes its windows painted as the hand act ${JSON.stringify(VAULT_REKEY_ACT)}`);
+      const [was, fresh, retyped] = held.map((h) => h!.credential) as [Credential, Credential, Credential];
+      if ((await readCustodyStanding(idbName)).reading !== "held") throw new PulamaRefused("rekey-needs-a-bind", "this browser binds no passphrase yet: its first bind sets one, and a rekey changes one that stands");
+      if (fresh.kind !== "passphrase" || retyped.kind !== "passphrase") throw new PulamaRefused("rekey-takes-a-passphrase", "a rekey binds a new passphrase");
+      if (fresh.passphrase !== retyped.passphrase) throw new PulamaRefused("rekey-route-mismatch", "the new passphrase and its retype differ; nothing moved");
+      try {
+        const { trees } = await rekeyBrowserCustody(idbName, [was], fresh.passphrase);
+        return { act: VAULT_REKEY_ACT, trees: trees.map((t) => ({ tree: t.tree, reading: t.reading })) };
+      } catch (err) {
+        if (err instanceof BrowserRekeyRefused) throw new PulamaRefused(err.reading, err.message);
+        throw err;
+      }
+    },
+    "hand.spend": async (idbName, door, [pass, act]) => ({ spent: true, ...spendPass(idbName, door, pass, (painted) => painted === act) }),
+    "floor.admit": async (idbName, door, [pass, pinNexus, manifest], k) => {
+      // The accept's pin names its Nexus AID (the floor pin's own spelling); a hex-carried pin decodes to it. Null: the anon floor.
+      const nexus = pinNexus === null || pinNexus === undefined ? null : isFloorNexus(pinNexus) ? pinNexus : floorNexusOf(typeof pinNexus === "string" ? pinNexus : null);
+      if (pinNexus !== null && pinNexus !== undefined && nexus === null) throw new PulamaRefused("pulama-frame-malformed", "the accept's pin names no Nexus AID this keeper reads");
+      if (!isFloorNexus(nexus)) throw new PulamaRefused("pulama-frame-malformed", "a floor pin's Nexus reads as its AID (nexus-<hex>), or null for the anon floor");
+      if (!isFloorManifest(manifest)) throw new PulamaRefused("pulama-frame-malformed", "floor.admit names the manifest the accept landed (its sha256)");
+      // THE ACCEPT AND ITS ADMISSION ride one pass: the person proved the accept, and the pin it landed admits in that act.
+      const spent = spendPass(idbName, door, pass, (painted) => painted === FLOOR_ACCEPT_ACT);
+      if (!browserCustodyUnlocked(idbName)) throw new PulamaRefused("pulama-locked", "the place rests locked: an admission writes under the place tree");
+      const roots = await admitFloor(idbName, { nexus, manifest }, "accept");
+      holdRoots(idbName, k, roots);
+      return { reading: "admitted", nexus, floor: manifest, act: spent.act, admitted: roots };
+    },
+  };
   /** An act's arguments with every ticket opened to its route; a ticket's other fields (a passkey's salt) ride beside it. */
   const openTickets = (idbName: string, v: unknown): unknown => {
     if (Array.isArray(v)) return v.map((x) => openTickets(idbName, x));
@@ -242,6 +336,7 @@ export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader } = 
         // the last one went, so the life an open names holds the store now.
         // A NEWER VESSEL'S OPEN lets every route an older vessel's tickets named go.
         for (const [ticket, held] of routes) if (held.store === msg.idbName && held.door !== port) routes.delete(ticket);
+        for (const [pass, held] of passes) if (held.store === msg.idbName && held.door !== port) passes.delete(pass);
         void keeper.then((k) => { k.life = msg.life; k.served = report; k.doors.add(port); port.postMessage({ t: "mirror", mirror: mirrorOf(msg.idbName, k) } satisfies KeeperToVessel); });
         return;
       }
@@ -267,9 +362,21 @@ export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader } = 
             let v: KeeperRoute | null = null;
             if (credential !== null) {
               const ticket = ticketOf();
-              routes.set(ticket, { store: idbName, door: port, credential });
+              routes.set(ticket, { store: idbName, door: port, credential, painted: await paintedOf(msg.ask) });
               v = { kind: credential.kind, store: idbName, ticket };
             }
+            port.postMessage({ t: "done", id: msg.id, ok: true, v, mirror: mirrorOf(idbName, k) } satisfies KeeperToVessel);
+          } catch (err) {
+            port.postMessage({ t: "done", id: msg.id, ok: false, err: refusalOf(err), mirror: mirrorOf(idbName, k) } satisfies KeeperToVessel);
+          }
+        });
+        return;
+      }
+      if (msg.t === "act" && Object.hasOwn(HAND_ACTS, msg.name)) {
+        const run = HAND_ACTS[msg.name]!;
+        void keeper.then(async (k) => {
+          try {
+            const v = await run(idbName, port, msg.args, k);
             port.postMessage({ t: "done", id: msg.id, ok: true, v, mirror: mirrorOf(idbName, k) } satisfies KeeperToVessel);
           } catch (err) {
             port.postMessage({ t: "done", id: msg.id, ok: false, err: refusalOf(err), mirror: mirrorOf(idbName, k) } satisfies KeeperToVessel);

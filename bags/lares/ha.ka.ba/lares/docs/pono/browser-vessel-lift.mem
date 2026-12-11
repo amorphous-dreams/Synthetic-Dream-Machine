@@ -101,7 +101,8 @@ A person at the browser's console calls `lares("vessel", "read")`: the CLI's own
 * ''The door holds no list.'' Its entries come from two tables read at the call: the page's own (`vessel read`, which composes the page's reading beside the vessel's, and `vessel reset`) and the vessel worker's (`vessel read`, `vault status`), asked over the page's one port by a `verb` message that the port's own `reply` answers. `lares("help")` prints both, with each entry's holder, and prints under `waits` any entry a table holds and cannot run at that standing.
 * ''The vessel answers before any unlock.'' The entries read public standing alone, so the vessel worker answers them for a session still asking. `vessel read` names the place AID, the standing, the faces named, joined and worn, the relay dialled, the floor pin, custody at rest, and every ask the vessel still waits on with its kind, beside the asks the page itself still shows.
 * ''No secret rides the console.'' The page's heap hosts the mirror, so the door takes no passphrase, seed or key as a word: a held verb's exact path alone crosses the port, a word past a path refuses `usage`, and no refusal reads a caller's word back. A verb that needs a hand raises its ask on the page and the ceremony document takes the secret.
-* ''A verb this vessel cannot hold refuses by name.'' The host shim's verbs (`up`, `down`, `build`, `found`, `logs`) refuse `host-shim-verb`; a verb that stands a listening socket refuses `needs-inbound-socket`; the vault's hand acts refuse `hand-needed`; `vault lock` refuses `locks-by-leaving` (each tab holds its own unlock, and the vessel returns to its floor as its face's last tab leaves); `export` and `import` refuse `syncs-by-join`; any other word refuses `verb-not-held`.
+* ''A hand act runs at the glass on a keeper pass'' (rulings/2026-12-10-hand-acts-at-terminal-or-glass). `floor accept` and `vault rekey` stand as console lines, and a daemon surface `<$button>` whose `lares-dispatch` summon names an act of the one hand table (`custody.hand.admits`) rides the same road: the vessel raises a `hand` ask on the glass that gestured, the keeper's ceremony window takes the password, the keeper proves it (`hand.prove`, opening nothing) and mints ONE pass for the act its window painted, the pass spends once (`hand.spend`), and only then does the act cross to the island with `asker: "tab"` booked for it alone. Each step lands as the act's `$:/temp/lares/hand/<act>` alert tiddler (`asking`, `running`, `landed`, `refused`, `declined`); no tiddler holds the password. `vault rekey` reads three routes painted `vault rekey` (the current one, the new one twice) and moves every custody tree the current one opens (`hand.rekey`).
+* ''A verb this vessel cannot hold refuses by name.'' The host shim's verbs (`up`, `down`, `build`, `found`, `logs`) refuse `host-shim-verb`; a verb that stands a listening socket refuses `needs-inbound-socket`; the vault's bind, unbind, backup and restore refuse `hand-needed` (the vessel raises its ask, and the ceremony document takes the secret); `vault lock` refuses `locks-by-leaving` (each tab holds its own unlock, and the vessel returns to its floor as its face's last tab leaves); `export` and `import` refuse `syncs-by-join`; any other word refuses `verb-not-held`.
 
 <<~/ahu>>
 
@@ -123,6 +124,8 @@ Every vessel "MUST always return" to its floor (<<~ loulou uri=`lar:///ha.ka.ba/
 <<~ ahu slot=`#/the-confirm-gate`>>
 
 !! The confirm gate ~ every critical procedure asks the holder
+
+The confirm gate stands as the pass-minting half of every hand act at the glass: the keeper's `hand.prove` reads the same held, bare and unverifiable classes off custody at rest, and mints one pass for one act (#/the-console-door).
 
 The operator's note (2026-11-13): critical procedures such as `lares("vessel", "reset")` and its page twin "should get gated behind an operator/user confirmation (like the pwd, etc)" (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/stable-founding-road#/rulings`>>). A ''critical procedure'' destroys a place or a face on a device. The class takes the gate, never one verb.
 
@@ -260,6 +263,6 @@ Gone already (2026-12-09, Slice 4's `?holder` cut): `?holder`, `holder-routes`' 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;u4hNdwiVxngVcidf0cgHZuCXUiWP0j5V7l8cn7UAdq8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;XCI1Uk1Uq8i4vHG_URzPIV8xM4E0nIP5Ov20xdUpWZU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

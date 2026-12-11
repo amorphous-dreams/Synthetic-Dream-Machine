@@ -51,7 +51,7 @@ import {
   parseAdmitCarriage, toAdmitCarriage, readBrowserCustodyPasskeys, readFaceCustodyPasskeys, browserWardSign,
   browserFleetRootDoor, openBrowserSecretHome, browserSeatGrant, browserSeatRequest, browserSeatGrantLand, browserJoinedFaces,
   browserFleetJoinRequest, browserFleetJoinLand, browserFleetJoinSettle, browserFleetJoinAbandon, BrowserFleetJoinRefused,
-  standVesselHouse, sessionLifetimeLock, VesselSessionRefused, readBrowserVesselFaces, wardAskWords, dialBrowserKeeper, isKeeperRoute, keeperSeatOf, type WardRoute,
+  standVesselHouse, sessionLifetimeLock, VesselSessionRefused, readBrowserVesselFaces, wardAskWords, dialBrowserKeeper, isKeeperRoute, keeperSeatOf, FLOOR_ACCEPT_ACT, VAULT_REKEY_ACT, type WardRoute, type HandPass, type KeeperSeat, type KeeperRoute,
   type BrowserVesselResult, type ProjectionSurfaceFrame, type CustodyAnswer, type CustodyAsk, type HouseAsk, type PageLife, type VesselHouse, type VesselSession, type LockHost, type WardAskKind,
 } from "@lararium/browser";
 import { didFromVerifyingKey } from "@lararium/mesh/lar-did";
@@ -65,6 +65,7 @@ import { ceremonyPlaceCard, PlaceCardRefused } from "./place-card.js";
 import { ConsoleRefused, standConsoleVerbs } from "../console-verbs.js";
 import { vesselConsoleLines } from "./console-lines.js";
 import { waitBoard } from "@lararium/mesh/nalu";
+import { handRefusalCodeOf, handStatePainter, runGlassHand, type GlassHandAsk } from "./glass-hand.js";
 import { daemonIslandRoad, dialRoad, seatGrantRoad, teardownRoad, type DaemonIslandWaits, type TeardownWait } from "./vessel-waits.js";
 
 export interface VesselScope {
@@ -133,6 +134,8 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     shownFrames.set(at, foldLarFrame(shownFrames.get(at), frame));
   };
   const controlSenders = new Map<string, Conn>();
+  /** The connection whose glass gestured last (its latest control event): the glass a surface hand act's ask rises on. */
+  let gestureBy: Conn | null = null;
   /** The light the vessel's surface callbacks belong to: a vessel the lock closed calls back under none, so it reaches no
    *  session and no fold. */
   let lightNow: object | null = null;
@@ -173,6 +176,99 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     const route = await conn.door.ask({ kind: "ward", act, words: wardAskWords(act, wardKind), face: conn.session?.face ?? null });
     // A keeper's ticket rides as the route; it opens at the keeper alone.
     return route === null ? "" : isKeeperRoute(route) ? route : route.kind === "passphrase" ? route.passphrase : "";
+  };
+
+  /**
+   * THE GLASS'S HAND (rulings/2026-12-10-hand-acts-at-terminal-or-glass): raise one `hand` ask for `act` through this session's
+   * ceremony door; the ceremony's port crosses unread to the keeper, which reads the person's answer behind a ticket; the keeper
+   * proves that ticket's route against the custody slot trees (`hand.prove`) and answers ONE pass bound to the act the window
+   * painted. No route byte touches this thread, and no frame's own word mints a pass. A declined ask runs nothing.
+   */
+  const handPassOf = (conn: Conn) => async (act: string): Promise<HandPass> => {
+    const keeper = keeperSeatOf(idbName);
+    if (!keeper) throw new ConsoleRefused("hand-needs-keeper", "this vessel seats no keeper, so no password proof stands behind a hand act here");
+    const route = await conn.door.ask({ kind: "hand", act, face: conn.session?.face ?? null,
+      words: `Enter your passphrase to run one hand act: ${act}. It runs this act alone. A browser that binds no passphrase yet confirms by typing the act's words: ${act}` });
+    if (route === null) throw new ConsoleRefused("hand-declined", `the person declined ${act}; nothing ran`);
+    if (!isKeeperRoute(route)) throw new ConsoleRefused("hand-needs-keeper", "the ceremony's answer decoded on this thread: a hand act proves its password at the keeper alone");
+    return keeperAct<HandPass>(keeper, "hand.prove", [route]);
+  };
+  /** One keeper act whose refusal reads by its own name at the console. */
+  const keeperAct = async <T>(keeper: KeeperSeat, name: string, args: readonly unknown[]): Promise<T> => {
+    try { return await keeper.act<T>(name, args); } catch (err) {
+      const reading = (err as { reading?: unknown } | null)?.reading;
+      throw typeof reading === "string" ? new ConsoleRefused(reading, err instanceof Error ? err.message : reading) : err;
+    }
+  };
+  /**
+   * `floor accept` AT THE GLASS: the person's pass first, then the accept the node's `lares vessel floor accept` runs (the same mesh
+   * decision); a landed move spends the pass by admitting its floor pin at the keeper (`floor.admit`), in this one act. An accept
+   * that moved nothing, or refused, spends the pass unused, so it proves nothing later.
+   */
+  const floorAcceptOf = (conn: Conn, readFace: string) => async (): Promise<unknown> => {
+    const lit = litVessel;
+    if (!lit || !wearsLitFace(conn)) throw new ConsoleRefused("floor-vessel-unlit", "this tab lit no vessel: the accept rests in the place's daemon document, which the lit vessel writes");
+    const pass = await handPassOf(conn)(FLOOR_ACCEPT_ACT);
+    const keeper = keeperSeatOf(idbName)!;
+    const outcome = await lit.acceptFloor(readFace).catch(async (err: unknown) => { await keeperAct(keeper, "hand.spend", [pass.pass, pass.act]).catch(() => null); throw err; });
+    if (outcome.ok && outcome.moved) {
+      const admitted = await keeperAct<unknown>(keeper, "floor.admit", [pass.pass, outcome.pin.nexus, outcome.pin.manifest]);
+      return { ...outcome, admitted, hand: { act: pass.act, digest: pass.digest } };
+    }
+    await keeperAct(keeper, "hand.spend", [pass.pass, pass.act]);
+    return { ...outcome, hand: { act: pass.act, digest: pass.digest } };
+  };
+
+  /**
+   * THE GLASS'S HAND ACT FROM A TIDDLER (rulings/2026-12-10-hand-acts-at-terminal-or-glass): a daemon surface `<$button>` wrote a
+   * `lares-dispatch` summon naming a hand act. The ask rises on the glass that gestured: its ceremony window takes the password
+   * (no tiddler and no wiki store ever holds it), the keeper proves it and mints one pass, the pass spends on this act, and only
+   * then does the act cross to the island with `asker: "tab"` booked for it alone. Each step lands as the act's
+   * `$:/temp/lares/hand/<act>` tiddler (`hand-state`), which the glass pane paints as an alert.
+   */
+  /**
+   * THE GLASS'S REKEY (the pūlama's `rekey`): three `hand` asks painted `vault rekey` through this session's ceremony door (the
+   * current passphrase, the new one, the new one again), each crossing unread to the keeper behind a ticket; the keeper proves
+   * the current one and moves every custody tree it opens to the new one (`hand.rekey`). No route byte touches this thread.
+   */
+  const rekeyOf = (conn: Conn) => async (): Promise<unknown> => {
+    const keeper = keeperSeatOf(idbName);
+    if (!keeper) throw new ConsoleRefused("hand-needs-keeper", "this vessel seats no keeper, so no password proof stands behind a hand act here");
+    const ask = async (words: string): Promise<KeeperRoute> => {
+      const route = await conn.door.ask({ kind: "hand", act: VAULT_REKEY_ACT, face: conn.session?.face ?? null, words });
+      if (route === null) throw new ConsoleRefused("hand-declined", `the person declined ${VAULT_REKEY_ACT}; nothing moved`);
+      if (!isKeeperRoute(route)) throw new ConsoleRefused("hand-needs-keeper", "the ceremony's answer decoded on this thread: a rekey proves its passwords at the keeper alone");
+      return route;
+    };
+    const current = await ask("Enter your current passphrase. The rekey moves every custody tree it opens in this browser to a new one.");
+    const next = await ask("Enter the new passphrase.");
+    const again = await ask("Type the new passphrase again, so the rekey binds only the one you meant.");
+    return keeperAct<unknown>(keeper, "hand.rekey", [current, next, again]);
+  };
+  /** The rekey a daemon surface `<$button>` raised: it rises on the glass that gestured, and its states land as tiddlers. */
+  const glassRekey = async (): Promise<unknown> => {
+    const lit = litVessel;
+    if (!lit) throw new ConsoleRefused("floor-vessel-unlit", "this tab lit no vessel");
+    const { state, refused } = handStatePainter(lit.daemon, VAULT_REKEY_ACT);
+    const conn = gestureBy;
+    try {
+      if (!conn || !wearsLitFace(conn)) throw new ConsoleRefused("hand-no-glass", `no glass wearing this face gestured ${VAULT_REKEY_ACT}, so no ceremony window can take the password`);
+      state("asking", `${VAULT_REKEY_ACT} waits on your current and new passphrase in the ceremony window`);
+      const out = await rekeyOf(conn)();
+      state("landed", `${VAULT_REKEY_ACT} landed: the new passphrase opens what the old one opened`);
+      return out;
+    } catch (err) { refused(err); return { refused: handRefusalCodeOf(err) }; }
+  };
+
+  const glassHand = async (ask: GlassHandAsk): Promise<void> => {
+    const lit = litVessel;
+    if (!lit) return;
+    const conn = gestureBy;
+    await runGlassHand(ask, {
+      glass: conn !== null && wearsLitFace(conn) ? { pass: (act) => handPassOf(conn)(act) } : null,
+      spend: (pass, act) => keeperAct(keeperSeatOf(idbName)!, "hand.spend", [pass, act]),
+      daemon: lit.daemon,
+    });
   };
 
   const seedRestOf = async (idbName: string, face: string | null): Promise<{ seedRest: SeedRest; seedWrapClass?: string }> => {
@@ -241,6 +337,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
       // THE FOUNDING'S PLACE CARD rides this session's ceremony door: the card shows in the ceremony document alone, and the
       // place KEL arms only once the person types it back.
       placeFoundingCard: ceremonyPlaceCard(conn.door),
+      ...(keeperSeatOf(b.idbName) ? { glassHand: ofThisLight((ask: GlassHandAsk) => { void glassHand(ask); }), glassRekey } : {}),
       ...(b.relayUrl ? { relayUrl: b.relayUrl } : {}),
       ...(b.floorCard ? { floorCard: b.floorCard } : {}),
       ...(b.floorAnchor ? { floorAnchor: b.floorAnchor } : {}),
@@ -287,6 +384,8 @@ export function standVesselHost(env: VesselHostEnv = {}) {
         const conn = conns.get(s.sessionId);
         if (conn) conn.session = null;
         for (const [eventId, sender] of controlSenders) if (sender === conn) controlSenders.delete(eventId);
+        if (gestureBy === conn) gestureBy = null;
+        if (gestureBy === conn) gestureBy = null;
         for (const [binding, owner] of bindings) {
           if (owner !== s.sessionId) continue;
           bindings.delete(binding);
@@ -485,6 +584,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
               // answers, so a resend that lands while the first send still waits on the light reads it pending too.
               if (controlSenders.has(eventId)) { conn.post({ t: "control-pending", surface: msg.surface, eventId }); return; }
               controlSenders.set(eventId, conn);
+              gestureBy = conn;
               const release = (): void => { if (controlSenders.get(eventId) === conn) controlSenders.delete(eventId); };
               void litFaceVessel().then((v) => {
                 if (!sessionId || conn.session?.sessionId !== sessionId) throw new VesselSessionRefused("session-unadmitted");
@@ -581,6 +681,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
                   waits,
                   seedRest: (face) => seedRestOf(idbName, face),
                   readFace: typeof msg.readFace === "string" ? msg.readFace : "",
+                  ...(keeperSeatOf(idbName) ? { floorAccept: floorAcceptOf(conn, typeof msg.readFace === "string" ? msg.readFace : ""), rekey: rekeyOf(conn) } : {}),
                 })).run(msg.argv);
               });
               return;

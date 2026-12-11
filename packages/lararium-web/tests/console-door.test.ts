@@ -242,3 +242,19 @@ test("RED: a seat grant that waits on the intent door stands on the wait board, 
   grants.delete("1");   // the host's call settles and leaves the board
   expect(board.standing()).toEqual([]);
 }, 60_000);
+
+test("RED (glass-hands): `floor accept` stands as a hand line — no keeper seated names hand-needs-keeper; a keeper with no lit vessel names floor-vessel-unlit; a lit worn vessel runs the glass's hand act", async () => {
+  const { vesselConsoleLines } = await import("../src/workers/console-lines.js");
+  const base = { idbName: () => null, house: async () => null, session: () => null, asks: () => [], relayUrl: () => null, seedRest: async () => ({ seedRest: "open" }), readFace: "" };
+  const unseated = standConsoleVerbs(() => vesselConsoleLines({ ...base, lit: () => null, wearsLit: () => false }));
+  expect((await unseated.help()).waits.find((w) => w.verb === "floor accept")?.code).toBe("hand-needs-keeper");
+  let ran = 0;
+  const floorAccept = async () => { ran++; return { ok: true, admitted: { reading: "admitted" } }; };
+  const unlit = standConsoleVerbs(() => vesselConsoleLines({ ...base, lit: () => null, wearsLit: () => false, floorAccept }));
+  expect(((await unlit.run(["floor", "accept"]).catch((e: unknown) => e)) as ConsoleRefused).refusal).toBe("floor-vessel-unlit");
+  expect(ran, "an unlit vessel raises no hand ask").toBe(0);
+  const lit = standConsoleVerbs(() => vesselConsoleLines({ ...base, lit: () => ({}) as never, wearsLit: () => true, floorAccept }));
+  expect(await lit.run(["floor", "accept"])).toMatchObject({ admitted: { reading: "admitted" } });
+  expect(ran).toBe(1);
+  expect(((await lit.run(["floor", "accept", "r1"]).catch((e: unknown) => e)) as ConsoleRefused).refusal, "it takes no argument").toBe("usage");
+}, 60_000);

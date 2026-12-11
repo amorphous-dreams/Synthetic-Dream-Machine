@@ -213,11 +213,19 @@ test("RED: a frame naming its own asker never chooses it: an unmarked line claim
 
 test("RED: a session's call places with the session's own hand; CONTROL: a read from the session places with it too", async () => {
   const v = await stand();
-  const opened = await v.peer.ask({ op: "session:open", requestId: "open-tab", faceRef: "h0", hand: "tab" });
+  const opened = await v.peer.ask({ op: "session:open", requestId: "open-cli", faceRef: "h0", hand: "cli" });
   const env = { ownerEpoch: opened["ownerEpoch"], sessionId: opened["sessionId"], generation: opened["generation"], faceRef: opened["faceRef"] };
   await v.peer.ask({ op: "session:call", ...env, requestId: "put-hand", verb: "tiddler-put", args: MEME });
   await v.peer.ask({ op: "session:call", ...env, requestId: "read-hand", verb: "tiddler-get", args: {} });
-  expect(v.placed.map(askerOf)).toEqual(["tab", "tab"]);
+  expect(v.placed.map(askerOf)).toEqual(["cli", "cli"]);
+});
+
+test("RED (glass-hands): a session naming hand tab books no asker on its own word: its calls place with none (a hand act reads hand-unattested)", async () => {
+  const v = await stand();
+  const opened = await v.peer.ask({ op: "session:open", requestId: "open-tab", faceRef: "h0", hand: "tab" });
+  const env = { ownerEpoch: opened["ownerEpoch"], sessionId: opened["sessionId"], generation: opened["generation"], faceRef: opened["faceRef"] };
+  await v.peer.ask({ op: "session:call", ...env, requestId: "put-tab", verb: "tiddler-put", args: MEME });
+  expect(v.placed.map(askerOf)).toEqual([undefined]);
 });
 
 // THE MARK RESTS WITH THE WRITE (T4-5): the chore mark rides the placement into the durable outcome, and a receipt read on a

@@ -39,7 +39,8 @@ import { readKeystoreRecord, writeKeystoreRecord } from "./browser-custody.js";
 export const ADMITTED_ROOTS_RECORD = "admitted-roots";
 
 /** The act that admitted a root. */
-export type AdmitAct = "founding" | "hand" | "invite";
+/** `accept`: a floor accept the person proved at the glass, whose pass admits the pin it landed (`floor.admit`). */
+export type AdmitAct = "founding" | "hand" | "invite" | "accept";
 /** One admitted image and the act that admitted it. */
 export interface AdmittedImage { readonly image: string; readonly act: AdmitAct }
 /** One floor pin: the Nexus it stands at (null: the surface's own floor, the anon floor) and the floor manifest's CID. */
@@ -52,7 +53,7 @@ export interface AdmittedRoots { readonly images: readonly AdmittedImage[]; read
 const HEX64 = /^[0-9a-f]{64}$/;
 /** A Nexus AID as a floor pin names it (mesh `NEXUS_AID_PATTERN`, the accept record's key). */
 const NEXUS = /^nexus-[0-9a-f]{64}$/;
-const ACTS: readonly AdmitAct[] = ["founding", "hand", "invite"];
+const ACTS: readonly AdmitAct[] = ["founding", "hand", "invite", "accept"];
 const NONE: AdmittedRoots = { images: [], floors: [] };
 
 /** Is `image` the shape an image takes (a sha256, lowercase hex)? */

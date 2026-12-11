@@ -20,6 +20,15 @@
  *   KW6 THE FLOOR'S REST KEY DERIVES AT THE KEEPER: the session frame carries the child under `FLOOR_REST_KEY_INFO`, equal to
  *       the one a node's custody root derives over the same seed (`seedFloorDoor`); no session reads the `floor-rest` record; the
  *       vessel key rests outside custody and reads while the place stands locked. CONTROL: locked, the keeper derives none.
+ *   KW12 THE HAND PASS (glass-hands; rulings/2026-12-10-hand-acts-at-terminal-or-glass): a route read through a `hand` ask proves at
+ *       the keeper against the slot trees and mints ONE pass bound to the act its window painted; a wrong passphrase mints nothing
+ *       and spends the ticket; a route a non-hand ask read, or an ask whose digest disagrees with its words, mints none; a pass spends
+ *       once, on its own act, from its own door; a `floor accept` pass admits the floor pin the accept landed (`floor.admit`, act
+ *       `accept`) in that one act; a newer vessel's open lets an older vessel's passes go. At a bare floor (no slot tree yet) the
+ *       typed words must name the act itself.
+ *   KW13 THE GLASS'S REKEY (`hand.rekey`): three routes painted `vault rekey` (the current passphrase, the new one twice) move every
+ *       custody tree the current one opens; the old passphrase then opens nothing and the new one opens the place. A mismatched
+ *       retype, a wrong current passphrase and a route painted for another act move nothing, and every ticket spends.
  *
  * Meme: lar:///ha.ka.ba/lararium/browser/browser-custody
  */
@@ -37,7 +46,8 @@ import { generateOrLoadBrowserVesselIdentity } from "../src/browser-vessel-ident
 import { placeSeed } from "./browser-place-seed.fixture.js";
 import { FLOOR_REST_KEY_INFO } from "@lararium/mesh/domains";
 import { seedFloorDoor } from "@lararium/mesh/held-rest-key";
-import { KEYSTORE_HOME } from "../src/keeper-seat.js";
+import { FLOOR_ACCEPT_ACT, KEYSTORE_HOME, VAULT_REKEY_ACT, type HandPass, type KeeperRoute } from "../src/keeper-seat.js";
+import { proveCustodyRoute } from "../src/browser-custody-proof.js";
 
 const SLOW = 120_000;
 const ROUTE = { kind: "passphrase", passphrase: "browser fixture custody slot" } as const;
@@ -377,4 +387,99 @@ describe("the browser keeper worker", () => {
     await hand(keeper, "lock");
     expect(await refusal(hand(keeper, "invite", { seed })), "a locked place").toBe("pulama-locked");
   }, SLOW);
+
+  it("KW12: a hand ask's password proves at the keeper and mints one pass for its painted act; the pass spends once; a floor accept's pass admits its pin", async () => {
+    const { idbName } = await foundedStore();
+    const keeper = await keeperWorker();
+    const first = dial(keeper, idbName);
+    await unlockBrowserCustody(idbName, [ROUTE]);
+    const ceremony = (say: string | null): MessagePort => {
+      const { port1, port2 } = new MessageChannel();
+      port1.onmessage = () => { port1.postMessage(say === null ? {} : { passphrase: say }); };
+      return port2;
+    };
+    const hex = async (words: unknown): Promise<string> => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(words))))].map((b) => b.toString(16).padStart(2, "0")).join("");
+    const ask = async (act: string, kind = "hand", digest?: string): Promise<Record<string, unknown>> => {
+      const askId = crypto.randomUUID();
+      return { t: "ask", askId, kind, act, digest: digest ?? await hex([askId, kind, act]) };
+    };
+    const ticketFor = async (client: BrowserKeeperClient, act: string, say: string, kind = "hand", digest?: string): Promise<KeeperRoute> =>
+      (await client.route(await ask(act, kind, digest), ceremony(say)))!;
+
+    // A WRONG PASSWORD mints nothing, and its ticket spent on that one proof.
+    const wrong = await ticketFor(first, "shore remove", "not the passphrase");
+    expect(await refusal(first.act("hand.prove", [wrong])), "a wrong passphrase").toBe("no-slot-opens");
+    expect(await refusal(first.act("hand.prove", [wrong])), "the ticket spent on its one proof").toBe("needs-the-human");
+    // NO PAINTED HAND ASK, NO PASS: a route an unlock ask read, and an ask whose digest disagrees with its words.
+    expect(await refusal(first.act("hand.prove", [await ticketFor(first, "boot", ROUTE.passphrase, "unlock")])), "an unlock ask's route").toBe("hand-ask-unpainted");
+    expect(await refusal(first.act("hand.prove", [await ticketFor(first, "shore remove", ROUTE.passphrase, "hand", "0".repeat(64))])), "a digest its words disagree with").toBe("hand-ask-unpainted");
+
+    // THE RIGHT PASSWORD mints one pass for the painted act, and no byte of the route rides it.
+    const pass = await first.act<HandPass>("hand.prove", [await ticketFor(first, "shore remove", ROUTE.passphrase)]);
+    expect(pass).toMatchObject({ act: "shore remove" });
+    expect(pass.digest).toMatch(/^[0-9a-f]{64}$/);
+    expect(JSON.stringify(pass), "no byte of the passphrase rides the pass").not.toContain(ROUTE.passphrase);
+    expect(await refusal(first.act("hand.spend", [pass.pass, "share-set"])), "another act").toBe("hand-pass-other-act");
+    expect(await first.act("hand.spend", [pass.pass, "shore remove"])).toMatchObject({ spent: true, act: "shore remove", digest: pass.digest });
+    expect(await refusal(first.act("hand.spend", [pass.pass, "shore remove"])), "a pass spends once").toBe("hand-pass-unknown");
+
+    // A FLOOR ACCEPT'S PASS admits the pin the accept landed, in the same act; a pass for another act admits nothing.
+    const NEXUS_A = `nexus-${"1".repeat(64)}`, NEXT = "e".repeat(64);
+    const other = await first.act<HandPass>("hand.prove", [await ticketFor(first, "share-set", ROUTE.passphrase)]);
+    expect(await refusal(first.act("floor.admit", [other.pass, NEXUS_A, NEXT])), "a share pass").toBe("hand-pass-other-act");
+    const accept = await first.act<HandPass>("hand.prove", [await ticketFor(first, FLOOR_ACCEPT_ACT, ROUTE.passphrase)]);
+    const admitted = await first.act<{ reading: string; admitted: { floors: Array<{ nexus: string | null; manifest: string; act: string }> } }>("floor.admit", [accept.pass, NEXUS_A, NEXT]);
+    expect(admitted.reading).toBe("admitted");
+    expect(admitted.admitted.floors.map((f) => [f.nexus, f.manifest, f.act]), "the accepted pin, admitted by the accept's own act").toContainEqual([NEXUS_A, NEXT, "accept"]);
+    expect(first.mirror().floors, "the mirror carries the admitted pin").toContainEqual({ nexus: NEXUS_A, manifest: NEXT });
+    expect(await refusal(first.act("floor.admit", [accept.pass, NEXUS_A, NEXT])), "the accept's pass spent").toBe("hand-pass-unknown");
+
+    // A NEWER VESSEL'S OPEN lets the older vessel's passes go, and no door spends another's pass.
+    const held = await first.act<HandPass>("hand.prove", [await ticketFor(first, "shore remove", ROUTE.passphrase)]);
+    const second = dial(keeper, idbName);
+    expect(await refusal(second.act("hand.spend", [held.pass, "shore remove"])), "another door's pass").toBe("hand-pass-unknown");
+    expect(await refusal(first.act("hand.spend", [held.pass, "shore remove"])), "the older vessel's pass went with its life").toBe("hand-pass-unknown");
+  }, SLOW);
+
+  it("KW12b: at a bare floor (no slot tree yet) a hand pass needs the act's own words typed, and nothing else", async () => {
+    const idbName = `keeper-worker-bare-${crypto.randomUUID()}`;
+    const keeper = await keeperWorker();
+    const client = dial(keeper, idbName);
+    const route = async (act: string, say: string): Promise<KeeperRoute> => {
+      const askId = crypto.randomUUID();
+      const digest = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify([askId, "hand", act]))))].map((b) => b.toString(16).padStart(2, "0")).join("");
+      const { port1, port2 } = new MessageChannel();
+      port1.onmessage = () => { port1.postMessage({ passphrase: say }); };
+      return (await client.route({ t: "ask", askId, kind: "hand", act, digest }, port2))!;
+    };
+    expect(await refusal(client.act("hand.prove", [await route("shore remove", "yes")])), "other words").toBe("hand-words-differ");
+    expect(await client.act<HandPass>("hand.prove", [await route("shore remove", "shore remove")])).toMatchObject({ act: "shore remove" });
+  }, SLOW);
+
+  it("KW13: the glass's rekey moves every tree the current passphrase opens; the old one opens nothing after", async () => {
+    const { idbName } = await foundedStore();
+    const keeper = await keeperWorker();
+    const client = dial(keeper, idbName);
+    await unlockBrowserCustody(idbName, [ROUTE]);
+    const route = async (say: string, act = VAULT_REKEY_ACT): Promise<KeeperRoute> => {
+      const askId = crypto.randomUUID();
+      const digest = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify([askId, "hand", act]))))].map((b) => b.toString(16).padStart(2, "0")).join("");
+      const { port1, port2 } = new MessageChannel();
+      port1.onmessage = () => { port1.postMessage({ passphrase: say }); };
+      return (await client.route({ t: "ask", askId, kind: "hand", act, digest }, port2))!;
+    };
+    const NEW = "the glass's new passphrase";
+    expect(await refusal(client.act("hand.rekey", [await route(ROUTE.passphrase), await route(NEW), await route("a typo")])), "a mismatched retype").toBe("rekey-route-mismatch");
+    expect(await refusal(client.act("hand.rekey", [await route("not the passphrase"), await route(NEW), await route(NEW)])), "a wrong current passphrase").toBe("no-slot-opens");
+    expect(await refusal(client.act("hand.rekey", [await route(ROUTE.passphrase, "shore remove"), await route(NEW), await route(NEW)])), "a route painted for another act").toBe("hand-ask-unpainted");
+    expect((await proveCustodyRoute(idbName, [{ kind: "passphrase", passphrase: ROUTE.passphrase }])).reading, "nothing moved yet").toBe("opens");
+    const current = await route(ROUTE.passphrase);
+    const moved = await client.act<{ trees: Array<{ tree: string; reading: string }> }>("hand.rekey", [current, await route(NEW), await route(NEW)]);
+    expect(moved.trees.filter((t) => t.reading === "rekeyed").map((t) => t.tree)).toContain("place");
+    expect(JSON.stringify(moved), "no route byte rides the answer").not.toContain(NEW);
+    expect(await refusal(client.act("hand.rekey", [current, await route(NEW), await route(NEW)])), "the tickets spent").toBe("needs-the-human");
+    expect((await proveCustodyRoute(idbName, [{ kind: "passphrase", passphrase: ROUTE.passphrase }])).reading, "the old passphrase opens nothing").toBe("no-slot-opens");
+    expect((await proveCustodyRoute(idbName, [{ kind: "passphrase", passphrase: NEW }])).reading, "the new one opens").toBe("opens");
+  }, SLOW);
 });
+

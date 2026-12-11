@@ -7,16 +7,25 @@
  * reading; a frame's own words only narrow it (a seat mark books the seat), never lift it. Each reading refuses one of two ways,
  * and this module words both:
  *
- *   hand-act-only    an AI harness stands on the branch (or a seat asked): the operator runs the act at their own terminal.
+ *   hand-act-only    an AI harness stands on the branch (or a seat asked): the person runs the act at their own terminal or
+ *                    their glass.
  *   hand-unattested  the branch or the peer reads nothing (no socket table, a gone peer, an unreadable link): attribution proves
- *                    nothing, so the act runs from a terminal whose processes the host can read.
+ *                    nothing, so the act runs from a terminal whose processes the host can read, or at the glass.
+ *
+ * TWO ROADS, ONE GATE (rulings/2026-12-10-hand-acts-at-terminal-or-glass): a person's hand reaches a hand act at their terminal
+ * (`cli`, the peer the host reads) or at their glass (`tab`): the vessel raises the ask, the ceremony window takes the person's
+ * password, the keeper proves it against the custody slot trees and mints ONE pass bound to the act the window painted, and the
+ * vessel books `tab` for that one act only once the keeper spent the pass. User-stack humans have no terminal; the glass carries
+ * their door. The human password stays the only warrant at the glass: no frame's own word books `tab` (the node's session door
+ * books no asker for a `tab` hand it read off a frame).
  *
  * `reads` names what the reading looked at, so the sentence names the right witness: a command's own process chain
  * (`branch`), or the line's peer the socket read (`peer`). `line`, where the door knows it, names the command the cure runs;
  * absent, the cure names the act itself. Every refusal names its cure.
  *
- * `askerRefusal` reads a booked asker as the gate's verdict: `cli` and `tab` stand for a hand the socket read, `seat` refuses
- * `hand-act-only`, and anything else (no asker booked, a watcher) refuses `hand-unattested`.
+ * `askerRefusal` reads a booked asker as the gate's verdict: `cli` stands for a hand the socket read, `tab` for a hand whose
+ * password the keeper proved for this one act, `seat` refuses `hand-act-only`, and anything else (no asker booked, a watcher)
+ * refuses `hand-unattested`.
  *
  * `HAND_ADMITS` holds the one hand-code table (`custody.hand.admits`): every act a person's hand alone runs, keyed by verb, with
  * the code each door answers; every wing's table reads as a view of it (`handCodesOf`).
@@ -33,28 +42,34 @@ export type HandReads = "branch" | "peer";
 /** A refused hand act: its code, and the one sentence that names why and the cure. */
 export interface HandRefusal { readonly code: HandRefusalCode; readonly message: string }
 
+/** The second road every refusal names: the glass, where the house raises the ask and the person's password confirms it. */
+const GLASS_ROAD = "or at their glass, where the house raises the ask and their password confirms it";
+
 /**
  * Word one refused hand act. `act` names what runs on a hand, as the door's own subject (`` `lares shore remove` ``,
- * `a release`); `line` names the command the operator runs, where the door knows it.
+ * `a release`); `line` names the command the person runs, where the door knows it. Each sentence names BOTH roads: the
+ * person's own terminal, or their glass (the ceremony window over the keeper).
  */
 export function handRefusalOf(code: HandRefusalCode, at: { readonly act: string; readonly reads: HandReads; readonly line?: string }): HandRefusal {
   const run = at.line !== undefined ? `run \`${at.line}\`` : "run it";
   if (code === "hand-act-only") {
     const who = at.reads === "branch" ? "an AI harness stands on this command's branch" : "a seat asked";
-    return { code, message: `hand-act-only: ${at.act} runs on a person's hand at a real terminal, and ${who}. Ask the operator to ${run} on their own terminal.` };
+    return { code, message: `hand-act-only: ${at.act} runs on a person's hand at a real terminal or their glass, and ${who}. Ask the person to ${run} on their own terminal, ${GLASS_ROAD}.` };
   }
   const what = at.reads === "branch" ? "this command's process chain" : "this line's peer";
-  return { code, message: `hand-unattested: ${at.act} runs on a person's hand at a real terminal, and ${what} reads nothing to attest one. ${run.charAt(0).toUpperCase()}${run.slice(1)} on a terminal whose processes the host can read.` };
+  return { code, message: `hand-unattested: ${at.act} runs on a person's hand at a real terminal or their glass, and ${what} reads nothing to attest one. ${run.charAt(0).toUpperCase()}${run.slice(1)} on a terminal whose processes the host can read, ${GLASS_ROAD}.` };
 }
 
 /**
- * The verdict a booked asker carries (the socket's cached reading of the gate): null where a hand stands (`cli`, `tab`), else
- * the refusal code. `terminal` names an act a person runs at their own terminal alone (a retire, a sense hand verb, a landing
- * the owner's holder signs): there `cli` alone admits, and a tab refuses `hand-act-only` as a seat does.
+ * The verdict a booked asker carries (the door's cached reading of the gate): null where a hand stands, else the refusal code.
+ * `cli` names the hand a terminal's peer reading proved; `tab` names the hand a keeper pass proved at the glass, booked for
+ * one act after the keeper spent that pass (a frame's own word never books it). Both admit everywhere, `terminal` acts too:
+ * `terminal` names an act a person runs at their own hand alone (a retire, a share, a sense hand verb), and the glass's
+ * password proof stands beside the terminal's peer reading there (the ruling's "terminal OR glass").
  */
-export function askerRefusal(asker: string | undefined, opts: { readonly terminal?: boolean } = {}): HandRefusalCode | null {
-  if (asker === "cli" || (asker === "tab" && opts.terminal !== true)) return null;
-  return asker === "seat" || asker === "tab" ? "hand-act-only" : "hand-unattested";
+export function askerRefusal(asker: string | undefined, _opts: { readonly terminal?: boolean } = {}): HandRefusalCode | null {
+  if (asker === "cli" || asker === "tab") return null;
+  return asker === "seat" ? "hand-act-only" : "hand-unattested";
 }
 
 /** The wing a hand act rides: the door family that answers it, each refusing by its own code. */
@@ -104,6 +119,19 @@ export const HAND_ADMITS: Readonly<Record<string, HandAdmitEntry>> = Object.free
 /** The code a hand act refuses by, or undefined where the act stands open (never a prototype key). */
 export function handCodeOf(act: string): string | undefined {
   return Object.hasOwn(HAND_ADMITS, act) ? HAND_ADMITS[act]!.code : undefined;
+}
+
+/**
+ * The hand act one invocation names, or null where it names none: the verb itself where the table keys it (`retire-wiki`),
+ * else the verb and its `op` (`shore remove`), the way the table keys an act whose hand-only reach turns on its arguments.
+ * Case folds, as the doors read a verb; a non-string op names no act.
+ */
+export function handActOf(verb: string, args: unknown): string | null {
+  const v = verb.toLowerCase();
+  if (Object.hasOwn(HAND_ADMITS, v)) return v;
+  const op = args !== null && typeof args === "object" ? (args as Record<string, unknown>)["op"] : undefined;
+  const act = typeof op === "string" ? `${v} ${op.toLowerCase()}` : null;
+  return act !== null && Object.hasOwn(HAND_ADMITS, act) ? act : null;
 }
 
 /** A view of the one table: each act of the named wings with its code, in the table's own order. */
