@@ -141,7 +141,7 @@ export function genesisProtectSet(genesisDir?: string, storedIsland?: LarDoc | n
 }
 
 // ---------------------------------------------------------------------------
-// Region content-CIDs (engine, grammar, and plugin witnesses).
+// Region content-CIDs (engine and plugin witnesses).
 // ---------------------------------------------------------------------------
 
 export function readGenesisEngineCid(genesisDir?: string): string | undefined {
@@ -149,11 +149,6 @@ export function readGenesisEngineCid(genesisDir?: string): string | undefined {
 }
 export function readGenesisPluginsCid(genesisDir?: string): string | undefined {
   return readGenesisCasManifest(genesisDir)?.pluginsCid;
-}
-/** The GRAMMAR region — the required memetic-wikitext grammar alone; kāhuli's fast ratchet. Held apart
- *  from `pluginsCid`, which names only THIS operator's own collection. */
-export function readGenesisGrammarCid(genesisDir?: string): string | undefined {
-  return readGenesisCasManifest(genesisDir)?.grammarCid;
 }
 
 /** The engine content-CID (slow ratchet). */

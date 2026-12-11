@@ -60,7 +60,7 @@ export function warnIfIdentityHomeOpen(): void {
  */
 export function requireAnchorsLand(personaGroup: string, handleIndex: number): void {
   const entry = readFaceIndexSync(larIdentityDir()).faces[handleIndex];
-  if (entry !== undefined && "fcid" in entry && entry.group !== null && entry.group !== personaGroupDigest(personaGroup)) {
+  if (entry !== undefined && "custodyId" in entry && entry.group !== null && entry.group !== personaGroupDigest(personaGroup)) {
     throw new Error(`anchors-face-mismatch: face h${handleIndex} stands under another PersonaGroup than this act's own; nothing was written`);
   }
 }
@@ -109,14 +109,14 @@ export async function listAnchoredPersonas(read: RecordReader = readCustodyRecor
 /** Every handle index the floor index names a standing face at, ascending: the public list. Opens nothing. */
 export function listFaceOrdinals(): number[] {
   const out: number[] = [];
-  readFaceIndexSync(larIdentityDir()).faces.forEach((f, ordinal) => { if ("fcid" in f) out.push(ordinal); });
+  readFaceIndexSync(larIdentityDir()).faces.forEach((f, ordinal) => { if ("custodyId" in f) out.push(ordinal); });
   return out;
 }
 
 /** Each standing face's ordinal beside its custody id, off the floor index. */
-export function listFaceCustodyIds(): Array<{ readonly ordinal: number; readonly fcid: string }> {
-  const out: Array<{ ordinal: number; fcid: string }> = [];
-  readFaceIndexSync(larIdentityDir()).faces.forEach((f, ordinal) => { if ("fcid" in f) out.push({ ordinal, fcid: f.fcid }); });
+export function listFaceCustodyIds(): Array<{ readonly ordinal: number; readonly custodyId: string }> {
+  const out: Array<{ ordinal: number; custodyId: string }> = [];
+  readFaceIndexSync(larIdentityDir()).faces.forEach((f, ordinal) => { if ("custodyId" in f) out.push({ ordinal, custodyId: f.custodyId }); });
   return out;
 }
 

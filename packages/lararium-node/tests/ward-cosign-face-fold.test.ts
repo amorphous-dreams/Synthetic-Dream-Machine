@@ -35,6 +35,7 @@ import { riteFaceOf } from "../src/commands/rite.js";
 import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
 import { direct } from "./direct-store.js";
 import { foundDirect, openTestCustody, seatSeedCharter } from "./found-route.js";
+import { readSocialBootstrap, encodeSocialBootstrap } from "../src/social-bootstrap.js";
 
 const ROOT = mkdtempSync(join(tmpdir(), "lar-cosign-fold-"));
 const storage = join(ROOT, "hearth", "vessel"), genesis = join(ROOT, "genesis");
@@ -49,7 +50,7 @@ beforeAll(async () => {
   await withLarRoot(ROOT, () => seatSeedCharter({ name: "cosign-fold" }));
   await withLarRoot(ROOT, () => direct(runFoundTheFace)({ storageDir: storage, genesisDir: genesis }));
   await withLarRoot(ROOT, async () => {
-    const packed = JSON.parse((JSON.parse(readFileSync(larBootstrapPath(), "utf8")) as { text: string }).text) as { tiddlers: Record<string, { text?: string }> };
+    const packed = ({ tiddlers: readSocialBootstrap(larBootstrapPath()) }) as { tiddlers: Record<string, { text?: string }> };
     group = Object.entries(packed.tiddlers).find(([title]) => title.startsWith(`${PERSONA_MEMBERSHIP_PREFIX}/`))![1].text!;
     const bags = personaSiblingBagIds(personaBagIdFor(group))!;
     personaBag = bags.persona;
@@ -76,10 +77,10 @@ type PersonaEntry = "kept" | "dropped" | "unsigned";
 const withPersonaEntry = async <T>(how: PersonaEntry, run: () => Promise<T>): Promise<T> => {
   if (how === "kept") return run();
   const path = larBootstrapPath(), original = readFileSync(path, "utf8");
-  const plugin = JSON.parse(original) as { text: string }, packed = JSON.parse(plugin.text) as { tiddlers: Record<string, { title?: string; text?: string }> };
+  const packed = { tiddlers: readSocialBootstrap(path) as Record<string, { title?: string; text?: string }> };
   if (how === "dropped") delete packed.tiddlers[personaBag];
   else packed.tiddlers[personaBag] = { ...packed.tiddlers[personaBag], text: unsignedUrl };
-  writeFileSync(path, JSON.stringify({ ...plugin, text: JSON.stringify(packed) }));
+  writeFileSync(path, encodeSocialBootstrap(packed.tiddlers as never));
   try { return await run(); } finally { writeFileSync(path, original); }
 };
 

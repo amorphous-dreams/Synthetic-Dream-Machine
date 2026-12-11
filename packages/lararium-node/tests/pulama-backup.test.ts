@@ -60,7 +60,7 @@ async function standing(opts: { readonly shut?: boolean } = {}) {
     faces.push(await fx.kept.foundFace({ group: personaGroupDigest(group), ordinal, slots: fixtureSlots }));
     await fx.kept.writeRecord("identity", `anchors-h${ordinal}.json`, new TextEncoder().encode(JSON.stringify({ personaGroupId: group, meshCabalDocIdHex: "ab" })));
   }
-  if (opts.shut) await fx.kept.lockFace(faces[0]!.fcid);
+  if (opts.shut) await fx.kept.lockFace(faces[0]!.custodyId);
   const dir = mkdtempSync(join(tmpdir(), "lar-pulama-backup-")); dirs.push(dir);
   const lines: string[] = [];
   const grants: number[] = [];

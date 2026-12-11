@@ -2,8 +2,8 @@
  * ward-core — THE PURE CORE OF ONE BROWSER WARD ACT (seat-harness#/the-ward), run inside a per-act worker the page terminates.
  *
  * A browser face's root rests under that face's WARD key, the browser twin of the node's `ward-slots.bin`: the ward tree rests at
- * `ward/root/<fcid>/slots` (a keyslot tree over the face's human routes), and the root at `ward/root/<fcid>/persona-root`, sealed in
- * the ward's own frame; `<fcid>` names the face's own custody tree, which stands at the mint and which the face index joins to its
+ * `ward/root/<custodyId>/slots` (a keyslot tree over the face's human routes), and the root at `ward/root/<custodyId>/persona-root`, sealed in
+ * the ward's own frame; `<custodyId>` names the face's own custody tree, which stands at the mint and which the face index joins to its
  * PersonaGroup at the naming, so no handle index files a root (persona-circle#/the-atom). The frame reads `lares-ward-seal`, domain `custody-carrier-ward`. The keystore's tree key wraps neither, so no unlocked custody
  * opens the root.
  *
@@ -53,7 +53,7 @@ export const WARD_RECORD_PREFIX = "ward/";
 export const WARD_ROOT_PREFIX = `${WARD_RECORD_PREFIX}root/`;
 const FACE_TREE_ID = /^[0-9a-f]{32}$/;
 /**
- * A face root's records, FILED BY THE FACE'S OWN CUSTODY TREE (its fcid): the ward tree, the root under it, and the root's PUBLIC key
+ * A face root's records, FILED BY THE FACE'S OWN CUSTODY TREE (its custodyId): the ward tree, the root under it, and the root's PUBLIC key
  * beside them (so a ward act's signer names its key with the page's custody locked). The path names the owner, so a second face
  * neither inherits nor collides, and a face's clear removes the records under its tree. A name that reads as no tree id refuses.
  */

@@ -88,9 +88,9 @@ describe("one attempt per distinct passphrase", () => {
     seat = await seatScratchCustody("attempts-face");
     const { holder } = seat;
     const a = await holder.foundFace({ group: personaGroupDigest("group-attempts-a"), slots: [{ t: 1, pins: [pass("route-a")] }] });
-    await holder.lockFace(a.fcid);
+    await holder.lockFace(a.custodyId);
     const offered = [...Array.from({ length: BOUND }, (_, i) => pass(`wrong-${i + 1}`)), pass("route-a")];
-    expect(await holder.unlockFace({ fcid: a.fcid }, offered)).toEqual({ reading: "attempts-spent", fcid: a.fcid, attemptsLeft: 0 });
-    expect((await holder.unlockFace({ fcid: a.fcid }, [pass("route-a")])).reading).toBe("attempts-spent");
+    expect(await holder.unlockFace({ custodyId: a.custodyId }, offered)).toEqual({ reading: "attempts-spent", custodyId: a.custodyId, attemptsLeft: 0 });
+    expect((await holder.unlockFace({ custodyId: a.custodyId }, [pass("route-a")])).reading).toBe("attempts-spent");
   });
 });

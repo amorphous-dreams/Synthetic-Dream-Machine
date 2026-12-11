@@ -46,6 +46,7 @@ import { larSealHome, larBootstrapPath } from "../src/vessel-paths.js";
 import { hearthDialTiddlers, readHearthDialPin, HEARTH_ISLAND_KIND_TIDDLER } from "../src/hearth-dial-pin.js";
 
 import { fixtureKey } from "./fixture-keys.js";
+import { encodeSocialBootstrap } from "../src/social-bootstrap.js";
 /** A stand-in vessel verifying key — the spelling `loadVesselVerifyingKey` would hand back. */
 const OWN_KEY = "a1".repeat(32);
 /** A charter that STANDS carries a verifiable lineage: one seat, the "steward" key, at genesis. */
@@ -264,7 +265,7 @@ describe("device-admit carries the founder's RESOLVED island, not just its gate 
     const packed = {
       tiddlers: hearthDialTiddlers("wss://hearth.example/ws", OWN_KEY, { kind: "charter", scope: CHARTER }),
     };
-    writeFileSync(larBootstrapPath(), JSON.stringify({ text: JSON.stringify(packed) }), "utf8");
+    writeFileSync(larBootstrapPath(), encodeSocialBootstrap(packed.tiddlers as never), "utf8");
     const pin = readHearthDialPin(larBootstrapPath());
     expect(pin?.gatePubKey).toBe(OWN_KEY);
     expect(pin?.islandKind).toBe("charter");
@@ -280,7 +281,7 @@ describe("device-admit carries the founder's RESOLVED island, not just its gate 
       [HEARTH_ISLAND_KIND_TIDDLER]: { title: HEARTH_ISLAND_KIND_TIDDLER, text: "charter", kind: "hearth-door" },
       // scope deliberately absent — one half of the pair, torn.
     };
-    writeFileSync(larBootstrapPath(), JSON.stringify({ text: JSON.stringify({ tiddlers: torn }) }), "utf8");
+    writeFileSync(larBootstrapPath(), encodeSocialBootstrap(torn as never), "utf8");
     expect(readHearthDialPin(larBootstrapPath()), "a torn island half must fail the WHOLE pin closed").toBeNull();
   });
 

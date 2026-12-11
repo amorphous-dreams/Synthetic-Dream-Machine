@@ -16,11 +16,11 @@
  *
  */
 
-/** One lit face: its ordinal, and its custody id where the admission records carry one (`AdmittedFace {fcid, ordinal}`). */
-export interface LitFaceId { readonly ordinal: number; readonly fcid?: string }
+/** One lit face: its ordinal, and its custody id where the admission records carry one (`AdmittedFace {custodyId, ordinal}`). */
+export interface LitFaceId { readonly ordinal: number; readonly custodyId?: string }
 
 declare const litFacesBrand: unique symbol;
-/** The canonical lit set: non-empty, sorted by ordinal, no ordinal or fcid twice. Only `litFacesOf` makes one. */
+/** The canonical lit set: non-empty, sorted by ordinal, no ordinal or custodyId twice. Only `litFacesOf` makes one. */
 export type LitFaces = readonly LitFaceId[] & { readonly [litFacesBrand]: true };
 
 /** The classes a wire value refuses by. */
@@ -37,37 +37,37 @@ const refuse = (refusal: LitFacesRefusal, message: string): LitFacesParse => ({ 
 function memberOf(v: unknown): LitFaceId | null {
   if (isOrdinal(v)) return { ordinal: v };
   if (v === null || typeof v !== "object" || Array.isArray(v)) return null;
-  const { ordinal, fcid } = v as Record<string, unknown>;
+  const { ordinal, custodyId } = v as Record<string, unknown>;
   if (!isOrdinal(ordinal)) return null;
-  if (fcid === undefined) return { ordinal };
-  return typeof fcid === "string" && fcid.length > 0 ? { fcid, ordinal } : null;
+  if (custodyId === undefined) return { ordinal };
+  return typeof custodyId === "string" && custodyId.length > 0 ? { custodyId, ordinal } : null;
 }
 
-/** Parse a wire value (an array of ordinals, or of `{ordinal, fcid?}`) into the canonical lit set, or name its refusal. */
+/** Parse a wire value (an array of ordinals, or of `{ordinal, custodyId?}`) into the canonical lit set, or name its refusal. */
 export function litFacesOf(raw: unknown): LitFacesParse {
   if (raw === null || raw === undefined || (Array.isArray(raw) && raw.length === 0)) return refuse("lit-faces-empty", "a lit set names at least one face");
   if (!Array.isArray(raw)) return refuse("lit-faces-malformed", "a lit set reads as an array of face ordinals");
   const faces: LitFaceId[] = [];
   for (const v of raw) {
     const face = memberOf(v);
-    if (face === null) return refuse("lit-faces-malformed", "each lit face reads as a whole ordinal, or {ordinal, fcid} with a non-empty fcid");
+    if (face === null) return refuse("lit-faces-malformed", "each lit face reads as a whole ordinal, or {ordinal, custodyId} with a non-empty custodyId");
     faces.push(face);
   }
-  const ordinals = new Set<number>(), fcids = new Set<string>();
+  const ordinals = new Set<number>(), custodyIds = new Set<string>();
   for (const f of faces) {
     if (ordinals.has(f.ordinal)) return refuse("lit-faces-duplicate", `h${f.ordinal} stands twice in the set`);
     ordinals.add(f.ordinal);
-    if (f.fcid === undefined) continue;
-    if (fcids.has(f.fcid)) return refuse("lit-faces-duplicate", `one fcid stands under two ordinals`);
-    fcids.add(f.fcid);
+    if (f.custodyId === undefined) continue;
+    if (custodyIds.has(f.custodyId)) return refuse("lit-faces-duplicate", `one custodyId stands under two ordinals`);
+    custodyIds.add(f.custodyId);
   }
   faces.sort((a, b) => a.ordinal - b.ordinal);
   return { ok: true, faces: Object.freeze(faces) as unknown as LitFaces };
 }
 
-/** The canonical wire form: each face with its keys in fixed order (`fcid` before `ordinal`), sorted by ordinal. */
+/** The canonical wire form: each face with its keys in fixed order (`custodyId` before `ordinal`), sorted by ordinal. */
 export function litFacesWire(set: LitFaces): readonly LitFaceId[] {
-  return set.map(f => (f.fcid === undefined ? { ordinal: f.ordinal } : { fcid: f.fcid, ordinal: f.ordinal }));
+  return set.map(f => (f.custodyId === undefined ? { ordinal: f.ordinal } : { custodyId: f.custodyId, ordinal: f.ordinal }));
 }
 
 /** Whether the set holds the face at this ordinal. */

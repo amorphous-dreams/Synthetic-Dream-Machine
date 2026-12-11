@@ -43,7 +43,7 @@ function door(opts: { faces?: Record<number, { unlocked: boolean }>; refused?: A
     isUnlocked: () => true,
     faceStanding: async ({ ordinal }: { ordinal: number }) => {
       const f = (opts.faces ?? { 2: { unlocked: true } })[ordinal];
-      return f ? { ordinal, fcid: `${ordinal}`.padStart(32, "0"), group: null, ask: null, unlocked: f.unlocked } : null;
+      return f ? { ordinal, custodyId: `${ordinal}`.padStart(32, "0"), group: null, ask: null, unlocked: f.unlocked } : null;
     },
     // THE VESSEL'S ROUTE OPENS THE VESSEL'S TREE, the face's route its own: the recard asks the face's, as the rehive does.
     proves: async (credentials: readonly Credential[]) => { vesselProved.push(credentials); return { reading: "proves", opener: [] }; },
@@ -51,8 +51,8 @@ function door(opts: { faces?: Record<number, { unlocked: boolean }>; refused?: A
       proved.push(credentials); whileOpen.push(act?.whileOpen === true);
       const route = credentials.some((c) => c.kind === "passphrase" && c.passphrase === ROUTE);
       return route && opts.proves !== false
-        ? { reading: "opens", fcid: `${ordinal}`.padStart(32, "0"), ordinal, groupDigest: null, fck: new Uint8Array(32).fill(7) }
-        : { reading: "no-slot-opens", fcid: `${ordinal}`.padStart(32, "0"), attemptsLeft: 4 };
+        ? { reading: "opens", custodyId: `${ordinal}`.padStart(32, "0"), ordinal, groupDigest: null, fck: new Uint8Array(32).fill(7) }
+        : { reading: "no-slot-opens", custodyId: `${ordinal}`.padStart(32, "0"), attemptsLeft: 4 };
     },
   } as unknown as CustodyHolder;
   const handle = custodyFrameHandler({

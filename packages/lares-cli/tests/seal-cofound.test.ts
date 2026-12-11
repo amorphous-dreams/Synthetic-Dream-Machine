@@ -39,7 +39,7 @@ const seedHex = "5e".repeat(32);
 const RELEASE = {
   format: "lararium-release-manifest",
   image: { digest: `sha256:${"ab".repeat(32)}`, platforms: ["linux/amd64"] },
-  genesis: { seedCid: seedHex }, engine: { cid: cidOf("engine") }, grammar: { cid: cidOf("grammar") },
+  genesis: { seedCid: seedHex }, engine: { cid: cidOf("engine") },
 };
 
 interface Vault { readonly root: string; readonly custody: ScratchCustody }
@@ -64,8 +64,8 @@ async function vault(label: string): Promise<Vault> {
 const at = (v: Vault): void => { process.env["LAR_ROOT"] = v.root; };
 const faceRecord = (v: Vault, file: string): string => {
   const face = readFaceIndexSync(v.custody.homes.identity).faces[0];
-  if (!face || !("fcid" in face)) throw new Error("founding face h0 does not stand");
-  return join(v.custody.homes.identity, "faces", face.fcid, file);
+  if (!face || !("custodyId" in face)) throw new Error("founding face h0 does not stand");
+  return join(v.custody.homes.identity, "faces", face.custodyId, file);
 };
 const expectFoundingEntries = (v: Vault, fingerprint: string, verifyingKey: string): void => {
   expect(readFckCarrier(readFileSync(faceRecord(v, `cofound-h0-${fingerprint}.json`)))).toBe("sealed");

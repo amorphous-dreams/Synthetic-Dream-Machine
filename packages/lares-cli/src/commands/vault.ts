@@ -170,12 +170,12 @@ function printCustody(c: CustodyStatus, verbose: boolean): void {
   const faceEntries = c.entries.filter((r) => r.custody === "face-hot" || r.custody === "face-cold" || r.custody === "ward-cold");
   const floorIndex = readFaceIndexSync(larIdentityDir()).faces;
   floorIndex.forEach((f, ordinal) => {
-    if (!("fcid" in f)) return;
-    const mine = faceEntries.filter((r) => r.file.startsWith(`faces/${f.fcid}/`));
+    if (!("custodyId" in f)) return;
+    const mine = faceEntries.filter((r) => r.file.startsWith(`faces/${f.custodyId}/`));
     const sealedHere = mine.filter((r) => r.reading === "sealed" && !r.fault).length;
     const faultsHere = mine.filter((r) => r.fault).length;
     const dg = (d: string | null): string => (d === null ? "-" : `${d.slice(0, 12)}…`);
-    console.log(`  face h${ordinal}        ${f.fcid.slice(0, 12)}…  ${mine.length} record(s): ${sealedHere} sealed under its key, ${faultsHere} at fault   group ${dg(f.group)}  ask ${dg(f.ask)}`);
+    console.log(`  face h${ordinal}        ${f.custodyId.slice(0, 12)}…  ${mine.length} record(s): ${sealedHere} sealed under its key, ${faultsHere} at fault   group ${dg(f.group)}  ask ${dg(f.ask)}`);
   });
   const sealed = c.entries.filter((r) => r.reading === "sealed" && !r.fault).length;
   const byLaw = c.entries.filter((r) => r.bare !== null && !r.fault).length;
@@ -281,17 +281,17 @@ async function vaultLockFace(args: ParsedArgs, daemonUp: boolean, face: number):
 /** The face's custody id and its opened tree, or null after saying why. */
 async function openFaceOrRefuse(args: ParsedArgs, verb: string, homes: CustodyHomes, io: FsCustodyIo, face: number, creds: readonly Credential[]) {
   const entry = readFaceIndexSync(homes.identity).faces[face];
-  if (entry === undefined || !("fcid" in entry)) {
+  if (entry === undefined || !("custodyId" in entry)) {
     emit(args, { ok: false, error: { code: "face-not-named", message: `no face h${face} stands in the floor index` }, human: () => console.error(`lares vault ${verb}: no face h${face} stands in the floor index — nothing changed`) });
     return null;
   }
-  const o = await openFaceTree({ io, homes, fcid: entry.fcid, credentials: creds });
+  const o = await openFaceTree({ io, homes, custodyId: entry.custodyId, credentials: creds });
   if (o.reading !== "opens") {
     const why = o.reading === "no-slot-opens" ? `no route of face h${face} opens under what was presented — nothing was changed` : `the slot tree of face h${face} reads ${o.reading} — nothing was changed`;
     emit(args, { ok: false, error: { code: o.reading, message: why }, data: { reading: o.reading }, human: () => console.error(`lares vault ${verb}: ${why}`) });
     return null;
   }
-  return { fcid: entry.fcid, fck: o.fck };
+  return { custodyId: entry.custodyId, fck: o.fck };
 }
 
 /**
@@ -405,7 +405,7 @@ async function vaultBind(args: ParsedArgs): Promise<number> {
     const f = await openFaceOrRefuse(args, "bind", homes, io, face, faceCreds);
     if (!f) return 1;
     const spec = await gatherNewSlot(`lares vault bind face=${face}`, args.flags["paper"] ? "paper" : "passphrase");
-    const out = await bindFaceSlot({ io, homes, fcid: f.fcid, fck: f.fck, spec });
+    const out = await bindFaceSlot({ io, homes, custodyId: f.custodyId, fck: f.fck, spec });
     emit(args, { ok: true, data: { face, slotId: out.slotId, slots: out.tree.slots.length }, human: () => console.log(`bound: slot ${out.slotId} now opens face h${face} (${out.tree.slots.length} slot(s) stand). The node tree stands untouched.`) });
     // A PAPER SHEET JUST READ BACK joins the keep pair too, opened by the route this bind took (`../keep-seat.ts`).
     await keepSlotAtBind(faceCreds, spec, keepSay(args));
@@ -430,7 +430,7 @@ async function vaultUnbindFace(args: ParsedArgs, homes: CustodyHomes, io: FsCust
   const f = await openFaceOrRefuse(args, "unbind", homes, io, face, creds);
   if (!f) return 1;
   const entry = readFaceIndexSync(homes.identity).faces[face];
-  const treeBytes = await io.read(`${homes.identity}/faces/${f.fcid}/fk-slots.bin`);
+  const treeBytes = await io.read(`${homes.identity}/faces/${f.custodyId}/fk-slots.bin`);
   const tree = decodeSlotTree(treeBytes);
   if (tree.reading !== "readable") throw new UsageError(`the slot tree of face h${face} does not read; nothing changed`);
   if (!tree.tree.slots.some((sl) => sl.id === slotId)) throw new UsageError(`no slot ${slotId} stands in face h${face}'s tree`);
@@ -444,7 +444,7 @@ async function vaultUnbindFace(args: ParsedArgs, homes: CustodyHomes, io: FsCust
       staying.push(got.spec);
     }
   }
-  const out = await unbindFaceSlot({ io, homes, fcid: f.fcid, fck: f.fck, slotId, ...(staying ? { rotate: staying } : {}) });
+  const out = await unbindFaceSlot({ io, homes, custodyId: f.custodyId, fck: f.fck, slotId, ...(staying ? { rotate: staying } : {}) });
   void entry;
   const say = (line: string): void => { if (!wantsJson(args)) console.log(line); };
   say(`unbound: slot ${slotId} no longer opens face h${face} (${out.tree.slots.length} slot(s) stand). The node tree stands untouched.`);

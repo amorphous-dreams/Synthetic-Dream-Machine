@@ -4,7 +4,7 @@
  *
  *   FR1 RED a production founding binds the founder face's tree before its first record, and every face-private record it lands
  *       (the persona root, the atom, the address secret, the veil Archive, the sealed anchor) rests at
- *       `face-sealed/<fcid>/<record>` under that face's own key, the fcid the clear index names for the founded PersonaGroup;
+ *       `face-sealed/<custodyId>/<record>` under that face's own key, the custodyId the clear index names for the founded PersonaGroup;
  *       no face-private record rests under the shared tree (`sealed/<record>` or a clear record). CONTROL: the shared tree keeps the
  *       place records alone (the vessel key rests outside custody, clear in bootstrap).
  *   FR2 RED a face whose last session left reads nothing while the place key stands held for another face: its atom
@@ -63,24 +63,24 @@ async function foundHalted(tag: string): Promise<{ idbName: string; group: strin
 const FACE_PRIVATE = /^(?:sealed\/)?(?:persona-root-h|veil-archive-g|face-atom\/|face-anchor\/|face-address-secret\/|vessel-face-tag\/|fleet-join-pending\/|vessel-face-key\/|nexus-key\/|promoted\/|kapae\/)/;
 
 describe("a production founding keeps its face's records under the face's own tree", () => {
-  test("FR1 RED the founding's face records rest at face-sealed/<fcid>/<record>, none under the shared tree — CONTROL: the shared tree keeps the place seed alone", async () => {
+  test("FR1 RED the founding's face records rest at face-sealed/<custodyId>/<record>, none under the shared tree — CONTROL: the shared tree keeps the place seed alone", async () => {
     const { idbName, group, asked } = await foundHalted("found");
     expect(asked, "the founding asked one first bind, for both trees").toEqual(["bind-first"]);
     const keys = await keystoreKeys(idbName);
     expect(keys.filter((k) => FACE_PRIVATE.test(k)), "no face-private record rests under the shared tree").toEqual([]);
     const db = await openVesselIdb(idbName);
-    let fcid: string;
+    let custodyId: string;
     try {
-      const index = JSON.parse(new TextDecoder().decode(await idbGet<Uint8Array>(db, "keystore", "face-index"))) as { entries: { group: string; fcid: string }[] };
+      const index = JSON.parse(new TextDecoder().decode(await idbGet<Uint8Array>(db, "keystore", "face-index"))) as { entries: { group: string; custodyId: string }[] };
       expect(index.entries.map((e) => e.group), "the index routes the founded group by its digest").toEqual([await digest(group)]);
-      fcid = index.entries[0]!.fcid;
+      custodyId = index.entries[0]!.custodyId;
     } finally { db.close(); }
-    const under = keys.filter((k) => k.startsWith(`face-sealed/${fcid}/`)).map((k) => k.slice(`face-sealed/${fcid}/`.length)).sort();
+    const under = keys.filter((k) => k.startsWith(`face-sealed/${custodyId}/`)).map((k) => k.slice(`face-sealed/${custodyId}/`.length)).sort();
     // The veil archive rests in the face island's own custody (veil.archive.homes), so no keystore record carries it.
     expect(under, "the face's records rest under its own tree").toEqual(["anchor", "face-address-secret", "face-anchor", "face-atom", "veil-lift", "vessel-face-tag"]);
-    expect(keys, "the face's tree stands").toContain(`face-slots/${fcid}`);
+    expect(keys, "the face's tree stands").toContain(`face-slots/${custodyId}`);
     // The face's root rests under its own ward, never under a custody tree; the ward's public roster rests beside the place seed.
-    expect(keys, "the face's root rests under its ward").toContain(`ward/root/${fcid}/persona-root`);
+    expect(keys, "the face's root rests under its ward").toContain(`ward/root/${custodyId}/persona-root`);
     expect(keys.filter((k) => k.startsWith("sealed/")), "CONTROL: the shared tree keeps the floor's rest seed, the ward's public roster and the vessel's secret home's address alone; the vessel key rests outside custody").toEqual(["sealed/floor-rest", "sealed/persona-root-roster", "sealed/secret-home"]);
   }, SLOW);
 

@@ -23,8 +23,61 @@
  * ONE CODEC, MANY CHANNELS: a unix socket on a Node host (node `pulama-socket`), a pair in memory for a suite
  * (`keeperChannelPair`), a `MessagePort` between a browser's vessel worker and its keeper worker (`keeperPortChannel`). The
  * codec names no host, and every channel carries the same encoded lines.
+ * THE HELLO NAMES ITS PROTOCOL. The keeper wire outlives one build (a pūlama admits vessel images by digest), so the hello
+ * carries `protocol`: the content address of the frame table below (`KEEPER_PROTOCOL`), as the vessel's own hello carries
+ * `VESSEL_PROTOCOL`. A keeper that reads another name refuses the hello `protocol-skew`, naming both, so skew between a keeper
+ * and a vessel reads as a refusal, never as nothing.
+ *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/the-worn-house#/the-pulama
  */
+import { canonicalJsonBytes, sha256HexBytesSync } from "./crypto.js";
+
+/**
+ * THE FRAME TABLE the keeper wire speaks: each frame by its `t`, each field it carries (1 = always, 0 = where it applies), and
+ * the laws one shape cannot say. A change here moves `KEEPER_PROTOCOL`; the witness (`tests/keeper-protocol.test.ts`) goes red
+ * and prints the address to pin.
+ */
+export const KEEPER_PROTOCOL_TABLE = {
+  vesselToKeeper: {
+    hello: { protocol: 1, offer: 1, life: 0 },
+    req:   { id: 1, op: 1, a: 1 },
+  },
+  keeperToVessel: {
+    pending: { reading: 1, why: 0 },
+    session: { scope: 1, standing: 1, derived: 1 },
+    refused: { reading: 1, why: 0 },
+    res:     { id: 1, ok: 1, v: 0, err: 0 },
+    ev:      { standing: 1, derived: 1 },
+    closing: { custodyId: 1, opening: 1 },
+  },
+  laws: [
+    "one frame per line, JSON; bytes ride as {$b: base64} wherever a value holds a Uint8Array",
+    "the hello comes first and once; it names its protocol, and a keeper reading another name refuses protocol-skew",
+    "a refusal rides a res frame by its class name and its own fields",
+    "no frame carries a key or a credential",
+  ],
+} as const;
+
+/** A table's content address: sha256 hex over its canonical bytes (`canonicalJson`, keys sorted at every depth). */
+export function keeperProtocolAddressOf(table: unknown): string {
+  return sha256HexBytesSync(canonicalJsonBytes(table));
+}
+
+/** THIS BUILD'S KEEPER PROTOCOL: `keeperProtocolAddressOf(KEEPER_PROTOCOL_TABLE)`, pinned. */
+export const KEEPER_PROTOCOL = "86246981f86018099cf288beceda092bfc060f78c06d758be2a4e1738c787f4a";
+
+/** The refusal a keeper gives a hello that names another protocol. */
+export const KEEPER_PROTOCOL_SKEW = "protocol-skew";
+
+/** Null where the hello's protocol names this build's, else the refusal with both names in its words. */
+export function keeperProtocolSkew(theirs: unknown, mine: string = KEEPER_PROTOCOL): { readonly reading: typeof KEEPER_PROTOCOL_SKEW; readonly why: string } | null {
+  if (theirs === mine) return null;
+  const named = typeof theirs === "string" && theirs.length > 0 ? `names ${theirs.slice(0, 12)}` : "names no protocol";
+  return {
+    reading: KEEPER_PROTOCOL_SKEW,
+    why: `the vessel and its pūlama come from two builds: the pūlama speaks ${mine.slice(0, 12)} and the vessel's hello ${named}. Run one build on both sides (restart the vessel and the pūlama from one image)`,
+  };
+}
 
 export type KeeperFrame = { readonly t: string } & Readonly<Record<string, unknown>>;
 
@@ -44,7 +97,7 @@ export const KEEPER_MAX_LINE = 96 * 1024 * 1024;
 export type RecordReading =
   | { readonly reading: "opens"; readonly plaintext: Uint8Array }
   | { readonly reading: "absent" }
-  | { readonly reading: "locked"; readonly fcid?: string }
+  | { readonly reading: "locked"; readonly custodyId?: string }
   | { readonly reading: "unavailable"; readonly why: string };
 
 /** A refusal the keeper names: a hello it does not serve, an operation outside the session, a keeper that rests unlit. */
@@ -107,14 +160,14 @@ export function decodeFrame(line: string): KeeperFrame | null {
 }
 
 /** A refusal as it rides a `res` frame: its class name, its message, and the fields its class carries. */
-export interface PackedRefusal { readonly name: string; readonly message: string; readonly fcid?: string; readonly home?: string; readonly file?: string; readonly reading?: string }
+export interface PackedRefusal { readonly name: string; readonly message: string; readonly custodyId?: string; readonly home?: string; readonly file?: string; readonly reading?: string }
 
 export function packRefusal(err: unknown): PackedRefusal {
   if (!(err instanceof Error)) return { name: "Error", message: String(err) };
-  const e = err as Error & { fcid?: unknown; home?: unknown; file?: unknown; reading?: unknown };
+  const e = err as Error & { custodyId?: unknown; home?: unknown; file?: unknown; reading?: unknown };
   return {
     name: e.name, message: e.message,
-    ...(typeof e.fcid === "string" ? { fcid: e.fcid } : {}), ...(typeof e.home === "string" ? { home: e.home } : {}),
+    ...(typeof e.custodyId === "string" ? { custodyId: e.custodyId } : {}), ...(typeof e.home === "string" ? { home: e.home } : {}),
     ...(typeof e.file === "string" ? { file: e.file } : {}), ...(typeof e.reading === "string" ? { reading: e.reading } : {}),
   };
 }
@@ -146,17 +199,17 @@ export function sameReading(a: RecordReading, b: RecordReading): boolean {
   if (a.reading !== b.reading) return false;
   if (a.reading === "opens" && b.reading === "opens") return sameBytes(a.plaintext, b.plaintext);
   if (a.reading === "unavailable" && b.reading === "unavailable") return a.why === b.why;
-  if (a.reading === "locked" && b.reading === "locked") return a.fcid === b.fcid;
+  if (a.reading === "locked" && b.reading === "locked") return a.custodyId === b.custodyId;
   return true;
 }
 
 /** A reading as it arrived off the channel, or null where the value forms none. */
 export function readingOf(raw: unknown): RecordReading | null {
-  const r = raw as { reading?: unknown; plaintext?: unknown; why?: unknown; fcid?: unknown } | null;
+  const r = raw as { reading?: unknown; plaintext?: unknown; why?: unknown; custodyId?: unknown } | null;
   if (typeof r !== "object" || r === null) return null;
   if (r.reading === "opens" && r.plaintext instanceof Uint8Array) return { reading: "opens", plaintext: r.plaintext };
   if (r.reading === "absent") return { reading: "absent" };
-  if (r.reading === "locked") return typeof r.fcid === "string" ? { reading: "locked", fcid: r.fcid } : { reading: "locked" };
+  if (r.reading === "locked") return typeof r.custodyId === "string" ? { reading: "locked", custodyId: r.custodyId } : { reading: "locked" };
   if (r.reading === "unavailable" && typeof r.why === "string") return { reading: "unavailable", why: r.why };
   return null;
 }

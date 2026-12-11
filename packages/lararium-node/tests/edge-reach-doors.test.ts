@@ -48,6 +48,7 @@ import { makeEdgeShadowRing } from "../src/edge-shadow-ring.js";
 import { scratchRoot as root, scratchHome, it } from "./support/scratch-fixture.js";
 import { keepHouse } from "./support/kept-house.js";
 import { seedFoundedDaemonDoc } from "./founded-daemon-fixture.js";
+import { encodeSocialBootstrap } from "../src/social-bootstrap.js";
 
 const REALM = "a".repeat(64);
 
@@ -79,7 +80,7 @@ const house = keepHouse("lares-edge-reach-doors-", async () => {
     await repo.flush();
     mkdirSync(dirname(larBootstrapPath()), { recursive: true });
     const packed = { [DAEMON_BAG_ID]: { title: DAEMON_BAG_ID, text: handle.url, kind: "registry" } };
-    writeFileSync(larBootstrapPath(), JSON.stringify({ text: JSON.stringify({ tiddlers: packed }) }), "utf8");
+    writeFileSync(larBootstrapPath(), encodeSocialBootstrap(packed as never), "utf8");
   });
 });
 beforeEach(() => house.into(root, scratchHome));

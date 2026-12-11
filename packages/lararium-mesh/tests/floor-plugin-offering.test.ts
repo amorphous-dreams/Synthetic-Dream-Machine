@@ -35,7 +35,7 @@ async function fixture() {
   const signed = await signFloorOffering({ blobs: BLOBS, seed: SEED });
   const lares = cutFloorBag({ "lar:///t/lares": { tiddler: { title: "lar:///t/lares", text: "l" } } }).index;
   const lararium = cutFloorBag({}).index;
-  const manifest: FloorManifest = { format: "lararium-floor", engine: "e".repeat(64), plugins: signed.cid, records: { lares: lares.cid, lararium: lararium.cid } };
+  const manifest: FloorManifest = { format: "lararium-floor-manifest", engine: "e".repeat(64), plugins: signed.cid, records: { lares: lares.cid, lararium: lararium.cid } };
   const manifestCid = floorManifestCid(manifest);
   const cas = new Map<string, Uint8Array>([[manifestCid, floorManifestBytes(manifest)], [lares.cid, lares.bytes], [lararium.cid, lararium.bytes], [signed.cid, signed.bytes]]);
   for (const s of ["grammar", "base", "stock"]) cas.set(sha256HexBytesSync(bytesOf(s)), bytesOf(s));
@@ -50,13 +50,13 @@ describe("the floor's plugin offering", () => {
     expect(signed.cid).toBe(sha256HexBytesSync(pluginOfferingRecordBytes(signed.offering)));
     expect(floorOfferingRecordCid(signed.offering)).toBe(signed.cid);
     const bytes = floorManifestBytes(manifest);
-    expect(Object.keys(JSON.parse(new TextDecoder().decode(bytes)))).toEqual(["format", "engine", "plugins", "records"]);
+    expect(Object.keys(JSON.parse(new TextDecoder().decode(bytes)))).toEqual(["engine", "format", "plugins", "records"]);
     expect(readFloorManifest(bytes)).toEqual({ manifest });
   });
 
   test("a manifest that names a grammar field refuses by name; plugins must name a CAS address", async () => {
     const { manifest } = await fixture();
-    const old = readFloorManifest(enc({ format: "lararium-floor", engine: manifest.engine, grammar: "a".repeat(64), plugins: manifest.plugins, records: manifest.records }));
+    const old = readFloorManifest(enc({ format: "lararium-floor-manifest", engine: manifest.engine, grammar: "a".repeat(64), plugins: manifest.plugins, records: manifest.records }));
     expect(old).toMatchObject({ refusal: "floor-manifest-malformed", reason: expect.stringMatching(/grammar/) });
     expect(readFloorManifest(enc({ ...manifest, plugins: "plugins" }))).toMatchObject({ refusal: "floor-manifest-malformed" });
     expect(() => floorManifestBytes({ ...manifest, plugins: `sha256:${manifest.plugins}` })).toThrow(/plugins/);

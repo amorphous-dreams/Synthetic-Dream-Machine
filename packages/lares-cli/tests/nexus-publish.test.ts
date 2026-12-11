@@ -190,23 +190,21 @@ describe("lares nexus publish — the operator's own collection, apart from the 
     w.mockRestore();
   });
 
-  test("★ the KĀHULI door stops reporting the plugins region — the ratchet names only what it ratchets ★", async () => {
-    expect(await cmdNexus(args(["kahuli", "grammar"]))).toBe(0);
+  test("★ the KĀHULI door reports no plugins region and no grammar tier — the ratchet names only what it ratchets ★", async () => {
+    const wasTty = process.stdout.isTTY;
+    Object.defineProperty(process.stdout, "isTTY", { value: true, configurable: true });
+    try {
+      expect(await cmdNexus(args(["kahuli", "grammar"]))).toBe(2);
+    } finally {
+      Object.defineProperty(process.stdout, "isTTY", { value: wasTty, configurable: true });
+    }
     const said = [...errs, ...logs].join("\n");
-    expect(said).toMatch(/grammar/i);
     expect(said).toMatch(/engine/i);
-    // The region moved out. The door MAY POINT at where it went — a reader who looked here deserves the
-    // forwarding address — but it may not REPORT the region, which is the reading that made it look like
-    // a third tier. So: no report line, and a pointer naming the door that holds it.
-    expect(said, "the kahuli door still REPORTS the plugins region").not.toMatch(/plugins \(pluginsCid/);
+    expect(said).toMatch(/unknown tier "grammar"/);
+    // The region moved out. The door MAY POINT at where it went, but it may not REPORT the region.
+    expect(said, "the kahuli door still REPORTS the plugins region").not.toMatch(/plugins \(pluginsCid,/);
     expect(said, "the kahuli door drops the region without saying where it went").toMatch(/nexus publish plugins/);
-  });
-
-  test("CONTROL — the kāhuli door still reads its OWN two regions, so the cut removed nothing else", async () => {
-    expect(await cmdNexus(args(["kahuli", "grammar"]))).toBe(0);
-    const said = [...errs, ...logs].join("\n");
-    expect(said).toMatch(/grammarCid/);
-    expect(said).toMatch(/engineCid/);
+    expect(said).not.toMatch(/grammarCid/);
   });
 });
 

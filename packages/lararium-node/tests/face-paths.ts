@@ -1,4 +1,4 @@
-/** Where a face's sealed records rest on disk, for a suite that reads their bytes: `faces/<fcid>/<file>`. */
+/** Where a face's sealed records rest on disk, for a suite that reads their bytes: `faces/<custodyId>/<file>`. */
 import { faceFileNames, faceFilePathSync } from "../src/face-index.js";
 import { personaGroupDigest } from "../src/persona-group-file.js";
 import { larIdentityDir } from "../src/vessel-paths.js";

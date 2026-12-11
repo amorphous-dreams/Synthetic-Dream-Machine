@@ -27,7 +27,7 @@ async function twoFaces() {
   await petnames.set(0, "first");
   await petnames.set(1, "second");
   const index = (await seat.holder.faceStanding({ ordinal: 1 }))!;
-  return { seat, petnames, second: index.fcid };
+  return { seat, petnames, second: index.custodyId };
 }
 
 describe("the roster family rests one entry per face", () => {
@@ -39,7 +39,7 @@ describe("the roster family rests one entry per face", () => {
     expect(await petnames.entries()).toEqual([[0, "first"]]);
     await expect(petnames.get(1)).rejects.toThrow(/rests unopened/);
     expect(listFaceOrdinals()).toEqual([0, 1]);              // the public list still names both
-    await s.holder.unlockFace({ fcid: second }, [{ kind: "passphrase", passphrase: "fixture-custody-passphrase" }]);
+    await s.holder.unlockFace({ custodyId: second }, [{ kind: "passphrase", passphrase: "fixture-custody-passphrase" }]);
     expect(await listPersonaRoots()).toEqual([0, 1]);
   });
 
@@ -47,7 +47,7 @@ describe("the roster family rests one entry per face", () => {
     const { seat: s } = await twoFaces();
     const flat = readdirSync(s.homes.identity);
     expect(flat.filter((n) => /persona-(roster|petnames|declarations|public-handles)|anchor-roster|active-persona|handle-book/.test(n))).toEqual([]);
-    expect(existsSync(join(faceDir(s.homes.identity, (await s.holder.faceStanding({ ordinal: 0 }))!.fcid), ".persona-roster-h0.json"))).toBe(true);
+    expect(existsSync(join(faceDir(s.homes.identity, (await s.holder.faceStanding({ ordinal: 0 }))!.custodyId), ".persona-roster-h0.json"))).toBe(true);
   });
 });
 
@@ -67,8 +67,8 @@ describe("each face keeps its own recognition book", () => {
     const { seat: s } = await twoFaces();
     const book = new HandleBook();
     await saveNodeHandleBook(0, book);
-    expect(existsSync(join(faceDir(s.homes.identity, (await s.holder.faceStanding({ ordinal: 0 }))!.fcid), handleBookFile(0)))).toBe(true);
-    expect(existsSync(join(faceDir(s.homes.identity, (await s.holder.faceStanding({ ordinal: 1 }))!.fcid), handleBookFile(0)))).toBe(false);
+    expect(existsSync(join(faceDir(s.homes.identity, (await s.holder.faceStanding({ ordinal: 0 }))!.custodyId), handleBookFile(0)))).toBe(true);
+    expect(existsSync(join(faceDir(s.homes.identity, (await s.holder.faceStanding({ ordinal: 1 }))!.custodyId), handleBookFile(0)))).toBe(false);
     expect((await loadNodeHandleBook(1)).snapshot().records).toEqual([]);
   });
 });

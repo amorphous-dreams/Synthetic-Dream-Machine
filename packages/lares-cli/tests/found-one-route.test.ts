@@ -89,12 +89,12 @@ describe("the founding reads the route once", () => {
     const slotIds = new Set<string>();
     for (const n of [0, 1, 2]) {
       const at = index[n];
-      expect(at && "fcid" in at, `h${n} stands in the floor index`).toBe(true);
-      const fcid = (at as { fcid: string }).fcid;
-      const tree = decodeSlotTree(readFileSync(join(homes.identity, "faces", fcid, "fk-slots.bin")));
+      expect(at && "custodyId" in at, `h${n} stands in the floor index`).toBe(true);
+      const custodyId = (at as { custodyId: string }).custodyId;
+      const tree = decodeSlotTree(readFileSync(join(homes.identity, "faces", custodyId, "fk-slots.bin")));
       expect(tree.reading).toBe("readable");
       for (const sl of (tree as { tree: { slots: Array<{ id: string }> } }).tree.slots) slotIds.add(sl.id);
-      const o = await openFaceTree({ io, homes, fcid, credentials: [{ kind: "passphrase", passphrase: TEST_PASSPHRASE }] });
+      const o = await openFaceTree({ io, homes, custodyId, credentials: [{ kind: "passphrase", passphrase: TEST_PASSPHRASE }] });
       expect(o.reading, `h${n} opens under the founding's one route`).toBe("opens");
       if (o.reading === "opens") o.fck.fill(0);
     }
@@ -145,8 +145,8 @@ describe("the founding reads the route once", () => {
     const index = readFaceIndexSync(homes.identity).faces;
     for (const n of ordinals) {
       const at = index[n];
-      expect(at && "fcid" in at, `h${n} stands in the floor index`).toBe(true);
-      const o = await openFaceTree({ io, homes, fcid: (at as { fcid: string }).fcid, credentials: [{ kind: "passphrase", passphrase: TEST_PASSPHRASE }] });
+      expect(at && "custodyId" in at, `h${n} stands in the floor index`).toBe(true);
+      const o = await openFaceTree({ io, homes, custodyId: (at as { custodyId: string }).custodyId, credentials: [{ kind: "passphrase", passphrase: TEST_PASSPHRASE }] });
       expect(o.reading, `h${n} opens under the one route`).toBe("opens");
       if (o.reading === "opens") o.fck.fill(0);
     }

@@ -84,6 +84,7 @@ import { larBootstrapPath, larSealHome } from "../vessel-paths.js";
 import { DeviceAdmitTagRefused, runDeviceAdmit } from "./device-admit.js";
 import { runInit } from "./init.js";
 import { resolveFace, FaceNotNamed } from "../face-selector.js";
+import { readSocialBootstrap } from "../social-bootstrap.js";
 
 /** The face index a caller named, read whole (a non-negative integer, or a refusal by name); an unnamed face resolves as every command's does: the acting face, else the sole face, else a refusal that lists them. Never a silent `h0`. */
 async function faceIndex(face: number | undefined): Promise<number> {
@@ -124,8 +125,7 @@ function requireBootstrapReads(): void {
   const path = larBootstrapPath();
   if (!existsSync(path)) return;
   try {
-    const plugin = JSON.parse(readFileSync(path, "utf8")) as { text?: string };
-    JSON.parse(plugin.text ?? "{}");
+    readSocialBootstrap(path);
   } catch {
     // A torn bootstrap names no face this landing could keep apart from: refuse rather than write over it.
     throw new FleetJoinRefused("bootstrap-torn", `${path} does not read; this landing writes nothing over it.`);

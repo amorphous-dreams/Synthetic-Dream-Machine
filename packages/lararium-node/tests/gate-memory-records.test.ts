@@ -76,7 +76,7 @@ describe("a gate's memory behind the custody seat", () => {
     expect(await gateMemoryRecords(1).read(name)).toBeNull();
     expect(JSON.parse(new TextDecoder().decode((await gateMemoryRecords(0).read(name))!))).toEqual(events);
     const b = findFace(readFaceIndexSync(c.homes.identity), { ordinal: 1 })!;
-    await c.holder.lockFace(b.fcid);
+    await c.holder.lockFace(b.custodyId);
     await expect(gateMemoryRecords(1).read("cd".repeat(32))).rejects.toBeInstanceOf(FaceLocked);
     await c.holder.unlockFace({ ordinal: 1 }, [{ kind: "passphrase", passphrase: FIXTURE_PASSPHRASE }]);
   });

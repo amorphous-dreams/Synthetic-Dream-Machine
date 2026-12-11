@@ -18,7 +18,6 @@
  * Meme: lar:///ha.ka.ba/lares/api/pono/admission-on-a-lineage#/the-standing
  */
 
-import { readFileSync } from "node:fs";
 import type { Repo } from "@automerge/automerge-repo";
 import { readLedgeredVouches } from "@lararium/mesh/edge-ledger";
 import { materializeSharedLarDoc, realmEdgeBoardDocUrl } from "@lararium/mesh/deterministic-doc";
@@ -46,6 +45,7 @@ import { leaseLineageOfNexus } from "../lease-charter.js";
 import { openVesselSecretHome } from "../secret-home-store.js";
 import { verifyEd25519 } from "@lararium/mesh/ed25519-door";
 import { cabalInviteBytes } from "@lararium/mesh/cabal-invite";
+import { readSocialBootstrap } from "../social-bootstrap.js";
 
 const NYM_RE = /^[0-9a-f]{64}$/;
 
@@ -70,9 +70,7 @@ export class CabalJoinError extends Error {}
  */
 export function daemonDocUrlFromBootstrap(): string | null {
   try {
-    const packed = JSON.parse(readFileSync(larBootstrapPath(), "utf8")) as { text?: string };
-    const tiddlers = (JSON.parse(packed.text ?? "{}") as { tiddlers?: Record<string, { text?: string }> }).tiddlers ?? {};
-    return ownEntry(tiddlers, DAEMON_BAG_ID)?.text ?? null;
+    return ownEntry(readSocialBootstrap(larBootstrapPath()), DAEMON_BAG_ID)?.text ?? null;
   } catch { return null; }
 }
 

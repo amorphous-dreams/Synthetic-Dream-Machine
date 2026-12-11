@@ -24,7 +24,7 @@ const handOf = async (n: number, calls?: { n: number }): Promise<SealRollSigner>
   signer: await keyOf(n), sign: async (bytes) => { if (calls) calls.n++; return hex(await ed.signAsync(bytes, seedOf(n))); },
 });
 const cidOf = (text: string): string => cidV1Sha256(new TextEncoder().encode(text));
-const MANIFEST = { image: `sha256:${"ab".repeat(32)}`, genesis: cidOf("genesis"), engine: cidOf("engine"), grammar: cidOf("grammar") };
+const MANIFEST = { image: `sha256:${"ab".repeat(32)}`, genesis: cidOf("genesis"), engine: cidOf("engine") };
 const LAW = "lar:///ha.ka.ba/lararium/mesh/kahu#/seed-and-nexus";
 
 /** A hearth's cadence material: key `n`, next key `n + 1`. */
@@ -58,7 +58,8 @@ describe("the offer", () => {
     const bad: unknown[] = [
       { ...offer, extra: 1 }, { ...offer, kind: "cofound-join" }, { ...offer, seat: offer.seat.toUpperCase() },
       { ...offer, seat: "00".repeat(32) }, { ...offer, next: "zz".repeat(32) }, { ...offer, charterLaw: "https://example.test/law" },
-      { ...offer, manifest: { ...MANIFEST, grammar: "b" } }, { ...offer, manifest: { ...MANIFEST, grammar: `b${"a".repeat(58)}` } },
+      { ...offer, manifest: { ...MANIFEST, engine: "b" } }, { ...offer, manifest: { ...MANIFEST, engine: `b${"a".repeat(58)}` } },
+      { ...offer, manifest: { ...MANIFEST, grammar: MANIFEST.engine } },
       { ...offer, manifest: { ...MANIFEST, engine: MANIFEST.engine.toUpperCase() } }, { ...offer, manifest: { ...MANIFEST, image: "ab".repeat(32) } },
       { ...offer, manifest: { ...MANIFEST, extra: MANIFEST.genesis } }, null, [], "offer",
     ];

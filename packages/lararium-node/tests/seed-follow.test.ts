@@ -29,7 +29,7 @@ function house(floor = "a".repeat(64)) {
 }
 
 const PIN: FloorPin = { kind: "floor-accept", nexus: "n", release: null, manifest: "9".repeat(64), took: [], local: { base: "b".repeat(64), receipt: "5".repeat(64), prior: null, state: "staged" } } as unknown as FloorPin;
-const ADOPTED: FloorFollowOutcome = { confirmed: false, adopt: { ok: true, moved: true, applied: true, staged: [], remount: null, moves: ["plugins"], prior: PIN, pin: PIN, manifest: { format: "lararium-floor", engine: "e".repeat(64), plugins: "c".repeat(64), records: {} }, manifestBytes: new Uint8Array() } as unknown as Exclude<FloorFollowOutcome, { already: true }>["adopt"] };
+const ADOPTED: FloorFollowOutcome = { confirmed: false, adopt: { ok: true, moved: true, applied: true, staged: [], remount: null, moves: ["plugins"], prior: PIN, pin: PIN, manifest: { format: "lararium-floor-manifest", engine: "e".repeat(64), plugins: "c".repeat(64), records: {} }, manifestBytes: new Uint8Array() } as unknown as Exclude<FloorFollowOutcome, { already: true }>["adopt"] };
 const HOME = "home-nexus";
 
 /** A rig whose follow keeps one record per Nexus, as the daemon document does. */

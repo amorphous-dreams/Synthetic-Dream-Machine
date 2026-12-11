@@ -16,7 +16,7 @@ async function standAndSweep(ports: Parameters<typeof intentRelayService>[0]): P
 }
 
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -40,6 +40,7 @@ import { intentRelayKeyOrMint } from "../src/intent-relay-key-store.js";
 import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
 import { direct } from "./direct-store.js";
 import { foundDirect, openTestCustody, seatSeedCharter } from "./found-route.js";
+import { readSocialBootstrap } from "../src/social-bootstrap.js";
 
 const ROOT = mkdtempSync(join(tmpdir(), "lar-relay-admission-"));
 const storage = join(ROOT, "hearth", "vessel"), genesis = join(ROOT, "genesis");
@@ -54,7 +55,7 @@ beforeAll(async () => {
   await withLarRoot(ROOT, () => seatSeedCharter({ name: "relay-admission" }));
   await withLarRoot(ROOT, () => direct(runFoundTheFace)({ storageDir: storage, genesisDir: genesis }));
   await withLarRoot(ROOT, async () => {
-    const packed = JSON.parse((JSON.parse(readFileSync(larBootstrapPath(), "utf8")) as { text: string }).text) as { tiddlers: Record<string, { text?: string }> };
+    const packed = ({ tiddlers: readSocialBootstrap(larBootstrapPath()) }) as { tiddlers: Record<string, { text?: string }> };
     group = Object.entries(packed.tiddlers).find(([title]) => title.startsWith(`${PERSONA_MEMBERSHIP_PREFIX}/`))![1].text!;
     const bags = personaSiblingBagIds(personaBagIdFor(group))!;
     catalogUrl = await ownedStore(storage, async (repo) => {

@@ -165,7 +165,7 @@ for bid in sorted(set(blobs) - set(sources)):
 FLOOR_MANIFEST = "floor-manifest"
 FLOOR_OFFERING = "floor-plugin-offering"
 FLOOR_OFFERING_MIME = "application/vnd.lararium.plugin-offering+json"
-FLOOR_FORMAT = "lararium-floor"
+FLOOR_FORMAT = "lararium-floor-manifest"
 FLOOR_REQUIRED = ("lares", "lararium")
 FLOOR_INDEX_MIME = "application/vnd.lararium.floor-index+json"
 FLOOR_INDEX_FORMAT = "lararium-floor-index"
@@ -185,16 +185,17 @@ if floor_ids or floor_witness is not None:
             try:
                 raw_bytes = manifest_path.read_bytes()
                 manifest = json.loads(raw_bytes.decode("utf-8"))
-                keys = ("format", "engine", "plugins", "records")
-                assert isinstance(manifest, dict) and list(manifest) == list(keys), "fields or order differ from the four fixed keys"
+                keys = ("engine", "format", "plugins", "records")
+                assert isinstance(manifest, dict) and sorted(manifest) == list(keys), "fields differ from the four fixed keys"
                 assert manifest["format"] == FLOOR_FORMAT, f"format differs from {FLOOR_FORMAT}"
-                assert all(isinstance(manifest[k], str) and manifest[k] and not re.search(r"[\x00-\x1f\x7f]", manifest[k]) for k in keys[:3]), "a field carries an empty, ill-typed or control-bearing value"
+                assert all(isinstance(manifest[k], str) and manifest[k] and not re.search(r"[\x00-\x1f\x7f]", manifest[k]) for k in ("engine", "format", "plugins")), "a field carries an empty, ill-typed or control-bearing value"
                 assert re.fullmatch(r"[0-9a-f]{64}", manifest["plugins"]), "plugins names no offering record's sha256"
                 records = manifest["records"]
                 assert isinstance(records, dict) and list(records) == sorted(records), "records hold no map, or its slugs stand unsorted"
                 assert all(re.fullmatch(r"[a-z0-9][a-z0-9-]*", k) and isinstance(v, str) and re.fullmatch(r"[0-9a-f]{64}", v) for k, v in records.items()), "a record slug or index cid reads malformed"
                 assert all(k in records for k in FLOOR_REQUIRED), "records lack lares or lararium"
-                canonical = json.dumps(manifest, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+                # One canonical encoding across the floor family: keys sorted at every depth, as the index and envelope encode.
+                canonical = json.dumps(manifest, ensure_ascii=False, separators=(",", ":"), sort_keys=True).encode("utf-8")
                 assert raw_bytes == canonical, "bytes differ from canonical encoding"
             except Exception as e:
                 reds.append(f"FLOOR  floor-manifest does not read as canonical {FLOOR_FORMAT}: {e}")

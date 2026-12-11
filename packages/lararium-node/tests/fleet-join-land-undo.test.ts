@@ -89,8 +89,9 @@ vi.mock("@lararium/mesh/fleet-join", async (real) => { const all = await meshStu
 
 import { existsSync } from "node:fs";
 import { runFleetJoinLand } from "../src/commands/fleet-join.js";
+import { encodeSocialBootstrap } from "../src/social-bootstrap.js";
 
-const bootstrapNaming = (group: string | null) => writeFileSync(seam.bootstrapPath, JSON.stringify({ text: JSON.stringify({ tiddlers: group === null ? {} : { [membershipOf(group)]: { text: group } } }) }));
+const bootstrapNaming = (group: string | null) => writeFileSync(seam.bootstrapPath, encodeSocialBootstrap(group === null ? {} : { [membershipOf(group)]: { text: group } } as never));
 
 describe("a refused take keeps no charter its landing imported", () => {
   beforeEach(() => {

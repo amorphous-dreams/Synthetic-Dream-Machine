@@ -52,6 +52,7 @@ import { veilRestName } from "@lararium/mesh/veil-rest";
 import { larBootstrapPath, larDataDir } from "../src/vessel-paths.js";
 import { direct } from "./direct-store.js";
 import { TEST_PASSPHRASE, foundDirect, seatSeedCharter } from "./found-route.js";
+import { readSocialBootstrap, encodeSocialBootstrap } from "../src/social-bootstrap.js";
 
 const foundFace = direct(runFoundTheFace);
 const genesisSource = join(import.meta.dirname, "..", "..", "..", "genesis");
@@ -85,11 +86,10 @@ function treeDigests(dir: string): Map<string, string> {
 }
 
 function removePlaneEntry(group: string): void {
-  const plugin = JSON.parse(readFileSync(larBootstrapPath(), "utf8")) as { text: string };
-  const packed = JSON.parse(plugin.text) as { tiddlers: Record<string, unknown> };
+  const packed = { tiddlers: readSocialBootstrap(larBootstrapPath()) as Record<string, unknown> };
   const planes = personaScopedBagIds(group);
   for (const title of [planes.identities, planes.circles, planes.sessions, planes.persona]) delete packed.tiddlers[title];
-  writeFileSync(larBootstrapPath(), JSON.stringify({ ...plugin, text: JSON.stringify(packed) }, null, 2));
+  writeFileSync(larBootstrapPath(), encodeSocialBootstrap(packed.tiddlers as never));
 }
 
 async function groupEntries(): Promise<Array<{ file: string; seed: Uint8Array }>> {
@@ -147,7 +147,7 @@ describe("a forced re-seed mints a fresh atom", () => {
       const holder = seatedCustody()!;
       const h1 = (await holder.faceStanding({ ordinal: 1 }))!;
       await holder.writeRecord("identity", "anchors-h1.json", new TextEncoder().encode(JSON.stringify({ personaGroupId: "a-fresh-group", meshCabalDocIdHex: "ab".repeat(32) })));
-      await holder.lockFace(h1.fcid);
+      await holder.lockFace(h1.custodyId);
       const reopened = await holder.unlockFace({ ordinal: 1 }, [{ kind: "passphrase", passphrase: TEST_PASSPHRASE }]);
       expect(reopened.reading, JSON.stringify(reopened)).not.toBe("opens");
     });
@@ -180,7 +180,7 @@ describe("a forced re-seed mints a fresh atom", () => {
       const resumed = await foundFace({ genesisDir, handleIndex: 1 });
       expect(resumed.alreadyStood).toBe(false);
       expect(resumed.personaGroupId, "the retry finishes the same group").toBe(stoppedGroup);
-      const packed = JSON.parse((JSON.parse(readFileSync(larBootstrapPath(), "utf8")) as { text: string }).text) as { tiddlers: Record<string, { text?: string }> };
+      const packed = ({ tiddlers: readSocialBootstrap(larBootstrapPath()) }) as { tiddlers: Record<string, { text?: string }> };
       expect(packed.tiddlers[personaScopedBagIds(stoppedGroup).identities]?.text, "the bootstrap entry commits the face").toBeTruthy();
       // and a third run reads it stood
       expect((await foundFace({ genesisDir, handleIndex: 1 })).alreadyStood).toBe(true);

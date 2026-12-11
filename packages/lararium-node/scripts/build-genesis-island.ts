@@ -135,7 +135,8 @@ async function collectPlugins(attestations: Map<string, PluginBuildAttestation>)
     const blob = new Uint8Array(readFileSync(path));
     const sha  = sha256HexBytesSync(blob);
     let id      = basename(file, ".json");
-    let version = "unknown";
+    // A version word rides only where an outside tool names its own (a stock TW5 theme); a house blob names none.
+    let version: string | undefined;
     let author: string | undefined;
     let source: string | undefined;
     // No declared plugin envelope until one is READ — a bare tiddler array is base seed, not a plugin.
@@ -175,10 +176,10 @@ async function collectPlugins(attestations: Map<string, PluginBuildAttestation>)
                   : `signed by ${provenance.signer.slice(0, 16)}…`;
       console.log(`[genesis] plugin attestation  ${id}  modules=${att.moduleCount}  manifest=${att.moduleManifestSha256.slice(0, 12)}…  provenance: ${stood}`);
     }
-    console.log(`[genesis] vendored ${kind.padEnd(7)} ${id}  v${version}  sha=${sha.slice(0, 12)}…`);
+    console.log(`[genesis] vendored ${kind.padEnd(7)} ${id}${version ? `  v${version}` : ""}  sha=${sha.slice(0, 12)}…`);
 
     entries.push({
-      id, version, sha256: sha, mimeType: "application/json", blob, license: "MIT", kind,
+      id, ...(version && { version }), sha256: sha, mimeType: "application/json", blob, license: "MIT", kind,
       ...(author      && { author }),
       ...(source      && { source }),
       ...(att         && { attestation: att }),
@@ -301,13 +302,12 @@ async function main(): Promise<void> {
   };
   const artifact = buildGenesisDoc(inputs);
   console.log(`[genesis] engineCid             = ${artifact.engineCid}`);
-  console.log(`[genesis] grammarCid            = ${artifact.grammarCid}   (required grammar — kāhuli's fast ratchet)`);
   // L5 / Streams retirement — genesis bakes `pluginsCid` over the BOOT SET ALONE now (no optional
   // plugin ever rides the immutable seed again); an operator's own collection travels as a signed
   // offering announced on the Crossroads board and selected per wiki recipe (R3), never baked here.
   console.log(`[genesis] pluginsCid            = ${artifact.pluginsCid}   (boot-set-only fold; operator offerings travel via nexus publish, never baked in)`);
 
-  // Verify integrity before writing (recomputes + matches all three region CIDs).
+  // Verify integrity before writing (recomputes + matches both region CIDs).
   const counts = verifyGenesisArtifact(artifact);
 
   // Layer C: write the production bundle. The deterministic Automerge bytes remain
@@ -335,9 +335,9 @@ async function main(): Promise<void> {
   console.log(`[genesis] ✓ seed.json  PLAIN-DATA floor seed (the boot artifact)  tiddlers=${Object.keys(artifact.seed.tiddlers).length}  blobs=${Object.keys(artifact.seed.blobs).length}`);
   console.log(`[genesis] ✓ blobs(meta)=${counts.blobCount}  tiddlers=${counts.tiddlerCount}`);
   console.log(`[genesis] ✓ sha256=${artifact.sha256}  cid=${artifact.cid}`);
-  console.log(`[genesis] ✓ engineCid=${artifact.engineCid}  grammarCid=${artifact.grammarCid}  pluginsCid=${artifact.pluginsCid}`);
+  console.log(`[genesis] ✓ engineCid=${artifact.engineCid}  pluginsCid=${artifact.pluginsCid}`);
   console.log(`[genesis] wrote ${join(genesisDir, "seed.json")} + genesis/cas/<cid>`);
-  console.log("[genesis] S5 gate A satisfied — blob metadata + three region witness tiddlers injected; bytes shipped to CAS.");
+  console.log("[genesis] S5 gate A satisfied — blob metadata + two region witness tiddlers injected; bytes shipped to CAS.");
 }
 
 main().catch((err: unknown) => {

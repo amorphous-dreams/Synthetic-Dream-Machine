@@ -159,7 +159,7 @@ Init time     lares found    social Tiga + identity ceremony → <house>/hearth/
 Runtime       openNodeVessel  /  openBrowserVessel          finds docs, wires layers; Node may mint disk-declared wiki leaves and register gained canon holdings, never found identity or a seed charter
 ```
 
-The vessel-local `social-bootstrap.json` materializes as a TW5 plugin container tagged `$:/tags/LarariumBootstrap`. The `lararium-bootstrap-sync` startup module promotes the container after the syncer initializes, so the bundle syncs as one package and individual user overrides remain editable.
+The vessel-local `social-bootstrap.json` rides one plain carrier, `{ "format": "lararium-social-bootstrap", "entries": {…} }`, which its readers parse once through `readSocialBootstrap` (`packages/lararium-node/src/social-bootstrap.ts`). No TW5 plugin envelope wraps it and no startup module promotes it: it names where the social documents live, and the vessel reads it at boot.
 
 ### Admin VM (landed)
 

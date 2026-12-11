@@ -36,7 +36,7 @@ import { seatWardGatherer } from "../../src/ward-credential.js";
 seatWardGatherer(async () => ["test-founding-passphrase", "fixture-custody-passphrase"].map((passphrase) => ({ kind: "passphrase" as const, passphrase })));
 
 import { describe, test, expect, beforeAll, afterAll } from "vitest";
-import { mkdirSync, rmSync, existsSync, readFileSync, cpSync } from "fs";
+import { mkdirSync, rmSync, existsSync, cpSync } from "fs";
 import { join } from "path";
 import { tmpdir } from "os";
 import { Repo } from "@automerge/automerge-repo";
@@ -61,6 +61,7 @@ import { standFacePlane } from "../face-plane-fixture.js";
 import { foundDirect, openTestCustody, sealTestCustody, seatSeedCharter } from "../found-route.js";
 import { plainEntries } from "@lararium/mesh/stored-value";
 import { tiddlerText } from "@lararium/mesh/base-doc";
+import { readSocialBootstrap } from "../../src/social-bootstrap.js";
 
 // ---------------------------------------------------------------------------
 // Test isolation directories
@@ -117,8 +118,7 @@ afterAll(() => {
 type BootstrapTiddlers = Record<string, { text?: string; title?: string; kind?: string }>;
 
 function readBootstrap(bootstrapPath: string): BootstrapTiddlers {
-  const raw = JSON.parse(readFileSync(bootstrapPath, "utf8")) as { text?: string };
-  return (JSON.parse(raw.text ?? "{}") as { tiddlers?: BootstrapTiddlers }).tiddlers ?? {};
+  return readSocialBootstrap(bootstrapPath);
 }
 
 // `withLarRoot` lives at `tests/harness/with-lar-root.ts` — the ONE sanctioned in-process

@@ -24,7 +24,7 @@ const cut = cutFloor({ bags: { lares: { [A]: entryA }, lararium: { [B]: entryB }
 describe("the floor manifest holds one inventory", () => {
   test("I1 RED: the manifest names format, engine, plugins and records alone; the mount reads the manifest and each index", () => {
     const fields = Object.keys(JSON.parse(new TextDecoder().decode(cut.manifestBytes)) as object);
-    expect(fields).toEqual(["format", "engine", "plugins", "records"]);
+    expect(fields).toEqual(["engine", "format", "plugins", "records"]);
     expect(Object.keys(cut.manifest.records).sort()).toEqual(["lararium", "lares"]);
     const { mount, envelopes } = floorCutMembers(cut);
     expect(mount.map((m) => m.cid)).toEqual([cut.manifestCid, cut.manifest.records["lararium"], cut.manifest.records["lares"]]);

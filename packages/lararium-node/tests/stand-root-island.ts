@@ -30,7 +30,6 @@ import { type RecordSigner } from "@lararium/mesh/sealed-records";
 import { VerbTable } from "@lararium/tw5";
 import { faceProofSubjectRef, sessionSignatureImage } from "../../lararium-mesh/src/face-proof-subjects.js";
 import { chain, signHex } from "../../lararium-mesh/tests/face-proof-fixture.js";
-import { readFileSync } from "node:fs";
 import { loadFaceAtomOfGroup } from "../src/face-atom-store.js";
 import { requireFaceAnchorOfGroup } from "../src/face-anchor-store.js";
 import { loadIdentityAnchors } from "../src/identity-anchors.js";
@@ -39,6 +38,7 @@ import { readLocalPersonaKelChain } from "../src/local-persona-kel.js";
 import { islandRestDirOf, nodeSealedStoreShore } from "../src/sealed-store-island.js";
 import { larBootstrapPath, larDataDir } from "../src/vessel-paths.js";
 import { openVesselSecretHome } from "../src/secret-home-store.js";
+import { readSocialBootstrap } from "../src/social-bootstrap.js";
 
 /** One session proof for a suite's faces: the same chain signs on every vessel the suite stands, as one face's sessions do. */
 export async function suiteSessionProof(label: string): Promise<IslandSessionProof> {
@@ -67,8 +67,7 @@ export async function standRootIsland(args: { repo: Repo; handleIndex: number; b
   const { repo } = args;
   const anchors = await loadIdentityAnchors(args.handleIndex);
   if (!anchors?.signerDid || !anchors.personaKelPrefix || !anchors.deviceEdge) throw new Error("fixture: the face holds no whole anchors on this root");
-  const plugin = JSON.parse(readFileSync(larBootstrapPath(), "utf8")) as { text?: string };
-  const daemonUrl = (JSON.parse(plugin.text ?? '{"tiddlers":{}}') as { tiddlers?: Record<string, { text?: string }> }).tiddlers?.[DAEMON_BAG_ID]?.text;
+  const daemonUrl = readSocialBootstrap(larBootstrapPath())[DAEMON_BAG_ID]?.text;
   if (!daemonUrl) throw new Error("fixture: the root's bootstrap names no daemon document");
   const vesselKey = await loadVesselVerifyingKey();
   const kel = await readLocalPersonaKelChain(repo, anchors.personaKelPrefix);

@@ -19,6 +19,7 @@ import { readdirSync, mkdirSync } from "node:fs";
 import { direct } from "./direct-store.js";
 import { handleRecordPath } from "./face-paths.js";
 import { foundDirect, seatSeedCharter } from "./found-route.js";
+import { readSocialBootstrap, encodeSocialBootstrap } from "../src/social-bootstrap.js";
 
 const foundFace = direct(runFoundTheFace);
 const genesisSource = join(import.meta.dirname, "..", "..", "..", "genesis");
@@ -60,11 +61,10 @@ async function remember(index: number, inventory: Map<string, { index: number; a
 }
 
 function removePlaneEntry(group: string) {
-  const plugin = JSON.parse(readFileSync(larBootstrapPath(), "utf8")) as { text: string };
-  const packed = JSON.parse(plugin.text) as { tiddlers: Record<string, unknown> };
+  const packed = { tiddlers: readSocialBootstrap(larBootstrapPath()) as Record<string, unknown> };
   const planes = personaScopedBagIds(group);
   for (const title of [planes.identities, planes.circles, planes.sessions, planes.persona]) delete packed.tiddlers[title];
-  writeFileSync(larBootstrapPath(), JSON.stringify({ ...plugin, text: JSON.stringify(packed) }, null, 2));
+  writeFileSync(larBootstrapPath(), encodeSocialBootstrap(packed.tiddlers as never));
 }
 
 afterAll(async () => {

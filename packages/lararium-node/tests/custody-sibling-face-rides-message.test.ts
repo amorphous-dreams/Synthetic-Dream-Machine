@@ -13,8 +13,8 @@ function harness(opts: { pulama?: boolean; lockThrows?: boolean; unlockGate?: Pr
     unlockFace: async ({ ordinal }: { ordinal: number }) => { open.add(String(ordinal)); return { reading: "opens", ordinal }; },
     unlockFaces: async () => { await opts.unlockGate; open.add("1"); return [{ reading: "opens", ordinal: 1 }]; },
     unlockedFaces: () => [...open],
-    faceStanding: async ({ ordinal }: { ordinal: number }) => ({ ordinal, fcid: String(ordinal), unlocked: open.has(String(ordinal)) }),
-    lockFace: async (fcid: string) => { open.delete(fcid); },
+    faceStanding: async ({ ordinal }: { ordinal: number }) => ({ ordinal, custodyId: String(ordinal), unlocked: open.has(String(ordinal)) }),
+    lockFace: async (custodyId: string) => { open.delete(custodyId); },
     // Every face here LANDED: its anchors record stands, so each may take the mount.
     readRecord: async () => ({ reading: "opens", plaintext: new Uint8Array() }),
   } as unknown as CustodyHolder;
@@ -30,13 +30,13 @@ function harness(opts: { pulama?: boolean; lockThrows?: boolean; unlockGate?: Pr
   let unlocked = true;
   const order: string[] = [];
   const lockFace = holder.lockFace.bind(holder);
-  (holder as { lockFace: (fcid: string) => Promise<void> }).lockFace = async (fcid) => { order.push(`lockFace ${fcid}`); await lockFace(fcid); };
+  (holder as { lockFace: (custodyId: string) => Promise<void> }).lockFace = async (custodyId) => { order.push(`lockFace ${custodyId}`); await lockFace(custodyId); };
   const lock = vi.fn(async () => { order.push("lock"); });
   (holder as unknown as { lock: () => Promise<void>; isUnlocked: () => boolean }).lock = lock;
   (holder as unknown as { isUnlocked: () => boolean }).isUnlocked = () => unlocked;
   if (opts.pulama === true || opts.lockThrows === true) {
     // A pūlama's lent holder refuses every face lock (the person's own act at the pūlama); a local holder may throw.
-    (holder as { lockFace: (fcid: string) => Promise<void> }).lockFace = async () => { order.push("lockFace refused"); throw new Error("needs-the-human: a face's lock"); };
+    (holder as { lockFace: (custodyId: string) => Promise<void> }).lockFace = async () => { order.push("lockFace refused"); throw new Error("needs-the-human: a face's lock"); };
   }
   const handle = custodyFrameHandler({ holder, lightFace, dropFace, releaseFace, releaseFaces, holdFace, holdFaces, replayLight, closeFaces, recompose, standing: () => "hearth", onLog: () => {}, testScratch: false,
     runAct: async () => ({ ran: true }),

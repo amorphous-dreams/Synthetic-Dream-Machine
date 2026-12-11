@@ -238,16 +238,18 @@ export const CROSSROADS_DOC_URI = bagUri("crossroads");
 // The face's kahua bag — the fleet stage a signed lift writes and no hand edits in place; a recipe library bag the
 // face's own plane serves, mounted read-only (kahua-memory-stage#/the-recipe).
 export const KAHUA_DOC_URI = bagUri("kahua");
+// Every house plugin id opens on this prefix: the genesis seed tags a blob under it `plugin-descriptor`.
+export const HOUSE_PLUGINS_PREFIX = stableLarUri("lararium/plugins/");
 // The memetic-wikitext engine plugin — a named blob CARRIED IN the oracle island's blobs. Its
 // title lives in the lararium MEME NAMESPACE (not the bag doc): a meme/module address
 // the disk projector discards-from-bag, keyed on by plugin.info + the TW5 pack pipeline.
 // A meme namespace carries no relation to a bag-doc identity, so it takes no `bags/`
 // kind-segment.
-export const LARES_MEMETIC_WIKITEXT_PLUGIN_URI = stableLarUri("lararium/plugins/lares/memetic-wikitext");
+export const LARES_MEMETIC_WIKITEXT_PLUGIN_URI = `${HOUSE_PLUGINS_PREFIX}lares/memetic-wikitext`;
 // The house plugin — the second skin beside the grammar: the routes, the face, the engines, the widgets and the house
 // config every face-daemon and domain wiki runs. It requires the grammar and the grammar never requires it, so a wiki
 // that loads it loads the grammar first (plugin.info `dependents`), and a grammar-only wiki renders memes with no house.
-export const LARES_LARARIUM_PLUGIN_URI = stableLarUri("lararium/plugins/lares/lararium");
+export const LARES_LARARIUM_PLUGIN_URI = `${HOUSE_PLUGINS_PREFIX}lares/lararium`;
 
 // Shared tag/state law — consumed by vessel projections, not owned by any one runtime.
 export const GRAMMAR_TAG = stableTagUri("SharktoothSigil");

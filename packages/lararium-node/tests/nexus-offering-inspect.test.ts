@@ -19,7 +19,6 @@ import { offeringAnnounceKey, writeOfferingAnnounce } from "@lararium/mesh/offer
 import {
   computePluginsCid,
   GENESIS_CID_ENGINE_TIDDLER,
-  GENESIS_CID_GRAMMAR_TIDDLER,
   GENESIS_CID_PLUGINS_TIDDLER,
   type GenesisSeed,
 } from "@lararium/mesh/genesis-doc";
@@ -69,7 +68,6 @@ function seedMinimalGenesis(): void {
     blobs: {},
     tiddlers: {
       [GENESIS_CID_ENGINE_TIDDLER]: { tiddler: { cid: "e".repeat(64) } },
-      [GENESIS_CID_GRAMMAR_TIDDLER]: { tiddler: { cid: "b".repeat(64) } },
       [GENESIS_CID_PLUGINS_TIDDLER]: { tiddler: { cid: computePluginsCid([]) } },
     },
   };

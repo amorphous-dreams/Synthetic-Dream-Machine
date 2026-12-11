@@ -199,7 +199,7 @@ async function sealSlot(records: SwarmWikiPort, by: KukuluSigner, device: HoalaD
   const plain = keeperPayloadPack({ node: at.payload.node, faces: at.payload.faces, spent: 0, worn: at.payload.worn });
   try {
     const box = sealToRecipient({ recipientPub: minted.pub, plaintext: plain, info: HOALA_INFO, extraSalt: saltOf(at.lei, at.closure, at.n) });
-    const slot = await signPulamaRecord<"hoala-slot">({ act: "hoala-slot", lei: at.lei, returns: at.returns, n: at.n, closure: at.closure, faces: at.payload.faces.map((f) => ({ fcid: f.fcid, ordinal: f.ordinal })), ...(typeof at.prior === "string" ? { prior: at.prior } : {}), to, box: { e: hex(box.senderEphemeralPub), n: hex(box.aeadNonce), c: hex(box.ciphertext) } }, by) as SignedSlot;
+    const slot = await signPulamaRecord<"hoala-slot">({ act: "hoala-slot", lei: at.lei, returns: at.returns, n: at.n, closure: at.closure, faces: at.payload.faces.map((f) => ({ custodyId: f.custodyId, ordinal: f.ordinal })), ...(typeof at.prior === "string" ? { prior: at.prior } : {}), to, box: { e: hex(box.senderEphemeralPub), n: hex(box.aeadNonce), c: hex(box.ciphertext) } }, by) as SignedSlot;
     device.put(to, minted.secret);
     await records.write(hoalaSlotTitle(), JSON.stringify(slot));
     device.drop(to);
@@ -235,11 +235,11 @@ export async function hoalaString(records: SwarmWikiPort, by: KukuluSigner, devi
   const before = await hoalaSlotRead(records);
   if (before !== null && (await records.read(hoalaUnstrungTitle(before.slot.body.lei))) === null) await hoalaUnstring(records, device, by, "superseded");
   else device.drop();
-  const faces: AdmittedFace[] = at.keys.faces.map((f) => ({ fcid: f.fcid, ordinal: f.ordinal })).sort((x, y) => x.ordinal - y.ordinal);
+  const faces: AdmittedFace[] = at.keys.faces.map((f) => ({ custodyId: f.custodyId, ordinal: f.ordinal })).sort((x, y) => x.ordinal - y.ordinal);
   const strung = await signPulamaRecord<"hoala-strung">({ act: "hoala-strung", returns: at.returns, closure: at.closure, image: at.image, faces, nonce: randomUUID() }, by);
   const lei = pulamaRecordCid(strung);
   await records.write(hoalaLeiTitle(lei), JSON.stringify(strung));
-  await sealSlot(records, by, device, { lei, returns: at.returns, n: 0, closure: at.closure, payload: { node: at.keys.treeKey, faces: at.keys.faces.map((f) => ({ fcid: f.fcid, ordinal: f.ordinal, fck: f.fck, spent: 0 })), spent: 0, worn: at.worn } });
+  await sealSlot(records, by, device, { lei, returns: at.returns, n: 0, closure: at.closure, payload: { node: at.keys.treeKey, faces: at.keys.faces.map((f) => ({ custodyId: f.custodyId, ordinal: f.ordinal, fck: f.fck, spent: 0 })), spent: 0, worn: at.worn } });
   return { lei, returns: at.returns, faces: faces.map((f) => f.ordinal), supersedes: before?.slot.body.lei ?? null };
 }
 
@@ -302,18 +302,18 @@ export async function hoalaSpendLit(records: SwarmWikiPort, by: KukuluSigner, de
   if (typeof at.intent === "string") {
     const spent = await spentForIntent(records, by, at.intent);
     if (spent !== null) {
-      const lit = new Set(at.keys.faces.map((f) => f.fcid));
-      const faces = spent.faces.filter((f) => lit.has(f.fcid));
+      const lit = new Set(at.keys.faces.map((f) => f.custodyId));
+      const faces = spent.faces.filter((f) => lit.has(f.custodyId));
       if (faces.length > 0) return { ...spent, faces, reused: true };
     }
   }
   const read = await standingSlot(records, device, at);
   if ("refusal" in read) return read;
   // THE LEI COVERS THE FACES LIT AT ITS STRINGING that stand lit now, and no other.
-  const strung = new Set(read.slot.body.faces.map((f) => f.fcid));
-  const faces: AdmittedFace[] = at.keys.faces.filter((f) => strung.has(f.fcid)).map((f) => ({ fcid: f.fcid, ordinal: f.ordinal })).sort((x, y) => x.ordinal - y.ordinal);
+  const strung = new Set(read.slot.body.faces.map((f) => f.custodyId));
+  const faces: AdmittedFace[] = at.keys.faces.filter((f) => strung.has(f.custodyId)).map((f) => ({ custodyId: f.custodyId, ordinal: f.ordinal })).sort((x, y) => x.ordinal - y.ordinal);
   if (faces.length === 0) return refuse("hoala-faces-dark", `no face the hand strung the hoʻāla lei for stands lit at this keeper, so its return licenses nothing here; ${HOALA_HAND_CURE}`);
-  const payload: VestPayload = { node: at.keys.treeKey, faces: at.keys.faces.filter((f) => strung.has(f.fcid)).map((f) => ({ fcid: f.fcid, ordinal: f.ordinal, fck: f.fck, spent: 0 })), spent: 0, worn: at.worn };
+  const payload: VestPayload = { node: at.keys.treeKey, faces: at.keys.faces.filter((f) => strung.has(f.custodyId)).map((f) => ({ custodyId: f.custodyId, ordinal: f.ordinal, fck: f.fck, spent: 0 })), spent: 0, worn: at.worn };
   const landed = await hoalaLand(records, by, device, { slot: read.slot, text: read.text, payload, image: at.image, lit: faces, closure: at.closure!, licensed: at.licensed, ...(typeof at.intent === "string" ? { intent: at.intent } : {}) });
   return "refusal" in landed ? landed : { ...landed, faces };
 }

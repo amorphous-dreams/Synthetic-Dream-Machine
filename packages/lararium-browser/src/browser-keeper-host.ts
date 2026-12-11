@@ -179,7 +179,7 @@ export interface KeeperHandArgs {
 /** What the hand's `status` reads: the place's standing, each lit face by ordinal, and each face closing with its unanswered count. */
 export interface KeeperHandStatus {
   readonly place: boolean;
-  readonly faces: ReadonlyArray<{ readonly face: number; readonly fcid: string; readonly lit: boolean }>;
+  readonly faces: ReadonlyArray<{ readonly face: number; readonly custodyId: string; readonly lit: boolean }>;
   readonly closing: ReadonlyArray<{ readonly face: number; readonly unanswered: number; readonly note: string }>;
   readonly sessions: number;
   /** The admitted roots (images, floor pins innermost-first), where the place stands unlocked to read them. */
@@ -409,11 +409,11 @@ export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader } = 
     if (!made) throw new PulamaRefused("pulama-frame-malformed", `this keeper holds no store named ${named}`);
     const k = await made;
     if (verb === "status") {
-      const lit = new Set(heldFaceEntries(named).map(([, fcid]) => fcid));
+      const lit = new Set(heldFaceEntries(named).map(([, custodyId]) => custodyId));
       const index = await readFaceIndexEntries(named);
       const status: KeeperHandStatus = {
         place: browserCustodyUnlocked(named),
-        faces: index.flatMap((e, face) => (e ? [{ face, fcid: e.fcid, lit: lit.has(e.fcid) }] : [])),
+        faces: index.flatMap((e, face) => (e ? [{ face, custodyId: e.custodyId, lit: lit.has(e.custodyId) }] : [])),
         closing: k.server.closing(),
         sessions: k.server.sessions(),
         ...(browserCustodyUnlocked(named) ? { roots: await readAdmittedRoots(named) } : {}),

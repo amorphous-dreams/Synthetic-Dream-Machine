@@ -69,6 +69,7 @@ import { fleetLineageOf } from "../src/fleet-lineage.js";
 import { nodeNexusIsland } from "../src/nexus-standing.js";
 import { scratchRoot as root, scratchHome, it } from "./support/scratch-fixture.js";
 import { keepHouse } from "./support/kept-house.js";
+import { encodeSocialBootstrap } from "../src/social-bootstrap.js";
 
 const REALM = "a".repeat(64);
 const nymOf = (byte: number) => ed.getPublicKeyAsync(new Uint8Array(32).fill(byte)).then(hex);
@@ -84,7 +85,7 @@ const house = keepHouse("lares-edge-shadow-ring-", async () => {
     await repo.flush();
     mkdirSync(dirname(larBootstrapPath()), { recursive: true });
     const packed = { [DAEMON_BAG_ID]: { title: DAEMON_BAG_ID, text: handle.url, kind: "registry" } };
-    writeFileSync(larBootstrapPath(), JSON.stringify({ text: JSON.stringify({ tiddlers: packed }) }), "utf8");
+    writeFileSync(larBootstrapPath(), encodeSocialBootstrap(packed as never), "utf8");
   });
 });
 beforeEach(() => house.into(root, scratchHome));

@@ -164,8 +164,8 @@ describe("the face proof's custody records and signing doors", () => {
     const face = findFace(readFaceIndexSync(c.homes.identity), { ordinal: 0 })!;
     for (const [file, record, keyClass] of [[files[0]!, "face-proof-key", "seed"], [files[1]!, "vessel-face-key", "device-minted"]] as const) {
       await expect(writeFaceCarrier({
-        io: c.io, key: mintFck(), treePath: faceTreePath(c.homes.identity, face.fcid),
-        carrier: faceCarrierFor(c.homes, face.fcid, file, { record, keyClass }), plaintext: secretOf(200),
+        io: c.io, key: mintFck(), treePath: faceTreePath(c.homes.identity, face.custodyId),
+        carrier: faceCarrierFor(c.homes, face.custodyId, file, { record, keyClass }), plaintext: secretOf(200),
       })).rejects.toThrow(TreeKeyRefusal);
     }
     files.forEach((f, i) => {

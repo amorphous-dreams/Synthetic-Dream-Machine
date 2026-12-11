@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // release-manifest — the record a release carries beside its image index: one image digest bound to the genesis
-// seed CID, the engine CID and the grammar CID (lar:///ha.ka.ba/lararium/mesh/harbor#/the-release-manifest).
+// seed CID and the engine CID (lar:///ha.ka.ba/lararium/mesh/harbor#/the-release-manifest).
 //
 //   emit       --image <sha256:… | name@sha256:…> [--genesis <dir>] [--platform <os/arch>]... [--out <file>]
 //   verify     --manifest <file> [--genesis <dir>] [--image <ref>] | --manifest <file> --from-image <ref>
-//   read-image --image <ref>      the three CIDs an image carries, read by running that image
+//   read-image --image <ref>      the two CIDs an image carries, read by running that image
 //
 // The record holds content addresses alone: no time, no host, no version, no builder. Two emitters over the same
 // inputs print identical bytes. The operator builds and pushes the multi-arch index as a separate release act;
@@ -17,9 +17,8 @@
 //
 // THE FLOOR'S SHAPE. The engine CID reads off the genesis floor manifest (format, engine, plugins, records: a
 // manifest naming grammar refuses `floor-manifest-malformed`), and must agree with the seed's engine witness; the
-// floor's `plugins` must name the sha256 of the `floor-plugin-offering` entry's bytes. GRAMMAR STAYS IN THE RECORD:
-// the cofound offer reads exactly image, genesis, engine and grammar (`cofound.ts` `readManifest`), so the record
-// keeps its grammar CID, read off the seed's grammar witness, until the joint R2 sweep retires both together.
+// floor's `plugins` must name the sha256 of the `floor-plugin-offering` entry's bytes. The record names no grammar:
+// the grammar drifts by use and holds no epoch, and the cofound offer reads exactly image, genesis and engine.
 import { readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
@@ -30,10 +29,10 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const node = await import(pathToFileURL(resolve(ROOT, "packages/lararium-node/dist/src/index.js")).href);
 const mesh = await import(pathToFileURL(resolve(ROOT, "packages/lararium-mesh/dist/index.js")).href);
 // Each address rides the record in the house's one spelling, bare sha256 hex: the seed CID over the published seed
-// bytes (`genesisSeedCid`), the engine and grammar CIDs as the genesis seed and the CAS spell them.
+// bytes (`genesisSeedCid`), the engine CID as the genesis seed and the CAS spell it.
 const SEED_CID = /^[0-9a-f]{64}$/;
 const REGION_CID = /^[0-9a-f]{64}$/;
-const SHAPE = { seedCid: SEED_CID, engineCid: REGION_CID, grammarCid: REGION_CID };
+const SHAPE = { seedCid: SEED_CID, engineCid: REGION_CID };
 
 const PLATFORM = /^[a-z0-9]+\/[a-z0-9_]+(?:\/[a-z0-9]+)?$/;
 function assertPlatforms(platforms) {
@@ -48,11 +47,10 @@ function shapeDifferences(manifest) {
     const got = value && typeof value === "object" && !Array.isArray(value) ? Object.keys(value).sort().join(",") : "(no object)";
     if (got !== wanted) out.push(`${where}: fields=${got} expected=${wanted}`);
   };
-  keys(manifest, "engine,format,genesis,grammar,image", "record");
+  keys(manifest, "engine,format,genesis,image", "record");
   keys(manifest?.image, "digest,platforms", "image");
   keys(manifest?.genesis, "seedCid", "genesis");
   keys(manifest?.engine, "cid", "engine");
-  keys(manifest?.grammar, "cid", "grammar");
   try { assertPlatforms(manifest?.image?.platforms); } catch (error) { out.push(`image.platforms: ${error.message}`); }
   return out;
 }
@@ -93,7 +91,6 @@ function readGenesisCids(genesisDir) {
   const cids = {
     seedCid: node.genesisSeedCid(bytes),
     engineCid: floor.engine,
-    grammarCid: node.readGenesisGrammarCid(genesisDir),
   };
   assertCids(cids, "genesis");
   return cids;
@@ -125,7 +122,6 @@ export function buildReleaseManifest({ image, genesisDir = resolve(ROOT, "genesi
     image: { digest, platforms: named },
     genesis: { seedCid: cids.seedCid },
     engine: { cid: cids.engineCid },
-    grammar: { cid: cids.grammarCid },
   };
 }
 
@@ -149,7 +145,6 @@ export function verifyReleaseManifest(manifest, { genesisDir = resolve(ROOT, "ge
   compare("format", manifest?.format, "lararium-release-manifest");
   compare("genesis.seedCid", manifest?.genesis?.seedCid, expected.seedCid);
   compare("engine.cid", manifest?.engine?.cid, expected.engineCid);
-  compare("grammar.cid", manifest?.grammar?.cid, expected.grammarCid);
   if (typeof manifest?.image?.digest !== "string" || !IMAGE_DIGEST.test(manifest.image.digest)) {
     differences.push(`image.digest: manifest=${String(manifest?.image?.digest)} expected=sha256:<64 lowercase hex>`);
   }
@@ -164,10 +159,10 @@ export function verifyReleaseManifest(manifest, { genesisDir = resolve(ROOT, "ge
   return { ok: differences.length === 0, differences };
 }
 
-// Runs INSIDE the image: reads the three CIDs and proves every CAS blob the seed names hashes to its address.
-const imageReadScript = `import('/app/packages/lararium-node/dist/src/index.js').then(async n => { const {readFileSync}=await import('node:fs'); const {createHash}=await import('node:crypto'); const dir='/app/genesis'; const bytes=readFileSync(dir+'/seed.json'); if (!n.readGenesisCasManifest(dir)) throw new Error('image genesis seed or CAS manifest unreadable'); for (const [id,b] of Object.entries(JSON.parse(bytes.toString('utf8')).blobs||{})) { if (createHash('sha256').update(readFileSync(dir+'/cas/'+b.sha256)).digest('hex')!==b.sha256) throw new Error('image CAS blob '+id+' does not hash to its address'); } console.log(JSON.stringify({ seedCid:n.genesisSeedCid(bytes), engineCid:n.readGenesisEngineCid(dir), grammarCid:n.readGenesisGrammarCid(dir) })); }).catch(e => { console.error(e.message); process.exitCode=1; });`;
+// Runs INSIDE the image: reads the two CIDs and proves every CAS blob the seed names hashes to its address.
+const imageReadScript = `import('/app/packages/lararium-node/dist/src/index.js').then(async n => { const {readFileSync}=await import('node:fs'); const {createHash}=await import('node:crypto'); const dir='/app/genesis'; const bytes=readFileSync(dir+'/seed.json'); if (!n.readGenesisCasManifest(dir)) throw new Error('image genesis seed or CAS manifest unreadable'); for (const [id,b] of Object.entries(JSON.parse(bytes.toString('utf8')).blobs||{})) { if (createHash('sha256').update(readFileSync(dir+'/cas/'+b.sha256)).digest('hex')!==b.sha256) throw new Error('image CAS blob '+id+' does not hash to its address'); } console.log(JSON.stringify({ seedCid:n.genesisSeedCid(bytes), engineCid:n.readGenesisEngineCid(dir) })); }).catch(e => { console.error(e.message); process.exitCode=1; });`;
 
-/** Read the three genesis CIDs carried by an image. `exec` receives argv and returns {status,stdout,stderr}. */
+/** Read the two genesis CIDs carried by an image. `exec` receives argv and returns {status,stdout,stderr}. */
 export async function readImage({ image, platform, exec = defaultExec }) {
   digestOfImage(image);
   if (platform !== undefined) assertPlatforms([platform]);
@@ -235,7 +230,7 @@ async function main(argv) {
     let checked;
     if (options["from-image"]) {
       result = await verifyAgainstImage(manifest, { image: options["from-image"] });
-      checked = `the image carries the record's genesis, engine and grammar on ${manifest?.image?.platforms?.join(", ")}`;
+      checked = `the image carries the record's genesis and engine on ${manifest?.image?.platforms?.join(", ")}`;
     } else {
       result = verifyReleaseManifest(manifest, { genesisDir: options.genesis ?? resolve(ROOT, "genesis"), image: options.image });
       checked = options.image ? "the record matches the genesis directory and the image digest given" : "the record matches the genesis directory; NO image got read (pass --from-image <ref> to check the image itself)";

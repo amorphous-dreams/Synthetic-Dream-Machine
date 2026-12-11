@@ -149,8 +149,8 @@ function pulamaDoor(lent: readonly number[], open: readonly number[]) {
   const unlockFaceCalls: unknown[] = [];
   const composed: Array<number | undefined> = [];
   const holder = {
-    isUnlocked: () => true, attemptsLeft: () => 0, openedSlot: () => "pulama", unlockedFaces: () => open.map((o) => `fcid-${o}`),
-    faceStanding: async ({ ordinal }: { ordinal: number }) => (open.includes(ordinal) || lent.includes(ordinal) ? { ordinal, fcid: `fcid-${ordinal}`, unlocked: open.includes(ordinal) } : null),
+    isUnlocked: () => true, attemptsLeft: () => 0, openedSlot: () => "pulama", unlockedFaces: () => open.map((o) => `custodyId-${o}`),
+    faceStanding: async ({ ordinal }: { ordinal: number }) => (open.includes(ordinal) || lent.includes(ordinal) ? { ordinal, custodyId: `custodyId-${ordinal}`, unlocked: open.includes(ordinal) } : null),
     unlockFace: async (face: unknown) => { unlockFaceCalls.push(face); return { reading: "attempts-spent" }; },
     unlockFaces: async () => { unlockFaceCalls.push("all"); return []; },
     unlock: async () => ({ reading: "already-unlocked" }), lock: async () => {},

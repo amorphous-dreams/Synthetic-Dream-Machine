@@ -2,7 +2,7 @@ import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 // This suite stands as the person at the terminal: its root acts carry no ward route, and the suite's person answers (seat-harness#/the-ward).
 seatSuiteWard();
 import { ensureFaceCustodyOfGroup } from "../src/face-route.js";
-import { cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { AutomergeUrl } from "@automerge/automerge-repo";
@@ -35,6 +35,7 @@ import { foundDirect, seatSeedCharter } from "./found-route.js";
 import { founderAndJoineeActs, frontierFromFoundingSeed } from "./admit-acts.js";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import { withMemorySecretHome } from "../../lararium-mesh/tests/secret-home-fixture.js";
+import { readSocialBootstrap } from "../src/social-bootstrap.js";
 const genesisSource = join(import.meta.dirname, "..", "..", "..", "genesis");
 const foundFace = direct(runFoundTheFace);
 const land = direct(runInit);
@@ -57,8 +58,7 @@ function scratchRoot(): { root: string; genesisDir: string } {
 }
 
 function packedBootstrap(): Record<string, { text: string }> {
-  const plugin = JSON.parse(readFileSync(larBootstrapPath(), "utf8")) as { text: string };
-  return (JSON.parse(plugin.text) as { tiddlers: Record<string, { text: string }> }).tiddlers;
+  return readSocialBootstrap(larBootstrapPath());
 }
 
 async function daemonMountPins(): Promise<Record<string, string>> {

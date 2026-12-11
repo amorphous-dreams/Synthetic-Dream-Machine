@@ -22,7 +22,7 @@ import { Repo, type DocHandle } from "@automerge/automerge-repo";
 import { materializeGenesisIsland } from "../src/genesis-intake.js";
 import { mergeGuarded } from "../src/prototype-key-shore.js";
 import {
-  GENESIS_CID_ENGINE_TIDDLER, GENESIS_CID_GRAMMAR_TIDDLER, GENESIS_CID_PLUGINS_TIDDLER,
+  GENESIS_CID_ENGINE_TIDDLER, GENESIS_CID_PLUGINS_TIDDLER,
   computeEngineCid, computeGrammarCid, floorGenesisDocUrl, type GenesisSeed,
 } from "../src/genesis-doc.js";
 import { plainField, ENGINE_CORE_ID, LARES_MEMETIC_WIKITEXT_PLUGIN_URI, type LarDoc } from "../src/index.js";
@@ -33,6 +33,8 @@ const BAKE_A = seed("genesis-seed-grammar-aacd2f0d.json");
 const BAKE_B = seed("genesis-seed-grammar-2f9cf234.json");
 
 const FLOOR_TIDDLER = "lar:///ha.ka.ba/bags/floor/genesis-cid-floor";
+// The retired grammar witness: a seed bakes none now, but the two pinned bakes predate its retirement and still carry it.
+const GENESIS_CID_GRAMMAR_TIDDLER = "lar:///ha.ka.ba/bags/floor/genesis-cid-grammar";
 const OPERATOR_NOTE = "lar:///ha.ka.ba/test/operator/note";
 
 interface IslandReading { engine: unknown; grammar: unknown; plugins: unknown; floor: unknown; grammarBlob: unknown; blobs: Record<string, string> }

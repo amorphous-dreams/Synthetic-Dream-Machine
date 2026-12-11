@@ -55,7 +55,7 @@
  *
  * ── A FACE CLOSES IN TWO PHASES ─────────────────────────────────────────────────────────────────
  * No global now: a vessel cannot learn of a lock by sampling, since every sample arrives old. So the pūlama never locks a lit
- * face first. `closeFace` sends `{t:"closing", fcid, opening}` to every session that holds it lit, keeps the key (its records still
+ * face first. `closeFace` sends `{t:"closing", custodyId, opening}` to every session that holds it lit, keeps the key (its records still
  * serve the vessel's drain) and names the face closing in every standing; each vessel answers `face.closed` once its face actor
  * stopped admitting, refused its undelivered visits, drained its saves and told its island. Only then does the key lock. A
  * face no session holds lit, and no ended life it lit still holds, locks at once. A vessel that never answers leaves the face closing with no clock: `closing()` names it
@@ -115,7 +115,7 @@ export function nodeKeeperHolder(holder: CustodyHolder): KeeperHolder {
     attemptsLeft: () => holder.attemptsLeft(),
     openedSlot: () => holder.openedSlot(),
     unlockedFaces: () => holder.unlockedFaces(),
-    ...(holder.faceOpening ? { faceOpening: (fcid: string) => holder.faceOpening!(fcid) } : {}),
+    ...(holder.faceOpening ? { faceOpening: (custodyId: string) => holder.faceOpening!(custodyId) } : {}),
     ...(holder.onOpened ? { onOpened: (l: () => void) => holder.onOpened!(l) } : {}),
     ...(holder.onClosed ? { onClosed: (l: () => void) => holder.onClosed!(l) } : {}),
     derive: (domain) => holder.derive(domain),
@@ -134,11 +134,11 @@ export function nodeKeeperHolder(holder: CustodyHolder): KeeperHolder {
     exclusive: (act) => holder.exclusive(act),
     faceStanding: (face) => holder.faceStanding(face),
     wardPublicKey: (face) => holder.wardPublicKey(face),
-    lockFace: (fcid) => holder.lockFace(fcid),
+    lockFace: (custodyId) => holder.lockFace(custodyId),
     lock: () => holder.lock(),
     isHome: (h) => HOMES.has(h),
     classify,
-    faceIds: () => readFaceIndexSync(holder.homes.identity).faces.map((f) => ("fcid" in f ? f.fcid : null)),
+    faceIds: () => readFaceIndexSync(holder.homes.identity).faces.map((f) => ("custodyId" in f ? f.custodyId : null)),
     hearthLife: () => readVesselLife(holder.homes.storage),
     isLife: isVesselLife,
   };

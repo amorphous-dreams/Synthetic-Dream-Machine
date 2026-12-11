@@ -52,6 +52,7 @@ import { vesselCustodyHomes } from "../src/vault-carriers.js";
 import { openNodeVessel } from "../src/open-node-vessel.js";
 import { DurableNodeFSStorageAdapter } from "../src/durable-storage-adapter.js";
 import { larBootstrapPath } from "../src/vessel-paths.js";
+import { encodeSocialBootstrap } from "../src/social-bootstrap.js";
 
 const repoRoot = new URL("../../..", import.meta.url).pathname;
 const BOOTSTRAP_ADDRESS = "automerge:wire-bootstrap-daemon";
@@ -116,7 +117,7 @@ function writeBootstrap(bootstrapDaemon: string | null): void {
   const path = larBootstrapPath();
   mkdirSync(dirname(path), { recursive: true });
   const tiddlers = bootstrapDaemon === null ? {} : { [DAEMON_BAG_ID]: { text: bootstrapDaemon } };
-  writeFileSync(path, JSON.stringify({ text: JSON.stringify({ tiddlers }) }));
+  writeFileSync(path, encodeSocialBootstrap(tiddlers as never));
 }
 
 /** Open the node vessel and return the refusal it raises. */

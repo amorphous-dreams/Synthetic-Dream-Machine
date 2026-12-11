@@ -79,7 +79,7 @@ describe("Browser startup contract — seed-derived HTTP/OPFS source", () => {
     const cids = bodies.map((b) => sha256HexBytesSync(b));
     const byCid = new Map(cids.map((cid, i) => [cid, bodies[i]!]));
     const manifest = {
-      format: "lar-genesis-cas/v1", engineCid: "e", grammarCid: "g", pluginsCid: "p",
+      format: "lar-genesis-cas/v1", engineCid: "e", pluginsCid: "p",
       blobs: cids.map((cid, i) => ({ cid, id: `blob-${i}`, mimeType: "application/octet-stream", version: "test" })),
     } as unknown as Parameters<typeof fetchGenesisCasToOpfs>[0];
     let silentSignal: AbortSignal | undefined;

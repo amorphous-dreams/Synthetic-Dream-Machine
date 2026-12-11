@@ -2,8 +2,8 @@
  * browser-custody-rekey — THE GLASS'S REKEY: every custody tree the person's current passphrase opens takes the new one together
  * (the glass twin of the pūlama's `rekey`; rulings/2026-12-10-hand-acts-at-terminal-or-glass).
  *
- * A browser binds one passphrase over several trees: the place tree (`custody-slots`), each face's own tree (`face-slots/<fcid>`),
- * each face root's ward (`ward/root/<fcid>/slots`) and each face's ward key (`ward/sign/<group>/slots`). A rekey that moved one
+ * A browser binds one passphrase over several trees: the place tree (`custody-slots`), each face's own tree (`face-slots/<custodyId>`),
+ * each face root's ward (`ward/root/<custodyId>/slots`) and each face's ward key (`ward/sign/<group>/slots`). A rekey that moved one
  * tree alone would leave the others under the old passphrase, so this act walks every tree the store holds: where the current
  * route opens it, the new passphrase binds one more slot over the same key, each single-pin slot the current route opened leaves,
  * and the tree commits ONCE; a tree the current route opens none of stays as it stands, and the answer names it (it keeps a

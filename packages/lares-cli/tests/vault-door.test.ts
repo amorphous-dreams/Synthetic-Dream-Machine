@@ -128,9 +128,9 @@ describe("vault door — one face's own tree", () => {
     if (u.reading !== "opens") throw new Error("node key did not open");
     const holder = makeCustodyHolder({ io, homes });
     await holder.adopt(u.treeKey);
-    const { fcid } = await holder.foundFace({ group: "1".repeat(64), slots: [{ t: 1, pins: [{ kind: "passphrase", passphrase: PW }] }] });
+    const { custodyId } = await holder.foundFace({ group: "1".repeat(64), slots: [{ t: 1, pins: [{ kind: "passphrase", passphrase: PW }] }] });
     await holder.lock();
-    return fcid;
+    return custodyId;
   }
 
   it("★ status prints a face as one counted line with digests, never its entries by name ★", async () => {
@@ -143,15 +143,15 @@ describe("vault door — one face's own tree", () => {
   });
 
   it("★ bind --face N lands in the face's own tree and leaves the node tree at its one slot ★", async () => {
-    const fcid = await foundOneFace();
+    const custodyId = await foundOneFace();
     answers.push("p", PW, "n", PW2);
     expect(await run("bind", "face=0", "passphrase=true")).toBe(0);
     expect(await slots()).toHaveLength(1);                                                     // the node tree is untouched
     const homes = vesselCustodyHomes();
     const io = new FsCustodyIo(homes);
-    const second = await openFaceTree({ io, homes, fcid, credentials: [{ kind: "passphrase", passphrase: PW2 }] });
+    const second = await openFaceTree({ io, homes, custodyId, credentials: [{ kind: "passphrase", passphrase: PW2 }] });
     expect(second.reading).toBe("opens");
-    const refusal = await openFaceTree({ io, homes, fcid, credentials: [{ kind: "passphrase", passphrase: "not-a-route" }] });
+    const refusal = await openFaceTree({ io, homes, custodyId, credentials: [{ kind: "passphrase", passphrase: "not-a-route" }] });
     expect(refusal.reading).toBe("no-slot-opens");                                             // CONTROL
   });
 

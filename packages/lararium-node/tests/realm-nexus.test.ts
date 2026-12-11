@@ -60,6 +60,7 @@ import { seedFleet } from "./fleet-seed-fixture.js";
 import { scratchRoot as root, scratchHome, it } from "./support/scratch-fixture.js";
 import { keepHouse } from "./support/kept-house.js";
 import { seedFoundedDaemonDoc } from "./founded-daemon-fixture.js";
+import { encodeSocialBootstrap } from "../src/social-bootstrap.js";
 
 const REALM = "b1".repeat(32), OTHER_REALM = "b2".repeat(32), MEMBER = "c3".repeat(32), JOINER = "d4".repeat(32);
 
@@ -90,7 +91,7 @@ const house = keepHouse("lares-realm-nexus-", async () => {
     const { mkdirSync, writeFileSync } = await import("node:fs");
     const { dirname } = await import("node:path");
     mkdirSync(dirname(larBootstrapPath()), { recursive: true });
-    writeFileSync(larBootstrapPath(), JSON.stringify({ text: JSON.stringify({ tiddlers: { [DAEMON_BAG_ID]: { title: DAEMON_BAG_ID, text: daemon.url, kind: "registry" } } }) }), "utf8");
+    writeFileSync(larBootstrapPath(), encodeSocialBootstrap({ [DAEMON_BAG_ID]: { title: DAEMON_BAG_ID, text: daemon.url, kind: "registry" } } as never), "utf8");
   });
 });
 beforeEach(() => {

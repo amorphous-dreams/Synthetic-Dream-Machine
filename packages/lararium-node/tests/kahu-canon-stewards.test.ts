@@ -58,12 +58,13 @@ import { larBootstrapPath, larDataDir, larSealHome } from "../src/vessel-paths.j
 import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
 import { foundHearthDirect } from "./found-route.js";
 import { readFileSync } from "node:fs";
+import { readSocialBootstrap } from "../src/social-bootstrap.js";
 
 vi.setConfig({ testTimeout: 300_000, hookTimeout: 300_000 });
 const GENESIS = join(import.meta.dirname, "..", "..", "..", "genesis");
 const roots: string[] = [];
 afterAll(() => { for (const r of roots) rmSync(r, { recursive: true, force: true }); });
-const groupPin = (): string => Object.entries((JSON.parse((JSON.parse(readFileSync(larBootstrapPath(), "utf8")) as { text: string }).text) as { tiddlers: Record<string, { text: string }> }).tiddlers).find(([title]) => title.startsWith(`${PERSONA_MEMBERSHIP_PREFIX}/`))![1].text!;
+const groupPin = (): string => Object.entries((({ tiddlers: readSocialBootstrap(larBootstrapPath()) }) as { tiddlers: Record<string, { text: string }> }).tiddlers).find(([title]) => title.startsWith(`${PERSONA_MEMBERSHIP_PREFIX}/`))![1].text!;
 
 /** A hand that is NOT the hearth's Kahu steward: its own face-class key, sealing its own registration. */
 async function sibling(seedByte: number): Promise<StewardSigner> {

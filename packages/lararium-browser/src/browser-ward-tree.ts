@@ -3,10 +3,10 @@
  * the keystore's tree key, and opens only fresh from the face's human route for one act.
  *
  * ── WHAT RESTS WHERE ─────────────────────────────────────────────────────────────────────────────
- * The keystore keeps, per face custody tree `<fcid>`, the ward tree at `ward/root/<fcid>/slots` (a keyslot tree over the face's human
- * routes: a passphrase or a paper sheet, never a passkey) and the root at `ward/root/<fcid>/persona-root`, sealed in the ward's own frame. The
+ * The keystore keeps, per face custody tree `<custodyId>`, the ward tree at `ward/root/<custodyId>/slots` (a keyslot tree over the face's human
+ * routes: a passphrase or a paper sheet, never a passkey) and the root at `ward/root/<custodyId>/persona-root`, sealed in the ward's own frame. The
  * sealed roster (`persona-root-roster`, under the keystore's tree key) names each held root by its face's tree and PUBLIC key, so a
- * possession check reads no seed, and `ward/root/<fcid>/public-key` carries the same public key beside the ward, so a ward act's signer
+ * possession check reads no seed, and `ward/root/<custodyId>/public-key` carries the same public key beside the ward, so a ward act's signer
  * names its key while the page's custody stands locked (a signature under any other key refuses). No door of `browser-custody` reads, writes, moves or removes a ward record.
  *
  * ── ONE ACT, ONE UNLOCK ──────────────────────────────────────────────────────────────────────────

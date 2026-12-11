@@ -48,7 +48,7 @@ import { askShown, answerRefusal, buildWardedAnswer, type AskShown } from "@lara
 import { type PersonaKelEvent } from "@lararium/mesh/persona-kel";
 import { type DelegationCite, type DelegationPolicy } from "@lararium/mesh/intent-delegation";
 import { findOrThrow, makeCatalogAccessor } from "@lararium/tw5";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { larBootstrapPath } from "../vessel-paths.js";
 import { bootFacePlanes } from "../boot-face-planes.js";
 import { listAnchoredPersonas, loadIdentityAnchors } from "../identity-anchors.js";
@@ -61,6 +61,7 @@ import { fleetFaceChainForVessel } from "../fleet-lineage.js";
 import { FaceNotNamed } from "../face-selector.js";
 import { unlockedFaceOrdinals, withWardKeyCustody } from "../custody-seat.js";
 import { readVesselEdgeBoard } from "../edge-board.js";
+import { readSocialBootstrap } from "../social-bootstrap.js";
 
 export class IntentRefused extends Error { override name = "IntentRefused"; }
 /** The named face, else the ONE face standing open; `held` (the open faces holding anchors) gates the choice and never makes it. */
@@ -154,9 +155,7 @@ function bootstrapPersonaUrlOf(group: string): string | null {
   try {
     const path = larBootstrapPath();
     if (!existsSync(path)) return null;
-    const plugin = JSON.parse(readFileSync(path, "utf8")) as { text?: string };
-    const tiddlers = (JSON.parse(plugin.text ?? "{}") as { tiddlers?: Record<string, { text?: string }> }).tiddlers ?? {};
-    return bootFacePlanes(tiddlers, group).personaUrl;
+    return bootFacePlanes(readSocialBootstrap(path), group).personaUrl;
   } catch { return null; }
 }
 

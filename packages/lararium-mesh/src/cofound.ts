@@ -76,12 +76,11 @@ export type CofoundRefusalCode =
   | "cofound-join-malformed" | "cofound-hand-mismatch" | "cofound-image-mismatch" | "cofound-cadence-malformed"
   | "cofound-cadence-is-a-seat";
 
-/** The four addresses a release manifest binds: the image digest and the genesis, engine and grammar CIDs. */
+/** The three addresses a release manifest binds: the image digest and the genesis and engine CIDs. */
 export interface ReleaseManifestAddresses {
   readonly image:   string;   // `sha256:` and 64 lower hex, an OCI image index digest
   readonly genesis: string;   // CIDv1 raw sha-256, base32
   readonly engine:  string;
-  readonly grammar: string;
 }
 
 /** A founder's public material: the seat key, the digest of its cold successor, and its hearth's cadence key. */
@@ -145,11 +144,11 @@ const isDigest = (v: unknown): v is string => typeof v === "string" && HEX64.tes
 
 function readManifest(v: unknown): ReleaseManifestAddresses | null {
   const m = record(v);
-  if (!m || !exactKeys(m, ["image", "genesis", "engine", "grammar"])) return null;
-  const { image, genesis, engine, grammar } = m;
+  if (!m || !exactKeys(m, ["image", "genesis", "engine"])) return null;
+  const { image, genesis, engine } = m;
   if (typeof image !== "string" || !IMAGE_DIGEST.test(image)) return null;
-  for (const cid of [genesis, engine, grammar]) if (!isRawSha256Cid(cid)) return null;
-  return { image, genesis: genesis as string, engine: engine as string, grammar: grammar as string };
+  for (const cid of [genesis, engine]) if (!isRawSha256Cid(cid)) return null;
+  return { image, genesis: genesis as string, engine: engine as string };
 }
 
 function readSeat(r: Record<string, unknown>): CofoundSeat | null {
@@ -410,7 +409,7 @@ export function cofoundReadBack(offer: CofoundOffer, image: CharterInceptionImag
   ];
   for (const key of read.keys) lines.push(`${key === own.seat ? "offer seat" : "joining seat"}: ${seatFingerprint(key)} key ${key}`);
   lines.push(`offer hearth cadence key: ${own.cadence.key}`, `charter law: ${own.charterLaw}`,
-    `release: image ${own.manifest.image} genesis ${own.manifest.genesis} engine ${own.manifest.engine} grammar ${own.manifest.grammar}`);
+    `release: image ${own.manifest.image} genesis ${own.manifest.genesis} engine ${own.manifest.engine}`);
   return lines;
 }
 

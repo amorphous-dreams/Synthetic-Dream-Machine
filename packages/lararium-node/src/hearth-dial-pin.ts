@@ -21,11 +21,11 @@
  * Meme: lar:///ha.ka.ba/lararium/node/hearth-dial-pin
  */
 
-import { readFileSync } from "node:fs";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { readAdmitGatePin } from "@lararium/mesh/admit-gate-pin";
 import { type GateBundlePin } from "@lararium/mesh/gate-bundle-door";
 import { ownEntry } from "@lararium/mesh/stored-value";
+import { readSocialBootstrap } from "./social-bootstrap.js";
 
 /** The hearth's `ws://…/ws` relay — where this joinee dials. */
 export const HEARTH_SYNC_URL_TIDDLER = `${DAEMON_BAG_ID}/hearth/sync-url`;
@@ -95,10 +95,7 @@ export interface HearthIslandPin {
 }
 
 type PackedTiddlers = Record<string, { text?: unknown }> | undefined;
-const packedOf = (bootstrapPath: string): PackedTiddlers => {
-  const plugin = JSON.parse(readFileSync(bootstrapPath, "utf8")) as { text?: string };
-  return (JSON.parse(plugin.text ?? "{}") as { tiddlers?: Record<string, { text?: unknown }> }).tiddlers;
-};
+const packedOf = (bootstrapPath: string): PackedTiddlers => readSocialBootstrap(bootstrapPath);
 
 /** The island half off packed tiddlers: `undefined` where a tiddler reads torn (one island half, a malformed key), `null` where none rests. */
 function islandOf(tiddlers: PackedTiddlers): HearthIslandPin | null | undefined {

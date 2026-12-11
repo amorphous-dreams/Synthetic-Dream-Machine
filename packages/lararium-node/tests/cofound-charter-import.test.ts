@@ -28,7 +28,7 @@ const seedOf = (n: number): Uint8Array => new Uint8Array(32).fill(n);
 const key = async (n: number): Promise<string> => hex(await ed.getPublicKeyAsync(seedOf(n)));
 const hand = async (n: number) => ({ signer: await key(n), sign: async (b: Uint8Array) => hex(await ed.signAsync(b, seedOf(n))) });
 const cidOf = (text: string): string => cidV1Sha256(new TextEncoder().encode(text));
-const MANIFEST = { image: `sha256:${"ab".repeat(32)}`, genesis: cidOf("genesis"), engine: cidOf("engine"), grammar: cidOf("grammar") };
+const MANIFEST = { image: `sha256:${"ab".repeat(32)}`, genesis: cidOf("genesis"), engine: cidOf("engine") };
 const LAW = "lar:///ha.ka.ba/lararium/mesh/kahu#/seed-and-nexus";
 
 const sealHome = (): string => join(root, "state", "nexus");

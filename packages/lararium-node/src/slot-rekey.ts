@@ -61,8 +61,8 @@ export function rekeyServingTree(io: CustodyIo, homes: CustodyHomes, credentials
 }
 
 /** A face slot's ward tree takes the new passphrase beside the face tree. */
-export function rekeyWardTree(io: CustodyIo, homes: CustodyHomes, fcid: string, credentials: readonly Credential[], spec: SlotSpec): Promise<CompanionRekey> {
-  const path = wardTreePath(homes.identity, fcid);
+export function rekeyWardTree(io: CustodyIo, homes: CustodyHomes, custodyId: string, credentials: readonly Credential[], spec: SlotSpec): Promise<CompanionRekey> {
+  const path = wardTreePath(homes.identity, custodyId);
   return rekeyCompanion({ io, path, tree: "ward", credentials, spec,
     commit: (expected, key, tree) => commitWardTree({ io, path, expected, key: key as Parameters<typeof commitWardTree>[0]["key"], tree, carriers: [] }) });
 }

@@ -16,7 +16,7 @@
  * W1–W3 load the watch by name, so on the parent they read red at the missing export.
  */
 import { afterAll, describe, expect, test, vi } from "vitest";
-import { cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PERSONA_MEMBERSHIP_PREFIX } from "@lararium/mesh/lar-uris";
@@ -28,6 +28,7 @@ import { ownedStore } from "../src/owned-store.js";
 import { larBootstrapPath, larDataDir, larSealHome } from "../src/vessel-paths.js";
 import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
 import { foundHearthDirect } from "./found-route.js";
+import { readSocialBootstrap } from "../src/social-bootstrap.js";
 
 vi.setConfig({ testTimeout: 300_000, hookTimeout: 300_000 });
 const group = "0x" + "ab".repeat(32);
@@ -49,7 +50,7 @@ describe("Kahu reach at the wire reads the live standing", () => {
   const r = mkdtempSync(join(tmpdir(), "lar-kahu-live-"));
   cpSync(join(import.meta.dirname, "..", "..", "..", "genesis"), join(r, "genesis"), { recursive: true, filter: (s) => !s.endsWith("social-bootstrap.json") });
   afterAll(() => { rmSync(r, { recursive: true, force: true }); });
-  const groupPin = (): string => Object.entries((JSON.parse((JSON.parse(readFileSync(larBootstrapPath(), "utf8")) as { text: string }).text) as { tiddlers: Record<string, { text: string }> }).tiddlers).find(([title]) => title.startsWith(`${PERSONA_MEMBERSHIP_PREFIX}/`))![1].text!;
+  const groupPin = (): string => Object.entries((({ tiddlers: readSocialBootstrap(larBootstrapPath()) }) as { tiddlers: Record<string, { text: string }> }).tiddlers).find(([title]) => title.startsWith(`${PERSONA_MEMBERSHIP_PREFIX}/`))![1].text!;
 
   test("W1–W3 — the live standing follows the board: founded, removed, re-admitted", async () => {
     expect(typeof live.watchKahuStanding, "watchKahuStanding stands").toBe("function");

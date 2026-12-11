@@ -89,7 +89,7 @@ async function stand(o: { readonly admissions?: boolean } = {}) {
     catch (err) { return (err as { reading?: string }).reading ?? String(err); }
   };
   /** The hand's admission of `image` at the pūlama, for the one face (`pulama admit`). */
-  const admit = async (image: string): Promise<void> => { await admissions!.admitByHand(image, [{ fcid: founded.fcid, ordinal: founded.ordinal }], await pulamaSignerOf(fx!.kept)); };
+  const admit = async (image: string): Promise<void> => { await admissions!.admitByHand(image, [{ custodyId: founded.custodyId, ordinal: founded.ordinal }], await pulamaSignerOf(fx!.kept)); };
   return { fx, path, wiki, hand, trust, atom, string, begin, offer, hello, admit, raise: (d: string | null) => { raised = d; } };
 }
 

@@ -19,7 +19,7 @@
  *                   bytes frame as the outbox seal and never as the S key's, so no S key rotation re-seals one: it re-seals
  *                   the outbox key's entry alone (custody#/the-table, the outbox).
  *   `face-hot`    — a D entry sealed under ONE face's custody key (FCK) and resting in that face's own directory
- *                   (`faces/<fcid>/`). Opened once when its face unlocks, held while the face stays unlocked.
+ *                   (`faces/<custodyId>/`). Opened once when its face unlocks, held while the face stays unlocked.
  *   `face-cold`   — as `face-hot`, opened for one act and then dropped.
  *   `ward-cold`   — a D entry sealed under ONE face's WARD key, never its FCK: the face root seed. The ward key stays sealed while
  *                   the face stands unlocked and opens fresh from a human route for one hand act (`withWardKey`), then zeroes. No
@@ -142,14 +142,14 @@ export function vesselCustodyHomes(): CustodyHomes {
 }
 
 /** Whose a carrier is: a handle index, a group digest, or the vessel. */
-export type CarrierFace = number | "vessel" | `group:${string}` | `fcid:${string}`;
+export type CarrierFace = number | "vessel" | `group:${string}` | `custodyId:${string}`;
 
 /** How a face entry names the face it belongs to, read off the entry's own file name: by group digest, founding-ask digest or ordinal. */
 export type FaceSelector = { readonly group: string } | { readonly ask: string } | { readonly ordinal: number } | null;
 
 /** The part of a face entry the holder resolves a logical `(home, file)` by: the file's own spelling inside the face's directory. */
 export interface FaceRecordAddress {
-  /** Matched against the file name inside `faces/<fcid>/` (what callers pass as `file`). */
+  /** Matched against the file name inside `faces/<custodyId>/` (what callers pass as `file`). */
   readonly inner:  RegExp;
   /** Which face the matched file names; `null` marks an entry only the holder addresses, by the directory it already stands in. */
   readonly select: (m: RegExpExecArray) => FaceSelector;
@@ -294,7 +294,7 @@ export const restorePendingFile = (target: number): string => `.restore-pending-
 const faceOf = (m: RegExpExecArray): CarrierFace => Number(m[1]);
 
 /**
- * A D entry: sealed under its face's custody key and resting in `faces/<fcid>/<file>`. `inner` spells the file as callers name it;
+ * A D entry: sealed under its face's custody key and resting in `faces/<custodyId>/<file>`. `inner` spells the file as callers name it;
  * the entry's census match spells the whole path under the identity home. `select` names the face the file belongs to.
  */
 function faceRecordOf(spec: {
@@ -312,7 +312,7 @@ function faceRecordOf(spec: {
   };
   return carrierLine({
     record: spec.record, home: "identity", under: FACES_DIR, match, custody: spec.custody, keyClass: spec.keyClass, writer: spec.writer, target: spec.target,
-    name: (m) => spec.name(innerOf(m)), face: (m) => (spec.face ? spec.face(innerOf(m)) : (`fcid:${m[1]}` as const)),
+    name: (m) => spec.name(innerOf(m)), face: (m) => (spec.face ? spec.face(innerOf(m)) : (`custodyId:${m[1]}` as const)),
     faceRecord: { inner: new RegExp(`^(?:${body})$`), select: spec.select },
     ...(spec.bundle ? { bundle: spec.bundle } : {}),
   });
@@ -412,7 +412,7 @@ function buildTable(): readonly CarrierSpec[] {
          writer: "promoted-store", name: (m) => `promoted-g${m[1]}`, face: (m) => `group:${m[1]}`, bundle: "stays" }),
     faceRecordOf({ record: "kapae-local", target: tgt(["D"]), inner: KAPAE_FILE, select: (m) => ({ group: m[1]! }), custody: "face-hot", keyClass: "device-minted",
          writer: "promoted-store", name: (m) => `kapae-g${m[1]}`, face: (m) => `group:${m[1]}`, bundle: "stays" }),
-    // The face's own custody label: its fcid and the digest of its PersonaGroup. The holder reads it to check the floor index it unlocked by.
+    // The face's own custody label: its custodyId and the digest of its PersonaGroup. The holder reads it to check the floor index it unlocked by.
     faceRecordOf({ record: "face-owner", target: tgt(["D"]), inner: /face-owner\.bin/, select: () => null, custody: "face-hot", keyClass: null,
          writer: "custody-holder", name: () => "face-owner" }),
     // The face's ward signing key's public half on this device: the `wardKey` its admission into the face carries. No secret; it lands with the ward.

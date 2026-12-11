@@ -92,7 +92,7 @@ describe("RED pulama-reserves-an-admitted-image", () => {
     // THE ADMISSION rests under the pūlama's own key, naming the image, the face and the rite's tessera.
     const record = JSON.parse((await s.records.read(pulamaAdmittedTitle(IMAGE)))!) as SignedPulamaAdmit;
     expect(record.signer).toBe(s.pulamaKey);
-    expect(record.body).toMatchObject({ kind: PULAMA_TESSERA_DOMAIN, act: "image-admitted", image: IMAGE, faces: [{ fcid: s.face.fcid, ordinal: 0 }], by: "rite" });
+    expect(record.body).toMatchObject({ kind: PULAMA_TESSERA_DOMAIN, act: "image-admitted", image: IMAGE, faces: [{ custodyId: s.face.custodyId, ordinal: 0 }], by: "rite" });
     expect(verifyEd25519(record.sig, canonicalJsonBytes(record.body), record.signer)).toBe(true);
 
     // A RESTART WITH NO REBUILD: the vessel carries no offer, the host reports the same image, and the pūlama serves it again.
@@ -105,7 +105,7 @@ describe("RED pulama-reserves-an-admitted-image", () => {
     expect(await s.reserved(IMAGE)).toBe(1);
     const audit = JSON.parse((await s.records.read(`${pulamaReservedPrefix(IMAGE)}1`))!) as SignedPulamaAdmit;
     expect(audit.signer).toBe(s.pulamaKey);
-    expect(audit.body).toMatchObject({ act: "image-reserved", image: IMAGE, faces: [{ fcid: s.face.fcid, ordinal: 0 }], n: 1 });
+    expect(audit.body).toMatchObject({ act: "image-reserved", image: IMAGE, faces: [{ custodyId: s.face.custodyId, ordinal: 0 }], n: 1 });
     // A session served on the admitted image began under no rite, so it lands no tessera.
     await expect(again.landRite()).rejects.toMatchObject({ reading: "rite-not-begun" });
     // Each further wake rests its own record, and still spends nothing.
@@ -113,7 +113,7 @@ describe("RED pulama-reserves-an-admitted-image", () => {
     expect(await s.reserved(IMAGE)).toBe(2);
     expect(await s.returns()).toBe(1);
     // The pūlama relit after a host reboot reads the same admission: it rests on disk, signed, and no key rests with it.
-    expect((await s.door({ op: "tessera" }))["admitted"]).toEqual([{ image: IMAGE, faces: [{ fcid: s.face.fcid, ordinal: 0 }], by: "rite", tessera: record.body.act === "image-admitted" ? record.body.tessera : "", tesserae: record.body.act === "image-admitted" ? record.body.tesserae : [], reserved: 2 }]);
+    expect((await s.door({ op: "tessera" }))["admitted"]).toEqual([{ image: IMAGE, faces: [{ custodyId: s.face.custodyId, ordinal: 0 }], by: "rite", tessera: record.body.act === "image-admitted" ? record.body.tessera : "", tesserae: record.body.act === "image-admitted" ? record.body.tesserae : [], reserved: 2 }]);
   });
 });
 
@@ -134,7 +134,7 @@ describe("RED pulama-keeps-an-unadmitted-image-at-the-floor", () => {
     expect(await s.reserved(OTHER)).toBe(0);
     // A record planted in the state directory under a key the custody root never yielded admits nothing.
     const seed = new Uint8Array(32).fill(5);
-    const body = { kind: PULAMA_TESSERA_DOMAIN, act: "image-admitted", image: OTHER, fcid: s.face.fcid, ordinal: 0, by: "hand", tessera: "0".repeat(64) };
+    const body = { kind: PULAMA_TESSERA_DOMAIN, act: "image-admitted", image: OTHER, custodyId: s.face.custodyId, ordinal: 0, by: "hand", tessera: "0".repeat(64) };
     await s.records.write(pulamaAdmittedTitle(OTHER), JSON.stringify({ body, signer: await ed25519VerifyingKeyFromSeed(seed), sig: await ed25519SignerFromSeed(seed)(canonicalJsonBytes(body)) }));
     expect(await s.hello({})).toBe("pulama-image-unadmitted");
     // The real admission of IMAGE, copied to OTHER's title, names another image than the one asked for.
@@ -144,7 +144,7 @@ describe("RED pulama-keeps-an-unadmitted-image-at-the-floor", () => {
     s.image.report(IMAGE);
     expect(await s.hello({ lei: [s.lei] })).toBe("kukulu-unvouched");
     // The admitted face rests locked at the pūlama: the image admits, the face does not open.
-    await s.fx.kept.lockFace(s.face.fcid);
+    await s.fx.kept.lockFace(s.face.custodyId);
     expect(await s.hello({})).toBe("kukulu-face-locked");
     expect(await s.reserved(IMAGE)).toBe(1);
     // CONTROL: a gate with no admitted set serves no offerless vessel at all.
@@ -182,13 +182,13 @@ describe("RED pulama-admit-asks-the-route-on-a-terminal", () => {
     expect(frames.map((f) => f["op"])).toEqual(["status", "admit"]);
     expect(answer).toMatchObject({ op: "admit", reading: "admitted", admitted: IMAGE, faces: 1, lit: true });
     // THE ROUTE OPENED NOTHING: the holder stood lit before and holds the same faces after; no attempt spent.
-    expect(s.fx.kept.unlockedFaces()).toEqual([s.face.fcid]);
+    expect(s.fx.kept.unlockedFaces()).toEqual([s.face.custodyId]);
     expect(answer["attemptsLeft"]).toBe(BOUND);
     // THE HAND'S OWN TESSERA: both halves rest from this one act, the host half naming the guest half, under the pūlama's key.
     const tessera = String(answer["tessera"]);
     const guest = JSON.parse((await s.records.read(pulamaAdmitTesseraTitle(tessera, "guest")))!) as SignedPulamaAdmit;
     const host = JSON.parse((await s.records.read(pulamaAdmitTesseraTitle(tessera, "host")))!) as SignedPulamaAdmit;
-    expect(guest.body).toMatchObject({ act: "admit-begun", image: IMAGE, faces: [{ fcid: s.face.fcid, ordinal: 0 }], tessera });
+    expect(guest.body).toMatchObject({ act: "admit-begun", image: IMAGE, faces: [{ custodyId: s.face.custodyId, ordinal: 0 }], tessera });
     expect(host.body).toMatchObject({ act: "admit-landed", image: IMAGE, tessera });
     expect([guest.signer, host.signer]).toEqual([s.pulamaKey, s.pulamaKey]);
     expect((JSON.parse((await s.records.read(pulamaAdmittedTitle(IMAGE)))!) as SignedPulamaAdmit).body).toMatchObject({ act: "image-admitted", by: "hand", tessera });
@@ -209,7 +209,7 @@ describe("RED pulama-admit-asks-the-route-on-a-terminal", () => {
     expect(await s.records.read(pulamaAdmittedTitle(IMAGE))).toBeNull();
     expect(await s.hello({})).toBe("pulama-image-unadmitted");
     expect(await s.door({ op: "admit" })).toMatchObject({ reading: "malformed" });
-    await s.fx.kept.lockFace(s.face.fcid);
+    await s.fx.kept.lockFace(s.face.custodyId);
     expect(await s.door({ op: "admit", credentials: fixtureRoute })).toMatchObject({ reading: "face-locked", openFaces: [] });
     expect(JSON.stringify(s.lines)).not.toContain("a-wrong-route");
     // The verb line: admit names no face, so any word after it reads as usage.
@@ -227,7 +227,7 @@ describe("admit trusts the image alone", () => {
     const s = await stand();
     s.image.report(IMAGE);
     const one = await s.fx.kept.foundFace({ group: personaGroupDigest(`${GROUP}-1`), ordinal: 1, slots: fixtureSlots });
-    await s.fx.kept.lockFace(one.fcid);
+    await s.fx.kept.lockFace(one.custodyId);
     expect(await s.door({ op: "admit", credentials: fixtureRoute })).toMatchObject({ reading: "admitted", admitted: IMAGE });
     // THE SESSION SPANS EVERY FACE FOUNDED: h0 lit serves, h1 dark waits.
     const vessel = s.fx.vessel({});

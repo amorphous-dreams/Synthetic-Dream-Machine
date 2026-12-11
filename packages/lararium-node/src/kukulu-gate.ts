@@ -145,8 +145,8 @@ export async function pulamaSignerOf(holder: Pick<CustodyHolder, "derive">): Pro
 }
 
 /** The lit set over faces the gate read off the pūlama's own custody; a set it built from standing faces always parses. */
-function litOf(faces: ReadonlyArray<{ readonly fcid: string; readonly ordinal: number }>): LitFaces {
-  const set = litFacesOf(faces.map((f) => ({ fcid: f.fcid, ordinal: f.ordinal })));
+function litOf(faces: ReadonlyArray<{ readonly custodyId: string; readonly ordinal: number }>): LitFaces {
+  const set = litFacesOf(faces.map((f) => ({ custodyId: f.custodyId, ordinal: f.ordinal })));
   if (!set.ok) throw new Error(set.message);
   return set.faces;
 }
@@ -192,12 +192,12 @@ export function kukuluGate(a: {
         // THE IMAGE STANDS ADMITTED, AND ADMISSION REACHES NO FACE: the session spans every face founded here, the faces the pūlama
         // holds LIT serve and the dark ones wait, so a face the hand lights later serves this session from its light on, and a face
         // the hand locks leaves it (`pulama lock <face…>`).
-        const founded = readFaceIndexSync(holder.homes.identity).faces.flatMap((f, ordinal) => ("fcid" in f ? [{ fcid: f.fcid, ordinal }] : []));
+        const founded = readFaceIndexSync(holder.homes.identity).faces.flatMap((f, ordinal) => ("custodyId" in f ? [{ custodyId: f.custodyId, ordinal }] : []));
         if (founded.length === 0) return refuse("kukulu-face-absent", "no face stands founded at this pūlama");
         const set = litOf(founded);
         // PARTIAL LIGHTING: the faces lit here serve and the dark ones wait; with none lit, nothing serves.
         const lit = [];
-        for (const f of set) if ((await holder.faceStanding({ fcid: f.fcid! }))?.unlocked) lit.push(f);
+        for (const f of set) if ((await holder.faceStanding({ custodyId: f.custodyId! }))?.unlocked) lit.push(f);
         if (lit.length === 0) return refuse("kukulu-face-locked", `every face founded here (${renderLitFaces(set)}) rests dark at this pūlama: \`lares pulama light <face…>\` lights one`);
         // THE RE-SERVICE ENTRY RESTS FIRST: no lei spends, and the count of such wakes reads off the records.
         await a.admissions.reserved(reported, admittedWire(set), witness);
@@ -236,7 +236,7 @@ export function kukuluGate(a: {
       const by = await pulamaSignerOf(holder);
       // Each face reads its own standing, its own hand and its own lei; a face whose reading misses waits by name.
       const readings: Array<{ readonly ordinal: number; readonly reading: string }> = [];
-      const begun: Array<{ readonly face: { readonly fcid: string; readonly ordinal: number }; readonly at: KukuluRiteAt; readonly tessera: string }> = [];
+      const begun: Array<{ readonly face: { readonly custodyId: string; readonly ordinal: number }; readonly at: KukuluRiteAt; readonly tessera: string }> = [];
       let first: { readonly ordinal: number; readonly reading: string } | null = null;
       for (const { vouch } of vouches) {
         const { body } = vouch;
@@ -249,7 +249,7 @@ export function kukuluGate(a: {
         const at: KukuluRiteAt = { group: body.group, branch: body.branch, head: body.head, tree: body.tree, image: raised, hand: (key) => key.toLowerCase() === handKey, by };
         // THE RETURN CLAIMS FIRST: from here a fault burns the return and serves nothing.
         const rite = await a.rite.begin({ lei, unstrung }, at);
-        if (rite.ok) { begun.push({ face: { fcid: face.fcid, ordinal: face.ordinal }, at, tessera: rite.tessera }); continue; }
+        if (rite.ok) { begun.push({ face: { custodyId: face.custodyId, ordinal: face.ordinal }, at, tessera: rite.tessera }); continue; }
         // A face no lei of its own hand lights waits; any other reading of the family refuses the whole kūkulu.
         if (rite.refusal !== "swarm-lei-absent") return refuse(rite.refusal);
         wait(rite.refusal);

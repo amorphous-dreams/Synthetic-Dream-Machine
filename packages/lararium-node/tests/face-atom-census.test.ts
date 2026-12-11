@@ -3,7 +3,7 @@ import { carrierTable } from "../src/vault-carriers.js";
 import { faceAtomGroupFile } from "../src/face-atom-store.js";
 import { faceAnchorGroupFile } from "../src/face-anchor-store.js";
 
-const FCID = "ab".repeat(16);
+const CUSTODY_ID = "ab".repeat(16);
 
 describe("the face atom carrier", () => {
   it("rests as a face-hot, local D record named by a group digest", () => {
@@ -14,14 +14,14 @@ describe("the face atom carrier", () => {
       writer: "face-atom-store", bundle: "stays",
       target: { classes: ["D"], lead: false, joint: null },
     });
-    const match = record!.match.exec(`faces/${FCID}/face-atom-g${"a".repeat(64)}.bin`);
+    const match = record!.match.exec(`faces/${CUSTODY_ID}/face-atom-g${"a".repeat(64)}.bin`);
     expect(match).not.toBeNull();
     expect(record!.name(match!)).toBe(`face-atom-g${"a".repeat(64)}`);
     expect(record!.face(match!)).toBe(`group:${"a".repeat(64)}`);
     const named = faceAtomGroupFile("clear-persona-group");
     expect(named).toMatch(/^face-atom-g[0-9a-f]{64}\.bin$/);
     expect(named).not.toContain("clear-persona-group");
-    expect(record!.match.test(`faces/${FCID}/${named}`)).toBe(true);
+    expect(record!.match.test(`faces/${CUSTODY_ID}/${named}`)).toBe(true);
   });
 });
 
@@ -32,6 +32,6 @@ describe("the face anchor carrier", () => {
     expect(file).toMatch(/^face-anchor-g[0-9a-f]{64}\.json$/);
     expect(file).not.toContain("clear-persona-group");
     expect(record).toMatchObject({ home: "identity", custody: "face-hot", keyClass: "device-minted", writer: "face-anchor-store", bundle: "stays" });
-    expect(record!.match.test(`faces/${FCID}/${file}`)).toBe(true);
+    expect(record!.match.test(`faces/${CUSTODY_ID}/${file}`)).toBe(true);
   });
 });

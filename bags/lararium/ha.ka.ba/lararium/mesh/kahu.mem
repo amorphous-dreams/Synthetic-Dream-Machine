@@ -109,8 +109,8 @@ engine — and no act moves it for it. ''Carrying never counts'': a lamplighter 
 contract, carries sealed bytes it cannot read, presents and never condemns, and carrying confers no
 share in any Nexus's cadence.
 
-''The grammar holds no ratchet.'' `grammarCid`, the grammar epoch and `kahuli grammar` stand marked
-to RETIRE in code; a scout's measurement of their consumers gates that cut
+''The grammar holds no ratchet.'' `grammarCid`, the grammar epoch and `kahuli grammar` stand retired
+in code: the seed bakes no grammar witness and the release record names no grammar
 (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/epoch-binding-surfaces#/the-five`>>).
 
 ''The cadence never fuses with the kahu quorum.'' The hands that admit, kapae and seal for a
@@ -708,6 +708,6 @@ keys, never a membership list — and needs no subsequent runtime authority tran
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;agT_HE_VzCf16A_6h0a9I7i0rQLufe6i_VTkoAoWg5I`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;tYOOv9_sYSq9NiVsLqgX94kTBnUAt2fJjDRWy5KJkA0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

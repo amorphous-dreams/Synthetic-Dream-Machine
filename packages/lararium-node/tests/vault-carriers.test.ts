@@ -70,7 +70,7 @@ function treeHash(root: string): string {
   return h.digest("hex");
 }
 
-const FCID = "cd".repeat(16);
+const CUSTODY_ID = "cd".repeat(16);
 
 /** A home holding one file per record the table names, spelled the way each writer spells it. */
 const SOWN: Record<string, string> = {
@@ -84,53 +84,53 @@ const SOWN: Record<string, string> = {
   "identity/intent-relay-key.bin": "k".repeat(32),
   "identity/intent-relay-faces.json": '{"faces":[]}',
   "identity/secret-home.json": "x",
-  [`identity/faces/${FCID}/outbox-key-h0.bin`]: "x",
-  [`identity/faces/${FCID}/veil-archive-g${"a".repeat(64)}.bin`]: "x",
-  [`identity/faces/${FCID}/veil-archive-g${"a".repeat(64)}.bin.prev`]: "x",
-  [`identity/faces/${FCID}/veil-archive-g${"a".repeat(64)}.bin.mismatch-${"c".repeat(16)}`]: "x",
-  [`identity/faces/${FCID}/veil-lift-g${"a".repeat(64)}.json`]: "x",
-  [`identity/faces/${FCID}/face-atom-g${"a".repeat(64)}.bin`]: "x",
-  [`identity/faces/${FCID}/face-anchor-g${"a".repeat(64)}.json`]: "x",
-  [`identity/faces/${FCID}/face-atom-ask-${"b".repeat(64)}.bin`]: "x",
-  [`identity/faces/${FCID}/promoted-g${"a".repeat(64)}.bin`]: "x",
-  [`identity/faces/${FCID}/kapae-g${"a".repeat(64)}.bin`]: "x",
-  [`identity/faces/${FCID}/face-owner.bin`]: "x",
-  [`identity/faces/${FCID}/face-ward-key.bin`]: "x",
-  [`identity/faces/${FCID}/fk-slots.bin`]: "tree",
-  [`identity/faces/${FCID}/ward-slots.bin`]: "ward tree",
+  [`identity/faces/${CUSTODY_ID}/outbox-key-h0.bin`]: "x",
+  [`identity/faces/${CUSTODY_ID}/veil-archive-g${"a".repeat(64)}.bin`]: "x",
+  [`identity/faces/${CUSTODY_ID}/veil-archive-g${"a".repeat(64)}.bin.prev`]: "x",
+  [`identity/faces/${CUSTODY_ID}/veil-archive-g${"a".repeat(64)}.bin.mismatch-${"c".repeat(16)}`]: "x",
+  [`identity/faces/${CUSTODY_ID}/veil-lift-g${"a".repeat(64)}.json`]: "x",
+  [`identity/faces/${CUSTODY_ID}/face-atom-g${"a".repeat(64)}.bin`]: "x",
+  [`identity/faces/${CUSTODY_ID}/face-anchor-g${"a".repeat(64)}.json`]: "x",
+  [`identity/faces/${CUSTODY_ID}/face-atom-ask-${"b".repeat(64)}.bin`]: "x",
+  [`identity/faces/${CUSTODY_ID}/promoted-g${"a".repeat(64)}.bin`]: "x",
+  [`identity/faces/${CUSTODY_ID}/kapae-g${"a".repeat(64)}.bin`]: "x",
+  [`identity/faces/${CUSTODY_ID}/face-owner.bin`]: "x",
+  [`identity/faces/${CUSTODY_ID}/face-ward-key.bin`]: "x",
+  [`identity/faces/${CUSTODY_ID}/fk-slots.bin`]: "tree",
+  [`identity/faces/${CUSTODY_ID}/ward-slots.bin`]: "ward tree",
   "identity/face-index.json":                    "{}",
-  [`identity/faces/${FCID}/.persona-group-root-h0.json`]: "{}",
-  [`identity/faces/${FCID}/recovery-device-share-h0.bin`]:      "x",
-  [`identity/faces/${FCID}/face-proof-key-h0-${"ab".repeat(16)}.bin`]: "x",
-  [`identity/faces/${FCID}/seat-key-h0-${"9e".repeat(16)}.bin`]:       "x",
-  [`identity/faces/${FCID}/cadence-key-h0-${"7c".repeat(16)}.bin`]: "x",
-  [`identity/faces/${FCID}/.restore-pending-h0.json`]: "x",
-  [`identity/faces/${FCID}/vessel-face-key-h0-${"cd".repeat(16)}.bin`]: "x",
-  [`identity/faces/${FCID}/face-address-secret-g${"5e".repeat(32)}.bin`]: "x",
-  [`identity/faces/${FCID}/fleet-join-pending-g${"6e".repeat(32)}.json`]: "{}",
-  [`identity/faces/${FCID}/face-join-record-g${"6f".repeat(32)}.json`]: "{}",
-  [`identity/faces/${FCID}/vessel-face-tag-g${"7a".repeat(32)}.bin`]: "x",
-  [`identity/faces/${FCID}/vessel-face-tag-ask-${"7b".repeat(32)}.bin`]: "x",
+  [`identity/faces/${CUSTODY_ID}/.persona-group-root-h0.json`]: "{}",
+  [`identity/faces/${CUSTODY_ID}/recovery-device-share-h0.bin`]:      "x",
+  [`identity/faces/${CUSTODY_ID}/face-proof-key-h0-${"ab".repeat(16)}.bin`]: "x",
+  [`identity/faces/${CUSTODY_ID}/seat-key-h0-${"9e".repeat(16)}.bin`]:       "x",
+  [`identity/faces/${CUSTODY_ID}/cadence-key-h0-${"7c".repeat(16)}.bin`]: "x",
+  [`identity/faces/${CUSTODY_ID}/.restore-pending-h0.json`]: "x",
+  [`identity/faces/${CUSTODY_ID}/vessel-face-key-h0-${"cd".repeat(16)}.bin`]: "x",
+  [`identity/faces/${CUSTODY_ID}/face-address-secret-g${"5e".repeat(32)}.bin`]: "x",
+  [`identity/faces/${CUSTODY_ID}/fleet-join-pending-g${"6e".repeat(32)}.json`]: "{}",
+  [`identity/faces/${CUSTODY_ID}/face-join-record-g${"6f".repeat(32)}.json`]: "{}",
+  [`identity/faces/${CUSTODY_ID}/vessel-face-tag-g${"7a".repeat(32)}.bin`]: "x",
+  [`identity/faces/${CUSTODY_ID}/vessel-face-tag-ask-${"7b".repeat(32)}.bin`]: "x",
   "identity/switch-acts.json":                 "[]",
   "identity/mailbox.json":                     "{}",
   "identity/swarm-records.json":               "{}",
   "identity/.persona-enroll-pending.json":      "{}",
   "identity/.persona-grant-pending.json":       "{}",
   "identity/.persona-admissions.json":          "{}",
-  [`identity/faces/${FCID}/anchors-h0.json`]:                   "{}",
-  [`identity/faces/${FCID}/.persona-roster-h0.json`]: "{}",
-  [`identity/faces/${FCID}/.persona-petnames-h0.json`]: "{}",
-  [`identity/faces/${FCID}/.persona-declarations-h0.json`]: "{}",
-  [`identity/faces/${FCID}/.persona-public-handles-h0.json`]: "{}",
-  [`identity/faces/${FCID}/.handle-book-h0.json`]: "{}",
-  [`identity/faces/${FCID}/recovery-contact-set-h0.json`]:              "{}",
-  [`identity/faces/${FCID}/face-provisional-h0.json`]:          "{}",
-  [`identity/faces/${FCID}/hosting-h0/${HOST}/state.json`]:        "{}",
-  [`identity/faces/${FCID}/hosting-h0/${HOST}/spent-bafyepoch`]:   "n a b\n",
-  [`identity/faces/${FCID}/hosting-h0/${HOST}/carry/guest/record.json`]: "{}",
-  [`identity/faces/${FCID}/hosting-h0/${HOST}/carry/guest/blobs/abc`]:   "sealed",
-  [`identity/faces/${FCID}/walk-h0-${HOST}.json`]: "{}",
-  [`identity/faces/${FCID}/gate-memory-h0-${"ef".repeat(32)}.bin`]: "x",
+  [`identity/faces/${CUSTODY_ID}/anchors-h0.json`]:                   "{}",
+  [`identity/faces/${CUSTODY_ID}/.persona-roster-h0.json`]: "{}",
+  [`identity/faces/${CUSTODY_ID}/.persona-petnames-h0.json`]: "{}",
+  [`identity/faces/${CUSTODY_ID}/.persona-declarations-h0.json`]: "{}",
+  [`identity/faces/${CUSTODY_ID}/.persona-public-handles-h0.json`]: "{}",
+  [`identity/faces/${CUSTODY_ID}/.handle-book-h0.json`]: "{}",
+  [`identity/faces/${CUSTODY_ID}/recovery-contact-set-h0.json`]:              "{}",
+  [`identity/faces/${CUSTODY_ID}/face-provisional-h0.json`]:          "{}",
+  [`identity/faces/${CUSTODY_ID}/hosting-h0/${HOST}/state.json`]:        "{}",
+  [`identity/faces/${CUSTODY_ID}/hosting-h0/${HOST}/spent-bafyepoch`]:   "n a b\n",
+  [`identity/faces/${CUSTODY_ID}/hosting-h0/${HOST}/carry/guest/record.json`]: "{}",
+  [`identity/faces/${CUSTODY_ID}/hosting-h0/${HOST}/carry/guest/blobs/abc`]:   "sealed",
+  [`identity/faces/${CUSTODY_ID}/walk-h0-${HOST}.json`]: "{}",
+  [`identity/faces/${CUSTODY_ID}/gate-memory-h0-${"ef".repeat(32)}.bin`]: "x",
   "vessel/sealed/lockbox/aa.bb-cc":             "x",
   "vessel/sealed/own/notes":                    "x",
   "vessel/sealed/outbox/aa.bb":                 "x",
@@ -142,7 +142,7 @@ const SOWN: Record<string, string> = {
   "nexus/nexus/key-line/AID1.json":             "[]",
   "nexus/transition-pending.json":              "{}",
   "nexus/transitions.json":                     "[]",
-  [`identity/faces/${FCID}/cofound-h0-${"5a".repeat(32)}.json`]: "{}",
+  [`identity/faces/${CUSTODY_ID}/cofound-h0-${"5a".repeat(32)}.json`]: "{}",
 };
 
 /** The ruled class of every record (refound K7, K12, K15 and the custody plan's hot and cold lists). */
@@ -214,13 +214,13 @@ describe("the carrier table", () => {
       sow(homes, SOWN);
       const census = carrierCensus(homes);
       const at = (home: string, file: string) => census.find((e) => e.home === home && e.file === file);
-      expect(at("identity", `faces/${FCID}/hosting-h0/${HOST}/state.json`)?.record).toBe("hosting-state");
-      expect(at("identity", `faces/${FCID}/hosting-h0/${HOST}/spent-bafyepoch`)?.record).toBe("hosting-spent");
-      expect(at("identity", `faces/${FCID}/hosting-h0/${HOST}/carry/guest/record.json`)?.record).toBe("hosting-carry");
-      expect(at("identity", `faces/${FCID}/hosting-h0/${HOST}/carry/guest/blobs/abc`)?.record).toBe("hosting-carry");
-      expect(at("identity", `faces/${FCID}/walk-h0-${HOST}.json`)).toMatchObject({ record: "walk", custody: "face-hot", face: 0 });
-      expect(at("identity", `faces/${FCID}/gate-memory-h0-${"ef".repeat(32)}.bin`)).toMatchObject({ record: "gate-memory", custody: "face-hot", face: 0 });
-      expect(at("identity", `faces/${FCID}/outbox-key-h0.bin`)).toMatchObject({ record: "outbox-key", custody: "face-hot", face: 0 });
+      expect(at("identity", `faces/${CUSTODY_ID}/hosting-h0/${HOST}/state.json`)?.record).toBe("hosting-state");
+      expect(at("identity", `faces/${CUSTODY_ID}/hosting-h0/${HOST}/spent-bafyepoch`)?.record).toBe("hosting-spent");
+      expect(at("identity", `faces/${CUSTODY_ID}/hosting-h0/${HOST}/carry/guest/record.json`)?.record).toBe("hosting-carry");
+      expect(at("identity", `faces/${CUSTODY_ID}/hosting-h0/${HOST}/carry/guest/blobs/abc`)?.record).toBe("hosting-carry");
+      expect(at("identity", `faces/${CUSTODY_ID}/walk-h0-${HOST}.json`)).toMatchObject({ record: "walk", custody: "face-hot", face: 0 });
+      expect(at("identity", `faces/${CUSTODY_ID}/gate-memory-h0-${"ef".repeat(32)}.bin`)).toMatchObject({ record: "gate-memory", custody: "face-hot", face: 0 });
+      expect(at("identity", `faces/${CUSTODY_ID}/outbox-key-h0.bin`)).toMatchObject({ record: "outbox-key", custody: "face-hot", face: 0 });
       expect(at("seal", "founding-roster.mem")?.record).toBe("charter");
       expect(at("seal", "carried/AID1/founding-roster.mem")?.record).toBe("carried-charter");
       expect(at("seal", "nexus/carriage-consent/AID1.json")?.record).toBe("carriage-consent");
@@ -228,14 +228,14 @@ describe("the carrier table", () => {
       expect(at("seal", "nexus/key-line/AID1.json")?.record).toBe("nexus-key-line");
       expect(at("seal", "transition-pending.json")).toMatchObject({ record: "transition-pending", custody: "floor-plain" });
       expect(at("seal", "transitions.json")).toMatchObject({ record: "transitions", custody: "floor-plain" });
-      expect(at("identity", `faces/${FCID}/cofound-h0-${"5a".repeat(32)}.json`)).toMatchObject({ record: "cofound", custody: "face-hot", face: 0 });
-      expect(at("identity", `faces/${FCID}/cadence-key-h0-${"7c".repeat(16)}.bin`)).toMatchObject({ record: "cadence-key", custody: "face-cold", face: 0, keyClass: "device-minted" });
-      expect(at("identity", `faces/${FCID}/veil-archive-g${"a".repeat(64)}.bin`)).toMatchObject({ record: "veil-archive", face: `group:${"a".repeat(64)}`, bare: null });
-      expect(at("identity", `faces/${FCID}/veil-archive-g${"a".repeat(64)}.bin.prev`)).toMatchObject({ record: "veil-archive-prev", face: `group:${"a".repeat(64)}`, custody: "face-hot", bare: null });
-      expect(at("identity", `faces/${FCID}/veil-archive-g${"a".repeat(64)}.bin.mismatch-${"c".repeat(16)}`)).toMatchObject({ record: "veil-archive-aside", face: `group:${"a".repeat(64)}`, custody: "face-hot", bare: null });
-      expect(at("identity", `faces/${FCID}/veil-lift-g${"a".repeat(64)}.json`)).toMatchObject({ record: "veil-lift", face: `group:${"a".repeat(64)}`, custody: "face-hot", bare: null });
-      expect(at("identity", `faces/${FCID}/face-atom-g${"a".repeat(64)}.bin`)).toMatchObject({ record: "face-atom", face: `group:${"a".repeat(64)}`, bare: null });
-      expect(at("identity", `faces/${FCID}/face-atom-ask-${"b".repeat(64)}.bin`)).toMatchObject({ record: "face-atom-ask", face: `fcid:${FCID}`, bare: null });
+      expect(at("identity", `faces/${CUSTODY_ID}/cofound-h0-${"5a".repeat(32)}.json`)).toMatchObject({ record: "cofound", custody: "face-hot", face: 0 });
+      expect(at("identity", `faces/${CUSTODY_ID}/cadence-key-h0-${"7c".repeat(16)}.bin`)).toMatchObject({ record: "cadence-key", custody: "face-cold", face: 0, keyClass: "device-minted" });
+      expect(at("identity", `faces/${CUSTODY_ID}/veil-archive-g${"a".repeat(64)}.bin`)).toMatchObject({ record: "veil-archive", face: `group:${"a".repeat(64)}`, bare: null });
+      expect(at("identity", `faces/${CUSTODY_ID}/veil-archive-g${"a".repeat(64)}.bin.prev`)).toMatchObject({ record: "veil-archive-prev", face: `group:${"a".repeat(64)}`, custody: "face-hot", bare: null });
+      expect(at("identity", `faces/${CUSTODY_ID}/veil-archive-g${"a".repeat(64)}.bin.mismatch-${"c".repeat(16)}`)).toMatchObject({ record: "veil-archive-aside", face: `group:${"a".repeat(64)}`, custody: "face-hot", bare: null });
+      expect(at("identity", `faces/${CUSTODY_ID}/veil-lift-g${"a".repeat(64)}.json`)).toMatchObject({ record: "veil-lift", face: `group:${"a".repeat(64)}`, custody: "face-hot", bare: null });
+      expect(at("identity", `faces/${CUSTODY_ID}/face-atom-g${"a".repeat(64)}.bin`)).toMatchObject({ record: "face-atom", face: `group:${"a".repeat(64)}`, bare: null });
+      expect(at("identity", `faces/${CUSTODY_ID}/face-atom-ask-${"b".repeat(64)}.bin`)).toMatchObject({ record: "face-atom-ask", face: `custodyId:${CUSTODY_ID}`, bare: null });
       expect(at("storage", "sealed/lockbox/aa.bb-cc")?.record).toBe("sealed-rest");
       expect(at("storage", "sealed/own/notes")?.record).toBe("sealed-own");
       expect(at("storage", "sealed/outbox/aa.bb")?.record).toBe("sealed-outbox");
@@ -244,8 +244,8 @@ describe("the carrier table", () => {
       expect(at("storage", "sealed/outbox/aa.bb")?.holds).not.toBeNull();
       expect(at("storage", "sealed/own/notes")?.holds).toBeNull();
       expect(at("storage", `sealed/keyhive-chunks/${"ab".repeat(8)}/${"cd".repeat(16)}`)?.record).toBe("sealed-chunk");
-      expect(at("identity", `faces/${FCID}/anchors-h0.json`)).toMatchObject({ record: "anchors", face: 0 });
-      expect(census.every((entry) => entry.face === "vessel" || typeof entry.face === "number" || entry.face.startsWith("group:") || entry.face.startsWith("fcid:"))).toBe(true);
+      expect(at("identity", `faces/${CUSTODY_ID}/anchors-h0.json`)).toMatchObject({ record: "anchors", face: 0 });
+      expect(census.every((entry) => entry.face === "vessel" || typeof entry.face === "number" || entry.face.startsWith("group:") || entry.face.startsWith("custodyId:"))).toBe(true);
       // Every sown file lands on exactly one record, and every record stands in the sowing.
       expect(census.length).toBe(Object.keys(SOWN).length);
       expect(new Set(census.map((e) => e.record))).toEqual(new Set(Object.keys(RULED)));
@@ -271,7 +271,7 @@ describe("the carrier table", () => {
         "identity/notes.txt": "x",
         "vessel/3f/2a/snapshot/chunk": "automerge",
         "vessel/social-bootstrap.json": "{}",
-        [`identity/faces/${FCID}/hosting-h0/not-a-digest/state.json`]: "{}",
+        [`identity/faces/${CUSTODY_ID}/hosting-h0/not-a-digest/state.json`]: "{}",
         "vessel/sealed/no-such-kind/name": "x",
         "vessel/sealed/lockbox/.hidden": "x",
         "vessel/sealed/lockbox/-dash": "x",
@@ -464,9 +464,9 @@ describe("the census names every private file outside the table", () => {
     const { homes, root } = freshHomes();
     try {
       sownOwnerOnly(homes);
-      sow(homes, { "identity/gate-root.bin.s-sealing": "x", [`identity/faces/${FCID}/hosting-h0/${HOST}/state.json.s-rotating`]: "x", "vessel/sealed/lockbox/TMP-00aa": "x" });
+      sow(homes, { "identity/gate-root.bin.s-sealing": "x", [`identity/faces/${CUSTODY_ID}/hosting-h0/${HOST}/state.json.s-rotating`]: "x", "vessel/sealed/lockbox/TMP-00aa": "x" });
       expect(outsideTheTable(homes).map((o) => [o.home, o.file, o.why])).toEqual([
-        ["identity", `faces/${FCID}/hosting-h0/${HOST}/state.json.s-rotating`, "sidecar"],
+        ["identity", `faces/${CUSTODY_ID}/hosting-h0/${HOST}/state.json.s-rotating`, "sidecar"],
         ["identity", "gate-root.bin.s-sealing", "sidecar"],
         ["storage", "sealed/lockbox/TMP-00aa", "sidecar"],
       ]);
@@ -486,12 +486,12 @@ describe("the census names every private file outside the table", () => {
 });
 
 describe("the ward's records (record 7, S2)", () => {
-  const WFCID = "5a".repeat(16);
+  const W_CUSTODY_ID = "5a".repeat(16);
   test("RED: the ward tree is a floor record that names why it rests outside every key, and the face root rests ward-cold; CONTROL: the other face-cold records stay face-cold", () => {
     const ward = carrierTable().find((r) => r.record === "ward-slots");
     expect(ward).toMatchObject({ home: "identity", custody: "floor", keyClass: null });
     expect(typeof ward!.bare === "string" && ward!.bare.length > 20).toBe(true);
-    expect(ward!.match.test(`faces/${WFCID}/ward-slots.bin`)).toBe(true);
+    expect(ward!.match.test(`faces/${W_CUSTODY_ID}/ward-slots.bin`)).toBe(true);
     expect(carrierTable().find((r) => r.record === "persona-root")!.custody).toBe("ward-cold");
     expect((CUSTODY_CLASSES as readonly string[]).includes("ward-cold")).toBe(true);
     for (const record of ["face-proof-key", "seat-key", "cadence-key", "restore-pending", "device-share"]) expect(carrierTable().find((r) => r.record === record)!.custody, record).toBe("face-cold");
@@ -504,10 +504,10 @@ describe("the ward's records (record 7, S2)", () => {
     const { mintTreeKey: mint } = await import("@lararium/mesh/tree-key-door");
     const seat = await seatScratchCustody("ward-census");
     try {
-      const file = `faces/${WFCID}/.persona-group-root-h0.json`;
+      const file = `faces/${W_CUSTODY_ID}/.persona-group-root-h0.json`;
       const path = join(seat.homes.identity, file);
       mkdirSync(dirname(path), { recursive: true });
-      const carrier = { name: "identity/.persona-group-root-h0.json", path, kind: "persona-root", ref: "identity/.persona-group-root-h0.json", owner: WFCID, store: "lares-vessel" };
+      const carrier = { name: "identity/.persona-group-root-h0.json", path, kind: "persona-root", ref: "identity/.persona-group-root-h0.json", owner: W_CUSTODY_ID, store: "lares-vessel" };
       writeFileSync(path, sealUnderFck(mint(), carrier, new Uint8Array([1])));
       const fck = (await custodyStatus({ io: seat.io, homes: seat.homes })).entries.find((r) => r.file === file)!;
       expect(fck).toMatchObject({ record: "persona-root", custody: "ward-cold", fault: true });

@@ -79,7 +79,7 @@ describe("genesis floor carrier cut", () => {
     declare("sdm", "public"); declare("crossroads", "public");
     const cut = cutGenesisFloor(opts(root));
     expect(Object.keys(cut.manifest.records)).toEqual(["lararium", "lares", "sdm"]);
-    expect(cut.manifest.format).toBe("lararium-floor");
+    expect(cut.manifest.format).toBe("lararium-floor-manifest");
     expect(titlesOf(cut.bags["sdm"]!)).toContain("lar:///ha.ka.ba/sdm/ref/RFC-3986");
     expect(cut.manifest.records["sdm"]).toBe(cut.bags["sdm"]!.index.cid);
     expect(cut.bags).not.toHaveProperty("crossroads");
@@ -198,7 +198,7 @@ describe("genesis floor carry", () => {
     const dir = standGenesis(released);
     const carried = carryGenesisFloor({ genesisDir: dir, engine: "engine-two", plugins: "c".repeat(64) });
     // Each record index rides unmoved: a code move re-stamps engine and plugins alone.
-    expect(carried.manifest).toEqual({ format: "lararium-floor", engine: "engine-two", plugins: "c".repeat(64), records: released.manifest.records });
+    expect(carried.manifest).toEqual({ format: "lararium-floor-manifest", engine: "engine-two", plugins: "c".repeat(64), records: released.manifest.records });
     for (const slug of Object.keys(released.bags)) expect(carried.bags[slug]!.index.bytes).toEqual(released.bags[slug]!.index.bytes);
     expect(carried.entries).toEqual(released.entries);
     expect(carried.manifestCid).not.toBe(released.manifestCid);

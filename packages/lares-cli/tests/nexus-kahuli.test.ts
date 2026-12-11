@@ -3,13 +3,9 @@
  *
  *   lares nexus kahuli engine    the SLOW ratchet (engineCid = the engine CID) — HELD: advancing it
  *                                re-binds membership mesh-wide; the graceful forward-rebind span awaits rulings.
- *   lares nexus kahuli grammar   the FAST ratchet (grammarCid = the REQUIRED memetic-wikitext grammar ALONE,
- *                                held apart from pluginsCid, this operator's own collection) — reads the
- *                                current epoch; --apply composes the bake (held while the live re-bake settles).
  *   lares nexus rite kahuli      the composed overturn, diff-gated + idempotent, the deliberate build's home.
  *
- * These assertions pin the SURFACE and the tier semantics (engine held ≠ an unknown verb; grammar reads and
- * never builds; the rite is registered). The bake+push payload is wired next; here we prove the door.
+ * The grammar names no tier: it drifts by use and holds no epoch, so `kahuli grammar` refuses as an unknown tier.
  */
 import { afterEach, beforeEach, describe, test, expect, vi } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -50,17 +46,12 @@ describe("lares nexus kahuli — the tier-parameterized overturn", () => {
     expect(said).not.toMatch(/unknown verb/i);
   });
 
-  test("grammar READS the current epoch and never builds — 0 even on a fresh tree with no island", async () => {
-    const code = await cmdNexus(args(["kahuli", "grammar"]));
-    expect(code).toBe(0);
-    const said = [...errs, ...logs].join("\n");
-    expect(said).toMatch(/grammar|plugins|epoch/i);
-  });
-
-  test("grammar --apply is HELD while the bake+push land next", async () => {
-    const code = await cmdNexus(args(["kahuli", "grammar"], { apply: true }));
-    expect(code).not.toBe(0);
-    expect([...errs, ...logs].join("\n")).toMatch(/held|bake|push/i);
+  test("grammar names no tier — it refuses as an unknown tier, the grammar holds no epoch", async () => {
+    const out: string[] = [];
+    const w = vi.spyOn(process.stdout, "write").mockImplementation((c: unknown) => { out.push(String(c)); return true; });
+    expect(await cmdNexus(args(["kahuli", "grammar"], { json: true }))).toBe(2);
+    w.mockRestore();
+    expect(out.join("")).toContain('unknown tier \\"grammar\\"');
   });
 
   test("no tier / an unknown tier refuses — through the emit choke point, not past it", async () => {
@@ -82,7 +73,7 @@ describe("lares nexus kahuli — the tier-parameterized overturn", () => {
     try {
       errs.length = 0;
       expect(await cmdNexus(args(["kahuli"]))).toBe(2);
-      expect(errs.join("\n")).toMatch(/engine.*grammar|grammar.*engine/is);
+      expect(errs.join("\n")).toMatch(/kahuli engine/);
     } finally {
       Object.defineProperty(process.stdout, "isTTY", { value: wasTty, configurable: true });
     }

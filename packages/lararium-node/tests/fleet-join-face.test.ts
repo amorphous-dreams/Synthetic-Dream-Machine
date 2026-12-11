@@ -106,6 +106,7 @@ vi.mock("@lararium/mesh/face-authority-door", async (real) => { const all = awai
 vi.mock("@lararium/mesh/crypto", async (real) => { const all = await meshStubs(); return { ...(await real<Record<string, unknown>>()), ...Object.fromEntries(["hex"].map((key) => [key, all[key]])) }; });
 
 import { FleetJoinRefused, runFleetJoinAnswer, runFleetJoinOffer } from "../src/commands/fleet-join.js";
+import { encodeSocialBootstrap } from "../src/social-bootstrap.js";
 
 const request = { nonce: "0".repeat(64) };
 const answerAt = (face?: number) => runFleetJoinAnswer({ repo: {} as never, sealHome: "/test/seal", request, ...(face === undefined ? {} : { face }) });
@@ -117,7 +118,7 @@ describe("fleet join names its face", () => {
     seam.anchors = new Map([[0, { personaGroupId: FOUNDING_GROUP, meshCabalDocIdHex: "cabal-zero" }], [2, { personaGroupId: SECOND_GROUP, meshCabalDocIdHex: "cabal-two" }]]);
     seam.roots = new Set([0, 2]);
     seam.bootstrapPath = join(tmpdir(), `lar-fleet-join-face-${process.pid}.json`);
-    writeFileSync(seam.bootstrapPath, JSON.stringify({ text: JSON.stringify({ tiddlers: {} }) }));
+    writeFileSync(seam.bootstrapPath, encodeSocialBootstrap({} as never));
   });
   afterAll(() => { rmSync(seam.bootstrapPath, { force: true }); rmSync(`${seam.bootstrapPath}.seal`, { recursive: true, force: true }); });
 
