@@ -33,6 +33,7 @@
  */
 import { PulamaRefused, type RecordReading } from "@lararium/mesh/keeper-wire";
 import type { KeeperFaceRef, KeeperFaceStanding, KeeperHolder, KeeperRecordClass, KeeperRecordUpdate } from "@lararium/mesh/keeper-serve";
+import { ADMITTED_IMAGES_RECORD } from "./browser-keeper-admit.js";
 import {
   BrowserCustodyRefused, browserCustodyUnlocked, custodyRowBytes, faceRecordOf, isCustodyRecord, isWardRow, onBrowserCustodyLock,
   onBrowserCustodyUnlock, openedCustodySlot, overwriteBrowserCustody, readKeystoreRecord, withCustodyAct, withCustodyRecords,
@@ -200,6 +201,9 @@ export async function browserKeeperHolder(idbName: string, opts: { readonly life
     classify: (home, file): KeeperRecordClass => {
       if (home !== KEYSTORE_HOME) return { kind: "unknown" };
       if (isWardRow(file)) return { kind: "warded" };
+      // THE KEEPER'S OWN ADMISSIONS reach no session (each session row refuses `needs-the-human`, as a warded row does): a
+      // vessel that could write them would admit itself, and only the person's hand admits.
+      if (file === ADMITTED_IMAGES_RECORD) return { kind: "warded" };
       const face = faceRecordOf(file);
       if (face) return { kind: "face", cold: false, row: face.row.split("/")[0]!, selector: { group: face.face } };
       if (isCustodyRecord(file)) return { kind: "node", cold: false, row: file.split("/")[0]! };

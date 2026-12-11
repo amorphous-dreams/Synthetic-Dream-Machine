@@ -506,7 +506,9 @@ async function bootVessel(): Promise<void> {
       },
     },
     pageLife: pageLifeOf(window, document),
-    lead: () => { void lead(boot); return { mintPort: (w, s) => leading ? leading.vessel.mintPort(w, s) : Promise.resolve(null) }; },
+    // A FOLLOWER'S ASK WAITS ON THE STAND: the leader builds its vessel only once its keeper read the bundle (`keeperBundle`),
+    // so a port asked meanwhile answers from the vessel that stands then, never a null the follower would hold forever.
+    lead: () => { void lead(boot); return { mintPort: (w, s) => leading ? leading.vessel.mintPort(w, s) : vesselStands.then(() => leading ? leading.vessel.mintPort(w, s) : null) }; },
     follow: (port) => { void lead(boot, port); },
   });
 }
@@ -546,7 +548,7 @@ let keeperFaces: readonly number[] = [];
 
 /** THE KEEPER'S HAND DOOR, the page's own (never a vessel's): one verb, its answer or its refusal by reading. A page that built
  *  no keeper (a tab following another's vessel) holds no hand. */
-function keeperHand(verb: "status" | "lock", args: { readonly faces?: readonly number[]; readonly force?: boolean } = {}): Promise<unknown> {
+function keeperHand(verb: "status" | "lock" | "admit" | "unadmit", args: { readonly faces?: readonly number[]; readonly force?: boolean; readonly image?: string } = {}): Promise<unknown> {
   const keeper = keeperWorker;
   if (!keeper) return Promise.reject(new ConsoleRefused("keeper-absent", "this tab built no keeper: the tab that holds this browser's vessel holds its hand"));
   const { port1, port2 } = new MessageChannel();
@@ -566,12 +568,40 @@ function keeperHand(verb: "status" | "lock", args: { readonly faces?: readonly n
   });
 }
 
+/**
+ * THE BUNDLE THIS PAGE RUNS (pulama-browser K5): the keeper worker reads the closure record the build wrote and re-hashes every
+ * file it names on its own thread (the page's thread loads no vessel byte), then says so (`bundle`). The page builds its first
+ * vessel worker only after that word, so the worker loads from the cache the bytes the keeper verified; the keeper serves keys
+ * only to an admitted image (`@lararium/browser/keeper`), and a closure that fails to verify leaves every vessel at its floor.
+ */
+let servedImage: string | null = null;
+let keeperBundle: Promise<void> | null = null;
+/** Settles once this tab's lead passed the bundle's read and builds its vessel (a follower's port ask waits on it). */
+let vesselStood!: () => void;
+const vesselStands = new Promise<void>((resolve) => { vesselStood = resolve; });
+function keeperBesidePage(): Worker {
+  if (keeperWorker) return keeperWorker;
+  const keeper = new Worker(keeperWorkerUrl, { type: "module", name: "lares-keeper" });
+  keeperBundle = new Promise<void>((read) => {
+    keeper.addEventListener("message", (e: MessageEvent) => {
+      const said = e.data as { t?: unknown; image?: unknown; reading?: unknown; why?: unknown } | null;
+      if (said?.t !== "bundle") return;
+      servedImage = typeof said.image === "string" ? said.image : null;
+      if (servedImage === null) console.warn(`[bundle] ${String(said.reading)}: ${String(said.why)}`);
+      read();
+    });
+    keeper.addEventListener("error", () => read());
+  });
+  keeperWorker = keeper;
+  return keeper;
+}
+
 /** A vessel worker beside the page's keeper: the keeper's act door reaches it ahead of every page message. */
 function vesselWorkerBesideKeeper(): Worker {
-  keeperWorker ??= new Worker(keeperWorkerUrl, { type: "module", name: "lares-keeper" });
+  const keeper = keeperBesidePage();
   const worker = new Worker(vesselWorkerUrl, { type: "module", name: "lares-vessel" });
   const { port1, port2 } = new MessageChannel();
-  keeperWorker.postMessage({ t: "vessel" }, [port1]);
+  keeper.postMessage({ t: "vessel" }, [port1]);
   worker.postMessage({ t: "keeper:port" }, [port2]);
   return worker;
 }
@@ -601,6 +631,9 @@ function seedRestLine(status: VesselStatus): { readonly text: string; readonly o
 async function lead(boot: { paint: (p: string) => void; relayUrl: string | undefined; floor: ReturnType<typeof keptFloorOf>["floor"]; floorAnchor: ReturnType<typeof keptFloorOf>["anchor"];
   admit: string | null; founding: boolean; foundingAsk: FoundingAsk | null; genesisCasBaseUrl: string; genesisSeed: GenesisSeed }, port?: MessagePort): Promise<void> {
   const { paint, relayUrl, floor, floorAnchor, admit, founding, foundingAsk, genesisCasBaseUrl, genesisSeed } = boot;
+  // THE CLOSURE VERIFIES BEFORE THE FIRST VESSEL WORKER LOADS a byte of it (`keeperBesidePage`).
+  if (!port) { keeperBesidePage(); await keeperBundle; }
+  vesselStood();
   $("mirror").setAttribute("data-lar-tab", port ? "follower" : "owner");
   // The mirror stands once the first frame names the surface the page shows; the vessel's word that it stands comes after its open returns.
   let mirrorTrigger: (() => void) | null = null;
@@ -828,6 +861,13 @@ const pageVerbs = standConsoleVerbs(() => [
   { path: ["pulama", "lock"], summary: "lock this browser's whole place at its keeper: every session drops, every face's key and the place key zero-fill; the next boot asks its unlock",
     waits: () => keeperWorker ? null : ["keeper-absent", "this tab built no keeper: the tab that holds this browser's vessel holds its hand"] as const,
     run: () => keeperHand("lock") },
+  { path: ["pulama", "admit"], summary: `admit the bundle this page runs (${servedImage ? `${servedImage.slice(0, 12)}…` : "no verified image"}) at this browser's keeper, so its vessel gets keys; the place stands unlocked first`,
+    waits: () => keeperWorker ? null : ["keeper-absent", "this tab built no keeper: the tab that holds this browser's vessel holds its hand"] as const,
+    run: () => keeperHand("admit") },
+  { path: ["pulama", "unadmit"], summary: "end the admission of the bundle this page runs at this browser's keeper: its vessel gets no keys at its next session",
+    waits: () => !keeperWorker ? ["keeper-absent", "this tab built no keeper: the tab that holds this browser's vessel holds its hand"] as const
+      : servedImage ? null : ["pulama-image-unverified", "this page verified no image for the bundle it runs"] as const,
+    run: () => keeperHand("unadmit", { image: servedImage! }) },
   ...keeperFaces.map((face) => ({ path: ["pulama", "close", `h${face}`], summary: `close face h${face} live, in two phases: the vessel flushes its saves and drops the face, then the keeper locks its key`,
     run: () => keeperHand("lock", { faces: [face] }) })),
   { path: ["vessel", "reset"], summary: "return this browser vessel to its anon floor: paints the reset ask, whose ceremony takes the holder's confirmation (this browser's passphrase where it holds custody, typed words where it holds none) and then burns every store this site holds here, in every tab",

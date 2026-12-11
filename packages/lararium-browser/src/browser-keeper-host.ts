@@ -26,7 +26,7 @@
  */
 import { serveKeeper, type KeeperServer } from "@lararium/mesh/keeper-serve";
 import { FLOOR_REST_KEY_INFO } from "@lararium/mesh/domains";
-import { keeperPortChannel, type KeeperPort } from "@lararium/mesh/keeper-wire";
+import { keeperPortChannel, type KeeperChannel, type KeeperPort } from "@lararium/mesh/keeper-wire";
 import { litFacesOf } from "@lararium/mesh/lit-faces";
 import {
   bindBrowserCustodySlot, browserCustodyUnlocked, clearBrowserCustody, lockBrowserCustody, onBrowserCustodyLock, onBrowserCustodyUnlock,
@@ -37,6 +37,7 @@ import {
   overwriteEveryFaceCustody, readFaceIndexEntries, standUnnamedFace, unlockFaceCustody,
 } from "./browser-face-custody.js";
 import { browserKeeperHolder } from "./browser-keeper-holder.js";
+import { admitImage, gateImage, isImageDigest, unadmitImage } from "./browser-keeper-admit.js";
 import { browserWardKeyMint, browserWardKeySign, browserWardSignOnTree } from "./browser-ward.js";
 import { mintBrowserWardedRoot, openBrowserWardedRoot } from "./browser-ward-tree.js";
 import { isKeeperRoute, type KeeperRoute } from "./keeper-seat.js";
@@ -49,8 +50,27 @@ interface StoreKeeper {
   readonly server: KeeperServer;
   readonly holder: { settled(): Promise<void> };
   life: string | null;
+  /** The image bound to the newest vessel door (`browser-bundle-closure.ts`, read by the keeper worker); null where none verified. */
+  image: string | null;
   index: number;
   readonly doors: Set<KeeperActPort>;
+}
+
+/** What binds to each vessel door: the image the keeper worker verified for the bundle that vessel runs (null: none verified). */
+export interface KeeperDoorReport { readonly image: string | null }
+
+/** A session channel whose hello carries the door's image, over anything the vessel's offer names. */
+function reportingImage(channel: KeeperChannel, image: string | null): KeeperChannel {
+  return {
+    send: (frame) => channel.send(frame),
+    onFrame: (listener) => channel.onFrame((f) => {
+      if (f.t !== "hello") { listener(f); return; }
+      const offer = f["offer"] !== null && typeof f["offer"] === "object" ? f["offer"] as Record<string, unknown> : {};
+      listener({ ...f, offer: { ...offer, image } });
+    }),
+    onClose: (listener) => channel.onClose(listener),
+    close: () => channel.close(),
+  };
 }
 
 type Act = (idbName: string, args: readonly unknown[]) => Promise<unknown> | unknown;
@@ -112,8 +132,11 @@ export type RouteReader = (ask: unknown, port: MessagePort) => Promise<Credentia
 const ticketOf = (): string => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
 
 /** Stand the keeper on this thread: `serve` takes each act door the page hands it, one per vessel worker. */
-/** The page's hand verbs at the keeper (the node's `pulama status` and `pulama lock [faces…]`). */
-export type KeeperHandVerb = "status" | "lock";
+/** The page's hand verbs at the keeper (the node's `pulama status`, `pulama lock [faces…]`, `pulama admit`, `pulama unadmit`). */
+export type KeeperHandVerb = "status" | "lock" | "admit" | "unadmit";
+
+/** The hand's arguments: the store where the keeper holds several, faces for a lock, an image for an admit or unadmit. */
+export interface KeeperHandArgs { readonly store?: string; readonly faces?: readonly number[]; readonly force?: boolean; readonly image?: string }
 
 /** What the hand's `status` reads: the place's standing, each lit face by ordinal, and each face closing with its unanswered count. */
 export interface KeeperHandStatus {
@@ -124,13 +147,13 @@ export interface KeeperHandStatus {
 }
 
 export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader } = {}): {
-  serve(port: KeeperActPort): void;
+  serve(port: KeeperActPort, report?: KeeperDoorReport): void;
   stores(): readonly string[];
   /** THE HAND DOOR (the page's own, never a vessel's): `status` reads the keeper; `lock` with face ordinals closes each in two
    *  phases (`closing` → the vessel flushes and drops that face → `face.closed` locks its key), `force` locks at once, and a
    *  `lock` naming no face drops every session and locks the whole place. A store names itself where this keeper holds more
    *  than one. */
-  hand(verb: KeeperHandVerb, args?: { readonly store?: string; readonly faces?: readonly number[]; readonly force?: boolean }): Promise<unknown>;
+  hand(verb: KeeperHandVerb, args?: KeeperHandArgs): Promise<unknown>;
 } {
   const stores = new Map<string, Promise<StoreKeeper>>();
   /** Every route a ticket names, with the store and the act door it was read for. */
@@ -153,13 +176,17 @@ export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader } = 
     const standing = stores.get(idbName);
     if (standing) return standing;
     const made = (async (): Promise<StoreKeeper> => {
-      const keeper: StoreKeeper = { server: null as unknown as KeeperServer, holder: null as unknown as StoreKeeper["holder"], life: null, index: 0, doors: new Set() };
+      const keeper: StoreKeeper = { server: null as unknown as KeeperServer, holder: null as unknown as StoreKeeper["holder"], life: null, image: null, index: 0, doors: new Set() };
       const holder = await browserKeeperHolder(idbName, { life: () => keeper.life });
       (keeper as { holder: StoreKeeper["holder"] }).holder = holder;
       const server = serveKeeper({
         holder, derives: [FLOOR_REST_KEY_INFO],
         gate: {
-          admit: async () => {
+          admit: async (offer) => {
+            // THE IMAGE GATES FIRST: only a bundle this place admits gets a session (`browser-keeper-admit.ts`).
+            const image = (offer as { readonly image?: unknown } | null)?.image;
+            const gated = await gateImage(idbName, typeof image === "string" ? image : null);
+            if (!gated.ok) return { ok: false, reading: gated.reading, why: gated.why };
             const index = await readFaceIndexEntries(idbName);
             const parsed = litFacesOf([...Array(index.length + 1).keys()]);
             return parsed.ok ? { ok: true, scope: { faces: parsed.faces, coldReads: [] } } : { ok: false, reading: parsed.refusal, why: parsed.message };
@@ -180,7 +207,7 @@ export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader } = 
     return made;
   };
 
-  const serve = (port: KeeperActPort): void => {
+  const serve = (port: KeeperActPort, report: KeeperDoorReport = { image: null }): void => {
     let opened: { readonly idbName: string; readonly keeper: Promise<StoreKeeper> } | null = null;
     port.addEventListener("message", (event: MessageEvent) => {
       const msg = event.data as VesselToKeeper | null;
@@ -193,14 +220,14 @@ export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader } = 
         // the last one went, so the life an open names holds the store now.
         // A NEWER VESSEL'S OPEN lets every route an older vessel's tickets named go.
         for (const [ticket, held] of routes) if (held.store === msg.idbName && held.door !== port) routes.delete(ticket);
-        void keeper.then((k) => { k.life = msg.life; k.doors.add(port); port.postMessage({ t: "mirror", mirror: mirrorOf(msg.idbName, k) } satisfies KeeperToVessel); });
+        void keeper.then((k) => { k.life = msg.life; k.image = report.image; k.doors.add(port); port.postMessage({ t: "mirror", mirror: mirrorOf(msg.idbName, k) } satisfies KeeperToVessel); });
         return;
       }
       if (!opened) return;
       const { idbName, keeper } = opened;
       if (msg.t === "dial") {
         const channelPort = event.ports[0];
-        if (channelPort) void keeper.then((k) => k.server.accept(keeperPortChannel(channelPort as unknown as KeeperPort)));
+        if (channelPort) void keeper.then((k) => k.server.accept(reportingImage(keeperPortChannel(channelPort as unknown as KeeperPort), report.image)));
         return;
       }
       if (msg.t === "drop") {
@@ -246,7 +273,7 @@ export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader } = 
     port.start?.();
   };
 
-  const hand = async (verb: KeeperHandVerb, args: { readonly store?: string; readonly faces?: readonly number[]; readonly force?: boolean } = {}): Promise<unknown> => {
+  const hand = async (verb: KeeperHandVerb, args: KeeperHandArgs = {}): Promise<unknown> => {
     const named = args.store ?? (stores.size === 1 ? [...stores.keys()][0]! : null);
     if (named === null) throw new PulamaRefused("pulama-frame-malformed", stores.size === 0 ? "this keeper holds no store yet: a vessel opens one" : `this keeper holds ${stores.size} stores; the hand names one (store=…)`);
     const made = stores.get(named);
@@ -268,6 +295,18 @@ export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader } = 
       const answers = [];
       for (const face of args.faces) answers.push(await k.server.closeFace(face, args.force === true ? { force: true } : undefined));
       return answers;
+    }
+    if (verb === "admit" || verb === "unadmit") {
+      // AN ADMISSION READS AND WRITES UNDER THE PLACE TREE, so the person unlocked it at the glass first; the hand admits the
+      // image bound to the newest vessel door unless it names one.
+      if (!browserCustodyUnlocked(named)) throw new PulamaRefused("pulama-locked", "the place rests locked: unlock it, then admit");
+      if (verb === "admit") {
+        const image = args.image ?? k.image;
+        if (!isImageDigest(image)) throw new PulamaRefused("pulama-image-unverified", "no vessel door carries a verified image, and the hand named none");
+        return { reading: "admitted", image, admitted: await admitImage(named, image, "hand") };
+      }
+      if (!isImageDigest(args.image)) throw new PulamaRefused("pulama-frame-malformed", "unadmit names the image it ends (image=<sha256>)");
+      return { reading: "unadmitted", image: args.image, admitted: await unadmitImage(named, args.image) };
     }
     throw new PulamaRefused("needs-the-human", `the keeper's hand holds no verb ${JSON.stringify(verb)}`);
   };

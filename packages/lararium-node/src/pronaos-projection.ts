@@ -115,6 +115,8 @@ export function buildPronaosProjection(
   };
   const ceremonyBytes = fixedOf("/ceremony.html", "ceremony.html");
   const brokerBytes = fixedOf("/ceremony-broker.js", "ceremony-broker.js");
+  // THE BUNDLE'S CLOSURE: the record the page re-hashes its code against before it hands its keeper an image.
+  const closureBytes = fixedOf("/bundle-closure.json", "bundle-closure.json");
   if (ceremonyBytes) {
     for (const referenced of new TextDecoder().decode(ceremonyBytes).matchAll(/\/assets\/([A-Za-z0-9._-]+)/g)) {
       const route = `/assets/${referenced[1]}`;
@@ -148,6 +150,7 @@ export function buildPronaosProjection(
     ...(manifestBytes ? { manifest: file(manifestBytes, "application/manifest+json") } : {}),
     ...(ceremonyBytes ? { ceremony: file(ceremonyBytes, "text/html; charset=utf-8") } : {}),
     ...(brokerBytes ? { ceremonyBroker: file(brokerBytes, "application/javascript") } : {}),
+    ...(closureBytes ? { bundleClosure: file(closureBytes, "application/json") } : {}),
     genesisSeed: file(seedBytes, "application/json"),
     cas,
   };

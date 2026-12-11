@@ -104,9 +104,10 @@ export const KEYSTORE_CARRIER_PREFIX = "browser-keystore/";
 
 /** The floor's rest seed row (`browser-floor-key.ts` `FLOOR_REST_RECORD`): 32 random bytes the floor's rest key derives from. */
 const FLOOR_REST_RECORD = "floor-rest";
-const CUSTODY_RECORD = /^(?:floor-rest|persona-root-roster|secret-home|walk\/.+)$/;
+const CUSTODY_RECORD = /^(?:floor-rest|persona-root-roster|secret-home|admitted-images|walk\/.+)$/;
 
-/** Is `row` one the place tree wraps: the floor's rest seed, the ward's public roster, the secret home or a walk. */
+/** Is `row` one the place tree wraps: the floor's rest seed, the ward's public roster, the secret home, the keeper's admitted
+ *  images (`browser-keeper-admit.ts`; no session reaches it) or a walk. */
 export function isCustodyRecord(row: string): boolean { return CUSTODY_RECORD.test(row); }
 
 const hexUtf8 = (s: string): string => [...new TextEncoder().encode(s)].map((b) => b.toString(16).padStart(2, "0")).join("");

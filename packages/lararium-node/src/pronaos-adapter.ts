@@ -46,6 +46,8 @@ export interface PronaosPreparedProjection {
   /** The unlock ceremony's document and its port broker (a service worker); absent, each route stays unowned. */
   readonly ceremony?: PronaosFile;
   readonly ceremonyBroker?: PronaosFile;
+  /** The bundle's closure record (every code file by sha256); absent, its route stays unowned. */
+  readonly bundleClosure?: PronaosFile;
   readonly genesisSeed: PronaosFile;
   /** Exact seed-named public CAS members, keyed by their 64-hex CID. */
   readonly cas: ReadonlyMap<string, PronaosFile>;
@@ -65,6 +67,7 @@ const ASSET_ROUTE = /^\/assets\/([A-Za-z0-9._-]+)$/;
 const MANIFEST_ROUTE = "/manifest.webmanifest";
 const CEREMONY_ROUTE = "/ceremony.html";
 const CEREMONY_BROKER_ROUTE = "/ceremony-broker.js";
+const BUNDLE_CLOSURE_ROUTE = "/bundle-closure.json";
 /**
  * The ceremony document's policy as a response header: the same strict policy its meta carries, and `frame-ancestors`, which
  * a meta policy cannot carry. The ceremony takes the secret, so nothing frames it and no inline script runs in it
@@ -319,6 +322,7 @@ export function pronaosRouteInventoryForProjection(
   if (projection.manifest) routes.splice(1, 0, routeForProjection(MANIFEST_ROUTE, projection.manifest, "no-store"));
   if (projection.ceremony) routes.push(routeForProjection(CEREMONY_ROUTE, projection.ceremony, "no-store"));
   if (projection.ceremonyBroker) routes.push(routeForProjection(CEREMONY_BROKER_ROUTE, projection.ceremonyBroker, "no-store"));
+  if (projection.bundleClosure) routes.push(routeForProjection(BUNDLE_CLOSURE_ROUTE, projection.bundleClosure, "no-store"));
   for (const [path, file] of [...projection.assets.entries()].sort(([a], [b]) => a.localeCompare(b))) {
     if (!ASSET_ROUTE.test(path)) throw new Error(`[pronaos] noncanonical asset route: ${path}`);
     routes.push(routeForProjection(path, file, "immutable"));
@@ -392,6 +396,7 @@ export function pronaosRequestHandler(
       return true;
     }
     if (pathname === CEREMONY_BROKER_ROUTE && projection.ceremonyBroker) { serve(res, projection.ceremonyBroker, req.method, "no-store"); return true; }
+    if (pathname === BUNDLE_CLOSURE_ROUTE && projection.bundleClosure) { serve(res, projection.bundleClosure, req.method, "no-store"); return true; }
     if (pathname === SEED_ROUTE) { serve(res, projection.genesisSeed, req.method, "no-store"); return true; }
     const asset = pathname.match(ASSET_ROUTE);
     if (asset) {

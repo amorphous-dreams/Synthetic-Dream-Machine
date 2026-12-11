@@ -10,8 +10,18 @@
 import { registerWorkerErrorRelay } from "./worker-boot.js";
 import { readCeremonyRoute } from "./ceremony-door.js";
 import type { CeremonyAsk } from "../ceremony-protocol.js";
+import { readServedBundle } from "@lararium/browser/bundle-closure";
 
 registerWorkerErrorRelay("keeper-worker");
+
+// THE KEEPER READS THE BUNDLE ITSELF (pulama-browser K5): the closure record the build wrote, every file it names re-hashed on
+// this thread, before it serves any door. The image it answers gates every hello (`@lararium/browser/keeper`); the page hears the
+// reading (`bundle`) and builds its vessel worker only after it, so that worker loads from the cache the bytes this read verified.
+// A closure that fails to verify names no image, and every vessel stands at its floor.
+const bundle = readServedBundle({ origin: self.location.origin }).then((read) => {
+  self.postMessage({ t: "bundle", ...(read.ok ? { image: read.image, files: read.files } : { image: null, reading: read.reading, why: read.why }) });
+  return read.ok ? read.image : null;
+});
 
 type Hand = (verb: string, args: unknown, reply: MessagePort) => void;
 const waiting: MessagePort[] = [];
@@ -27,15 +37,15 @@ self.addEventListener("message", (event: MessageEvent) => {
   if (serve) serve(port); else waiting.push(port);
 });
 
-void import("@lararium/browser/keeper").then(({ standBrowserKeeper }) => {
+void Promise.all([import("@lararium/browser/keeper"), bundle]).then(([{ standBrowserKeeper }, image]) => {
   const keeper = standBrowserKeeper({ readRoute: (ask, port) => readCeremonyRoute(ask as CeremonyAsk, port) });
-  serve = (port) => keeper.serve(port);
+  serve = (port) => keeper.serve(port, { image });
   hand = (verb, args, reply) => {
     keeper.hand(verb as Parameters<typeof keeper.hand>[0], (args ?? {}) as Parameters<typeof keeper.hand>[1]).then(
       (v) => { reply.postMessage({ ok: true, v }); reply.close(); },
       (e: unknown) => { reply.postMessage({ ok: false, reading: (e as { reading?: unknown } | null)?.reading ?? "error", message: e instanceof Error ? e.message : String(e) }); reply.close(); });
   };
-  for (const port of waiting.splice(0)) keeper.serve(port);
+  for (const port of waiting.splice(0)) keeper.serve(port, { image });
   for (const [verb, args, reply] of waitingHands.splice(0)) hand(verb, args, reply);
 }, (e: unknown) => {
   console.error("[keeper-worker] run-threw", e instanceof Error ? e.stack ?? e.message : String(e));

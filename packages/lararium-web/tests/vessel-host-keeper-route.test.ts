@@ -29,7 +29,7 @@ function keeperFor(idbName: string): BrowserKeeperClient {
   const worker = new Worker(new URL("../src/workers/keeper.worker.ts", import.meta.url), { type: "module" });
   workers.push(worker);
   const { port1, port2 } = new MessageChannel();
-  worker.postMessage({ t: "vessel" }, [port2]);
+  worker.postMessage({ t: "vessel", image: "c".repeat(64) }, [port2]);
   const client = dialBrowserKeeper({ idbName, port: port1 });
   clients.push(client);
   return client;

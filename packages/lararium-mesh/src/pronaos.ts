@@ -183,7 +183,7 @@ export interface ValidatePronaosRouteInventoryOptions {
 const CID_SEGMENT = /^[^/\\?#%\s]+$/;
 const OPAQUE_VALUE = /^\S+$/;
 const SHA256 = /^[0-9a-f]{64}$/;
-const ARTIFACT_FILE = /^(?:index\.html|manifest\.webmanifest|ceremony\.html|ceremony-broker\.js|assets\/[A-Za-z0-9._-]+\.(?:m?js|css|wasm))$/;
+const ARTIFACT_FILE = /^(?:index\.html|manifest\.webmanifest|ceremony\.html|ceremony-broker\.js|bundle-closure\.json|assets\/[A-Za-z0-9._-]+\.(?:m?js|css|wasm))$/;
 
 function fail(message: string): never {
   throw new TypeError(`[pronaos] ${message}`);
@@ -361,12 +361,14 @@ export function deliverPublicArtifact(
 }
 
 /**
- * The fixed-name web routes beside `/` and the manifest: the unlock ceremony's document and its port broker (a service
- * worker, whose script URL stays stable across builds). Both answer `no-store`.
+ * The fixed-name web routes beside `/` and the manifest: the unlock ceremony's document, its port broker (a service worker,
+ * whose script URL stays stable across builds), and the bundle's closure record (every code file by sha256; its own sha256
+ * names the image a browser keeper admits). Each answers `no-store`.
  */
 export const PRONAOS_FIXED_WEB_ROUTES: Readonly<Record<string, { readonly file: string; readonly contentType: string }>> = Object.freeze({
   "/ceremony.html": { file: "ceremony.html", contentType: "text/html; charset=utf-8" },
   "/ceremony-broker.js": { file: "ceremony-broker.js", contentType: "application/javascript" },
+  "/bundle-closure.json": { file: "bundle-closure.json", contentType: "application/json" },
 });
 
 /** Validate the operator-held Web build receipt without touching a filesystem. */

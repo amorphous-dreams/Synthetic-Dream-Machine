@@ -51,10 +51,12 @@ const keeperWorker = async (): Promise<Worker> => {
   workers.push(w);
   return w;
 };
-/** One vessel's dial: a fresh act door, its far end handed to the keeper. */
-const dial = (keeper: Worker, idbName: string): BrowserKeeperClient => {
+/** The image the keeper worker read for the bundle its vessels run (`browser-bundle-closure.ts`); the fixture takes it per door. */
+const IMAGE = "a".repeat(64);
+/** One vessel's dial: a fresh act door, its far end handed to the keeper with the image bound to it. */
+const dial = (keeper: Worker, idbName: string, image: string | null = IMAGE): BrowserKeeperClient => {
   const { port1, port2 } = new MessageChannel();
-  keeper.postMessage({ t: "vessel" }, [port2]);
+  keeper.postMessage({ t: "vessel", image }, [port2]);
   const client = dialBrowserKeeper({ idbName, port: port1 });
   clients.push(client);
   return client;
@@ -262,5 +264,44 @@ describe("the browser keeper worker", () => {
     expect(browserCustodyUnlocked(idbName), "same tick as the hand's whole lock").toBe(false);
     await Promise.resolve();
     expect(browserCustodyUnlocked(idbName), "and the next").toBe(false);
+  }, SLOW);
+
+  it("KW9: the keeper serves keys only to an admitted image — the founding admits the first, the hand admits and ends the rest", async () => {
+    const { idbName } = await foundedStore();
+    const keeper = await keeperWorker();
+    const OTHER = "b".repeat(64);
+    // THE FOUNDING ADMITS: the first image a place's keeper serves while it admits none stands admitted.
+    const first = dial(keeper, idbName);
+    await unlockBrowserCustody(idbName, [ROUTE]);
+    expect(await readKeystoreRecord(idbName, "secret-home"), "the founding image reads its place").toEqual(KEY);
+    first.dispose();
+    // ANOTHER BUNDLE gets no session: its reads refuse as an unseated thread's do, since no key rests here.
+    const other = dial(keeper, idbName, OTHER);
+    expect(await refusal(readKeystoreRecord(idbName, "secret-home")), "an unadmitted image").toBe("sealed-locked");
+    other.dispose();
+    // NO VERIFIED IMAGE gets no session either.
+    const unverified = dial(keeper, idbName, null);
+    expect(await refusal(readKeystoreRecord(idbName, "secret-home")), "an unverified closure").toBe("sealed-locked");
+    unverified.dispose();
+    // THE HAND ADMITS the image the newest door reported; the next dial of that bundle reads its place.
+    const asked = dial(keeper, idbName, OTHER);
+    expect(await hand(keeper, "admit")).toMatchObject({ reading: "admitted", image: OTHER });
+    asked.dispose();
+    const admitted = dial(keeper, idbName, OTHER);
+    expect(await readKeystoreRecord(idbName, "secret-home"), "the hand's admission serves the bundle").toEqual(KEY);
+    admitted.dispose();
+    // NO SESSION REACHES THE ADMISSIONS: a vessel that could write them would admit itself.
+    const vessel = dial(keeper, idbName);
+    expect(await refusal(readKeystoreRecord(idbName, "admitted-images")), "the session refuses the keeper's own row").toBe("needs-the-human");
+    vessel.dispose();
+    // THE HAND ENDS AN ADMISSION: the bundle's next dial gets no session.
+    expect(await hand(keeper, "unadmit", { image: OTHER })).toMatchObject({ reading: "unadmitted", image: OTHER });
+    const ended = dial(keeper, idbName, OTHER);
+    expect(await refusal(readKeystoreRecord(idbName, "secret-home")), "an ended admission").toBe("sealed-locked");
+    ended.dispose();
+    // CONTROL: locked, the hand admits nothing.
+    dial(keeper, idbName);
+    expect(await hand(keeper, "lock")).toEqual({ reading: "locked", place: true });
+    expect(await refusal(hand(keeper, "admit", { image: OTHER })), "a locked place").toBe("pulama-locked");
   }, SLOW);
 });
