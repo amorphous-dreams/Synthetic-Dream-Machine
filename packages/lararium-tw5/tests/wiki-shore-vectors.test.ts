@@ -455,11 +455,14 @@ describe.skipIf(wikiSkip)(`wiki shore stage-one vectors${skipNote}`, () => {
     rawWiki.addEventListener = (type, fn) => { if (type === "change") delayedChange = fn; else nativeAdd(type, fn); };
     rawWiki.removeEventListener = (type, fn) => { if (type !== "change") nativeRemove(type, fn); };
     const releaseBridge = bridgeWikiToAdaptor(r.engine, r.adaptor);
-    const originalLand = (r.adaptor as unknown as { _landOne(change: unknown, handSettled?: boolean): Promise<void> })._landOne.bind(r.adaptor);
-    const drainSawHand = vi.spyOn(r.adaptor as unknown as { _landOne(change: unknown, handSettled?: boolean): Promise<void> }, "_landOne")
-      .mockImplementation(async (change, settled) => {
+    // The spy forwards EVERY argument the road threads through its own recursion (the hand settled, the dispatch heard, the cut
+    // settled): a spy that drops one re-enters the road as unheard on each pass, and the wave chases the wiki's dispatch forever.
+    type LandOne = { _landOne(...args: unknown[]): Promise<void> };
+    const originalLand = (r.adaptor as unknown as LandOne)._landOne.bind(r.adaptor);
+    const drainSawHand = vi.spyOn(r.adaptor as unknown as LandOne, "_landOne")
+      .mockImplementation(async (...args) => {
         expect(r.save, "the change bridge ran before the queued item reached the drain").not.toHaveBeenCalled();
-        return originalLand(change, settled);
+        return originalLand(...args);
       });
     const door = r.adaptor as unknown as { engineApply: (change: { title: string; record?: { tiddler?: { text?: string } } | null }) => void };
     const originalDoor = door.engineApply;
