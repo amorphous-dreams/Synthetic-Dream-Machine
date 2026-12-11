@@ -17,7 +17,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { growStagedQuorum, openStagedJoinee, vesselStorageDir, type CliResult, type LarInstance, type StagedJoinee } from "../harness/instance.js";
+import { growStagedQuorum, STAGED_KAHU_FACES, openStagedJoinee, vesselStorageDir, type CliResult, type LarInstance, type StagedJoinee } from "../harness/instance.js";
 import { runNexusInspectOffering, NexusOfferingInspectError } from "../../packages/lararium-node/src/commands/nexus-offering-inspect.js";
 import { ownedStore } from "../../packages/lararium-node/src/owned-store.js";
 
@@ -78,12 +78,12 @@ beforeAll(async () => {
     daemonEnv: { LAR_SAME_ORIGIN: "true" },
     // The persona-bound daemon requires a lease frontier. This is the existing staged-founder rite,
     // kept here as harness setup rather than production behavior.
-    riteA: async (source, rootA) => {
-      await growStagedQuorum(source, rootA, ["Kahu Alpha", "Kahu Beta", "Kahu Gamma"]);
+    facesA: STAGED_KAHU_FACES,
+    afterA: async (standingA) => {
+      const source = standingA.cli;
+      await growStagedQuorum(source, standingA.root, ["Kahu Alpha", "Kahu Beta", "Kahu Gamma"]);
       // Publishing signs in a held persona's name, and with several faces open the publish names its founding face.
-      // The publish door opens the source's store directly, so it runs here, while NO daemon holds that
-      // store (the single-owner law): a write beside a live holder lands on disk the holder never reads,
-      // and the source's daemon would carry a board without the gift.
+      // The publish rides the standing source's own door, so the gift lands in the store its daemon holds (the single-owner law).
       const published = await source(["nexus", "publish", "plugins", `source=${HIGHLIGHT_SOURCE}`, "apply=true", "face=0", "json=true"]);
       if (published.code !== 0 || published.json?.["ok"] !== true) {
         throw new Error(`source offering publish failed: ${published.stdout}\n${published.stderr}`);

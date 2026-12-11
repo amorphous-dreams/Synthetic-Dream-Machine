@@ -137,14 +137,15 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     if (priorPython === undefined && priorHome !== undefined) process.env["LARES_PYTHON"] = join(priorHome, ".venv", "bin", "python3");
     process.env["HOME"] = join(root, "home");
     mkdirSync(process.env["HOME"], { recursive: true });
-    // TWO FACES STAND ON THIS VESSEL before its daemon does: persona zero (the founding face the harness's unlock wears)
-    // and a second face of the same operator, which the last leg wears.
+    // TWO FACES FOUND WITH THE HEARTH: persona zero (the founding face the harness's unlock wears) and a second face of the
+    // same operator, which the last leg wears; the standing vessel's door names and pours the second (no client process
+    // opens the vessel key, eb185f0db).
     lar = await openStaged({ root, tag: "tiddler-door", found: async (cli, staged) => {
-      await foundStagedHearth(cli, staged, "first-face");
-      const second = await cli(["persona", "new", "1", "name=second-face", "json=true"]);
-      if (second.code !== 0) throw new Error(`the second face failed (${second.code})\n${second.stdout.slice(-400)}\n${second.stderr.slice(-800)}`);
-      say("persona new 1 (the second face, before the daemon stands)", { handleIndex: (second.json?.["data"] as Record<string, unknown> | undefined)?.["handleIndex"], petname: (second.json?.["data"] as Record<string, unknown> | undefined)?.["petname"] });
+      await foundStagedHearth(cli, staged, "first-face", ["second-face"]);
     } });
+    const second = await lar.cli(["persona", "new", "1", "name=second-face", "json=true"]);
+    if (second.code !== 0) throw new Error(`the second face failed (${second.code})\n${second.stdout.slice(-400)}\n${second.stderr.slice(-800)}`);
+    say("persona new 1 (the second face, through the standing door)", { handleIndex: (second.json?.["data"] as Record<string, unknown> | undefined)?.["handleIndex"], petname: (second.json?.["data"] as Record<string, unknown> | undefined)?.["petname"] });
     if (!(await awaitRendezvous(lar))) throw new Error(`the staged daemon reached live but bound no rendezvous:\n${lar.bootLog().slice(-800)}`);
     scratch = join(lar.root, "walk");
     mkdirSync(scratch, { recursive: true });

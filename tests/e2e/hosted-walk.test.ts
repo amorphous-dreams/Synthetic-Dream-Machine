@@ -22,7 +22,7 @@
 import { describe, test, expect, beforeAll, afterAll } from "vitest";
 import { existsSync, mkdtempSync } from "node:fs";
 import { join } from "node:path";
-import { openStaged, freePort, stageDir, awaitRendezvous, foundStagedHearth, growStagedQuorum, type LarInstance } from "../harness/instance.js";
+import { openStaged, freePort, stageDir, awaitRendezvous, foundStagedHearth, growStagedQuorum, STAGED_KAHU_FACES, type LarInstance } from "../harness/instance.js";
 import { hostingDocUrl, decodeInvite } from "../../packages/lararium-mesh/src/index.js";
 
 const REPO_ROOT = new URL("../..", import.meta.url).pathname;
@@ -87,9 +87,9 @@ describe.skipIf(gaps.length > 0)("★ the walker route ships SHUT by name beside
     const portA = await freePort();
     relayA = `ws://127.0.0.1:${portA}/ws`;
     A = await openStaged({ tag: "hostA", port: portA, found: async (cli, root) => {
-      await foundStagedHearth(cli, root, "hearth-keeper");
-      await growStagedQuorum(cli, root, ["Kahu Alpha", "Kahu Beta", "Kahu Gamma"]);
+      await foundStagedHearth(cli, root, "hearth-keeper", STAGED_KAHU_FACES);
     } });
+    await growStagedQuorum(A.cli, A.root, ["Kahu Alpha", "Kahu Beta", "Kahu Gamma"]);
     if (!(await awaitRendezvous(A))) throw new Error(`A reached live but bound no rendezvous:\n${A.bootLog().slice(-800)}`);
   }, 400_000);
 

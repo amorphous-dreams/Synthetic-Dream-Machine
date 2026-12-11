@@ -21,7 +21,7 @@
 import { describe, test, expect, beforeAll, afterAll } from "vitest";
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { openStaged, awaitRendezvous, foundStagedHearth, freePort, growStagedQuorum, type LarInstance } from "../harness/instance.js";
+import { openStaged, awaitRendezvous, foundStagedHearth, freePort, growStagedQuorum, STAGED_KAHU_FACES, type LarInstance } from "../harness/instance.js";
 import { seedUserBag } from "../harness/promote.js";
 import { censusOutcomeLinkage, OUTCOME_URI_PREFIX, plainValue, type LarDoc, type StoredTiddlers } from "../../packages/lararium-mesh/src/index.js";
 import { STORE_DOOR_FACE_VERBS } from "../../packages/lararium-node/src/store-door-verbs.js";
@@ -64,9 +64,9 @@ const entriesOf = (r: { json: Record<string, unknown> | null }): Array<Record<st
 describe.skipIf(gaps.length > 0)("★ many realms under one Nexus — a verb names its realm ★", () => {
   beforeAll(async () => {
     A = await openStaged({ tag: "realms", port: await freePort(), found: async (cli, root) => {
-      await foundStagedHearth(cli, root, "club-keeper");
-      await growStagedQuorum(cli, root, ["Kahu Alpha", "Kahu Beta", "Kahu Gamma"]);
+      await foundStagedHearth(cli, root, "club-keeper", STAGED_KAHU_FACES);
     } });
+    await growStagedQuorum(A.cli, A.root, ["Kahu Alpha", "Kahu Beta", "Kahu Gamma"]);
     if (!(await awaitRendezvous(A))) throw new Error(`the vessel reached live but bound no rendezvous:\n${A.bootLog().slice(-800)}`);
   }, 400_000);
 

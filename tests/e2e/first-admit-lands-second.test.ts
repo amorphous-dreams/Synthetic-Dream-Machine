@@ -30,8 +30,10 @@ beforeAll(async () => {
   let cliA: ((args: readonly string[]) => Promise<CliResult>) | null = null;
   joinee = await openStagedJoinee({
     tag: "admit-second-first", dial: "pin", bootB: false,
-    // A's second face, so B can ask to join both.
-    riteA: async (cli) => {
+    // A's second face, founded with the hearth and named through A's standing door, so B can ask to join both.
+    facesA: ["second-face"],
+    afterA: async (standingA) => {
+      const cli = standingA.cli;
       cliA = cli;
       const second = await cli(["persona", "new", "1", "name=second-face", "json=true"]);
       if (second.code !== 0) throw new Error(`A: persona new 1 failed (${second.code})\n${second.stderr.slice(-800)}`);

@@ -28,7 +28,7 @@ import { join } from "node:path";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { rendezvousPath } from "../../packages/lararium-mesh/src/rendezvous-path.js";
 import { freePort, openStaged, stageDir, unlockStaged, type LarInstance } from "../harness/instance.js";
-import { seedTestCustody } from "../harness/test-door.js";
+import { markTestScratch } from "../harness/test-door.js";
 import { nameSeatSkip, seatLaunched } from "../harness/seat-launch.js";
 
 /**
@@ -258,7 +258,7 @@ describe("the herm — the floor of the lararium cap stack", () => {
   nameSeatSkip("herm-floor", ["R5"]);
   test("R1 — a herm reaches live: found, stood, and NO face ever lit", async () => {
     root = standHermRoot();
-    seedTestCustody(root, "ignore");   // the harness names the founding route
+    markTestScratch(root, "ignore");   // the founding seals its own custody at birth through the harness route
     execFileSync(process.execPath, [CLI, "found", "skip-build=true"], {
       env: { ...process.env, LAR_ROOT: root }, cwd: REPO, stdio: "ignore",
     });
