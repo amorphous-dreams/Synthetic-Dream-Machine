@@ -547,6 +547,8 @@ let leading: { readonly vessel: VesselPort; readonly stopLife: () => void; reado
  * the hold, and the reset's burn names the wait.
  */
 interface OwnedFiles { release(): Promise<void>; letGo(): void }
+/** The stood-down worker's cold end while its release still waits; null once it answered or the person ended it. */
+let endingHolder: (() => void) | null = null;
 function ownedFiles(worker: Worker): OwnedFiles {
   let letGo = (): void => {};
   const held = new Promise<void>((resolve) => { letGo = resolve; });
@@ -866,8 +868,12 @@ const resetTab = resetChannel ? standResetTab({
     held?.stopLife();
     const keeper = keeperWorker;
     keeperWorker = null;
-    void (held?.files?.release() ?? Promise.resolve()).then(() => { held?.vessel.terminate(); keeper?.terminate(); held?.files?.letGo(); });
+    const end = (): void => { held?.vessel.terminate(); keeper?.terminate(); held?.files?.letGo(); };
+    // A worker that never answers holds the files until the person ends it from the ceremony (`reset:end-holder`).
+    endingHolder = end;
+    void (held?.files?.release() ?? Promise.resolve()).then(() => { if (endingHolder === end) endingHolder = null; end(); });
   },
+  endHolder: () => { const end = endingHolder; endingHolder = null; end?.(); },
   reload: () => location.reload(),
   session: (() => { try { return sessionStorage; } catch { return null; } })(),
   settle: settleAsk,

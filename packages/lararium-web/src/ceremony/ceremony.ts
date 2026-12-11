@@ -157,7 +157,19 @@ function standReset(askId: string): void {
         form.hidden = true;
         // A database another tab holds open names itself on the document (`data-reset-waits`) until its delete lands.
         const waits = (database: string | null): void => { if (database === null) delete document.body.dataset["resetWaits"]; else document.body.dataset["resetWaits"] = database; };
-        return burnPlace({ ...ambientResetEnv(signal, say), waits }, askId, gatePass).then(
+        // A wait the person may end shows its act beside the words (`data-reset-word`), and leaves once the wait ends on its own.
+        const askWord = (offer: string, withdraw: AbortSignal): Promise<void> => new Promise<void>((resolve, reject) => {
+          const act = document.createElement("button");
+          act.type = "button";
+          act.dataset["resetWord"] = offer;
+          act.textContent = offer;
+          const gone = (): void => { act.remove(); reject(new Error("the wait ended on its own")); };
+          act.addEventListener("click", () => { withdraw.removeEventListener("abort", gone); act.remove(); resolve(); }, { once: true });
+          if (withdraw.aborted) { gone(); return; }
+          withdraw.addEventListener("abort", gone, { once: true });
+          $("ceremony-state").after(act);
+        });
+        return burnPlace({ ...ambientResetEnv(signal, say), waits, askWord }, askId, gatePass).then(
           (report) => done(`This browser's vessel stands at its anon floor again (${String(report.databases.length)} store(s) burned). Every tab of this site boots afresh. This window closes.`),
           (err: unknown) => {
             // The ask left the record while this window stood (the page withdrew it, or another window settled it): nothing burned.
