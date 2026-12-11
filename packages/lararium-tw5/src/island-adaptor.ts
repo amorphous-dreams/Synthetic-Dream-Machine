@@ -190,11 +190,12 @@ interface PreparedLanding {
   readonly sentValue: unknown;
 }
 
-/** The engine's crest door bound to its engine, or a bare run where the engine's applier carries none. */
-function crestDoorOf(lares: LaresTw5Extension["lares"]): <T>(run: () => T) => T {
+type CrestLand = (change: LarTiddlerChange) => void;
+/** The engine's crest door bound to its engine, or a bare run (handing the bare applier) where the engine's applier carries none. */
+function crestDoorOf(lares: LaresTw5Extension["lares"], bare: CrestLand): <T>(run: (land: CrestLand) => T) => T {
   const door = lares?.applyNaluCrest;
   // `bind` keeps the door's generic signature (`call` would widen its return to unknown).
-  return typeof door === "function" ? door.bind(lares) : (run) => run();
+  return typeof door === "function" ? door.bind(lares) : (run) => run(bare);
 }
 
 /** How an apply ended: landed (or nothing to land), a standing hand leaves first, or an own write moved since the prepare. */
@@ -342,6 +343,10 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
   private drain: Drain = this._newDrain();
   private landing: WaveLanding | null = null;
   private engineApply: ((change: LarTiddlerChange) => void) | null = null;
+  /** Run inside ONE engine crest (an open one carries it); bare until the landing queue installs the engine's door. */
+  private crested: <T>(run: () => T) => T = (run) => run();
+  /** The open crest's land hand: every apply writes through it while a crest stands. */
+  private crestHand: CrestLand | null = null;
   /** The queue door this shore installed at `$tw.lares.enqueueNalu`; null while it holds none. */
   private door: ((change: LarTiddlerChange) => void) | null = null;
   private readonly sent = new Map<string, unknown>();
@@ -403,6 +408,15 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     if (typeof lares?.applyNalu !== "function") throw new LandingDoorUnavailableError();
     if (lares.enqueueNalu !== undefined) throw new LandingDoorOccupiedError();
     const apply = lares.applyNalu.bind(lares);
+    // THE ONE DOOR: every apply this shore makes, a slice's or the async road's, writes through the crest's own land hand.
+    const door = crestDoorOf(lares, apply);
+    this.crested = (run) => {
+      if (this.crestHand) return run();
+      return door((land) => {
+        this.crestHand = land;
+        try { return run(); } finally { this.crestHand = null; }
+      });
+    };
     const landing = new WaveLanding(
       {
         landOne: (change) => this._landOne(change),
@@ -430,7 +444,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
       (landed) => { for (const hear of [...this.sliceHearers]) hear(landed); },
       // THE ENGINE'S CREST DOOR: each slice's applies land as one crest the engine names (`applyNaluCrest`). An engine whose
       // applier carries no door (a fake engine) lands the same run bare, in the same one tick.
-      crestDoorOf(lares),
+      this.crested,
       // THE SHORE'S QUEUE STANDS ON THE WAVE BOARD: its depth, its owed titles and its actual landings read beside every seat.
       islandTap("landing"),
     );
@@ -802,8 +816,9 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     if (this.sent.has(title) !== prepared.sentHas || this.sent.get(title) !== prepared.sentValue) return "stale";
     const applies = !sameWithStamp(incoming, standing);
     if (applies) {
-      if (!this.engineApply) throw new LandingDoorUnavailableError();
-      this.engineApply({ ...change, record: applied, ...(bag !== undefined ? { bag } : {}) });
+      const write = this.crestHand ?? this.engineApply;
+      if (!write) throw new LandingDoorUnavailableError();
+      write({ ...change, record: applied, ...(bag !== undefined ? { bag } : {}) });
     }
     this.familyPlaced.delete(title);
     this.ledger.set(title, { tiddler: wiki.getTiddler(title) ?? null, ...(bag !== undefined ? { bag } : {}), ...(heads !== undefined ? { heads } : {}) });
@@ -821,7 +836,8 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
   private async _landOne(change: LarTiddlerChange, handSettled = false, heard = false): Promise<void> {
     const title = change.title;
     const wiki = this.tw5.$tw.wiki;
-    const verdict = this._applyLanding(change, await this._prepareLanding(change), handSettled);
+    const prepared = await this._prepareLanding(change);
+    const verdict = this.crested(() => this._applyLanding(change, prepared, handSettled));
     if (verdict === "landed") return;
     // An own write moved during the prepare: resolve afresh (the next prepare reads the moved `sent`).
     if (verdict === "stale") return this._landOne(change, handSettled, heard);
@@ -1288,6 +1304,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     this.door = null;
     this.landing = null;
     this.engineApply = null;
+    this.crested = (run) => run();
     // A stopped shore holds no account of the wiki: a restart stands its entries afresh from the wiki (`start`), so no stale
     // landed value reads a later change as foam.
     this.ledger.clear();
