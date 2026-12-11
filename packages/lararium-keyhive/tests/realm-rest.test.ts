@@ -563,9 +563,10 @@ describe("A6 — the rest gate retires", () => {
 });
 
 describe("A8 — a landing signs under a person's hand alone", () => {
-  test("W2: a seat, a tab, a watcher and an ask no door read leave the hand-over's cure to the person; the CLI's own hand lands", () => {
-    for (const asker of ["seat", "tab", "watcher", undefined]) expect(landsUnderAHand({ ...(asker !== undefined ? { asker } : {}) }), String(asker)).toBe(false);
+  test("W2: a seat, a watcher and an ask no door read leave the hand-over's cure to the person; the CLI's own hand and a pass-booked glass land", () => {
+    for (const asker of ["seat", "watcher", undefined]) expect(landsUnderAHand({ ...(asker !== undefined ? { asker } : {}) }), String(asker)).toBe(false);
     expect(landsUnderAHand({ asker: "cli" })).toBe(true);
+    expect(landsUnderAHand({ asker: "tab" })).toBe(true);
   });
 });
 

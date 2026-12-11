@@ -236,11 +236,11 @@ test("RED: a session opened with hand tab or watcher from a harness-launched cli
   }
 }, 30_000);
 
-test("CONTROL: a tab session from a plain shell keeps its own hand", async () => {
+test("RED (glass-hands): a tab session from a plain shell books no asker on its own word (the glass earns tab by a keeper pass alone)", async () => {
   const v = await stand();
   await runClient(v.socketPath, [
     { op: "session:open", requestId: "open-tab", faceRef: "h0", hand: "tab" },
     { op: "session:call", requestId: "get-tab", verb: "meme-get", args: MEME },
   ], false);
-  expect(v.placed.map(askerOf)).toEqual(["tab"]);
+  expect(v.placed.map(askerOf)).toEqual([undefined]);
 }, 20_000);

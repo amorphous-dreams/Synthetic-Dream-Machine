@@ -273,7 +273,11 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
       }
       state.sessionId = opened.session.sessionId;
       state.hand = frame["hand"] as Hand;
-      state.unattested = peer === "unknown";
+      // A `tab` HAND BOOKS NOTHING ON ITS OWN WORD (rulings/2026-12-10-hand-acts-at-terminal-or-glass): the glass earns `tab`
+      // only by a keeper pass its person's password proved for one act, and no frame carries that pass here; so a session that
+      // names `tab` keeps the hand for its profile and reads unattested, as a peer nothing reads does: a hand-only act refuses
+      // `hand-unattested` and no call it places carries an asker.
+      state.unattested = peer === "unknown" || frame["hand"] === "tab";
       state.anchor = supplied.supply.anchor;
       state.supply = supplied.supply;
       state.signer = minted.signer;

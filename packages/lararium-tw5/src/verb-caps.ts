@@ -44,8 +44,8 @@ export type VerbContribution = (registry: VerbTable) => void;
 
 /**
  * THE HAND A SENSE HAND VERB READS (hitl-reads-a-hand): the asker the vessel's door booked, never an argument. A terminal's ask
- * (`cli`: the door read no harness on the peer's branch) reads `"hand"`; a seat, a tab, the watcher and an ask no door read
- * refuse `sense-needs-hand`, naming the command the operator runs on their own terminal (`guardHitl`).
+ * (`cli`: the door read no harness on the peer's branch) or a glass's pass-booked `tab` reads `"hand"`; a seat, the watcher and
+ * an ask no door read refuse `sense-needs-hand`, naming the command the person runs on their own terminal (`guardHitl`).
  */
 function senseHandOf(verb: string, ctx: VerbContext | undefined): SenseHand {
   const hand: SenseHand | undefined = askerRefusal(ctx?.asker, { terminal: true }) === null ? "hand" : undefined;
