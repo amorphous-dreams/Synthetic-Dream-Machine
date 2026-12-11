@@ -41,8 +41,10 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import signal
 import sqlite3
 import sys
+import threading
 from contextlib import contextmanager
 
 try:
@@ -454,10 +456,24 @@ def serve_loop(dispatch, in_fd: int, out, *, on_drained=None) -> None:
         out.write(json.dumps({"jobs": names}) + "\n")
         out.flush()
 
+    def interrupted(signum, frame) -> None:
+        # The person's end reaches the running job's group alone; a job already exited answers by name, already settled.
+        if not named_job.interrupt():
+            try:
+                out.write(json.dumps({"settled": "already settled"}) + "\n")
+                out.flush()
+            except Exception:  # noqa: BLE001 — the answer never fails the holder
+                pass
+
     named_job.on_standing = jobs_line
+    seated = None
+    if threading.current_thread() is threading.main_thread():
+        seated = signal.signal(signal.SIGINT, interrupted)
     try:
         _serve_lines(dispatch, in_fd, out, on_drained)
     finally:
+        if seated is not None:
+            signal.signal(signal.SIGINT, seated)
         if named_job.on_standing is jobs_line:
             named_job.on_standing = None
 

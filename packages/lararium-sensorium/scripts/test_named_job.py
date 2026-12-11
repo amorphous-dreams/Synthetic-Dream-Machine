@@ -78,3 +78,36 @@ def test_j3_a_holder_road_hears_the_table_move_and_the_serve_loop_writes_it_as_a
     lines = [json.loads(line) for line in out.getvalue().splitlines()]
     assert lines == [{"jobs": ["echo"]}, {"jobs": []}, {"id": 1, "ok": True, "result": None}]
     assert named_job.on_standing is None
+
+
+def test_j4_an_interrupt_crossing_the_jobs_own_exit_answers_settled_and_the_holder_lives():
+    """lar:///board.holds-every-wait/job-end-race: the end reaches the job's group alone; the job already exited as it
+    arrives, so the end answers by name (already settled) and the serve loop carries on to the next request."""
+    import io
+    import json
+
+    import holder_caps
+
+    def dispatch(req, out):
+        if req["id"] == 1:
+            named_job.run("echo", [sys.executable, "-c", "print('ok')"])  # the job exits...
+            os.kill(os.getpid(), signal.SIGINT)                           # ...then the end arrives
+            # and a child that exited but still stands on the table settles the same way
+            done = subprocess.Popen([sys.executable, "-c", "pass"], start_new_session=True)
+            done.wait()
+            named_job._RUNNING["gone"] = done
+            assert named_job.interrupt() == []
+            named_job._RUNNING.pop("gone")
+        out.write(json.dumps({"id": req["id"], "ok": True, "result": None}) + "\n")
+        out.flush()
+
+    r, w = os.pipe()
+    os.write(w, b'{"id": 1}\n{"id": 2}\n')
+    os.close(w)
+    out = io.StringIO()
+    holder_caps.serve_loop(dispatch, r, out)
+    os.close(r)
+    lines = [json.loads(line) for line in out.getvalue().splitlines()]
+    assert {"settled": "already settled"} in lines
+    assert lines[-1] == {"id": 2, "ok": True, "result": None}
+    assert signal.getsignal(signal.SIGINT) is signal.default_int_handler
