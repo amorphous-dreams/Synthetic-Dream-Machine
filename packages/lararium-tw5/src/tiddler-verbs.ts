@@ -107,6 +107,7 @@
 import { stageTitleOf } from "@lararium/mesh/stage-roots";
 import { NoWorkingLayerRefusal, type CompositeStore } from "@lararium/mesh/composite-store";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
+import { assertStorableTitle } from "@lararium/mesh/lar-uris";
 import { PIN_HASH, refSplit } from "@lararium/mesh/spirit-summons";
 import { verifyCidBytes } from "@lararium/mesh/cas-transit";
 import { ridesAsPointer } from "@lararium/mesh/content-handle";
@@ -2061,6 +2062,9 @@ function tiddlerPut(opts: TiddlerVerbOptions): VerbReactor {
     const container = readContainer(args, "tiddler-put");
     const title = stringArg(args, "title");
     if (!title) throw new Error("tiddler-put: args.title is required");
+    // The live wiki seat can answer before its asynchronous store write runs. Apply the store's existing
+    // title law here so that answer never calls a session-form title landed.
+    assertStorableTitle(title);
     refuseWithheld(title, "tiddler-put");
     if (container.bag !== null && staysHome(title)) throw new VerbRefusal("tiddler-withheld", `tiddler-withheld: "${title}" stays in the live engine; put it with recipe=default instead of a bag.`);
     refuseEffectLedgerWrite(title, "tiddler-put");

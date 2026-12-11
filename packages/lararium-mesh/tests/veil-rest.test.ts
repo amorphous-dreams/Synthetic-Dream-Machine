@@ -11,7 +11,7 @@
 import { describe, expect, test } from "vitest";
 import type { IslandMsg_Manifest, JoinedFaceAuth } from "../src/island-protocol/manifest.js";
 import { memorySealedStoreRest } from "../src/sealed-store-rest.js";
-import { openVeilArchive, readVeilCard, readVeilRest, restVeilArchive, sealVeilArchive, veilCardName, veilRestName } from "../src/veil-rest.js";
+import { VEIL_REST_MAGIC, openVeilArchive, readVeilCard, readVeilRest, restVeilArchive, sealVeilArchive, veilCardName, veilRestName } from "../src/veil-rest.js";
 
 type DaemonAuth = NonNullable<IslandMsg_Manifest["daemonAuth"]>;
 /** The keys naming a veil archive, in either case of its first letter. */
@@ -44,6 +44,8 @@ describe("veil-rest", () => {
     expect(await readVeilRest(rest, seedOf(1), "group-a")).toEqual({ state: "absent" });
     await restVeilArchive(rest, seedOf(1), "group-a", ARCHIVE, null);
     const resting = (await rest.get("own", veilRestName("group-a")))!;
+    expect(veilRestName("group-a")).toMatch(/^veil\.[0-9a-f]{32}$/);
+    expect(resting.subarray(0, VEIL_REST_MAGIC.length)).toEqual(VEIL_REST_MAGIC);
     expect(holds(resting, bytesOf("SEARCH-ME"))).toBe(false);
     // CONTROL: the same hunt finds the text in the plain archive.
     expect(holds(ARCHIVE, bytesOf("SEARCH-ME"))).toBe(true);
