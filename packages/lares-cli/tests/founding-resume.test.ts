@@ -77,6 +77,22 @@ test("the dispatcher names the resume refusal on one line, exit 1, no stack, and
   expect(digest(larIdentityDir()), "the refused founding minted nothing in the identity home").toEqual(before);
 });
 
+test("a face after the founding on a host house refuses as its own act: it names the face's roads, never reset, and moves not a byte", async () => {
+  freshProcess(false);
+  expect(await outcome(found({ name: "keeper" }, { hearth: true }))).toBe("exit 0");
+  freshProcess(false);
+  errors = [];
+  const before = digest(larIdentityDir());
+  expect(await outcome(found({ face: "1", name: "second-face" }))).toBe("exit 1");
+  const said = errors.join("\n");
+  expect(said).toMatch(/FoundingResumeRefused: face h1 founds after the founding only inside the vessel's own image/);
+  expect(said, "a late face stopped no founding").not.toMatch(/a founding stopped/);
+  expect(said, "a late face never reads as a hearth to clear").not.toMatch(/reset/);
+  expect(said).toMatch(/faces=<pet>/);
+  expect(said).toMatch(/persona new 1 name=<pet>/);
+  expect(digest(larIdentityDir()), "the refused face minted nothing in the identity home").toEqual(before);
+});
+
 test("a host house re-runs a finished bare founding idempotently: no sealed record, no key asked", async () => {
   freshProcess(false);
   expect(await outcome(found({}))).toBe("exit 0");

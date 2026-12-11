@@ -101,9 +101,13 @@ export function setFoundingHand(read: FoundingHand): void { readHandOfFounding =
 let gatherResume: BundleRoute = () => gatherCredentials("lares found", { kind: "vessel" });
 export function setFoundingResumeRoute(gather: BundleRoute): void { gatherResume = gather; }
 
-/** A stopped founding over a host house: the vessel key never opens in a client process. */
+/**
+ * A stopped founding over a host house: the vessel key never opens in a client process. `lateFace` names the face a `face=N` act
+ * would have founded: that act stopped nothing, so its advice names the roads a face takes, never the hearth's `reset`.
+ */
 export class FoundingResumeRefused extends Error {
   override readonly name = "FoundingResumeRefused";
+  constructor(message: string, readonly lateFace: number | null = null) { super(message); }
 }
 
 /**
@@ -112,9 +116,11 @@ export class FoundingResumeRefused extends Error {
  */
 /** The route a resumed founding opened its tree by, kept for the keeper's one light; null where the founding asked none. */
 let resumedRoute: readonly Credential[] | null = null;
-async function openStoppedFounding(holder: CustodyHolder): Promise<void> {
+async function openStoppedFounding(holder: CustodyHolder, lateFace: number | null = null): Promise<void> {
   if ((process.env[VESSEL_IMAGE_ENV] ?? "").trim() === "") {
-    throw new FoundingResumeRefused(`a founding stopped after custody sealed at ${holder.homes.identity}, and only the vessel's own image opens its key.`);
+    throw lateFace === null
+      ? new FoundingResumeRefused(`a founding stopped after custody sealed at ${holder.homes.identity}, and only the vessel's own image opens its key.`)
+      : new FoundingResumeRefused(`face h${lateFace} founds after the founding only inside the vessel's own image, which alone opens the key sealed at ${holder.homes.identity}. Nothing landed on disk.`, lateFace);
   }
   for (;;) {
     const route = await gatherResume();
@@ -144,6 +150,9 @@ export function routeSlotsOf(route: readonly Credential[]): SlotSpec[] {
 /** The refusals a founding names on one line each, with their advice; every other error keeps its own voice. */
 function foundingRefusal(err: unknown): { name: string; advice: string } | null {
   if (err instanceof CredentialTtyRefusal) return { name: "CredentialTtyRefusal", advice: "" };
+  if (err instanceof FoundingResumeRefused && err.lateFace !== null) {
+    return { name: "FoundingResumeRefused", advice: `a LAR_ROOT host house founds its faces in the founding act itself (\`found hearth=true name=<label> faces=<pet>,…\`); a container house founds face h${err.lateFace} through \`tools/lares-container.sh persona new ${err.lateFace} name=<pet>\`.` };
+  }
   if (err instanceof FoundingResumeRefused) {
     return { name: "FoundingResumeRefused", advice: "a container house finishes it through `tools/lares-container.sh found`; a LAR_ROOT host house clears its hearth (`reset`: rm -rf \"$LAR_ROOT/hearth\"), then founds again." };
   }
@@ -252,7 +261,7 @@ export async function cmdFound(args: ParsedArgs): Promise<number> {
     const stands = await custodyTreeStands(io, homes);
     if (late !== null) {
       if (!stands) throw new HearthFoundingRefused(`face=${late.handleIndex} founds a face on a founded hearth, and no custody stands here: found it first (\`found hearth=true name='<label>'\`). Nothing landed on disk.`);
-      seatCustodyWhenNeeded(() => makeCustodyHolder({ io, homes }), openStoppedFounding);
+      seatCustodyWhenNeeded(() => makeCustodyHolder({ io, homes }), (holder) => openStoppedFounding(holder, late.handleIndex));
       const code = await foundLateFace(args, { storageDir, genesisDir, ...late });
       if (code !== 0 || keeper === null) return code;
       return await lightTheKeeper(args, keeper, []);
