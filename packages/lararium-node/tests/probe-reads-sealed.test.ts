@@ -41,7 +41,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Repo, type DocHandle, type StorageAdapterInterface } from "@automerge/automerge-repo";
+import { Repo, type StorageAdapterInterface } from "@automerge/automerge-repo";
 import { NodeFSStorageAdapter } from "@automerge/automerge-repo-storage-nodefs";
 import { assembleVessel } from "@lararium/mesh/open-vessel-core";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
@@ -154,15 +154,6 @@ async function storeWithSealedDoc(storageDir: string, form: Form): Promise<Seale
   }
   expect(clearHits(storageDir)).toEqual([]);
   return { daemonUrl: daemon.url, sealedUrl: handle.url, sealedId, key, files };
-}
-
-/** Wait until `ready()` holds, or fail naming what never came. */
-async function until(ready: () => boolean, what: string, ms = 15_000): Promise<void> {
-  const end = Date.now() + ms;
-  while (!ready()) {
-    if (Date.now() > end) throw new Error(`never: ${what}`);
-    await new Promise((r) => setTimeout(r, 25));
-  }
 }
 
 /**

@@ -69,7 +69,7 @@ function servedMatchesWitness(doc: LarDoc | undefined): { engine: boolean; gramm
   const grammarBlob = blobs[LARES_MEMETIC_WIKITEXT_PLUGIN_URI];
   return {
     engine:  cid(GENESIS_CID_ENGINE_TIDDLER) === computeEngineCid(blobs[ENGINE_CORE_ID]?.sha256 ?? ""),
-    grammar: !!grammarBlob && cid(GENESIS_CID_GRAMMAR_TIDDLER) === computeGrammarCid([{ id: grammarBlob.id, version: grammarBlob.version, sha256: grammarBlob.sha256 }]),
+    grammar: !!grammarBlob && cid(GENESIS_CID_GRAMMAR_TIDDLER) === computeGrammarCid([{ id: grammarBlob.id, ...(grammarBlob.version === undefined ? {} : { version: grammarBlob.version }), sha256: grammarBlob.sha256 }]),
     floor:   cid(FLOOR_TIDDLER) === blobs["floor-manifest"]?.sha256,
   };
 }

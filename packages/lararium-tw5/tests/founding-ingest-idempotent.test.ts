@@ -73,7 +73,7 @@ describe.skipIf(wikiSkip)(`a founding ingests the new-era tree idempotently${ski
     const composite = new CompositeStore();
     const store = new AutomergeDocStore(repo.create(emptyLarDoc()), BAG);
     const lower = new MemoryTiddlerStore(FLOOR);
-    for (const tiddler of floor) void lower.put({ tiddler: tiddler as never, meta: {} });
+    for (const tiddler of floor) void lower.put({ tiddler: tiddler as never, meta: {} }, { kind: "canon-hydrate", receipt: "floor" });
     composite.addLayer({ bagId: FLOOR, store: lower, writable: false });
     composite.addLayer({ bagId: BAG, store, writable: true, defaultWritable: true });
     const table = new VerbTable();

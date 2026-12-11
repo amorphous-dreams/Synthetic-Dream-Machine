@@ -19,7 +19,7 @@ import { emptyLarDoc, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { wireIdentityOf } from "@lararium/mesh/wire-identity-door";
 import { receiptInStore } from "@lararium/mesh/receipt-with-heads";
-import { type Repo as RepoType, type StorageAdapterInterface, type DocumentId } from "@lararium/mesh/automerge";
+import { type Repo as RepoType, type StorageAdapterInterface } from "@lararium/mesh/automerge";
 import { seedDrained } from "../src/island-recipe.js";
 import { bridgeWikiToAdaptor } from "../src/outbound-bridge.js";
 import { makeReceiptCapability } from "../src/receipt.js";
@@ -77,7 +77,7 @@ async function rig(vessel: "store" | "none" | { readonly refuse: string }) {
   await adaptor.boundary().catch(() => {});
   await turns(32);
   if (vessel !== "none") {
-    const answer: Vessel = typeof vessel === "object" ? async () => { throw new Error(vessel.refuse); } : (ids) => receiptInStore(repo, ids as DocumentId[]);
+    const answer: Vessel = typeof vessel === "object" ? async () => { throw new Error(vessel.refuse); } : (ids) => receiptInStore(repo, ids);
     adaptor.caps = { receipt: makeReceiptCapability({
       post: (m) => {
         if (m.type !== "receipt:request") return;

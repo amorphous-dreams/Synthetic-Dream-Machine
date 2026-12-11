@@ -54,7 +54,7 @@ const NEW = [{ kind: "passphrase" as const, passphrase: NEXT }];
 /** A lit pūlama holding two faces, each founded under the same route as the vessel's tree, and its hand door. */
 async function twoFaces() {
   fx = await standPulama("pulama-rekey", () => openGate({ faces: litSet(0), coldReads: [] }));
-  const faces = [];
+  const faces: Awaited<ReturnType<PulamaFixture["kept"]["foundFace"]>>[] = [];
   for (const [ordinal, group] of GROUPS.entries()) {
     faces.push(await fx.kept.foundFace({ group: personaGroupDigest(group), ordinal, slots: fixtureSlots }));
     await fx.kept.writeRecord("identity", `anchors-h${ordinal}.json`, new TextEncoder().encode(JSON.stringify({ personaGroupId: group, meshCabalDocIdHex: "ab" })));

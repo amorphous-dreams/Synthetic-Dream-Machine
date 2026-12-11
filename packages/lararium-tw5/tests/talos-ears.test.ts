@@ -76,7 +76,7 @@ describe("a heard yes never outlives its evidence", () => {
 
   it("queues a ready head with the gates once, withdraws it on a no, and queues it again on the same rev", () => {
     const doors = { offer: () => Promise.reject(new Error("unasked")), raise: () => Promise.reject(new Error("unasked")), verdict: () => {} };
-    const gates = new GitNalu({ repo: "r", branch: "develop", doors, now: () => 0, pace: { set: () => 0, clear: () => {} }, yieldPort: async () => {} });
+    const gates = new GitNalu({ repo: "r", branch: "develop", doors, yieldPort: async () => {} });
     const ear = channel();
     hearRuns(side().wiki, ear, gates);
     const run = (fields: Record<string, string>) => ear.onmessage!({ data: { run: `${RUN}ahi`, fields } });

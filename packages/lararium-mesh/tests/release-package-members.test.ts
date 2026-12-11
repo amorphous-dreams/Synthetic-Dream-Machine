@@ -14,7 +14,7 @@ describe("the package's offline floor inventory", () => {
     const coreBlob = new TextEncoder().encode("core");
     const blob = new TextEncoder().encode(PLUGIN_TEXT);
     const plugin: GenesisPluginEntry = { id: PLUGIN, version: "unknown", sha256: sha256HexBytesSync(blob), blob, mimeType: "application/json", kind: "plugin" };
-    const offering = await signFloorOffering({ seed: new Uint8Array(32).fill(28), blobs: [{ id: plugin.id, version: plugin.version, sha256: plugin.sha256,
+    const offering = await signFloorOffering({ seed: new Uint8Array(32).fill(28), blobs: [{ id: plugin.id, ...(plugin.version === undefined ? {} : { version: plugin.version }), sha256: plugin.sha256,
       provenance: { source: "https://example.test", commit: "0".repeat(40), path: "plugin.json", licence: "MIT" } }] });
     const cut = cutFloor({ engine: computeEngineCid(sha256HexBytesSync(coreBlob)), plugins: offering.cid, bags: {
       lares: { [PAGE]: { tiddler: { title: PAGE, text: "package canon" } } },

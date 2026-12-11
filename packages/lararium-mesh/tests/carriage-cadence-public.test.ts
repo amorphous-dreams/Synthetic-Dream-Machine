@@ -1,5 +1,5 @@
 import { expect, test, vi } from "vitest";
-import { carriageCap, CARRIAGE_CAP, type CarriageComponent } from "../src/carriage-caps.js";
+import { carriageCap, CARRIAGE_CAP } from "../src/carriage-caps.js";
 import { composeVessel } from "../src/cap-compose.js";
 import { emptyMeshPalaceDoc } from "../src/mesh-palace.js";
 test("idle time pulls nothing; verified remote edges coalesce and a mid-pull edge owes another drain", async () => {

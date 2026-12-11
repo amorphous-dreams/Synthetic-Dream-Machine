@@ -80,7 +80,7 @@ test("F2 RED light <face> relights the named face alone, and the live session se
   await vi.waitFor(() => expect(s.fx.kept.unlockedFaces()).toEqual([s.founded[0]!.custodyId]));
   const lit = await s.verb("light", ["2"]);
   expect(lit).toMatchObject({ op: "light", reading: "already-unlocked", faceReadings: ["opens"] });
-  expect(s.fx.kept.unlockedFaces().sort()).toEqual([s.founded[0]!.custodyId, s.founded[2]!.custodyId].sort());
+  expect([...s.fx.kept.unlockedFaces()].sort()).toEqual([s.founded[0]!.custodyId, s.founded[2]!.custodyId].sort());
   await vi.waitFor(() => expect([...vessel.unlockedFaces()].sort()).toEqual([s.founded[0]!.custodyId, s.founded[2]!.custodyId].sort()));
   expect(vessel.waiting()).toEqual([1]);
   expect(JSON.stringify(lit)).not.toContain(FIXTURE_PASSPHRASE);

@@ -348,7 +348,7 @@ describe("the proposal replay guard", () => {
 
 describe("the facet", () => {
   test("RED: the stage rides its own facet to its face's sessions; another face's session never fetches it; CONTROL: the daemon doc rides apart", async () => {
-    const f = await face();
+    await face();
     const stage = { url: kahuaStageDocUrl(GROUP) };
     const groupA = "0x" + "11".repeat(16), groupB = "0x" + "22".repeat(16);
     const daemonUrl = generateAutomergeUrl();
@@ -385,7 +385,7 @@ describe("the facet", () => {
 
   test("RED: the stage bag names no face by shape, so its face scoping rides the pin alone; a session of another face the vessel carries reads no stage", async () => {
     expect(isFaceScopedBag(KAHUA_BAG)).toBe(false);
-    const f = await face();
+    await face();
     const stage = { url: kahuaStageDocUrl(GROUP) };
     const groupA = "0x" + "33".repeat(16), groupB = "0x" + "44".repeat(16);
     const boot: Record<string, { text?: string }> = { [DAEMON_BAG_ID]: { text: generateAutomergeUrl() } };

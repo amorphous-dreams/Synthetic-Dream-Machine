@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { httpPersonaKelDropHerm, pullPersonaKelSuccessors, depositPersonaKelChain } from "../src/persona-kel-drop.js";
+import { httpPersonaKelDropHerm, pullPersonaKelSuccessors } from "../src/persona-kel-drop.js";
 const address = "ws://herm.test#" + "ab".repeat(32);
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
 test.each(["pull", "deposit"] as const)("a delayed %s survives clock jumps and ends on fetch response", async method => {
@@ -28,7 +28,6 @@ test("caller cancellation rejects an uncertain POST without sending it twice", a
 });
 test("a hanging herm holds only its own request; late successors still reach the board", async () => {
   const { rotatedKeeping, SEEDS, DROP_GATES } = await import("./fixtures/sibling-fleet.js");
-  const { personaKelDropName } = await import("../src/persona-kel-drop.js");
   const chain = await rotatedKeeping([SEEDS.deviceX]);
   let release!: (values: readonly unknown[]) => void;
   const waiting = { gatePubKey: DROP_GATES[0], deposit: async () => {}, pull: () => new Promise<readonly unknown[]>(r => { release = r; }) };

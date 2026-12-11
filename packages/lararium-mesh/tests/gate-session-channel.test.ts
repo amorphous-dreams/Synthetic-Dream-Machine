@@ -487,7 +487,7 @@ describe("GateSessionChannel", () => {
     let channelCuts = 0;
     const sessions: GateSessionTable = {
       async attach(socket, session) {
-        const seat = await inner.attach({ flight: socket.flight, send: (f) => socket.send(f), cut: () => { channelCuts++; }, recv: () => Promise.resolve(null) }, session);
+        const seat = await inner.attach({ closed: socket.closed, flight: socket.flight, send: (f) => socket.send(f), cut: () => { channelCuts++; }, recv: () => Promise.resolve(null) }, session);
         await turn();
         return seat;
       },

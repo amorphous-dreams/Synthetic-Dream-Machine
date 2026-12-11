@@ -22,7 +22,7 @@ describe("a port:widen entry widens an open port in place", () => {
     expect(snapshots[1]!.records[0]?.fields.text).toBe("body");
     expect(snapshots[1]!.records[0]?.omitted ?? []).not.toContain("text");
     expect(ofType(r.messages, "port:reset")).toEqual([]);
-    expect(r.messages.some(m => m.type === "port:gone")).toBe(false);
+    expect(r.messages.some(m => (m.type as string) === "port:gone")).toBe(false);
     await r.close();
   });
   test("a later change reaches the widened port once, at full width", async () => {

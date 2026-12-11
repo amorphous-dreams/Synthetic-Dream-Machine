@@ -3,6 +3,9 @@
  * `old*` below carries the check as it stood before, so the verdicts compare title by title.
  */
 import { Session } from "node:inspector/promises";
+
+/** The sampled allocations a stopped heap profile carries; the protocol sends `samples`, the shipped types name only `head`. */
+const samplesOf = (profile: object): readonly { readonly size: number }[] => (profile as { readonly samples: readonly { readonly size: number }[] }).samples;
 import { describe, expect, it } from "vitest";
 import { offerWithheldTitle } from "../src/canon-offer.js";
 import { ANSWER_HOME_ID, SECRET_HOME_ID, SWARM_URI_PREFIX } from "../src/lar-uris.js";
@@ -63,7 +66,7 @@ async function allocatedBy(run: () => void): Promise<number> {
     } as never);
     run();
     const { profile } = await session.post("HeapProfiler.stopSampling");
-    return profile.samples.reduce((sum, s) => sum + s.size, 0);
+    return samplesOf(profile).reduce((sum, s) => sum + s.size, 0);
   } finally { session.disconnect(); }
 }
 

@@ -19,7 +19,7 @@
  *   - stats shape (pinned / wela / anuCount / hotCap)
  */
 
-import { describe, test, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, test, expect } from "vitest";
 import { BagStowage, deriveBagTemperature } from "../src/bag-residency.js";
 
 const A = "automerge:aaa";

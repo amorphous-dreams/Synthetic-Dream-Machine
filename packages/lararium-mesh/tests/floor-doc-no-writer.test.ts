@@ -37,7 +37,6 @@ export function floorWriters(path: string, source: string): string[] {
     }
   });
   const escaped = [...floorNames].map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-  const handle = new RegExp(`\\b(?:${escaped.join("|")})\\b`);
   const found: string[] = [];
   lines.forEach((line, index) => {
     if (new RegExp(`\\b(?:${escaped.join("|")})\\s*\\.\\s*change\\s*\\(`).test(line)) found.push(`${path}:${index + 1}: floor handle .change()`);

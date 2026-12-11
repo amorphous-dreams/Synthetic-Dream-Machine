@@ -1,5 +1,8 @@
 /** `withheldFromReads` runs once per record on every read: its verdicts hold, and a pass over a store allocates near nothing. */
 import { Session } from "node:inspector/promises";
+
+/** The sampled allocations a stopped heap profile carries; the protocol sends `samples`, the shipped types name only `head`. */
+const samplesOf = (profile: object): readonly { readonly size: number }[] => (profile as { readonly samples: readonly { readonly size: number }[] }).samples;
 import { describe, expect, it } from "vitest";
 import { localFilter } from "../src/record-port-projection.js";
 import { withheldFromReads } from "../src/stay-home.js";
@@ -31,6 +34,6 @@ describe("the read door's title check", () => {
     const { profile } = await session.post("HeapProfiler.stopSampling");
     session.disconnect();
     expect(kept).toBe(0);
-    expect(profile.samples.reduce((sum, s) => sum + s.size, 0) / 20).toBeLessThan(256 * 1024);
+    expect(samplesOf(profile).reduce((sum, s) => sum + s.size, 0) / 20).toBeLessThan(256 * 1024);
   });
 });

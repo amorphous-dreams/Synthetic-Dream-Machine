@@ -38,7 +38,7 @@ describe("the relay's one sealed exchange", () => {
     const foreign = deriveGateBundle(root, utf8Bytes("group"), sovereignRoute("/ws/other"));
     for (const pin of [floor.pin, foreign.pin]) {
       let opened = false;
-      const socket = { open: async () => { opened = true; }, send: () => {}, recv: async () => null, close: () => {} };
+      const socket = { closed: new Promise<void>(() => {}), open: async () => { opened = true; }, send: () => {}, recv: async () => null, close: () => {} };
       expect(await dialIntentRelay({ pin, socket, entry })).toEqual({ status: "silence" });
       expect(opened).toBe(false);
     }

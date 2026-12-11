@@ -28,7 +28,7 @@ async function rig() {
     const genesisDir = join(root, "genesis"); cpSync(join(import.meta.dirname, "..", "..", "..", "genesis"), genesisDir, { recursive: true });
     await foundDirect({ storageDir: larDataDir(), genesisDir }); await seatSeedCharter();
     const hearthTrueName = hearthAid(); if (!hearthTrueName) throw new Error("no charter hearth");
-    const ask: FoundingAtomAsk = { hearthTrueName, bindingMode: "self-stood", personaKelPrefix: null, mount: true, handleIndex: 0 };
+    const ask: FoundingAtomAsk = { hearthTrueName, bindingMode: "self-stood", personaKelPrefix: null, handleIndex: 0 };
     return { root, genesisDir, ask };
   });
 }

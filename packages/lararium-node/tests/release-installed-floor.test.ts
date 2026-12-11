@@ -54,8 +54,8 @@ test("an installed package loads and restarts canon/plugins from its mirrored se
         const envelope = floor.bags[slug!]!.envelopes[0]!;
         expect(openFloorEnvelope(readVerifiedCasBlobFromFs(envelope.cid, runtimeCas)!, envelope.cid).tiddler.text).toBe(text);
       }
-      expect(new Set(bootSetPluginCids(island.doc().blobs))).toEqual(new Set(plugins.map((p) => p.sha256)));
-      expect(Object.hasOwn(island.doc().tiddlers, PAGE)).toBe(false);
+      expect(new Set(bootSetPluginCids(island.doc()!.blobs))).toEqual(new Set(plugins.map((p) => p.sha256)));
+      expect(Object.hasOwn(island.doc()!.tiddlers, PAGE)).toBe(false);
     } finally { await repo.shutdown(); }
   }
 });

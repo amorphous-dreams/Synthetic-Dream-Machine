@@ -136,7 +136,7 @@ describe("adoption retracts what the floor now carries whole (G7, C0.6)", () => 
       [B]: { tiddler: { title: B, text: "born live" } },
       ["lar:///kept"]: { tiddler: { title: "lar:///kept", text: "canon's own" } },
     });
-    expect((await adoptFloorUnder(doc, { bagFor: pulled })).sort()).toEqual([B, T].sort());
+    expect(new Set(await adoptFloorUnder(doc, { bagFor: pulled }))).toEqual(new Set([B, T]));
     expect(await doc.get(T)).toBeNull();
     expect(await doc.get(B)).toBeNull();
     expect((await doc.get("lar:///kept"))?.tiddler.text).toBe("mine");
