@@ -25,7 +25,7 @@ test("emit reads the repository seed, engine and grammar CIDs", () => {
   assert.equal(manifest.engine.cid, node.readGenesisEngineCid(genesis));
   assert.equal(manifest.grammar.cid, node.readGenesisGrammarCid(genesis));
   // The engine CID names the hearth: the same address the genesis seed spells and the vessel reads at founding.
-  assert.match(manifest.engine.cid, /^b[a-z2-7]{58}$/);
+  assert.match(manifest.engine.cid, /^[0-9a-f]{64}$/);
   assert.ok(readFileSync(new URL("../genesis/seed.json", import.meta.url), "utf8").includes(manifest.engine.cid));
   assert.deepEqual(manifest.image.platforms, ["linux/amd64", "linux/arm64"]);
 });
@@ -73,7 +73,7 @@ test("an explicitly supplied image digest is compared", () => {
 
 test("read-image parses the image CIDs through an injected exec", async () => {
   let argv;
-  const expected = { seedCid: "a".repeat(64), engineCid: "b" + "a".repeat(58), grammarCid: "b" + "c".repeat(58) };
+  const expected = { seedCid: "a".repeat(64), engineCid: "a".repeat(64), grammarCid: "c".repeat(64) };
   const got = await readImage({ image, exec: async (command, args) => { argv = [command, ...args]; return { status: 0, stdout: JSON.stringify(expected), stderr: "" }; } });
   assert.deepEqual(got, expected);
   assert.ok(argv.includes("docker"));
@@ -83,7 +83,7 @@ test("read-image parses the image CIDs through an injected exec", async () => {
 });
 
 test("an image that answers a malformed address refuses by name", async () => {
-  const bad = { seedCid: "a".repeat(64), engineCid: "not-a-cid", grammarCid: "b" + "c".repeat(58) };
+  const bad = { seedCid: "a".repeat(64), engineCid: "not-a-cid", grammarCid: "c".repeat(64) };
   await assert.rejects(readImage({ image, exec: async () => ({ status: 0, stdout: JSON.stringify(bad), stderr: "" }) }), /image engineCid is no content address/);
 });
 
@@ -153,7 +153,7 @@ test("emit reads the engine off the floor manifest's own shape and binds the plu
 });
 
 test("a genesis whose floor manifest names grammar refuses floor-manifest-malformed", () => {
-  withFloor(({ format, engine, plugins, records }) => ({ format, engine, grammar: "b" + "c".repeat(58), plugins, records }), (dir) => {
+  withFloor(({ format, engine, plugins, records }) => ({ format, engine, grammar: "c".repeat(64), plugins, records }), (dir) => {
     assert.throws(() => buildReleaseManifest({ image, genesisDir: dir }), /floor-manifest-malformed/);
   });
 });
@@ -165,7 +165,7 @@ test("a genesis whose floor plugins names another offering than the floor-plugin
 });
 
 test("a genesis whose floor engine differs from the seed's engine witness refuses by name", () => {
-  withFloor((floor) => ({ ...floor, engine: "b" + "a".repeat(58) }), (dir) => {
+  withFloor((floor) => ({ ...floor, engine: "a".repeat(64) }), (dir) => {
     assert.throws(() => buildReleaseManifest({ image, genesisDir: dir }), /floor engine .* differs from the seed's engine witness/);
   });
 });
@@ -187,7 +187,7 @@ test("verifying against the image reads EVERY platform the record names, and a d
   const exec = (drift) => async (_command, args) => {
     const platform = args[args.indexOf("--platform") + 1];
     asked.push(platform);
-    return { status: 0, stdout: JSON.stringify(platform === drift ? { ...good, grammarCid: "b" + "c".repeat(58) } : good), stderr: "" };
+    return { status: 0, stdout: JSON.stringify(platform === drift ? { ...good, grammarCid: "c".repeat(64) } : good), stderr: "" };
   };
   assert.deepEqual(await verifyAgainstImage(manifest, { image, exec: exec(null) }), { ok: true, differences: [] });
   assert.deepEqual(asked, ["linux/amd64", "linux/arm64"]);

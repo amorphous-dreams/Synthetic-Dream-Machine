@@ -167,8 +167,11 @@ export interface FloorBagCut {
   readonly entries: number;
 }
 
-/** One index entry: the envelope's CID and the record's canonical fields less `text`. */
-export interface FloorIndexEntry { readonly cid: string; readonly fields: Readonly<Record<string, unknown>> }
+/**
+ * One index entry: the envelope's CID, the record's canonical fields less `text`, and `wires` where the body names a papalohe
+ * wire (the reaction router opens such a record at boot, so its wires register with no render).
+ */
+export interface FloorIndexEntry { readonly cid: string; readonly fields: Readonly<Record<string, unknown>>; readonly wires?: true }
 /** A bag's record index by title. */
 export type FloorIndex = Readonly<Record<string, FloorIndexEntry>>;
 
@@ -191,8 +194,8 @@ export function cutFloorBag(entries: Readonly<Record<string, LarTiddlerRecord>>)
       throw new FloorManifestRefusal("floor-bag-malformed", `Bag title differs from entry: ${title}`);
     }
     // THE INDEX CARRIES EVERY FIELD BUT THE BODY: titles, tags, types and plugin markers read with no envelope opened.
-    const { cid, fields, envelope } = floorIndexEntryOf(entry);
-    records[title] = { cid, fields };
+    const { cid, fields, wires, envelope } = floorIndexEntryOf(entry);
+    records[title] = wires ? { cid, fields, wires } : { cid, fields };
     envelopes.push({ cid, bytes: envelope });
   }
   const indexBytes = encoder.encode(canonText({ format: FLOOR_INDEX_FORMAT, records }));
@@ -220,14 +223,16 @@ export function readFloorIndex(bytes: Uint8Array, cid: string):
     if (!isPlainObject(records)) throw new Error("Index records must hold a map");
     const index: Record<string, FloorIndexEntry> = {};
     for (const [title, entry] of Object.entries(records)) {
-      if (!isPlainObject(entry) || Object.keys(entry).length !== INDEX_ENTRY_KEYS.length || INDEX_ENTRY_KEYS.some((k) => !Object.hasOwn(entry, k))) {
-        throw new Error(`Index entry ${title} holds other fields than cid and fields`);
+      const marked = isPlainObject(entry) && Object.hasOwn(entry, "wires");
+      if (!isPlainObject(entry) || Object.keys(entry).length !== INDEX_ENTRY_KEYS.length + (marked ? 1 : 0) || INDEX_ENTRY_KEYS.some((k) => !Object.hasOwn(entry, k))) {
+        throw new Error(`Index entry ${title} holds other fields than cid, fields and the wire mark`);
       }
+      if (marked && entry.wires !== true) throw new Error(`Index entry ${title} carries a wire mark other than true`);
       if (typeof entry.cid !== "string" || !HEX64.test(entry.cid)) throw new Error(`Index entry ${title} names no envelope CID`);
       if (!isPlainObject(entry.fields) || entry.fields.title !== title || Object.hasOwn(entry.fields, "text")) {
         throw new Error(`Index entry ${title} fields must name its title and carry no text`);
       }
-      index[title] = Object.freeze({ cid: entry.cid, fields: Object.freeze(entry.fields) });
+      index[title] = Object.freeze({ cid: entry.cid, fields: Object.freeze(entry.fields), ...(marked ? { wires: true as const } : {}) });
     }
     return { index: Object.freeze(index) };
   } catch (error) {

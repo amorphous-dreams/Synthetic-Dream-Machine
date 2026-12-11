@@ -31,11 +31,11 @@ describe("genesis region content-CIDs — bytes name the region, labels never do
     // The true-name is a pinned value, never a recomputation: a preimage that grew a label (a version, a
     // packager's tag) would move these digests, and every hearth named under the old preimage would split
     // off over an editorial act. The label takes no part in the signature at all, so no re-tag can reach it.
-    expect(computeEngineCid("abcd")).toBe("bafkreif5tbhh4tdiqcve7lrtcdlmcv6or7tqhvxr7jvpn7t7wzlyxy3fhe");
+    expect(computeEngineCid("abcd")).toBe("bd984e7e4c6880aa4fae3310d6c157ce8fe703d6f1fa6af6fe7fb6578be36539");
     expect(computeEngineCid("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"))
-      .toBe("bafkreif2htmpnuqvkeoarexaeaduwvady5oazo6537c3jjyo2wq7b427z4");
+      .toBe("ba3cd8f6d215511c0892e020074b5403c75c0cbbdddfc5b4a70ed5a1f0f35fcf");
     // CONTROL: the pin is not a constant — other core bytes name another engine.
-    expect(computeEngineCid("abce")).not.toBe("bafkreif5tbhh4tdiqcve7lrtcdlmcv6or7tqhvxr7jvpn7t7wzlyxy3fhe");
+    expect(computeEngineCid("abce")).not.toBe("bd984e7e4c6880aa4fae3310d6c157ce8fe703d6f1fa6af6fe7fb6578be36539");
   });
 
   it("pluginsCid stays order-independent (sorted by id) and deterministic", () => {

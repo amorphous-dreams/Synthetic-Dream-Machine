@@ -2,8 +2,8 @@
  * genesis-reconcile-two-bakes.test.ts — two genesis bakes under the one floor doc id.
  *
  * Two real seeds, pinned as fixtures by the grammar blob each carries:
- *   bake A — grammar aacd2f0d…, grammarCid bafkreihllvx6…, floor e50202e5…, actor 192d60dd…  (baked first)
- *   bake B — grammar 2f9cf234…, grammarCid bafkreidxhckj…, floor 3bd74e21…, actor 0c42190a…  (the re-bake)
+ *   bake A — grammar aacd2f0d…, grammarCid eb5d6fe5…, floor e50202e5…, actor 192d60dd…  (baked first)
+ *   bake B — grammar 2f9cf234…, grammarCid 7738949c…, floor 3bd74e21…, actor 0c42190a…  (the re-bake)
  * Both materialize under `floorGenesisDocUrl()`, one fixed id for every bake.
  *
  * The island stays the founding record: no source merges one genesis document into another, and a store founded on

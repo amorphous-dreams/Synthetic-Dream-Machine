@@ -33,7 +33,7 @@ import {
 import type { ReactionBinding } from "@lararium/mesh/reaction-graph";
 // Leaf subpath (NOT the barrel) — this file bundles into the CJS plugin-tiddler, and the
 // full @lararium/mesh barrel drags automerge WASM (top-level await) into that CJS output.
-import { LARES_DISPATCH_FIELD, LARES_VERB_ARG_PREFIX } from "@lararium/mesh/lar-uris";
+import { FLOOR_WIRES_FIELD, LARES_DISPATCH_FIELD, LARES_VERB_ARG_PREFIX } from "@lararium/mesh/lar-uris";
 
 // ---------------------------------------------------------------------------
 // TW5 startup lifecycle
@@ -83,6 +83,12 @@ function bindingsFromUri(wiki: TW5Wiki, uri: string): ReactionBinding[] {
   } catch {
     return [];
   }
+}
+
+/** A skinny record whose floor index entry marks a papalohe wire: its body has yet to land, and its wires wait on it. */
+function wiresOwed(wiki: TW5Wiki, uri: string): boolean {
+  const fields = wiki.getTiddler(uri)?.fields;
+  return fields !== undefined && typeof fields["text"] !== "string" && fields[FLOOR_WIRES_FIELD] !== undefined;
 }
 
 /** One fired reaction: a papalohe observation (verb absent) or a verb dispatch (verb +
@@ -160,11 +166,13 @@ export function startup(): void {
   const graph = new ReactionGraph();
   _graph = graph;
 
-  // Boot scan — extract papalohe bindings from all lar: tiddlers currently loaded.
+  // Boot scan — extract papalohe bindings from all lar: tiddlers currently loaded. A skinny floor header whose index entry
+  // marks a wire (`$floor-wires`) opens here, that title alone: its wires register on its landing's `change`, with no render.
   const uris = wiki.filterTiddlers("[prefix[lar:]]");
   for (const uri of uris) {
     const bindings = bindingsFromUri(wiki, uri);
     if (bindings.length > 0) graph.updateUri(uri, bindings);
+    else if (wiresOwed(wiki, uri)) wiki.getTiddlerText(uri);
   }
 
   // Nalu hook — fires after TW5 coalesces a batch of addTiddler() calls.

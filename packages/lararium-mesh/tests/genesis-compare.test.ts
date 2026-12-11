@@ -53,7 +53,7 @@ describe("the founding record's digests recompute from its own blobs", () => {
     const seed = shipped();
     expect(seed.blobs[LARES_LARARIUM_PLUGIN_URI]?.kind, "the house blob rides genesis, declared").toBe("lararium");
     const digests = foundingRecordDigests(seed);
-    expect(digests.lararium).toMatch(/^b/);
+    expect(digests.lararium).toMatch(/^[0-9a-f]{64}$/);
     expect(new Set([digests.grammar, digests.lararium, digests.plugins]).size, "three regions, three digests").toBe(3);
   });
 

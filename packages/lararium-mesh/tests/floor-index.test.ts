@@ -10,6 +10,8 @@ import {
   FLOOR_INDEX_FORMAT,
 } from "../src/floor-manifest.js";
 import { floorEnvelopeCid } from "../src/floor-envelope.js";
+import { floorBag, withoutFloorMarkers } from "../src/floor-bag.js";
+import { FLOOR_WIRES_FIELD } from "../src/lar-uris.js";
 import type { LarTiddlerRecord } from "../src/tiddler-store.js";
 
 const A = "lar:///t/a", B = "lar:///t/b", P = "$:/plugins/t/p";
@@ -65,5 +67,24 @@ describe("the floor indexes its records", () => {
     expect(readFloorIndex(body, sha256HexBytesSync(body))).toMatchObject({ refusal: "floor-index-malformed" });
     const misnamed = enc(`{"format":"${FLOOR_INDEX_FORMAT}","records":{"${A}":{"cid":"${"a".repeat(64)}","fields":{"title":"${B}"}}}}`);
     expect(readFloorIndex(misnamed, sha256HexBytesSync(misnamed))).toMatchObject({ refusal: "floor-index-malformed" });
+  });
+
+  it("a body naming a papalohe wire marks its entry (`wires`), and its skinny header carries `$floor-wires`; an unwired body marks nothing; a mark other than true refuses", () => {
+    const W = "lar:///t/wired";
+    const rowW = { tiddler: { title: W, text: "<<~ papalohe from=`lar:///t/a` to=`lar:///t/b` listenable=`Fired` subscribable=`Handle`>>" } } as unknown as LarTiddlerRecord;
+    const rowHalf = { tiddler: { title: B, text: "<<~ papalohe from=`lar:///t/a` listenable=`Fired`>>" } } as unknown as LarTiddlerRecord;
+    const cut = cutFloor({ bags: { lares: { [W]: rowW, [A]: rowA }, lararium: { [B]: rowHalf } }, engine: "engine", plugins: "f".repeat(64) });
+    const lares = readFloorIndex(cut.bags["lares"]!.index.bytes, cut.bags["lares"]!.index.cid);
+    if ("refusal" in lares) throw new Error(lares.reason);
+    expect(lares.index[W]!.wires).toBe(true);
+    expect(lares.index[A]!.wires).toBeUndefined();
+    const lararium = readFloorIndex(cut.bags["lararium"]!.index.bytes, cut.bags["lararium"]!.index.cid);
+    if ("refusal" in lararium) throw new Error(lararium.reason);
+    expect(lararium.index[B]!.wires, "a type-level pin names no wire").toBeUndefined();
+    const header = floorBag("lares", lares.index, async () => null).peek(W)!.tiddler as Record<string, unknown>;
+    expect(header[FLOOR_WIRES_FIELD]).toBe("yes");
+    expect(withoutFloorMarkers(header)[FLOOR_WIRES_FIELD], "an authored write keeps no wire mark").toBeUndefined();
+    const falseMark = enc(`{"format":"${FLOOR_INDEX_FORMAT}","records":{"${A}":{"cid":"${"a".repeat(64)}","fields":{"title":"${A}"},"wires":false}}}`);
+    expect(readFloorIndex(falseMark, sha256HexBytesSync(falseMark))).toMatchObject({ refusal: "floor-index-malformed" });
   });
 });
