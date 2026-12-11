@@ -92,7 +92,7 @@ describe("the browser daemon island asks its vessel for each dyad", () => {
     };
     const fleetRead = readFleet();
     const floor = larVesselOf(await composeVessel(islandFloorStack({
-      dyad: browserDyadDoor({ root: () => root, shadows: () => shadows, read: () => fleetRead }),
+      dyad: browserDyadDoor(() => [{ root: () => root, shadows: () => shadows, read: () => fleetRead }]),
     })));
     const w = wire();
     answerIslandAsks(w.vesselSide, floor.record);

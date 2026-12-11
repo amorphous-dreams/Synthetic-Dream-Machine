@@ -98,6 +98,7 @@ import {
 } from "@lararium/mesh/deterministic-doc";
 import { registerCrossroadsPointer } from "@lararium/mesh/who-face";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
+import type { PersonaKelEvent } from "@lararium/mesh/persona-kel";
 import { deriveRegisterBags, catalogNamedBags, catalogFaceSlotBags, wornFaceWikiBags } from "@lararium/mesh/register-bags";
 import { personaBagIdFor, personaSiblingBagIds } from "@lararium/mesh/persona-scope";
 import { handleClaimFrom, HANDLE_CLAIM_SURFACES } from "@lararium/mesh/handle-kel";
@@ -129,7 +130,7 @@ import { readHearthFloor, floorNexusOf, type HearthFloorRead } from "./browser-f
 import { browserFloorAccept, browserFloorStatus, type BrowserFloorBinding } from "./browser-floor-pin.js";
 import { composeBrowserFacePresentation } from "./browser-face-presentation.js";
 import { browserIslandReceipt, browserSessionLift, type BrowserUnlockedSession } from "./browser-island-caps.js";
-import { browserDyadDoor } from "./browser-dyad-door.js";
+import { browserDyadDoor, type BrowserFleetFollow } from "./browser-dyad-door.js";
 import { browserLiftsAtPlace, mintBrowserPlaceSession, type PlaceLiftReading } from "./browser-place-session.js";
 import { composeVessel } from "@lararium/mesh/cap-compose";
 import { islandFloorStack, islandLiftStack, larVesselOf } from "@lararium/mesh/lar-vessel";
@@ -831,13 +832,55 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // socket to stand empty in.
   // The fleet's shadows as this leaf last read them. Null until the first read lands: a sibling then reads as
   // aside (fail closed), and no sibling channel stands that early.
-  let fleetShadows: { readonly root: string; readonly readings: ReadonlyMap<string, EdgeReading>; readonly rolled: ReadonlySet<string>; readonly frontier: WideningRead; readonly links: ReadonlyMap<string, readonly string[]> } | null = null;
-  let fleetBoardFollowed = false;
+  type FleetShadowsRead = { readonly root: string; readonly readings: ReadonlyMap<string, EdgeReading>; readonly rolled: ReadonlySet<string>; readonly frontier: WideningRead; readonly links: ReadonlyMap<string, readonly string[]> };
+  let fleetShadows: FleetShadowsRead | null = null;
   // The leaf's fleet reading guards sibling sync. The daemon island reads its own board for gate asks.
   const bareKey = (key: string): string => key.trim().toLowerCase().replace(/^0x/, "");
-  // The reading goes dark when the board moves until the new fold lands.
-  let fleetRead: Promise<void> | null = null;
-  let fleetMoves = 0;
+  // The worn face's fleet as the dyad door follows it, and each lit sibling's by its bare fleet root (F8: a sibling's edge
+  // reads off its own fleet board, so the island's Binding Gate never reads it `aside` while another face stands worn).
+  let wornFleet: BrowserFleetFollow | null = null;
+  const siblingFleets = new Map<string, BrowserFleetFollow>();
+  /** FOLLOW ONE FACE'S FLEET BOARD into this vessel's edge ledger (the face's own atom names the ledger). A board move turns the
+   *  reading dark and sets off the read that lands next (`moved`, then `landed`); a read the move overtook lands nothing. */
+  const followFleet = (f: {
+    readonly rootDid: string; readonly vesselKey: string; readonly chain: () => readonly PersonaKelEvent[] | undefined;
+    readonly moved?: () => void; readonly landed?: (ledger: DocHandle<LarDoc>, shadows: FleetShadowsRead) => void;
+  }): { readonly shadows: () => FleetShadowsRead | null; readonly read: () => Promise<void> | null } => {
+    const scope = bareKey(f.rootDid);
+    let shadows: FleetShadowsRead | null = null;
+    let inFlight: Promise<void> | null = null;
+    let moves = 0;
+    let followed = false;
+    const readOnce = async (): Promise<void> => {
+      const startedAt = moves;
+      const read = await readLedgeredEdgeBoard({
+        repo, scope, kind: "fleet", boardUrl: fleetEdgeBoardDocUrl(f.rootDid), label: "board:edge-kapae",
+        vesselKey: f.vesselKey, authorityFor: fleetEdgeAuthority(f.rootDid),
+      });
+      if (!followed) {
+        followed = true;
+        read.handle.on("change", () => {
+          shadows = null;
+          f.moved?.();
+          moves += 1;
+          inFlight = readOnce();
+          void inFlight.then(() => { try { repo.shareConfigChanged(); } catch { /* the repo may be closing */ } }, () => undefined);
+        });
+      }
+      if (startedAt !== moves) return;                  // overtaken: the read the move set off lands instead
+      const lineage = readFace(f.chain())?.lineage ?? null;
+      const frontier: WideningRead = lineage ? readFleetFrontier({
+        fleetRoot: scope, board: read.handle.doc(), lineage, seenRaises: fleetRaiseCids(read.counted.acts),
+        pinned: readFrontierPins(read.ledger.doc(), scope)[FLEET_HAND] ?? null,
+      }) : { status: "unknown", missing: [{ hand: FLEET_HAND, why: "no-frontier" }] };
+      if (frontier.status === "known") read.ledger.change((draft) => { writeFrontierPin(draft, scope, FLEET_HAND, frontier.asOf[FLEET_HAND]!); });
+      const links = lineage ? fleetFrontierLinks({ fleetRoot: scope, board: read.handle.doc(), lineage }) : new Map<string, readonly string[]>();
+      shadows = { root: f.rootDid, readings: read.readings, rolled: raisesSeenThrough(read.ledger.doc(), scope, f.vesselKey), frontier, links };
+      f.landed?.(read.ledger, shadows);
+    };
+    inFlight = readOnce();
+    return { shadows: () => shadows, read: () => inFlight };
+  };
   const siblingAside = (peerId: string): boolean => {
     const key = siblings?.provenKeyOf(peerId as PeerId);
     if (!key) return false;                       // no sibling behind this id: the sibling lane never reads it
@@ -2176,35 +2219,13 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       // The leaf reads its fleet board for sibling sync; the island reads its own copy for binding.
       const fleetRootOfFace = daemonAuth.deviceEdge?.personaRootDid;
       if (fleetRootOfFace && wornAtom) {
-        const scope = bareKey(fleetRootOfFace);
-        const readFleet = async (): Promise<void> => {
-          const startedAt = fleetMoves;
-          const read = await readLedgeredEdgeBoard({
-            repo, scope, kind: "fleet", boardUrl: fleetEdgeBoardDocUrl(fleetRootOfFace), label: "board:edge-kapae",
-            vesselKey: wornAtom.key, authorityFor: fleetEdgeAuthority(fleetRootOfFace),
-          });
-          if (!fleetBoardFollowed) {
-            fleetBoardFollowed = true;
-            read.handle.on("change", () => {
-              fleetShadows = null;
-              fleetMoves += 1;
-              fleetRead = readFleet();
-              void fleetRead.then(() => { try { repo.shareConfigChanged(); } catch { /* the repo may be closing */ } }, () => undefined);
-            });
-          }
-          if (startedAt !== fleetMoves) return;                  // overtaken: the read the move set off lands instead
-          floorLedger = read.ledger;                             // the floor pick reads each recipe's realm off this ledger
-          const lineage = readFace(daemonAuth.personaKel?.chain)?.lineage ?? null;
-          const frontier: WideningRead = lineage ? readFleetFrontier({
-            fleetRoot: scope, board: read.handle.doc(), lineage, seenRaises: fleetRaiseCids(read.counted.acts),
-            pinned: readFrontierPins(read.ledger.doc(), scope)[FLEET_HAND] ?? null,
-          }) : { status: "unknown", missing: [{ hand: FLEET_HAND, why: "no-frontier" }] };
-          if (frontier.status === "known") read.ledger.change((draft) => { writeFrontierPin(draft, scope, FLEET_HAND, frontier.asOf[FLEET_HAND]!); });
-          const links = lineage ? fleetFrontierLinks({ fleetRoot: scope, board: read.handle.doc(), lineage }) : new Map<string, readonly string[]>();
-          fleetShadows = { root: fleetRootOfFace, readings: read.readings, rolled: raisesSeenThrough(read.ledger.doc(), scope, wornAtom.key), frontier, links };
-        };
-        fleetRead = readFleet();
-        await fleetRead;
+        const worn = followFleet({
+          rootDid: fleetRootOfFace, vesselKey: wornAtom.key, chain: () => daemonAuth.personaKel?.chain,
+          moved: () => { fleetShadows = null; },
+          landed: (ledger, shadows) => { floorLedger = ledger; fleetShadows = shadows; },   // the floor pick reads each recipe's realm off this ledger
+        });
+        wornFleet = { root: () => (wornAtom ? fleetRootOfFace : null), shadows: () => fleetShadows, read: worn.read };
+        await worn.read();
       }
       // THE CAPABILITY RECORD this vessel hands its daemon island, composed through the ONE composer the node composes
       // through (slice 5b, @lararium/mesh lar-vessel): the FLOOR stack at construction (receipt, cas, the document store
@@ -2228,7 +2249,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           onClose: (fn) => { receiptClosers.add(fn); return () => { receiptClosers.delete(fn); }; },
         }, { name: (documentId) => { vesselFate.name(documentId); return sealedRest.store.solicited(documentId); }, heldOf: (documentId) => sealedRest.store.heldRefusalOf(documentId), looseOf: (documentId) => sealedRest.store.loose(documentId) }),
         cas: readCasBlobFromOpfs,
-        dyad: browserDyadDoor({ root: () => (wornAtom ? fleetRootOfFace : null), shadows: () => fleetShadows, read: () => fleetRead }),
+        dyad: browserDyadDoor(() => [...(wornFleet ? [wornFleet] : []), ...siblingFleets.values()]),
         docStore: (port) => docStorePort.attach(port),
         // The daemon island's secret home asks this rest before each secret act (`restsAtVessel`).
         restsSealed: (documentId) => sealedRest.restsSealed(documentId),
@@ -2398,6 +2419,15 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
             if (ordinal === ports.mounted) throw new Error(`face h${ordinal} stands mounted, so the lit set proves no sibling there`);
             if (!await ports.unlocked(ordinal)) throw new Error(`face h${ordinal}'s custody rests unopened in this browser's keeper`);
             const [proved] = await joinedFaceAuth({ ...ports, ordinals: () => [ordinal], current: () => live() });
+            // THE SIBLING'S FLEET STANDS FOLLOWED BEFORE IT LIGHTS: the island's Binding Gate asks the dyad door for its edge on its
+            // own fleet root at `lightFace`, so its first read lands here, never after.
+            const siblingRoot = proved?.deviceEdge.personaRootDid;
+            if (proved && siblingRoot && !siblingFleets.has(bareKey(siblingRoot))) {
+              const chain = proved.personaKel.chain;
+              const follow = followFleet({ rootDid: siblingRoot, vesselKey: proved.atom.key, chain: () => chain });
+              siblingFleets.set(bareKey(siblingRoot), { root: () => siblingRoot, ...follow });
+              await follow.read();
+            }
             return proved ?? null;
           },
           island: () => daemon,
