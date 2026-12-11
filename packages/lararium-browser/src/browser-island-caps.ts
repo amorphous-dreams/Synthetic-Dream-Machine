@@ -15,7 +15,7 @@
  * Canon: lar:///ha.ka.ba/lares/docs/pono/browser-vessel-lift#/the-slices (slices 5a, 5b) · lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-store
  */
 import { receiptInStore } from "@lararium/mesh/receipt-with-heads";
-import { SessionSignBook, type BookedSessionSigner } from "@lararium/mesh/session-sign-book";
+import { SessionSignBook, type BookedSession, type BookedSessionSigner } from "@lararium/mesh/session-sign-book";
 import { type ReceiptIssuer } from "@lararium/mesh/capability-record";
 import { type IslandLift } from "@lararium/mesh/lar-vessel";
 import { type Repo } from "@lararium/mesh/automerge";
@@ -54,23 +54,31 @@ export interface BrowserSessionLift {
   readonly book: SessionSignBook;
   /** The face's proof subject at the session's anchor: the sealed rest maps the face's bags under it. */
   readonly subject: string;
-  /** Book one call this vessel's session placed, by its request id and verb; the release drops that booking. After the
-   *  lock it books nothing. */
-  hold(requestId: string, verb: string): () => void;
+  /** The worn face's session as the book holds it (no `face`: the door reads the worn face's chain for it). */
+  readonly booked: BookedSession;
+  /** Book one call a session placed, by its request id and verb: the worn face's own by default, or a lit sibling's
+   *  (its `face` names the sibling's bare atom key, and the door reads that sibling's own chain). The release drops that
+   *  booking. After the lock it books nothing. */
+  hold(requestId: string, verb: string, session?: BookedSession): () => void;
 }
 
 /**
  * Build one unlocked session's lift: a book over the session, its door, and the drop that refuses every later read
  * and drops the session's signer once. Seating and taking back stay the lift stack's alone.
  */
-export function browserSessionLift(session: BrowserUnlockedSession): BrowserSessionLift {
+export function browserSessionLift(session: BrowserUnlockedSession, opts: {
+  /** EACH HAT ITS OWN CHAIN: a lit sibling's own chain by its bare atom key, or null where that face stands shut. Absent,
+   *  the door answers the worn face alone. */
+  readonly siblingChain?: (face: string) => SessionOwnChain | null;
+} = {}): BrowserSessionLift {
   const book = new SessionSignBook();
   const { signer, chain } = session;
   const { kind, subject } = sessionAnchorOf(chain);
   let dropped = false;
+  const booked: BookedSession = { signer, anchor: { kind }, subject };
   const lift: IslandLift = {
     face: subject,
-    sessionSign: book.door(() => (dropped ? null : chain)),
+    sessionSign: book.door((face) => (dropped ? null : face === null ? chain : opts.siblingChain?.(face) ?? null)),
     drop: () => {
       if (dropped) return;
       dropped = true;
@@ -78,7 +86,7 @@ export function browserSessionLift(session: BrowserUnlockedSession): BrowserSess
     },
   };
   return {
-    lift, book, subject,
-    hold: (requestId, verb) => (dropped ? () => {} : book.hold(requestId, verb, { signer, anchor: { kind }, subject })),
+    lift, book, subject, booked,
+    hold: (requestId, verb, by = booked) => (dropped ? () => {} : book.hold(requestId, verb, by)),
   };
 }

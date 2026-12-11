@@ -98,6 +98,42 @@ describe("slice 5b: the browser's island asks answer through its capability reco
     expect(floor.record.cas).toBeTypeOf("function");
   });
 
+  it("B2b: a lit sibling's booked call reads the sibling's own chain through the one book, never the worn face's; a shut sibling reads none", async () => {
+    const wd = world();
+    const worn = await vessel(wd, "browser");
+    const sib = await vessel(wd, "browser-sibling");
+    const floor = await floorOf();
+    const sibKey = "ab".repeat(32);
+    let sibOpen = true;
+    const sl = browserSessionLift({
+      signer: { dropped: false, certificate: worn.signer.certificate, sign: (purpose, payload) => worn.signer.sign(purpose, payload) } as never,
+      chain: { scope: worn.chain.scope, vesselFaceKey: worn.chain.certificate.vesselFaceKey },
+    }, { siblingChain: (face) => (face === sibKey && sibOpen ? { scope: sib.chain.scope, vesselFaceKey: sib.chain.certificate.vesselFaceKey } : null) });
+    const lifted = await composeVessel(islandLiftStack(floor, sl.lift));
+    const w = wire();
+    answerIslandAsks(w.vesselSide, floor.record);
+    const proof = islandSessionDoor(w.islandSide, { idPrefix: "browser-island-b2b" });
+    const sibling = { signer: { dropped: false, certificate: sib.signer.certificate, sign: (purpose: "act", payload: Uint8Array) => sib.signer.sign(purpose, payload) }, anchor: { kind: "nexus" as const }, subject: "sibling-subject", face: sibKey };
+
+    sl.hold("call-worn", "sealed-seal");
+    const wornRead = await proof.signer({ requestId: "call-worn", verb: "sealed-seal" });
+    if ("refusal" in wornRead) throw new Error(wornRead.refusal);
+    expect(wornRead.chain.scope).toEqual(worn.chain.scope);
+
+    const release = sl.hold("call-sibling", "sealed-seal", sibling);
+    const sibRead = await proof.signer({ requestId: "call-sibling", verb: "sealed-seal" });
+    if ("refusal" in sibRead) throw new Error(sibRead.refusal);
+    expect(sibRead.chain.scope, "the sibling's call reads its own chain").toEqual(sib.chain.scope);
+    expect(sibRead.chain.scope).not.toEqual(worn.chain.scope);
+    release();
+
+    // CONTROL: a sibling whose face stands shut reads no chain, so its booked call borrows nothing.
+    sibOpen = false;
+    sl.hold("call-shut", "sealed-seal", sibling);
+    expect(said(await proof.signer({ requestId: "call-shut", verb: "sealed-seal" }))).toBe("signer-unavailable");
+    await lifted.dispose();
+  });
+
   it("the vessel worker answers its daemon island through the record its vessel composed (a census of the spawn seam)", () => {
     const strip = (path: string): string => (SOURCES[`../src/${path}`] ?? "").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
     const vm = strip("open-browser-daemon-vm.ts");
