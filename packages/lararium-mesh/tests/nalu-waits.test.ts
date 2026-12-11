@@ -60,3 +60,9 @@ describe("the wait board", () => {
     expect(reported).toHaveLength(1);
   });
 });
+
+test("a wait's name reads as the end door's argv words: its kind, then the rest whole", async () => {
+  const { waitWords } = await import("../src/nalu/waits.js");
+  expect(waitWords("island")).toEqual(["island"]);
+  expect(waitWords("wiki/lar:///ha.ka.ba/bags/test/wiki")).toEqual(["wiki", "lar:///ha.ka.ba/bags/test/wiki"]);
+});

@@ -34,7 +34,7 @@ import {
   type BrowserVesselResult, type VesselHouse, type VesselSession,
 } from "@lararium/browser";
 import { didFromVerifyingKey } from "@lararium/mesh/lar-did";
-import type { WaitBoard } from "@lararium/mesh/nalu";
+import { waitWords, type WaitBoard } from "@lararium/mesh/nalu";
 import type { CeremonyAskKind } from "../ceremony-protocol.js";
 import { ConsoleRefused, type ConsoleVerbLine } from "../console-verbs.js";
 
@@ -88,7 +88,7 @@ export function vesselConsoleLines(ctx: VesselConsoleCtx): ConsoleVerbLine[] {
   // ends it by name, its own end lands its own outcome, and the line leaves once the wait settles.
   const board = ctx.waits;
   const endLines: ConsoleVerbLine[] = (board?.standing() ?? []).map((wait) => ({
-    path: ["vessel", "end", ...wait.wait.split("/")],
+    path: ["vessel", "end", ...waitWords(wait.wait)],
     summary: `end ${wait.wait}, which waits on ${wait.waitsOn}${wait.blocker ? ` (${wait.blocker})` : ""}: ${wait.ends}`,
     run: async () => {
       const ended = board!.end(wait.wait, `a person ended ${wait.wait} at the console door`);

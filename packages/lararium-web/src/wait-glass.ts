@@ -4,7 +4,7 @@
  * (`lares("vessel", "end", …)`). The list leaves the page once every wait settles. The glass names the end; the console door
  * holds it, so one door ends every wait.
  */
-import type { StandingWait } from "@lararium/mesh/nalu";
+import { waitWords, type StandingWait } from "@lararium/mesh/nalu";
 
 /** One wait as the glass words it, with the console call that ends it. */
 export interface WaitGlassLine { readonly wait: string; readonly text: string; readonly endCall: string }
@@ -13,7 +13,7 @@ export function waitGlassLines(waits: readonly StandingWait[]): WaitGlassLine[] 
   return waits.map((w) => ({
     wait: w.wait,
     text: `${w.wait} waits on ${w.waitsOn}${w.blocker ? ` (${w.blocker})` : ""}; its end: ${w.ends}`,
-    endCall: `lares(${["vessel", "end", ...w.wait.split("/")].map((word) => JSON.stringify(word)).join(", ")})`,
+    endCall: `lares(${["vessel", "end", ...waitWords(w.wait)].map((word) => JSON.stringify(word)).join(", ")})`,
   }));
 }
 

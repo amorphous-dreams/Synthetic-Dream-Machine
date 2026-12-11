@@ -12,7 +12,8 @@
 
 /** One standing wait as public words: never its end. */
 export interface StandingWait {
-  /** The wait's name, the end door's argument (`vessel end <wait>`); a name with `/` reads as more than one argv word. */
+  /** The wait's name, the end door's argument (`vessel end <wait>`): `<kind>` or `<kind>/<which>`, two argv words at the
+   *  first `/` (`wiki/<wikiId>` reads `vessel end wiki <wikiId>`, the id whole). */
   readonly wait: string;
   /** What it stands waiting on, in words. */
   readonly waitsOn: string;
@@ -46,6 +47,12 @@ export interface WaitBoard {
   end(wait: string, why: string): EndedWait | null;
   /** Hears the standing each time it changes; answers its unsubscribe. */
   onMoved(listener: (standing: readonly StandingWait[]) => void): () => void;
+}
+
+/** A wait's name as the end door's argv words: its kind, then the rest whole (`wiki/lar:///…` reads two words). */
+export function waitWords(wait: string): string[] {
+  const at = wait.indexOf("/");
+  return at < 0 ? [wait] : [wait.slice(0, at), wait.slice(at + 1)];
 }
 
 const wordsOf = ({ wait, waitsOn, blocker, ends }: StandingWait): StandingWait => ({ wait, waitsOn, blocker, ends });
