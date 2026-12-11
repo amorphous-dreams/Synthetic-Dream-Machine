@@ -243,7 +243,7 @@ Each batch ≈ ≤15k tokens of source, except where marked coarse (read an aggr
 **Ring A ~ rulings first (they decide the rest).**
 1. ✅ **DONE 2026-12-11** (all 15 lifted to `memory/rulings/` + the terra feedback; workspaces-flatten and sensorium-heals-later written from the operator's words; canon homes ride in each tiddler for step 7) · **SLOW** · `gems/INDEX.md`, `gems/rulings/INDEX.md`, all 13 `2026-12-09-*` rulings, `forge-shape`, `claude-feedback-terra…` (~8k). Settle the two missing drafts and the title slugs.
 2. ✅ **DONE 2026-12-11** (8 rulings + catma landed; no-rows keeps "table row" alone; anon floor stays core; heavy-job catma and familiar-alone-runs-tests burned; ten fallback memories lifted) · **SLOW** · the 8 `2026-12-10-*` rulings + `catma/streams-and-benches` (~2.5k) + the overlapping project memories (no-rows, hospitality, no-global-now, nakama, terra, familiar-alone-runs-tests: read their tiddlers) (~6k total). Decide FOLD-into-memory vs LIFT per pair.
-3. **SLOW** · `gems/design/*` (4 files, ~4k) + `REFOUND.md` + `README.md` + `step-7.md` (~4k). Settle ff-only vs merge; name the after-founding FOLD target.
+3. ✅ **DONE 2026-12-11** (four designs landed on memory/forge/design; step 7 recipe trued to --no-ff earlier; w26-floor-lane truing stays with step 7) · **SLOW** · `gems/design/*` (4 files, ~4k) + `REFOUND.md` + `README.md` + `step-7.md` (~4k). Settle ff-only vs merge; name the after-founding FOLD target.
 
 **Ring B ~ the road, whose fate hangs on Ring A.**
 4. **SLOW** · `step-5b.md` + `tidy.md` (~11.5k). Lift-target for the owed list; 7b items 2–4.
