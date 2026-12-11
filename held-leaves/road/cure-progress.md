@@ -290,3 +290,6 @@ Shape carried from 075beb439/b6efcae9b/75ada4aed/8ea2a632d: the wait names what 
 - [x] ce136b699f, a0205efef0 genesis release bakes (floor 1f007ede…, seed sha256 01a19861…).
 - Green: node 39/343 then 59/583, mesh 15/143, lares-cli 5/27 + 5/267, tools release-manifest + parity 47. UNRUN: browser-project suites (browser-keeper-holder, genesis-startup-contract). Seen red, not this strand: tools/lares-container.test.mjs 4 (a scratch repo's dirty `vendor/sub` before the build), node tests' tsc baseline.
 - OWED: the keep seat's own rekey road (census §6), any non-passphrase rekey route, `sessionsUrl` web2 word and Automerge URLs as identity (census §5 knots).
+
+## shim.tests.read-green (container-reds)
+Cause: merge fa5c406dd restored the dirty-tree refusal that a237dbbe5 burned (sh, ps1, test); the dirty/submodule tests failed on the refusal (moved submodule counts as dirty). Cure: re-applied a237dbbe5 tools hunks; fixture sound.
