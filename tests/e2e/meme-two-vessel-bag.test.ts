@@ -172,7 +172,7 @@ describe.skipIf(gaps.length > 0)("★ each vessel keeps its own lares book and a
       console.error(`meme-two-vessel-bag MEASURE ${tag}: bag stats\n${stats.stdout.trim()}\nwiki which ${URI}\n${which.stdout.trim()}`);
     }
     // CONTROL for the projection witness below: nothing sits on B's disk before the promotion.
-    expect(existsSync(join(B!.root, "projections/bags/lares", `${PATH}.mem`))).toBe(false);
+    expect(existsSync(join(B!.root, "bags/lares", `${PATH}.mem`))).toBe(false);
     const refused = await A!.cli(["put", `title=${URI}`, ...BAG, `file=${join(A!.root, "npc.mem")}`, "json=true"]);
     console.error(`meme-two-vessel-bag MEASURE A: put bag=lares →${said(refused).trim().slice(0, 300)}`);
     expect(refused.json?.["ok"]).toBe(false);
@@ -206,7 +206,7 @@ describe.skipIf(gaps.length > 0)("★ each vessel keeps its own lares book and a
     expect(String((((bag.json?.["data"] as Record<string, unknown> | undefined)?.["meme"]) as Record<string, unknown> | undefined)?.["text"] ?? "")).not.toContain("<<~ ahu slot=`#/a`>>");
     expect(String((((wiki.json?.["data"] as Record<string, unknown> | undefined)?.["meme"]) as Record<string, unknown> | undefined)?.["text"] ?? "")).not.toContain("<<~ ahu slot=`#/a`>>");
     expect(which.stdout).not.toContain(`  ${LARES_BAG}`);
-    expect(existsSync(join(B!.root, "projections/bags/lares", `${PATH}.mem`))).toBe(false);
+    expect(existsSync(join(B!.root, "bags/lares", `${PATH}.mem`))).toBe(false);
   });
 
   test("⑧ A's lares record stays whole while B, holding no board source yet, draws kahu-reach on lares", async () => {
