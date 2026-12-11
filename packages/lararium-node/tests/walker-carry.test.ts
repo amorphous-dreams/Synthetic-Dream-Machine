@@ -18,6 +18,7 @@ import { join } from "node:path";
 import {
   carryDocument,
   fetchDocument,
+  fetchAnswer,
   openCarried,
   watchCarryNotice,
   walkCarryDocumentKey,
@@ -32,7 +33,7 @@ import { serveHostingCarry } from "../src/hosting-carry.js";
 import { rollHosting, readHostingState, liveEpochs } from "../src/hosting-store.js";
 import { hostingDirPath, hostingRecordDir } from "../src/hosting-face.js";
 import { readCustodyRecord } from "../src/custody-seat.js";
-import { seatHostingCustody, type SeatedScratchCustody } from "./custody-seat-fixture.js";
+import { seatHostingCustody, FIXTURE_PASSPHRASE, type SeatedScratchCustody } from "./custody-seat-fixture.js";
 
 const AID = "nexus-" + "a".repeat(64);
 const HEARTH = new Uint8Array(32).fill(71);
@@ -123,6 +124,30 @@ describe("the walker's carriage over the session verbs", () => {
     const lifted = (await store.read(GATE))!.carried!;
     await thiefStore.update(GATE, () => ({ nexusAid: AID, grant, carried: lifted }));
     expect(await fetchDocument({ transport, store: thiefStore, gatePubKey: GATE, cid: carried!.cid })).toBeNull();
+  });
+
+  test("RED: a hearth whose key stands locked answers `locked` to the walker's fetch, which ends the hold and seals nothing afresh; a late answer lands nowhere (lar:///waits.end-by-a-hand/walker-carry)", async () => {
+    await rollHosting({ nexusAid: AID, leafSeed: HEARTH });
+    const grant = await grantAtCurrent("1".repeat(64));
+    const store = memoryStore();
+    await store.update(GATE, () => ({ nexusAid: AID, grant }));
+    const { transport, served, push } = wire(() => grant);
+    const plaintext = utf8Bytes("carried, then the hearth locks");
+    const carried = await carryDocument({ transport, store, gatePubKey: GATE, leaf: LEAF, plaintext });
+    await custody.holder.lock();
+    expect(await fetchAnswer({ transport, store, gatePubKey: GATE, cid: carried!.cid })).toBe("locked");
+    expect(served.at(-1)?.body).toEqual({ cid: carried!.cid, unavailable: "locked" });
+    // Locked never means missing: a carry of the same value seals no second value while the hearth stands locked.
+    const receiptsBefore = JSON.stringify((await store.read(GATE))!.carried);
+    expect(await carryDocument({ transport, store, gatePubKey: GATE, leaf: LEAF, plaintext })).toBeNull();
+    expect(JSON.stringify((await store.read(GATE))!.carried)).toBe(receiptsBefore);
+    // A late answer for the ended fetch lands nowhere: nothing waits on it.
+    push({ type: "lar:session", kind: "hosting/fetched", body: { cid: carried!.cid, missing: true } });
+    // CONTROL: the hearth unlocked serves the bytes again.
+    await custody.holder.adopt(custody.treeKey);
+    await custody.holder.unlockFaces([{ kind: "passphrase", passphrase: FIXTURE_PASSPHRASE }]);
+    const back = await fetchDocument({ transport, store, gatePubKey: GATE, cid: carried!.cid });
+    expect(back && hex(back)).toBe(hex(plaintext));
   });
 
   /**

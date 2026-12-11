@@ -142,7 +142,9 @@ async function carryInTurn(opts: {
   if (standing) {
     // Each seal draws fresh, so a second seal would deposit a second value. Ask the hearth for the first; only
     // its word that the value went missing seals afresh, since a closed channel or a withdrawal says nothing of it.
+    // A hearth whose key stands locked says so (`locked`): locked never means missing, so nothing seals afresh.
     const back = await fetchAnswer({ transport: opts.transport, store: opts.store, gatePubKey: gate, cid: standing.cid, ...(opts.signal ? { signal: opts.signal } : {}) });
+    if (back === "locked") return null;
     if (back !== "missing") return back !== null ? { cid: standing.cid, held: true } : null;
   }
   const key = readContentKey(walkCarryDocumentKey(opts.leaf.seed, held.nexusAid, ref));
@@ -191,25 +193,30 @@ export async function openCarried(store: WalkStore, gatePubKey: string, body: un
 }
 
 /**
- * Fetch and verify against the receipt; hold until verified bytes arrive, the hearth says its record serves none,
- * the channel closes, or the person withdraws.
+ * Fetch and verify against the receipt; hold until verified bytes arrive, the hearth says its record serves none or
+ * stands locked, the channel closes, or the person withdraws. Null for every answer but bytes (`fetchAnswer` names which).
  */
 export async function fetchDocument(opts: {
   readonly transport: CarryTransport; readonly store: WalkStore; readonly gatePubKey: string;
   readonly cid: string; readonly signal?: AbortSignal;
 }): Promise<Uint8Array | null> {
   const back = await fetchAnswer(opts);
-  return back === "missing" ? null : back;
+  return back === "missing" || back === "locked" ? null : back;
 }
 
-/** The fetch's answer as the hearth gave it: verified bytes, its word that it serves none, or null for no answer. */
-async function fetchAnswer(opts: {
+/**
+ * The fetch's answer as the hearth gave it: verified bytes, its word that it serves none (`missing`), its word that its key
+ * stands locked (`locked`, which says nothing of the record), or null for no answer (the channel closed, or the asker left).
+ * An answer that arrives after the hold ended lands nowhere.
+ */
+export async function fetchAnswer(opts: {
   readonly transport: CarryTransport; readonly store: WalkStore; readonly gatePubKey: string;
   readonly cid: string; readonly signal?: AbortSignal;
-}): Promise<Uint8Array | "missing" | null> {
-  let opened: Uint8Array | "missing" | null = null;
+}): Promise<Uint8Array | "missing" | "locked" | null> {
+  let opened: Uint8Array | "missing" | "locked" | null = null;
   const answered = answerFor(opts.transport, HOSTING_FETCHED_SESSION_KIND, opts.cid, opts.signal, async (msg) => {
     if ((msg.body as { missing?: unknown } | null)?.missing === true) { opened = "missing"; return true; }
+    if ((msg.body as { unavailable?: unknown } | null)?.unavailable === "locked") { opened = "locked"; return true; }
     opened = await openCarried(opts.store, opts.gatePubKey, msg.body);
     return opened !== null;
   });

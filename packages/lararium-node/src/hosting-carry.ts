@@ -69,7 +69,7 @@ import {
   HOSTING_FETCH_SESSION_KIND,
   HOSTING_FETCHED_SESSION_KIND,
 } from "@lararium/mesh/walk-carry";
-import { CustodyRecordUnavailable } from "./custody-holder.js";
+import { CustodyLocked, CustodyRecordUnavailable } from "./custody-holder.js";
 import { readCustodyRecord, removeCustodyRecord, updateCustodyRecord, writeCustodyRecord } from "./custody-seat.js";
 import { readHostingState, liveEpochs } from "./hosting-store.js";
 import { hostingDirPath, hostingFaceOf, hostingRecordDir } from "./hosting-face.js";
@@ -331,8 +331,8 @@ export async function fetchCarried(nexusAid: string, key: string, cid: string): 
 
 /**
  * Serve walkers' carriage on `gate`'s sessions — walker sockets alone, each reaching only the record its own
- * proven leaf keys. Nothing in a request names a record, and nothing in an answer hands one out. A fault (a key
- * that locked, a record that does not open) answers nothing, exactly as a refusal does.
+ * proven leaf keys. Nothing in a request names a record, and nothing in an answer hands one out. A fault answers
+ * nothing, exactly as a refusal does, save a fetch whose record the locked key keeps shut: that one answers `locked`.
  */
 export function serveHostingCarry<S>(
   gate: WalkerSessionDoor<S>,
@@ -353,11 +353,17 @@ export function serveHostingCarry<S>(
       const key = carryRecordKey(seed, grant.nexusAid, grant.leaf);
       if (msg.kind === HOSTING_FETCH_SESSION_KIND) {
         // The hearth speaks for its own record: bytes, or `missing` when the record the asking leaf keys serves
-        // none (gone, or a row that no longer opens). That answer reads the same for a stranger's address, so it
-        // names no other record; the walker's hold ends on it and seals afresh. A locked key still answers nothing.
+        // none (gone, or a record that no longer opens). That answer reads the same for a stranger's address, so it
+        // names no other record; the walker's hold ends on it and seals afresh. A LOCKED KEY ANSWERS `unavailable:
+        // "locked"` (sol-deep A3), correlated to this fetch on the walker's own proven socket: locked never means
+        // missing, so the walker ends its hold and seals nothing afresh, and fetches again once the hearth stands open.
         let bytes: Uint8Array | null;
         try { bytes = await fetchCarried(grant.nexusAid, key, body.cid); }
-        catch (error) { if (!(error instanceof CustodyRecordUnavailable)) throw error; bytes = null; }
+        catch (error) {
+          if (error instanceof CustodyLocked) { gate.sendSession(socket, HOSTING_FETCHED_SESSION_KIND, { cid: body.cid, unavailable: "locked" }); return; }
+          if (!(error instanceof CustodyRecordUnavailable)) throw error;
+          bytes = null;
+        }
         gate.sendSession(socket, HOSTING_FETCHED_SESSION_KIND, bytes ? { cid: body.cid, ciphertext: base64UrlEncode(bytes) } : { cid: body.cid, missing: true });
         return;
       }
@@ -370,6 +376,13 @@ export function serveHostingCarry<S>(
         ...(deps.limits ? { limits: deps.limits } : {}),
       });
       gate.sendSession(socket, HOSTING_CARRIED_SESSION_KIND, outcome === "held" ? { cid: body.cid, held: true } : { cid: body.cid, refused: outcome });
-    })().catch(() => { /* a fault answers nothing */ });
+    })().catch((error: unknown) => {
+      // A fault answers nothing, save a fetch whose hearth stands locked (the hosting state or the leaf seed reads custody
+      // too): the walker class and its grant stood checked before any custody read, so the lock answers on its socket alone.
+      const cid = (msg.body as { cid?: unknown } | null)?.cid;
+      if (msg.kind === HOSTING_FETCH_SESSION_KIND && error instanceof CustodyLocked && typeof cid === "string") {
+        try { gate.sendSession(socket, HOSTING_FETCHED_SESSION_KIND, { cid, unavailable: "locked" }); } catch { /* the socket left */ }
+      }
+    });
   });
 }
