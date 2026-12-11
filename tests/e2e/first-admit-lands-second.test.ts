@@ -30,12 +30,9 @@ beforeAll(async () => {
   let cliA: ((args: readonly string[]) => Promise<CliResult>) | null = null;
   joinee = await openStagedJoinee({
     tag: "admit-second-first", dial: "pin", bootB: false,
-    // A's second face, so B can ask to join both.
-    riteA: async (cli) => {
-      cliA = cli;
-      const second = await cli(["persona", "new", "1", "name=second-face", "json=true"]);
-      if (second.code !== 0) throw new Error(`A: persona new 1 failed (${second.code})\n${second.stderr.slice(-800)}`);
-    },
+    // A's second face, founded in A's founding act, so B can ask to join both.
+    facesA: ["second-face"],
+    riteA: async (cli) => { cliA = cli; },
     // B already asked to join face 0 (its h0 stands reserved and pending). It asks for face 1 too (h1), A answers that ask,
     // and the answer for face 1 stands where the harness lands: the join for h1 lands FIRST, and h0 stays pending.
     beforeLand: async (cliB, files) => {

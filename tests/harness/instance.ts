@@ -45,7 +45,7 @@ import { realmPlacement } from "../../packages/lararium-node/src/realm-labels.js
 function removeStagedRoot(root: string): void {
   rmSync(root, { recursive: true, force: true, maxRetries: 8, retryDelay: 250 });
 }
-import { markTestScratch, seedTestCustody, unlockTestCustody } from "./test-door.js";
+import { markTestScratch, unlockTestCustody } from "./test-door.js";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
@@ -773,6 +773,9 @@ export interface JoineeOptions {
   /** A's own rite BEYOND the Stable founding act, run while NO daemon stands — where a suite grows the seed
    *  charter to a founding quorum (`growStagedQuorum`: chairs stand, the seed card reveals, `seal rotate`). */
   readonly riteA?: (cli: (args: readonly string[]) => Promise<CliResult>, root: string) => Promise<void>;
+  /** A's faces beside persona zero, by pet-name, founded in A's founding act (`faces=`, h1, h2, …): a host house founds no
+   *  face after its founding. */
+  readonly facesA?: readonly string[];
   /** What A's answer names for B's dial. B dials by the pin its landing wrote (the hearth's sync url and full sovereign
    *  gate pin, off A's signed answer). `"pin+doc"` also names a document for B to ask for (`joinDocUrl`, A's lares wiki
    *  document by default), which B's landing keeps beside the pin; `"pin"` names none. Default `"pin+doc"`. */
@@ -871,7 +874,9 @@ export async function openStagedJoinee(opts: JoineeOptions = {}): Promise<Staged
   const [portA, portB] = await Promise.all([freePort(), freePort()]);
   const rootB = mkdtempSync(join(stageDir(), `lares-staged-${tag}B-`));
   stageGenesis(rootB);
-  seedTestCustody(rootB);
+  // B's place founds its custody at birth under the harness route; a custody seeded first would read as a stopped founding,
+  // which a LAR_ROOT host house refuses (FoundingResumeRefused).
+  markTestScratch(rootB);
   const cliB  = cliFor({ LAR_ROOT: rootB, LAR_PORT: String(portB) });
   let admitted: CliResult | null = null;
   let fleet: FleetJoinFiles | null = null;
@@ -886,7 +891,7 @@ export async function openStagedJoinee(opts: JoineeOptions = {}): Promise<Staged
     const A = await openStaged({
       tag: `${tag}A`, port: portA, daemonEnv: { ...(opts.daemonEnv ?? {}), ...(opts.daemonEnvA ?? {}) },
       found: async (cliA, rootA) => {
-        await foundStagedHearth(cliA, rootA, "alpha");
+        await foundStagedHearth(cliA, rootA, "alpha", opts.facesA ?? []);
         await opts.riteA?.(cliA, rootA);
         // B founds by A's genesis, copied whole: the land reads the hearth true-name off `<root>/genesis`, and A's
         // founding derived it (an internal rite step re-derives it).
