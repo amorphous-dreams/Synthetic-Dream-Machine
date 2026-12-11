@@ -2378,17 +2378,25 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       // provider stands in the manifest; each sibling's lights through `faceProviders.lit`, and its drop closes its actor.
       if (wornGroup) {
         const ownIsland = nexusScopeOrThrow(nexusIdentity(nexusStandsAt));
+        /** A face's ordinal on THIS browser's face index (its join order here), by its group digest; null where none stands. */
+        const ordinalOf = async (group: string): Promise<number | null> => {
+          const digest = await faceGroupDigest(group);
+          const at = (await readFaceIndexEntries(idbName)).findIndex((entry) => entry?.group === digest);
+          return at < 0 ? null : at;
+        };
         const lives = browserFaceLives({
           // The face the vessel reports booting (`bootedFace` below, read off the same record before it stands).
           mountedGroup: social.personaGroupId ?? null,
-          ordinalOf: async (group) => {
-            const digest = await faceGroupDigest(group);
-            const at = (await readFaceIndexEntries(idbName)).findIndex((entry) => entry?.group === digest);
-            return at < 0 ? null : at;
-          },
+          ordinalOf,
           prove: async (ordinal, live) => {
-            const ports = await browserJoinedFacePorts({ idbName, repo, overlays: social.faces ?? {}, mounted: wornMount?.handleIndex ?? 0,
+            // THE MOUNTED ORDINAL READS OFF THE SAME INDEX the sibling's ordinal reads off: the worn group's place in this
+            // browser's join order, never the mount entry's hearth-side handle (a joined h1 can sit at index 0 here, or h0 at 1).
+            const mountedAt = social.personaGroupId ? await ordinalOf(social.personaGroupId) : null;
+            const ports = await browserJoinedFacePorts({ idbName, repo, overlays: social.faces ?? {}, mounted: mountedAt ?? -1,
               ownIsland, vesselVerifyingKey, current: () => live(), log: (line) => console.warn(`[lit-set] ${line}`) });
+            // A SILENT NULL NAMES ITS CAUSE: the mounted ordinal and a shut custody prove nothing without a log line of their own.
+            if (ordinal === ports.mounted) throw new Error(`face h${ordinal} stands mounted, so the lit set proves no sibling there`);
+            if (!await ports.unlocked(ordinal)) throw new Error(`face h${ordinal}'s custody rests unopened in this browser's keeper`);
             const [proved] = await joinedFaceAuth({ ...ports, ordinals: () => [ordinal], current: () => live() });
             return proved ?? null;
           },

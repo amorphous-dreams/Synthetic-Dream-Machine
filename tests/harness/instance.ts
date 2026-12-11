@@ -357,8 +357,10 @@ export function kahuaStageDir(root: string): string {
  * THE STABLE FOUNDING ACT on a staged root: the place, persona zero under `name`, its one-seat seed charter and the
  * face that binds its AID, in one CLI act. Answers the card's code (the stand-in printed it into the JSON answer).
  */
-export async function foundStagedHearth(cli: (args: readonly string[]) => Promise<CliResult>, root: string, name: string): Promise<string> {
-  const found = await cli(["found", "hearth=true", `name=${name}`, `root=${root}`, "skip-build=true", "json=true"]);
+export async function foundStagedHearth(cli: (args: readonly string[]) => Promise<CliResult>, root: string, name: string, faces: readonly string[] = []): Promise<string> {
+  // THE FACES BESIDE PERSONA ZERO found in this one act (`faces=`): a host house founds no face after its founding, since only
+  // the vessel's own image opens the key a late face needs.
+  const found = await cli(["found", "hearth=true", `name=${name}`, ...(faces.length > 0 ? [`faces=${faces.join(",")}`] : []), `root=${root}`, "skip-build=true", "json=true"]);
   if (found.code !== 0) throw new Error(`staged hearth founding failed (${found.code}):\n${found.stdout.slice(-400)}\n${found.stderr.slice(-800)}`);
   const data = (found.json?.["data"] ?? {}) as { cards?: Array<{ code?: string }> };
   const code = data.cards?.[0]?.code ?? "";
