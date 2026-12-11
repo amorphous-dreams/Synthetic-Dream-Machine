@@ -265,6 +265,7 @@ Each batch ≈ ≤15k tokens of source, except where marked coarse (read an aggr
 18. ✅ **DONE 2026-12-11** (the 11-25 aggregate MOVES beside course-fates.tsv as refound/otakiage/deep-read-2026-11-25.md, since its 367 verdicts and 14 proved strikes feed the o-takiage's per-family walk; its shard outputs, slugs and 127 KB recs BURN (readable at e5fc8a5920); parity-1-first-seat.patch landed in evolved form (keywords.ts CALL_KEYS, 9154ef96f + b95d85ed8): BURNED; seers-reads/ now stands empty) · **FAST, coarse** · `deep-read/deep-read-2026-11-25.md` (1.6k) for the whole deep-read dir; the patch by its diffstat and one `git log -S` probe.
 
 **Ring D ~ the June QA rig: DEFERRED out of this walk (operator 2026-12-11): it waits past the sensorium's heal, a dependency of the new rig.**
+**MOVED 2026-12-11 (operator):** the whole rig (290 files) now rests on the engineer stage at lar:///ha.ka.ba/memory/research/qa-rig-2026-06-29, each file native beside a `.meta` sidecar, tagged `walk-batch-19`..`27`; the root tiddler lists each batch. Batches 19–27 walk there, in a live wiki, after the sensorium heals.
 19. **SLOW** · `00-MANIFEST`, `01-TALK-STORY`, `THESIS`, `FORWARD-CHARTER` (~6.5k). This decides how hard the rest gets read.
 20. **SLOW** · `PAPER_infrastructure_as_myth`, `infrastructure-as-myth` (~17k). The LIFT candidate.
 21. **FAST** · qa-rig README, AGENTS, ARCHITECTURE, ENVIRONMENT, DATA-*, DEEPMINE-PLAN, TESTPLAN-*, ablation-rig, HANDOFF_stance, memetic-wikitext (~30k as bytes; skim headers ~10k).
