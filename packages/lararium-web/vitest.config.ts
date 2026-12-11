@@ -71,6 +71,8 @@ type NamedProject = TestProjectInlineConfiguration & { test: { name: string } };
 
 /** The three-engine project; building it probes WebKit on this host, so nothing else waits on it. */
 const webBrowser = async (): Promise<NamedProject> => ({
+        // Automerge and Keyhive ship their cores as .wasm: a file reaching the browser vessel's graph (the console's wait lines) loads them here as the app does.
+        plugins: [wasm()],
         test: {
           name: "web-browser",
           include: ["tests/**/*.test.ts"],

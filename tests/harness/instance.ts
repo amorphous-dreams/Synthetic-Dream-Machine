@@ -45,7 +45,7 @@ import { realmPlacement } from "../../packages/lararium-node/src/realm-labels.js
 function removeStagedRoot(root: string): void {
   rmSync(root, { recursive: true, force: true, maxRetries: 8, retryDelay: 250 });
 }
-import { seedTestCustody, unlockTestCustody } from "./test-door.js";
+import { markTestScratch, seedTestCustody, unlockTestCustody } from "./test-door.js";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
@@ -130,17 +130,17 @@ export function cliFor(env: Record<string, string>): (args: readonly string[]) =
 
 /**
  * A founding seals custody from birth and gathers its human route from a TTY alone, so a scripted harness names the
- * route EXPLICITLY: before `found` it stages the scratch root and founds its custody with a fixed test
- * passphrase (`tools/seed-test-custody.mjs`, idempotent). The product carries no bypass for this.
+ * route EXPLICITLY: before `found` it stages the scratch root and its marker, and the CLI it spawns loads
+ * tools/test-ward-route.mjs, which seats the published test route on the founding's own seams. The product carries no bypass for this.
  */
-function seedCustodyFor(env: Record<string, string>, args: readonly string[]): void {
+function markScratchFor(env: Record<string, string>, args: readonly string[]): void {
   if (args[0] !== "found") return;
   const at = args.findIndex((a) => a.startsWith("root="));
   const named = at < 0 ? undefined : args[at]!.slice("root=".length);
   const root = named ?? env["LAR_ROOT"] ?? process.env["LAR_ROOT"];
   if (!root) return;
   stageGenesis(root);
-  seedTestCustody(root);
+  markTestScratch(root);   // the founding seals its own custody at birth through the harness route
 }
 
 /** The marks an AI harness sets in its shells (`HARNESS_SEAT_MARKS` in the CLI). The staged CLI stands as the operator's hand, so a run under a harness reads as CI does. */
@@ -152,7 +152,7 @@ const handEnv = (env: Record<string, string>): NodeJS.ProcessEnv => {
 };
 
 function runCli(env: Record<string, string>, args: readonly string[]): Promise<CliResult> {
-  seedCustodyFor(env, args);
+  markScratchFor(env, args);
   return new Promise((resolve) => {
     // The harness hands its staged CLI the test ward route explicitly (the product binary never answers one from a file).
     const child = spawn(process.execPath, ["--import", TEST_WARD_ROUTE, CLI_BIN, ...args], {

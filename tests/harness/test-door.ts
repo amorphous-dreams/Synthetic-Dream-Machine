@@ -8,6 +8,13 @@ const REPO_ROOT = new URL("../..", import.meta.url).pathname;
  * demands), then found its custody under the published test route. The door refuses a root without the marker, so a
  * harness that skips the staging step cannot found anything.
  */
+/** Mark a STAGED root as the harness's scratch, alone: a founding that follows seals its own custody at birth through the
+ *  harness route (tools/test-ward-route.mjs), so it needs no custody seeded first (a LAR_ROOT host founding over a sealed
+ *  tree refuses FoundingResumeRefused, by ruling). */
+export function markTestScratch(root: string, stdio: "pipe" | "ignore" = "pipe"): void {
+  execFileSync(process.execPath, [join(REPO_ROOT, "tools", "test-scratch-marker.mjs"), root], { stdio });
+}
+
 export function seedTestCustody(root: string, stdio: "pipe" | "ignore" = "pipe"): void {
   execFileSync(process.execPath, [join(REPO_ROOT, "tools", "test-scratch-marker.mjs"), root], { stdio });
   execFileSync(process.execPath, [join(REPO_ROOT, "tools", "seed-test-custody.mjs"), root], { stdio });

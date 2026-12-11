@@ -61,7 +61,8 @@ type Change = { title: string; fields: Record<string, string>; deleted?: true };
 type Pending = { before: PortWireRecord | null; title: string; optimistic: string; generation: number;
   peerGeneration: number; record: PortWireRecord; echoed?: true };
 // `$:/info/*` is what this page knows of itself (its URL, its browser, its mode): a session fact, never a record the port carries.
-const LOCAL = ["$:/state", "$:/temp", "$:/status", "$:/info"];
+// `lar:///lararium.local.vm/glass` holds the glass's own verbs (the wait board's end), which the page answers and the island never hears.
+const LOCAL = ["$:/state", "$:/temp", "$:/status", "$:/info", "lar:///lararium.local.vm/glass"];
 /** TW5's own date string (`YYYYMMDDHHMMSSmmm`, UTC), as `$tw.utils.stringifyDate` writes it. */
 const tw5Date = (date: Date): string => {
   const pad = (n: number, width = 2) => String(n).padStart(width, "0");

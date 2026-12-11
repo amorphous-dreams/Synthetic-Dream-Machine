@@ -37,7 +37,7 @@ import { LAR_WHOLE_VALUE_MAX_CHARS } from "@lararium/mesh/lar-camera";
 import { readFloorCardCarriage, readHearthFloorCard } from "@lararium/mesh/hearth-floor-pins";
 import { createProjectionSink } from "./projection-sink.js";
 import { pageLifeOf, paintRest } from "./page-life.js";
-import { paintWaits } from "./wait-glass.js";
+import { createWaits } from "./wait-glass.js";
 import { waitBoard, waitWords, type StandingWait } from "@lararium/mesh/nalu";
 import { pagePortDelivery, standPagePort } from "./page-port.js";
 import { standPageMirror } from "./page-mirror.js";
@@ -562,7 +562,9 @@ pageWaits.stand(() => endingHolder ? [{
   end: () => { const end = endingHolder; endingHolder = null; end?.(); pageWaits.moved(); return { ended: "vessel worker" }; },
 }] : []);
 let vesselWaits: readonly StandingWait[] = [];
-const paintBoards = (): void => paintWaits(document, [...vesselWaits, ...pageWaits.standing()]);
+/** THE BOARDS AS TIDDLERS: both boards' standing waits, which each mirror the page stands mounts (`wait-glass.ts`). */
+const glassWaits = createWaits();
+const paintBoards = (): void => glassWaits.set([...vesselWaits, ...pageWaits.standing()]);
 pageWaits.onMoved(paintBoards);
 function ownedFiles(worker: Worker): OwnedFiles {
   let letGo = (): void => {};
@@ -787,7 +789,9 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
     mirrorStanding = true;
     mirrorSurface = shown;
     void standPageMirror({ port: pageBinding, host: $("mirror"), actor: did, surface: () => mirrorSurface,
-      mirrorInputs: vessel.mirrorInputs, readings: pageReadings, onState: (state) => console.warn(`[mirror] ${state.kind}`, state),
+      mirrorInputs: vessel.mirrorInputs, readings: pageReadings,
+      // The wait board's button ends a wait by the console door's own `vessel end <wait>`: one act, console or click.
+      waits: { model: glassWaits, end: (argv) => consoleDoor(...argv) }, onState: (state) => console.warn(`[mirror] ${state.kind}`, state),
       // Stock's "refresh" boots the mirror afresh from a new handoff; the page itself stays. A write still waiting holds it, as it holds a leave.
       reload: () => {
         if (!standingMirror) throw new Error("no mirror stands");

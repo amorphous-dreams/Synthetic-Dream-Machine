@@ -86,6 +86,11 @@
     "packages/lararium-web/src/ceremony/gate-ambient.ts: Worker",
     "packages/lararium-web/src/ceremony/gate-ambient.ts: Worker",
     "packages/lararium-web/src/ceremony/gate-ambient.ts: Worker",
+    "packages/lararium-web/src/main.ts: Worker",
+    "packages/lararium-web/src/main.ts: Worker",
+    "packages/lararium-web/src/main.ts: Worker",
+    "packages/lararium-web/src/main.ts: Worker",
+    "packages/lararium-web/src/main.ts: Worker",
     "packages/lararium-web/src/main.ts: Worker"
   ],
   "askSites": [

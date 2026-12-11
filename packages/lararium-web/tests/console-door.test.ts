@@ -243,14 +243,6 @@ test("RED: a seat grant that waits on the intent door stands on the wait board, 
   expect(board.standing()).toEqual([]);
 }, 60_000);
 
-test("the glass lists each standing wait with the console call that ends it (lar:///waits.stand-on-one-board)", async () => {
-  const { waitGlassLines } = await import("../src/wait-glass.js");
-  expect(waitGlassLines([{ wait: "wiki/notes", waitsOn: "its teardown ack", blocker: null, ends: "it answers unacked" }])).toEqual([
-    { wait: "wiki/notes", text: "wiki/notes waits on its teardown ack; its end: it answers unacked", endCall: 'lares("vessel", "end", "wiki", "notes")' },
-  ]);
-  expect(waitGlassLines([])).toEqual([]);
-});
-
 test("RED (glass-hands): `floor accept` stands as a hand line — no keeper seated names hand-needs-keeper; a keeper with no lit vessel names floor-vessel-unlit; a lit worn vessel runs the glass's hand act", async () => {
   const { vesselConsoleLines } = await import("../src/workers/console-lines.js");
   const base = { idbName: () => null, house: async () => null, session: () => null, asks: () => [], relayUrl: () => null, seedRest: async () => ({ seedRest: "open" }), readFace: "" };

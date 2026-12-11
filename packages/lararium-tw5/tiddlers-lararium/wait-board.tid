@@ -1,0 +1,25 @@
+title: lar:///ha.ka.ba/lararium/tw5/ui/wait-board
+tags: $:/tags/PageTemplate
+list-after: $:/core/ui/PageTemplate/alerts
+type: text/vnd.tiddlywiki
+caption: the waits a person may end
+
+<!-- The wait boards in the glass pane (lar:///waits.stand-on-one-board): each `$:/temp/lares/waits/<wait>` the page stands,
+     what it waits on, its blocker, the outcome its end lands, and the console call that ends it. The button ends it by the
+     same door: its action writes the glass's verb tiddler, which the reaction router fires and the page answers through
+     `vessel end <wait>`. The tiddler leaves once the board clears the wait. -->
+\whitespace trim
+<$list filter="[all[tiddlers]prefix[$:/temp/lares/waits/]limit[1]]" variable="-">
+<div class="tc-alerts lar-wait-board" role="region" aria-label="waits a person may end">
+<$list filter="[all[tiddlers]prefix[$:/temp/lares/waits/]sort[]]">
+<div class="tc-alert lar-wait" data-lar-wait={{!!wait}}>
+<div class="tc-alert-subtitle"><$view field="wait"/></div>
+<div class="tc-alert-body">
+<p>waits on <$view field="waits-on"/><$list filter="[all[current]has[blocker]]" variable="-">&#32;(<$view field="blocker"/>)</$list></p>
+<p>its end: <$view field="ends"/></p>
+<p><$button class="lar-wait-end" data-lar-wait-end={{!!wait}}><$action-setfield $tiddler="lar:///lararium.local.vm/glass/verb/vessel-end" verb="vessel-end" lares-dispatch="1" arg-wait={{!!wait}}/>end this wait</$button>&#32;or at the console:&#32;<$view field="console"/></p>
+</div>
+</div>
+</$list>
+</div>
+</$list>

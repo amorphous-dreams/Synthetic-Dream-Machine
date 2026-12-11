@@ -45,6 +45,7 @@ function fakeVessel() {
     connectionState: { getSnapshot: () => ({ status: "local" }), subscribe: () => () => undefined },
     activeWikiId: "w", wikiDocUrl: "automerge:w", floorDocUrl: "automerge:o",
     faceProviders: { lit: async () => undefined, drop: async () => undefined },
+    pool: { waitRoad: () => [], onWaitsMoved: () => () => undefined },   // the wait board hears the lit vessel's island pool
     floorStatus: async () => ({ ok: false, refusal: "floor-no-nexus", detail: "no Nexus AID is known for this hearth" }),
     flush: async () => undefined, close: async () => undefined,
   });
@@ -172,7 +173,7 @@ describe("the vessel worker answers the console door over the page's own port", 
     const LIVE = /(^|\.)(unlocked|held|worn)$/;
 
     const read = (await tab.verb("vessel", "read") as { value: Record<string, unknown> }).value;
-    expect(Object.keys(read).sort(), "the fields an unadmitted session's vessel read carries").toEqual(["asks", "custody", "faces", "floorPin", "place", "relay", "session", "standing", "vessel", "withheld"]);
+    expect(Object.keys(read).sort(), "the fields an unadmitted session's vessel read carries").toEqual(["asks", "custody", "faces", "floorPin", "place", "relay", "session", "standing", "vessel", "waits", "withheld"]);
     expect(Object.keys(read["custody"] as object).sort()).toEqual(["face", "place", "seedRest"]);
     expect(read["custody"]).toMatchObject({ place: { reading: "clear" }, face: { reading: "bound" } });
     expect(Object.keys(read["faces"] as object).sort()).toEqual(["joined", "named"]);
