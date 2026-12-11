@@ -143,12 +143,11 @@ LARES_HOUSE=/home/<linux-user>/.lares
 LARES_WORKSPACE=/home/<linux-user>/Synthetic-Dream-Machine
 LARES_WORKSPACES=house-backup=/home/<linux-user>/house-backup
 LARES_KEEP_WORKSPACE=house-backup
-LARES_PULAMA=1
 EOF
 id -u; id -g                                       # 1000 and 1000 match the default; otherwise add LARES_UID=<n> and LARES_GID=<n>
 ```
 
-Write `<linux-user>` out: the file takes no `~` and no `$HOME`, and a relative `LARES_HOUSE` refuses. `LARES_PULAMA=1` stands the pūlama, the keeper that holds your custody: the founding runs inside it, and every later act that needs your route reads it there.
+Write `<linux-user>` out: the file takes no `~` and no `$HOME`, and a relative `LARES_HOUSE` refuses. The house always stands under its pūlama, the keeper that holds your custody: the founding runs inside it, and every later act that needs your route reads it there.
 
 ''The workspace takes the projection.'' `LARES_WORKSPACE` names your checkout, the working surface: the house cuts its canon floor from it and projects back into it, so a live edit to house canon writes into its tracked `bags/` and `wikis/`; commit those changes (or move them onto a branch) before each image build. Read-back follows descent: a fast-forward of the checkout flows in, and a fork (a branch switch, a rebase, a reset) holds the house's canon and asks which side stands. The checkout watch hints each move under `bags/` into a fresh floor cut, so moved canon reads with no act (founding runbook #/prepare).
 
@@ -268,6 +267,6 @@ In the session, `/mcp` lists `lares` connected, and the session opens on the boo
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;dpG2HMEGgQGMZAuJPbp7qsvbdLKW2gR-gL9T0ZlQEdQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;kvWRCyeE8J6K3ERU4YG0biHM6-8uUfPw0wYNiWdyxYI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

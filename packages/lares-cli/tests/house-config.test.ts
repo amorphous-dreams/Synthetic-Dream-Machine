@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { pulamaStands } from "../src/house-config.js";
 
-const KEYS = ["HOME", "LAR_ROOT", "LARES_PULAMA", "LAR_PULAMA_SOCKET"] as const;
+const KEYS = ["HOME", "LAR_ROOT", "LAR_PULAMA_SOCKET"] as const;
 let dir: string;
 let prior: Record<string, string | undefined>;
 beforeEach(() => {
@@ -35,11 +35,10 @@ describe("pulama-stands-reads-the-house", () => {
     expect(pulamaStands()).toBe(true);
   });
 
-  it("RED the operator's own surface env under HOME decides nothing, and neither does LARES_PULAMA", () => {
+  it("RED the operator's own surface env under HOME decides nothing", () => {
     process.env["HOME"] = join(dir, "operator");
     mkdirSync(join(dir, "operator", ".lares"), { recursive: true });
-    writeFileSync(join(dir, "operator", ".lares", "lares-surface.env"), "LARES_PULAMA=1\n");
-    process.env["LARES_PULAMA"] = "1";
+    writeFileSync(join(dir, "operator", ".lares", "lares-surface.env"), `LARES_HOUSE=${join(dir, "house")}\n`);
     expect(pulamaStands()).toBe(false);
   });
 

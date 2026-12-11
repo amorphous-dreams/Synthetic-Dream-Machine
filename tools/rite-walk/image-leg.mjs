@@ -81,10 +81,10 @@ export function assertImageScope({ base, project, port, image, realHome = homedi
 }
 
 /** The scratch surface env, as compose and the host shim read it. */
-export function surfaceEnvText(scope, { uid, gid, pulama = false }) {
+export function surfaceEnvText(scope, { uid, gid }) {
   return [
     `LARES_HOUSE=${scope.house}`, `LARES_WORKSPACE=${scope.workspace}`, `LARES_PORT=${scope.port}`, "LARES_BIND=127.0.0.1",
-    `LARES_IMAGE=${scope.image}`, ...(pulama ? ["LARES_PULAMA=1"] : []), `LARES_UID=${uid}`, `LARES_GID=${gid}`, `COMPOSE_PROJECT_NAME=${scope.project}`,
+    `LARES_IMAGE=${scope.image}`, `LARES_UID=${uid}`, `LARES_GID=${gid}`, `COMPOSE_PROJECT_NAME=${scope.project}`,
     "",
   ].join("\n");
 }
@@ -364,7 +364,7 @@ export function imageHands(scope, state) {
     return {
       ...e, HOME: scope.home, PATH: `${scope.bin}:${e.PATH}`, COMPOSE_PROJECT_NAME: scope.project, LARES_COMPOSE_FILE: scope.compose,
       LARES_HOUSE: scope.house, LARES_WORKSPACE: scope.workspace, LARES_PORT: String(scope.port), LARES_BIND: "127.0.0.1",
-      LARES_IMAGE: scope.image, ...(state.vars.pulama ? { LARES_PULAMA: "1" } : {}), LARES_UID: String(uid), LARES_GID: String(gid), NO_COLOR: "1",
+      LARES_IMAGE: scope.image, LARES_UID: String(uid), LARES_GID: String(gid), NO_COLOR: "1",
     };
   })();
   const shimPath = join(checkout, "tools", "lares-container.sh");
@@ -389,7 +389,7 @@ export function imageHands(scope, state) {
       const real = execFileSync("sh", ["-c", "command -v docker"], { encoding: "utf8" }).trim();
       if (within(scope.base, real)) throw new RiteWalkRefusal(`docker already resolves inside the base (${real})`);
       for (const dir of [scope.bin, join(scope.home, ".lares"), ...["hearth", "sensoriums", "faces", "realms", "library", "config", "hearth/pulama"].map((c) => join(scope.house, c))]) mkdirSync(dir, { recursive: true });
-      writeFileSync(scope.envFile, surfaceEnvText(scope, { uid, gid, pulama: state.vars.pulama === true }));
+      writeFileSync(scope.envFile, surfaceEnvText(scope, { uid, gid }));
       writeFileSync(join(scope.bin, "docker"), dockerWrapperText({ real, project: scope.project, image: scope.image, log: scope.dockerLog }));
       chmodSync(join(scope.bin, "docker"), 0o755);
       writeFileSync(scope.compose, composeCopy(readFileSync(join(checkout, SURFACE_COMPOSE), "utf8"), { project: scope.project, context: checkout }));
@@ -400,12 +400,6 @@ export function imageHands(scope, state) {
         execFileSync("git", ["clone", "--quiet", "--local", "--no-checkout", checkout, scope.workspace], { stdio: "pipe" });
         execFileSync("git", ["-C", scope.workspace, "checkout", "--quiet", "--detach", head], { stdio: "pipe" });
       }
-    },
-    /** Stand the house with a pūlama (`LARES_PULAMA=1` in the surface env and this walk's own) or without one. */
-    pulamaMode(on) {
-      state.vars.pulama = on;
-      if (on) env.LARES_PULAMA = "1"; else delete env.LARES_PULAMA;
-      writeFileSync(scope.envFile, surfaceEnvText(scope, { uid, gid, pulama: on }));
     },
     /** What compose itself resolves: the project, the vessel's image and published port, every bind source. Refuses outside the scope. */
     async proveScope() {
@@ -490,7 +484,6 @@ export const found = async (h) => {
 /** THE KEEPER STANDS UNLIT, as the shim's `up` stands it before its light (`stand_pulama`): no shim verb stands a keeper
  *  alone, so the harness asks compose for that one service and measures the keeper before any route reaches it. */
 export const pulamaUp = async (h) => {
-  h.pulamaMode(true);
   const r = await h.compose(["--profile", "pulama", "up", "-d", "--no-recreate", "pulama"]);
   if (r.code !== 0) return { ok: false, answer: refusal(r) };
   // THE KEEPER SAYS WHEN IT STANDS: the walk follows its log to that line. A keeper that exits or restarts closes the
@@ -556,12 +549,6 @@ const upOnTerminal = (h) => h.pty(h.shimLine(["up"]), { says: UNLOCK_SAYS, route
 /** The pūlama's dial on a terminal (`wear 0`): it asks no route, so the prompts it answers stand ready and unread. */
 const dialOnTerminal = (h) => h.pty(h.shimLine(["wear", "0"]), { says: UNLOCK_SAYS, route: TEST_PASSPHRASE });
 const vaultUnlocked = async (h) => unlockedOf((await h.shim(["vault", "status", "json=true"])).stdout).unlocked;
-
-export const upOwn = async (h) => {
-  const r = await upOnTerminal(h);
-  const unlocked = await vaultUnlocked(h);
-  return { ok: r.code === 0 && unlocked === true, answer: `exit ${r.code}; the unlock ran attached: ${r.typed}; vault unlocked: ${unlocked} · ${tail(r.stdout)}`, measures: { seconds: Math.round(r.ms / 1000), unlocked } };
-};
 
 /** The reading the vessel's last `serves no session` line names (`…: <reading>; …` or `… (<reading>)`), or null where none stands. */
 export function pulamaWaits(lines) {
@@ -811,23 +798,21 @@ export const IMAGE_STEPS = Object.freeze([
   { id: "build", command: "lares-container.sh build", expect: "the image stands stamped at the checkout's head", run: build },
   { id: "stage-custody", command: "test-scratch-marker.mjs /lar && seed-test-custody.mjs /lar (in the image)", via: SC, needs: ["build"], expect: "the marker and the custody tree stand", run: stageCustody },
   { id: "found", command: `lares found hearth=true name='${STEWARD}' chair='dreamnet-kahu-0'`, via: SC, needs: ["stage-custody"], expect: "the hearth stands", run: found },
-  // The vessel holds its own custody: the hand strings a lei only at a vessel its own route opened.
-  { id: "up", command: "lares-container.sh up", via: "pty", needs: ["found"], expect: "the vessel answers healthy, then the unlock on the terminal", run: upOwn },
-  { id: "aho-handshake", command: "lares mcp aho -- docker compose -p <project> … exec -T -e LAR_ROOT lares python3 lares_mcp.py", via: "seat-stdio", needs: ["up"], expect: "initialize, tools/list, one read", run: ahoHandshake },
-  { id: "aho-stop", command: "docker compose stop lares · a call · lares-container.sh up", via: "seat-stdio", needs: ["aho-handshake"], expect: "hearth-sleeps at once; the seat reads again with no initialize", run: ahoStop },
-  { id: "aho-restart", command: "docker compose restart lares", via: "seat-stdio", needs: ["aho-handshake"], expect: "the child falls and a fresh one stands under the same seat", run: ahoRestart },
-  { id: "aho-in-flight", command: "docker compose pause lares · a call · docker compose kill lares", via: "seat-stdio", needs: ["aho-handshake"], expect: "outcome-unknown", run: ahoInFlight },
-  { id: "lei-kui", command: "lares lei kui rite=kukulu branch=<branch> returns=2", via: "pty", needs: ["up"], expect: "the lei strings", run: leiKui },
-  // The pūlama stands beside the vessel (LARES_PULAMA=1 from here on).
+  // The house stands under its pūlama from the first stand: the keeper stands, lights, then the vessel rises served.
   { id: "pulama-up", command: "docker compose --profile pulama up -d --no-recreate pulama (the keeper `up` stands, before its light)", needs: ["found"], expect: "standing unlit", run: pulamaUp },
   { id: "pulama-status", command: "lares-container.sh pulama status", needs: ["pulama-up"], expect: "lit: false", run: pulamaStatus(false) },
   { id: "pulama-measure", command: "docker inspect · stat (the read-only root, the uid, the socket)", needs: ["pulama-up"], expect: "read-only root; the operator's uid owns the socket, 0600, inside a named volume no host path reaches; the path fits", run: pulamaMeasure },
   { id: "pulama-light", command: "lares-container.sh up (a dark keeper lights on the terminal by one route)", via: "pty", needs: ["pulama-up"], expect: "lit: true", run: pulamaLight },
-  { id: "rite-kukulu", command: "lares rite kukulu", needs: ["lei-kui", "pulama-light"], expect: "a new vessel rises served by the pūlama with no unlock", run: riteKukulu },
   { id: "up-by-pulama", command: "lares-container.sh up", via: "pty", needs: ["pulama-light"], expect: "the vessel seats its holder over the pūlama's socket", run: upPulama },
   { id: "vessel-observe", command: "lares-container.sh vessel stand observe=true json=true", needs: ["up-by-pulama"], expect: "a verdict; the vessel's own line names what the pūlama answered", run: observe },
   { id: "pulama-admit", command: "lares-container.sh pulama admit (the operator's hand: its route typed, here the published test route)", via: "pty", needs: ["up-by-pulama"], expect: "the pūlama admits the image the host reported at up", run: pulamaAdmit },
   { id: "wear-by-pulama", command: "lares-container.sh wear 0", via: "pty", needs: ["pulama-admit"], expect: "the vessel stands unlocked", run: wearUnderPulama },
+  { id: "aho-handshake", command: "lares mcp aho -- docker compose -p <project> … exec -T -e LAR_ROOT lares python3 lares_mcp.py", via: "seat-stdio", needs: ["up-by-pulama"], expect: "initialize, tools/list, one read", run: ahoHandshake },
+  { id: "aho-stop", command: "docker compose stop lares · a call · lares-container.sh up", via: "seat-stdio", needs: ["aho-handshake"], expect: "hearth-sleeps at once; the seat reads again with no initialize", run: ahoStop },
+  { id: "aho-restart", command: "docker compose restart lares", via: "seat-stdio", needs: ["aho-handshake"], expect: "the child falls and a fresh one stands under the same seat", run: ahoRestart },
+  { id: "aho-in-flight", command: "docker compose pause lares · a call · docker compose kill lares", via: "seat-stdio", needs: ["aho-handshake"], expect: "outcome-unknown", run: ahoInFlight },
+  { id: "lei-kui", command: "lares lei kui rite=kukulu branch=<branch> returns=2", via: "pty", needs: ["wear-by-pulama"], expect: "the lei strings", run: leiKui },
+  { id: "rite-kukulu", command: "lares rite kukulu", needs: ["lei-kui", "pulama-light"], expect: "a new vessel rises served by the pūlama with no unlock", run: riteKukulu },
   { id: "rite-receipts", command: "lares rite receipts", needs: ["rite-kukulu"], expect: "conferre reads par", run: riteReceipts },
   { id: "shim-down", command: "lares-container.sh down", via: "pty", needs: ["pulama-light"], expect: "the vessel leaves; the pūlama stays lit", run: shimDown },
   { id: "teardown", command: "docker compose down --remove-orphans · rm the base", expect: "no container of the project stands; the base is gone", run: teardown },
