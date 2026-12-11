@@ -1,14 +1,14 @@
 /**
- * floor-registry — THE FLOOR'S REGISTRY as the daemon island reads and writes it: the rows of the place's daemon document
+ * floor-registry — THE FLOOR'S REGISTRY as the daemon island reads and writes it: the tiddlers of the place's daemon document
  * that name the floor's own documents (`device-daemon-docs` `FLOOR_REGISTRY_ROOT`).
  *
- * THE GATE NAMES THE FLOOR KEY (the-veil-ladder#/the-base-model, in-house ruling 7). A floor row names a document that seals
+ * THE GATE NAMES THE FLOOR KEY (the-veil-ladder#/the-base-model, in-house ruling 7). A floor tiddler names a document that seals
  * under the floor's rest key (`held-rest-key` `floorRestKey`), so every read and write here passes only where that key
  * stands on the vessel. A locked hearth holds the key shut (`vessel-locked`); a herm never unlocks, so it derives none and
- * registers none (`floor-unkeyed`). Either refuses by name before any row moves: a floor that cannot seal writes nothing.
+ * registers none (`floor-unkeyed`). Either refuses by name before any tiddler moves: a floor that cannot seal writes nothing.
  *
  * NO SECRET HOME STANDS HERE. A place holds no secret home until a face lands (operator ruling 2026-11-09). The
- * rows rest in the daemon document, which the place founds with itself, rests clear and mirrors nowhere; each names a
+ * tiddlers rest in the daemon document, which the place founds with itself, rests clear and mirrors nowhere; each names a
  * document id and nothing of its content.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/floor-registry
@@ -29,10 +29,10 @@ const WHY: Record<FloorKeyRefusal, string> = {
 };
 
 /**
- * THE HERM'S WIKI PERSISTS (the herm composition's writable top, residency-tiers#/clear-reads). The herm wiki's slot rows
+ * THE HERM'S WIKI PERSISTS (the herm composition's writable top, residency-tiers#/clear-reads). The herm wiki's slot tiddlers
  * (`floor/slot/herm/<kind>`) name documents that rest CLEAR in the vessel replica: the one clear class the sprites write. A
- * herm derives no floor key, and it still stands them: `floor-unkeyed` gates every other floor row, never these. A locked
- * hearth (`vessel-locked`) still holds them shut until its unlock, as it holds every floor row.
+ * herm derives no floor key, and it still stands them: `floor-unkeyed` gates every other floor tiddler, never these. A locked
+ * hearth (`vessel-locked`) still holds them shut until its unlock, as it holds every floor tiddler.
  */
 const HERM_SLOT_ROOT = floorSlotTitle("herm", "");
 const restsClear = (title: string): boolean => title.startsWith(HERM_SLOT_ROOT);
@@ -55,15 +55,15 @@ export function floorRefusalOf(message: string): FloorKeyRefusal | null {
 export interface FloorRegistry {
   /** The refusal this floor answers now, or null where its rest key stands. */
   refusal(): FloorKeyRefusal | null;
-  /** The refusal one row answers now: the herm's clear rows stand on a herm (`HERM_SLOT_ROOT`), every other row as `refusal`. */
+  /** The refusal one tiddler answers now: the herm's clear tiddlers stand on a herm (`HERM_SLOT_ROOT`), every other tiddler as `refusal`. */
   refusalFor(title: string): FloorKeyRefusal | null;
-  /** The document url a floor row names, or null where it names none. Refuses by name where the floor key does not stand. */
+  /** The document url a floor tiddler names, or null where it names none. Refuses by name where the floor key does not stand. */
   get(title: string): Promise<string | null>;
   /** Name a floor document (its url) under `title`. Refuses by name where the floor key does not stand. */
   put(title: string, fields: Readonly<Record<string, string>> & { readonly text: string }, tag: string): Promise<void>;
-  /** A floor row leaves the registry. */
+  /** A floor tiddler leaves the registry. */
   remove(title: string, tag: string): Promise<void>;
-  /** Every live floor row. */
+  /** Every live floor tiddler. */
   entries(): Promise<readonly { readonly title: string; readonly record: LarTiddlerRecord }[]>;
 }
 
@@ -78,19 +78,19 @@ export function floorRegistryOf(daemonStore: CompositeStore, refusal: (() => Flo
   const read = (): FloorKeyRefusal | null => refusal ? refusal() : FLOOR_UNKEYED;
   const readFor = (title: string): FloorKeyRefusal | null => { const refused = read(); return refused === FLOOR_UNKEYED && restsClear(title) ? null : refused; };
   const open = (title?: string): void => { const refused = title === undefined ? read() : readFor(title); if (refused !== null) throw new FloorUnavailable(refused); };
-  const rowOf = (title: string): string => {
-    if (!title.startsWith(FLOOR_REGISTRY_ROOT)) throw new TypeError(`floor-registry: ${JSON.stringify(title)} names no floor row`);
+  const tiddlerOf = (title: string): string => {
+    if (!title.startsWith(FLOOR_REGISTRY_ROOT)) throw new TypeError(`floor-registry: ${JSON.stringify(title)} names no floor tiddler`);
     return title;
   };
   return {
     refusal: read,
     refusalFor: readFor,
-    get: async (title) => { open(title); return tiddlerText(await daemonStore.get(rowOf(title))); },
+    get: async (title) => { open(title); return tiddlerText(await daemonStore.get(tiddlerOf(title))); },
     put: async (title, fields, tag) => {
       open(title);
-      await daemonStore.put(mutableLarRecord(rowOf(title), { ...fields, kind: "registry", "face-reach": "vessel-only" }, tag), originFor(tag), { bag: DAEMON_BAG_ID });
+      await daemonStore.put(mutableLarRecord(tiddlerOf(title), { ...fields, kind: "registry", "face-reach": "vessel-only" }, tag), originFor(tag), { bag: DAEMON_BAG_ID });
     },
-    remove: async (title, tag) => { open(title); await daemonStore.removeInBag(DAEMON_BAG_ID, rowOf(title), originFor(tag)); },
+    remove: async (title, tag) => { open(title); await daemonStore.removeInBag(DAEMON_BAG_ID, tiddlerOf(title), originFor(tag)); },
     entries: async () => {
       open();
       return (await daemonStore.entries()).filter((e) => e.title.startsWith(FLOOR_REGISTRY_ROOT) && e.bagId === DAEMON_BAG_ID).map((e) => ({ title: e.title, record: e.record }));

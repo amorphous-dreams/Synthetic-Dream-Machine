@@ -16,9 +16,9 @@
  *     `verified`, `unconfirmed`, `withdrawn`, `incomplete`, `forked` or `invalid`. No verdict reads as a
  *     boolean, and only `checkFaceChain` mints the value a `verified` verdict carries.
  *
- * What it never does: hold a secret at rest, write a custody row, read a clock, or keep a list of a face's
- * vessels. A key mints here as bytes the caller hands straight to its custody row (`FACE_PROOF_CUSTODY_RECORDS`
- * names the rows), and every signature the face key or a vessel's face-scoped key makes comes back through a
+ * What it never does: hold a secret at rest, write a custody record, read a clock, or keep a list of a face's
+ * vessels. A key mints here as bytes the caller hands straight to its custody record (`FACE_PROOF_CUSTODY_RECORDS`
+ * names the records), and every signature the face key or a vessel's face-scoped key makes comes back through a
  * custody door the caller supplies. A memory holds denials and the events that carry them, and no
  * certificate.
  *
@@ -46,13 +46,13 @@ import type { CapabilityProfile } from "./session-contract.js";
 // ── Where the keys rest ─────────────────────────────────────────────────────────────────────────
 
 /**
- * The custody rows the face proof needs. This table states their SHAPE for the custody seat's owner; no
- * code here writes one. Both rows hold 32 secret bytes, sealed, read whole or refused by name. The
+ * The custody records the face proof needs. This table states their SHAPE for the custody seat's owner; no
+ * code here writes one. Both records hold 32 secret bytes, sealed, read whole or refused by name. The
  * certificate and the withdrawal history hold no secret: they rest in the face's own private causal state.
  */
 export const FACE_PROOF_CUSTODY_RECORDS = Object.freeze([
   Object.freeze({
-    row:     "face-proof-key",
+    record:     "face-proof-key",
     keyedBy: "(PersonaGroup, Nexus)",
     holder:  "the root-holding vessel alone",
     custody: "cold",
@@ -60,7 +60,7 @@ export const FACE_PROOF_CUSTODY_RECORDS = Object.freeze([
     opensFor: "the join door (one certificate), the removal door (one withdrawal), a face-key roll",
   }),
   Object.freeze({
-    row:     "vessel-face-key",
+    record:     "vessel-face-key",
     keyedBy: "(PersonaGroup, Nexus), on each joined vessel",
     holder:  "that vessel",
     custody: "hot",
@@ -79,7 +79,7 @@ export interface VesselFaceKeyCustody {
   signAsVesselFace(scope: FaceScope, vesselFaceKey: VesselFaceKey, image: Uint8Array): Promise<Uint8Array>;
 }
 
-/** A freshly minted key: its public half, and the secret the caller hands to its custody row and to nothing else. */
+/** A freshly minted key: its public half, and the secret the caller hands to its custody record and to nothing else. */
 export interface MintedKey<K extends string> {
   readonly publicKey: K;
   readonly secret:    Uint8Array;

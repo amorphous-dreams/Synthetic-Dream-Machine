@@ -25,7 +25,7 @@ function control(entries: Record<string, string>): LarDoc {
   return doc as LarDoc;
 }
 const slot = (group: string, kind = "working") => `${VESSEL_STATE_HOME}/daemon-slot/${kind}/${encodeURIComponent(group)}`;
-/** The place's daemon document, carrying floor rows. */
+/** The place's daemon document, carrying floor tiddlers. */
 const daemon = control;
 
 function table() {
@@ -40,7 +40,7 @@ describe("a device daemon document seals by its owner's group, whatever the lit 
     docs.announced(WORKING, "floor-doc");
     // Announced, not yet named: it waits held (no face), never under the lit face's key.
     expect(docs.bagOf("floor-doc", now)).toEqual({ bagId: WORKING, face: null });
-    // The control document names no floor: a `floor` group row there files nothing (the registry rests in the daemon document).
+    // The control document names no floor: a `floor` group tiddler there files nothing (the registry rests in the daemon document).
     expect(docs.readState(control({ [slot("floor")]: "floor-doc" }))).toBe(false);
     expect(floor).toEqual([]);
     expect(docs.readFloor(daemon({ [floorDaemonSlotTitle("working")]: "floor-doc" }))).toBe(true);
@@ -135,7 +135,7 @@ describe("the veil floor's wiki slot seals under the vessel's key (the-veil-ladd
     // Announced and unnamed: held (no face), never clear, with or without a lit face.
     expect(docs.bagOf("garden-floor", UNLIT)).toEqual({ bagId: GARDEN, face: null });
     expect(docs.bagOf("garden-floor", lit(G1, F1, FACE1))).toEqual({ bagId: GARDEN, face: null });
-    expect(docs.readState(control({ [floorSlotTitle("garden", "working")]: "garden-floor" })), "a control document files no floor row").toBe(false);
+    expect(docs.readState(control({ [floorSlotTitle("garden", "working")]: "garden-floor" })), "a control document files no floor tiddler").toBe(false);
     expect(docs.readFloor(daemon({ [floorSlotTitle("garden", "working")]: "garden-floor" }))).toBe(true);
     expect(floor).toEqual([["garden-floor", GARDEN]]);
     // The held homes answer it (the vessel's key); no face of the lit set ever seals it.
@@ -143,11 +143,11 @@ describe("the veil floor's wiki slot seals under the vessel's key (the-veil-ladd
     expect(docs.docsOf(GARDEN, lit(G1, F1, FACE1))).toEqual([]);
     expect(docs.has("garden-floor")).toBe(true);
   });
-  test("V1b: a floor-slot row reads its wiki and kind back, and a torn title names none", () => {
+  test("V1b: a floor-slot tiddler reads its wiki and kind back, and a torn title names none", () => {
     expect(floorSlotOf(floorSlotTitle("my wiki/β", "working"))).toEqual({ slug: "my wiki/β", kind: "working" });
     expect(floorSlotOf(`${DAEMON_BAG_ID}/floor/slot/garden`)).toBeNull();
     expect(floorSlotOf(floorDaemonSlotTitle("working"))).toBeNull();
-    expect(floorSlotOf(`${ANSWER_HOME_ID}/floor-slot/garden/working`), "no answer row names a floor slot").toBeNull();
+    expect(floorSlotOf(`${ANSWER_HOME_ID}/floor-slot/garden/working`), "no answer tiddler names a floor slot").toBeNull();
     expect(isFloorRegistryTitle(floorSlotTitle("garden", "working")) && isFloorRegistryTitle(floorDaemonSlotTitle("draft"))).toBe(true);
     expect(floorSlotTitle("garden", "working").startsWith(`${DAEMON_BAG_ID}/`), "the registry rests in the daemon document").toBe(true);
   });
@@ -167,7 +167,7 @@ describe("a veil floor's wiki slot reaches the house's wiki islands; a daemon de
     expect(docs.floorWiki("unknown")).toBe(false);
   });
 
-  test("V1d: a floor-minted wiki's CANON row files its document under the wiki's canon bag, as the vessel's own", () => {
+  test("V1d: a floor-minted wiki's CANON tiddler files its document under the wiki's canon bag, as the vessel's own", () => {
     const { docs, floor } = table();
     expect(docs.readFloor(daemon({ [floorSlotTitle("tabs", "canon")]: "tabs-canon" }))).toBe(true);
     expect(floor).toEqual([["tabs-canon", "lar:///ha.ka.ba/bags/tabs"]]);
@@ -175,18 +175,18 @@ describe("a veil floor's wiki slot reaches the house's wiki islands; a daemon de
     expect(docs.bagOf("tabs-canon", lit(G1, F1, FACE1)), "no lit face seals it").toBeUndefined();
   });
 
-  test("V1e: the Lift RELEASES a floor wiki's canon: it leaves the vessel's class, and a stale floor row never files it again", () => {
+  test("V1e: the Lift RELEASES a floor wiki's canon: it leaves the vessel's class, and a stale floor tiddler never files it again", () => {
     const gone: string[] = [];
     const docs = deviceDaemonDocs({ enrollFloor: () => {}, releaseFloor: (id) => { gone.push(id); } });
-    const row = daemon({ [floorSlotTitle("tabs", "canon")]: "tabs-canon", [floorDaemonSlotTitle("working")]: "floor-memory" });
-    docs.readFloor(row);
+    const tiddler = daemon({ [floorSlotTitle("tabs", "canon")]: "tabs-canon", [floorDaemonSlotTitle("working")]: "floor-memory" });
+    docs.readFloor(tiddler);
     expect(docs.floorWiki("tabs-canon")).toBe(true);
     expect(docs.release("tabs-canon")).toBe("lar:///ha.ka.ba/bags/tabs");
     expect(gone).toEqual(["tabs-canon"]);
     expect(docs.has("tabs-canon")).toBe(false);
     expect(docs.floorWiki("tabs-canon")).toBe(false);
-    // A daemon document that still names the row (the vessel's read lags the Lift) files nothing, and an announce files nothing.
-    expect(docs.readFloor(row)).toBe(false);
+    // A daemon document that still names the tiddler (the vessel's read lags the Lift) files nothing, and an announce files nothing.
+    expect(docs.readFloor(tiddler)).toBe(false);
     expect(docs.announced("lar:///ha.ka.ba/bags/tabs", "tabs-canon")).toBe(false);
     expect(docs.has("tabs-canon")).toBe(false);
     // A replay releases nothing; a daemon device slot and an unknown document never release.
@@ -199,20 +199,20 @@ describe("a veil floor's wiki slot reaches the house's wiki islands; a daemon de
 
 describe("the floor's registry stands with no control document (the-veil-ladder#/the-base-model, in-house ruling 7)", () => {
   test("RED FR1: floor documents stay vessel-only off the daemon document alone, with no control document named", () => {
-    const rows = daemon({ [floorSlotTitle("garden", "working")]: "garden-floor", [floorSlotTitle("tabs", "canon")]: "tabs-canon", [floorDaemonSlotTitle("working")]: "daemon-floor", [`${DAEMON_BAG_ID}/hearth/daemon-url`]: "not-a-floor-mount" });
-    expect(floorOnlyDocIds(rows)).toEqual(new Set(["garden-floor", "tabs-canon", "daemon-floor"]));
+    const tiddlers = daemon({ [floorSlotTitle("garden", "working")]: "garden-floor", [floorSlotTitle("tabs", "canon")]: "tabs-canon", [floorDaemonSlotTitle("working")]: "daemon-floor", [`${DAEMON_BAG_ID}/hearth/daemon-url`]: "not-a-floor-mount" });
+    expect(floorOnlyDocIds(tiddlers)).toEqual(new Set(["garden-floor", "tabs-canon", "daemon-floor"]));
     let grew = 0;
     const only = makeVesselOnlyDocs({ onGrow: () => { grew++; } });
     // No control document stands (a faceless place): the control read names nothing.
     expect(only.refresh(null, null)).toBe(false);
     expect(only.has("garden-floor")).toBe(false);
-    expect(only.refreshFloor(rows)).toBe(true);
+    expect(only.refreshFloor(tiddlers)).toBe(true);
     expect(grew).toBe(1);
     expect(only.has("garden-floor") && only.has("tabs-canon") && only.has("daemon-floor")).toBe(true);
     expect(only.has("not-a-floor-mount")).toBe(false);
     // A control read that names nothing never drops the floor's names.
     only.refresh(null, null);
     expect(only.has("garden-floor")).toBe(true);
-    expect(only.refreshFloor(rows), "the same rows again grow nothing").toBe(false);
+    expect(only.refreshFloor(tiddlers), "the same tiddlers again grow nothing").toBe(false);
   });
 });

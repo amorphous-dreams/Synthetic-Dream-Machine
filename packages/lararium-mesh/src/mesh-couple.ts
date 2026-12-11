@@ -49,7 +49,7 @@ export function coupleMesh(children: readonly ChildSignalMV[], opts: CoupleMeshO
   const base = coupleMeshChildrenMV(prepped, mergeThreshold, lag);
 
   const n = prepped.length;
-  const te: number[][] = base.te.map((row) => [...row]);
+  const te: number[][] = base.te.map((vector) => [...vector]);
   let strongest: { from: string; to: string; coupling: number } | null = null;
 
   for (let i = 0; i < n; i++) {
@@ -101,7 +101,7 @@ export function coupleMesh(children: readonly ChildSignalMV[], opts: CoupleMeshO
 
 /**
  * A STRATUM — a child signal observed on only part of the shared skeletal grid. Every stratum rides
- * the SAME grid (ki-anchoring's shared FFZ grain), so a `null` row marks a grid cell the stratum did
+ * the SAME grid (ki-anchoring's shared FFZ grain), so a `null` vector marks a grid cell the stratum did
  * NOT observe (a hole) — never a re-timed sample. A fully-observed stratum (no nulls) densifies to
  * itself.
  */
@@ -180,8 +180,8 @@ export function densifyStratum(
   const observed = present.reduce((n, p) => n + (p ? 1 : 0), 0);
   if (T === 0 || observed / T < minCoverage) return null;          // honest-zero: too sparse
   if (longestHoleRun(present) > maxGap) return null;               // honest-zero: an un-bridgeable void
-  const firstRow = s.signal.find((r) => r !== null) ?? [];
-  const dims = firstRow.length;
+  const firstVector = s.signal.find((r) => r !== null) ?? [];
+  const dims = firstVector.length;
   const cols: number[][] = [];
   for (let d = 0; d < dims; d++) {
     const col = s.signal.map((r) => (r ? (r[d] ?? 0) : 0));
@@ -227,7 +227,7 @@ export function coupleMeshStrata(strata: readonly Stratum[], opts: CoupleMeshOpt
   }
   const base = coupleMesh(densified, opts);
   const n = densified.length;
-  const te = base.te.map((row) => [...row]);
+  const te = base.te.map((vector) => [...vector]);
   let strongest: { from: string; to: string; coupling: number } | null = null;
   for (let i = 0; i < n; i++) {
     for (let j = 0; j < n; j++) {

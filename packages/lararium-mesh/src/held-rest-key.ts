@@ -3,7 +3,7 @@
  *
  * PLACEMENT, NEVER PATTERN (placement-over-patterns, operator ruling 2026-11-09). Whether a record reaches plaintext disk
  * follows where it rests. The vessel's secret document (group-secret seals, dyads, Keyhive cap event bytes) rests sealed
- * under 32 random bytes its custody keeps in a sealed row beside its other vessel rows; no page recipe mounts it, no disk
+ * under 32 random bytes its custody keeps in a sealed record beside its other vessel records; no page recipe mounts it, no disk
  * mirror projects it, and no peer replicates it.
  *
  * WHY NOT THE CONTENT-KEY HOLDER. A wiki bag seals through the holder in the daemon island, under a session that wears the
@@ -44,11 +44,11 @@ export function readHeldRestKey(value: unknown): HeldRestKey | null {
 /**
  * A FLOOR KEY DOOR: one host's way to a 32-byte child under a registered domain. A node hands its custody root's derive
  * door (it answers only while the custody stands unlocked, so a locked hearth and a herm, which never unlocks, derive
- * nothing); a browser hands `seedFloorDoor` over its `floor-rest` seed row. A door that cannot answer throws.
+ * nothing); a browser hands `seedFloorDoor` over its `floor-rest` seed record. A door that cannot answer throws.
  */
 export type FloorKeyDoor = (info: string) => Uint8Array;
 
-/** The floor door of a host that keeps a random seed for its floor (a browser's `floor-rest` row). */
+/** The floor door of a host that keeps a random seed for its floor (a browser's `floor-rest` record). */
 export function seedFloorDoor(seed: Uint8Array): FloorKeyDoor {
   if (!(seed instanceof Uint8Array) || seed.length !== HELD_REST_KEY_LEN) throw new TypeError("held-rest-key: a floor seed rides exactly 32 bytes");
   const held = Uint8Array.from(seed);

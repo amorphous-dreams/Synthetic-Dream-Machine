@@ -8,7 +8,7 @@
  * here, and of its leaving, never does** — Society of American Archivists
  * professional discipline applied to a CRDT mesh.
  *
- * Indelible at HOUSE level: CLEAR and DROP never tombstone a ledger row, and
+ * Indelible at HOUSE level: CLEAR and DROP never tombstone a ledger tiddler, and
  * no hand's door writes or removes one (`refuseEffectLedgerWrite`). The one
  * act that erases a document holding effect records, `retire-wiki` over a
  * face's wiki shell, first carries them verbatim into that face's retirement
@@ -106,7 +106,7 @@ export function effectRecordUri(bagUri: string, eventId: string): string {
  * this bag retired?" with ONE keyed read, never a scan of the doc's tiddlers. It lives in the bag's
  * own doc beside the rest of the ledger (an effect-record URI, so CLEAR/DROP never tombstone it and
  * the projector never writes it to disk), and it belongs to THAT doc: a re-stood bag is a NEW doc, so
- * a retirement always names the doc the registry row pointed at when DROP ran.
+ * a retirement always names the doc the registry tiddler pointed at when DROP ran.
  */
 export const RETIRED_EVENT_ID = "retired";
 
@@ -138,7 +138,7 @@ export const EFFECT_LEDGER_HOUSE_ONLY = "effect-ledger-house-only";
 
 /**
  * A RESIDENCY LEDGER TAKES THE HOUSE'S HAND ALONE. The effect recorder (`writeEffectRecord`, through a bag's own store) writes
- * every row under `<holder>/ledger/residency/`; a hand's door (the tiddler door, the meme door, the engine's cascade from a
+ * every tiddler under `<holder>/ledger/residency/`; a hand's door (the tiddler door, the meme door, the engine's cascade from a
  * page or a draft) neither writes nor removes one, whoever asks. The refusal names the title and the door. A shell's record
  * of leaving (`shell-leaving-record.ts`) takes the same wall: the retire's carry alone writes it.
  */
@@ -151,7 +151,7 @@ export function refuseEffectLedgerWrite(title: string, verb: string): void {
   }
 }
 
-/** True when `title` takes the house's hand alone: a residency-ledger row, or a shell's record of leaving. */
+/** True when `title` takes the house's hand alone: a residency-ledger tiddler, or a shell's record of leaving. */
 export function isHouseLedgerUri(title: string): boolean {
   return isEffectRecordUri(title) || isShellLeavingUri(title);
 }
@@ -164,7 +164,7 @@ function sameEffectFields(a: Record<string, unknown>, b: Record<string, unknown>
 }
 
 /**
- * THE HOUSE'S OWN EFFECT RECORD IN ONE LAYER: the row reads back as the one the ledger's builder writes for THAT layer's bag
+ * THE HOUSE'S OWN EFFECT RECORD IN ONE LAYER: the tiddler reads back as the one the ledger's builder writes for THAT layer's bag
  * (`buildEffectRecordTiddler`): its title rests under `effectLedgerPrefix(bag)` at its own event id, its `bag` field names
  * that bag, and it carries no field beside the schema's (no text). The same reading the retired-bag passage holds.
  */
@@ -352,7 +352,7 @@ export function mapActionToEffects(action: ResidencyAction, opts?: MapOptions): 
         reason:       "copy-overwrite",
       }];
     case "MOVE": {
-      // A layer MOVE names no title: its rows name the bags alone.
+      // A layer MOVE names no title: its tiddlers name the bags alone.
       const titled: { tiddlerTitle?: string } = action.title !== undefined ? { tiddlerTitle: action.title } : {};
       const summary = opts?.result && typeof opts.result === "object" ? opts.result as Record<string, unknown> : {};
       if (summary["carried"] === "tombstone") {
@@ -485,7 +485,7 @@ export async function writeEffectRecord(
   await store.put(record, o);
 }
 
-/** The carrier decisions that land or move a record in the bag; every other row (noop, conflict, refuse, owed, derived)
+/** The carrier decisions that land or move a record in the bag; every other tiddler (noop, conflict, refuse, owed, derived)
  *  leaves the bag as it stood. */
 const INGEST_MOVES: ReadonlySet<string> = new Set(["ingest", "rename", "rename-target"]);
 
@@ -494,7 +494,7 @@ export function ingestMovedNothing(result: unknown): boolean {
   if (typeof result !== "object" || result === null) return false;
   const r = result as { carriers?: unknown; kapae?: { raised?: unknown }; deletions?: { renames?: unknown; absent?: unknown } };
   if (!Array.isArray(r.carriers)) return false;
-  if (r.carriers.some((row) => typeof row !== "object" || row === null || INGEST_MOVES.has(String((row as Record<string, unknown>)["decision"])))) return false;
+  if (r.carriers.some((tiddler) => typeof tiddler !== "object" || tiddler === null || INGEST_MOVES.has(String((tiddler as Record<string, unknown>)["decision"])))) return false;
   const nonEmpty = (v: unknown): boolean => Array.isArray(v) && v.length > 0;
   if (nonEmpty(r.kapae?.raised) || nonEmpty(r.deletions?.renames) || nonEmpty(r.deletions?.absent)) return false;
   return true;
@@ -521,7 +521,7 @@ export async function withEffectRecord<T>(
   mutate: () => Promise<T>,
   opts?: MapOptions,
 ): Promise<T> {
-  // The effect rows derive once before the mutation (an action with no honest rows refuses before any bag
+  // The effect tiddlers derive once before the mutation (an action with no honest tiddlers refuses before any bag
   // changes) and again after it, since a MOVE's road reads from what the executor answered.
   mapActionToEffects(action, opts);
   const result  = await mutate();

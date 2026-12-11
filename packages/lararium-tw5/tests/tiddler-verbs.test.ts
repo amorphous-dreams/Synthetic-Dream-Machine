@@ -8,7 +8,7 @@ import { offerWithheldTitle } from "@lararium/mesh/canon-offer";
  * A real engine boots here (`bootTestWiki`), so a filter, a backlink and a render answer as TiddlyWiki answers them.
  */
 import { describe, test, expect } from "vitest";
-import { FLOOR_CID_FIELD, SKINNY_FIELD, floorBagOfRows } from "@lararium/mesh/floor-bag";
+import { FLOOR_CID_FIELD, SKINNY_FIELD, floorBagOfTiddlers } from "@lararium/mesh/floor-bag";
 import { floorEnvelopeBytes } from "@lararium/mesh/floor-envelope";
 import { readFileSync } from "node:fs";
 import { sha256HexBytesSync, sha256HexSync } from "@lararium/mesh/crypto";
@@ -482,7 +482,7 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     const r = await rig();
     const entry = { tiddler: { title: "Canon", text: "the canon body", type: "text/vnd.tiddlywiki" } };
     const envelope = floorEnvelopeBytes(entry);
-    const cid = floorBagOfRows("lares", { Canon: entry }).cidOf("Canon")!;
+    const cid = floorBagOfTiddlers("lares", { Canon: entry }).cidOf("Canon")!;
     r.engine.setTiddler({ title: "Canon", type: "text/vnd.tiddlywiki", [FLOOR_CID_FIELD]: cid, [SKINNY_FIELD]: "" });
     const get = makeTiddlerGetReactor({ ...r.opts, resolveByCid: async (c) => (c === cid ? envelope : null) });
     const read = await get({ ...A, title: "Canon" }, ctx());

@@ -58,7 +58,7 @@ function seedReading(s: GenesisSeed): IslandReading {
 /**
  * BLOB EQUALS WITNESS: each region witness against the CID the blob the doc SERVES folds to — the engine witness
  * against computeEngineCid(core blob sha256), the grammar witness against computeGrammarCid(the grammar blob), the
- * floor witness against the floor manifest's sha256. A correct island answers every row `true`.
+ * floor witness against the floor manifest's sha256. A correct island answers every tiddler `true`.
  */
 function servedMatchesWitness(doc: LarDoc | undefined): { engine: boolean; grammar: boolean; floor: boolean } {
   const tiddlers = doc?.tiddlers ?? {};
@@ -85,7 +85,7 @@ describe("genesis intake — two bakes under the one floor doc id", () => {
   }
   function writeOperatorNote(h: DocHandle<LarDoc>): void {
     h.change((d) => {
-      (d.tiddlers as Record<string, unknown>)[OPERATOR_NOTE] = { tiddler: { title: OPERATOR_NOTE, text: "the operator's own row" }, meta: {} };
+      (d.tiddlers as Record<string, unknown>)[OPERATOR_NOTE] = { tiddler: { title: OPERATOR_NOTE, text: "the operator's own tiddler" }, meta: {} };
     });
   }
 
@@ -113,19 +113,19 @@ describe("genesis intake — two bakes under the one floor doc id", () => {
     expect(servedMatchesWitness(live.doc())).toEqual(ALL_SERVED);
   });
 
-  test.fails("RED: merging the two bakes' histories lands bake B and keeps the operator's row, in either merge order", async () => {
-    // Order 1: the operator's row rests on a store founded on bake A, bake B arrives.
+  test.fails("RED: merging the two bakes' histories lands bake B and keeps the operator's tiddler, in either merge order", async () => {
+    // Order 1: the operator's tiddler rests on a store founded on bake A, bake B arrives.
     const liveA = await island(BAKE_A);
     writeOperatorNote(liveA);
     mergeGuarded(liveA, await island(BAKE_B), "two-bakes");
-    // Order 2: the operator's row rests on a store founded on bake B, bake A arrives from a peer.
+    // Order 2: the operator's tiddler rests on a store founded on bake B, bake A arrives from a peer.
     const liveB = await island(BAKE_B);
     writeOperatorNote(liveB);
     mergeGuarded(liveB, await island(BAKE_A), "two-bakes");
-    // Measured: both orders read bake A whole (actor 192d… wins the root maps), and order 2 loses the row.
+    // Measured: both orders read bake A whole (actor 192d… wins the root maps), and order 2 loses the tiddler.
     expect(servedMatchesWitness(liveA.doc()), "order 1 serves the blobs its witnesses name").toEqual(ALL_SERVED);
     expect(servedMatchesWitness(liveB.doc()), "order 2 serves the blobs its witnesses name").toEqual(ALL_SERVED);
-    expect(liveB.doc()?.tiddlers[OPERATOR_NOTE], "the operator's row survives the merge").toBeTruthy();
+    expect(liveB.doc()?.tiddlers[OPERATOR_NOTE], "the operator's tiddler survives the merge").toBeTruthy();
     expect(readIsland(liveA.doc())).toEqual(seedReading(BAKE_B));
     expect(readIsland(liveB.doc())).toEqual(seedReading(BAKE_B));
   });

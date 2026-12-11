@@ -67,7 +67,7 @@ describe("the census of floor document writers", () => {
   });
 
   test("CONTROL: a planted floor writer is named by file and line", () => {
-    const planted = `const islandHandle = await materializeGenesisIsland(repo, seed, "planted");\nislandHandle.change((doc) => { doc.tiddlers[key] = row; });`;
+    const planted = `const islandHandle = await materializeGenesisIsland(repo, seed, "planted");\nislandHandle.change((doc) => { doc.tiddlers[key] = record; });`;
     expect(floorWriters("fixture/planted.ts", planted)).toEqual(["fixture/planted.ts:2: floor handle .change()"]);
   });
 });

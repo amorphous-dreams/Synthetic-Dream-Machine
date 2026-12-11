@@ -440,7 +440,7 @@ export function makeBagAccess(opts: ActionHandlerOptions): BagAccess {
         const realm = reach.systemCanonUrl;
         const answer = await resolveHouseCanon<LarTiddlerStore>(bag, {
           realm: realm ? (b) => realm(b).catch(() => null) : undefined,
-          row: async () => {
+          entry: async () => {
             const held: string[] = [];
             for (const { name, accessor } of planes) {
               try {
@@ -461,7 +461,7 @@ export function makeBagAccess(opts: ActionHandlerOptions): BagAccess {
           });
           store = handle ? new AutomergeDocStore(handle, bag, wearOf(reach.repo)) : null;
         } else if (answer) {
-          store = answer.row;
+          store = answer.entry;
         }
       }
       // A wiki's instance slot (`wikis/<slug>/<kind>`) — the doc THE ONE resolver names, the same

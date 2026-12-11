@@ -22,29 +22,29 @@
 const RIDGE = 1e-9;
 const LN2 = Math.log(2);
 
-/** An observation matrix: rows = observations (time), cols = the variable's dimensions. */
+/** An observation matrix: vectors = observations (time), cols = the variable's dimensions. */
 type Obs = readonly (readonly number[])[];
 
-/** Horizontally concatenate the columns of several observation blocks (same row count). */
-function concatCols(blocks: readonly Obs[], rows: number): number[][] {
+/** Horizontally concatenate the columns of several observation blocks (same vector count). */
+function concatCols(blocks: readonly Obs[], vectors: number): number[][] {
   const out: number[][] = [];
-  for (let i = 0; i < rows; i++) {
-    const row: number[] = [];
-    for (const b of blocks) row.push(...(b[i] ?? []));
-    out.push(row);
+  for (let i = 0; i < vectors; i++) {
+    const vector: number[] = [];
+    for (const b of blocks) vector.push(...(b[i] ?? []));
+    out.push(vector);
   }
   return out;
 }
 
-/** Sample covariance (d×d) of an observation matrix (rows = obs, cols = dims). Empty dims → []. */
-function covariance(rows: number[][]): number[][] {
-  const m = rows.length;
-  const d = m > 0 ? rows[0]!.length : 0;
+/** Sample covariance (d×d) of an observation matrix (vectors = obs, cols = dims). Empty dims → []. */
+function covariance(vectors: number[][]): number[][] {
+  const m = vectors.length;
+  const d = m > 0 ? vectors[0]!.length : 0;
   if (d === 0 || m < 2) return Array.from({ length: d }, () => new Array<number>(d).fill(0));
   const mean = new Array<number>(d).fill(0);
-  for (const r of rows) for (let j = 0; j < d; j++) mean[j]! += r[j]! / m;
+  for (const r of vectors) for (let j = 0; j < d; j++) mean[j]! += r[j]! / m;
   const cov = Array.from({ length: d }, () => new Array<number>(d).fill(0));
-  for (const r of rows) {
+  for (const r of vectors) {
     for (let a = 0; a < d; a++) {
       const da = r[a]! - mean[a]!;
       for (let b = a; b < d; b++) {
@@ -79,21 +79,21 @@ function logDet(cov: number[][]): number {
 }
 
 /** logdet of the covariance of the concatenated blocks. */
-function blockLogDet(blocks: readonly Obs[], rows: number): number {
-  return logDet(covariance(concatCols(blocks, rows)));
+function blockLogDet(blocks: readonly Obs[], vectors: number): number {
+  return logDet(covariance(concatCols(blocks, vectors)));
 }
 
 /**
  * Gaussian conditional mutual information I(X;Y|Z) in BITS. X, Y, Z are observation matrices
- * (rows = same observations, cols = each variable's dims); Z may be empty (0 cols) ⇒ plain MI.
+ * (vectors = same observations, cols = each variable's dims); Z may be empty (0 cols) ⇒ plain MI.
  * A tiny negative return is finite-sample noise around the true zero (report as-is; clamp upstream).
  */
 export function gaussianCMI(X: Obs, Y: Obs, Z: Obs): number {
-  const rows = Math.min(X.length, Y.length, Z.length);
-  const xz = blockLogDet([X, Z], rows);
-  const yz = blockLogDet([Y, Z], rows);
-  const z = blockLogDet([Z], rows);
-  const xyz = blockLogDet([X, Y, Z], rows);
+  const vectors = Math.min(X.length, Y.length, Z.length);
+  const xz = blockLogDet([X, Z], vectors);
+  const yz = blockLogDet([Y, Z], vectors);
+  const z = blockLogDet([Z], vectors);
+  const xyz = blockLogDet([X, Y, Z], vectors);
   const nats = 0.5 * (xz + yz - z - xyz);
   return nats / LN2;
 }
@@ -102,7 +102,7 @@ export function gaussianCMI(X: Obs, Y: Obs, Z: Obs): number {
  * Gaussian conditional Transfer Entropy TE(source → target | conds) in bits, at history length
  * `lag`. TE = I(target_t ; source_past | target_past, conds_past) — the target's own history AND
  * every conditioning child enter jointly (the full-N-way, synergy-safe conditioning).
- * Signals are CONTINUOUS vector series (rows = time, cols = dims). `conds=[]` ⇒ bivariate.
+ * Signals are CONTINUOUS vector series (vectors = time, cols = dims). `conds=[]` ⇒ bivariate.
  */
 export function gaussianConditionalTE(
   source: Obs, target: Obs, conds: readonly Obs[] = [], lag = 1,

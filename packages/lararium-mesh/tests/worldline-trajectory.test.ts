@@ -167,7 +167,7 @@ describe("rewindThenFork — kapae (valid-close) → re-project → fork (edit-a
     communicationEdge(root, "run.a", { validFrom: "2026-06-29T00:00:02Z", turnKey: "t-a2" }),
   ];
 
-  test("the rewound turn's edge drops from the VALID view (the row survives, the view sheds it)", () => {
+  test("the rewound turn's edge drops from the VALID view (the entry survives, the view sheds it)", () => {
     const r = rewindThenFork(root, opens, [], ["t-b"], { parent: root, child: "run.c" });
     expect(r.dropped).toBe(1);                       // run.b's Delegation left the valid view
     expect(worldlineHandles(r.view).sort()).toEqual(["run", "run.a"]); // run.b never re-projected

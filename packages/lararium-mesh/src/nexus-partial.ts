@@ -4,7 +4,7 @@
  *
  * A two-seat Nexus holds its seats in two vaults, so no vault signs a quorum act whole. One seat signs, the act
  * crosses as a PARTIAL file, and the other seat cosigns. A CARRY crosses with the place's floor pin claim and the place KEL
- * rows that fold to its head: the claim files only with the counted act, never beside a partial that falls short of the quorum. Each act keeps its OWN canonical image and its own
+ * entries that fold to its head: the claim files only with the counted act, never beside a partial that falls short of the quorum. Each act keeps its OWN canonical image and its own
  * signing domain: an admit and a revoke ride the carriage entry, a kapae rides the antigen entry, and a roll
  * anchor rides the anchor, and an edge roll anchor rides its own anchor under its own domain, one partial for
  * each realm board. None casts into another, and none casts into an edge act. The verdicts come from the
@@ -81,7 +81,7 @@ export type NexusPartialAct =
   /** An admit may carry the OPENING of its carriage commitment beside it: the partial crosses between the founders'
    *  vaults by hand, so whichever vault lands the act can hand the subject its bundle. The board never holds it. */
   | { readonly family: "admit" | "revoke"; readonly entry: CarriageEntry; readonly opening?: AdmitOpening }
-  /** A carry crosses with the place's floor pin claim and the KEL rows that fold to its head. */
+  /** A carry crosses with the place's floor pin claim and the KEL entries that fold to its head. */
   | { readonly family: "carry"; readonly entry: CarriageEntry; readonly claim: PlaceFloorPinStatement; readonly kel: readonly PlaceKelEvent[] }
   | { readonly family: "kapae"; readonly entry: KapaeAntigenEntry }
   | { readonly family: "roll-anchor"; readonly anchor: RollAnchor }
@@ -424,7 +424,7 @@ export async function judgeNexusActPartial(parsed: unknown, reader: NexusPartial
     // The carrier seal proves itself AT THE HEAD the claim names, and the claim reads for this place at this Nexus: the signer the
     // KEL seats there is the nym the quorum counts. A claim that does not read, or a seal an older signer made, files nothing.
     const folded = foldClaimHead(act.kel, act.claim.aid, act.claim.head);
-    if (!folded.ok) return { verdict: "invalid", signed: [], why: "the carry's floor pin claim names a head its KEL rows do not fold to" };
+    if (!folded.ok) return { verdict: "invalid", signed: [], why: "the carry's floor pin claim names a head its KEL entries do not fold to" };
     if (!verifyCarrierContractAtHead({ nym: act.entry.nym, sealEpochCid: act.entry.sealEpochCid, sig: act.entry.contractSig!.sig }, folded.head)) {
       return { verdict: "invalid", signed: [], why: "the carrier seal does not verify under the signer the place KEL seats at the claim's head" };
     }

@@ -1,5 +1,5 @@
 /**
- * catalog-entry — the vessel's own `@catalog` row resolving a document, in one place.
+ * catalog-entry — the vessel's own `@catalog` entry resolving a document, in one place.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/base-doc
  */
@@ -12,13 +12,13 @@ import { ownEntry } from "./stored-value.js";
 /**
  * resolveCatalogEntry — the catalog-entry resolution protocol, in one place.
  *
- * A catalog row (a tiddler of the vessel's own `@catalog`) holds the `automerge:` URL of a satellite doc (wiki,
+ * A catalog entry (a tiddler of the vessel's own `@catalog`) holds the `automerge:` URL of a satellite doc (wiki,
  * draft, …) in its `text` field. Every vessel runs the same three-step protocol
  * for each satellite:
- *   1. read the row's URL — null when the satellite has never been minted,
+ *   1. read the entry's URL — null when the satellite has never been minted,
  *   2. hand the URL (or null) to the vessel's `resolve` strategy, which opens
  *      the existing doc or mints a blank one,
- *   3. write the row back into the catalog on first mint only.
+ *   3. write the entry back into the catalog on first mint only.
  *
  * Divergence stays in the two arguments, never the protocol: `resolve` carries
  * the platform's repo strategy (node races whenReady; browser uses
@@ -29,15 +29,15 @@ import { ownEntry } from "./stored-value.js";
  */
 export async function resolveCatalogEntry(
   catalogHandle: DocHandle<LarDoc>,
-  rowKey:     string,
-  resolve:       (rowUrl: string | null) => Promise<DocHandle<LarDoc>> | DocHandle<LarDoc>,
+  entryKey:     string,
+  resolve:       (entryUrl: string | null) => Promise<DocHandle<LarDoc>> | DocHandle<LarDoc>,
   provenance:    string,
 ): Promise<DocHandle<LarDoc>> {
-  const rowUrl = tiddlerText(ownEntry(catalogHandle.doc()?.tiddlers, rowKey)) ?? null;
-  const handle    = await resolve(rowUrl);
-  if (!rowUrl) {
+  const entryUrl = tiddlerText(ownEntry(catalogHandle.doc()?.tiddlers, entryKey)) ?? null;
+  const handle    = await resolve(entryUrl);
+  if (!entryUrl) {
     catalogHandle.change((doc) => {
-      doc.tiddlers[rowKey] = storedLarRecord(rowKey, { text: handle.url }, provenance);
+      doc.tiddlers[entryKey] = storedLarRecord(entryKey, { text: handle.url }, provenance);
     });
   }
   return handle;

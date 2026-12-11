@@ -1,11 +1,11 @@
 /**
  * ONE ROAD FOR EVERY ISLAND'S FLOOR SWAP (floor-design §4, §14 Q2): the vessel writes the floor each recipe mounts into the floor
- * document every island already syncs (`publishFloorMounts`), and each island follows its own row on that document's change
+ * document every island already syncs (`publishFloorMounts`), and each island follows its own tiddler on that document's change
  * event (`followFloorMount`). No verb crosses and no clock decides: the change event and the CID decide.
  *
- *   P1  the vessel writes one row per recipe slug whose floor moved, and a row already naming its floor writes nothing
- *   P2  RED: an island swaps on the change event to the floor its own row names, and another slug's row moves nothing
- *   P3  a refused swap keeps the standing floor and names its refusal once per floor; the next moved row swaps again
+ *   P1  the vessel writes one tiddler per recipe slug whose floor moved, and a tiddler already naming its floor writes nothing
+ *   P2  RED: an island swaps on the change event to the floor its own tiddler names, and another slug's tiddler moves nothing
+ *   P3  a refused swap keeps the standing floor and names its refusal once per floor; the next moved tiddler swaps again
  *   P4  a floor whose manifest names other engine or plugin code reads as moved code (`floorCodeMoved`)
  */
 import { Repo } from "@automerge/automerge-repo";
@@ -23,7 +23,7 @@ function floorDoc() {
 }
 
 describe("the floor each recipe mounts rides the floor document", () => {
-  test("P1 the vessel writes one row per moved slug; a standing row writes nothing", async () => {
+  test("P1 the vessel writes one tiddler per moved slug; a standing tiddler writes nothing", async () => {
     const handle = floorDoc();
     expect(await publishFloorMounts(handle, ["daemon", "w1"], (slug) => (slug === "daemon" ? A : B))).toEqual([
       { slug: "daemon", from: null, to: A }, { slug: "w1", from: null, to: B },
@@ -35,7 +35,7 @@ describe("the floor each recipe mounts rides the floor document", () => {
     ]);
   });
 
-  test("P2 RED: an island swaps on the change event to its own row's floor; another slug's row moves nothing", async () => {
+  test("P2 RED: an island swaps on the change event to its own tiddler's floor; another slug's tiddler moves nothing", async () => {
     const handle = floorDoc();
     const swaps: string[] = [];
     const stop = followFloorMount({ handle, slug: "w1", standing: A, swap: async (next) => { swaps.push(next); return { ok: true }; }, refused: () => {} });
@@ -54,7 +54,7 @@ describe("the floor each recipe mounts rides the floor document", () => {
     expect(swaps).toEqual([B]);
   });
 
-  test("P3 a refused swap keeps the standing floor and names itself once per floor; the next moved row swaps", async () => {
+  test("P3 a refused swap keeps the standing floor and names itself once per floor; the next moved tiddler swaps", async () => {
     const handle = floorDoc();
     const swaps: string[] = [];
     const refusals: string[] = [];

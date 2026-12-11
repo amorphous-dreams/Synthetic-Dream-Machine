@@ -67,8 +67,8 @@ describe("minting", () => {
     expect((await mintFaceProofKey(fixed)).publicKey).toBe((await mintVesselFaceKey(fixed)).publicKey as string);
   });
 
-  test("the custody rows name a cold face key with the root holder and a hot key on each vessel", () => {
-    expect(FACE_PROOF_CUSTODY_RECORDS.map((row) => [row.row, row.custody])).toEqual([["face-proof-key", "cold"], ["vessel-face-key", "hot"]]);
+  test("the custody records name a cold face key with the root holder and a hot key on each vessel", () => {
+    expect(FACE_PROOF_CUSTODY_RECORDS.map((record) => [record.record, record.custody])).toEqual([["face-proof-key", "cold"], ["vessel-face-key", "hot"]]);
   });
 });
 
@@ -128,7 +128,7 @@ describe("issuing a certificate", () => {
 
   test("a custody door that signs under another key yields no certificate", async () => {
     const c = await chain("issue-astray", NEXUS_A);
-    const astray = await pair("issue-astray wrong row");
+    const astray = await pair("issue-astray wrong record");
     expect(await issueCertificate({ request: c.request, history: memoryOf(c.scope), apart: [], custody: faceCustody(astray) }))
       .toMatchObject({ refusal: "custody-astray" });
   });

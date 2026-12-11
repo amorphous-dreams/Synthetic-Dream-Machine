@@ -1,7 +1,7 @@
 /**
  * hand-admits — `custody.hand.admits` owns ONE hand-code table, keyed by verb: every act a person's hand alone runs, the code
  * it refuses any other asker by, and the wing it rides. Each wing's table reads as a view of that one table, so a code changes
- * in one row and every door that refuses by it reads the change.
+ * in one entry and every door that refuses by it reads the change.
  *
 
  */
@@ -14,7 +14,7 @@ import { SENSE_HAND_CODES } from "../src/sensorium-lifecycle.js";
 describe("one table holds every hand code", () => {
   test("each of the nine wings answers its own code, stable as every caller reads it", () => {
     const codes = new Map<string, Set<string>>();
-    for (const row of Object.values(HAND_ADMITS)) codes.set(row.wing, (codes.get(row.wing) ?? new Set()).add(row.code));
+    for (const entry of Object.values(HAND_ADMITS)) codes.set(entry.wing, (codes.get(entry.wing) ?? new Set()).add(entry.code));
     expect(Object.fromEntries([...codes].map(([wing, set]) => [wing, [...set]]))).toEqual({
       promote: ["promote-needs-hand"], kapae: ["kapae-needs-hand"], swarm: ["swarm-needs-hand"], sense: ["sense-needs-hand"],
       shore: ["hand-act-only"], retire: ["retire-needs-hand"],
@@ -38,8 +38,8 @@ describe("one table holds every hand code", () => {
   });
 
   test("an arg-turned act names its verb and its turn, so no bare op word reaches a verb table", () => {
-    for (const [act, row] of Object.entries(HAND_ADMITS)) {
-      if (row.wing === "shore") expect(act, act).toMatch(/^shore [a-z-]+$/);
+    for (const [act, entry] of Object.entries(HAND_ADMITS)) {
+      if (entry.wing === "shore") expect(act, act).toMatch(/^shore [a-z-]+$/);
       else expect(act, act).toMatch(/^[a-z-]+$/);
     }
   });

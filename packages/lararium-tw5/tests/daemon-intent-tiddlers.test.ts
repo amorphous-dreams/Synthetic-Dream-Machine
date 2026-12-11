@@ -13,7 +13,7 @@ import { seedDaemonProtocol } from "../src/daemon-protocol-seed.js";
 import { HULLS_TS_ONLY } from "@lararium/mesh/flow";
 import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
 
-const pane: IntentPaneModel = { rows: [{ id: "1234567890abcdef", verb: "MOVE", status: "unknown-frontier", winner: null,
+const pane: IntentPaneModel = { entries: [{ id: "1234567890abcdef", verb: "MOVE", status: "unknown-frontier", winner: null,
   winners: [], duplicates: ["duplicate1", "duplicate2"], unknownOutcomes: [], voidAfterAct: ["voidreceipt"], unknown: true,
   unknownReason: "outcome signer standing missing", outcomeCount: "unknown" }],
   refusedCount: 1, strayAnswerCount: 1, refused: ["signature"], strayAnswers: ["strayanswer"] };
@@ -91,8 +91,8 @@ describe.skipIf(!!wikiSkip)(`face intent pane renders in TW5${skipNote}`, () => 
     const seeded = await seededPane();
     await makeIntentViewReactor(engine, "intent-bag", async () => seeded.pane)({}, context(true));
     const html = engine.wiki.renderTiddler("text/html", INTENT_PANE_TITLE);
-    expect(seeded.pane.rows.some((entry) => entry.duplicates.length === 1)).toBe(true);
-    expect(seeded.pane.rows.some((entry) => entry.voidAfterAct.length === 1)).toBe(true);
+    expect(seeded.pane.entries.some((entry) => entry.duplicates.length === 1)).toBe(true);
+    expect(seeded.pane.entries.some((entry) => entry.voidAfterAct.length === 1)).toBe(true);
     expect(html).toContain("duplicate");
     expect(html).toContain(seeded.afterCid);
     expect(html).toContain("unknown");

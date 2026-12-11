@@ -96,7 +96,7 @@ export function crystallize<T>(
   // First pass reads coordinate + ordinal + strength off each occurrence; a non-finite ordinal/strength fails
   // loud (the reading fabricated nothing — it hit garbage).
   const strengthOf = lens.strengthOf ?? (() => 1);
-  const rows: { stratum: string; ordinal: number; strength: number }[] = [];
+  const entries: { stratum: string; ordinal: number; strength: number }[] = [];
   let minOrd = Infinity;
   let maxOrd = -Infinity;
   for (const occ of occurrences) {
@@ -105,7 +105,7 @@ export function crystallize<T>(
     if (!Number.isFinite(ordinal) || !Number.isFinite(rawStrength)) return NOT_CRYSTALLIZED(true);
     const stratum = lens.stratumOf(occ);
     const strength = clamp01(rawStrength);
-    rows.push({ stratum, ordinal, strength });
+    entries.push({ stratum, ordinal, strength });
     if (ordinal < minOrd) minOrd = ordinal;
     if (ordinal > maxOrd) maxOrd = ordinal;
   }
@@ -113,7 +113,7 @@ export function crystallize<T>(
   // The strata: each distinct coordinate value becomes one plane. Mean attestation strength per stratum feeds
   // the cross-stratum agreement drive; support accretes the whole occurrence count (the nucleus "size").
   const perStratum = new Map<string, number[]>();
-  for (const r of rows) {
+  for (const r of entries) {
     const s = perStratum.get(r.stratum);
     if (s) s.push(r.strength);
     else perStratum.set(r.stratum, [r.strength]);
@@ -130,7 +130,7 @@ export function crystallize<T>(
   const binOf = (ordinal: number): number => Math.floor((ordinal - minOrd) / windowSize);
   const numBins = binOf(maxOrd) + 1;
   const rhythm = new Array<number>(numBins).fill(0);
-  for (const r of rows) rhythm[binOf(r.ordinal)]! += r.strength;
+  for (const r of entries) rhythm[binOf(r.ordinal)]! += r.strength;
 
   // Birth: the gate reads cross-stratum agreement. A lone stratum → one plane → (effectivePlanes − 1) = 0 →
   // zero drive → never born (single-coordinate frequency can never crystallize).

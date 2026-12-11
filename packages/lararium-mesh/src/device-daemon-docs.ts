@@ -2,7 +2,7 @@
  * device-daemon-docs — the per-device daemon documents, each filed by the face that OWNS it, never by the face lit now.
  *
  * The vessel's fixed-title state (`vessel-state`, its secret home) names the daemon wiki's device slots
- * (`daemon-slot/<kind>/<group>`) and each face's daemon canon (`daemon-canon/<face>`), one row each, rewritten in place. A slot's group, or a canon's face, owns the document: a group's slot seals under that group's
+ * (`daemon-slot/<kind>/<group>`) and each face's daemon canon (`daemon-canon/<face>`), one tiddler each, rewritten in place. A slot's group, or a canon's face, owns the document: a group's slot seals under that group's
  * face key, and only while that face stands lit. A document of a face that does not stand lit now (an earlier face after an
  * in-process face change, or a face not yet lit) maps held: its saves wait in memory and its loads wait, never clear and
  * never under another face's key. A slot the daemon island announces before its registry names it maps held until it does.
@@ -10,8 +10,8 @@
  * THE FLOOR'S REGISTRY RESTS IN THE PLACE'S DAEMON DOCUMENT (the-veil-ladder#/the-base-model, in-house ruling 2026-11-12). A
  * place holds no secret home until a face lands (operator ruling 2026-11-09), and the floor stands before any face,
  * so the floor's own documents take their names where the place already keeps its pointers: the daemon document, under
- * `FLOOR_REGISTRY_ROOT`. A floor row names a document id and nothing of its content; the document itself seals under the
- * floor's rest key (`floorRestKey`), lit or not. `readFloor` files those rows; `readState` files a face's.
+ * `FLOOR_REGISTRY_ROOT`. A floor tiddler names a document id and nothing of its content; the document itself seals under the
+ * floor's rest key (`floorRestKey`), lit or not. `readFloor` files those tiddlers; `readState` files a face's.
  *
  * A document keeps its first owner: a later entry naming it under another group or face moves nothing.
  *
@@ -27,7 +27,7 @@ import { tiddlerText, type LarDoc } from "./base-doc.js";
 import { documentIdOfUrl, type SealedBag } from "./sealed-rest.js";
 import { ownEntry, type StoredTiddlers } from "./stored-value.js";
 
-/** Every row of the floor's registry rests under this prefix of the place's daemon document. */
+/** Every tiddler of the floor's registry rests under this prefix of the place's daemon document. */
 export const FLOOR_REGISTRY_ROOT = `${DAEMON_BAG_ID}/floor/`;
 /**
  * THE VEIL FLOOR'S WIKI SLOTS (the-veil-ladder#/the-base-model: every vessel holds "its own local content, no group"). A wiki's
@@ -38,13 +38,13 @@ export const FLOOR_REGISTRY_ROOT = `${DAEMON_BAG_ID}/floor/`;
 export const FLOOR_SLOT_ROOT = `${FLOOR_REGISTRY_ROOT}slot/`;
 /** The daemon wiki's own floor device slots (`floor/daemon-slot/<kind>`): its working, draft and personal memory with no face. */
 export const FLOOR_DAEMON_SLOT_ROOT = `${FLOOR_REGISTRY_ROOT}daemon-slot/`;
-/** The floor row naming the daemon wiki's floor `kind` device slot. */
+/** The floor tiddler naming the daemon wiki's floor `kind` device slot. */
 export function floorDaemonSlotTitle(kind: string): string { return `${FLOOR_DAEMON_SLOT_ROOT}${kind}`; }
-/** Whether `title` names a row of the floor's registry (the projection withholds each: `isFloorRegistryTitle`). */
+/** Whether `title` names a tiddler of the floor's registry (the projection withholds each: `isFloorRegistryTitle`). */
 export function isFloorRegistryTitle(title: string): boolean { return title.startsWith(FLOOR_REGISTRY_ROOT); }
-/** The floor row naming the floor's `kind` slot of wiki `slug`. */
+/** The floor tiddler naming the floor's `kind` slot of wiki `slug`. */
 export function floorSlotTitle(slug: string, kind: string): string { return `${FLOOR_SLOT_ROOT}${encodeURIComponent(slug)}/${kind}`; }
-/** The wiki and kind a floor-slot row names, or null where the title names none. */
+/** The wiki and kind a floor-slot tiddler names, or null where the title names none. */
 export function floorSlotOf(title: string): { readonly slug: string; readonly kind: string } | null {
   if (!title.startsWith(FLOOR_SLOT_ROOT)) return null;
   const [slug, kind, ...rest] = title.slice(FLOOR_SLOT_ROOT.length).split("/");
@@ -62,14 +62,14 @@ export const DAEMON_SLOT_TITLE_ROOT = `${VESSEL_STATE_HOME}/daemon-slot/` as con
 /** Where the vessel state names each face's daemon canon: `<secret home>/daemon-canon/<relation>`. */
 export const DAEMON_CANON_TITLE_ROOT = `${VESSEL_STATE_HOME}/daemon-canon/` as const;
 
-/** The state row naming `group`'s `kind` device slot of the daemon wiki. */
+/** The state tiddler naming `group`'s `kind` device slot of the daemon wiki. */
 export function daemonSlotTitle(kind: string, group: string): string { return `${DAEMON_SLOT_TITLE_ROOT}${kind}/${encodeURIComponent(group)}`; }
 
-/** The state row naming the face `relation`'s daemon canon (`bags/daemon-<F>`). */
+/** The state tiddler naming the face `relation`'s daemon canon (`bags/daemon-<F>`). */
 export function daemonCanonTitle(relation: string): string { return `${DAEMON_CANON_TITLE_ROOT}${encodeURIComponent(relation)}`; }
 
 /**
- * THE HEARTH'S DAEMON WORKING DOCUMENT FOR A FACE (road row `L4f`): the url the vessel's fixed-title state names for
+ * THE HEARTH'S DAEMON WORKING DOCUMENT FOR A FACE (road line `L4f`): the url the vessel's fixed-title state names for
  * `group`'s working slot of the daemon wiki, or null where it names none. The root holder's admit door reads it here and
  * signs it into a joining device's `device-edge` act, so a leaf at its own hearth mounts the document the hearth projects.
  */
@@ -112,7 +112,7 @@ export interface DeviceDaemonDocs {
    *  (a draft or personal slot, a canon, a floor slot, a slot no registry names yet). The hearth's share verdict reads it. */
   workingGroupOf(documentId: string): string | null;
   /** The document the vessel state's latest read names as `group`'s daemon WORKING slot, or null: the CURRENT binding, never
-   *  a document an earlier row named. The hearth's fleet gate reads it. */
+   *  a document an earlier tiddler named. The hearth's fleet gate reads it. */
   workingOf(group: string): string | null;
   /** The sealed bag of a device document under the lit set: the OWNER's face where the owner stands in `lit`, else a null face
    *  (held); undefined where the document files as none (or as the floor's, which the vessel's held homes answer). */
@@ -133,7 +133,7 @@ export interface DeviceDaemonDocs {
    * THE LIFT RELEASES A FLOOR DOCUMENT (the-veil-ladder#/the-base-model, in-house Ruling 2): a wiki's canon document the veil
    * floor minted leaves the vessel's class when a face lifts it with the same document id, so the vessel's sealed map files
    * it under the face. Only a veil floor's WIKI document releases (never a daemon device slot, a group's slot or a canon of a
-   * face); a released document never files as the floor's again in this process, whatever a stale state row still names.
+   * face); a released document never files as the floor's again in this process, whatever a stale state tiddler still names.
    * Answers the bag it stood filed under, or null where nothing released.
    */
   release(documentId: string): string | null;
@@ -146,8 +146,8 @@ export function deviceDaemonDocs(io: {
 }): DeviceDaemonDocs {
   const owners = new Map<string, { readonly bagId: string; readonly owner: Owner }>();
   const released = new Set<string>();
-  // THE CURRENT WORKING BINDING per group (road row `L4f`): the latest state read's `daemon-slot/working/<group>` row. A slot the
-  // row moves leaves its old document filed (its sealed bag still answers) yet outside the group's working slot.
+  // THE CURRENT WORKING BINDING per group (road line `L4f`): the latest state read's `daemon-slot/working/<group>` tiddler. A slot the
+  // tiddler moves leaves its old document filed (its sealed bag still answers) yet outside the group's working slot.
   const working = new Map<string, string>();
   const floorWikiFiled = (documentId: string): { readonly bagId: string; readonly owner: Owner } | null => {
     const filed = owners.get(documentId);
@@ -177,7 +177,7 @@ export function deviceDaemonDocs(io: {
         if (!documentId) continue;
         if (title.startsWith(slotPrefix)) {
           const [kind, group] = title.slice(slotPrefix.length).split("/");
-          // No state row names the floor: its registry rests in the daemon document (`readFloor`), and no group answers that word.
+          // No state tiddler names the floor: its registry rests in the daemon document (`readFloor`), and no group answers that word.
           if (!kind || !group || group === "floor") continue;
           if (kind === "working") working.set(decodeURIComponent(group), documentId);
           moved = file(documentId, wikiSlotUri("daemon", kind as never), { kind: "group", group: decodeURIComponent(group) }) || moved;

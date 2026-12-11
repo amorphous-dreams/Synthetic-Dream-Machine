@@ -2,12 +2,12 @@
  * vessel-face-tag: the blinded per-face tag that closes one vessel admitted twice into one face.
  *
  * A vessel wears many faces and holds one TAG SECRET per face: 32 random bytes the vessel mints when it founds or asks to
- * join that face, resting in that face's own custody row on that vessel alone. No seed derives it, so no place, device or
+ * join that face, resting in that face's own custody record on that vessel alone. No seed derives it, so no place, device or
  * root seed computes any face's tag, and a holder of every seed this vessel keeps links none of its faces. Its admission
  * into a face carries a TAG, the public half of a key derived as HMAC(tag secret, face group id) under a minted domain;
  * it never equals the vessel's public key. The tag key signs the admission it rides (group and device atom), so the tag
  * proves a holder of that face's tag secret stood behind that atom, and the face's fold refuses a second admission whose
- * tag already stands (`vessel-already-admitted`): a re-join on the same face reads its row and presents the same tag.
+ * tag already stands (`vessel-already-admitted`): a re-join on the same face reads its record and presents the same tag.
  *
  * THE WARD KEY RIDES BESIDE IT: the admission names the device's per-face ward key (`wardKey`, the public half of the key a fresh
  * ward unlock of this face on that device opens, `ward-answer.ts`), so a reader knows which key that device's ward signs with.

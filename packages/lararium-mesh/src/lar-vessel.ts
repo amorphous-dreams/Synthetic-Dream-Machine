@@ -10,7 +10,7 @@
  *   record (the nesting `composeVerbPlane` already rides). Its `dispose` IS the lock: the lift's member leaves the record
  *   (only while it still names the lift's own), the face's drop runs once, and the floor stands on as it stood. The
  *   member the lift seats carries its fence: once the lift locks, a call an island held across a face switch refuses
- *   `lift-locked` and never reaches the next face's signer (row B8).
+ *   `lift-locked` and never reaches the next face's signer (entry B8).
  *   One lift stands per record at a time: a second lift while one stands refuses `lift-stands`.
  *
  * `larVesselOf` reads a composed floor as ONE `LarVessel`: the record its islands read, and roles as predicates over it
@@ -102,7 +102,7 @@ export function islandLiftStack(vessel: LarVessel, lift: IslandLift): CapModule[
   const held = seats.get(vessel);
   let seated = false;
   let locked = false;
-  // THE FENCE (row B8): an island's ask reads its member off the record at ask time and may hold it across an await, and a
+  // THE FENCE (entry B8): an island's ask reads its member off the record at ask time and may hold it across an await, and a
   // face switch locks this lift and composes the next face's over the same record. So each member this lift seats refuses
   // `lift-locked` once the lift locks: a held call never enters the host (whose writer may resolve the worn face at call
   // time), and a sign that settles after the lock hands back no signature of a session the lock ended.

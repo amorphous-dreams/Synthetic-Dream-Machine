@@ -1,7 +1,7 @@
 /**
- * ward-cosign-table — row 7's S3b reds and controls, one table every vessel composition runs (seat-harness#/the-swarm-slices).
+ * ward-cosign-table — line 7's S3b reds and controls, one table every vessel composition runs (seat-harness#/the-swarm-slices).
  *
- * Each row drives a ward act through its real door (`promoteBoardDoor` for a kāpae lower, `swarmCommand` for the house cap and a
+ * Each entry drives a ward act through its real door (`promoteBoardDoor` for a kāpae lower, `swarmCommand` for the house cap and a
  * push lei) over a real intent document, with the gate port the vessel composes. A second device's answer lands as that device
  * signs it. No clock rides anywhere: the thousand retries loop over the gate itself.
  *
@@ -109,10 +109,10 @@ async function stand(vessel: CosignVessel, kind: "lower" | "lei", devicesN: 1 | 
   const board = promoteBoardDoor({ group: GROUP, face, atom: a, epoch: () => 0, rootSigner: () => held.signer(),
     board: { records: async () => acts, land: async (x) => { if (x.body.act === "kapae" && !x.body.raised) effects.n++; acts.push(x); } }, projection: () => ({ planes: {} }), cosign: () => doorPort });
   // the swarm wiki
-  const rows = new Map<string, string>();
+  const swarmTiddlers = new Map<string, string>();
   const leiEffect = (t: string): void => { if (t.startsWith(swarmLeiTitle("push", BRANCH))) effects.n++; };
-  const wiki: SwarmWikiPort = { read: async (t) => rows.get(t) ?? null, write: async (t, x) => { leiEffect(t); rows.set(t, x); },
-    writeNew: async (t, x) => (rows.has(t) ? false : (leiEffect(t), rows.set(t, x), true)), list: async (prefix) => [...rows.keys()].filter((t) => t.startsWith(prefix)) };
+  const wiki: SwarmWikiPort = { read: async (t) => swarmTiddlers.get(t) ?? null, write: async (t, x) => { leiEffect(t); swarmTiddlers.set(t, x); },
+    writeNew: async (t, x) => (swarmTiddlers.has(t) ? false : (leiEffect(t), swarmTiddlers.set(t, x), true)), list: async (prefix) => [...swarmTiddlers.keys()].filter((t) => t.startsWith(prefix)) };
   const swarmFace = { group: GROUP, grant: (k: string) => k === root.key };
   const trust = { hand: (k: string) => k === root.key, vessel: () => false, place: () => false };
   const swarmDeps = { group: GROUP, face: swarmFace, signer: root, trust, epoch: () => 0, wiki,
@@ -132,14 +132,14 @@ async function stand(vessel: CosignVessel, kind: "lower" | "lei", devicesN: 1 | 
   const forge = async (): Promise<void> => {
     if (kind === "lower") acts.push(await signPromoteKapae({ group: GROUP, epoch: 0, wiki: "daemon", digest: D, raised: false, parents: readPromoteBoard(acts, readFace).kapaeHeads("daemon", D) }, await held.signer()));
     else {
-      // a lei rests at its own row under the branch's family title: the forge lands it there, and at the family title itself
+      // a lei rests at its own entry under the branch's family title: the forge lands it there, and at the family title itself
       const lei = await signSwarmAct({ act: "lei", group: GROUP, rite: "push", reach: "head", branch: BRANCH, head: HEAD, after: null }, root);
       await putSwarmAct(wiki, `${swarmLeiTitle("push", BRANCH)}/${swarmActCid(lei)}`, lei);
       await putSwarmAct(wiki, swarmLeiTitle("push", BRANCH), lei);
     }
   };
   /** The cid of the lei the door wrote last under the branch, as its bytes read. */
-  const leiCid = (): string | null => { const text = [...rows].filter(([t]) => t.startsWith(swarmLeiTitle("push", BRANCH))).at(-1)?.[1]; return text ? swarmActCid(JSON.parse(text)) : null; };
+  const leiCid = (): string | null => { const text = [...swarmTiddlers].filter(([t]) => t.startsWith(swarmLeiTitle("push", BRANCH))).at(-1)?.[1]; return text ? swarmActCid(JSON.parse(text)) : null; };
   /** The act the door gates, as the gate names it. */
   const act = (): WardCosignAct => kind === "lower"
     ? { verb: "ward-kapae-lower", wiki: "daemon", head: kapaeLowerHead(D, readPromoteBoard(acts, readFace).kapaeHeads("daemon", D)) }
@@ -166,7 +166,7 @@ async function stand(vessel: CosignVessel, kind: "lower" | "lei", devicesN: 1 | 
     expect(err?.code).toBe("ward-awaiting-cosign");
     return /ward-awaiting-cosign: ([0-9a-f]{64})/.exec(err!.message)![1]!;
   };
-  return { a, b, c, wa, wb, wc, root, port, entries, write, run, issue, landed, refusal, forge, leiCid, act, answer, firstAsk, aside, unknown, frontier, advance, devices, rows, crash, effects };
+  return { a, b, c, wa, wb, wc, root, port, entries, write, run, issue, landed, refusal, forge, leiCid, act, answer, firstAsk, aside, unknown, frontier, advance, devices, swarmTiddlers, crash, effects };
 }
 
 const codeOf = async (p: Promise<unknown>): Promise<string | undefined> => p.then(() => undefined, (e: { code?: string; reading?: string }) => e.code ?? e.reading ?? String(e));
@@ -181,7 +181,7 @@ export function soloCosign(group: string, atom: Signer): WardCosignPort {
 }
 
 export function wardCosignTable(vessel: CosignVessel): void {
-  describe(`the ward act's co-sign gate on a ${vessel.name} vessel (row 7, S3b)`, () => {
+  describe(`the ward act's co-sign gate on a ${vessel.name} vessel (line 7, S3b)`, () => {
     for (const kind of vessel.acts) {
       describe(`${kind}`, () => {
         test("CONTROL: a one-device fleet lands on the unlock alone, and the plane takes no entry", async () => {

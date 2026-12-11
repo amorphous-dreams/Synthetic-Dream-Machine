@@ -229,24 +229,24 @@ describe("a group registers its own four planes and never another face's, by the
 });
 
 describe("the boot's register set carries every layer the worn face's catalog announces", () => {
-  const row = (title: string, meta: Record<string, unknown> = {}) => ({ tiddler: { title, text: "" }, meta: { authority: "t", ...meta } });
-  const catalogOf = (...slugs: string[]) => ({ tiddlers: Object.fromEntries(slugs.map((slug) => [recipeUri("catalog", slug), row(recipeUri("catalog", slug))])) }) as unknown as Parameters<typeof catalogFaceSlotBags>[0];
+  const entry = (title: string, meta: Record<string, unknown> = {}) => ({ tiddler: { title, text: "" }, meta: { authority: "t", ...meta } });
+  const catalogOf = (...slugs: string[]) => ({ tiddlers: Object.fromEntries(slugs.map((slug) => [recipeUri("catalog", slug), entry(recipeUri("catalog", slug))])) }) as unknown as Parameters<typeof catalogFaceSlotBags>[0];
   const SLOT = { wikiBagId: wikiBagUri("lares"), workingBagId: wikiSlotUri("lares", "working"), draftBagId: wikiSlotUri("lares", "draft") };
   const layers = (slug: string) => [wikiSlotUri(slug, "personal"), wikiSlotUri(slug, "draft")];
 
-  test("each wiki the catalog names by its recipe row announces its personal layer and its draft; a working layer, the daemon wiki and a tombstoned row announce none", () => {
+  test("each wiki the catalog names by its recipe entry announces its personal layer and its draft; a working layer, the daemon wiki and a tombstoned entry announce none", () => {
     const catalog = { tiddlers: {
-      [recipeUri("catalog", "notes")]: row(recipeUri("catalog", "notes")),
-      [recipeUri("catalog", "daemon")]: row(recipeUri("catalog", "daemon")),
-      [recipeUri("catalog", "burned")]: row(recipeUri("catalog", "burned"), { deleted: true }),
-      [`${recipeUri("catalog", "notes")}/inner`]: row("inner"),
-      "lar:///ha.ka.ba/bags/notes": row("lar:///ha.ka.ba/bags/notes"),
+      [recipeUri("catalog", "notes")]: entry(recipeUri("catalog", "notes")),
+      [recipeUri("catalog", "daemon")]: entry(recipeUri("catalog", "daemon")),
+      [recipeUri("catalog", "burned")]: entry(recipeUri("catalog", "burned"), { deleted: true }),
+      [`${recipeUri("catalog", "notes")}/inner`]: entry("inner"),
+      "lar:///ha.ka.ba/bags/notes": entry("lar:///ha.ka.ba/bags/notes"),
     } } as unknown as Parameters<typeof catalogFaceSlotBags>[0];
     expect(catalogFaceSlotBags(catalog)).toEqual(layers("notes"));
     expect(catalogFaceSlotBags(null)).toEqual([]);
   });
 
-  test("the mount's own personal layer rides the lit face's set with no catalog row and no naming; the floor registers none", () => {
+  test("the mount's own personal layer rides the lit face's set with no catalog entry and no naming; the floor registers none", () => {
     expect(wornFaceWikiBags({ slot: SLOT, lit: true }).registered).toContain(wikiSlotUri("lares", "personal"));
     expect(wornFaceWikiBags({ slot: SLOT, lit: true }).sealed).toContain(wikiSlotUri("lares", "personal"));
     expect(wornFaceWikiBags({ slot: SLOT, lit: false }).registered).not.toContain(wikiSlotUri("lares", "personal"));

@@ -241,7 +241,7 @@ export async function waitHandle<T>(
   }
 
   const fresh = source!.mint();
-  // THE FALLBACK NAMES ITS BAG: a mint stands under the caller's bag, so its class reads by that bag's row, never by a guess.
+  // THE FALLBACK NAMES ITS BAG: a mint stands under the caller's bag, so its class reads by that bag's tiddler, never by a guess.
   door?.nameDocument?.(fresh.documentId, bagId);
   return fresh;
 }

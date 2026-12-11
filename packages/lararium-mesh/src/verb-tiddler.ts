@@ -6,7 +6,7 @@
  *   verbs/<requestId>     the TITLE an invocation answers to. The invocation itself rests in no
  *                         wiki and no document: the dispatcher holds it in memory until it concludes.
  *
- *   vessel/answers/outcomes/<id>  the outcome's VERDICT ROW, held in the realm's answer
+ *   vessel/answers/outcomes/<id>  the outcome's VERDICT ENTRY, held in the realm's answer
  *                         store (`answer-home`): memory alone, bounded, never synced and
  *                         never rested. Written by the dispatcher on done/error; what the
  *                         act changed rests where the act wrote it.
@@ -51,7 +51,7 @@ import type { ChoreReceiptMark } from "./chore-ask.js";
 /** The title space an invocation answers to; no wiki holds one. */
 export const VERB_URI_PREFIX = `${VOLATILE_VM_PREFIX}verbs/`;
 
-/** Outcome verdict rows, held in the realm's answer store (`answer-home`): memory alone, never in a layer. */
+/** Outcome verdict entries, held in the realm's answer store (`answer-home`): memory alone, never in a layer. */
 export const OUTCOME_URI_PREFIX = `${ANSWER_HOME_ID}/outcomes/`;
 
 /** Result map key for single-result (no explicit targets) verbs. */
@@ -99,8 +99,8 @@ export async function taskContentId(
 }
 
 // ── Answer prefixes ─────────────────────────────────────────────────────────
-// No receipt fact rests anywhere: a same-id re-ask reads the vessel's answer ring (memory alone), the verdict row a
-// write leaves, or the effect row an effect key names (lar:///ha.ka.ba/lararium/mesh/receipt-ledger).
+// No receipt fact rests anywhere: a same-id re-ask reads the vessel's answer ring (memory alone), the verdict entry a
+// write leaves, or the effect entry an effect key names (lar:///ha.ka.ba/lararium/mesh/receipt-ledger).
 
 
 /** The effect index: `<answer home>/effects/<effectKey>`, in the realm's answer store (memory alone). */
@@ -268,12 +268,12 @@ export function concludeVerb(opts: {
   };
 }
 
-// ── The verdict row: what an outcome rests as ─────────────────────────────────────────────────────
+// ── The verdict entry: what an outcome rests as ─────────────────────────────────────────────────────
 
-/** Past this many UTF-8 bytes a verdict row's `error-message` rests cut, with `error-sha256` naming the whole. */
+/** Past this many UTF-8 bytes a verdict entry's `error-message` rests cut, with `error-sha256` naming the whole. */
 export const OUTCOME_ERROR_BOUND = 1024;
 
-/** The fields a verdict row carries over from the whole outcome as they stand. */
+/** The fields a verdict entry carries over from the whole outcome as they stand. */
 const VERDICT_FIELDS = ["title", "tags", "request-id", "verb", "face", "status", "input-digest", "effect-key", "effect-of", "refusal", "chore"] as const;
 
 /** True where an outcome's `results` (its JSON, or the parsed map) answer a VISIT: the output carries `visit: true`. */
@@ -297,7 +297,7 @@ function cutToBytes(text: string, bound: number): string {
 }
 
 /**
- * THE VERDICT ROW: what a whole outcome (`concludeVerb`) leaves in the answer store. It keeps the request id, the
+ * THE VERDICT ENTRY: what a whole outcome (`concludeVerb`) leaves in the answer store. It keeps the request id, the
  * verb, the face, the status, the input digest, the effect key and `effect-of`, the refusal, the chore mark, an error
  * message bounded at {@link OUTCOME_ERROR_BOUND} bytes (`error-sha256` names the whole where the cut fell), a `visit` flag
  * where the output carried `visit: true`, and the measure of the body it left behind: `result-sha256` and `result-bytes`
@@ -306,16 +306,16 @@ function cutToBytes(text: string, bound: number): string {
  *
  * A record that carries no `results` (a copy whose body already left, itself a verdict) keeps the measure it names.
  */
-export function verdictRowOf(answer: LarTiddlerRecord): LarTiddlerRecord {
+export function verdictEntryOf(answer: LarTiddlerRecord): LarTiddlerRecord {
   const whole = answer.tiddler as Record<string, unknown>;
-  const row: Record<string, unknown> = {};
-  for (const key of VERDICT_FIELDS) if (whole[key] !== undefined) row[key] = whole[key];
+  const entry: Record<string, unknown> = {};
+  for (const key of VERDICT_FIELDS) if (whole[key] !== undefined) entry[key] = whole[key];
   const error = whole["error-message"];
   if (typeof error === "string") {
     const cut = cutToBytes(error, OUTCOME_ERROR_BOUND);
-    row["error-message"] = cut;
-    if (cut !== error) row["error-sha256"] = sha256HexBytesSync(utf8Bytes(error));
-    else if (typeof whole["error-sha256"] === "string") row["error-sha256"] = whole["error-sha256"];
+    entry["error-message"] = cut;
+    if (cut !== error) entry["error-sha256"] = sha256HexBytesSync(utf8Bytes(error));
+    else if (typeof whole["error-sha256"] === "string") entry["error-sha256"] = whole["error-sha256"];
   }
   const raw = whole["results"];
   if (typeof raw === "string") {
@@ -323,22 +323,22 @@ export function verdictRowOf(answer: LarTiddlerRecord): LarTiddlerRecord {
     try { parsed = JSON.parse(raw); } catch { parsed = undefined; }
     // The measure covers the canonical bytes of the map where it parses, and the stored text where it will not.
     const bytes = parsed !== undefined ? canonicalJsonBytes(parsed) : utf8Bytes(raw);
-    row["result-sha256"] = sha256HexBytesSync(bytes);
-    row["result-bytes"] = String(bytes.length);
-    if (resultsNameVisit(parsed)) row["visit"] = "true";
+    entry["result-sha256"] = sha256HexBytesSync(bytes);
+    entry["result-bytes"] = String(bytes.length);
+    if (resultsNameVisit(parsed)) entry["visit"] = "true";
   } else {
-    for (const key of ["result-sha256", "result-bytes", "visit"] as const) if (typeof whole[key] === "string") row[key] = whole[key];
+    for (const key of ["result-sha256", "result-bytes", "visit"] as const) if (typeof whole[key] === "string") entry[key] = whole[key];
   }
-  return { tiddler: row as LarTiddlerRecord["tiddler"], ...(answer.meta !== undefined ? { meta: answer.meta } : {}) };
+  return { tiddler: entry as LarTiddlerRecord["tiddler"], ...(answer.meta !== undefined ? { meta: answer.meta } : {}) };
 }
 
 /** True where an outcome record rests as a verdict alone: it carries no `results`, so its body rode the answer ring. */
-export function isVerdictRow(fields: Readonly<Record<string, unknown>>): boolean {
+export function isVerdictEntry(fields: Readonly<Record<string, unknown>>): boolean {
   return typeof fields["results"] !== "string";
 }
 
 /**
- * WHAT A BODY THAT LEFT ANSWERS: the verdict row's measure of it, and the cure. A body leaves the answer ring past its
+ * WHAT A BODY THAT LEFT ANSWERS: the verdict entry's measure of it, and the cure. A body leaves the answer ring past its
  * bound or with the vessel's life; the act it answered stands either way, so the cure never re-runs a write by its id.
  */
 export function releasedBodyOf(fields: Readonly<Record<string, unknown>>): { readonly released: true; readonly sha256?: string; readonly bytes?: number; readonly cure: string } {

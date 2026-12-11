@@ -202,7 +202,7 @@ export function memeVerbOptions(
       // realm names none (a rig, a vessel outside every realm).
       const answer = await resolveHouseCanon<LarTiddlerStore>(bag, {
         realm: systemCanonUrl ? (b) => systemCanonUrl(b).catch(() => null) : undefined,
-        row: async () => {
+        entry: async () => {
           for (const accessor of planes) {
             const handle = await accessor.find(key).catch(() => null);
             if (handle) return new AutomergeDocStore(handle, bag, wearOf(ctx.repo));
@@ -211,7 +211,7 @@ export function memeVerbOptions(
         },
       });
       if (answer === null) return null;
-      if ("row" in answer) return answer.row;
+      if ("entry" in answer) return answer.entry;
       const handle = await findOrThrow(ctx.repo, answer.realm, bag).catch(() => null);
       return handle ? new AutomergeDocStore(handle, bag, wearOf(ctx.repo)) : null;
     },

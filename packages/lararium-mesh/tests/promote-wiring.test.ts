@@ -28,7 +28,7 @@ async function world(opts: { boardPinned?: boolean } = {}) {
   const lift = await signKahuaLift({ group: GROUP, epoch: 0, title: RITE.title, text: RITE.text, fields: { ...RITE.fields }, parent: null, origin: { seat: root.key, device: root.key, session: "s" }, taint: [], sources: [{ title: "d", revision: "r" }] }, root);
   stage.change((d: LarDoc) => writeKahuaAct(d, lift));
   const st = {
-    // The daemon row carries the face root's ward signature (seat-harness#/the-ward): a bound row without one voids at boot.
+    // The daemon record carries the face root's ward signature (seat-harness#/the-ward): a bound record without one voids at boot.
     ledger: await [["daemon", RITE], [GARDEN, RITE]].reduce(async (prior, [wiki, item]) => {
       const l = await prior as PromotionLedger, digest = promoteDigest(item as typeof RITE);
       const wardSig = wiki === "daemon" ? await signPromotionWard({ wiki: wiki as string, digest, seq: l.seq + 1, owner: atom.key }, root) : undefined;
@@ -51,7 +51,7 @@ async function world(opts: { boardPinned?: boolean } = {}) {
 }
 
 describe("the daemon wiki reads the kahua stage, other wikis their own items", () => {
-  test("RED: promotedFor(daemon) finds the rite on the stage and loads it; a wiki with no items of its own loads nothing though its row exists; CONTROL: the stage read stays the fold's (a plain tiddler written to the stage doc counts for nothing)", async () => {
+  test("RED: promotedFor(daemon) finds the rite on the stage and loads it; a wiki with no items of its own loads nothing though its record exists; CONTROL: the stage read stays the fold's (a plain tiddler written to the stage doc counts for nothing)", async () => {
     const w = await world();
     expect(await w.wiring.boot.promotedFor("daemon")).toEqual([D]);
     expect([...w.st.cas.keys()]).toEqual([D]);

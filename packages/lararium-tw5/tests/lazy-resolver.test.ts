@@ -14,7 +14,7 @@ import { createHash } from "node:crypto";
 import { LAZY_RESOLVES_IN_FLIGHT, installLazyResolver, skinnyCid, type CarrierResolver } from "../src/lazy-resolver.js";
 import { cidUri } from "@lararium/mesh/lar-uris";
 import type { LarTiddlerChange } from "@lararium/mesh/tiddler-store";
-import { FLOOR_CID_FIELD, SKINNY_FIELD, floorBagOfRows } from "@lararium/mesh/floor-bag";
+import { FLOOR_CID_FIELD, SKINNY_FIELD, floorBagOfTiddlers } from "@lararium/mesh/floor-bag";
 import { floorEnvelopeBytes } from "@lararium/mesh/floor-envelope";
 import { FLOOR_HYDRATOR, wikiMemeSink } from "../src/place-meme.js";
 
@@ -222,7 +222,7 @@ describe("a floor header opens its envelope (floor-design §18 G2/G3)", () => {
   const entry = { tiddler: { title: T, text: "the floor body", tags: ["a"] } };
 
   test("a skinny floor header splices the envelope's text and drops the VM markers; the raw decoder never reads the envelope", async () => {
-    const bag = floorBagOfRows("lares", { [T]: entry });
+    const bag = floorBagOfTiddlers("lares", { [T]: entry });
     const envelope = floorEnvelopeBytes(entry);
     const cid = bag.cidOf(T)!;
     const { engine, enqueued, setTiddler, fireLazyLoad } = makeFakeEngine();
@@ -239,8 +239,8 @@ describe("a floor header opens its envelope (floor-design §18 G2/G3)", () => {
 
   test("a reply that opens after a floor swap lands nothing (the header names a new envelope), and the new header hydrates afresh", async () => {
     const moved = { tiddler: { title: T, text: "the pulled body", tags: ["a"] } };
-    const oldCid = floorBagOfRows("lares", { [T]: entry }).cidOf(T)!;
-    const newCid = floorBagOfRows("lares", { [T]: moved }).cidOf(T)!;
+    const oldCid = floorBagOfTiddlers("lares", { [T]: entry }).cidOf(T)!;
+    const newCid = floorBagOfTiddlers("lares", { [T]: moved }).cidOf(T)!;
     const { engine, enqueued, setTiddler, fireLazyLoad } = makeFakeEngine();
     setTiddler({ title: T, tags: ["a"], [FLOOR_CID_FIELD]: oldCid, [SKINNY_FIELD]: "" });
     let release!: () => void;
@@ -263,7 +263,7 @@ describe("a floor header opens its envelope (floor-design §18 G2/G3)", () => {
   });
 
   test("PENDING keeps the header; bytes that fail the envelope CID never splice; the wiki's hydrator reads the same road", async () => {
-    const cid = floorBagOfRows("lares", { [T]: entry }).cidOf(T)!;
+    const cid = floorBagOfTiddlers("lares", { [T]: entry }).cidOf(T)!;
     const { engine, enqueued, setTiddler, fireLazyLoad } = makeFakeEngine();
     setTiddler({ title: T, [FLOOR_CID_FIELD]: cid, [SKINNY_FIELD]: "" });
     let answer: Uint8Array | null = null;
@@ -280,7 +280,7 @@ describe("a floor header opens its envelope (floor-design §18 G2/G3)", () => {
   });
 
   test("a meme placement read over the island's wiki (`wikiMemeSink`) reads a floor header whole", async () => {
-    const cid = floorBagOfRows("lares", { [T]: entry }).cidOf(T)!;
+    const cid = floorBagOfTiddlers("lares", { [T]: entry }).cidOf(T)!;
     const { engine, setTiddler } = makeFakeEngine();
     setTiddler({ title: T, tags: ["a"], [FLOOR_CID_FIELD]: cid, [SKINNY_FIELD]: "" });
     installLazyResolver(engine, async (c) => (c === cid ? floorEnvelopeBytes(entry) : null));

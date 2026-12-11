@@ -18,7 +18,7 @@ import { ANSWER_HOME_ID, DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { answerStore } from "@lararium/mesh/answer-home";
 import { emptyLarDoc, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { floorSlotTitle } from "@lararium/mesh/device-daemon-docs";
-import { isVeilBagRow } from "@lararium/mesh/catalog-view";
+import { isVeilBagEntry } from "@lararium/mesh/catalog-view";
 import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import { MemoryTiddlerStore, VerbTable } from "@lararium/tw5";
@@ -62,7 +62,7 @@ describe("★ the floor's verb gate names the held key, never a seated face ★"
     expect(out.status).toBe("minted");
     const entry = f.catalog.doc()!.tiddlers[wikiBagUri("tabs")]!;
     expect(tiddlerText(entry)).toBe(out.wikiDocUrl);
-    expect(isVeilBagRow(wikiBagUri("tabs"), entry), "the entry carries the veil's mark").toBe(true);
+    expect(isVeilBagEntry(wikiBagUri("tabs"), entry), "the entry carries the veil's mark").toBe(true);
     // The seal travels with the mark: announced as the vessel's own, and named by the floor registry in the daemon document.
     const documentId = out.wikiDocUrl.replace(/^automerge:/, "");
     expect(f.posts.find((m) => m["type"] === "docstore:slot" && m["bagId"] === wikiBagUri("tabs"))).toMatchObject({ documentId, floor: true });

@@ -136,15 +136,15 @@ function symInverse(sym: readonly (readonly number[])[], floor = EIG_FLOOR): { i
   return { inv, precEig: invEig };
 }
 
-/** Sample covariance (d×d) of residual rows (rows = obs, cols = dims). */
-function covarianceOf(rows: readonly (readonly number[])[]): number[][] {
-  const m = rows.length;
-  const d = m > 0 ? rows[0]!.length : 0;
+/** Sample covariance (d×d) of residual vectors (vectors = obs, cols = dims). */
+function covarianceOf(vectors: readonly (readonly number[])[]): number[][] {
+  const m = vectors.length;
+  const d = m > 0 ? vectors[0]!.length : 0;
   if (d === 0 || m < 2) return zeros(d, d);
   const mean = new Array<number>(d).fill(0);
-  for (const r of rows) for (let j = 0; j < d; j++) mean[j]! += (r[j] ?? 0) / m;
+  for (const r of vectors) for (let j = 0; j < d; j++) mean[j]! += (r[j] ?? 0) / m;
   const cov = zeros(d, d);
-  for (const r of rows) {
+  for (const r of vectors) {
     for (let a = 0; a < d; a++) {
       const da = (r[a] ?? 0) - mean[a]!;
       for (let b = a; b < d; b++) cov[a]![b]! += (da * ((r[b] ?? 0) - mean[b]!)) / (m - 1);
@@ -173,7 +173,7 @@ export function fitLinearGaussianBand(
   const nPairs = Math.max(0, T - 1);
   if (nPairs < 3) {
     // persistence fallback: x̂_{t+1} = x_t; residual covariance from the one-step differences.
-    const resid = X.slice(1).map((row, t) => row.map((v, j) => v - (X[t]![j] ?? 0)));
+    const resid = X.slice(1).map((vector, t) => vector.map((v, j) => v - (X[t]![j] ?? 0)));
     return { A: identity(d), Sigma: covarianceOf(resid), d, nPairs, degenerate: true };
   }
   const X0 = X.slice(0, -1); // regressors x_t

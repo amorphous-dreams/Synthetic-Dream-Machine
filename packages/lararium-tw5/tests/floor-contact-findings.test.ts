@@ -14,7 +14,7 @@
 import { describe, test, expect } from "vitest";
 import { createHash } from "node:crypto";
 import { CompositeStore } from "@lararium/mesh/composite-store";
-import { floorBagOfRows, floorReadFace } from "@lararium/mesh/floor-bag";
+import { floorBagOfTiddlers, floorReadFace } from "@lararium/mesh/floor-bag";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import type { LarTiddlerChange, LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { installLazyResolver } from "../src/lazy-resolver.js";
@@ -61,7 +61,7 @@ const floorTiddler: LarTiddlerRecord = { tiddler: { title: T, text: "the floor b
 /** Two layers: the floor face below (read-only entries over an empty base), one live layer above. */
 function twoLayer(): { composite: CompositeStore; live: MemoryTiddlerStore } {
   const composite = new CompositeStore();
-  composite.addLayer({ bagId: FLOOR_BAG, store: floorReadFace({ bags: [floorBagOfRows("lares", { [T]: floorTiddler })], base: new MemoryTiddlerStore(FLOOR_BAG) }), writable: false });
+  composite.addLayer({ bagId: FLOOR_BAG, store: floorReadFace({ bags: [floorBagOfTiddlers("lares", { [T]: floorTiddler })], base: new MemoryTiddlerStore(FLOOR_BAG) }), writable: false });
   const live = new MemoryTiddlerStore(LIVE_BAG);
   composite.addLayer({ bagId: LIVE_BAG, store: live, writable: true });
   return { composite, live };

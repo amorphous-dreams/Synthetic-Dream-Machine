@@ -1,18 +1,18 @@
 /**
  * catalog-view — the catalog split by face (sealed-store#/owed, U1).
  *
- * No vessel-wide content key mints, so no document that names several faces' rows seals under one key. The catalog
+ * No vessel-wide content key mints, so no document that names several faces' entries seals under one key. The catalog
  * dissolves in two: a FLOOR catalog (F) naming public, signed infrastructure alone, readable at the floor and by a herm,
- * and a per-face catalog (D) naming that face's own rows, at an address the face's secret derives, sealed under that
+ * and a per-face catalog (D) naming that face's own entries, at an address the face's secret derives, sealed under that
  * face's content key (`FACE_CATALOG_BAG_ID`, sealed beside the daemon wiki's slots). A herm wears no face, so it reads F
  * alone; a lit face reads F with its own D laid over it. The sealed D hydrates only through the daemon island's holder,
- * so a boot EXPECTS the face (`expectFace`: its rows wait in memory) until that holder stands, then binds it.
+ * so a boot EXPECTS the face (`expectFace`: its entries wait in memory) until that holder stands, then binds it.
  *
  * THE VIEW stands where the one catalog handle stood and keeps its shape, so a consumer that reads `doc()` or writes
- * through `change()` keeps its logic: reads merge the face's rows over the floor's, and each write lands on the half
- * its row class names (`catalogRowHalf`). One change over a canon row and a wiki row lands each on its own half. With no
- * face lit (the anon floor, a herm) every row rests on the floor, and the lift (`liftFaceCatalogRows`) carries the face
- * rows a floor wrote into the face's catalog once that face stands, leaving the floor its public rows alone.
+ * through `change()` keeps its logic: reads merge the face's entries over the floor's, and each write lands on the half
+ * its entry class names (`catalogEntryHalf`). One change over a canon entry and a wiki entry lands each on its own half. With no
+ * face lit (the anon floor, a herm) every entry rests on the floor, and the lift (`liftFaceCatalogEntries`) carries the face
+ * entries a floor wrote into the face's catalog once that face stands, leaving the floor its public entries alone.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/sealed-store#/owed
  */
@@ -28,7 +28,7 @@ import { storedRecord } from "./stored-record.js";
 import { isHouseCanonBag } from "./kahu-canon-reach.js";
 import { ownEntry, plainField, plainRecordOrNull, type StoredLarRecord } from "./stored-value.js";
 
-/** The half of the split catalog a row rests on: `floor` (F, public) or `face` (D, the lit face's own). */
+/** The half of the split catalog an entry rests on: `floor` (F, public) or `face` (D, the lit face's own). */
 export type CatalogHalf = "floor" | "face";
 
 /** The bag the face's catalog document answers to, sealed under the lit face (sealed-store#/owed, T2). */
@@ -42,54 +42,54 @@ const FLOOR_ENTRIES: ReadonlySet<string> = new Set([
 ]);
 const WIKIS_ROOT = `${wikiUri("")}`;
 
-/** The field a bag's catalog row carries its declared read tier in (the declaring act stamps it). */
+/** The field a bag's catalog entry carries its declared read tier in (the declaring act stamps it). */
 export const CATALOG_ENTRY_TIER_FIELD = "cap-tier";
 
 /**
- * A PUBLIC book's row: a bag id whose row carries the exact tier `public`. Any other value, a missing field or a title
+ * A PUBLIC book's entry: a bag id whose entry carries the exact tier `public`. Any other value, a missing field or a title
  * that names no bag fails toward the face, never toward F.
  */
-export function isPublicBagRow(title: string, row: StoredLarRecord | null | undefined): boolean {
-  return isBagId(title) && !!row && plainField(row, CATALOG_ENTRY_TIER_FIELD) === "public";
+export function isPublicBagEntry(title: string, entry: StoredLarRecord | null | undefined): boolean {
+  return isBagId(title) && !!entry && plainField(entry, CATALOG_ENTRY_TIER_FIELD) === "public";
 }
 
 /**
- * Which half a catalog row rests on. F names public, signed infrastructure: the registry's own pointers (catalog,
+ * Which half a catalog entry rests on. F names public, signed infrastructure: the registry's own pointers (catalog,
  * oracle, crossroads), the joined corpora, the live house canon, the realm plane's pointers and standing, the daemon
  * wiki's floor half, and the floor's own vessel-only slot documents (a draft floor, a working floor), which the anon
- * lift reads and burns. Every other row (a user bag, a wiki and its recipe, a face plane, the kahua stage, a slot
- * binding, a title nothing classes) rests on the face: a row that names no class never lands on the floor. A bag row that
- * carries `cap-tier = public` (the row `bag declare --tier public` stamps) names a public book and rests on F too, and so
- * does a bag row the vessel itself minted at its floor (`isVeilBagRow`); given no row, the title alone decides. A house canon bag (`isHouseCanonBag`) takes no catalog row at all (it rests in the Kahu
+ * lift reads and burns. Every other entry (a user bag, a wiki and its recipe, a face plane, the kahua stage, a slot
+ * binding, a title nothing classes) rests on the face: an entry that names no class never lands on the floor. A bag entry that
+ * carries `cap-tier = public` (the entry `bag declare --tier public` stamps) names a public book and rests on F too, and so
+ * does a bag entry the vessel itself minted at its floor (`isVeilBagEntry`); given no entry, the title alone decides. A house canon bag (`isHouseCanonBag`) takes no catalog entry at all (it rests in the Kahu
  * realm), and a title naming one classes to F, so no face's half ever holds a pointer to canon.
  */
 /**
- * A VEIL ROW: a bag row the vessel itself minted at its floor, with no face (`face-reach = vessel-only`, the mark the floor's
+ * A VEIL ENTRY: a bag entry the vessel itself minted at its floor, with no face (`face-reach = vessel-only`, the mark the floor's
  * slot documents already carry). It names the vessel's OWN content (the-veil-ladder#/the-base-model: "its own local content,
  * no group"), so it rests on the floor's half, mounts with no face worn, and no face's catalog ever lifts it. Only the exact
- * value reads; anything else fails toward the face. THE MARK AND THE SEAL TRAVEL TOGETHER: whoever stamps it files the row's
- * document under the floor's rest key in the same act (a `floor/slot` row of the place's daemon document, `device-daemon-docs`), since the sealed map
+ * value reads; anything else fails toward the face. THE MARK AND THE SEAL TRAVEL TOGETHER: whoever stamps it files the entry's
+ * document under the floor's rest key in the same act (a `floor/slot` entry of the place's daemon document, `device-daemon-docs`), since the sealed map
  * holds a face-half document and leaves a floor-half one to its filing.
  */
-export function isVeilBagRow(title: string, row: StoredLarRecord | null | undefined): boolean {
-  return isBagId(title) && !!row && plainField(row, "face-reach") === "vessel-only";
+export function isVeilBagEntry(title: string, entry: StoredLarRecord | null | undefined): boolean {
+  return isBagId(title) && !!entry && plainField(entry, "face-reach") === "vessel-only";
 }
 
-export function catalogRowHalf(title: string, row?: StoredLarRecord | null): CatalogHalf {
-  if (row !== undefined && row !== null && isPublicBagRow(title, row)) return "floor";
-  if (row !== undefined && row !== null && isVeilBagRow(title, row)) return "floor";
+export function catalogEntryHalf(title: string, entry?: StoredLarRecord | null): CatalogHalf {
+  if (entry !== undefined && entry !== null && isPublicBagEntry(title, entry)) return "floor";
+  if (entry !== undefined && entry !== null && isVeilBagEntry(title, entry)) return "floor";
   if (FLOOR_ENTRIES.has(title) || isHouseCanonBag(title)) return "floor";
   if (title.startsWith(CATALOG_CORPUS_PREFIX) || title.startsWith(`${REALM_ROOT}/`)) return "floor";
   if (title.startsWith(WIKIS_ROOT) && /\/drafts\/[^/]+$/.test(title)) return "floor";
   return "face";
 }
 
-/** The wiki a vessel that wears no face stands on: the `lares` bag's own wiki, a floor row. */
+/** The wiki a vessel that wears no face stands on: the `lares` bag's own wiki, a floor entry. */
 export const FLOOR_WIKI = "lares";
 
 /**
  * A VESSEL THAT WEARS NO FACE BOOTS NO USER WIKI (the sealing scope): before a face lights, a wiki whose canon bag rests on
- * a face's half (`catalogRowHalf`) reads sealed to a face no session wears, so its documents neither load nor rest. And
+ * a face's half (`catalogEntryHalf`) reads sealed to a face no session wears, so its documents neither load nor rest. And
  * every boot rests at the floor (stable-founding-road#/cold-start): the floor STANDS, since a floor that ended its process
  * over a wiki would leave its operator no unlock door. So either shore refuses THAT wiki by name, stands on `FLOOR_WIKI`,
  * and names the waiting wiki where the page and the CLI read it, never on the island's mount silence. `source` names who
@@ -103,7 +103,7 @@ export class FloorWikiRefusal extends Error {
   }
 }
 
-/** The refusal of `wikiId` by name (`FloorWikiRefusal`) when no face is worn and its canon bag's catalog row rests on a face's half; else null. */
+/** The refusal of `wikiId` by name (`FloorWikiRefusal`) when no face is worn and its canon bag's catalog entry rests on a face's half; else null. */
 export function facelessWikiWaits(input: {
   readonly wikiId: string;
   readonly source: string;
@@ -112,7 +112,7 @@ export function facelessWikiWaits(input: {
   readonly catalog: Readonly<Record<string, StoredLarRecord>> | undefined;
 }): FloorWikiRefusal | null {
   if (input.faceWorn) return null;
-  return catalogRowHalf(input.wikiBagId, input.catalog?.[input.wikiBagId] ?? null) === "face" ? new FloorWikiRefusal(input.wikiId, input.source) : null;
+  return catalogEntryHalf(input.wikiBagId, input.catalog?.[input.wikiBagId] ?? null) === "face" ? new FloorWikiRefusal(input.wikiId, input.source) : null;
 }
 
 export type FaceCatalogRefusalReason = "secret-malformed" | "face-catalog-foreign";
@@ -146,14 +146,14 @@ export interface CatalogViewParts {
   readonly floorHandle: DocHandle<LarDoc>;
   /** The lit face's catalog, or null at the floor. */
   faceHandle(): DocHandle<LarDoc> | null;
-  /** Lay a lit face's catalog over the floor (null: the floor alone). The view's listeners follow. A face row the view
+  /** Lay a lit face's catalog over the floor (null: the floor alone). The view's listeners follow. A face entry the view
    *  held while it expected the face lands in that catalog first. */
   bindFace(face: DocHandle<LarDoc> | null): void;
   /**
    * THE FACE EXPECTED: a lit face proved, its sealed catalog not yet open (it hydrates only once the daemon island's
-   * holder stands). From here until `bindFace`, a face row a write names rests in this view's memory alone, never in the
+   * holder stands). From here until `bindFace`, a face entry a write names rests in this view's memory alone, never in the
    * floor's document nor its history; reads see it, and the bind carries it into the face's catalog. No clock ends the
-   * span: a stop before the bind drops the held rows, and the next boot writes them again.
+   * span: a stop before the bind drops the held entries, and the next boot writes them again.
    */
   expectFace(): void;
 }
@@ -174,9 +174,9 @@ export function faceCatalogUrlOf(handle: DocHandle<LarDoc> | null | undefined): 
 
 /**
  * THE LIT FACE THIS PROCESS STANDS, by its floor catalog's url. A composition that lights a face names its catalog
- * here, and every accessor this process opens over that floor (a standing CLI door, a verb plane) reads the face's rows
+ * here, and every accessor this process opens over that floor (a standing CLI door, a verb plane) reads the face's entries
  * over it; a process that names none (the direct store door with no vessel standing, a herm, a locked floor) reads the
- * floor's public rows alone. An island stands its own process and reads the grant it was handed, never this.
+ * floor's public entries alone. An island stands its own process and reads the grant it was handed, never this.
  */
 const litFaceCatalogs = new Map<string, string>();
 
@@ -195,12 +195,12 @@ type ChangeListener = (payload: unknown) => void;
 
 /**
  * The catalog as one handle over its two halves. It answers as the floor's handle (its `url`, `documentId`, readiness),
- * reads the face's rows over the floor's, and routes each write by its row's class. A view with no face reads and writes
+ * reads the face's entries over the floor's, and routes each write by its entry's class. A view with no face reads and writes
  * the floor alone.
  */
 export function makeCatalogView(floor: DocHandle<LarDoc>, face: DocHandle<LarDoc> | null = null): CatalogView {
   let faceHandle = face;
-  // The face rows held while the face stands expected and unbound (`expectFace`): memory alone.
+  // The face entries held while the face stands expected and unbound (`expectFace`): memory alone.
   let held: LarDoc | null = null;
   let heldSeq = 0;
   const listeners = new Set<ChangeListener>();
@@ -288,12 +288,12 @@ export function makeCatalogView(floor: DocHandle<LarDoc>, face: DocHandle<LarDoc
 }
 
 /**
- * A draft over both halves inside one change: reads see the face's row over the floor's, a row written lands on the
- * half its class names (and leaves the other), a row deleted leaves both. Every other field of the document reads and
+ * A draft over both halves inside one change: reads see the face's entry over the floor's, an entry written lands on the
+ * half its class names (and leaves the other), an entry deleted leaves both. Every other field of the document reads and
  * writes the floor's.
  */
 function routedDraft(fd: LarDoc, dd: LarDoc, onFace?: () => void): LarDoc {
-  const halfOf = (title: string, row?: StoredLarRecord): LarDoc => (catalogRowHalf(title, row) === "face" ? dd : fd);
+  const halfOf = (title: string, entry?: StoredLarRecord): LarDoc => (catalogEntryHalf(title, entry) === "face" ? dd : fd);
   const read = (title: string): unknown => ownEntry(dd.tiddlers, title) ?? ownEntry(fd.tiddlers, title);
   const tiddlers = new Proxy({} as Record<string, unknown>, {
     get: (_t, prop) => (typeof prop === "string" ? read(prop) : undefined),
@@ -329,27 +329,27 @@ function routedDraft(fd: LarDoc, dd: LarDoc, onFace?: () => void): LarDoc {
 export interface LiftSealGate { readonly restsSealed: () => Promise<boolean> }
 
 /**
- * THE LIFT: every face row a floor wrote before the face stood (the anon floor's bags and wikis, a plane registered
- * before the seat) moves into the face's catalog and leaves the floor, so the floor names public rows alone. A row the
+ * THE LIFT: every face entry a floor wrote before the face stood (the anon floor's bags and wikis, a plane registered
+ * before the seat) moves into the face's catalog and leaves the floor, so the floor names public entries alone. An entry the
  * face already holds keeps the face's value. Idempotent: a second run moves nothing. Returns the titles that left the floor.
  *
- * THE FLOOR LETS GO ONLY OF WHAT RESTS SEALED. A sealed face catalog (`gate`) takes the rows first, and the floor drops
+ * THE FLOOR LETS GO ONLY OF WHAT RESTS SEALED. A sealed face catalog (`gate`) takes the entries first, and the floor drops
  * them only once the face's change rests sealed: a seal its holder refuses leaves that change in memory alone, and a
- * stand-down then would drop the rows from both documents. So a refused seal leaves the floor whole, and the next lift
- * (a later boot's, idempotent over the rows the face already holds) releases them.
+ * stand-down then would drop the entries from both documents. So a refused seal leaves the floor whole, and the next lift
+ * (a later boot's, idempotent over the entries the face already holds) releases them.
  */
-export function liftFaceCatalogRows(floor: DocHandle<LarDoc>, face: DocHandle<LarDoc>): string[];
-export function liftFaceCatalogRows(floor: DocHandle<LarDoc>, face: DocHandle<LarDoc>, gate: LiftSealGate): Promise<string[]>;
-export function liftFaceCatalogRows(floor: DocHandle<LarDoc>, face: DocHandle<LarDoc>, gate?: LiftSealGate): string[] | Promise<string[]> {
-  const titles = Object.keys(floor.doc()?.tiddlers ?? {}).filter((title) => catalogRowHalf(title, ownEntry(floor.doc()?.tiddlers, title) as StoredLarRecord) === "face");
+export function liftFaceCatalogEntries(floor: DocHandle<LarDoc>, face: DocHandle<LarDoc>): string[];
+export function liftFaceCatalogEntries(floor: DocHandle<LarDoc>, face: DocHandle<LarDoc>, gate: LiftSealGate): Promise<string[]>;
+export function liftFaceCatalogEntries(floor: DocHandle<LarDoc>, face: DocHandle<LarDoc>, gate?: LiftSealGate): string[] | Promise<string[]> {
+  const titles = Object.keys(floor.doc()?.tiddlers ?? {}).filter((title) => catalogEntryHalf(title, ownEntry(floor.doc()?.tiddlers, title) as StoredLarRecord) === "face");
   if (titles.length === 0) return gate ? Promise.resolve([]) : [];
   face.change((dd) => {
     const fd = floor.doc();
     for (const title of titles) {
       if (Object.hasOwn(dd.tiddlers, title)) continue;
-      const row = ownEntry(fd?.tiddlers, title);
-      if (row === undefined) continue;
-      const plain = plainRecordOrNull(row as never);
+      const entry = ownEntry(fd?.tiddlers, title);
+      if (entry === undefined) continue;
+      const plain = plainRecordOrNull(entry as never);
       if (plain === null) continue;
       dd.tiddlers[title] = storedRecord(plain);
     }
@@ -363,14 +363,14 @@ export function liftFaceCatalogRows(floor: DocHandle<LarDoc>, face: DocHandle<La
 export interface FaceViewBook {
   /** The view a face reads and registers through: the worn face's own, else a sibling's F with its own D. */
   viewOf(group: string): DocHandle<LarDoc>;
-  /** Every row any face's view reads, merged (the vessel's own bridge reading, never a face's). */
+  /** Every entry any face's view reads, merged (the vessel's own bridge reading, never a face's). */
   everyEntry(): LarDoc | undefined;
 }
 
 /**
  * THE SIBLING FACES' OWN VIEWS (sealed-store#/owed, U1): a face lit beside the worn one (`lightFace`) reads and registers
- * through its OWN view, the floor with its own D, never the worn face's. A sibling's D holds its rows in the view's memory
- * (`expectFace`): its seal under the sibling's own chain stays owed, so it rests nowhere, and its rows re-derive from the
+ * through its OWN view, the floor with its own D, never the worn face's. A sibling's D holds its entries in the view's memory
+ * (`expectFace`): its seal under the sibling's own chain stays owed, so it rests nowhere, and its entries re-derive from the
  * sibling's proof at each lighting. With no worn face, every group reads a sibling view.
  */
 export function faceViewBook(floor: DocHandle<LarDoc>, worn: { readonly group: string; readonly view: DocHandle<LarDoc> } | null): FaceViewBook {

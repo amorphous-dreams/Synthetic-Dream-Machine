@@ -1,6 +1,6 @@
 /**
  * promote-panel-api — what the page's "rites waiting here" list asks of the vessel: one snapshot across the wikis, and the hand's
- * click as commit, drop, orphan, raise and lower. Platform-blind; a wiki that cannot read answers an error row and never hides the others.
+ * click as commit, drop, orphan, raise and lower. Platform-blind; a wiki that cannot read answers an error tiddler and never hides the others.
  * Every red pairs with a CONTROL. Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
  */
 import { describe, expect, test } from "vitest";
@@ -11,7 +11,7 @@ const D = "d".repeat(64), HAND: PromoteWho = { kind: "hand", id: "h" };
 
 function api(opts: { broken?: string } = {}) {
   const calls: Array<[string, unknown]> = [];
-  const listing = (wiki: string) => ({ rows: [], waiting: [{ title: `rites/${wiki}`, digest: D, classes: ["module-type"], origin: { seat: "s", device: "d", session: "s-1" }, revision: "r" }], shadowed: [] });
+  const listing = (wiki: string) => ({ tiddlers: [], waiting: [{ title: `rites/${wiki}`, digest: D, classes: ["module-type"], origin: { seat: "s", device: "d", session: "s-1" }, revision: "r" }], shadowed: [] });
   const a = promotePanelApi({
     who: HAND,
     wikis: async () => ["daemon", "garden"],
@@ -27,7 +27,7 @@ function api(opts: { broken?: string } = {}) {
 }
 
 describe("the snapshot", () => {
-  test("RED: the snapshot lists every wiki's rows and waiting rites, each wiki under its own name; CONTROL: a wiki that cannot read answers an error row and the others still list", async () => {
+  test("RED: the snapshot lists every wiki's tiddlers and waiting rites, each wiki under its own name; CONTROL: a wiki that cannot read answers an error tiddler and the others still list", async () => {
     const ok = await api().a.snapshot();
     expect(ok.wikis.map((w) => w.wiki)).toEqual(["daemon", "garden"]);
     expect(ok.wikis[1]).toMatchObject({ wiki: "garden", waiting: [{ title: "rites/garden", digest: D }] });
@@ -53,13 +53,13 @@ describe("the hand's click", () => {
 });
 
 describe("a quiet snapshot writes nothing at boot (the second-boot law: a boot mints no content head)", () => {
-  test("RED: a snapshot with no rite waiting, promoted or shadowed anywhere reads quiet; CONTROL: a waiting rite, a promoted row, a shadow or an error row each read busy", async () => {
+  test("RED: a snapshot with no rite waiting, promoted or shadowed anywhere reads quiet; CONTROL: a waiting rite, a promoted tiddler, a shadow or an error tiddler each read busy", async () => {
     const { isQuietSnapshot } = await import("../src/promote-panel-api.js");
-    expect(isQuietSnapshot({ wikis: [{ wiki: "daemon", rows: [], waiting: [], shadowed: [] } as never] })).toBe(true);
+    expect(isQuietSnapshot({ wikis: [{ wiki: "daemon", tiddlers: [], waiting: [], shadowed: [] } as never] })).toBe(true);
     expect(isQuietSnapshot({ wikis: [] })).toBe(true);
-    const busy = (entry: Record<string, unknown>) => isQuietSnapshot({ wikis: [{ wiki: "daemon", rows: [], waiting: [], shadowed: [], ...entry } as never] });
+    const busy = (entry: Record<string, unknown>) => isQuietSnapshot({ wikis: [{ wiki: "daemon", tiddlers: [], waiting: [], shadowed: [], ...entry } as never] });
     expect(busy({ waiting: [{ title: "t" }] })).toBe(false);
-    expect(busy({ rows: [{ title: "t" }] })).toBe(false);
+    expect(busy({ tiddlers: [{ title: "t" }] })).toBe(false);
     expect(busy({ shadowed: ["d"] })).toBe(false);
     expect(busy({ error: "unreadable" })).toBe(false);
   });

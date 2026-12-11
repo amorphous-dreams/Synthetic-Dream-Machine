@@ -137,7 +137,7 @@ export interface IslandMsg_Manifest {
     /** Public place key for place checks; the face's atom supplies Keyhive identity. */
     placeVerifyingKey:     string;
     /** THE MOUNTED FACE'S ADDRESS SECRET, hex, read from main-thread custody at the manifest's build (the node's
-     *  `face-address-secret` row, the browser's keystore row): the face's own catalog derives its address from it
+     *  `face-address-secret` record, the browser's keystore record): the face's own catalog derives its address from it
      *  (`faceCatalogDocUrl`). A wiki's working layer derives from no face secret: it rests in the wiki's realm working layer
      *  (cabal-realm#/the-working-layer). It crosses the worker boundary beside the atom seed, and only with a face lit. */
     faceAddressSecret?:    string;
@@ -179,7 +179,7 @@ export interface IslandMsg_Manifest {
     /** This vessel's signed device-delegation edge (root→vessel) — the public, Beelay-free binding. */
     deviceEdge?:           DeviceDelegationTiddler;
     /**
-     * THE OUTBOX KEY, opened from its custody row and handed across at unlock. The island seals and opens its outbox's parcels under it for the life
+     * THE OUTBOX KEY, opened from its custody record and handed across at unlock. The island seals and opens its outbox's parcels under it for the life
      * of this composition. Absent on a floor composition: the outbox holds shut and every parcel verb refuses.
      */
     outboxKey?:            Uint8Array;

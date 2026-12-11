@@ -3,7 +3,7 @@
  * the shore NAMES (`keel.systemCanon`, the Kahu realm's registrations), and from nothing else.
  *
  * Proven: documents the shore names mount as writable canon layers (and ride the assembly); a shore that names none
- * mounts none; a stale catalog pointer row for either bag mounts nothing (the rows retire: no second home); a
+ * mounts none; a stale catalog pointer entry for either bag mounts nothing (the entries retire: no second home); a
  * naming of one bag alone mounts that bag alone.
  */
 import { describe, expect, test } from "vitest";
@@ -15,13 +15,13 @@ import { BAG_IDS, LARES_DOC_URI, LARARIUM_DOC_URI } from "../src/lar-uris.js";
 
 type Docs = { readonly lares: string; readonly lararium: string };
 
-function rig(naming?: (docs: Docs) => { lares?: string; lararium?: string }, staleRows = false) {
+function rig(naming?: (docs: Docs) => { lares?: string; lararium?: string }, staleEntries = false) {
   const repo = new Repo();
   const daemon = repo.create<LarDoc>(emptyLarDoc());
   const lares = repo.create<LarDoc>(emptyLarDoc());
   const lararium = repo.create<LarDoc>(emptyLarDoc());
   const catalog = repo.create<LarDoc>(emptyLarDoc());
-  if (staleRows) catalog.change((d) => {
+  if (staleEntries) catalog.change((d) => {
     d.tiddlers[LARES_DOC_URI] = storedLarRecord(LARES_DOC_URI, { text: lares.url, kind: "registry" }, "stale");
     d.tiddlers[LARARIUM_DOC_URI] = storedLarRecord(LARARIUM_DOC_URI, { text: lararium.url, kind: "registry" }, "stale");
   });
@@ -46,9 +46,9 @@ describe("the keel mounts system canon from what the shore names", () => {
     expect(assembly.larariumHandle?.url).toBe(r.lararium.url);
   });
 
-  test("CONTROLS: a shore that names none, a shore with no system canon, and a stale catalog row each mount none", async () => {
+  test("CONTROLS: a shore that names none, a shore with no system canon, and a stale catalog entry each mount none", async () => {
     for (const naming of [() => ({}), undefined] as const) {
-      const r = rig(naming, true);                                                 // the stale rows ride beside it
+      const r = rig(naming, true);                                                 // the stale entries ride beside it
       const assembly = await assembleVessel(r.keel);
       expect(assembly.composite.hasWritableBag(BAG_IDS.lares)).toBe(false);
       expect(assembly.composite.hasWritableBag(BAG_IDS.lararium)).toBe(false);

@@ -18,7 +18,7 @@
  *
  * THE CENSUS BY SPELLING (round 5): three further spellings carry authority without naming a primitive above, so each is censused
  * by name, with its allowed files and the reason beside each. K15-H ("the Handle
- * owner rides the anchor", kit row #/k15-h in k15-wave-c-lane.mem) migrated the Handle files behind the door: founding, burn and
+ * owner rides the anchor", kit entry #/k15-h in k15-wave-c-lane.mem) migrated the Handle files behind the door: founding, burn and
  * rotation read the owner through `readFaceOwner`, so `commands/handle.ts`, `browser-handle-verbs.ts`, `handle-publish.ts`,
  * `browser-handle-publish.ts` and the browser composer's fabricated daemon doc stand off every list, and a raw read there goes red.
  *

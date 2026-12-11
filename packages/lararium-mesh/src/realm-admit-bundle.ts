@@ -46,9 +46,9 @@ export function readRealmAdmitBundle(parsed: unknown): RealmAdmitBundle | null {
       if (Object.keys(record).length !== 2 || typeof record["body"] !== "object" || record["body"] === null || Array.isArray(record["body"]) || !Array.isArray(record["signatures"]) || record["signatures"].length > 256) return null;
     }
     const snapshots: Array<[string, string[]]> = [];
-    for (const row of e["snapshots"] as unknown[]) {
-      if (!Array.isArray(row) || row.length !== 2 || typeof row[0] !== "string" || !Array.isArray(row[1]) || row[1].length > 4096 || row[1].some((c) => typeof c !== "string")) return null;
-      snapshots.push([row[0], row[1] as string[]]);
+    for (const entry of e["snapshots"] as unknown[]) {
+      if (!Array.isArray(entry) || entry.length !== 2 || typeof entry[0] !== "string" || !Array.isArray(entry[1]) || entry[1].length > 4096 || entry[1].some((c) => typeof c !== "string")) return null;
+      snapshots.push([entry[0], entry[1] as string[]]);
     }
     frontiers.push({ hand: e["hand"], records: e["records"] as unknown[], snapshots });
   }

@@ -76,7 +76,7 @@ describe("a key exists: the first private value founds its bag", () => {
     expect(refused).toEqual({ refusal: "signer-unavailable" });
     expect([...a!.rest.values.keys()]).toEqual([]);
     expect(a!.values.size).toBe(0);
-    // CONTROL: the same call with a signer rests a lockbox, a key version record, a manifest and a row.
+    // CONTROL: the same call with a signer rests a lockbox, a key version record, a manifest and a line.
     await seal(a!, "signed");
     expect([...new Set([...a!.rest.values.keys()].map((k) => k.split("/")[0]))].sort()).toEqual(["index", "key-version", "lockbox", "manifest", "own"]);
   });
@@ -214,7 +214,7 @@ describe("a key persists: nothing private rests, and a restart finds what the ve
     expect([...a!.rest.values.keys()].filter((k) => k.startsWith("key-version/")).length).toBe(1);
   });
 
-  it("a sealed value rests before the manifest that names it: a stop at the manifest leaves no row and no name for the value", async () => {
+  it("a sealed value rests before the manifest that names it: a stop at the manifest leaves no line and no name for the value", async () => {
     const { v: [a] } = await fleet("a");
     await seal(a!, "first");
     a!.rest.failOn = (kind) => kind === "manifest";
@@ -243,27 +243,27 @@ describe("a value opens only through a verified manifest", () => {
     expect(await opens(a!, sealed.body.ref)).toBe("to be altered");
   });
 
-  it("A ROW AUTHORIZES NOTHING: a row pointed at another value finds no manifest entry and opens no byte", async () => {
+  it("A LINE AUTHORIZES NOTHING: a line pointed at another value finds no manifest entry and opens no byte", async () => {
     const { w, v: [a] } = await fleet("a");
     const one = await seal(a!, "value one");
     const two = await seal(a!, "value two");
-    const rows = await a!.store.rowsOf(one.founding);
-    const forged = { ...rows.find((r) => r.address === one.body.cid)!, address: two.body.cid };
+    const indexLines = await a!.store.linesOf(one.founding);
+    const forged = { ...indexLines.find((r) => r.address === one.body.cid)!, address: two.body.cid };
     await a!.store.putIndexEntries([forged]);
-    expect((await a!.store.rowsOf(one.founding)).length).toBe(3);   // the forged row rests
+    expect((await a!.store.linesOf(one.founding)).length).toBe(3);   // the forged line rests
     a!.restart();
-    // The honest row still opens value one; the forged row names an address its manifest never listed there.
+    // The honest line still opens value one; the forged line names an address its manifest never listed there.
     expect(await opens(a!, one.body.ref)).toBe("value one");
     expect(await opens(a!, two.body.ref)).toBe("value two");
-    // A row forged for a reference NOBODY sealed, pointed at a value that rests: the row stands alone at its
+    // A line forged for a reference NOBODY sealed, pointed at a value that rests: the line stands alone at its
     // entry locator, the manifest it names lists no such entry, and nothing opens.
     const { entryLocatorOf } = await import("../src/sealed-records.js");
     const { hexToBytes } = await import("../src/crypto.js");
     const key = [...w.docs.values()][0]!.payload.slice(-32);
     const ghost = "ee".repeat(32);
     const locator = entryLocatorOf(key as never, { bagId: BAG, keyVersion: one.body.keyVersion, role: "blob", logicalRef: hexToBytes(ghost) });
-    await a!.store.putIndexEntries([{ ...rows.find((r) => r.address === one.body.cid)!, locator }]);
-    expect((await a!.store.rowsAt(one.founding, one.body.keyVersion, locator)).length).toBe(1);   // the forged row rests where the holder looks
+    await a!.store.putIndexEntries([{ ...indexLines.find((r) => r.address === one.body.cid)!, locator }]);
+    expect((await a!.store.linesAt(one.founding, one.body.keyVersion, locator)).length).toBe(1);   // the forged line rests where the holder looks
     expect(await opens(a!, ghost)).toBe("REFUSED:reference-unknown");
   });
 
@@ -273,7 +273,7 @@ describe("a value opens only through a verified manifest", () => {
     const parcels = await a!.holder.parcelsFor({ bagId: BAG, reader: b!.id });
     expect(said(await b!.holder.receive({ parcels: parcels as never }))).toBe("OK");
     expect(await opens(b!, sealed.body.ref)).toBe("REFUSED:reference-unknown");
-    await carry(a!, b!, BAG);                                      // manifest, rows and value arrive
+    await carry(a!, b!, BAG);                                      // manifest, lines and value arrive
     expect(await opens(b!, sealed.body.ref)).toBe("no manifest travelled");
   });
 });
@@ -286,7 +286,7 @@ describe("a key reaches its readers, and only them", () => {
     const sealed = await seal(a!, "for the group");
     await carry(a!, b!, BAG);
     expect(await opens(b!, sealed.body.ref)).toBe("for the group");
-    // The outsider holds every lockbox, record, manifest, row and value, and no seat.
+    // The outsider holds every lockbox, record, manifest, line and value, and no seat.
     await carry(a!, outsider, BAG);
     expect([...outsider.rest.values.keys()].some((k) => k.startsWith("lockbox/"))).toBe(true);
     expect(await opens(outsider, sealed.body.ref)).toBe("REFUSED:bag-unfounded");
@@ -1092,10 +1092,10 @@ describe("a lock that lands between two writes of one act stops every later writ
   }
   const never = (): boolean => false;
 
-  it("a seal: a lock at the manifest's write, at the row's, at the head note's or at the heads note's rests nothing after it", async () => {
+  it("a seal: a lock at the manifest's write, at the line's, at the head note's or at the heads note's rests nothing after it", async () => {
     const points: Record<string, (kind: string, name: string) => boolean> = {
       "the manifest": (kind) => kind === "manifest",
-      "the index row": (kind) => kind === "index",
+      "the index line": (kind) => kind === "index",
       "the head note": (kind, name) => kind === "own" && name.startsWith("write-head."),
       "the heads note": (kind, name) => kind === "own" && name.startsWith("heads."),
     };
@@ -1106,7 +1106,7 @@ describe("a lock that lands between two writes of one act stops every later writ
       expect(said(await a!.holder.sealBlob({ bagId: BAG, plaintext: body("second"), signer: a!.signer })), where).toBe("holder-locked");
       expect(spy.after(), where).toBe(0);
     }
-    // CONTROL: unlocked, the same seal rests its manifest, its row, its head note and its heads note.
+    // CONTROL: unlocked, the same seal rests its manifest, its line, its head note and its heads note.
     const { v: [b] } = await fleet("b");
     await seal(b!, "first");
     const free = lockAt(b!, never);
@@ -1126,7 +1126,7 @@ describe("a lock that lands between two writes of one act stops every later writ
     (b!.shore as { wrap: typeof wrap }).wrap = async (args) => { const out = await wrap(args); b!.holder.lock(); return out; };
     expect(said(await b!.holder.sealBlob({ bagId: BAG, plaintext: body("first"), signer: b!.signer }))).toBe("holder-locked");
     expect(free.puts()).toBe(0);
-    // CONTROL: unlocked, a founding seal rests its lockbox, its record, the manifest, the row, its head note and its heads note.
+    // CONTROL: unlocked, a founding seal rests its lockbox, its record, the manifest, the line, its head note and its heads note.
     const { v: [c] } = await fleet("c");
     const whole = lockAt(c!, never);
     expect(said(await c!.holder.sealBlob({ bagId: BAG, plaintext: body("first"), signer: c!.signer }))).toBe("OK");
@@ -1178,17 +1178,17 @@ describe("a lock that lands between two writes of one act stops every later writ
     (f!.shore as { ingest: typeof ingest }).ingest = async (ops) => { f!.holder.lock(); await ingest(ops); };
     expect(said(await f!.holder.receive({ parcels, records }))).toBe("holder-locked");
     expect(early.puts()).toBe(0);
-    // Two manifests arrive: a lock at the first one's row rests no second row.
+    // Two manifests arrive: a lock at the first one's line rests no second line.
     await seal(a!, "v1 again");
     const both = await a!.store.records("manifest");
     expect(both.length).toBe(2);
-    const atRow = lockAt(g!, (kind) => kind === "index");
+    const atLine = lockAt(g!, (kind) => kind === "index");
     expect(said(await g!.holder.receive({ parcels, records: both }))).toBe("holder-locked");
-    expect(atRow.after()).toBe(0);
+    expect(atLine.after()).toBe(0);
     expect([...g!.rest.values.keys()].filter((k) => k.startsWith("index/")).length).toBe(1);
     const free = lockAt(c!, never);                                  // CONTROL
     expect(said(await c!.holder.receive({ parcels, records }))).toBe("OK");
-    expect(free.puts()).toBeGreaterThan(3);                          // the lockbox, its record, the manifest, its row
+    expect(free.puts()).toBeGreaterThan(3);                          // the lockbox, its record, the manifest, its line
     void sealed;
   });
 

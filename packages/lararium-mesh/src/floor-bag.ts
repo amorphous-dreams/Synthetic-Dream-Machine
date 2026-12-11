@@ -26,8 +26,8 @@ export const SKINNY_FIELD = "_is_skinny" as const;
 const encoder = new TextEncoder();
 
 /** One record's index entry: its envelope CID and its canonical plain fields less `text`. The cutter and an in-memory bag share it. */
-export function floorIndexEntryOf(row: LarTiddlerRecord): FloorIndexEntry & { readonly envelope: Uint8Array } {
-  const plain = floorPlainForm(row);
+export function floorIndexEntryOf(tiddler: LarTiddlerRecord): FloorIndexEntry & { readonly envelope: Uint8Array } {
+  const plain = floorPlainForm(tiddler);
   const envelope = encoder.encode(canonText(plain));
   const { text: _body, ...fields } = plain.tiddler as Record<string, unknown>;
   return { cid: sha256HexBytesSync(envelope), fields, envelope };
@@ -155,16 +155,16 @@ export function floorBag(slug: string, index: FloorIndex, fetch: (cid: string) =
 }
 
 /** A bag over records already whole in memory (a packed edition, a test). Its index (and each envelope CID) computes on first ask. */
-export function floorBagOfRows(slug: string, rows: Readonly<Record<string, LarTiddlerRecord>>): FloorBag {
-  const titles = Object.freeze(Object.keys(rows));
+export function floorBagOfTiddlers(slug: string, tiddlers: Readonly<Record<string, LarTiddlerRecord>>): FloorBag {
+  const titles = Object.freeze(Object.keys(tiddlers));
   const cids = new Map<string, string>();
   let index: FloorIndex | null = null;
-  const rowOf = (title: string): LarTiddlerRecord | null => (hasOwnEntry(rows, title) ? ownEntry(rows, title) ?? null : null);
+  const tiddlerOf = (title: string): LarTiddlerRecord | null => (hasOwnEntry(tiddlers, title) ? ownEntry(tiddlers, title) ?? null : null);
   const cidOf = (title: string): string | null => {
-    const row = rowOf(title);
-    if (!row) return null;
+    const tiddler = tiddlerOf(title);
+    if (!tiddler) return null;
     let cid = cids.get(title);
-    if (cid === undefined) { cid = floorIndexEntryOf(row).cid; cids.set(title, cid); }
+    if (cid === undefined) { cid = floorIndexEntryOf(tiddler).cid; cids.set(title, cid); }
     return cid;
   };
   return {
@@ -172,19 +172,19 @@ export function floorBagOfRows(slug: string, rows: Readonly<Record<string, LarTi
     get index(): FloorIndex {
       if (!index) {
         const built: Record<string, FloorIndexEntry> = {};
-        for (const title of titles) { const { cid, fields } = floorIndexEntryOf(rowOf(title)!); built[title] = { cid, fields }; }
+        for (const title of titles) { const { cid, fields } = floorIndexEntryOf(tiddlerOf(title)!); built[title] = { cid, fields }; }
         index = Object.freeze(built);
       }
       return index;
     },
-    has: (title) => rowOf(title) !== null,
+    has: (title) => tiddlerOf(title) !== null,
     cidOf,
     titles: () => titles,
-    peek: rowOf,
-    open: async (title) => rowOf(title),
+    peek: tiddlerOf,
+    open: async (title) => tiddlerOf(title),
     async openAll() {},
-    // The rows answer the CIDs they cut alone: an older floor's envelope rests in no CAS these rows reach.
-    openCid: async (cid) => titles.map(rowOf).find((row, i) => row !== null && cidOf(titles[i]!) === cid) ?? null,
+    // The tiddlers answer the CIDs they cut alone: an older floor's envelope rests in no CAS these tiddlers reach.
+    openCid: async (cid) => titles.map(tiddlerOf).find((tiddler, i) => tiddler !== null && cidOf(titles[i]!) === cid) ?? null,
   };
 }
 

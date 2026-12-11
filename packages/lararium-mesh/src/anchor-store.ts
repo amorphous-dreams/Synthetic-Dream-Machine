@@ -6,7 +6,7 @@
  * rebirth reforges the store while re-reading the SAME anchors, and the Handle survives the substrate.
  *
  * The core owns only the SHAPE + the roster contract; the platform supplies HOW it persists, and whether the
- * rows rest sealed (a shore that seals them answers by promise, and refuses rather than answer for a row it
+ * records rest sealed (a shore that seals them answers by promise, and refuses rather than answer for a record it
  * cannot open). The ids name which Handles one vessel wears, so a shore that can close them at rest does.
  *
  * PLURALITY PONO at the identity layer: a vessel that wears several personas anchors EACH to its OWN

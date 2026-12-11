@@ -37,8 +37,8 @@
  * and no clear byte lands. The next process that reads the key carries it back into its wait (or lands it clear where the
  * roster names its document by then); a map that names the document seals it over the inbox value, in place. An inbox value
  * opens for no face's read on its own: it only rejoins the wait, which follows the naming law above. A sync state (peers'
- * heads, no change, no checkpoint) rests nowhere: a row of sync states alone reads `contentFree`, and a stop drops no content
- * there. A row whose every content save rests (here, or sealed-pending under a face) reads `kept`: the census counts it landed.
+ * heads, no change, no checkpoint) rests nowhere: a record of sync states alone reads `contentFree`, and a stop drops no content
+ * there. A record whose every content save rests (here, or sealed-pending under a face) reads `kept`: the census counts it landed.
  *
  * NEVER CLEAR AND NEVER LOST (the sealed-pending rest). A save of a sealed-class document that no session sealed
  * (`save-unbooked`, `save-unmapped`, `save-unsealed`) waits in memory AND rests at its own storage key sealed under the
@@ -51,7 +51,7 @@
  *
  * A COUNTED CEILING PER DOCUMENT (`HELD_MAX_SAVES_PER_DOCUMENT`). One document holds at most that many unsealed saves; a
  * further one refuses by name (`held-bound`): nothing more waits, the engine keeps the change and hands it again inside its
- * next save, the writer's door reads it owed, and the census names the row at its bound. No clock reads here.
+ * next save, the writer's door reads it owed, and the census names the record at its bound. No clock reads here.
  *
  * Platform-blind: the inner adapter, the bag map, the session's face, the book and the holder's seal and open ride ports.
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/owed (step three) · lar:///ha.ka.ba/lares/api/pono/session-contract#/the-document-view
@@ -133,21 +133,21 @@ export interface HeldSaves {
   readonly refusal: HeldRefusal;
   readonly saves: number;
   readonly bagId: string | null;
-  /** How many of the row's saves also rest sealed-pending under the vessel's key: a stop keeps those, and drops the others. */
+  /** How many of the record's saves also rest sealed-pending under the vessel's key: a stop keeps those, and drops the others. */
   readonly pending?: number;
   /** True where the document's unsealed saves fill their counted ceiling (`HELD_MAX_SAVES_PER_DOCUMENT`): a further save refuses. */
   readonly atBound?: boolean;
-  /** A `save-unnamed` row alone: the bytes its saves hold in memory. */
+  /** A `save-unnamed` record alone: the bytes its saves hold in memory. */
   readonly bytes?: number;
-  /** A `save-unnamed` row alone: true only where every save it holds is a sync state, so it carries no change and no
-   *  checkpoint; any held content save leaves it false, and the census counts the row as owed. */
+  /** A `save-unnamed` record alone: true only where every save it holds is a sync state, so it carries no change and no
+   *  checkpoint; any held content save leaves it false, and the census counts the record as owed. */
   readonly contentFree?: boolean;
-  /** A `save-unnamed` row alone: how many saves this store took since the document's first save waited unnamed, the row's
+  /** A `save-unnamed` record alone: how many saves this store took since the document's first save waited unnamed, the record's
    *  age read causally (the house reads no wall clock). */
   readonly heldAcross?: number;
-  /** True where every content save the row holds rests at its storage key sealed under the vessel's key (sealed-pending under
-   *  its face, or in the inbox) and at least one does: a stop keeps them, and the census counts the row landed. Absent: a
-   *  content save of the row waits in this process's memory alone, and the census counts it owed. */
+  /** True where every content save the record holds rests at its storage key sealed under the vessel's key (sealed-pending under
+   *  its face, or in the inbox) and at least one does: a stop keeps them, and the census counts the record landed. Absent: a
+   *  content save of the record waits in this process's memory alone, and the census counts it owed. */
   readonly kept?: true;
 }
 
@@ -190,16 +190,16 @@ export interface SealedDocumentPorts {
    *  opens for whoever holds it, with no session, no face and no holder (`published-bag-key`). The vessel's secret home
    *  names its held key (`held`): it rests sealed under the key its vessel's custody alone keeps, and opens for that vessel
    *  with no session and no face (`held-rest-key`). */
-  bagOf(documentId: string): SealedBagRow | null;
+  bagOf(documentId: string): SealedBagRecord | null;
   /**
-   * THE MAP BEFORE THE BYTES: the row a document of `bagId` maps to under the vessel's map now, read by the bag alone (its face,
+   * THE MAP BEFORE THE BYTES: the record a document of `bagId` maps to under the vessel's map now, read by the bag alone (its face,
    * or `face: null` while that face has not lit); null: the bag rests clear. A document a caller names for a bag ahead of any
-   * byte (`nameDocument`) maps by this row wherever `bagOf` names it nothing yet. Absent: no document maps before its map.
+   * byte (`nameDocument`) maps by this record wherever `bagOf` names it nothing yet. Absent: no document maps before its map.
    */
-  bagRow?(bagId: string): SealedBagRow | null;
+  bagRecord?(bagId: string): SealedBagRecord | null;
   /**
    * THE CLEAR-NAME ROSTER: does the vessel's own registry name `documentId` as a document it carries (a bag's document the map
-   * rests clear, a catalog row, a slot a resolver announced)? Present, the store turns fail-closed for every document neither
+   * rests clear, a catalog record, a slot a resolver announced)? Present, the store turns fail-closed for every document neither
    * mapped sealed (`bagOf`), named clear here, nor opened by a local caller (`solicited`): its saves wait in memory
    * (`save-unnamed`) and land once a name arrives. Absent: an unmapped document rests as the engine wrote it.
    */
@@ -310,13 +310,13 @@ const AUTOMERGE_MAGIC = [0x85, 0x6f, 0x4a, 0x83] as const;
 const readsClear = (bytes: Uint8Array): boolean => AUTOMERGE_MAGIC.every((b, i) => bytes[i] === b);
 const readsSealed = bearsSealedMark;
 /** What the bag map names for one document: its bag, that bag's face, and the key a keyed bag rests under. */
-export interface SealedBagRow { readonly bagId: string; readonly face: string | null; readonly published?: PublishedLookup; readonly held?: HeldRestKey; readonly locked?: true }
+export interface SealedBagRecord { readonly bagId: string; readonly face: string | null; readonly published?: PublishedLookup; readonly held?: HeldRestKey; readonly locked?: true }
 type PublicBag = { readonly bagId: string; readonly published: PublishedLookup };
 type HeldBag = { readonly bagId: string; readonly held: HeldRestKey };
 const isPublic = (bag: { readonly published?: PublishedLookup } | null): bag is PublicBag & { readonly face: string | null } => bag?.published !== undefined;
-const isHeld = (bag: SealedBagRow | null): bag is SealedBagRow & HeldBag => bag?.held !== undefined;
+const isHeld = (bag: SealedBagRecord | null): bag is SealedBagRecord & HeldBag => bag?.held !== undefined;
 /** A bag that rests under a key its reader holds (public or held): it seals and opens with no session and no holder. */
-const isKeyed = (bag: SealedBagRow | null): boolean => isPublic(bag) || isHeld(bag);
+const isKeyed = (bag: SealedBagRecord | null): boolean => isPublic(bag) || isHeld(bag);
 const nameOf = (key: StorageKey): string => key.join("\u0000");
 
 /** The logical reference a storage key names inside its bag. */
@@ -346,7 +346,7 @@ export class SealedDocumentStore implements StorageAdapterInterface {
   readonly #waiting = new Map<string, { readonly key: StorageKey; readonly data: Uint8Array; readonly refusal: HeldRefusal; readonly pending?: boolean }>();
   /** Each document held unnamed, by the save count this store stood at when its first save waited. */
   readonly #unnamedSince = new Map<string, number>();
-  /** How many saves this store took: the causal tick an unnamed row's age reads against. */
+  /** How many saves this store took: the causal tick an unnamed record's age reads against. */
   #saves = 0;
   /** Drop one waiting save; once its document waits on nothing, its unnamed age leaves with it. */
   #unwait(name: string): boolean {
@@ -402,7 +402,7 @@ export class SealedDocumentStore implements StorageAdapterInterface {
    * sealed-pending where the vessel's key stands in reach (`rest`; a fallback's merge rests under its source's own id, so it
    * rests nothing here). Past the document's counted ceiling the save refuses by name (`held-bound`) and nothing more waits.
    */
-  async #hold(key: StorageKey, data: Uint8Array, refusal: Exclude<HeldRefusal, "save-unnamed">, bag: SealedBagRow | null,
+  async #hold(key: StorageKey, data: Uint8Array, refusal: Exclude<HeldRefusal, "save-unnamed">, bag: SealedBagRecord | null,
     why: { readonly error?: string; readonly cause?: string } = {}, rest = true): Promise<void> {
     const documentId = key[0]!;
     const name = nameOf(key);
@@ -504,12 +504,12 @@ export class SealedDocumentStore implements StorageAdapterInterface {
 
   /**
    * THE MAP BEFORE THE BYTES: name `documentId` for `bagId` before any byte of it moves. Where the bag rests sealed
-   * (`bagRow`), the document maps by the bag's row wherever the map names it nothing yet, and keeps its sealed class for this
+   * (`bagRecord`), the document maps by the bag's record wherever the map names it nothing yet, and keeps its sealed class for this
    * process: a byte of it that arrives (a local read, a peer's sync) rests sealed, or waits in memory while the bag's face has
    * not lit (`save-unmapped`), never clear. Answers whether the bag rests sealed; a clear bag names nothing.
    */
   nameDocument(documentId: string, bagId: string): boolean {
-    if ((this.#ports.bagRow?.(bagId) ?? null) === null) {
+    if ((this.#ports.bagRecord?.(bagId) ?? null) === null) {
       // A CLEAR BAG'S DOCUMENT JOINS THE CLEAR-NAME ROSTER: the caller named its bag, so its saves land as the engine wrote them.
       void this.#solicit(documentId);
       return false;
@@ -576,12 +576,12 @@ export class SealedDocumentStore implements StorageAdapterInterface {
     return null;
   }
 
-  /** The bag a document maps to: the map's row for it, else the row of the bag a caller named it for (`nameDocument`). */
-  bagOf(documentId: string): SealedBagRow | null {
+  /** The bag a document maps to: the map's record for it, else the record of the bag a caller named it for (`nameDocument`). */
+  bagOf(documentId: string): SealedBagRecord | null {
     const mapped = this.#ports.bagOf(documentId);
     if (mapped !== null) return mapped;
     const named = this.#named.get(documentId);
-    return named === undefined ? null : (this.#ports.bagRow?.(named) ?? null);
+    return named === undefined ? null : (this.#ports.bagRecord?.(named) ?? null);
   }
 
   /** The next move of the map (`mapMoved`): a hydrating load waits on it. */
@@ -761,30 +761,30 @@ export class SealedDocumentStore implements StorageAdapterInterface {
    * stop that would drop these saves can list them first.
    */
   held(): HeldSaves[] {
-    const rows = new Map<string, { documentId: string; refusal: HeldRefusal; saves: number; bytes: number; contentFree: boolean; pending: number; loose: number }>();
+    const records = new Map<string, { documentId: string; refusal: HeldRefusal; saves: number; bytes: number; contentFree: boolean; pending: number; loose: number }>();
     for (const { key, data, refusal, pending } of this.#waiting.values()) {
       const documentId = key[0]!;
       const name = `${documentId}\u0000${refusal}`;
       // Only a sync state reads content-free; a change, a checkpoint, or any key this store does not know counts as content.
       const content = key[1] !== "sync-state";
-      // A CONTENT SAVE IN MEMORY ALONE leaves the row loose: a stop would drop it.
+      // A CONTENT SAVE IN MEMORY ALONE leaves the record loose: a stop would drop it.
       const loose = content && pending !== true ? 1 : 0;
-      const row = rows.get(name);
-      if (row) { row.saves++; row.bytes += data.byteLength; row.contentFree &&= !content; row.pending += pending ? 1 : 0; row.loose += loose; }
-      else rows.set(name, { documentId, refusal, saves: 1, bytes: data.byteLength, contentFree: !content, pending: pending ? 1 : 0, loose });
+      const record = records.get(name);
+      if (record) { record.saves++; record.bytes += data.byteLength; record.contentFree &&= !content; record.pending += pending ? 1 : 0; record.loose += loose; }
+      else records.set(name, { documentId, refusal, saves: 1, bytes: data.byteLength, contentFree: !content, pending: pending ? 1 : 0, loose });
     }
-    return [...rows.values()].map(({ bytes, contentFree, pending, loose, ...row }) => ({
-      ...row, bagId: this.bagOf(row.documentId)?.bagId ?? null,
-      // A ROW NAMES WHAT A STOP KEEPS (its saves at rest sealed-pending), WHETHER EVERY CONTENT SAVE OF IT RESTS SO (`kept`),
+    return [...records.values()].map(({ bytes, contentFree, pending, loose, ...record }) => ({
+      ...record, bagId: this.bagOf(record.documentId)?.bagId ?? null,
+      // A RECORD NAMES WHAT A STOP KEEPS (its saves at rest sealed-pending), WHETHER EVERY CONTENT SAVE OF IT RESTS SO (`kept`),
       // AND WHETHER ITS DOCUMENT STANDS AT ITS CEILING.
       ...(pending > 0 ? { pending } : {}),
       ...(pending > 0 && loose === 0 ? { kept: true as const } : {}),
-      ...(row.refusal !== "save-unnamed" && this.#heldCount(row.documentId) >= HELD_MAX_SAVES_PER_DOCUMENT ? { atBound: true } : {}),
-      // AN UNNAMED ROW NAMES ITS BYTES, WHETHER IT HOLDS ANY CONTENT, AND ITS AGE, so a census can tell heads alone from an owed save.
-      ...(row.refusal === "save-unnamed" ? {
+      ...(record.refusal !== "save-unnamed" && this.#heldCount(record.documentId) >= HELD_MAX_SAVES_PER_DOCUMENT ? { atBound: true } : {}),
+      // AN UNNAMED RECORD NAMES ITS BYTES, WHETHER IT HOLDS ANY CONTENT, AND ITS AGE, so a census can tell heads alone from an owed save.
+      ...(record.refusal === "save-unnamed" ? {
         bytes,
         contentFree,
-        heldAcross: this.#saves - (this.#unnamedSince.get(row.documentId) ?? this.#saves),
+        heldAcross: this.#saves - (this.#unnamedSince.get(record.documentId) ?? this.#saves),
       } : {}),
     }));
   }
@@ -852,7 +852,7 @@ export class SealedDocumentStore implements StorageAdapterInterface {
     return face !== null && bagId !== undefined && (this.#ports.realm?.wears(bagId, subject) ?? false);
   }
 
-  #bagOf(key: StorageKey): SealedBagRow | null {
+  #bagOf(key: StorageKey): SealedBagRecord | null {
     return key.length >= 1 && typeof key[0] === "string" ? this.bagOf(key[0]) : null;
   }
   #heldOf(documentId: string): Map<string, SealedAddress> {

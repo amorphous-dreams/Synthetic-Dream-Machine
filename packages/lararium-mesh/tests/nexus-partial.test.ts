@@ -310,7 +310,7 @@ describe("carry", () => {
     expect(landed.claim.seq).toBe(1);
   });
 
-  test("RED: a carry with no claim, a foreign claim, a claim at another Nexus and rows that do not fold read no partial", async () => {
+  test("RED: a carry with no claim, a foreign claim, a claim at another Nexus and entries that do not fold read no partial", async () => {
     const { charter, seats } = await nexus();
     const place = rotatePlace(foundPlace(4)), other = foundPlace(5);
     const good = await carryPartial(charter, seats[0]!, place);

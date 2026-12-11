@@ -65,10 +65,10 @@ export function makeIntentViewReactor(tw5: TW5Engine, intentBag: string, describ
     }
     const pane = await describe();
     const fields: Record<string, string> = {
-      title: INTENT_STATE_TITLE, list: pane.rows.map((_, n) => String(n)).join(" "),
+      title: INTENT_STATE_TITLE, list: pane.entries.map((_, n) => String(n)).join(" "),
       strays: pane.strayAnswers.join(" "), refused: pane.refused.join(" "),
     };
-    pane.rows.forEach((entry, n) => {
+    pane.entries.forEach((entry, n) => {
       fields[`id-${n}`] = entry.id.slice(0, 12);
       fields[`verb-${n}`] = entry.verb;
       fields[`status-${n}`] = entry.status;
@@ -81,6 +81,6 @@ export function makeIntentViewReactor(tw5: TW5Engine, intentBag: string, describ
     });
     tw5.setTiddler(fields);
     tw5.setTiddler({ title: INTENT_VIEW_CAP, text: "1" });
-    return { title: INTENT_STATE_TITLE, entries: pane.rows.length };
+    return { title: INTENT_STATE_TITLE, entries: pane.entries.length };
   };
 }

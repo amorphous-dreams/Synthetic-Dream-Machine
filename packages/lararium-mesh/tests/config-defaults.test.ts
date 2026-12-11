@@ -9,7 +9,7 @@ import {
 } from "../src/config-defaults.js";
 
 describe("config-defaults", () => {
-  test("every row sits under $:/config/lares/ and its own default reads under its kind", () => {
+  test("every tiddler sits under $:/config/lares/ and its own default reads under its kind", () => {
     for (const title of Object.keys(CONFIG_DEFAULTS)) {
       expect(title.startsWith("$:/config/lares/")).toBe(true);
       expect(configValue(title, CONFIG_DEFAULTS[title]!.text)).toEqual({ text: CONFIG_DEFAULTS[title]!.text, source: "default", note: null });
@@ -45,7 +45,7 @@ describe("config-defaults", () => {
     expect(configValue(CARRIAGE_RADIUS_TITLE, "7", "the herm did not answer")).toEqual({ text: "1", source: "default", note: "the herm did not answer" });
   });
 
-  test("a title outside the table refuses, and each row names one flat file", () => {
+  test("a title outside the table refuses, and each tiddler names one flat file", () => {
     expect(() => configValue("$:/config/lares/nowhere", "1")).toThrow(/names no shipped setting/);
     expect(configFileName(DISK_MIN_C_GB_TITLE)).toBe("config-disk-min-c-gb.tid");
     expect(configShadowBody(CARRIAGE_RADIUS_TITLE)).toBe("title: $:/config/lares/carriage/radius\ntype: text/vnd.tiddlywiki\n\n1\n");

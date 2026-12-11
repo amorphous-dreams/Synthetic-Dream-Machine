@@ -51,7 +51,7 @@ export interface MeshPalaceComponent { readonly handle: DocHandle<MeshPalaceDoc>
  *
  *  ONE MAP PER VESSEL, FOUND AGAIN AT EVERY COMPOSE. The map stands at an address derived from the vessel's own key
  *  (`meshPalaceDocUrl`, the `deterministicDocUrl` road a vessel's edge ledger takes): a compose finds the map a prior
- *  boot rested and materializes it only when none stands. No pointer row stands between, so the map stands at every
+ *  boot rested and materializes it only when none stands. No pointer entry stands between, so the map stands at every
  *  tier — a herm and the waking floor too, where the control home stays shut. */
 export function meshPalaceCap(deps: { repo: Repo; /** The vessel's own key: the map's address derives from it. */ vesselKey: string; seed?: readonly DialEntry[]; selfCoord?: Coord }): CapModule {
   return {
@@ -62,7 +62,7 @@ export function meshPalaceCap(deps: { repo: Repo; /** The vessel's own key: the 
       // Self-announce: a source Herm seeds its OWN dial(s) on the FLOW-map (public reachability — never
       // others' content), and — with a self-coord — a ROUTING-SLOT per dial so peers can re-rank toward
       // it on the hyperbolic chart. Absent = a leaf/relay that only carries what it pulls. A map found
-      // again already holds what an unchanged self announces, so only a row that differs writes (the
+      // again already holds what an unchanged self announces, so only an entry that differs writes (the
       // carriage's write-amplification guard: automerge appends ops for a byte-identical set).
       if (deps.seed && deps.seed.length > 0) {
         const announce: LarTiddlerRecord[] = [];

@@ -60,27 +60,27 @@ export function askerRefusal(asker: string | undefined, opts: { readonly termina
 /** The wing a hand act rides: the door family that answers it, each refusing by its own code. */
 export type HandWing = "promote" | "kapae" | "swarm" | "sense" | "shore" | "retire" | "share" | "floor" | "render-output";
 
-/** One hand act's row: the code every door answers a refused asker with, and the wing that act rides. */
-export interface HandAdmitRow { readonly code: string; readonly wing: HandWing }
+/** One hand act's entry: the code every door answers a refused asker with, and the wing that act rides. */
+export interface HandAdmitEntry { readonly code: string; readonly wing: HandWing }
 
-const row = (wing: HandWing, code: string): HandAdmitRow => ({ code, wing });
-const PROMOTE = row("promote", "promote-needs-hand");
-const KAPAE = row("kapae", "kapae-needs-hand");
-const SWARM = row("swarm", "swarm-needs-hand");
-const SENSE = row("sense", "sense-needs-hand");
-const SHORE = row("shore", "hand-act-only");
-const SHARE = row("share", "share-needs-hand");
+const entry = (wing: HandWing, code: string): HandAdmitEntry => ({ code, wing });
+const PROMOTE = entry("promote", "promote-needs-hand");
+const KAPAE = entry("kapae", "kapae-needs-hand");
+const SWARM = entry("swarm", "swarm-needs-hand");
+const SENSE = entry("sense", "sense-needs-hand");
+const SHORE = entry("shore", "hand-act-only");
+const SHARE = entry("share", "share-needs-hand");
 
 /**
  * THE ONE HAND-CODE TABLE (`lar:///custody.hand.admits`): every act a person's hand alone runs, keyed by verb, with the code a
  * door refuses any other asker by and the wing it rides. Each wing's table reads as a view of this one (`handCodesOf`), so a
- * code moves in one row and every door that answers it moves with it. The codes stay as every caller reads them; the gate's
+ * code moves in one entry and every door that answers it moves with it. The codes stay as every caller reads them; the gate's
  * own two (`hand-act-only`, `hand-unattested`) word the sentence (`handRefusalOf`), and a wing's code names the family.
  *
  * An act whose hand-only reach turns on its arguments names its verb and its turn (`shore remove`),
  * so no bare op word reaches a verb table. Keys stay disjoint by construction: an object literal refuses a duplicate key.
  *
- *   promote / kapae   the promote panel and the store door's settling rows (a stage's commit, drop or orphan; a kapae's raise, lower)
+ *   promote / kapae   the promote panel and the store door's settling entries (a stage's commit, drop or orphan; a kapae's raise, lower)
  *   swarm             a lei (`swarm-show` stays open to a seat)
  *   sense             the sense lifecycle verbs that move what the house keeps
  *   shore             the shore's answers to a pending removal (restore, remove); a seat lists, senses and flushes
@@ -89,16 +89,16 @@ const SHARE = row("share", "share-needs-hand");
  *   floor             the vessel floor's accept (w26-floor-lane#/the-vessel-pin); a seat reads the status
  *   render-output     derived bytes landing in a bound workspace (a disk write grant)
  */
-export const HAND_ADMITS: Readonly<Record<string, HandAdmitRow>> = Object.freeze({
+export const HAND_ADMITS: Readonly<Record<string, HandAdmitEntry>> = Object.freeze({
   "promote-commit": PROMOTE, "promote-drop": PROMOTE, "promote-orphan": PROMOTE, "promote-keep": PROMOTE, "promote-orphan-drop": PROMOTE,
   "kapae-raise": KAPAE, "kapae-lower": KAPAE,
   "swarm-lei-kui": SWARM, "swarm-lei-unstring": SWARM, "swarm-lei-restring": SWARM,
   promote: SENSE, retire: SENSE, "un-retire": SENSE, purge: SENSE,
   "shore restore": SHORE, "shore remove": SHORE, "shore settle-removal": SHORE,
-  "retire-wiki": row("retire", "retire-needs-hand"),
+  "retire-wiki": entry("retire", "retire-needs-hand"),
   "share-set": SHARE, "share-apply": SHARE,
-  "floor-accept": row("floor", "floor-needs-hand"), "floor-adopt-apply": row("floor", "floor-needs-hand"),
-  "wiki-render-out": row("render-output", "render-output-needs-hand"),
+  "floor-accept": entry("floor", "floor-needs-hand"), "floor-adopt-apply": entry("floor", "floor-needs-hand"),
+  "wiki-render-out": entry("render-output", "render-output-needs-hand"),
 });
 
 /** The code a hand act refuses by, or undefined where the act stands open (never a prototype key). */

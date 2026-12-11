@@ -51,11 +51,11 @@ export function validateGenesisBytes(bytes: Uint8Array, label: string, readBlob?
     );
   }
   // A GRAMMAR WITH NO DOORS NEEDS ITS HOUSE. Where the caller holds the blob bytes (a kindle holds the bulb's), a genesis with no
-  // house row reads its grammar: a grammar that packs no route module rode the split, so standing it alone mounts a wiki with no
+  // house tiddler reads its grammar: a grammar that packs no route module rode the split, so standing it alone mounts a wiki with no
   // meme doors, no face and no widgets (a hand-made or half-copied bulb). A grammar that packs its own routes stands whole.
   if (readBlob && !ownEntry(preview.blobs, LARES_LARARIUM_PLUGIN_URI)) {
-    const grammarRow = ownEntry(preview.blobs, LARES_MEMETIC_WIKITEXT_PLUGIN_URI)!;
-    const grammarBytes = readBlob(grammarRow.sha256);
+    const grammarTiddler = ownEntry(preview.blobs, LARES_MEMETIC_WIKITEXT_PLUGIN_URI)!;
+    const grammarBytes = readBlob(grammarTiddler.sha256);
     if (grammarBytes && packsARoute(grammarBytes) === false) {
       throw new Error(
         `[${label}] genesis artifact carries the split grammar (it packs no meme route) but no house skin ` +

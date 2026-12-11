@@ -12,7 +12,7 @@
  */
 import { describe, test, expect } from "vitest";
 import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
-import { liftFaceCatalogRows, catalogRowHalf } from "@lararium/mesh/catalog-view";
+import { liftFaceCatalogEntries, catalogEntryHalf } from "@lararium/mesh/catalog-view";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { DAEMON_BAG_ID, PERSONAL_BINDINGS_PREFIX, slotBindingKey } from "@lararium/mesh/lar-uris";
 import { computeRecipeFingerprint, wikiBagUri } from "@lararium/mesh/wiki-recipe";
@@ -237,7 +237,7 @@ describe("★ the veil floor stands its own wiki content, and a seat's landing l
     const fingerprint = await computeRecipeFingerprint(trace);
     const atFloor = await h.floor.bindings(fingerprint, trace, "tabs");
     await h.write(atFloor.workingUrl!, "Working Note", "written at the floor");
-    expect(catalogRowHalf(key, h.catalogHandle.doc()!.tiddlers[key] as never), "the setup took: the entry rests on the floor's half").toBe("floor");
+    expect(catalogEntryHalf(key, h.catalogHandle.doc()!.tiddlers[key] as never), "the setup took: the entry rests on the floor's half").toBe("floor");
 
     const faced = h.faced();
     const out = await faced.liftFloor();
@@ -250,10 +250,10 @@ describe("★ the veil floor stands its own wiki content, and a seat's landing l
     expect(String(lifted["face-reach"])).toBe("face");
     expect(String(lifted["keyhive-doc-id"] ?? "")).not.toBe("");
     expect(h.kh.docIdOfBag(key), "the face holds the canon bag's cap").not.toBeNull();
-    // THE ENTRY LIFTS WITH THE SAME URL (`liftFaceCatalogRows`): it now classes to the face's half.
-    expect(catalogRowHalf(key, entry as never)).toBe("face");
+    // THE ENTRY LIFTS WITH THE SAME URL (`liftFaceCatalogEntries`): it now classes to the face's half.
+    expect(catalogEntryHalf(key, entry as never)).toBe("face");
     const faceCatalog = h.repo.create<LarDoc>(emptyLarDoc());
-    expect(liftFaceCatalogRows(h.catalogHandle as never, faceCatalog as never)).toContain(key);
+    expect(liftFaceCatalogEntries(h.catalogHandle as never, faceCatalog as never)).toContain(key);
     expect(tiddlerText(faceCatalog.doc()!.tiddlers[key]!)).toBe(canon.url);
     // THE SEAL'S RE-FILE GETS NAMED ONCE, after the control entry left.
     expect(await h.daemon.get(floorSlotTitle("tabs", "canon"))).toBeFalsy();

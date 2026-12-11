@@ -1,6 +1,6 @@
 /**
- * answer-home — a verb's answers wait in the vessel's memory and nowhere else: the answer store holds verdict rows and
- * effect rows, bounded and refusing every foreign title by name; the answer ring holds the whole bodies; no document, no
+ * answer-home — a verb's answers wait in the vessel's memory and nowhere else: the answer store holds verdict entries and
+ * effect entries, bounded and refusing every foreign title by name; the answer ring holds the whole bodies; no document, no
  * bag and no control document stands behind either, and the vessel's standing reads off the secret home's custody.
  */
 import { describe, expect, test } from "vitest";
@@ -10,7 +10,7 @@ import * as larUris from "../src/lar-uris.js";
 import {
   answerStore, isIslandToVesselMsg, mkDaemonFloorAnswer, concludeVerb, AnswerTitleForeign, vesselStandingOf,
   ANSWER_HOME_ID, ANSWER_STORE_RING, OUTCOME_URI_PREFIX, EFFECT_URI_PREFIX, PLACE_FACELESS, VESSEL_LOCKED,
-  ANSWER_RING_BYTES, ANSWER_RING_COUNT, answerRingOf, makeAnswerRing, ridesAnswerRing, releasedBodyOf, verdictRowOf, READ_VERBS,
+  ANSWER_RING_BYTES, ANSWER_RING_COUNT, answerRingOf, makeAnswerRing, ridesAnswerRing, releasedBodyOf, verdictEntryOf, READ_VERBS,
   bindSecretHomeRest, vesselHeldHomes, SecretHomeUnavailable,
 } from "../src/index.js";
 
@@ -35,12 +35,12 @@ describe("the vessel's control document burned", () => {
 });
 
 describe("the answer store every realm holds", () => {
-  test("RED: a verdict row and an effect row read back from memory; a foreign title refuses by name; a listing names what it holds", async () => {
+  test("RED: a verdict entry and an effect entry read back from memory; a foreign title refuses by name; a listing names what it holds", async () => {
     const heard: string[] = [];
     const store = answerStore((record) => heard.push(String(record.tiddler.title)));
     const seen: string[] = [];
     store.subscribe((change) => seen.push(change.title));
-    await store.put(verdictRowOf(outcome("a")), origin("a"));
+    await store.put(verdictEntryOf(outcome("a")), origin("a"));
     await store.put({ tiddler: { title: `${EFFECT_URI_PREFIX}e1`, "effect-key": "e1", "request-id": "a" } }, origin("a"));
     expect((await store.get(`${OUTCOME_URI_PREFIX}a`))?.tiddler["status"]).toBe("done");
     expect((await store.get(`${EFFECT_URI_PREFIX}e1`))?.tiddler["request-id"]).toBe("a");
@@ -136,15 +136,15 @@ describe("the answer ring every vessel runs", () => {
     expect(ring.get("a")).toBeNull();
   });
 
-  test("RED: the verdict row rests no body, and a released body names its measure and its cure", () => {
+  test("RED: the verdict entry rests no body, and a released body names its measure and its cure", () => {
     const answer = whole("v1", "private-heron");
-    const row = verdictRowOf({ ...answer, tiddler: { ...answer.tiddler, touched: "{}" } }).tiddler as Record<string, unknown>;
-    for (const gone of ["results", "touched", "cause", "completed-at"]) expect(row[gone], gone).toBeUndefined();
-    expect(JSON.stringify(row)).not.toContain("private-heron");
-    const released = releasedBodyOf(row);
-    expect(released).toMatchObject({ released: true, sha256: row["result-sha256"], bytes: Number(row["result-bytes"]) });
+    const entry = verdictEntryOf({ ...answer, tiddler: { ...answer.tiddler, touched: "{}" } }).tiddler as Record<string, unknown>;
+    for (const gone of ["results", "touched", "cause", "completed-at"]) expect(entry[gone], gone).toBeUndefined();
+    expect(JSON.stringify(entry)).not.toContain("private-heron");
+    const released = releasedBodyOf(entry);
+    expect(released).toMatchObject({ released: true, sha256: entry["result-sha256"], bytes: Number(entry["result-bytes"]) });
     expect(released.cure).toContain("run the ingest again");
-    // A row that names no measure (written before rows carried one) still answers released, with the cure.
+    // An entry that names no measure (written before entries carried one) still answers released, with the cure.
     expect(releasedBodyOf({ status: "done" })).toMatchObject({ released: true });
     expect(releasedBodyOf({ status: "done" }).sha256).toBeUndefined();
   });

@@ -22,7 +22,7 @@
  *                            (THE CANON FLOOR BY PLACE names no house-canon library: `canonFloorOf`)
  *   oracle                 — the floor's read-face, READ-ONLY, under every recipe: one pinned
  *                            history-free snapshot per PUBLIC house-canon bag, named by a manifest CID
- *                            (`floor-manifest.ts`), over the live seed rows (engine core, plugins, grammar,
+ *                            (`floor-manifest.ts`), over the live seed tiddlers (engine core, plugins, grammar,
  *                            bag-oracle). THE CANON FLOOR BY PLACE (`canonFloorOf`) picks the system canon's
  *                            snapshots: `lares` under every wiki, `lararium` under the herm/hearth wiki alone
  *   tw5-docs · tw5-dev     — the herm/hearth wiki alone, beneath the oracle: TiddlyWiki5's native docs, read-only
@@ -88,7 +88,7 @@ export const CROSSROADS_BAG = CROSSROADS_DOC_URI;
 export const KAHUA_BAG = KAHUA_DOC_URI;
 
 /** The SYSTEM bags — the oracle floor's own document rides the genesis grant, and the live `lares` and `lararium`
- *  documents rest in the Kahu realm (its standing registration names them); none takes a catalog registry row.
+ *  documents rest in the Kahu realm (its standing registration names them); none takes a catalog registry tiddler.
  *  Every other bag resolves from the catalog. The one spelling the island kernel, recipe-watch and the slot-doc
  *  resolver read. */
 export const SYSTEM_BAGS: ReadonlySet<string> = new Set([FLOOR_BAG, LARARIUM_BAG, LARES_BAG]);
@@ -349,7 +349,7 @@ export const TW5_DEV_BAG:  SlotUri = bagUri(TW5_DEV_SLUG) as SlotUri;
 
 /**
  * THE CANON FLOOR BY PLACE — ONE TABLE BOTH VESSELS READ (ruling 2026-11-26-canon-floor-by-place, operator: "I want `lares` in
- * all wikis, `lararium+lares` in the herm/hearth wiki"). Each row lists, top first, the house-canon bags a wiki's floor stacks
+ * all wikis, `lararium+lares` in the herm/hearth wiki"). Each tiddler lists, top first, the house-canon bags a wiki's floor stacks
  * beneath its own canon and libraries, and the foreign docs bags beneath every house layer:
  *
  *   · `every`  — every wiki stacks `lares`: the house's law reaches every wiki.
@@ -359,7 +359,7 @@ export const TW5_DEV_BAG:  SlotUri = bagUri(TW5_DEV_SLUG) as SlotUri;
  * No other wiki stacks `lararium` (or the TW5 docs) by default; a hand that wants them names them on its own recipe
  * (`lares wiki add-bag`). A wiki's OWN canon always rides its own floor (`floorAdmits`): the `lararium` quine wiki reads its own
  * floor bag. The oracle read-face lays exactly the house-canon bags this table admits (`floorAdmits`, read by
- * `floorBagsFor` in `floor-manifest.ts`); a recipe record never names these rows (`structuralSlots`).
+ * `floorBagsFor` in `floor-manifest.ts`); a recipe record never names these tiddlers (`structuralSlots`).
  */
 export const CANON_FLOOR: {
   readonly every:  { readonly canon: readonly SlotUri[]; readonly foreign: readonly SlotUri[] };
@@ -369,24 +369,24 @@ export const CANON_FLOOR: {
   hearth: { canon: [LARES_DOC_URI as SlotUri, LARARIUM_DOC_URI as SlotUri], foreign: [TW5_DOCS_BAG, TW5_DEV_BAG] },
 };
 
-const floorRowOf = (slug: string) => (isHearthWiki(slug) ? CANON_FLOOR.hearth : CANON_FLOOR.every);
+const floorEntryOf = (slug: string) => (isHearthWiki(slug) ? CANON_FLOOR.hearth : CANON_FLOOR.every);
 
-/** The live house-canon bags a household's `slug` composes above its oracle (its place's row, `canonFloorOf`); none off a checkout. */
+/** The live house-canon bags a household's `slug` composes above its oracle (its place's tiddler, `canonFloorOf`); none off a checkout. */
 export function householdCanonOf(slug: string): readonly SlotUri[] {
   return houseCanonIsHousehold() ? canonFloorOf(slug) : [];
 }
 
 /** The house-canon bags `slug`'s floor stacks, top first. */
 export function canonFloorOf(slug: string): readonly SlotUri[] {
-  return floorRowOf(slug).canon;
+  return floorEntryOf(slug).canon;
 }
 
 /** The foreign docs bags `slug`'s recipe stacks beneath every house layer (TiddlyWiki5's native docs), top first. */
 export function foreignDocsOf(slug: string): readonly SlotUri[] {
-  return floorRowOf(slug).foreign;
+  return floorEntryOf(slug).foreign;
 }
 
-/** Whether `slug`'s floor lays the house-canon bag `bag`: the table's row, or the wiki's own canon. */
+/** Whether `slug`'s floor lays the house-canon bag `bag`: the table's tiddler, or the wiki's own canon. */
 export function floorAdmits(slug: string, bag: string): boolean {
   return canonFloorOf(slug).includes(bag) || bag === wikiBagUri(slug);
 }

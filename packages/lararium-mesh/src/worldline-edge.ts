@@ -32,7 +32,7 @@ export const ROUND_CLOSE = "close";
 export const WORLDLINE_ADAPTER = "lares-worldline";
 
 /**
- * One edge-DAG triple descriptor — the row a `kg_add` writes. `turnKey` rides the KG's
+ * One edge-DAG triple descriptor — the entry a `kg_add` writes. `turnKey` rides the KG's
  * `source_drawer_id` provenance slot (the turn-DAG node the edge keys to); kapae (rewind)
  * closes every triple sharing a `turnKey` (worldline-kg.ts).
  */

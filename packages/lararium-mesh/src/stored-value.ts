@@ -65,7 +65,7 @@ export function isPlainMap(value: unknown): value is Record<string, unknown> {
 
 // ── THE KEY DOOR ─────────────────────────────────────────────────────────────────────────────────
 //
-// A map the house reads BY KEY (a doc's `tiddlers`, a record's fields, a board's rows) answers its OWN
+// A map the house reads BY KEY (a doc's `tiddlers`, a record's fields, a board's tiddlers) answers its OWN
 // properties only. Automerge materializes a key spelled `__proto__` as the object's PROTOTYPE, so a hostile
 // writer's `tiddlers.__proto__ = { t: … }` makes a bare `tiddlers[t]` and `t in tiddlers` answer a phantom
 // record while `Object.keys` stays empty; and a bare lookup of `constructor` answers every plain object's
@@ -91,7 +91,7 @@ export function isPrototypeKey(key: string): boolean {
 
 /**
  * The entry a by-key map holds AS ITS OWN under `key`, or undefined: never an inherited or phantom value.
- * ONE DOOR FOR EVERY MAP: a doc's `tiddlers` and `blobs`, a record's fields and its `meta`, a floor's rows.
+ * ONE DOOR FOR EVERY MAP: a doc's `tiddlers` and `blobs`, a record's fields and its `meta`, a floor's tiddlers.
  * `__proto__` never answers (inside a change the proxy reports it own, and it names the prototype); a
  * `constructor` or `prototype` key answers only where the map holds it as its own, as a title or a field
  * may (user space), and an inherited one answers nothing.

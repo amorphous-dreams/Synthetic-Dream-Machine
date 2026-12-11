@@ -18,7 +18,7 @@ import {
   VERB_RESULT_KEY,
   concludeVerb,
   verbInputDigest,
-  verdictRowOf,
+  verdictEntryOf,
 } from "@lararium/mesh/verb-tiddler";
 import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
@@ -145,7 +145,7 @@ function reportsChange(touched: CallTouches | undefined): boolean {
  * CONCLUDE ONE VERB: the verdict record rests, the whole answer rides the ring.
  *
  * The whole outcome (`concludeVerb`: results, the change report, the cause) goes to the vessel's answer ring, memory
- * alone, for the caller that waits. The answer store takes the VERDICT RECORD (`verdictRowOf`): no `results`, no
+ * alone, for the caller that waits. The answer store takes the VERDICT RECORD (`verdictEntryOf`): no `results`, no
  * `touched`, no `cause`; a hash and a byte count stand for the body. The entry lands first, then the effect index, then
  * the answer, so a caller that hears the answer finds its verdict already standing.
  *
@@ -200,7 +200,7 @@ export async function writeOutcome(
     inputDigest,
     ...(opts.invocation.effectKey !== undefined && { effectKey: opts.invocation.effectKey }),
   });
-  const entry = verdictRowOf(answer);
+  const entry = verdictEntryOf(answer);
   const read = ridesAnswerRing(opts.invocation.action, opts.invocation.effectKey);
   const wrote = read && reportsChange(opts.touched);
   if (wrote) console.warn(`[verb-vm] read-verb-wrote: "${opts.invocation.action}" (request ${opts.invocation.requestId}) stands in the read set and its call changed ${Object.keys(opts.touched!).length} document(s); its verdict record lands after the fact. Take "${opts.invocation.action}" out of READ_VERBS (mesh call-touches) or end the write in its handler.`);
@@ -281,7 +281,7 @@ export async function copyEffectOutcome(
       ...(opts.resultBytes !== undefined && { "result-bytes": opts.resultBytes }),
     } as typeof whole.tiddler,
   };
-  await answers.put(verdictRowOf(answer), origin);
+  await answers.put(verdictEntryOf(answer), origin);
   answerRingOf(answers).put(answer);
 }
 

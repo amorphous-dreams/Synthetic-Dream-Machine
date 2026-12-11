@@ -16,14 +16,14 @@ import { floorAnswerOf, readFloorAnswer } from "../src/floor-answer.js";
 import { seatedCharter, uncommittedSuccessor, type SeatedCharter } from "./charter-fixture.js";
 import type { LarTiddlerRecord } from "../src/tiddler-store.js";
 
-const row = (title: string, text: string): LarTiddlerRecord => ({ tiddler: { title, text } });
+const entry = (title: string, text: string): LarTiddlerRecord => ({ tiddler: { title, text } });
 
 /** A real floor cut whole: its manifest, each bag's index, and every envelope, in one fake CAS. */
 function floor(tag: string) {
   const cas = new Map<string, Uint8Array>();
   const cut = restFloor(cas, { engine: "e".repeat(64), plugins: "b".repeat(64), bags: {
-    lares: { [`lar:///t/${tag}/lares`]: row(`lar:///t/${tag}/lares`, `lares ${tag}`) },
-    lararium: { [`lar:///t/${tag}/lararium`]: row(`lar:///t/${tag}/lararium`, `lararium ${tag}`) },
+    lares: { [`lar:///t/${tag}/lares`]: entry(`lar:///t/${tag}/lares`, `lares ${tag}`) },
+    lararium: { [`lar:///t/${tag}/lararium`]: entry(`lar:///t/${tag}/lararium`, `lararium ${tag}`) },
   } });
   return {
     cas, manifestBytes: cut.manifestBytes, manifestCid: cut.manifestCid,
@@ -39,7 +39,7 @@ async function released(c: SeatedCharter, f: ReturnType<typeof floor>, prior: st
     lineage: c.chain, manifestBytes: f.manifestBytes, steward: steward!, approvers: [...await c.signers()],
   });
 }
-const rowOf = (r: FloorRelease) => ({ keyCid: r.cid, record: r });
+const entryOf = (r: FloorRelease) => ({ keyCid: r.cid, record: r });
 const fetchFrom = (cas: Map<string, Uint8Array>) => async (cid: string) => cas.get(cid) ?? null;
 
 describe("a vessel with no charter reads the floor off the porch's answer", () => {
@@ -50,13 +50,13 @@ describe("a vessel with no charter reads the floor off the porch's answer", () =
     const cas = new Map([...f1.cas, ...f2.cas]);
     const first = await released(c0, f1);
     const second = await released(c1, f2, first.cid);
-    const read = await readFloorAnswer({ nexus: c0.aid, answer: floorAnswerOf(c0.aid, [rowOf(first), rowOf(second)]), fetchCas: fetchFrom(cas) });
+    const read = await readFloorAnswer({ nexus: c0.aid, answer: floorAnswerOf(c0.aid, [entryOf(first), entryOf(second)]), fetchCas: fetchFrom(cas) });
     expect(read.ok).toBe(true);
     if (!read.ok) return;
     expect(read.head.cid).toBe(second.cid);
     expect(read.manifest.records["lares"]).toBe(f2.lares.index.cid);
-    expect(Object.keys(read.rows["lares"]!)).toEqual(["lar:///t/two/lares"]);
-    expect(Object.keys(read.rows["lararium"]!)).toEqual(["lar:///t/two/lararium"]);
+    expect(Object.keys(read.entries["lares"]!)).toEqual(["lar:///t/two/lares"]);
+    expect(Object.keys(read.entries["lararium"]!)).toEqual(["lar:///t/two/lararium"]);
     expect(read.refused).toEqual([]);
   });
 
@@ -66,7 +66,7 @@ describe("a vessel with no charter reads the floor off the porch's answer", () =
     const good = await released(c, f);
     const edited = { ...good, lineage: [{ ...c.chain[0]!, keySetHash: "0".repeat(64) }] };
     const fetched: string[] = [];
-    const read = await readFloorAnswer({ nexus: c.aid, answer: floorAnswerOf(c.aid, [rowOf(edited)]), fetchCas: async (cid) => { fetched.push(cid); return f.cas.get(cid) ?? null; } });
+    const read = await readFloorAnswer({ nexus: c.aid, answer: floorAnswerOf(c.aid, [entryOf(edited)]), fetchCas: async (cid) => { fetched.push(cid); return f.cas.get(cid) ?? null; } });
     expect(read).toMatchObject({ ok: false, reason: "lineage-genesis-differs" });
     expect(fetched).not.toContain(f.lares.index.cid);                              // no index was fetched
     expect(fetched).not.toContain(f.laresEnvelope);                                // nor any envelope
@@ -89,7 +89,7 @@ describe("a vessel with no charter reads the floor off the porch's answer", () =
     };
     const forged = await handBuilt([c0.chain[0]!, forgedEpoch], forgedEpoch.epochCid, stranger);
     const skipped = await handBuilt([c2.chain[0]!, c2.chain[2]!], c2.head.epochCid, c2);
-    const readOf = (record: FloorRelease) => readFloorAnswer({ nexus: c0.aid, answer: floorAnswerOf(c0.aid, [rowOf(record)]), fetchCas: fetchFrom(f.cas) });
+    const readOf = (record: FloorRelease) => readFloorAnswer({ nexus: c0.aid, answer: floorAnswerOf(c0.aid, [entryOf(record)]), fetchCas: fetchFrom(f.cas) });
     expect(await readOf(forged)).toMatchObject({ ok: false, reason: "lineage-refused" });
     expect(await readOf(skipped)).toMatchObject({ ok: false, reason: "lineage-refused", detail: "roll-unlinked" });
     // the reader's AID is another Nexus's: the answer names a Nexus the reader does not hold
@@ -102,7 +102,7 @@ describe("a vessel with no charter reads the floor off the porch's answer", () =
     const other = await seatedCharter({ seats: 3, threshold: 2, seed: 7 });
     const f = floor("aid");
     const theirs = await released(other, f);
-    const theirAnswer = floorAnswerOf(other.aid, [rowOf(theirs)]);
+    const theirAnswer = floorAnswerOf(other.aid, [entryOf(theirs)]);
     // the whole answer is lawful for ITS Nexus: it verifies against its own AID ...
     expect((await readFloorAnswer({ nexus: other.aid, answer: theirAnswer, fetchCas: fetchFrom(f.cas) })).ok).toBe(true);
     // ... and refuses for the reader who pins another: as sent, and with the outer Nexus rewritten to the reader's own
@@ -112,7 +112,7 @@ describe("a vessel with no charter reads the floor off the porch's answer", () =
     expect(read.ok).toBe(false);
     // CONTROL: the honest answer, under the honest pin, reads whole
     const mine = await released(honest, f);
-    expect((await readFloorAnswer({ nexus: honest.aid, answer: floorAnswerOf(honest.aid, [rowOf(mine)]), fetchCas: fetchFrom(f.cas) })).ok).toBe(true);
+    expect((await readFloorAnswer({ nexus: honest.aid, answer: floorAnswerOf(honest.aid, [entryOf(mine)]), fetchCas: fetchFrom(f.cas) })).ok).toBe(true);
   });
   test("RED: a release sealed by a key outside its epoch's roster refuses (the key an earlier epoch seated)", async () => {
     const c0 = await seatedCharter({ seats: 3, threshold: 2 });
@@ -121,14 +121,14 @@ describe("a vessel with no charter reads the floor off the porch's answer", () =
     const good = await released(c1, f);
     const [oldHand] = await c0.signers([0]);
     const sealedByOld = { ...good, seal: { signer: oldHand!.signer, sig: await oldHand!.sign(floorReleaseBodyBytes(good.body)) } };
-    const read = await readFloorAnswer({ nexus: c1.aid, answer: floorAnswerOf(c1.aid, [rowOf(sealedByOld)]), fetchCas: fetchFrom(f.cas) });
+    const read = await readFloorAnswer({ nexus: c1.aid, answer: floorAnswerOf(c1.aid, [entryOf(sealedByOld)]), fetchCas: fetchFrom(f.cas) });
     expect(read).toMatchObject({ ok: false, reason: "steward-not-seated" });
   });
 
   test("RED: floor bytes that differ from the CID refuse: a manifest, each index, and an envelope", async () => {
     const c = await seatedCharter({ seats: 3, threshold: 1 });
     const f = floor("bytes");
-    const answer = floorAnswerOf(c.aid, [rowOf(await released(c, f))]);
+    const answer = floorAnswerOf(c.aid, [entryOf(await released(c, f))]);
     const tamper = (cid: string) => async (asked: string) => {
       const bytes = f.cas.get(asked) ?? null;
       return asked === cid && bytes ? Uint8Array.from([...bytes, 0]) : bytes;
@@ -148,9 +148,9 @@ describe("a vessel with no charter reads the floor off the porch's answer", () =
     const left = await released(c, floor("left"), first.cid), right = await released(c, floor("right"), first.cid);
     const all = new Map([...f.cas]); for (const x of [floor("left"), floor("right")]) for (const [k, v] of x.cas) all.set(k, v);
     const gone = new Map(f.cas); gone.delete(f.laresEnvelope);
-    expect(await readFloorAnswer({ nexus: c.aid, answer: floorAnswerOf(c.aid, [rowOf(first)]), fetchCas: fetchFrom(gone) })).toMatchObject({ ok: false, reason: "floor-envelope-pending" });
+    expect(await readFloorAnswer({ nexus: c.aid, answer: floorAnswerOf(c.aid, [entryOf(first)]), fetchCas: fetchFrom(gone) })).toMatchObject({ ok: false, reason: "floor-envelope-pending" });
     expect(await readFloorAnswer({ nexus: c.aid, answer: floorAnswerOf(c.aid, []), fetchCas: fetchFrom(f.cas) })).toMatchObject({ ok: false, reason: "no-release" });
-    expect(await readFloorAnswer({ nexus: c.aid, answer: floorAnswerOf(c.aid, [rowOf(first), rowOf(left), rowOf(right)]), fetchCas: fetchFrom(all) })).toMatchObject({ ok: false, reason: "release-unsettled" });
+    expect(await readFloorAnswer({ nexus: c.aid, answer: floorAnswerOf(c.aid, [entryOf(first), entryOf(left), entryOf(right)]), fetchCas: fetchFrom(all) })).toMatchObject({ ok: false, reason: "release-unsettled" });
     for (const junk of [null, "x", {}, { format: "lararium-floor-answer", nexus: c.aid, releases: [null] }]) {
       expect(await readFloorAnswer({ nexus: c.aid, answer: junk, fetchCas: fetchFrom(f.cas) })).toMatchObject({ ok: false, reason: "answer-malformed" });
     }

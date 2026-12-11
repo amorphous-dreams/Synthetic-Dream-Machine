@@ -264,7 +264,7 @@ export const PROMOTE_ACT_DOMAIN = mint("promote-act");
 /** A daemon or kahua promotion's ward signature: the face root over (wiki, digest, seq), made under a fresh ward unlock
  *  (seat-harness#/the-ward). Its own name, so no promote act, kahua act or swarm act verifies as one. */
 export const PROMOTE_WARD_DOMAIN = mint("promote-ward");
-/** One signed swarm control: a lei, its return, narrowing or unstringing, a rite's begin or land, a lane's state or a roster row.
+/** One signed swarm control: a lei, its return, narrowing or unstringing, a rite's begin or land, a lane's state or a roster record.
  *  Its own name, so no swarm record verifies as a promote or kahua act and none of those as a swarm control. */
 export const SWARM_ACT_DOMAIN = mint("swarm-act");
 /** A kūkulu vouch (apart from the cabal vouch edge below): the standing vessel's signature over the candidate image it walked before a kūkulu (the-worn-house#/the-pulama).
@@ -371,7 +371,7 @@ export const SEALED_LOCKBOX_BOX_DOMAIN = mint("sealed-lockbox-box");
 export const SEALED_LOCKBOX_REF_INFO = mint("sealed-lockbox-ref");
 /** A signed RECORD as it rests and travels: its kind, its clear part and its sealed part. */
 export const SEALED_RECORD_REST_DOMAIN = mint("sealed-record-rest");
-/** One ROW of the chunk index as it rests. */
+/** One RECORD of the chunk index as it rests. */
 export const SEALED_INDEX_ENTRY_DOMAIN = mint("sealed-index-record");
 /** A HAND-OVER RECORD: its clear part hashes to the record id under this name. */
 export const SEALED_HAND_OVER_DOMAIN = mint("sealed-hand-over");
@@ -633,14 +633,14 @@ export const KAHU_CABAL_ADMIT_DOMAIN = mint("kahu-cabal-admit");
 export const FLOOR_RELEASE_DOMAIN = mint("floor-release");
 
 // ── CUSTODY CARRIER CONTEXT ─────────────────────────────────────────────────────────────────────
-/** A D row's seal context: confidential material one PersonaGroup owns, sealed under that group's face custody key. */
+/** A D record's seal context: confidential material one PersonaGroup owns, sealed under that group's face custody key. */
 export const CUSTODY_D_DOMAIN = mint("custody-carrier-d");
-/** A WARDED row's seal context: the face's root seed, sealed under the face's ward key, which stays sealed while custody stands
+/** A WARDED record's seal context: the face's root seed, sealed under the face's ward key, which stays sealed while custody stands
  *  unlocked and opens fresh for one hand act (`ward-slots`). Its own name, so no face seal opens as a ward seal nor the reverse. */
 export const CUSTODY_WARD_DOMAIN = mint("custody-carrier-ward");
-/** An F row's context: deliberately public bytes. No sealed-carrier writer stands for it; the name keeps it apart. */
+/** An F record's context: deliberately public bytes. No sealed-carrier writer stands for it; the name keeps it apart. */
 export const CUSTODY_F_DOMAIN = mint("custody-carrier-f");
-/** An S row's seal context: a named node-only secret under a named node principal. */
+/** An S record's seal context: a named node-only secret under a named node principal. */
 export const CUSTODY_S_DOMAIN = mint("custody-carrier-s");
 /** A face's bond to its leaf key at one realm's Nexus, signed by the face's atom and by the leaf over one image: its own
  *  name, so no other signed shape (a feed roll, a vouch, a grant) verifies as a bond (`face-leaf-bond`). */

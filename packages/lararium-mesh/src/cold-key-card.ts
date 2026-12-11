@@ -40,7 +40,7 @@ const SEED_BYTES = 32;
 const SEED_HEX = SEED_BYTES * 2;
 const CHECK_HEX = 8;
 const CODE_HEX = SEED_HEX + CHECK_HEX;
-const GROUPS_PER_ROW = 6;
+const GROUPS_PER_LINE = 6;
 
 function unreadable(fault: "length" | "character" | "checksum" | "key" | Ed25519KeyRefusal): ColdKeyCardError {
   return new ColdKeyCardError(`cold-key-card-unreadable: ${fault}`);
@@ -125,14 +125,14 @@ const FIELD_LABEL: Readonly<Record<ColdKeyCardField, string>> = Object.freeze({
   purpose: "purpose", chairLabel: "chair", generation: "generation", charterFingerprint: "charter",
 });
 
-/** A character that breaks or hides a line. A display field holding one could print a second code row or a
+/** A character that breaks or hides a line. A display field holding one could print a second code line or a
  *  second confirm line, and a person reading the card back could not tell which to trust. */
 const UNPRINTABLE = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/;
 
 /**
- * The lines of one card: each field the caller NAMED, in the order named, then the code in rows of six
+ * The lines of one card: each field the caller NAMED, in the order named, then the code in lines of six
  * groups, then the confirm phrase. A named field with no value refuses; a field left unnamed never prints.
- * Every field prints on ONE line under its own label, so no field's text reads as a code row or a phrase.
+ * Every field prints on ONE line under its own label, so no field's text reads as a code line or a phrase.
  * With no fields named, the card shows all four, so a caller holding no charter fingerprint names the three it holds.
  */
 export function coldKeyCardLines(
@@ -152,7 +152,7 @@ export function coldKeyCardLines(
     if (typeof value === "string" && UNPRINTABLE.test(value)) throw new ColdKeyCardError(`cold-key-card-field-invalid: ${field}`);
     lines.push(`${FIELD_LABEL[field]}: ${String(value)}`);
   }
-  for (let i = 0; i < groups.length; i += GROUPS_PER_ROW) lines.push(groups.slice(i, i + GROUPS_PER_ROW).join("-"));
+  for (let i = 0; i < groups.length; i += GROUPS_PER_LINE) lines.push(groups.slice(i, i + GROUPS_PER_LINE).join("-"));
   lines.push(`confirm: ${coldKeyConfirm(groups.join("-"))}`);
   return lines;
 }

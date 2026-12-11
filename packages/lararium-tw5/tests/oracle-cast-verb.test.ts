@@ -14,7 +14,7 @@ import { bagUri } from "@lararium/mesh/lar-uris";
 import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { type Verb } from "@lararium/mesh/verb-tiddler";
 import { ORACLE_THROW_STANDS, askingCastTitle, askingId, readingTitle } from "@lararium/mesh/oracle-cast";
-import { LOOP_SLOT, ORACLE_AFFORDANCE, ORACLE_CARRIER, kaheaTarget, loopSlots, parseHasRows } from "@lararium/mesh/oracle-loop";
+import { LOOP_SLOT, ORACLE_AFFORDANCE, ORACLE_CARRIER, kaheaTarget, loopSlots, parseHasLines } from "@lararium/mesh/oracle-loop";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { bookedAsker, makeOracleCastReactor, type PackedConsult } from "../src/oracle-cast-verb.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
@@ -38,7 +38,7 @@ function canonSlot(rel: string, slot: string): string {
 const CARRIER_LOOP = canonSlot("afford/library.oracle.speaks.mem", LOOP_SLOT);
 const LOOP_CALL = kaheaTarget(CARRIER_LOOP)!;
 const LOOP_ENTRIES = canonSlot("api/pono/oracle-loop.mem", LOOP_SLOT);
-const SLOT_NAMES = loopSlots(parseHasRows(LOOP_ENTRIES)).map((s) => s.name);
+const SLOT_NAMES = loopSlots(parseHasLines(LOOP_ENTRIES)).map((s) => s.name);
 /** The loop entries as the bake resolves them into the pack: the law slot's `has` lines. */
 const PACKED_LOOP = LOOP_ENTRIES.split("\n").map((l) => l.trim()).filter((l) => l.startsWith("<<has "));
 const SHELVES = {

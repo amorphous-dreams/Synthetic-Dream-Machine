@@ -179,7 +179,7 @@ export function makeVesselResidency(
       const entry = ownEntry(catalogHandle.doc()?.tiddlers, wikiBagUri(slug));
       const wikiUrl = plainField(entry, "kind") === "private-synced" ? null : await wikiCanonAddress(wikiBagUri(slug), {
         realm: (bag) => realmStandingDocUrl(catalogHandle.doc(), bag),
-        row: () => tiddlerText(entry) ?? null,
+        entry: () => tiddlerText(entry) ?? null,
       });
       // The libraries AND the plugin offerings the wiki's recipe record names lay at boot
       // (`recipeFromRecord`) — R3: this grain's OWN recipe, never the vessel-wide floor.

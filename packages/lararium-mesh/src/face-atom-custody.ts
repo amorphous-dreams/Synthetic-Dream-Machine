@@ -7,11 +7,11 @@ export interface FaceAtomRecords {
   withRecord<T>(personaGroup: string, step: (standing: Uint8Array | undefined, write: (seed: Uint8Array) => Promise<void>) => Promise<T>): Promise<T>;
 }
 
-/** A row already holds a different seed for this face. */
+/** A record already holds a different seed for this face. */
 export class FaceAtomConflict extends Error {
   override readonly name = "FaceAtomConflict";
   constructor(readonly personaGroup: string) {
-    super(`the atom row for ${personaGroup} holds another seed`);
+    super(`the atom record for ${personaGroup} holds another seed`);
   }
 }
 
@@ -24,7 +24,7 @@ export class FaceAtomMissing extends Error {
 }
 
 function seedOf(held: Uint8Array, personaGroup: string): Uint8Array {
-  if (!(held instanceof Uint8Array) || held.length !== 32) throw new Error(`the atom row for ${personaGroup} holds no 32-byte seed`);
+  if (!(held instanceof Uint8Array) || held.length !== 32) throw new Error(`the atom record for ${personaGroup} holds no 32-byte seed`);
   return Uint8Array.from(held);
 }
 
@@ -49,7 +49,7 @@ export async function requireFaceAtomSeed(records: FaceAtomRecords, personaGroup
   return seedOf(held, personaGroup);
 }
 
-/** Return the held seed, or mint and keep one within the row's custody act. The caller zeroes the copy. */
+/** Return the held seed, or mint and keep one within the record's custody act. The caller zeroes the copy. */
 export async function standFaceAtomSeed(records: FaceAtomRecords, personaGroup: string): Promise<Uint8Array> {
   requireGroup(personaGroup);
   return records.withRecord(personaGroup, async (standing, write) => {
@@ -63,7 +63,7 @@ export async function standFaceAtomSeed(records: FaceAtomRecords, personaGroup: 
   });
 }
 
-/** Keep a founding seed once, and refuse a different seed without changing the row. */
+/** Keep a founding seed once, and refuse a different seed without changing the record. */
 export async function keepFaceAtomSeed(records: FaceAtomRecords, personaGroup: string, seed: Uint8Array): Promise<"minted" | "kept"> {
   faceAtomKeyFromSeed(seed, personaGroup);
   return records.withRecord(personaGroup, async (standing, write) => {

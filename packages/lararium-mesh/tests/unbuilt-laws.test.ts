@@ -78,7 +78,7 @@ describe("④ promotion into canon", () => {
     expect(crossingDirection({ from: "veil", to: "public" }).direction).toBe("outward");
   });
 
-  test.skip("A SESSION-FORM TITLE ARRIVING BY SYNC SURFACES TO THE OPERATOR — DEFERRED: lar-uri#/security binds a userinfo-bearing title that reaches stable storage to surface as a violation. The store's WRITE door refuses one by name (`title-law.ts`, every put, family and tombstone). A record a PEER's change carries merges into the document beneath that door, so a session-form key a peer wrote arrives unremarked. Wakes when the sync boundary gains a rail: a reader over an arriving change that names each session-form title on the ward-alert rail, with a durable audit row, and leaves the record where it stands.", () => {
+  test.skip("A SESSION-FORM TITLE ARRIVING BY SYNC SURFACES TO THE OPERATOR — DEFERRED: lar-uri#/security binds a userinfo-bearing title that reaches stable storage to surface as a violation. The store's WRITE door refuses one by name (`title-law.ts`, every put, family and tombstone). A record a PEER's change carries merges into the document beneath that door, so a session-form key a peer wrote arrives unremarked. Wakes when the sync boundary gains a rail: a reader over an arriving change that names each session-form title on the ward-alert rail, with a durable audit entry, and leaves the record where it stands.", () => {
     expect(Object.keys(mesh)).toContain("sessionFormTitlesArrivedIn");
   });
 
@@ -190,7 +190,7 @@ describe("⑨ the dyad, specified and unwired", () => {
   });
 
   // KEPT — ONE RECOVERY CONTACT SET NEVER SPANS COMPARTMENTS: `lares persona recovery-contact enrol` gathers every other face's set off
-  // this vessel's own rows and refuses a key one of them holds (`recovery-contact-key-serves-another-face`,
+  // this vessel's own entries and refuses a key one of them holds (`recovery-contact-key-serves-another-face`,
   // persona-policy#/distinct-recovery). Witnessed in mesh tests/recovery-contact-enrolment.test.ts and node
   // tests/recovery-contact-enrolment.test.ts (G2).
   test("the recovery contact compartment check is exported", () => {
@@ -316,11 +316,11 @@ describe("⑧ a joined vessel reads its Nexus's board", () => {
     const pin = readFileSync(
       join(import.meta.dirname, "..", "..", "lararium-node", "src", "hearth-dial-pin.ts"), "utf8");
     // BOTH HALVES OR NEITHER: a url with no gate key dials a door it cannot prove, and a key with no url
-    // names no door — the packer packs the dial rows (the sync url among them) only where it holds both. The
+    // names no door — the packer packs the dial entries (the sync url among them) only where it holds both. The
     // gate key alone still packs as the island half, which names a board and dials nothing.
     expect(pin).toMatch(/HEARTH_SYNC_URL_TIDDLER/);
     expect(pin).toMatch(/HEARTH_GATE_KEY_TIDDLER/);
-    expect(pin, "the packer lets a half pin through").toMatch(/\.\.\.\(syncUrl && gatePubKey \? \{[\s\S]{0,400}?row\(HEARTH_SYNC_URL_TIDDLER, syncUrl\),\s*\} : \{\}\),/);
+    expect(pin, "the packer lets a half pin through").toMatch(/\.\.\.\(syncUrl && gatePubKey \? \{[\s\S]{0,400}?tiddler\(HEARTH_SYNC_URL_TIDDLER, syncUrl\),\s*\} : \{\}\),/);
     // And the boot READS it — a pin nothing consults leaves the hearth re-learning by hand, which is the
     // deferral's own words.
     const boot = readFileSync(
@@ -429,11 +429,11 @@ describe("⑥ the node runner without grammar caps", () => {
 describe("⑩ removal's reach, past the gates that stand built", () => {
   test("A SEAT WITHOUT STANDING GETS REVOKED — kapae#/keys. A pure planner reads a fold of the edge boards and names each seat that outlived its standing, and each counted raise that still owes one roll of the seat it names; a seat no counted raise names owes nothing, and a reading with no counted raise behind it moves no key.", () => {
     const seat = { group: "0xgroup", member: "0xmember" };
-    const row = { scope: "s", edgeId: "e", seat, aside: true, raiseCids: ["r1"], seatStands: true };
-    const plan = (rows: (typeof row)[], rolled: string[] = []) => mesh.planSeatDuties({ seats: rows, rolled: () => new Set(rolled), selfAside: () => false });
-    expect(plan([row])).toEqual([{ kind: "revoke", scope: "s", edgeId: "e", seat, raiseCids: ["r1"], then: "leave-out" }]);
-    expect(plan([{ ...row, raiseCids: [] }])).toEqual([]);
-    expect(plan([{ ...row, seatStands: false }])).toEqual([{ kind: "settled", scope: "s", edgeId: "e", seat, raiseCids: ["r1"] }]);
+    const entry = { scope: "s", edgeId: "e", seat, aside: true, raiseCids: ["r1"], seatStands: true };
+    const plan = (entries: (typeof entry)[], rolled: string[] = []) => mesh.planSeatDuties({ seats: entries, rolled: () => new Set(rolled), selfAside: () => false });
+    expect(plan([entry])).toEqual([{ kind: "revoke", scope: "s", edgeId: "e", seat, raiseCids: ["r1"], then: "leave-out" }]);
+    expect(plan([{ ...entry, raiseCids: [] }])).toEqual([]);
+    expect(plan([{ ...entry, seatStands: false }])).toEqual([{ kind: "settled", scope: "s", edgeId: "e", seat, raiseCids: ["r1"] }]);
   });
 
   test("A LIFT SEATS AFRESH AND RETURNS NO EARLIER KEY — kapae#/re-admission. A raise and its lift read together still revoke the earlier seat and name a fresh one after it; a lifted raise reads `owing` until the vessel answers it, and `returned` from then on.", () => {
@@ -446,10 +446,10 @@ describe("⑩ removal's reach, past the gates that stand built", () => {
     expect(mesh.edgeStandingOf(reading, new Set(["r1"]))).toBe("returned");
   });
 
-  test("A VESSEL UNDER ITS OWN SHADOW MINTS NO KEY EPOCH, AND THE FORK SURFACES — kapae#/keys, mutual removal. The plan holds one forked row for a scope where this vessel reads a shadow over its own edge, and `forkStandsOver` names two parties that each stand set aside under a raise the other signed.", () => {
+  test("A VESSEL UNDER ITS OWN SHADOW MINTS NO KEY EPOCH, AND THE FORK SURFACES — kapae#/keys, mutual removal. The plan holds one forked entry for a scope where this vessel reads a shadow over its own edge, and `forkStandsOver` names two parties that each stand set aside under a raise the other signed.", () => {
     const seat = { group: "0xgroup", member: "0xmember" };
-    const row = { scope: "s", edgeId: "e", seat, aside: true, raiseCids: ["r1"], seatStands: true };
-    expect(mesh.planSeatDuties({ seats: [row], rolled: () => new Set(), selfAside: () => true })).toEqual([{ kind: "forked", scope: "s" }]);
+    const entry = { scope: "s", edgeId: "e", seat, aside: true, raiseCids: ["r1"], seatStands: true };
+    expect(mesh.planSeatDuties({ seats: [entry], rolled: () => new Set(), selfAside: () => true })).toEqual([{ kind: "forked", scope: "s" }]);
     expect(Object.keys(mesh)).toContain("forkStandsOver");
   });
 
@@ -458,7 +458,7 @@ describe("⑩ removal's reach, past the gates that stand built", () => {
     expect(mesh.readEdgeActPartial({ kind: "edge-act-partial", scope: "ab".repeat(32), subject: { kind: "member", member: "cd".repeat(32) }, act: {} })).toBeNull();
   });
 
-  // WAVE-THREE PREP. Each row names one unbuilt law; its separately named behavioral file runs a green
+  // WAVE-THREE PREP. Each entry names one unbuilt law; its separately named behavioral file runs a green
   // control by default and the red under LAR_UNBUILT_REDS=1. No production source or signed bytes move here.
   test("A GENESIS READS ONLY WITH EVERY SEAT'S INCEPTION SIGNATURE — COFOUND_REQUIRES_TWO_INCEPTION_SIGNATURES; nexus-cofound-law.test.ts holds the one-signature, split-image, doubled and foreign vectors.", async () => {
     const { inception, ...bare } = (await seatedCharter({ seats: 2, threshold: 2, seed: 77 })).chain[0]!;
@@ -545,7 +545,7 @@ describe("⑫ session, sealed rest and hosting launch gates", () => {
     expect(browser).toMatch(/\.mountSurface\(/);
   });
 
-  test("BROWSER_SECRET_ROWS_REST_UNDER_THE_SLOT — cleartext lives in the live wiki and the person's projected files alone: a browser face's per-Nexus keys, face-scoped keys, address secret, pending join and walk records rest as custody rows under the slot tree, and the schema keeps no clear store for them. `packages/lararium-browser/tests/browser-secret-census.test.ts` measures the whole database.", () => {
+  test("BROWSER_SECRET_ENTRIES_REST_UNDER_THE_SLOT — cleartext lives in the live wiki and the person's projected files alone: a browser face's per-Nexus keys, face-scoped keys, address secret, pending join and walk records rest as custody entries under the slot tree, and the schema keeps no clear store for them. `packages/lararium-browser/tests/browser-secret-census.test.ts` measures the whole database.", () => {
     const identity = stripped(["lararium-browser", "src", "browser-vessel-identity.ts"]);
     expect(identity).not.toMatch(/createObjectStore\((NEXUS_KEY_STORE|VESSEL_FACE_KEY_STORE|WALK_STORE)\)/);
     const join = stripped(["lararium-browser", "src", "browser-fleet-join.ts"]);
@@ -574,7 +574,7 @@ describe("⑫ session, sealed rest and hosting launch gates", () => {
     }
   });
 
-  test("SERVING_CHECKS_WALKER_GRANT_WITH_PUBLIC_HALF — H8's signed grant stands in `walker-grant.ts`: the epoch's grant key signs it and a serving checker reads it under the public half alone, holding no minting secret. Behaviour per axis in walker-grant.test.ts; E's walker arm and the serving rows wait on the live cut", async () => {
+  test("SERVING_CHECKS_WALKER_GRANT_WITH_PUBLIC_HALF — H8's signed grant stands in `walker-grant.ts`: the epoch's grant key signs it and a serving checker reads it under the public half alone, holding no minting secret. Behaviour per axis in walker-grant.test.ts; E's walker arm and the serving entries wait on the live cut", async () => {
     const hostingSeed = new Uint8Array(32).fill(42), nexusAid = "nexus-" + "a".repeat(64);
     const hostingKey = hex(await ed25519.getPublicKeyAsync(hostingSeed));
     const delegation = await signHostingDelegation({ seatSeed: new Uint8Array(32).fill(41), nexusAid, hostingKey });

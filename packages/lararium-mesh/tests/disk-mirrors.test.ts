@@ -177,7 +177,7 @@ describe("resolveDiskMirrors — one folder answers a working layer, and nothing
 // A REALM HOLDS ITS WIKIS UNDER ITS PET NAME (operator rulings 2026-11-19): the node's per-wiki grants read the realm labels at
 // each mount (`realmBase`, which mints a realm's default label on first read), so a wiki lays its working layer under
 // `realms/<pet>/wikis/<slug>` and its canon bag under `realms/<pet>/bags/<slug>`, never under a plain `wikis/`. A base that names
-// no folder (a refusal the host logs) lays none. A workspace a share row binds and a sourced slug's canon source answer first.
+// no folder (a refusal the host logs) lays none. A workspace a share entry binds and a sourced slug's canon source answer first.
 describe("resolveDiskMirrors — a realm's pet name roots its wikis and bags", () => {
   const realms: Record<string, string> = {};
   const grant = (workspaces: Record<string, string> = {}): DiskMirrorGrant => [

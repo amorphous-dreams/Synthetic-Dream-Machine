@@ -3,7 +3,7 @@ import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import type { Verb } from "@lararium/mesh/verb-tiddler";
 import type { LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
-import { OUTCOME_ERROR_BOUND, OUTCOME_URI_PREFIX, VERB_RESULT_KEY, VERB_URI_PREFIX, buildVerb, parseVerb, verbInputDigest, verdictRowOf } from "@lararium/mesh/verb-tiddler";
+import { OUTCOME_ERROR_BOUND, OUTCOME_URI_PREFIX, VERB_RESULT_KEY, VERB_URI_PREFIX, buildVerb, parseVerb, verbInputDigest, verdictEntryOf } from "@lararium/mesh/verb-tiddler";
 import { answerRingOf } from "@lararium/mesh/answer-home";
 import { addCallTouches } from "@lararium/mesh/call-touches";
 import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
@@ -367,7 +367,7 @@ describe("verb-vm", () => {
       expect(entry["refusal"]).toBe("bag-retired");
       expect(answerRingOf(daemon).get("req-entry-err")?.tiddler["error-message"]).toBe(long);
       // CONTROL: a short message rests whole and names no hash.
-      const short = verdictRowOf({ tiddler: { title: `${OUTCOME_URI_PREFIX}x`, status: "error", "error-message": "boom" } } as never).tiddler as Record<string, unknown>;
+      const short = verdictEntryOf({ tiddler: { title: `${OUTCOME_URI_PREFIX}x`, status: "error", "error-message": "boom" } } as never).tiddler as Record<string, unknown>;
       expect(short["error-message"]).toBe("boom");
       expect(short["error-sha256"]).toBeUndefined();
     });

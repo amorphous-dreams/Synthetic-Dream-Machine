@@ -8,15 +8,15 @@ import { Repo } from "@automerge/automerge-repo";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import { floorEnvelopeCid } from "../src/floor-envelope.js";
-import { floorRowOf } from "../src/floor-manifest.js";
+import { floorEntryOf } from "../src/floor-manifest.js";
 import { FLOOR_ADOPTION_MOVED, FLOOR_BASE_META, adoptFloorUnder, floorDraftTitle, floorMerge, armFloorAdoption, floorBaseOf, floorOverlayStore, floorOverlayWrite } from "../src/floor-overlay.js";
-import { FLOOR_CID_FIELD, SKINNY_FIELD, floorBagOfRows, floorHold, floorReadFace } from "../src/floor-bag.js";
+import { FLOOR_CID_FIELD, SKINNY_FIELD, floorBagOfTiddlers, floorHold, floorReadFace } from "../src/floor-bag.js";
 import type { ChangeOrigin, LarTiddlerRecord } from "../src/tiddler-store.js";
 
 const T = "lar:///ha.ka.ba/lares/api/overlay-carrier";
 const floorRecord: LarTiddlerRecord = { tiddler: { title: T, text: "floor text", tags: ["a"] } };
 const floors: Record<string, LarTiddlerRecord> = { [T]: floorRecord };
-const bag = floorBagOfRows("lares", floors);
+const bag = floorBagOfTiddlers("lares", floors);
 const bagFor = (title: string) => (bag.has(title) ? bag : null);
 const floorCid = bag.cidOf(T)!;
 const origin: ChangeOrigin = { kind: "tw-local", instanceId: "floor-overlay-test" };
@@ -25,7 +25,7 @@ describe("the floor overlay decision", () => {
   test("a changed record carries the floor record's envelope CID as its base", () => {
     const write = floorOverlayWrite({ tiddler: { title: T, text: "live edit", tags: ["a"] } }, floorCid);
     expect(write.act).toBe("put");
-    expect(write.act === "put" && write.record.meta?.[FLOOR_BASE_META]).toBe(floorEnvelopeCid(floorRowOf(T, floorRecord)!));
+    expect(write.act === "put" && write.record.meta?.[FLOOR_BASE_META]).toBe(floorEnvelopeCid(floorEntryOf(T, floorRecord)!));
   });
 
   test("a record equal to its floor whole clears; one differing in hot stamps alone stays an entry (G7); born live carries no base", () => {
@@ -33,7 +33,7 @@ describe("the floor overlay decision", () => {
     const stamped = { tiddler: { title: T, text: "floor text", tags: ["a"], modified: "20261209000000000", modifier: "someone" } } as unknown as LarTiddlerRecord;
     expect(floorOverlayWrite(stamped, floorCid).act).toBe("put");
     // The index CID names the same envelope the record cuts to: no envelope opens to decide.
-    expect(floorCid).toBe(floorEnvelopeCid(floorRowOf(T, floorRecord)!));
+    expect(floorCid).toBe(floorEnvelopeCid(floorEntryOf(T, floorRecord)!));
     const born = floorOverlayWrite({ tiddler: { title: "lar:///x", text: "new" }, meta: { [FLOOR_BASE_META]: "0".repeat(64) } }, null);
     expect(born.act === "put" && born.record.meta?.[FLOOR_BASE_META]).toBeUndefined();
   });
@@ -47,7 +47,7 @@ describe("a live canon slot's store writes as an overlay", () => {
     await store.put({ tiddler: { title: T, text: "live edit", tags: ["a"] } }, origin);
     const held = await doc.get(T);
     expect(held?.tiddler.text).toBe("live edit");
-    expect(held?.meta?.[FLOOR_BASE_META]).toBe(floorEnvelopeCid(floorRowOf(T, floorRecord)!));
+    expect(held?.meta?.[FLOOR_BASE_META]).toBe(floorEnvelopeCid(floorEntryOf(T, floorRecord)!));
     await store.put({ tiddler: { title: T, text: "floor text", tags: ["a"] } }, origin);
     expect(await doc.get(T)).toBeNull();
     // A family put clears the same way, inside its one change.
@@ -77,12 +77,12 @@ describe("born-live entries remember absence (G6)", () => {
     const repo = new Repo({ sharePolicy: async () => true });
     const doc = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), "lar:///ha.ka.ba/bags/lares");
     const B = "lar:///born-then-canon";
-    let floorNow = floorBagOfRows("lares", {});
+    let floorNow = floorBagOfTiddlers("lares", {});
     const store = floorOverlayStore(doc, (title) => (floorNow.has(title) ? floorNow : null));
     await store.put({ tiddler: { title: B, text: "born live" } }, origin);
     expect(floorBaseOf(await doc.get(B))).toBeUndefined();
     // The floor gains the title: an edit never adopts the new floor as its base (adoption's two-way merge reads it).
-    floorNow = floorBagOfRows("lares", { [B]: { tiddler: { title: B, text: "canon arrived" } } });
+    floorNow = floorBagOfTiddlers("lares", { [B]: { tiddler: { title: B, text: "canon arrived" } } });
     await store.put({ tiddler: { title: B, text: "edited again" } }, origin);
     expect(floorBaseOf(await doc.get(B))).toBeUndefined();
     // A write equal to the floor now retracts (G7), whatever base the entry held.
@@ -122,7 +122,7 @@ describe("a rebase names a new base alone (G6, metadata-only puts)", () => {
 describe("adoption retracts what the floor now carries whole (G7, C0.6)", () => {
   const fresh = () => new AutomergeDocStore(new Repo({ sharePolicy: async () => true }).create<LarDoc>(emptyLarDoc()), "lar:///ha.ka.ba/bags/lares");
   const B = "lar:///born-then-canon";
-  const pulledOf = (rows: Record<string, LarTiddlerRecord>) => { const b = floorBagOfRows("lares", rows); return (t: string) => (b.has(t) ? b : null); };
+  const pulledOf = (tiddlers: Record<string, LarTiddlerRecord>) => { const b = floorBagOfTiddlers("lares", tiddlers); return (t: string) => (b.has(t) ? b : null); };
 
   test("a matching entry and a born-live match retract; a conflicting one waits where no draft door stands; a rerun writes nothing", async () => {
     const doc = fresh();
@@ -201,7 +201,7 @@ describe("adoption retracts what the floor now carries whole (G7, C0.6)", () => 
 describe("floor conflicts ride drafts, never verbs (road step-5b §A): the moved-under entry merges three ways", () => {
   const fresh = () => new AutomergeDocStore(new Repo({ sharePolicy: async () => true }).create<LarDoc>(emptyLarDoc()), "lar:///ha.ka.ba/bags/lares");
   const baseAt = (cid: string) => bag.openCid(cid);
-  const floorOf = (rows: Record<string, LarTiddlerRecord>) => { const b = floorBagOfRows("lares", rows); return { b, bagFor: (t: string) => (b.has(t) ? b : null) }; };
+  const floorOf = (tiddlers: Record<string, LarTiddlerRecord>) => { const b = floorBagOfTiddlers("lares", tiddlers); return { b, bagFor: (t: string) => (b.has(t) ? b : null) }; };
   const drafted = () => { const drafts: LarTiddlerRecord[] = []; return { drafts, standDraft: async (d: LarTiddlerRecord) => { drafts.push(d); return true; } }; };
 
   test("no conflict: the entry rebases onto the new CID carrying its own moved field and canon's", async () => {
@@ -297,8 +297,8 @@ describe("floor conflicts ride drafts, never verbs (road step-5b §A): the moved
 
 describe("the live floor swap (floor-design §18 G7, C0b): the hold publishes the new floor, then names what moved", () => {
   const E = "lar:///ha.ka.ba/lares/api/born-live", W = "lar:///ha.ka.ba/lares/api/withdrawn";
-  const before = floorBagOfRows("lares", { [T]: floorRecord, [W]: { tiddler: { title: W, text: "leaves" } } });
-  const after = floorBagOfRows("lares", { [T]: floorRecord, [E]: { tiddler: { title: E, text: "the live edit, now canon" } } });
+  const before = floorBagOfTiddlers("lares", { [T]: floorRecord, [W]: { tiddler: { title: W, text: "leaves" } } });
+  const after = floorBagOfTiddlers("lares", { [T]: floorRecord, [E]: { tiddler: { title: E, text: "the live edit, now canon" } } });
 
   test("a swap names the moved titles and the withdrawn ones; the read face speaks each, the new header or a withdrawal", async () => {
     const hold = floorHold([before]);

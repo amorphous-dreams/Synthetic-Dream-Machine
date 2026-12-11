@@ -14,7 +14,7 @@
  * A KEY REACHES REST BEFORE ANY VALUE SEALS UNDER IT. A mint wraps and stores the lockbox, signs and verifies
  * the key version record, counts the version, then stores the record. A stop between leaves a lockbox no
  * record names: it delivers nothing. A sealed value reaches rest before the manifest that names it, and the
- * manifest before its index rows.
+ * manifest before its index lines.
  *
  * ONE MANIFEST FOR EACH WRITE BATCH. A seal of a blob, or of a batch of document values (`sealValues`: changes and
  * checkpoints, each under its own logical reference with its own parent addresses), signs one manifest, and that
@@ -149,7 +149,7 @@ export interface AdmissionEvidence {
   readonly certificate: RecordCertificate;
 }
 export interface ContentKeyHolderPorts {
-  /** Durable rest for lockboxes, records and index rows. It holds no secret. */
+  /** Durable rest for lockboxes, records and index lines. It holds no secret. */
   readonly store: SealedStore;
   /** The key shore that wraps and opens lockboxes. */
   readonly shore: LockboxWrapShore;
@@ -369,10 +369,10 @@ interface Line {
    *  MUST do one of the two (sealed-doc-store test H1 holds the arrival leg). */
   readonly heads:    Map<KeyVersionId, Set<RecordId>>;
   /** Beside each counted heads set: the manifests the count read and refused (no verified manifest cites them), and
-   *  the names of the index rows that rested under the version when the count stood. Both ride the heads note
+   *  the names of the index lines that rested under the version when the count stood. Both ride the heads note
    *  (`#notedHeads`). */
   readonly refused:  Map<KeyVersionId, Set<RecordId>>;
-  readonly rows:     Map<KeyVersionId, Set<string>>;
+  readonly indexLines:     Map<KeyVersionId, Set<string>>;
   /** A removal version stands in this founding's rest, verified under its own key, whether or not this reader's
    *  evidence counted it: the seat rolled here once (`holdsRemoval`). */
   rolled?: boolean;
@@ -428,40 +428,40 @@ const digestsOf = (note: Uint8Array | null): string[] => {
 };
 
 /** THE HEADS NOTE of one founding and one key version: the heads a count stood on, the manifests it refused, and a
- *  digest of the index row names that rested under the version then, under a tag keyed to the version's content key
+ *  digest of the index line names that rested under the version then, under a tag keyed to the version's content key
  *  (`headsNoteTagOf`). Its name reads opaque (a digest of the founding and the version). It caches and authorizes
  *  nothing: a note whose tag fails reads as none, every id it names verifies again before it counts, and any doubt
  *  walks the shelf. */
-interface HeadsNote { readonly rows: string; readonly heads: readonly RecordId[]; readonly refused: readonly RecordId[] }
+interface HeadsNote { readonly indexLines: string; readonly heads: readonly RecordId[]; readonly refused: readonly RecordId[] }
 const headsNote = (locator: BagLocator, keyVersion: KeyVersionId): string => ownNote("heads", locator, keyVersion);
 /** The bytes that clear a heads note: an own note's latest write replaces, and empty bytes read as no note. */
 const NO_NOTE = new Uint8Array(0);
-/** The digest of a row set: its names sorted, one to a line. Only the exact set reads the same. */
-const rowsDigestOf = (names: Iterable<string>): string => hex(sha256(utf8Bytes([...names].sort().join("\n"))));
-const EMPTY_ROWS = rowsDigestOf([]);
-/** The index row names a manifest rests: each carries the manifest's id, so none repeats another's. */
-const rowNamesOf = (manifest: VerifiedRecord<"manifest">): string[] => indexEntriesOf(manifest).map(indexEntryNameOf);
+/** The digest of a line set: its names sorted, one to a line. Only the exact set reads the same. */
+const linesDigestOf = (names: Iterable<string>): string => hex(sha256(utf8Bytes([...names].sort().join("\n"))));
+const EMPTY_LINES = linesDigestOf([]);
+/** The index line names a manifest rests: each carries the manifest's id, so none repeats another's. */
+const lineNamesOf = (manifest: VerifiedRecord<"manifest">): string[] => indexEntriesOf(manifest).map(indexEntryNameOf);
 const headsNoteBody = (note: HeadsNote): Uint8Array =>
-  utf8Bytes(JSON.stringify({ heads: [...note.heads].sort(ascending), refused: [...note.refused].sort(ascending), rows: note.rows }));
+  utf8Bytes(JSON.stringify({ heads: [...note.heads].sort(ascending), refused: [...note.refused].sort(ascending), indexLines: note.indexLines }));
 function encodeHeadsNote(note: HeadsNote, key: ContentKey, locator: BagLocator, keyVersion: KeyVersionId): Uint8Array {
   const body = headsNoteBody(note);
-  return utf8Bytes(JSON.stringify({ heads: [...note.heads].sort(ascending), refused: [...note.refused].sort(ascending), rows: note.rows, tag: headsNoteTagOf(key, locator, keyVersion, body) }));
+  return utf8Bytes(JSON.stringify({ heads: [...note.heads].sort(ascending), refused: [...note.refused].sort(ascending), indexLines: note.indexLines, tag: headsNoteTagOf(key, locator, keyVersion, body) }));
 }
 /** A heads note that reads whole and carries its own tag; null for anything else. A note that names neither a head nor a
- *  refusal over rows that rest names no count a walk could stand, and reads as none. */
+ *  refusal over lines that rest names no count a walk could stand, and reads as none. */
 function readHeadsNote(bytes: Uint8Array | null, key: ContentKey, locator: BagLocator, keyVersion: KeyVersionId): HeadsNote | null {
   if (bytes === null || bytes.length === 0) return null;
   let raw: unknown;
   try { raw = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)); } catch { return null; }
   if (typeof raw !== "object" || raw === null) return null;
-  const { rows, heads, refused, tag } = raw as Record<string, unknown>;
+  const { indexLines, heads, refused, tag } = raw as Record<string, unknown>;
   const ids = (value: unknown): RecordId[] | null =>
     Array.isArray(value) && value.every((id) => readRecordId(id) !== null) ? [...new Set(value as RecordId[])] : null;
   const h = ids(heads), r = ids(refused);
-  if (typeof rows !== "string" || !/^[0-9a-f]{64}$/.test(rows) || typeof tag !== "string" || !/^[0-9a-f]{64}$/.test(tag) || h === null || r === null) return null;
-  const note: HeadsNote = { rows, heads: h, refused: r };
+  if (typeof indexLines !== "string" || !/^[0-9a-f]{64}$/.test(indexLines) || typeof tag !== "string" || !/^[0-9a-f]{64}$/.test(tag) || h === null || r === null) return null;
+  const note: HeadsNote = { indexLines, heads: h, refused: r };
   if (!constantTimeBytesEqual(hexToBytes(tag), hexToBytes(headsNoteTagOf(key, locator, keyVersion, headsNoteBody(note))))) return null;
-  if (h.length === 0 && r.length === 0 && rows !== EMPTY_ROWS) return null;
+  if (h.length === 0 && r.length === 0 && indexLines !== EMPTY_LINES) return null;
   return note;
 }
 
@@ -485,7 +485,7 @@ export class ContentKeyHolder {
     this.#locked = true;
     for (const bag of this.#bags?.values() ?? []) for (const line of bag.lines.values()) {
       for (const key of line.keys.values()) key.fill(0);
-      line.keys.clear(); line.records.clear(); line.carried.clear(); line.manifests.clear(); line.heads.clear(); line.refused.clear(); line.rows.clear(); line.why.clear();
+      line.keys.clear(); line.records.clear(); line.carried.clear(); line.manifests.clear(); line.heads.clear(); line.refused.clear(); line.indexLines.clear(); line.why.clear();
     }
     this.#bags?.clear();
     this.#bags = null;
@@ -572,7 +572,7 @@ export class ContentKeyHolder {
         let bag = bags.get(bagId);
         if (!bag) { bag = { bagId, lines: new Map() }; bags.set(bagId, bag); }
         let line = bag.lines.get(locator);
-        if (!line) { line = { locator, lineage: KeyLineage.empty(), keys: new Map(), records: new Map(), carried: new Map(), why: new Map(), manifests: new Map(), heads: new Map(), refused: new Map(), rows: new Map() }; bag.lines.set(locator, line); }
+        if (!line) { line = { locator, lineage: KeyLineage.empty(), keys: new Map(), records: new Map(), carried: new Map(), why: new Map(), manifests: new Map(), heads: new Map(), refused: new Map(), indexLines: new Map() }; bag.lines.set(locator, line); }
         if (line.keys.has(keyVersion)) key.fill(0); else line.keys.set(keyVersion, key);
         // A CHAINED BOX (a span declared shareable) delivers each earlier key of its span too: the records count each alike.
         for (const link of chain ?? []) { if (line.keys.has(link.keyVersion)) link.key.fill(0); else line.keys.set(link.keyVersion, link.key); }
@@ -595,7 +595,7 @@ export class ContentKeyHolder {
       if (!standingMoved && !arrived) for (const [version, heads] of was.heads) {
         line.heads.set(version, new Set(heads));
         line.refused.set(version, new Set(was.refused.get(version) ?? []));
-        if (was.rows.has(version)) line.rows.set(version, new Set(was.rows.get(version)!));
+        if (was.indexLines.has(version)) line.indexLines.set(version, new Set(was.indexLines.get(version)!));
       }
     }
     // Keys the earlier reading held leave with it.
@@ -776,7 +776,7 @@ export class ContentKeyHolder {
     const named = await this.#sign("manifest", manifest, { writer: sessionWriter(signer) }, bag.bagId, line.locator, key, signer);
     if (isRefusal(named)) return named;
     // THE CHECKPOINT RECORD RESTS LAST (P2-6): the base's standing reads that record, so it stands only once its value,
-    // its manifest and their index rows rest; a stop before it leaves the base unstood, and the repair cuts it afresh.
+    // its manifest and their index lines rest; a stop before it leaves the base unstood, and the repair cuts it afresh.
     await this.#rest(() => this.#ports.values.write(sealed.chunk.address, sealed.chunk.sealed));
     await this.#noteAhead(line, named.verified);
     const id = await this.#rest(() => store.putRecord(named.carried));
@@ -828,7 +828,7 @@ export class ContentKeyHolder {
       heads = new Set(noted.heads);
       line.heads.set(keyVersion, heads);
       line.refused.set(keyVersion, new Set(noted.refused));
-      line.rows.set(keyVersion, noted.rows);
+      line.indexLines.set(keyVersion, noted.indexLines);
     }
     if (heads === undefined) {
       // ONE PASS: the copies the shelf's one listing carries verify here, by id, and no manifest asks the store again.
@@ -867,27 +867,27 @@ export class ContentKeyHolder {
       line.heads.set(keyVersion, heads);
       line.refused.set(keyVersion, refused);
       // The note rests ahead of the manifest this count serves (`#noteAhead`).
-      line.rows.set(keyVersion, new Set((await this.#ports.store.heldNames(line.locator, keyVersion)).rows));
+      line.indexLines.set(keyVersion, new Set((await this.#ports.store.heldNames(line.locator, keyVersion)).indexLines));
     }
     return [...heads].sort(ascending);
   }
 
   /**
    * THE HEADS A NOTE NAMES, where every check holds; null sends the count to the walk. The note's tag verifies under the
-   * version's content key (a hand that holds no key forges none), the names of the version's index rows digest to what
-   * the note saw (every manifest rested under the version adds rows whose names carry its id, so a genuine earlier note
-   * serves again only over its exact row set), every head it names verifies under this founding and version and no other
+   * version's content key (a hand that holds no key forges none), the names of the version's index lines digest to what
+   * the note saw (every manifest rested under the version adds lines whose names carry its id, so a genuine earlier note
+   * serves again only over its exact line set), every head it names verifies under this founding and version and no other
    * named head cites it, and every manifest it names refused still fails its reading (a standing that moved may admit
    * one, and then the heads move under it). The walk visits the heads and the refused alone, so a note whose every visit
    * reads alike stands for the walk. Whatever a note gets wrong sends the count to the walk; it never admits a manifest
    * that fails its reading, and no clock decides whether it serves.
    */
-  async #notedHeads(bag: Bag, line: Line, key: ContentKey, keyVersion: KeyVersionId): Promise<{ readonly heads: readonly RecordId[]; readonly refused: readonly RecordId[]; readonly rows: Set<string> } | null> {
+  async #notedHeads(bag: Bag, line: Line, key: ContentKey, keyVersion: KeyVersionId): Promise<{ readonly heads: readonly RecordId[]; readonly refused: readonly RecordId[]; readonly indexLines: Set<string> } | null> {
     const { store } = this.#ports;
     const note = readHeadsNote(await store.own(headsNote(line.locator, keyVersion)), key, line.locator, keyVersion);
     if (note === null) return null;
-    const rows = new Set((await store.heldNames(line.locator, keyVersion)).rows);
-    if (rowsDigestOf(rows) !== note.rows) return null;
+    const indexLines = new Set((await store.heldNames(line.locator, keyVersion)).indexLines);
+    if (linesDigestOf(indexLines) !== note.indexLines) return null;
     const cited = new Set<RecordId>();
     for (const id of note.heads) {
       const manifest = await this.#manifest(bag, line, key, id);
@@ -896,25 +896,25 @@ export class ContentKeyHolder {
     }
     if (note.heads.some((id) => cited.has(id))) return null;
     for (const id of note.refused) if ((await this.#manifest(bag, line, key, id)) !== null) return null;
-    return { heads: note.heads, refused: note.refused, rows };
+    return { heads: note.heads, refused: note.refused, indexLines };
   }
 
   /**
-   * THE NOTE RESTS AHEAD OF ITS MANIFEST: the heads and rows the version will hold once this manifest and its rows rest,
+   * THE NOTE RESTS AHEAD OF ITS MANIFEST: the heads and lines the version will hold once this manifest and its lines rest,
    * written before either does, or a clear where no count stands. Every stop between then reads as doubt: a manifest that
-   * never rested fails the noted head's reading, and one whose rows never rested leaves a row set the note's digest never
-   * saw; either sends the next count to the walk. A note that fails to rest leaves the seal standing: the rows the
-   * manifest adds move the row set past the earlier note's, and the next count walks.
+   * never rested fails the noted head's reading, and one whose lines never rested leaves a line set the note's digest never
+   * saw; either sends the next count to the walk. A note that fails to rest leaves the seal standing: the lines the
+   * manifest adds move the line set past the earlier note's, and the next count walks.
    */
   async #noteAhead(line: Line, manifest: VerifiedRecord<"manifest">): Promise<void> {
     const version = manifest.body.keyVersion;
-    const heads = line.heads.get(version), rows = line.rows.get(version), key = line.keys.get(version);
+    const heads = line.heads.get(version), indexLines = line.indexLines.get(version), key = line.keys.get(version);
     let bytes: Uint8Array = NO_NOTE;
-    if (heads !== undefined && rows !== undefined && key !== undefined) {
+    if (heads !== undefined && indexLines !== undefined && key !== undefined) {
       const after = new Set(heads);
       for (const parent of manifest.body.parents) after.delete(parent);
       after.add(manifest.id);
-      const note = { rows: rowsDigestOf(new Set([...rows, ...rowNamesOf(manifest)])), heads: [...after], refused: [...(line.refused.get(version) ?? [])] };
+      const note = { indexLines: linesDigestOf(new Set([...indexLines, ...lineNamesOf(manifest)])), heads: [...after], refused: [...(line.refused.get(version) ?? [])] };
       bytes = encodeHeadsNote(note, key, line.locator, version);
     }
     try { await this.#rest(() => this.#ports.store.noteOwn(headsNote(line.locator, version), bytes)); }
@@ -922,15 +922,15 @@ export class ContentKeyHolder {
   }
 
   /** A manifest this vessel rested and verified: it joins the reading, and where the heads stand counted it takes the
-   *  place of every head it cites, and its rows join the set the note digests (`#noteAhead` wrote that note already). */
+   *  place of every head it cites, and its lines join the set the note digests (`#noteAhead` wrote that note already). */
   #rested(line: Line, id: RecordId, manifest: VerifiedRecord<"manifest">): void {
     line.manifests.set(id, manifest);
     const version = manifest.body.keyVersion;
-    const heads = line.heads.get(version), rows = line.rows.get(version);
-    if (heads === undefined || rows === undefined) { line.heads.delete(version); line.rows.delete(version); return; }
+    const heads = line.heads.get(version), indexLines = line.indexLines.get(version);
+    if (heads === undefined || indexLines === undefined) { line.heads.delete(version); line.indexLines.delete(version); return; }
     for (const parent of manifest.body.parents) heads.delete(parent);
     heads.add(id);
-    for (const name of rowNamesOf(manifest)) rows.add(name);
+    for (const name of lineNamesOf(manifest)) indexLines.add(name);
   }
 
   /** The earlier keys of a shareable span this vessel holds, for a box that chains them; none for a closed span or none named. */
@@ -966,7 +966,7 @@ export class ContentKeyHolder {
       if (await this.#served(line, head, removal.reader)) owed.push(removal);
     }
     // THE ROLL READS THE BOXES TOO: a reader a box of the head served that the roster leaves out owes a successor even where
-    // no removal row names it (a revoke whose row never landed), so the roll never rests on a note alone.
+    // no removal line names it (a revoke whose line never landed), so the roll never rests on a note alone.
     const acts = new Set(owed.map((o) => o.act));
     // Only the realm's founder derives it: a seated face's replica may read a seat it never ingested as absent.
     const gone = (await this.#ports.foundingOwnedElsewhere?.(bag.bagId)) == null ? await this.#goneReaders(bag.bagId, line, head) : [];
@@ -1000,7 +1000,7 @@ export class ContentKeyHolder {
     if (await this.#ports.ownEdgeShadowed(bagId)) return refuse("own-edge-shadowed");
     const key = mintContentKey(this.#ports.random);
     const bag = bags.get(bagId) ?? { bagId, lines: new Map<BagLocator, Line>() };
-    const line: Line = { locator: bagLocatorOf(key, bagId), lineage: KeyLineage.empty(), keys: new Map(), records: new Map(), carried: new Map(), why: new Map(), manifests: new Map(), heads: new Map(), refused: new Map(), rows: new Map() };
+    const line: Line = { locator: bagLocatorOf(key, bagId), lineage: KeyLineage.empty(), keys: new Map(), records: new Map(), carried: new Map(), why: new Map(), manifests: new Map(), heads: new Map(), refused: new Map(), indexLines: new Map() };
     const minted = await this.#mint(bag, line, planned.plan, signer, [], key);
     if (isRefusal(minted)) return minted;
     bag.lines.set(line.locator, line);
@@ -1032,7 +1032,7 @@ export class ContentKeyHolder {
   /**
    * Seal one private body into its bag. A bag no key ever served gets founded first: `founding` declares the
    * span's history, and a founding with no declaration stands closed. The sealed value rests, then the
-   * manifest that names it, then the index rows.
+   * manifest that names it, then the index lines.
    */
   sealBlob(args: { readonly bagId: string; readonly plaintext: Uint8Array; readonly signer: RecordSigner | null; readonly founding?: { readonly history: HistoryDeclaration };
     /** The raises the vessel counted whose removal roll still owes this bag (sealed-store road, step 2: a removed
@@ -1108,7 +1108,7 @@ export class ContentKeyHolder {
    * Seal one write batch of document values (changes and checkpoints) into its bag, under ONE manifest that cites
    * the heads of what this vessel verified under the same version. Each checkpoint also signs a `continuation`
    * checkpoint record naming what it covers. A span an admission opened takes no change until its fresh checkpoint
-   * stands (`fresh-base-unavailable`). The values rest, then each checkpoint record, the manifest and its index rows.
+   * stands (`fresh-base-unavailable`). The values rest, then each checkpoint record, the manifest and its index lines.
    */
   sealValues(args: { readonly bagId: string; readonly values: readonly DocumentValue[]; readonly signer: RecordSigner | null;
     /** The actor of a peer's change the batch rests as received; absent: the signing session wrote it. */
@@ -1168,7 +1168,7 @@ export class ContentKeyHolder {
 
   /**
    * Open one document value by its role and logical reference, as `openBlob` opens a blob: the entry locator under
-   * each version this vessel may open, the row, the verified manifest, the address it authorizes. The answer names
+   * each version this vessel may open, the line, the verified manifest, the address it authorizes. The answer names
    * the face whose session signed that manifest, so the document store judges it against the session's face.
    */
   openValue(args: { readonly bagId: string; readonly role: DocumentValue["role"]; readonly ref: string }): Promise<OpenedValue | HolderRefusal> {
@@ -1181,8 +1181,8 @@ export class ContentKeyHolder {
       for (const line of bag.lines.values()) for (const keyVersion of this.#usable(line)) {
         const key = line.keys.get(keyVersion)!;
         const context: SealContext = { bagId: args.bagId, keyVersion, role: args.role, logicalRef: hexToBytes(args.ref) };
-        for (const row of await this.#ports.store.rowsAt(line.locator, keyVersion, entryLocatorOf(key, context))) {
-          const manifest = await this.#manifest(bag, line, key, row.manifest);
+        for (const indexLine of await this.#ports.store.linesAt(line.locator, keyVersion, entryLocatorOf(key, context))) {
+          const manifest = await this.#manifest(bag, line, key, indexLine.manifest);
           const authorized = manifest === null ? null : authorizeFromManifest(manifest, key, context);
           if (manifest === null || authorized === null) continue;
           const sealed = await this.#ports.values.read(authorized.address);
@@ -1212,7 +1212,7 @@ export class ContentKeyHolder {
 
   /**
    * Open one private body by the digest its pointer names. The holder derives the entry locator under each
-   * version it may open, finds the row, verifies the manifest the row names, and opens the address that
+   * version it may open, finds the line, verifies the manifest the line names, and opens the address that
    * manifest authorizes. Answers the whole body or one named refusal.
    */
   openBlob(args: { readonly bagId: string; readonly ref: string }): Promise<{ readonly plaintext: Uint8Array; readonly keyVersion: KeyVersionId } | HolderRefusal> {
@@ -1226,8 +1226,8 @@ export class ContentKeyHolder {
       for (const line of bag.lines.values()) for (const keyVersion of this.#usable(line)) {
         const key = line.keys.get(keyVersion)!;
         const context: SealContext = { bagId: args.bagId, keyVersion, role: "blob", logicalRef: hexToBytes(args.ref) };
-        for (const row of await this.#ports.store.rowsAt(line.locator, keyVersion, entryLocatorOf(key, context))) {
-          const manifest = await this.#manifest(bag, line, key, row.manifest);
+        for (const indexLine of await this.#ports.store.linesAt(line.locator, keyVersion, entryLocatorOf(key, context))) {
+          const manifest = await this.#manifest(bag, line, key, indexLine.manifest);
           const authorized = manifest === null ? null : authorizeFromManifest(manifest, key, context);
           if (authorized === null) continue;
           const ciphertext = await this.#ports.values.read(authorized.address);
@@ -1245,7 +1245,7 @@ export class ContentKeyHolder {
   /**
    * Replace one body after a roll: open it under the version it sealed under, seal it again under the head this vessel
    * writes under, which a removal must have minted (`head-not-rolled` otherwise), and sign one `re-seal` record for the
-   * replacement under that head. The replacement, its manifest, its index rows, then its re-seal record rest, and only
+   * replacement under that head. The replacement, its manifest, its index lines, then its re-seal record rest, and only
    * once every signature landed. The replaced value stays at rest: a removed reader keeps what it already read.
    */
   resealBlob(args: { readonly bagId: string; readonly ref: string; readonly signer: RecordSigner | null; readonly owedActs?: () => readonly string[] }): Promise<ResealedBlob | HolderRefusal> {
@@ -1289,8 +1289,8 @@ export class ContentKeyHolder {
         const oldKey = written.keys.get(keyVersion)!;
         const context: SealContext = { bagId: args.bagId, keyVersion, role: "blob", logicalRef: hexToBytes(args.ref) };
         const entry = entryLocatorOf(oldKey, context);
-        for (const row of await store.rowsAt(written.locator, keyVersion, entry)) {
-          const manifest = await this.#manifest(known, written, oldKey, row.manifest);
+        for (const indexLine of await store.linesAt(written.locator, keyVersion, entry)) {
+          const manifest = await this.#manifest(known, written, oldKey, indexLine.manifest);
           const authorized = manifest === null ? null : authorizeFromManifest(manifest, oldKey, context);
           if (authorized === null) continue;
           if (after) current = true;
@@ -1731,7 +1731,7 @@ export class ContentKeyHolder {
           const bagId = name.slice(0, name.indexOf("\n")), locator = name.slice(name.indexOf("\n") + 1) as BagLocator;
           const bag: Bag = bags.get(bagId) ?? { bagId, lines: new Map() };
           const standing = bag.lines.get(locator);
-          const scratch: Line = { locator, lineage: KeyLineage.empty(), keys: new Map(standing?.keys ?? []), records: new Map(), carried: new Map(), why: new Map(), manifests: new Map(), heads: new Map(), refused: new Map(), rows: new Map() };
+          const scratch: Line = { locator, lineage: KeyLineage.empty(), keys: new Map(standing?.keys ?? []), records: new Map(), carried: new Map(), why: new Map(), manifests: new Map(), heads: new Map(), refused: new Map(), indexLines: new Map() };
           for (const at of indexes) {
             const version = entries[at]!.keyVersion as KeyVersionId;
             if (!scratch.keys.has(version)) scratch.keys.set(version, entries[at]!.key as ContentKey);

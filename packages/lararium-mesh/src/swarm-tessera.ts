@@ -8,7 +8,7 @@
  *   tessera/<tessera>/host     `rite-landed`: the vessel that stands after rests this half, naming the begun half by its cid
  *                              and the head it stands at.
  *
- * Both rest as the vessel's signed records in its sealed custody row (`swarm-tiddlers.ts`). `<tessera>` names one return of one
+ * Both rest as the vessel's signed records in its sealed custody record (`swarm-tiddlers.ts`). `<tessera>` names one return of one
  * lei (`tesseraOf`), so each rite takes its own.
  *
  * THE RETURN COMES FIRST. `beginRite` returns the lei before it rests the guest half, and the caller takes the vessel down only
@@ -18,13 +18,13 @@
  * lei's count), so a retry never spends twice.
  *
  * THE IMAGE BINDS A KŪKULU. A begin that names the image it raises rests it in the guest half, and the landing rests that image
- * (a caller naming another refuses `rite-land-differs`; an older off-par host half reads `image-differs`). A half resting unlanded reads as debt off its raw rows (`pendingBegins`),
+ * (a caller naming another refuses `rite-land-differs`; an older off-par host half reads `image-differs`). A half resting unlanded reads as debt off its raw records (`pendingBegins`),
  * whatever face's trust still verifies it; a landing ends it, or the hand sets it down.
  *
  * A BEGUN RITE SETS DOWN (the abandon, a kāpae over the half). A stale half (a tag-moved one, begun over an image the vessel
  * never ran) clears honestly by the hand's abandon, never by a hand landing that records par over that image. `abandonRite`
  * rests `tessera/<tessera>/abandoned` beside the half: the vessel's witness of the hand's act (`by: "hand"`; the one hand gate
- * admits the act before the row runs), binding the guest half's own cid. The half stays (a tombstone, never a delete), its
+ * admits the act before the record runs), binding the guest half's own cid. The half stays (a tombstone, never a delete), its
  * return stays spent and no new one spends, no host half rests, and no landing takes it after (`rite-abandoned`); the debt read
  * passes it, so the face begins fresh. Conferre reads it `abandoned`, apart from `par` and `red`. A mark that verifies as none
  * (another key's, or one over another guest) ends nothing.
@@ -78,7 +78,7 @@ export async function beginChecked(wiki: SwarmWikiPort, checked: SwarmReturnable
   const ret = checked.orphan === undefined ? await claimReturn(wiki, checked) : { lei: checked.lei.cid, n: checked.orphan };
   const tessera = tesseraOf(ret);
   const act = await signSwarmAct({ act: "rite-begun", group, rite: at.rite, branch: at.branch, head: at.head, tree: at.tree, lei: ret.lei, n: ret.n, tessera, ...(at.image === undefined ? {} : { image: at.image }) }, vessel);
-  // One return claims one row, so one tessera: a guest half already resting names a return this vessel never made.
+  // One return claims one record, so one tessera: a guest half already resting names a return this vessel never made.
   if (!(await wiki.writeNew(swarmTesseraTitle(tessera, "guest"), JSON.stringify(act)))) throw new SwarmRefused("rite-begun-stands", `a guest half already rests for tessera ${tessera}`);
   return { tessera, rite: at.rite, lei: ret.lei, n: ret.n, begun: swarmActCid(act) };
 }
@@ -119,7 +119,7 @@ export async function landRite(wiki: SwarmWikiPort, at: { readonly tessera: stri
 }
 
 /**
- * THE MARK THAT ENDS A HALF: the `abandoned` row verifies as a `rite-abandoned` record of a key `vessel` admits, under `group`,
+ * THE MARK THAT ENDS A HALF: the `abandoned` record verifies as a `rite-abandoned` record of a key `vessel` admits, under `group`,
  * over this tessera and binding `begun` (the guest half's own cid). Answers its cid; null where none rests or it verifies as none.
  */
 async function markOf(wiki: SwarmWikiPort, tessera: string, begun: string, vessel: (key: string) => boolean, group: string): Promise<string | null> {
@@ -133,8 +133,8 @@ async function markOf(wiki: SwarmWikiPort, tessera: string, begun: string, vesse
 /**
  * THE HAND SETS A BEGUN HALF DOWN: the vessel rests the `rite-abandoned` mark beside the guest half, binding its cid and naming
  * the hand, once the one hand gate admitted the act upstream. It spends no return and rests no host half. A tessera with no
- * begun half refuses `rite-begun-absent`, a landed one `rite-already-landed` (a host row that verifies as no landing `rite-host-refused`), one already set down `rite-already-abandoned`, and
- * a key the face holds as no vessel `rite-abandon-role`. A row resting there that verifies as no mark yields to the hand's.
+ * begun half refuses `rite-begun-absent`, a landed one `rite-already-landed` (a host record that verifies as no landing `rite-host-refused`), one already set down `rite-already-abandoned`, and
+ * a key the face holds as no vessel `rite-abandon-role`. A record resting there that verifies as no mark yields to the hand's.
  * `superseded` names a KŪKULU'S set-down instead (kukulu-supersedes-a-stale-begin): a restand over a newer head read the half's
  * landing as never started (the vessel stood on the image the begin left), so the mark names `by: "kukulu"` and the head whose
  * fresh begin supersedes it; it spends, rests and refuses exactly as the hand's.
@@ -145,14 +145,14 @@ export async function abandonRite(wiki: SwarmWikiPort, at: { readonly tessera: s
   const guest = verifySwarmRecord(await wiki.read(guestTitle), guestTitle, trust, group);
   if (!guest.ok || guest.act.body.act !== "rite-begun") throw new SwarmRefused("rite-begun-absent", `no begun half stands for tessera ${at.tessera}${guest.ok ? "" : ` (${guest.refusal})`}`);
   if (!trust.vessel(vessel.key.toLowerCase())) throw new SwarmRefused("rite-abandon-role", "the vessel alone witnesses the hand's abandon");
-  // A ROW AT THE HOST HALF ends every abandon (no landing writes past it either), and the refusal reads that row as it verifies:
-  // a true landing reads landed; a row that verifies as none names its own reading, the red conferre already shows.
+  // A RECORD AT THE HOST HALF ends every abandon (no landing writes past it either), and the refusal reads that record as it verifies:
+  // a true landing reads landed; a record that verifies as none names its own reading, the red conferre already shows.
   const hostTitle = swarmTesseraTitle(at.tessera, "host");
   const hostText = await wiki.read(hostTitle);
   if (hostText !== null) {
     const host = verifySwarmRecord(hostText, hostTitle, trust, group);
     if (host.ok && host.act.body.act === "rite-landed") throw new SwarmRefused("rite-already-landed", `a host half already rests for tessera ${at.tessera}; a landed rite sets nothing down`);
-    throw new SwarmRefused("rite-host-refused", `a row at tessera ${at.tessera}'s host half verifies as no landing (${host.ok ? host.act.body.act : host.refusal}), so conferre reads the tessera red landed-refused and no abandon or landing writes past it; read it: lares rite receipts`);
+    throw new SwarmRefused("rite-host-refused", `a record at tessera ${at.tessera}'s host half verifies as no landing (${host.ok ? host.act.body.act : host.refusal}), so conferre reads the tessera red landed-refused and no abandon or landing writes past it; read it: lares rite receipts`);
   }
   const title = swarmTesseraTitle(at.tessera, "abandoned");
   if (await markOf(wiki, at.tessera, guest.cid, (key) => trust.vessel(key), group) !== null) throw new SwarmRefused("rite-already-abandoned", `the hand already set tessera ${at.tessera} down`);
@@ -160,13 +160,13 @@ export async function abandonRite(wiki: SwarmWikiPort, at: { readonly tessera: s
   const by = superseded === undefined ? { by: "hand" as const } : { by: "kukulu" as const, supersededBy: superseded.kukulu };
   const body: SwarmRiteAbandonedBody = { act: "rite-abandoned", group, rite: begun.rite, branch: begun.branch, tessera: at.tessera, begun: guest.cid, ...by };
   const act: SignedSwarmAct = await signSwarmAct(body, vessel);
-  // A ROW THAT VERIFIES AS NO MARK (a forged one) holds no slot: the hand's own mark takes it.
+  // A RECORD THAT VERIFIES AS NO MARK (a forged one) holds no slot: the hand's own mark takes it.
   if (!(await wiki.writeNew(title, JSON.stringify(act)))) await wiki.write(title, JSON.stringify(act));
   return { tessera: at.tessera, rite: begun.rite, branch: begun.branch, head: begun.head, ...(begun.image === undefined ? {} : { image: begun.image }), begun: guest.cid, abandoned: swarmActCid(act), ...by };
 }
 
 /**
- * One begun half resting with no host half, read off its raw rows: its tessera, group, line, head,
+ * One begun half resting with no host half, read off its raw records: its tessera, group, line, head,
  * image and return, and `begun`, the guest half's own cid.
  */
 export interface PendingBegin { readonly tessera: string; readonly group: string; readonly branch: string; readonly head: string; readonly image?: string; readonly lei: string; readonly n: number; readonly begun: string }
@@ -174,7 +174,7 @@ export interface PendingBegin { readonly tessera: string; readonly group: string
 /**
  * THE DEBT, READ RAW: every begun half of `rite` on `branch` (every branch where none is named) resting with no host half,
  * save a half whose paying lei the hand unstrung (kāpae: the unstring tombstones the rite it paid for). It
- * reads the rows themselves, not under a face's trust, so a half whose face stands shut, or was rehived under a new
+ * reads the records themselves, not under a face's trust, so a half whose face stands shut, or was rehived under a new
  * group since, still counts; it names debt, and lands nothing (a landing verifies under the face's own trust).
  */
 export async function pendingBegins(wiki: SwarmWikiPort, rite: SwarmLeiRite, branch?: string): Promise<PendingBegin[]> {
@@ -195,7 +195,7 @@ export async function pendingBegins(wiki: SwarmWikiPort, rite: SwarmLeiRite, bra
     if (typeof body["group"] !== "string" || typeof body["branch"] !== "string" || typeof body["head"] !== "string" || typeof body["lei"] !== "string" || typeof body["n"] !== "number") continue;
     if (branch !== undefined && body["branch"] !== branch) continue;
     // KĀPAE (operator ruling 2026-11-25): a half whose paying lei the hand unstrung reads tombstoned, so it stands as no debt and
-    // the face begins afresh under a fresh lei. Any row at the unstrung title counts, as `readLei` counts it.
+    // the face begins afresh under a fresh lei. Any record at the unstrung title counts, as `readLei` counts it.
     if ((await wiki.read(swarmLeiUnstrungTitle(body["lei"]))) !== null) continue;
     const begun = swarmActCid(guest as unknown as Parameters<typeof swarmActCid>[0]);
     // A HALF THE HAND SET DOWN owes nothing: its mark verifies as the very key that signed the guest half, over its own cid.

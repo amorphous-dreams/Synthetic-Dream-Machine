@@ -835,7 +835,7 @@ export async function resolvedOwnerSet(chain: readonly HandleKelEvent[], ownerHe
  *     other side). "Bidirectional or nothing": a one-way claim stays a claim; only the return leg proves it.
  *     Absent, the adapter reads its own conventional location.
  *
- * ★ A NEW ADAPTER ARRIVES AS A NEW MEMBER, NEVER AS A NEW FIELD. ★ Each row of the adapter family owns its
+ * ★ A NEW ADAPTER ARRIVES AS A NEW MEMBER, NEVER AS A NEW FIELD. ★ Each entry of the adapter family owns its
  * own member with its own subject field, so `dns-control` can never carry an `actorId` and a reader
  * switching on `surface` reaches a subject the type guarantees. A fifth surface adds a fifth member; every
  * existing member's bytes stay untouched, and an old reader REFUSES the unknown surface rather than
@@ -853,11 +853,11 @@ export type HandleClaim =
    *  itself, so it carries its own weaker authority in its own member. */
   | { readonly surface: "loopback-address"; readonly address: string; readonly returnLocator?: string };
 
-/** The surface kind a claim names — the adapter family's rows, closed at the type. */
+/** The surface kind a claim names — the adapter family's entries, closed at the type. */
 export type HandleClaimSurface = HandleClaim["surface"];
 
 /** WHICH field carries the subject on each member — the one table a new adapter extends. Nothing else in
- *  the module hard-codes a surface, so adding a row is one entry here plus one union member. */
+ *  the module hard-codes a surface, so adding an entry is one entry here plus one union member. */
 const HANDLE_CLAIM_SUBJECT_FIELD = {
   "dns-control":      "domain",
   "atproto-account":  "account",
@@ -865,7 +865,7 @@ const HANDLE_CLAIM_SUBJECT_FIELD = {
   "loopback-address": "address",
 } as const satisfies Record<HandleClaimSurface, string>;
 
-/** The surface vocabulary a door offers an operator — the adapter family's rows, spoken. */
+/** The surface vocabulary a door offers an operator — the adapter family's entries, spoken. */
 export const HANDLE_CLAIM_SURFACES: readonly HandleClaimSurface[] =
   Object.keys(HANDLE_CLAIM_SUBJECT_FIELD) as HandleClaimSurface[];
 

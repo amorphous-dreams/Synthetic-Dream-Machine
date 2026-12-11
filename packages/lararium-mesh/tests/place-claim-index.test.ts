@@ -9,16 +9,16 @@ import { describe, expect, test } from "vitest";
 import { hex, utf8Bytes } from "../src/crypto.js";
 import { dialPinKeyOf, hearthPinIndex, type HearthPinIndex, type PlaceClaimStand } from "../src/admit-gate-pin.js";
 import { filePlaceFloorPins, readPlaceFloorPin, type PlaceFloorPinReading } from "../src/place-floor-pin.js";
-import { claimAt, digests, floorPinFor, foundPlace, headOf, rotatePlace, rowsOf, type TestPlace } from "./place-claim-fixture.js";
+import { claimAt, digests, floorPinFor, foundPlace, headOf, rotatePlace, entriesOf, type TestPlace } from "./place-claim-fixture.js";
 
 const NEXUS = "nexus-index.synthetic";
 const NEXUS_HEX = hex(utf8Bytes(NEXUS));
 const pinAt = (fill: number, route = "/flow") => floorPinFor(NEXUS, route, fill);
 const keyFor = (name: string, route = "/flow") => ({ hearth: name, nexus: NEXUS_HEX, route, tier: "floor" as const });
 
-/** Read a claim (anchored to `place`'s AID, over `rows`) into the stand the index files. */
-async function stood(place: TestPlace, fill: number, rows: unknown[] = rowsOf(place)): Promise<PlaceFloorPinReading> {
-  const read = readPlaceFloorPin(await claimAt(place, pinAt(fill)), { nexusHex: NEXUS_HEX, route: "/flow", kelEntries: rows, standing: { via: "anchor", aid: place.aid } });
+/** Read a claim (anchored to `place`'s AID, over `entries`) into the stand the index files. */
+async function stood(place: TestPlace, fill: number, entries: unknown[] = entriesOf(place)): Promise<PlaceFloorPinReading> {
+  const read = readPlaceFloorPin(await claimAt(place, pinAt(fill)), { nexusHex: NEXUS_HEX, route: "/flow", kelEntries: entries, standing: { via: "anchor", aid: place.aid } });
   if ("refusal" in read) throw new Error(`fixture claim refuses: ${read.refusal}`);
   return read;
 }
@@ -69,11 +69,11 @@ describe("a claim files, and KEL descent replaces", () => {
   test("RED: a forked KEL surfaces: sibling heads hold the common ancestor's pin", async () => {
     const ix = hearthPinIndex();
     const p0 = foundPlace(1), left = rotatePlace(p0, 0), right = rotatePlace(p0, 1);
-    const rows = rowsOf(left, right);
-    const a = await stood(p0, 10, rows);
+    const entries = entriesOf(left, right);
+    const a = await stood(p0, 10, entries);
     file(ix, "h", a);
-    file(ix, "h", await stood(left, 11, rowsOf(left)));
-    const result = file(ix, "h", await stood(right, 12, rowsOf(right)));
+    file(ix, "h", await stood(left, 11, entriesOf(left)));
+    const result = file(ix, "h", await stood(right, 12, entriesOf(right)));
     expect(result).toMatchObject({ filed: false, refusal: "fork" });
     expect(ix.get(keyFor("h"))).toEqual(a.pin);
   });
@@ -120,8 +120,8 @@ describe("descent rides the hash chain; seq only cross-checks", () => {
   test("RED: a higher seq on a chain that does not carry the held head never replaces it: no descent, a fork", async () => {
     const ix = hearthPinIndex();
     const p0 = foundPlace(1), left = rotatePlace(p0, 0), right = rotatePlace(p0, 1), rightOn = rotatePlace(right, 2);
-    const l = await stood(left, 11, rowsOf(left));
-    const r2 = await stood(rightOn, 13, rowsOf(rightOn));
+    const l = await stood(left, 11, entriesOf(left));
+    const r2 = await stood(rightOn, 13, entriesOf(rightOn));
     expect(file(ix, "h", l)).toMatchObject({ filed: true, moved: "first" });
     // seq 2 sits above seq 1, but the right branch's lineage never carries the left head: descent orders nothing here.
     expect(r2.stand.seq).toBeGreaterThan(l.stand.seq);
@@ -148,7 +148,7 @@ describe("arrival order selects nothing", () => {
 
   test("sibling claims in either order surface the same fork and hold the same ancestor", async () => {
     const p0 = foundPlace(1), x = rotatePlace(p0, 0), y = rotatePlace(p0, 1);
-    const base = await stood(p0, 10), cx = await stood(x, 11, rowsOf(x)), cy = await stood(y, 12, rowsOf(y));
+    const base = await stood(p0, 10), cx = await stood(x, 11, entriesOf(x)), cy = await stood(y, 12, entriesOf(y));
     const seen = new Set<string>();
     for (const order of permutations([base, cx, cy])) {
       const ix = hearthPinIndex();
@@ -218,7 +218,7 @@ describe("a pin that rides no claim keeps the unclaimed rule (claims always use 
     const p0 = foundPlace(1), p1 = rotatePlace(p0);
     const ix = hearthPinIndex();
     const claims = [await claimAt(p1, pinAt(11)), await claimAt(p0, pinAt(10))];
-    const report = filePlaceFloorPins(ix, claims, { nexusHex: NEXUS_HEX, route: "/flow", kelEntries: rowsOf(p1), standing: { via: "anchor", aid: p0.aid } });
+    const report = filePlaceFloorPins(ix, claims, { nexusHex: NEXUS_HEX, route: "/flow", kelEntries: entriesOf(p1), standing: { via: "anchor", aid: p0.aid } });
     expect(report.filed).toEqual([headOf(p1).signerKey]);
     expect(report.held).toEqual(["rollback"]);
     expect(dialPinKeyOf(headOf(p1).signerKey, pinAt(11)).hearth).toBe(headOf(p1).signerKey);

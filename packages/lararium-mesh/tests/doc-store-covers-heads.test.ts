@@ -1,6 +1,6 @@
 /**
  * A reader that landed a document's state at some heads asks whether those heads cover the changes a gesture
- * named (the settle word follows landed heads through the wiki's view, road row G36). `coversHeads(have,
+ * named (the settle word follows landed heads through the wiki's view, road line G36). `coversHeads(have,
  * named)` answers true where the named changes sit in the causal past of `have`.
  *
  * Red first: a store with no `coversHeads` cannot answer. Controls: the same heads cover themselves, a later

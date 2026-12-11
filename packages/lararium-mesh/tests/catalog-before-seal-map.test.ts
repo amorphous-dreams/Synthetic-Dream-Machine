@@ -3,10 +3,10 @@
  *
  * The sealing scope (stable-founding-road #/rulings, 2026-11-06): every wiki content store rests sealed, and the floor
  * catalog (`F`) names public bags alone ("The catalog splits by face"). The vessel's bag map named a document sealed only
- * once a face lit and wore its bag, so a catalog row on a face's half (`catalogRowHalf`: a user bag, a wiki) read as
+ * once a face lit and wore its bag, so a catalog entry on a face's half (`catalogEntryHalf`: a user bag, a wiki) read as
  * unmapped before any face lit, and its document passed to the engine and to rest in the clear. The cure: with no face
- * lit, a face-half row's document reads sealed with no face; its load refuses by name (`session-absent`, a hydration
- * wait where the vessel grants one) and its save waits in memory. Only a public row (`cap-tier = public`) loads clear at
+ * lit, a face-half entry's document reads sealed with no face; its load refuses by name (`session-absent`, a hydration
+ * wait where the vessel grants one) and its save waits in memory. Only a public entry (`cap-tier = public`) loads clear at
  * the floor.
  *
  *   R6a RED: a sealed bag's document the catalog names before any face lights reaches neither the engine nor rest in
@@ -15,7 +15,7 @@
  *   R6c CONTROL: once its face lights and the map moves, the same document opens for that face.
  *   R6d RED (static): both vessel shores hand their bag map the catalog they read. The wiring stands on the face cell
  *        reading the proved face (`@lararium/node` tests/face-cell-lights-proved): a faced vessel with no dial lights
- *        its face at its own place, so its own wiki's rows map under that face, never `face: null`.
+ *        its face at its own place, so its own wiki's entries map under that face, never `face: null`.
  *
  * No patience is granted and no clock waits: every load answers at once, by bytes or by a refusal's name.
  *
@@ -55,7 +55,7 @@ function fixture() {
     async loadRange(prefix): Promise<Chunk[]> { return [...bytes].filter(([k]) => under(k, prefix)).map(([k, data]) => ({ key: k.split("\0"), data })); },
     async removeRange(prefix) { for (const k of [...bytes.keys()]) if (under(k, prefix)) bytes.delete(k); },
   };
-  // The catalog as the floor reads it before any face lights: one face-half row, one public row.
+  // The catalog as the floor reads it before any face lights: one face-half entry, one public entry.
   const catalog: LarDoc = { tiddlers: {
     [SEALED_BAG]: storedLarRecord(SEALED_BAG, { text: `automerge:${SEALED_DOC}` }, "test"),
     [PUBLIC_BAG]: storedLarRecord(PUBLIC_BAG, { text: `automerge:${PUBLIC_DOC}`, "cap-tier": "public" }, "test"),
@@ -77,7 +77,7 @@ async function answer<T>(load: Promise<T>): Promise<{ readonly bytes: T } | { re
   catch (e) { return { refusal: (e as { refusal?: string }).refusal ?? String(e) }; }
 }
 
-describe("a sealed bag's catalog row before its face lights", () => {
+describe("a sealed bag's catalog entry before its face lights", () => {
   test("R6a RED: its document reaches neither the engine nor rest in clear: the load refuses by name, the save lands nothing", async () => {
     const f = fixture();
     const before = new Map(f.bytes);

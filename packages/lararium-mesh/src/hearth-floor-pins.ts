@@ -6,7 +6,7 @@
  *
  *   · THE SOVEREIGN SESSION. Once a dial's sovereign crossing verified, the hearth sends one sealed "session" message of
  *     kind `HEARTH_FLOOR_PINS_SESSION_KIND` whose body is `{ pins }` (and, beside it, the hearth's floor pin CLAIMS and the
- *     place KEL rows they name): the floor pins it stands at the dialed Nexus. The crossing is the authenticated relation (the
+ *     place KEL entries they name): the floor pins it stands at the dialed Nexus. The crossing is the authenticated relation (the
  *     dialer pinned that gate's keys), so the dialer files the set in its pair index under the hearth it dialed, at floor tier,
  *     one per route (`LarWSClientAdapter`). The first claim over the crossing adopts the place AID as the anchor (an
  *     authenticated admit's anchor); every later claim must descend from it, so a rotated hearth's successor re-files live.
@@ -22,7 +22,7 @@
  * card's AID anchors a full verification and no signed pointer carries a floor.
  *
  * A third carrier stands for the flow's floor pin alone, THE FLOOR CARD (below): the hearth's own banner prints it and the
- * person carries it by hand. The card carries the place's signed floor pin claim and the KEL rows that fold to the claim's head;
+ * person carries it by hand. The card carries the place's signed floor pin claim and the KEL entries that fold to the claim's head;
  * it never anchors itself. A browser that holds no relation with a hearth and carries neither a signed set nor an anchored card
  * for it reads `pin-absent` at that hearth's floor.
  *
@@ -59,7 +59,7 @@ export function readHearthFloorPins(value: unknown, nexusHex: string | null): re
 /** The index doors a claim filing uses: a `HearthPinIndex` carries all three. */
 export type ClaimDoor = Pick<HearthPinIndex, "fileClaim" | "noteKelFork" | "standingOf">;
 
-/** The proof beside a pin set: the hearth's floor pin claims and the place KEL rows that fold to each claim's head. */
+/** The proof beside a pin set: the hearth's floor pin claims and the place KEL entries that fold to each claim's head. */
 export interface HearthFloorProof {
   readonly claims: readonly PlaceFloorPinStatement[];
   readonly kel:    readonly PlaceKelEvent[];
@@ -126,13 +126,13 @@ export function fileSessionClaims(index: ClaimDoor, hearth: string, nexusHex: st
 
 /**
  * THE FLOOR CARD (carrier (c), by the person's own hand): the hearth's own banner prints the place's signed FLOOR PIN CLAIM for
- * its flow route beside the place KEL rows that fold to the claim's head, and a device's arrival URL carries the two in its
+ * its flow route beside the place KEL entries that fold to the claim's head, and a device's arrival URL carries the two in its
  * fragment, which never reaches a server. A card reaches the FLOOR tier on the flow route alone: it seats no face and opens no
  * sovereign gate.
  *
  * THE CARD NEVER ANCHORS ITSELF. A claim a card carries files only against an anchor conveyed apart from it: the founder's
  * own genesis, an authenticated admit, or a deliberate person-to-person transfer (`FloorAnchor`). An unanchored card, a forged
- * claim, a claim at a head the carried rows cannot fold and a claim another AID than the anchor's each refuse by name
+ * claim, a claim at a head the carried entries cannot fold and a claim another AID than the anchor's each refuse by name
  * (`verifyHearthFloorCard`). The key the flow's pointer signs under (the publisher) reads off the verified head's signer, so
  * a rotated place's card names the key its pointers sign under now.
  */

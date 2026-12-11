@@ -253,7 +253,7 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
     }
     return null;
   };
-  const owed = owedGrants({ rows: entries, faces: deps.faces, ownerOf: (bag) => ownerOf(bag), houseCanon: isHouseCanonBag });
+  const owed = owedGrants({ entries: entries, faces: deps.faces, ownerOf: (bag) => ownerOf(bag), houseCanon: isHouseCanonBag });
   // A HOUSE CANON WIKI'S HAND-OVERS: no delegation (canon reads from the floor), yet each face the entry names takes the wiki's
   // recipe entry from the face whose half stood the wiki, as a custom wiki's grantee does, so its catalog names the wiki.
   const houseRecipe = (bag: string): string | null => {
@@ -271,7 +271,7 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
     if (named !== undefined) return named === face;
     const minter = deps.faces.find((f) => entryIn(halves.get(f.handleIndex)?.doc(), bag) !== undefined);
     if (minter !== undefined) return minter.handleIndex === face;
-    const answer = resolveShare({ bag, rows: entries, faces: deps.faces });
+    const answer = resolveShare({ bag, entries: entries, faces: deps.faces });
     return !answer.read.includes(face) && !answer.write.includes(face);
   };
   // THE FACE THAT STOOD THE WIKI holds its recipe entry: where the vessel's ledger binds the wiki's working layer under a face, that
@@ -290,7 +290,7 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
     if (recipe === null || handOvers.some((h) => h.bag === bag)) continue;
     const holder = await holderOf(entry.slug, bag, recipe);
     if (holder === null) continue;
-    const answer = resolveShare({ bag, rows: entries, faces: deps.faces, owner: holder });
+    const answer = resolveShare({ bag, entries: entries, faces: deps.faces, owner: holder });
     for (const grantee of answer.read) if (grantee !== holder) handOvers.push({ bag, owner: holder, grantee, access: answer.write.includes(grantee) ? "edit" : "read" });
   }
   /** The catalog entries a grant hands its grantee: a house canon wiki's recipe entry alone, else the bag's entry and each shared wiki's recipe entry over it. */
@@ -314,7 +314,7 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
       // wiki whose canon every face reads anyway, and the working layer's seat (the write) leaves with the entry.
       // EVERY FACE THE ENTRY NAMES loses its carry, the recipe's holder worn or not: nothing delegated, so the unshare always
       // completes, and no later wear lifts an entry the share took back.
-      const named = resolveShare({ bag, rows: entries, faces: deps.faces });
+      const named = resolveShare({ bag, entries: entries, faces: deps.faces });
       for (const index of new Set([...named.read, ...named.write])) await dropCarried(deps.faces.find((f) => f.handleIndex === index)?.group, bag);
       for (const h of handOvers.filter((o) => o.bag === bag)) await deps.flag.clear(sharePendingTitle(h, deps.salt));
       continue;
@@ -419,7 +419,7 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
       const ownerIndex = seat?.bound ?? (isHouseCanonBag(bag) ? founder : ownerOf(bag));
       const owner = ownerIndex === null ? undefined : deps.faces.find((f) => f.handleIndex === ownerIndex);
       if (!owner?.group) continue;
-      const answer = resolveShare({ bag, rows: entries, faces: deps.faces, owner: owner.handleIndex });
+      const answer = resolveShare({ bag, entries: entries, faces: deps.faces, owner: owner.handleIndex });
       const members: Array<{ handleIndex: number; group: string; access: "read" | "write" }> = [];
       for (const index of answer.read) {
         if (index === owner.handleIndex) continue;
@@ -436,7 +436,7 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
     }
   }
   const waiting = new Set<string>();
-  for (const entry of entries) for (const name of resolveShare({ bag: shareEntryBag(entry), rows: entries, faces: deps.faces }).waiting) waiting.add(name);
+  for (const entry of entries) for (const name of resolveShare({ bag: shareEntryBag(entry), entries: entries, faces: deps.faces }).waiting) waiting.add(name);
   deps.log?.(`[share-apply] done in ${Math.round(performance.now() - t0)}ms: ${granted} granted (${carried} carried to a face's next wear), ${lifted} lifted, ${pending} pending, ${workingLayers.length} working layer(es)`);
   const unowned = entries.filter((entry) => !isHouseCanonBag(shareEntryBag(entry)) && ownerOf(shareEntryBag(entry)) === null).map((entry) => entry.slug).sort();
   const standing = entries.filter((r) => standingBags.has(shareEntryBag(r)) && (deps.unshare ?? []).includes(r.slug)).map((r) => r.slug).sort();

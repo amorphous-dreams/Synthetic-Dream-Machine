@@ -11,11 +11,11 @@ import { MemoryTiddlerStore } from "../../lararium-tw5/src/memory-store.js";
 import type { LarTiddlerRecord } from "../src/tiddler-store.js";
 
 const A = "lar:///t/a", B = "lar:///t/b", P = "$:/plugins/t/p", M = "lar:///t/module";
-const rowA = { tiddler: { title: A, text: "alpha", tags: ["x", "y"], type: "text/vnd.tiddlywiki" } } as unknown as LarTiddlerRecord;
-const rowB = { tiddler: { title: B, text: "beta" } } as unknown as LarTiddlerRecord;
-const rowP = { tiddler: { title: P, text: '{ "tiddlers":  {} }', "plugin-type": "plugin", type: "application/json" } } as unknown as LarTiddlerRecord;
-const rowM = { tiddler: { title: M, text: "exports.x = 1;", "module-type": "library", type: "application/javascript" } } as unknown as LarTiddlerRecord;
-const bags = { lares: { [A]: rowA, [P]: rowP, [M]: rowM }, lararium: { [B]: rowB } };
+const tiddlerA = { tiddler: { title: A, text: "alpha", tags: ["x", "y"], type: "text/vnd.tiddlywiki" } } as unknown as LarTiddlerRecord;
+const tiddlerB = { tiddler: { title: B, text: "beta" } } as unknown as LarTiddlerRecord;
+const tiddlerP = { tiddler: { title: P, text: '{ "tiddlers":  {} }', "plugin-type": "plugin", type: "application/json" } } as unknown as LarTiddlerRecord;
+const tiddlerM = { tiddler: { title: M, text: "exports.x = 1;", "module-type": "library", type: "application/javascript" } } as unknown as LarTiddlerRecord;
+const bags = { lares: { [A]: tiddlerA, [P]: tiddlerP, [M]: tiddlerM }, lararium: { [B]: tiddlerB } };
 
 /** A CAS over one cut, counting each fetch by CID; `drop` names CIDs it holds no bytes for, `corrupt` CIDs it answers wrongly. */
 function shoreOf(opts: { drop?: readonly string[]; corrupt?: readonly string[] } = {}) {
@@ -37,18 +37,18 @@ describe("the floor mounts by its indexes", () => {
     const { cut, fetched, resolveByCid } = shoreOf();
     const floor = await resolveFloorIndexed(cut.manifestCid, resolveByCid);
     if ("refusal" in floor) throw new Error(floor.reason);
-    expect(fetched).toContain(floorEnvelopeCid(rowP));
-    expect(fetched).toContain(floorEnvelopeCid(rowM));
-    expect(fetched).not.toContain(floorEnvelopeCid(rowA));
-    expect(fetched).not.toContain(floorEnvelopeCid(rowB));
+    expect(fetched).toContain(floorEnvelopeCid(tiddlerP));
+    expect(fetched).toContain(floorEnvelopeCid(tiddlerM));
+    expect(fetched).not.toContain(floorEnvelopeCid(tiddlerA));
+    expect(fetched).not.toContain(floorEnvelopeCid(tiddlerB));
     const lares = floor.bags["lares"]!;
-    expect(lares.peek(P)?.tiddler.text).toBe(rowP.tiddler.text);
+    expect(lares.peek(P)?.tiddler.text).toBe(tiddlerP.tiddler.text);
     const header = lares.peek(A)!;
     expect(header.tiddler.text).toBeUndefined();
-    expect(header.tiddler[FLOOR_CID_FIELD]).toBe(floorEnvelopeCid(rowA));
+    expect(header.tiddler[FLOOR_CID_FIELD]).toBe(floorEnvelopeCid(tiddlerA));
     expect(header.tiddler[SKINNY_FIELD]).toBe("");
     expect(header.tiddler.tags).toEqual(["x", "y"]);
-    expect(lares.cidOf(A)).toBe(floorEnvelopeCid(rowA));
+    expect(lares.cidOf(A)).toBe(floorEnvelopeCid(tiddlerA));
     expect(lares.cidOf("lar:///none")).toBeNull();
   });
 
@@ -62,8 +62,8 @@ describe("the floor mounts by its indexes", () => {
     expect(now.tiddler.text).toBeUndefined();
     expect((await face.get(A))?.tiddler.text).toBe("alpha");
     expect((face as unknown as { readNow(t: string): { record: LarTiddlerRecord | null } }).readNow(A).record?.tiddler.text).toBe("alpha");
-    expect(fetched.filter((c) => c === floorEnvelopeCid(rowA))).toHaveLength(1);
-    expect(fetched).not.toContain(floorEnvelopeCid(rowB));
+    expect(fetched.filter((c) => c === floorEnvelopeCid(tiddlerA))).toHaveLength(1);
+    expect(fetched).not.toContain(floorEnvelopeCid(tiddlerB));
   });
 
   it("two walks that ask one title before its read lands join one fetch (two `entries()` walks never double the CAS reads)", async () => {
@@ -74,11 +74,11 @@ describe("the floor mounts by its indexes", () => {
     const [one, two] = await Promise.all([lares.open(A), lares.open(A)]);
     expect(one?.tiddler.text).toBe("alpha");
     expect(two).toBe(one);
-    expect(fetched.filter((c) => c === floorEnvelopeCid(rowA))).toHaveLength(1);
+    expect(fetched.filter((c) => c === floorEnvelopeCid(tiddlerA))).toHaveLength(1);
   });
 
   it("a missing envelope keeps the header (PENDING) and a later read with bytes opens it; corrupt bytes refuse by name", async () => {
-    const missing = floorEnvelopeCid(rowA);
+    const missing = floorEnvelopeCid(tiddlerA);
     let drop = [missing];
     const base = shoreOf();
     const resolveByCid = async (cid: string) => (drop.includes(cid) ? null : base.resolveByCid(cid));
@@ -87,22 +87,22 @@ describe("the floor mounts by its indexes", () => {
     expect((await floor.bags["lares"]!.open(A))?.tiddler[FLOOR_CID_FIELD]).toBe(missing);
     drop = [];
     expect((await floor.bags["lares"]!.open(A))?.tiddler.text).toBe("alpha");
-    const bad = shoreOf({ corrupt: [floorEnvelopeCid(rowB)] });
+    const bad = shoreOf({ corrupt: [floorEnvelopeCid(tiddlerB)] });
     const badFloor = await resolveFloorIndexed(bad.cut.manifestCid, bad.resolveByCid);
     if ("refusal" in badFloor) throw new Error(badFloor.reason);
     await expect(badFloor.bags["lararium"]!.open(B)).rejects.toMatchObject({ code: "floor-envelope-cid-mismatch" });
   });
 
   it("a boot record whose envelope the shore lacks refuses the mount by CID; a whole resolve refuses any missing envelope", async () => {
-    const noPlugin = shoreOf({ drop: [floorEnvelopeCid(rowP)] });
+    const noPlugin = shoreOf({ drop: [floorEnvelopeCid(tiddlerP)] });
     const mount = await resolveFloorIndexed(noPlugin.cut.manifestCid, noPlugin.resolveByCid);
     expect(mount).toMatchObject({ refusal: "floor-envelope-pending" });
-    const noA = shoreOf({ drop: [floorEnvelopeCid(rowA)] });
+    const noA = shoreOf({ drop: [floorEnvelopeCid(tiddlerA)] });
     expect(await resolveFloorIndexed(noA.cut.manifestCid, noA.resolveByCid)).not.toHaveProperty("refusal");
     expect(await resolveFloor(noA.cut.manifestCid, noA.resolveByCid)).toMatchObject({ refusal: "floor-envelope-pending" });
     const whole = await resolveFloor(shoreOf().cut.manifestCid, shoreOf().resolveByCid);
     if ("refusal" in whole) throw new Error(whole.reason);
-    expect(whole.rows["lares"]![A]?.tiddler.text).toBe("alpha");
+    expect(whole.entries["lares"]![A]?.tiddler.text).toBe("alpha");
   });
 
   it("the boot set: system titles, plugins, modules and system-tagged records; the markers leave an authored write", () => {

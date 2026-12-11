@@ -208,7 +208,7 @@ type Slot = IslandSlot | ColdSlot;
 export type DiskMirrorGrant = readonly {
   bagId: string; mirrorRoot: string; scope: string; perWikiSlug?: boolean; selfCanon?: boolean; wikiSlot?: WikiSlotKind;
   sourcedRoots?: Readonly<Record<string, string>>; consentSlugs?: readonly string[]; tempLayer?: boolean;
-  /** A wiki's WORKING grant: the operator's workspace dir per slug (`/lar/workspaces/<name>`), where its share row names one. */
+  /** A wiki's WORKING grant: the operator's workspace dir per slug (`/lar/workspaces/<name>`), where its share tiddler names one. */
   workspaceRoots?: Readonly<Record<string, string>>;
   /** A FACE-ROOTED grant (a wiki's personal layer, its drafts, its temp layer): the face root's folder of the face the composition
    *  wears (its pet-name segment, `faces/<pet name>`), read at each mount, under the grant's `mirrorRoot` (`<root>/faces`);
@@ -237,7 +237,7 @@ export type DiskMirrorGrant = readonly {
  *    (`bags/` projects on the Kahu's vessel alone, road `W26`).
  *
  *  A `temp` slot entry projects the wiki's user temp layer and yields only for a slug its `consentSlugs` names (the
- *  operator's consent row, keyed by slug); the resolved entry carries `tempLayer`, so the projector bars the layer's
+ *  operator's consent tiddler, keyed by slug); the resolved entry carries `tempLayer`, so the projector bars the layer's
  *  internal volatile titles by namespace. A temp or draft entry holds one face's hand, so a FACE-ROOTED one (`faceFolder`)
  *  lands in the writing face's root (`faces/<pet name>/temp/{slug}`, `faces/<pet name>/recovery/{slug}`), never under the
  *  shared `wikis/{slug}/`; with no face worn it yields no mirror.
@@ -270,7 +270,7 @@ export function resolveDiskMirrors(
     .filter((g) => {
       const bag = perWikiBag(g);
       if (isFaceScopedBag(bag)) return false;
-      // A consent-keyed grant (the user temp layer) yields only for a slug the operator's consent row names.
+      // A consent-keyed grant (the user temp layer) yields only for a slug the operator's consent tiddler names.
       if (g.consentSlugs !== undefined && !g.consentSlugs.includes(wikiSlug)) return false;
       if (g.faceFolder !== undefined && !g.faceFolder()) return false;
       // A REALM-ROOTED grant lays where its realm base names a folder, or where a workspace or the canon source answers first.
@@ -382,12 +382,12 @@ export interface VesselIslandPoolCoreOptions {
    * the floor it stands on beside the record's own folds. The read never moves serving. Absent, no shadow read runs.
    */
   foundingRecord?: () => LarDoc | null | undefined;
-  /** The blob rows the image's own genesis seed ships: the shadow read checks a floor's plugins against these (a followed
+  /** The blob tiddlers the image's own genesis seed ships: the shadow read checks a floor's plugins against these (a followed
    *  floor offers the image's bytes, which the founding record lacks); absent or null, against the founding record's. */
   imageSeedBlobs?: () => LarDoc["blobs"] | null | undefined;
   /** Where the shadow tally rests between boots; absent, the tally lives for this pool alone. */
   floorShadow?: FloorShadowStore;
-  /** Mount failures tolerated per wiki in a row before the cap trips. */
+  /** Mount failures tolerated per wiki in a tiddler before the cap trips. */
   maxMountFailures?: number;
 }
 
@@ -806,12 +806,12 @@ export class VesselIslandPoolCore {
   private async _activate(wikiId: string, plan: ActivationPlan, opts: { pinned?: boolean }): Promise<void> {
     const pinned = opts.pinned ?? false;
     // Intensity gate (MaxR/MaxT): a wiki that keeps failing its mount inside
-    // in a row fails FAST and NAMED — never another full silence budget per
+    // in a tiddler fails FAST and NAMED — never another full silence budget per
     // attempt, never a restart storm. Success or the operator's remount clears.
     if (this._failuresOf(wikiId) >= this._maxMountFailures) {
       throw new Error(
         `[vessel-pool] mount intensity cap for ${wikiId} — ` +
-        `${this._failuresOf(wikiId)} failures in a row; ` +
+        `${this._failuresOf(wikiId)} failures in a tiddler; ` +
         `the operator's remount clears it (forgetMountFailures)`,
       );
     }

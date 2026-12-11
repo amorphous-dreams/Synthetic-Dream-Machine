@@ -1,8 +1,8 @@
 /**
- * hearth-floor-pins, THE FLOOR CARD (carrier (c), W14): the place's signed floor pin claim and the KEL rows that fold to its
+ * hearth-floor-pins, THE FLOOR CARD (carrier (c), W14): the place's signed floor pin claim and the KEL entries that fold to its
  * head, carried by the person's own hand in a device's arrival URL, and filed only against an anchor conveyed apart from it.
  *
- *   C1  CONTROL: a card reads back whole: the claim on the flow route and the KEL rows
+ *   C1  CONTROL: a card reads back whole: the claim on the flow route and the KEL entries
  *   C2  a sovereign pin, a floor pin on another route, a torn claim, a stray field or a torn carriage reads no card
  *   C3  an UNANCHORED card refuses by name (a card never anchors itself); the ANCHORED genesis card files (control)
  *   C4  a FORGED card (another hand's signature, another place's claim, an anchor of another AID) refuses

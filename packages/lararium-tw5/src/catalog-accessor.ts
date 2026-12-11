@@ -29,7 +29,7 @@ import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { type Repo, type DocHandle } from "@lararium/mesh/automerge";
 import { type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { ownEntry, plainField } from "@lararium/mesh/stored-value";
-import { catalogRowHalf, litFaceCatalogOf, makeCatalogView } from "@lararium/mesh/catalog-view";
+import { catalogEntryHalf, litFaceCatalogOf, makeCatalogView } from "@lararium/mesh/catalog-view";
 import { houseCanonUrl, resolveHouseCanon, wikiCanonAddress } from "@lararium/mesh/house-canon-doc";
 import { plainRecordOrNull } from "@lararium/mesh/stored-value";
 import { realmStandingDocUrl } from "@lararium/mesh/realm-bag";
@@ -115,8 +115,8 @@ export function makeCatalogAccessorOver(repo: Repo, catalog: DocHandle<LarDoc>):
 }
 
 function accessorOver(handle: () => Promise<DocHandle<LarDoc>>, catalogUrl: string, repo: Repo, floorHandle?: () => Promise<DocHandle<LarDoc>>): CatalogAccessor {
-  // An entry its class rests on the floor reads the floor alone (`catalogRowHalf`).
-  const halfFor = (title: string): Promise<DocHandle<LarDoc>> => (floorHandle && catalogRowHalf(title) === "floor" ? floorHandle() : handle());
+  // An entry its class rests on the floor reads the floor alone (`catalogEntryHalf`).
+  const halfFor = (title: string): Promise<DocHandle<LarDoc>> => (floorHandle && catalogEntryHalf(title) === "floor" ? floorHandle() : handle());
   const urlOf = async (bagUri: string): Promise<string | null> => {
     if (bagUri === CATALOG_DOC_URI) return catalogUrl;
     const cat = await halfFor(bagUri);
@@ -157,10 +157,10 @@ function accessorOver(handle: () => Promise<DocHandle<LarDoc>>, catalogUrl: stri
 
 /** The door `resolveHouseCanon` reads a bag through over this catalog: the Kahu realm's standing registration (read off the
  *  catalog's floor half, where the realm's entries rest), then the bag's own registry entry. */
-function catalogCanonDoor(catalog: CatalogAccessor, bagUri: string): { realm: (bag: string) => Promise<string | null>; row: () => Promise<string | null> } {
+function catalogCanonDoor(catalog: CatalogAccessor, bagUri: string): { realm: (bag: string) => Promise<string | null>; entry: () => Promise<string | null> } {
   return {
     realm: async (bag) => realmStandingDocUrl((await (catalog.floor ?? catalog.handle)()).doc(), bag),
-    row: () => catalog.urlOf(bagUri),
+    entry: () => catalog.urlOf(bagUri),
   };
 }
 

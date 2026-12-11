@@ -109,7 +109,7 @@ export const LARES_VERB_ARG_PREFIX = "arg-";
  *  confirm road and the browser's confirm door answers it, so the person reads the same words, and the same
  *  scope, wherever the act asks. */
 export function clearCustodyQuestion(clears: string): string {
-  return `Clear the passphrase over ${clears}? Those rows will rest in the clear in this browser's storage, readable by anyone who can read it.`;
+  return `Clear the passphrase over ${clears}? Those tiddlers will rest in the clear in this browser's storage, readable by anyone who can read it.`;
 }
 
 /** The single flat-wire key the structured summon args ride as a JSON string. IslandMsg_Event
@@ -356,7 +356,7 @@ export const SECRET_HOME_ID = bagUri("secret");
 /** Where a verb's answers title (`answer-home`): the vessel's memory, no bag, no document, no recipe and no mirror. */
 export const ANSWER_HOME_ID = "lar:///ha.ka.ba/vessel/answers";
 
-/** The swarm's live controls (lei, go, lane state, roster, receipts) title under this prefix (their records rest in the vessel's sealed custody row, `swarm-records.json`). */
+/** The swarm's live controls (lei, go, lane state, roster, receipts) title under this prefix (their records rest in the vessel's sealed custody tiddler, `swarm-records.json`). */
 export const SWARM_URI_PREFIX = "$:/lares/swarm/";
 
 /** True for a title that starts with `SWARM_URI_PREFIX` as spelled, or resolves under it through a dot segment. */
@@ -570,8 +570,8 @@ export const PERSONAL_BINDINGS_PREFIX = `${PERSONA_NAMESPACE}/personal-bindings`
 export const DRAFT_BINDINGS_PREFIX    = `${PERSONA_NAMESPACE}/draft-bindings`;
 
 /**
- * The title of one (PersonaGroup × recipe-fingerprint) binding row. The daemon document serves every face a vessel holds and
- * two faces can read one canon (one fingerprint), so a seated face's row carries its group; a row with no group names the
+ * The title of one (PersonaGroup × recipe-fingerprint) binding tiddler. The daemon document serves every face a vessel holds and
+ * two faces can read one canon (one fingerprint), so a seated face's tiddler carries its group; a tiddler with no group names the
  * faceless floor's document, which the Lift moves under the face that seats.
  */
 export function slotBindingKey(prefix: string, fingerprint: string, group?: string | null): string {
@@ -589,7 +589,7 @@ export function slotBindingKey(prefix: string, fingerprint: string, group?: stri
  * in `wiki-recipe.ts` — slot URIs in the same lar:///ha.ka.ba/bags/<name>
  * namespace. Structural slots arrive as typed IslandGrants on the manifest;
  * the live `lares` and `lararium` documents rest in the Kahu realm (the realm's standing registration names them, no
- * registry row does); every other library bag resolves island-side from the catalog registry.
+ * registry tiddler does); every other library bag resolves island-side from the catalog registry.
  */
 export const BAG_IDS = {
   floor:      FLOOR_DOC_URI,

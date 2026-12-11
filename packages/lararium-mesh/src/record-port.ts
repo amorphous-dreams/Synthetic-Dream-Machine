@@ -110,7 +110,7 @@ export interface PortMsg_Ask {
   affordanceId?: string;
   /** filter: the cursor a prior page answered as `next`; absent asks for the first page. */
   after?: string;
-  /** filter: the rows one page carries at most; the island holds its own cap above it. */
+  /** filter: the entries one page carries at most; the island holds its own cap above it. */
   limit?: number;
   /** filter: the bytes one page carries at most; the island holds its own cap above it. */
   maxBytes?: number;

@@ -17,7 +17,7 @@ import { ewmaPredict } from "./sensorium-pc.js";
 import { type ChildSignalMV } from "./mesh-coupling-mv.js";
 
 /**
- * The signed innovation of a continuous vector series (rows = time, cols = dims): per dimension,
+ * The signed innovation of a continuous vector series (vectors = time, cols = dims): per dimension,
  * the one-step EWMA forecast is subtracted, leaving the signed residual. The first frame (no
  * history) yields 0. `alpha` is the EWMA smoothing (0.3 default, matching the sensorium's predictor).
  */
@@ -27,7 +27,7 @@ export function signedInnovation(signal: readonly (readonly number[])[], alpha =
   const dims = signal[0]!.length;
   const resids: number[][] = [];           // per-dimension residual series
   for (let d = 0; d < dims; d++) {
-    const col = signal.map((row) => row[d] ?? 0);
+    const col = signal.map((vector) => vector[d] ?? 0);
     const pred = ewmaPredict(col, alpha);
     resids.push(col.map((v, t) => v - (pred[t] ?? v)));   // signed residual; no prediction → 0
   }

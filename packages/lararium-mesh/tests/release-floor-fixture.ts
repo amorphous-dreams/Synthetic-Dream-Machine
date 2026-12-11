@@ -35,10 +35,10 @@ export function releaseHome(doc: LarDoc = emptyLarDoc()) {
   return { writes: 0, doc: () => doc, change(fn: (draft: LarDoc) => void) { this.writes++; fn(doc); } };
 }
 
-export function releasePorts(nexus: string, genesis: string, home: ReturnType<typeof releaseHome>, remote: Map<string, Uint8Array>, rows: FloorPinPorts["rows"]) {
+export function releasePorts(nexus: string, genesis: string, home: ReturnType<typeof releaseHome>, remote: Map<string, Uint8Array>, entries: FloorPinPorts["entries"]) {
   const local = new Map<string, Uint8Array>();
   const events: string[] = [];
-  const ports: FloorPinPorts = { nexus, genesisManifest: genesis, home, floorKey: () => null, requiredBlobIds: [PLUGIN], rows,
+  const ports: FloorPinPorts = { nexus, genesisManifest: genesis, home, floorKey: () => null, requiredBlobIds: [PLUGIN], entries,
     fetchCas: async (cid) => local.get(cid) ?? remote.get(cid) ?? null,
     stage: async (blobs) => { for (const blob of blobs) { events.push(`stage:${blob.cid}`); local.set(blob.cid, blob.bytes); } },
     mount: { floorSwap: true, swap: async (cid) => { events.push(`swap:${cid}`); }, alert: () => { throw new Error("unexpected alert"); } },

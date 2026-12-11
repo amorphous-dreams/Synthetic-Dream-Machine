@@ -62,14 +62,14 @@ describe("the rites waiting", () => {
 });
 
 describe("the commit", () => {
-  test("RED: a seat's promote refuses `promote-needs-hand` and writes no ledger, CAS or pin; CONTROL: the hand's promote writes the (wiki, digest) row, the bytes under their digest, and the pin", async () => {
+  test("RED: a seat's promote refuses `promote-needs-hand` and writes no ledger, CAS or pin; CONTROL: the hand's promote writes the (wiki, digest) entry, the bytes under their digest, and the pin", async () => {
     const w = await world();
     w.state.items.set(W1, [itemOf(RITE)]);
     await expect(promotions(w.ports(W1, SEAT)).promote({ digest: D })).rejects.toMatchObject({ code: "promote-needs-hand" });
-    expect(w.state.ledger.rows).toEqual([]);
+    expect(w.state.ledger.entries).toEqual([]);
     expect(w.state.cas.size + w.state.pinned.size).toBe(0);
-    const row = await promotions(w.ports(W1, HAND)).promote({ digest: D });
-    expect(row).toMatchObject({ wiki: W1, digest: D, title: "rites/field-notes", hand: "hand-1" });
+    const entry = await promotions(w.ports(W1, HAND)).promote({ digest: D });
+    expect(entry).toMatchObject({ wiki: W1, digest: D, title: "rites/field-notes", hand: "hand-1" });
     expect(sha(w.state.cas.get(D)!)).toBe(D);
     expect(w.state.pinned.has(D)).toBe(true);
   });
@@ -79,19 +79,19 @@ describe("the commit", () => {
     w.state.items.set(W1, [itemOf(RITE)]);
     await expect(promotions(w.ports(W2, HAND)).promote({ digest: D })).rejects.toMatchObject({ code: "promote-unknown" });
     await expect(promotions(w.ports(W1, HAND)).promote({ digest: "0".repeat(64) })).rejects.toMatchObject({ code: "promote-unknown" });
-    expect(w.state.ledger.rows).toEqual([]);
+    expect(w.state.ledger.entries).toEqual([]);
     await expect(promotions(w.ports(W1, HAND)).promote({ digest: D })).resolves.toBeTruthy();
   });
 
-  test("RED: unpromote and the orphan decision are the hand's alone; CONTROL: the hand's unpromote removes the row", async () => {
+  test("RED: unpromote and the orphan decision are the hand's alone; CONTROL: the hand's unpromote removes the entry", async () => {
     const w = await world();
     w.state.items.set(W1, [itemOf(RITE)]);
     await promotions(w.ports(W1, HAND)).promote({ digest: D });
     await expect(promotions(w.ports(W1, SEAT)).unpromote({ digest: D })).rejects.toMatchObject({ code: "promote-needs-hand" });
     await expect(promotions(w.ports(W1, SEAT)).decideOrphan({ digest: D, decision: "keep" })).rejects.toMatchObject({ code: "promote-needs-hand" });
-    expect(w.state.ledger.rows).toHaveLength(1);
+    expect(w.state.ledger.entries).toHaveLength(1);
     await promotions(w.ports(W1, HAND)).unpromote({ digest: D });
-    expect(w.state.ledger.rows).toEqual([]);
+    expect(w.state.ledger.entries).toEqual([]);
   });
 });
 
@@ -102,7 +102,7 @@ describe("the ledger takes concurrent commits whole", () => {
     write: async (l: PromotionLedger) => { await new Promise((r) => setImmediate(r)); state.ledger = l; },
   });
 
-  test("RED: two wikis promote at once over one ledger and BOTH rows land; CONTROL: run one after the other, the same two rows land", async () => {
+  test("RED: two wikis promote at once over one ledger and BOTH entries land; CONTROL: run one after the other, the same two entries land", async () => {
     const OTHER = { title: "rites/garden", text: "exports.garden = 1", fields: { "module-type": "startup" } };
     const run = async (together: boolean) => {
       const w = await world();
@@ -112,7 +112,7 @@ describe("the ledger takes concurrent commits whole", () => {
       const a = promotions({ ...w.ports(W1, HAND), ledger }), b = promotions({ ...w.ports(W2, HAND), ledger });
       if (together) await Promise.all([a.promote({ digest: D }), b.promote({ digest: promoteDigest(OTHER) })]);
       else { await a.promote({ digest: D }); await b.promote({ digest: promoteDigest(OTHER) }); }
-      return w.state.ledger.rows.map((r) => r.wiki).sort();
+      return w.state.ledger.entries.map((r) => r.wiki).sort();
     };
     expect(await run(false)).toEqual([W1, W2].sort());
     expect(await run(true), "a concurrent commit never loses its neighbour").toEqual([W1, W2].sort());
@@ -126,7 +126,7 @@ describe("the ledger takes concurrent commits whole", () => {
     await promotions(w.ports(W2, HAND)).promote({ digest: promoteDigest(OTHER) });
     const ledger = slowLedger(w.state);
     await Promise.all([promotions({ ...w.ports(W1, HAND), ledger }).promote({ digest: D }), promotions({ ...w.ports(W2, HAND), ledger }).unpromote({ digest: promoteDigest(OTHER) })]);
-    expect(w.state.ledger.rows.map((r) => r.wiki)).toEqual([W1]);
+    expect(w.state.ledger.entries.map((r) => r.wiki)).toEqual([W1]);
   });
 });
 
@@ -145,14 +145,14 @@ describe("the boot union, one wiki at a time", () => {
     expect((await promotions(w.ports(W2, HAND)).boot()).pluginCids.sort()).toEqual([D, promoteDigest(OTHER)].sort());
   });
 
-  test("RED: a tampered ledger row is voided and written to the CAS nowhere; CONTROL: its sound neighbour stays", async () => {
+  test("RED: a tampered ledger entry is voided and written to the CAS nowhere; CONTROL: its sound neighbour stays", async () => {
     const w = await world();
     const OTHER = { title: "rites/other", text: "exports.other = 1", fields: { "module-type": "startup" } };
     w.state.items.set(W1, [itemOf(RITE), itemOf(OTHER)]);
     await promotions(w.ports(W1, HAND)).promote({ digest: D });
     await promotions(w.ports(W1, HAND)).promote({ digest: promoteDigest(OTHER) });
     w.state.cas.clear(); w.state.pinned.clear();
-    w.state.ledger = { ...w.state.ledger, rows: w.state.ledger.rows.map((r) => (r.title === RITE.title ? { ...r, bytes: r.bytes.replace("startup", "evil") } : r)) };
+    w.state.ledger = { ...w.state.ledger, entries: w.state.ledger.entries.map((r) => (r.title === RITE.title ? { ...r, bytes: r.bytes.replace("startup", "evil") } : r)) };
     const boot = await promotions(w.ports(W1, HAND)).boot();
     expect(boot.pluginCids).toEqual([promoteDigest(OTHER)]);
     expect(boot.voided).toEqual([{ digest: D, reason: "digest-mismatch" }]);
@@ -167,11 +167,11 @@ describe("the boot union, one wiki at a time", () => {
     expect((await promotions(w.ports(W1, HAND)).boot()).pluginCids).toEqual([D]);
     expect([...w.state.cas.keys()]).toEqual([D]);
     const listed = await promotions(w.ports(W1, HAND)).list();
-    expect(listed.rows[0]).toMatchObject({ digest: D, state: "update-waits" });
+    expect(listed.entries[0]).toMatchObject({ digest: D, state: "update-waits" });
     expect(listed.waiting.map((r) => r.digest)).not.toContain(D);
   });
 
-  test("RED: a promoted item the wiki dropped reads orphaned, is NAMED at boot and KEEPS RUNNING; the hand's keep ends the asking and its drop removes it; CONTROL: a standing row is never named", async () => {
+  test("RED: a promoted item the wiki dropped reads orphaned, is NAMED at boot and KEEPS RUNNING; the hand's keep ends the asking and its drop removes it; CONTROL: a standing entry is never named", async () => {
     const w = await world();
     w.state.items.set(W1, [itemOf(RITE)]);
     await promotions(w.ports(W1, HAND)).promote({ digest: D });
@@ -188,7 +188,7 @@ describe("the boot union, one wiki at a time", () => {
     expect((await promotions(w.ports(W1, HAND)).boot()).pluginCids).toEqual([]);
   });
 
-  test("RED: an unreadable board at boot honors the cached shadow; CONTROL: rows outside the cache still run", async () => {
+  test("RED: an unreadable board at boot honors the cached shadow; CONTROL: entries outside the cache still run", async () => {
     const w = await world();
     const OTHER = { title: "rites/other", text: "exports.other = 1", fields: { "module-type": "startup" } };
     w.state.items.set(W1, [itemOf(RITE), itemOf(OTHER)]);
@@ -204,7 +204,7 @@ describe("the boot union, one wiki at a time", () => {
 });
 
 describe("the kāpae over (wiki, digest)", () => {
-  test("RED: a shadow in W1 unloads W1's promotion and leaves W2's promotion of the same digest running; CONTROL: the lower restores W1's own row", async () => {
+  test("RED: a shadow in W1 unloads W1's promotion and leaves W2's promotion of the same digest running; CONTROL: the lower restores W1's own entry", async () => {
     const w = await world();
     w.state.items.set(W1, [itemOf(RITE)]);
     w.state.items.set(W2, [itemOf(RITE)]);
@@ -216,6 +216,6 @@ describe("the kāpae over (wiki, digest)", () => {
     expect((await promotions(w.ports(W2, HAND)).boot()).pluginCids).toEqual([D]);
     w.state.acts.push(await w.kapae(W1, D, false, [promoteActCid(raise)]));
     expect((await promotions(w.ports(W1, HAND)).boot()).pluginCids).toEqual([D]);
-    expect(w.state.ledger.rows).toHaveLength(2);
+    expect(w.state.ledger.entries).toHaveLength(2);
   });
 });

@@ -12,7 +12,7 @@
  *         the restart, and the next live session of the face seals it in place
  *   SP2 — control: with the vessel's key out of reach the same save waits in memory alone, says so, and the kill drops it
  *   SP3 — past one document's counted ceiling a further save refuses `held-bound`: memory stays bounded, the refusal
- *         reaches the writer's owed band, the census row reads at its bound, and another document still holds
+ *         reaches the writer's owed band, the census record reads at its bound, and another document still holds
  *   SP4 — a signer that stands and refuses takes ONE ask, never one per save; it leaves the standing reading until it acts
  *         again (a rebook) or a count of unbooked saves passes; a live session of the face takes the saves meanwhile
  *   SP5 — the stand-down seals what a live session signs, carries what rests sealed-pending, drops what memory alone held,
@@ -23,7 +23,7 @@
  *         for B (never read, never carried, never signed under B's session) and still opens for A; a save no lit face owns
  *         rests nothing and waits in memory alone
  *   SP9 — the measured case (a restand stopped on `held-save · save-unnamed · 2 save(s) in memory · bag (none mapped)`): an
- *         unsolicited peer push rests in the vessel's inbox on arrival, sealed under the vessel's key and never clear; its row
+ *         unsolicited peer push rests in the vessel's inbox on arrival, sealed under the vessel's key and never clear; its record
  *         reads kept, so the census counts it landed; a kill keeps it, the next process carries it back (a further push of
  *         it still reads unnamed), and the roster's naming lands it clear. Control: with the vessel's key out of reach it
  *         waits in memory alone and stays owed, until the key comes into reach and the inbox takes it
@@ -38,7 +38,7 @@ import { mintHeldRestKey, type HeldRestKey } from "../src/held-rest-key.js";
 import type { RecordSigner } from "../src/sealed-records.js";
 import { HELD_MAX_SAVES_PER_DOCUMENT, SealedDocumentStore, type HeldNotice } from "../src/sealed-doc-store.js";
 import {
-  REFUSING_SIGNER_REASK_SAVES, composeSealedRest, heldFateLine, refusedFateLine, restOwedWatch, standDownLine, type StandDownRow,
+  REFUSING_SIGNER_REASK_SAVES, composeSealedRest, heldFateLine, refusedFateLine, restOwedWatch, standDownLine, type StandDownRecord,
 } from "../src/sealed-rest.js";
 import { SessionSignBook, type BookedSession } from "../src/session-sign-book.js";
 import { vessel, world, type Vessel } from "./content-key-fixture.js";
@@ -134,7 +134,7 @@ describe("a save no session sealed rests sealed-pending: never clear, never lost
     expect(waiting.length).toBeGreaterThan(0);
     expect(waiting.every((h) => h.rests === "sealed-pending" && h.bagId === BAG && h.face === first.face)).toBe(true);
     expect(first.rest.store.held().find((h) => h.documentId === doc.documentId)?.pending).toBeGreaterThan(0);
-    // AN OWN WRITE AT REST SEALED-PENDING HAS LANDED: its row reads kept, so the census counts it landed before any stop.
+    // AN OWN WRITE AT REST SEALED-PENDING HAS LANDED: its record reads kept, so the census counts it landed before any stop.
     expect(first.rest.store.held().find((h) => h.documentId === doc.documentId)?.kept).toBe(true);
     // NEVER CLEAR: every chunk at rest names a face pointer or a sealed value; none reads as the engine wrote it.
     const atRest = chunksOf(inner, doc.documentId);
@@ -209,7 +209,7 @@ describe("one document holds a counted ceiling of unsealed saves", () => {
     await expect(r.rest.store.save(["doc-busy", "incremental", "and-another"], change(-2))).rejects.toThrow(/held-bound/);
     expect(r.rest.store.waiting("doc-busy")).toBe(HELD_MAX_SAVES_PER_DOCUMENT);
     expect(r.refused.map((x) => `${x.documentId}:${x.refusal}`)).toEqual(["doc-busy:held-bound", "doc-busy:held-bound"]);
-    // THE WRITER READS IT OWED, the census row reads at its bound, and the refusal's sentence names the ceiling and a cure.
+    // THE WRITER READS IT OWED, the census record reads at its bound, and the refusal's sentence names the ceiling and a cure.
     for (const x of r.refused) owed.notice({ documentId: x.documentId, refusal: "save-refused", error: x.refusal, ...(x.cause !== undefined ? { cause: x.cause } : {}) });
     expect(owed.owed(mark, ["doc-busy"])?.documents[0]).toMatchObject({ documentId: "doc-busy", refusal: "save-refused", error: "held-bound" });
     expect(r.rest.store.held().find((h) => h.documentId === "doc-busy")).toMatchObject({ saves: HELD_MAX_SAVES_PER_DOCUMENT, atBound: true });
@@ -277,44 +277,44 @@ describe("the teardown testifies", () => {
   const stand = async (key: HeldRestKey | null) => {
     const a = await vessel(world(), "a");
     const r = standRest(a, memoryAdapter(), key);
-    const rows: StandDownRow[] = [];
-    return { r, rows, testify: (row: StandDownRow) => { rows.push(row); } };
+    const records: StandDownRecord[] = [];
+    return { r, records, testify: (record: StandDownRecord) => { records.push(record); } };
   };
 
-  it("SP5a — a save a live session signs seals at the stand-down, and the row says sealed", async () => {
-    const { r, rows, testify } = await stand(mintHeldRestKey());
+  it("SP5a — a save a live session signs seals at the stand-down, and the record says sealed", async () => {
+    const { r, records, testify } = await stand(mintHeldRestKey());
     await r.rest.store.save(["doc", "incremental", "k0"], change(0));
     await r.rest.store.save(["doc", "incremental", "k1"], change(1));
     expect(await r.rest.standDown([r.session("s-live")], testify)).toBe(0);
-    expect(rows).toEqual([{ documentId: "doc", refusal: "save-unbooked", bagId: BAG, sealed: 2, carried: 0, dropped: 0 }]);
-    expect(standDownLine(rows[0]!)).toMatch(/2 save\(s\) sealed/);
+    expect(records).toEqual([{ documentId: "doc", refusal: "save-unbooked", bagId: BAG, sealed: 2, carried: 0, dropped: 0 }]);
+    expect(standDownLine(records[0]!)).toMatch(/2 save\(s\) sealed/);
   });
 
-  it("SP5b — a save no signer signs leaves carried where it rests sealed-pending, and the row says carried", async () => {
-    const { r, rows, testify } = await stand(mintHeldRestKey());
+  it("SP5b — a save no signer signs leaves carried where it rests sealed-pending, and the record says carried", async () => {
+    const { r, records, testify } = await stand(mintHeldRestKey());
     const refuser = r.session("s-refuser");
     refuser.signer.refuses = true;
     await r.rest.store.save(["doc", "incremental", "k0"], change(0));
     await r.rest.store.save(["doc", "incremental", "k1"], change(1));
     expect(await r.rest.standDown([refuser], testify)).toBe(2);
-    expect(rows).toEqual([{ documentId: "doc", refusal: "save-unbooked", bagId: BAG, sealed: 0, carried: 2, dropped: 0 }]);
-    expect(standDownLine(rows[0]!)).toMatch(/2 carried at rest sealed-pending/);
+    expect(records).toEqual([{ documentId: "doc", refusal: "save-unbooked", bagId: BAG, sealed: 0, carried: 2, dropped: 0 }]);
+    expect(standDownLine(records[0]!)).toMatch(/2 carried at rest sealed-pending/);
     // THE STOP ASKED THE SEATED SIGNER ONCE, never once per save.
     expect(r.asked).toEqual(["s-refuser"]);
   });
 
-  it("SP5c — control: with no vessel key in reach the same save leaves in memory alone, and the row says dropped", async () => {
-    const { r, rows, testify } = await stand(null);
+  it("SP5c — control: with no vessel key in reach the same save leaves in memory alone, and the record says dropped", async () => {
+    const { r, records, testify } = await stand(null);
     await r.rest.store.save(["doc", "incremental", "k0"], change(0));
     expect(await r.rest.standDown([], testify)).toBe(1);
-    expect(rows).toEqual([{ documentId: "doc", refusal: "save-unbooked", bagId: BAG, sealed: 0, carried: 0, dropped: 1 }]);
-    expect(standDownLine(rows[0]!)).toMatch(/1 leave in this process's memory alone and drop with it/);
+    expect(records).toEqual([{ documentId: "doc", refusal: "save-unbooked", bagId: BAG, sealed: 0, carried: 0, dropped: 1 }]);
+    expect(standDownLine(records[0]!)).toMatch(/1 leave in this process's memory alone and drop with it/);
   });
 
-  it("SP5d — a stand-down with nothing waiting testifies no row and answers zero", async () => {
-    const { r, rows, testify } = await stand(mintHeldRestKey());
+  it("SP5d — a stand-down with nothing waiting testifies no record and answers zero", async () => {
+    const { r, records, testify } = await stand(mintHeldRestKey());
     expect(await r.rest.standDown([r.session("s-live")], testify)).toBe(0);
-    expect(rows).toEqual([]);
+    expect(records).toEqual([]);
   });
 });
 
@@ -342,7 +342,7 @@ describe("each held save names its own fate", () => {
     expect(unnamedContent).not.toMatch(/until a session seals it/);
     expect(unnamedSync).not.toMatch(/until a session seals it/);
     expect(pending).not.toMatch(/memory alone/);
-    // THE ROW BEHIND THE DOCUMENT: the sealed-class sentences name the bag, and the face where one stands lit.
+    // THE RECORD BEHIND THE DOCUMENT: the sealed-class sentences name the bag, and the face where one stands lit.
     expect(pending).toContain(`bag ${BAG}, face face-subject-of-`);
     expect(memory).toContain(`bag ${BAG}, no lit face`);
     for (const line of [unnamedContent, unnamedInbox, unnamedSync, pending, memory, refused]) {
@@ -388,7 +388,7 @@ describe("a sealed-pending value binds the face it waited for", () => {
     expect(forA.held.map((h) => `${h.refusal}:${h.rests}:${h.face}`)).toEqual([`save-unbooked:sealed-pending:${forA.face}`]);
     const atRest = Uint8Array.from(inner.bytes.get(["doc", "incremental", "k0"].join("\u0000"))!);
 
-    // THE NEXT PROCESS MAPS THE SAME DOCUMENT UNDER FACE B'S BAG (a control row that moved, a sibling's slot naming it).
+    // THE NEXT PROCESS MAPS THE SAME DOCUMENT UNDER FACE B'S BAG (a control record that moved, a sibling's slot naming it).
     const afterKill = memoryAdapter(inner);
     const forB = standRest(b, afterKill, key);
     expect(forB.face).not.toBe(forA.face);
@@ -452,7 +452,7 @@ describe("an unsolicited peer push lands in the vessel's inbox on arrival", () =
     expect(atRest.length).toBe(2);
     for (const data of atRest) { expect(starts(data, AUTOMERGE)).toBe(false); expect(starts(data, POINTER)).toBe(false); }
     expect(first.held).toEqual([{ refusal: "save-unnamed", documentId: PUSH, bagId: null, face: null, rests: "sealed-pending", syncState: false }]);
-    // THE CENSUS ROW READS KEPT: every content save rests; the sync state alone waits in memory, and it carries no content.
+    // THE CENSUS RECORD READS KEPT: every content save rests; the sync state alone waits in memory, and it carries no content.
     expect(first.store.held()).toEqual([{
       documentId: PUSH, refusal: "save-unnamed", saves: 3, bagId: null, pending: 2, kept: true,
       bytes: pushed.byteLength + more.byteLength + 2, contentFree: false, heldAcross: 2,
@@ -492,7 +492,7 @@ describe("an unsolicited peer push lands in the vessel's inbox on arrival", () =
     expect(r.store.held()[0]?.kept).toBeUndefined();
     expect(r.store.loose(PUSH)).toBe(1);
     expect(chunksOf(inner, PUSH)).toEqual([]);
-    // THE UNLOCK: the key comes into reach and the map moves; the waiting save rests in the inbox, and the row reads kept.
+    // THE UNLOCK: the key comes into reach and the map moves; the waiting save rests in the inbox, and the record reads kept.
     key = mintHeldRestKey();
     await r.store.reseal();
     expect(r.store.held()).toMatchObject([{ documentId: PUSH, refusal: "save-unnamed", saves: 1, pending: 1, kept: true }]);

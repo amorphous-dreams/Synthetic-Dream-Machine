@@ -259,7 +259,7 @@ export class BagStowage {
 
   /**
    * A lit face holds each grain it needs warm for its lit life: the system bags and the face's own planes stay warm because
-   * a face stands lit, never because a pin row says so. An anu grain heats to wela (hydrate); a wela grain stays resident.
+   * a face stands lit, never because a pin entry says so. An anu grain heats to wela (hydrate); a wela grain stays resident.
    * The hold ends with `dropLit(holder)` at the face's close, and a grain another lit face still holds stays warm.
    */
   async holdLit(holder: string, urls: readonly BagUrl[], grainType: string = DEFAULT_GRAIN_TYPE): Promise<void> {

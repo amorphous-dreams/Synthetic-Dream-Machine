@@ -31,12 +31,12 @@ type Mat = readonly (readonly number[])[];
 
 const zeros = (n: number, m: number): number[][] => Array.from({ length: n }, () => new Array<number>(m).fill(0));
 
-const rowSums = (W: Mat): number[] => W.map((row) => row.reduce((s, v) => s + Math.max(0, v), 0));
+const vectorSums = (W: Mat): number[] => W.map((vector) => vector.reduce((s, v) => s + Math.max(0, v), 0));
 
-/** Row-stochastic walk P = D⁻¹W; a dangling row (zero out-degree) spreads uniformly. */
+/** Vector-stochastic walk P = D⁻¹W; a dangling vector (zero out-degree) spreads uniformly. */
 function walk(W: Mat): number[][] {
   const n = W.length;
-  const rs = rowSums(W);
+  const rs = vectorSums(W);
   const P = zeros(n, n);
   for (let i = 0; i < n; i++) {
     for (let j = 0; j < n; j++) P[i]![j]! = rs[i]! > 0 ? Math.max(0, W[i]![j]!) / rs[i]! : 1 / n;
@@ -74,7 +74,7 @@ function stationary(P: Mat, iters = 400): number[] {
 /** ‖A‖_F. */
 function frob(A: Mat): number {
   let s = 0;
-  for (const row of A) for (const v of row) s += v * v;
+  for (const vector of A) for (const v of vector) s += v * v;
   return Math.sqrt(s);
 }
 
@@ -130,7 +130,7 @@ function isSymmetric(W: Mat, tol = 1e-9): boolean {
 /** The symmetric normalized Laplacian L = I − D^-½ W D^-½ (for an already-symmetric coupling). */
 export function symmetricNormalizedLaplacian(W: Mat): number[][] {
   const n = W.length;
-  const rs = rowSums(W);
+  const rs = vectorSums(W);
   const d = rs.map((r) => (r > 0 ? 1 / Math.sqrt(r) : 0));
   const L = zeros(n, n);
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) L[i]![j]! = (i === j ? 1 : 0) - d[i]! * Math.max(0, W[i]![j]!) * d[j]!;
@@ -277,9 +277,9 @@ export interface Projection {
 export function projectBoundary(signal: readonly number[], Wstar: Mat, deflate: Mat = []): Projection {
   const n = signal.length;
   // Fail loud on a dimension mismatch — a short/long frame would read Wstar[r] undefined → NaN/corruption.
-  if (Wstar.length !== n) throw new Error(`projectBoundary: signal length ${n} ≠ W* rows ${Wstar.length}`);
+  if (Wstar.length !== n) throw new Error(`projectBoundary: signal length ${n} ≠ W* vectors ${Wstar.length}`);
   if (deflate.length > 0 && deflate.length !== n) {
-    throw new Error(`projectBoundary: deflate rows ${deflate.length} ≠ signal length ${n}`);
+    throw new Error(`projectBoundary: deflate vectors ${deflate.length} ≠ signal length ${n}`);
   }
   // Deflate the trivial modes: x⊥ = x − Σ (dᵀx) d.
   const xperp = signal.slice();
@@ -322,7 +322,7 @@ export function controlLimit(refResiduals: Mat, alpha = 0.05, floor = 1e-12): nu
   const n = frames > 0 ? refResiduals[0]!.length : 0;
   const q = new Array<number>(n).fill(floor);
   for (let p = 0; p < n; p++) {
-    const energies = refResiduals.map((row) => (row[p] ?? 0) ** 2).sort((a, b) => a - b);
+    const energies = refResiduals.map((vector) => (vector[p] ?? 0) ** 2).sort((a, b) => a - b);
     if (energies.length === 0) continue;
     const idx = Math.min(energies.length - 1, Math.max(0, Math.ceil((1 - alpha) * energies.length) - 1));
     // Floor at a numerical-noise limit: a residual below `floor` energy reads machine noise, NOT surprise
@@ -398,7 +398,7 @@ function keelFromBoundary(boundary: BoundaryEigenbasis, opts: KeelOpts): Spectra
     track: (frame) => tracker.track(frame),
     freeze: () => {
       // Re-anchor at the current tracked subspace — the successor's project reads against the entrained U_t.
-      const anchored = tracker.basis(); // row-major n×k, the new "normal"
+      const anchored = tracker.basis(); // nested-array n×k, the new "normal"
       const k = anchored[0]?.length ?? boundary.k;
       return keelFromBoundary({ ...boundary, Wstar: anchored, k }, opts);
     },

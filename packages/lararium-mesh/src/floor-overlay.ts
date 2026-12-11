@@ -7,7 +7,7 @@
  * last-writer-wins and never raise a draft, yet a record whose stamps differ from the floor's stays an overlay entry.
  */
 import { canonText, floorEnvelopeCid, floorPlainForm } from "./floor-envelope.js";
-import { floorRowOf } from "./floor-manifest.js";
+import { floorEntryOf } from "./floor-manifest.js";
 import { FLOOR_CID_FIELD, withoutFloorMarkers, type FloorBag } from "./floor-bag.js";
 import type { ChangeOrigin, LarTiddlerRecord, LarTiddlerStore, LarWriteOptions } from "./tiddler-store.js";
 import { headsEqual } from "./wiki-recipe.js";
@@ -16,15 +16,15 @@ import { parallelDraftTitle } from "./parallel-drafts.js";
 
 /** The meta key an overlay entry names its floor base under. */
 export const FLOOR_BASE_META = "floorBase" as const;
-/** A record's floor-comparable CID: its floor row (`floorRowOf`: tiddler fields alone, residency stamps out), the whole authored record. */
+/** A record's floor-comparable CID: its floor tiddler (`floorEntryOf`: tiddler fields alone, residency stamps out), the whole authored record. */
 function settledCid(title: string, record: LarTiddlerRecord): string | null {
-  const row = floorRowOf(title, record);
-  return row ? floorEnvelopeCid(row) : null;
+  const tiddler = floorEntryOf(title, record);
+  return tiddler ? floorEnvelopeCid(tiddler) : null;
 }
 
 /**
  * THE ONE COMPARISON a put-time clear and an adoption share (floor-design §18 G7): the entry's whole authored record (its floor
- * row: tiddler fields alone, hot stamps counted, `meta` and residency stamps out) cuts to the floor's envelope CID under that
+ * tiddler: tiddler fields alone, hot stamps counted, `meta` and residency stamps out) cuts to the floor's envelope CID under that
  * title. A tombstone never adopts a live floor record.
  */
 export function floorAdopts(record: LarTiddlerRecord, floorCid: string | null): boolean {
@@ -37,7 +37,7 @@ export type FloorOverlayWrite =
   | { readonly act: "put"; readonly record: LarTiddlerRecord };
 
 /**
- * An overlay entry's captured base (floor-design §18 G6): `undefined` names a record born live (no floor row stood when it was
+ * An overlay entry's captured base (floor-design §18 G6): `undefined` names a record born live (no floor tiddler stood when it was
  * first written), `null` a later rebase to absence, a string the envelope CID it was written over. Both absences compare as absent.
  */
 export type FloorBase = string | null | undefined;
@@ -164,7 +164,7 @@ export interface FloorMerge {
  * live edit's value (the merge settles to the floor, so the entry retracts), else OURS (the live edit wrote last). Pure.
  */
 export function floorMerge(title: string, base: LarTiddlerRecord | null, ours: LarTiddlerRecord, theirs: LarTiddlerRecord): FloorMerge {
-  const fieldsOf = (record: LarTiddlerRecord | null): Record<string, unknown> => (record ? (floorRowOf(title, record)?.tiddler ?? {}) as Record<string, unknown> : {});
+  const fieldsOf = (record: LarTiddlerRecord | null): Record<string, unknown> => (record ? (floorEntryOf(title, record)?.tiddler ?? {}) as Record<string, unknown> : {});
   const b = fieldsOf(base), o = fieldsOf(ours), t = fieldsOf(theirs);
   const merged: Record<string, unknown> = { title };
   const mine: Record<string, unknown> = { title };

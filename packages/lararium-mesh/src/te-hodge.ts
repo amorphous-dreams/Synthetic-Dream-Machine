@@ -247,22 +247,22 @@ function conjugateGradient(
   return x;
 }
 
-/** Count matrix rank by tolerant Gaussian elimination (rows over `nCols` columns) — the graphs stay tiny. */
-function matrixRank(rows: readonly (readonly number[])[], nCols: number, tol = 1e-9): number {
-  const m = rows.map((row) => row.slice());
-  const nRows = m.length;
+/** Count matrix rank by tolerant Gaussian elimination (vectors over `nCols` columns) — the graphs stay tiny. */
+function matrixRank(vectors: readonly (readonly number[])[], nCols: number, tol = 1e-9): number {
+  const m = vectors.map((vector) => vector.slice());
+  const nVectors = m.length;
   let rank = 0;
-  for (let col = 0; col < nCols && rank < nRows; col++) {
+  for (let col = 0; col < nCols && rank < nVectors; col++) {
     let pivot = -1;
     let best = tol;
-    for (let r = rank; r < nRows; r++) {
+    for (let r = rank; r < nVectors; r++) {
       const v = Math.abs(m[r]![col]!);
       if (v > best) { best = v; pivot = r; }
     }
     if (pivot === -1) continue;
     [m[rank], m[pivot]] = [m[pivot]!, m[rank]!];
     const pv = m[rank]![col]!;
-    for (let r = 0; r < nRows; r++) {
+    for (let r = 0; r < nVectors; r++) {
       if (r === rank) continue;
       const f = m[r]![col]! / pv;
       if (f !== 0) for (let c = col; c < nCols; c++) m[r]![c]! -= f * m[rank]![c]!;
@@ -391,14 +391,14 @@ export function hodgeDecomposeIncompleteTEFlow(
   for (const [i, j] of edges) { const ri = find(i); const rj = find(j); if (ri !== rj) parent[ri] = rj; }
   let components = 0;
   for (let i = 0; i < n; i++) if (find(i) === i) components++;
-  const b2Rows = triangles.map(([i, j, k]) => {
-    const row = new Array<number>(E).fill(0);
-    row[edgeIndex.get(`${i}-${j}`)!] = 1;
-    row[edgeIndex.get(`${j}-${k}`)!] = 1;
-    row[edgeIndex.get(`${i}-${k}`)!] = -1;
-    return row;
+  const b2Vectors = triangles.map(([i, j, k]) => {
+    const vector = new Array<number>(E).fill(0);
+    vector[edgeIndex.get(`${i}-${j}`)!] = 1;
+    vector[edgeIndex.get(`${j}-${k}`)!] = 1;
+    vector[edgeIndex.get(`${i}-${k}`)!] = -1;
+    return vector;
   });
-  const rankB2 = matrixRank(b2Rows, E);
+  const rankB2 = matrixRank(b2Vectors, E);
   const betti1 = E - n + components - rankB2;
 
   return {

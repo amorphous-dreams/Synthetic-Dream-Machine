@@ -208,7 +208,7 @@ describe("the instance names a spirit's model stream (ruling 2026-11-25-body-bec
     expect(C["instancesLine"]("2026-11-25", "0123456789abcdef", "p", "sess-1aaaaaaaa", "t")).toContain("p:sess-1aa");
     expect(C["bodiesLine"]).toBeUndefined();
   });
-  test("presence reads and writes instances-awake alone: a row under any other key reads as nobody awake", () => {
+  test("presence reads and writes instances-awake alone: a record under any other key reads as nobody awake", () => {
     const { awake, write } = S.presenceJoin({ "bodies-awake": "sib 2026-11-25T11:00:00Z 3" }, "p", "me", NOW);
     expect(awake.map((a) => a.instance)).toEqual(["me"]);
     expect(write).toEqual({ patch: { "instances-awake": "me 2026-11-25T12:00:00.000Z 1" } });

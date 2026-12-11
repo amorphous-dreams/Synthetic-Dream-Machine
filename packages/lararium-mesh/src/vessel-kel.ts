@@ -127,7 +127,7 @@ export function verifyPlaceKel(chain: readonly PlaceKelEvent[]): PlaceKelReading
   return { ok: true, aid, seq: chain.length - 1, head, headDigest: digest(head), signerKey: head.key, nextDigest: head.next, chain };
 }
 
-/** The most rows one AID's fold examines; a board holding more reads `too-many-entries`, and a lawful chain stays below it. */
+/** The most entries one AID's fold examines; a board holding more reads `too-many-entries`, and a lawful chain stays below it. */
 export const PLACE_KEL_ENTRIES_PER_AID = 64;
 /** The most competing successors a fork reading carries: the ones at the first fork seq, in digest order. */
 export const PLACE_KEL_FORK_EVIDENCE = 8;
@@ -146,10 +146,10 @@ function extendOne(state: { aid: string; seq: number; head: PlaceKelEvent; headD
 }
 
 /**
- * Read unordered board rows from the pinned inception, in work bounded by `PLACE_KEL_ENTRIES_PER_AID`. A row of another AID or a
- * row that does not decode strictly drops before any digest or signature. ORDER RIDES THE HASH CHAIN ALONE: the signed rows that
+ * Read unordered board entries from the pinned inception, in work bounded by `PLACE_KEL_ENTRIES_PER_AID`. An entry of another AID or a
+ * entry that does not decode strictly drops before any digest or signature. ORDER RIDES THE HASH CHAIN ALONE: the signed entries that
  * remain index by the predecessor digest each names (`prev`), and the walk descends from the inception one link at a time, so
- * each step meets only the candidates for the head it stands on and each row is met at most once. `seq` orders nothing: it stays
+ * each step meets only the candidates for the head it stands on and each entry is met at most once. `seq` orders nothing: it stays
  * a cross-check each step holds to the chain (`seq-mismatch`, `gap`). A chain longer than the ceiling reads `too-many-entries`. A
  * fork carries at most `PLACE_KEL_FORK_EVIDENCE` competing successors of the head it splits at.
  */
@@ -164,8 +164,8 @@ export function foldPlaceKel(events: readonly unknown[], pinned: { aid: string; 
   let first: PlaceInception | null = null;
   const byPrev = new Map<string, PlaceRotation[]>();
   const rotations: PlaceRotation[] = [];
-  // SIGNATURES FIRST, in work linear in the input: a row that fails its own signature drops here, before any digest walk. The
-  // signed rows index by predecessor, and the walk below meets each row at most once, so its work stays linear in the input.
+  // SIGNATURES FIRST, in work linear in the input: an entry that fails its own signature drops here, before any digest walk. The
+  // signed entries index by predecessor, and the walk below meets each entry at most once, so its work stays linear in the input.
   for (const e of seen.values()) {
     if (e.t === "icp") { if (first === null && digest(e) === pinned.aid && signatureOk(e)) first = e; continue; }
     if (signatureOk(e)) rotations.push(e);
@@ -193,9 +193,9 @@ export function foldPlaceKel(events: readonly unknown[], pinned: { aid: string; 
   }
   const read: PlaceKelHead = { ok: true, aid: pinned.aid, seq: state.seq, head: state.head, headDigest: state.headDigest,
     signerKey: state.head.key, nextDigest: state.head.next, chain };
-  // A signed row the chain does not carry, naming the verified head or a predecessor the chain never reached, stands past the
+  // A signed entry the chain does not carry, naming the verified head or a predecessor the chain never reached, stands past the
   // verified prefix by descent: the refusal names the gap and hands back what verified, so a reader keeps its head "as of my
-  // last sync". A row that names an earlier link of the chain and failed to extend it stands beside the chain, never past it.
+  // last sync". An entry that names an earlier link of the chain and failed to extend it stands beside the chain, never past it.
   const onChain = new Set(chain.map(digest));
   const beyond = rotations.some((e) => !onChain.has(digest(e)) && (e.prev === state.headDigest || !onChain.has(e.prev)));
   return beyond ? { ok: false, refusal: "gap", verified: read } : read;

@@ -201,7 +201,7 @@ export interface GenesisInputs {
   readonly plugins:       readonly GenesisPluginEntry[];
   /**
    * The genesis floor: its manifest, each bag's cut by the slug the manifest keys (its record index rides a `floor-<slug>.index`
-   * blob row; every envelope it names rides the CAS plane by CID, no row of its own), and the plugins offering record the
+   * blob entry; every envelope it names rides the CAS plane by CID, no entry of its own), and the plugins offering record the
    * manifest's `plugins` names (`genesisFloorOffering`, the `floor-plugin-offering` blob), over the whole boot set.
    */
   readonly floor?: {
@@ -304,7 +304,7 @@ const GENESIS_BLOB_CID = /^[0-9a-f]{64}$/;
  *
  * The inventory serves as an in-memory bulb/public-wire payload, never a
  * second boot file.  This function is deliberately strict: a seed
- * with a malformed blob row, duplicate CID, or missing region witness cannot
+ * with a malformed blob entry, duplicate CID, or missing region witness cannot
  * quietly turn into an empty or widened CAS set.
  */
 export function genesisCasManifestFromSeed(seed: GenesisSeed): GenesisCasManifest {
@@ -315,7 +315,7 @@ export function genesisCasManifestFromSeed(seed: GenesisSeed): GenesisCasManifes
   if (!seed.blobs || typeof seed.blobs !== "object" || Array.isArray(seed.blobs)) {
     throw new Error("[genesis-derive] seed blobs must be an object");
   }
-  const rows = Object.entries(seed.blobs)
+  const entries = Object.entries(seed.blobs)
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
     .map(([id, blob]) => {
       if (!blob || typeof blob !== "object") throw new Error(`[genesis-derive] blob ${id} is not an object`);
@@ -334,9 +334,9 @@ export function genesisCasManifestFromSeed(seed: GenesisSeed): GenesisCasManifes
       return { cid: blob.sha256, id, mimeType: blob.mimeType, version: blob.version };
     });
   const cids = new Set<string>();
-  for (const row of rows) {
-    if (cids.has(row.cid)) throw new Error(`[genesis-derive] duplicate blob CID: ${row.cid}`);
-    cids.add(row.cid);
+  for (const entry of entries) {
+    if (cids.has(entry.cid)) throw new Error(`[genesis-derive] duplicate blob CID: ${entry.cid}`);
+    cids.add(entry.cid);
   }
   const regionCid = (name: string, title: string): string => {
     const record = ownEntry(seed.tiddlers, title) as { tiddler?: { cid?: unknown } } | undefined;
@@ -351,7 +351,7 @@ export function genesisCasManifestFromSeed(seed: GenesisSeed): GenesisCasManifes
     engineCid: regionCid("engine", GENESIS_CID_ENGINE_TIDDLER),
     grammarCid: regionCid("grammar", GENESIS_CID_GRAMMAR_TIDDLER),
     pluginsCid: regionCid("plugins", GENESIS_CID_PLUGINS_TIDDLER),
-    blobs: rows,
+    blobs: entries,
   };
 }
 
@@ -387,7 +387,7 @@ export function validateGenesisBundleCoherence(
     throw new Error(`[genesis-coherence] the CAS manifest names the format ${JSON.stringify(manifest.format)}: it lacks the genesis CAS shape (${JSON.stringify(GENESIS_CAS_MANIFEST_FORMAT)})`);
   }
 
-  const seedRows = Object.entries(seed.blobs)
+  const seedEntries = Object.entries(seed.blobs)
     .map(([mapId, blob]) => ({
       id: mapId,
       declaredId: blob.id,
@@ -396,7 +396,7 @@ export function validateGenesisBundleCoherence(
       version: blob.version,
     }))
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  const manifestRows = [...manifest.blobs]
+  const manifestEntries = [...manifest.blobs]
     .map((blob) => ({
       id: blob.id,
       declaredId: blob.id,
@@ -406,28 +406,28 @@ export function validateGenesisBundleCoherence(
     }))
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
-  for (const [index, seedRow] of seedRows.entries()) {
-    if (seedRow.declaredId !== seedRow.id) {
+  for (const [index, seedEntry] of seedEntries.entries()) {
+    if (seedEntry.declaredId !== seedEntry.id) {
       throw new Error(
-        `[genesis-coherence] seed blob map key/id mismatch for ${seedRow.id}: ` +
-        `declared=${seedRow.declaredId}`,
+        `[genesis-coherence] seed blob map key/id mismatch for ${seedEntry.id}: ` +
+        `declared=${seedEntry.declaredId}`,
       );
     }
-    const manifestRow = manifestRows[index];
-    if (!manifestRow) {
-      throw new Error(`[genesis-coherence] manifest is missing seed blob ${seedRow.id}`);
+    const manifestEntry = manifestEntries[index];
+    if (!manifestEntry) {
+      throw new Error(`[genesis-coherence] manifest is missing seed blob ${seedEntry.id}`);
     }
     for (const field of ["id", "cid", "mimeType", "version"] as const) {
-      if (seedRow[field] !== manifestRow[field]) {
+      if (seedEntry[field] !== manifestEntry[field]) {
         throw new Error(
-          `[genesis-coherence] blob identity mismatch for ${seedRow.id}: ` +
-          `${field} seed=${String(seedRow[field])} manifest=${String(manifestRow[field])}`,
+          `[genesis-coherence] blob identity mismatch for ${seedEntry.id}: ` +
+          `${field} seed=${String(seedEntry[field])} manifest=${String(manifestEntry[field])}`,
         );
       }
     }
   }
-  if (manifestRows.length > seedRows.length) {
-    const extra = manifestRows[seedRows.length]!;
+  if (manifestEntries.length > seedEntries.length) {
+    const extra = manifestEntries[seedEntries.length]!;
     throw new Error(`[genesis-coherence] manifest has blob absent from seed: ${extra.id}`);
   }
 
@@ -518,7 +518,7 @@ function foldRegion(domain: string, entries: readonly RegionEntry[]): string {
 }
 
 const isGrammar  = (p: RegionEntry): boolean => p.id === LARES_MEMETIC_WIKITEXT_PLUGIN_URI;
-// The house reads by its own URI as the grammar does: an offering's rows carry no declared kind.
+// The house reads by its own URI as the grammar does: an offering's entries carry no declared kind.
 const isLararium = (p: RegionEntry): boolean => p.id === LARES_LARARIUM_PLUGIN_URI;
 const isBaseSeed = (p: RegionEntry): boolean => p.kind === "base";
 
@@ -627,7 +627,7 @@ function floorEnvelopesInOrder(bags: Readonly<Record<string, FloorBagCut>>): Arr
 
 /**
  * The floor's plugins offering record, checked against the bake: its bytes hash to the CID the manifest's `plugins` names, and
- * it offers exactly the blobs a mount loads beside the core (every `application/json` plugin row). Signature and fold stay the
+ * it offers exactly the blobs a mount loads beside the core (every `application/json` plugin entry). Signature and fold stay the
  * taker's (`verifyPluginOffering`, async); the bake signs what it offers (`genesisFloorOffering`).
  */
 function floorOfferingOf(floor: NonNullable<GenesisInputs["floor"]>, plugins: readonly GenesisPluginEntry[]): { readonly cid: string; readonly bytes: Uint8Array } {
@@ -689,7 +689,7 @@ export function buildGenesisSeed(inputs: GenesisInputs, coreSha256?: string): Ge
       [FLOOR_OFFERING_BLOB_ID, offering, FLOOR_OFFERING_MIME],
       ...floorIndexesInOrder(manifest, bags).map(([slug, index]) => [floorIndexBlobId(slug), index, FLOOR_INDEX_MIME] as const),
     ] as const) {
-      // METADATA alone, as every genesis blob row: the bytes ride genesis/cas/<cid> (casEntries below).
+      // METADATA alone, as every genesis blob entry: the bytes ride genesis/cas/<cid> (casEntries below).
       blobs[id] = { id, version: "1", sha256: member.cid, mimeType, kind: "floor" };
     }
   }

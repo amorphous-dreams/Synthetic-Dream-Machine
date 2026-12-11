@@ -150,7 +150,7 @@ export class LarWSClientAdapter extends WebSocketClientAdapter {
   #gateKey: string | null = null;
   readonly #sessionListeners = new Set<(msg: LarSessionMsg) => void>();
   #ready = false;
-  /** The re-dial's base wait, and how many dials in a row met silence. */
+  /** The re-dial's base wait, and how many dials in an entry met silence. */
   #dialing = false;
   #dirty = false;
   #cancelDial: (() => void) | null = null;

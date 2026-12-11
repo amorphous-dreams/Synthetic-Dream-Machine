@@ -408,7 +408,7 @@ interface AcceptState { closed: boolean; attached: boolean; standDown: () => voi
 /** Did any gate already run its exchange on this socket? One socket carries one first flight. */
 const ACCEPTED = new WeakSet<GateSocket>();
 
-/** The classes each arm may sort to. A sorter's answer outside its arm's row draws nothing. */
+/** The classes each arm may sort to. A sorter's answer outside its arm's entry draws nothing. */
 const ARM_CLASSES: Readonly<Record<"none" | PresentationArm["kind"] | PlaceArm["kind"], readonly PeerClass[]>> = Object.freeze({
   none:  ["stranger"],
   admit: ["same-operator", "contracted"],

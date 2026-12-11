@@ -39,11 +39,11 @@ export function pearson(x: readonly number[], y: readonly number[]): number {
 function doubleCentered(v: readonly number[]): number[][] {
   const n = v.length;
   const a = Array.from({ length: n }, () => new Array<number>(n).fill(0));
-  const rowMean = new Array<number>(n).fill(0);
+  const vectorMean = new Array<number>(n).fill(0);
   let grand = 0;
-  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const d = Math.abs(v[i]! - v[j]!); a[i]![j]! = d; rowMean[i]! += d / n; grand += d / (n * n); }
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const d = Math.abs(v[i]! - v[j]!); a[i]![j]! = d; vectorMean[i]! += d / n; grand += d / (n * n); }
   const A = Array.from({ length: n }, () => new Array<number>(n).fill(0));
-  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) A[i]![j]! = a[i]![j]! - rowMean[i]! - rowMean[j]! + grand;  // symmetric ⇒ colMean = rowMean
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) A[i]![j]! = a[i]![j]! - vectorMean[i]! - vectorMean[j]! + grand;  // symmetric ⇒ colMean = vectorMean
   return A;
 }
 

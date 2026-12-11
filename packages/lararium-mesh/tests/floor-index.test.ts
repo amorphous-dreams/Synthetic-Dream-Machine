@@ -13,10 +13,10 @@ import { floorEnvelopeCid } from "../src/floor-envelope.js";
 import type { LarTiddlerRecord } from "../src/tiddler-store.js";
 
 const A = "lar:///t/a", B = "lar:///t/b", P = "$:/plugins/t/p";
-const rowA = { tiddler: { title: A, text: "alpha", tags: ["x", "y"], type: "text/vnd.tiddlywiki" } } as unknown as LarTiddlerRecord;
-const rowB = { tiddler: { title: B, text: "beta" } } as unknown as LarTiddlerRecord;
-const rowP = { tiddler: { title: P, text: '{ "tiddlers":  {} }', "plugin-type": "plugin", type: "application/json" } } as unknown as LarTiddlerRecord;
-const bags = { lares: { [A]: rowA, [P]: rowP }, lararium: { [B]: rowB } };
+const tiddlerA = { tiddler: { title: A, text: "alpha", tags: ["x", "y"], type: "text/vnd.tiddlywiki" } } as unknown as LarTiddlerRecord;
+const tiddlerB = { tiddler: { title: B, text: "beta" } } as unknown as LarTiddlerRecord;
+const tiddlerP = { tiddler: { title: P, text: '{ "tiddlers":  {} }', "plugin-type": "plugin", type: "application/json" } } as unknown as LarTiddlerRecord;
+const bags = { lares: { [A]: tiddlerA, [P]: tiddlerP }, lararium: { [B]: tiddlerB } };
 const enc = (s: string) => new TextEncoder().encode(s);
 
 describe("the floor indexes its records", () => {
@@ -25,7 +25,7 @@ describe("the floor indexes its records", () => {
     const index = cut.bags["lares"]!.index;
     const read = readFloorIndex(index.bytes, index.cid);
     if ("refusal" in read) throw new Error(read.reason);
-    expect(read.index[A]).toEqual({ cid: floorEnvelopeCid(rowA), fields: { title: A, tags: ["x", "y"], type: "text/vnd.tiddlywiki" } });
+    expect(read.index[A]).toEqual({ cid: floorEnvelopeCid(tiddlerA), fields: { title: A, tags: ["x", "y"], type: "text/vnd.tiddlywiki" } });
     expect(read.index[P]!.fields).toEqual({ title: P, "plugin-type": "plugin", type: "application/json" });
     expect(new TextDecoder().decode(index.bytes).startsWith(`{"format":"${FLOOR_INDEX_FORMAT}"`)).toBe(true);
     expect(cut.manifest.records).toEqual({ lararium: cut.bags["lararium"]!.index.cid, lares: index.cid });
@@ -40,7 +40,7 @@ describe("the floor indexes its records", () => {
     const { mount, envelopes } = floorCutMembers(cut);
     expect(mount[0]!.cid).toBe(cut.manifestCid);
     for (const member of [...mount, ...envelopes]) expect(sha256HexBytesSync(member.bytes)).toBe(member.cid);
-    expect(envelopes.map((e) => e.cid).sort()).toEqual([rowA, rowB, rowP].map(floorEnvelopeCid).sort());
+    expect(envelopes.map((e) => e.cid).sort()).toEqual([tiddlerA, tiddlerB, tiddlerP].map(floorEnvelopeCid).sort());
     const named = floorBlobCids(cut.manifestCid, cut.manifest);
     for (const slug of Object.keys(cut.bags)) expect(named).toContain(cut.bags[slug]!.index.cid);
   });
@@ -51,8 +51,8 @@ describe("the floor indexes its records", () => {
     expect(two.manifestCid).not.toBe(one.manifestCid);
     expect(two.manifest.records).toEqual(one.manifest.records);
     const reordered = { tiddler: { type: "text/vnd.tiddlywiki", tags: ["x", "y"], text: "alpha", title: A } } as unknown as LarTiddlerRecord;
-    expect(floorEnvelopeCid(reordered)).toBe(floorEnvelopeCid(rowA));
-    const edited = cutFloor({ bags: { ...bags, lares: { [A]: { tiddler: { ...rowA.tiddler, text: "alpha!" } } as LarTiddlerRecord, [P]: rowP } }, engine: "engine", plugins: "f".repeat(64) });
+    expect(floorEnvelopeCid(reordered)).toBe(floorEnvelopeCid(tiddlerA));
+    const edited = cutFloor({ bags: { ...bags, lares: { [A]: { tiddler: { ...tiddlerA.tiddler, text: "alpha!" } } as LarTiddlerRecord, [P]: tiddlerP } }, engine: "engine", plugins: "f".repeat(64) });
     expect(edited.manifest.records!["lares"]).not.toBe(one.manifest.records!["lares"]);
     expect(edited.manifest.records!["lararium"]).toBe(one.manifest.records!["lararium"]);
   });

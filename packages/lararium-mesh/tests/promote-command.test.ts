@@ -1,5 +1,5 @@
 /**
- * promote-command — the one request shape `lares trust` and `lares kapae` send, and what the vessel's row does with it: the wiki
+ * promote-command — the one request shape `lares trust` and `lares kapae` send, and what the vessel's tiddler does with it: the wiki
  * defaults to the daemon wiki, a seat prepares and flags and a hand commits and raises, a malformed ask refuses by name before any door.
  * Every red pairs with a CONTROL. Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
  */
@@ -11,7 +11,7 @@ const D = "d".repeat(64), HAND: PromoteWho = { kind: "hand", id: "h" }, SEAT: Pr
 
 function deps(who: PromoteWho) {
   const calls: Array<[string, unknown]> = [];
-  const listing = { rows: [{ digest: "a".repeat(64), title: "rites/old", classes: ["module-type"] }], waiting: [{ digest: D, title: "rites/a", classes: ["module-type"] }], shadowed: [] };
+  const listing = { tiddlers: [{ digest: "a".repeat(64), title: "rites/old", classes: ["module-type"] }], waiting: [{ digest: D, title: "rites/a", classes: ["module-type"] }], shadowed: [] };
   const d: PromoteCommandDeps = {
     who,
     promotionsFor: (wiki) => ({
@@ -31,7 +31,7 @@ function deps(who: PromoteWho) {
 }
 
 describe("the request shapes", () => {
-  test("RED: the wiki defaults to `daemon`, and a named wiki reaches its own door; CONTROL: list answers rows and the rites waiting", async () => {
+  test("RED: the wiki defaults to `daemon`, and a named wiki reaches its own door; CONTROL: list answers tiddlers and the rites waiting", async () => {
     const a = deps(HAND);
     expect(await promoteCommand({ action: "list" }, a.d)).toMatchObject({ waiting: [{ digest: D }] });
     expect(a.calls[0]).toEqual(["list", "daemon"]);

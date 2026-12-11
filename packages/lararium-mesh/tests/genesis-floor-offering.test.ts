@@ -1,6 +1,6 @@
 /**
  * The genesis bake writes the floor's plugins offering: one PluginOffering over every non-core blob the mount loads (the boot
- * set), signed by a hand the actor seed derives so one tree bakes one offering, its record riding the seed's blob rows and the
+ * set), signed by a hand the actor seed derives so one tree bakes one offering, its record riding the seed's blob entries and the
  * CAS under a mime outside the boot set. A floor whose offering differs from the boot set, or whose manifest names another
  * record, refuses the bake by name.
  */
@@ -45,7 +45,7 @@ describe("the genesis floor's plugins offering", () => {
     expect(verifyFloorOfferingSet(a.offering, PLUGINS.slice(1))).toMatch(/memetic-wikitext/);
   });
 
-  it("rides the offering record in the seed's blob rows and the CAS, outside the boot set", async () => {
+  it("rides the offering record in the seed's blob entries and the CAS, outside the boot set", async () => {
     const { inputs, floor, offering, manifest } = await bake();
     const art = buildGenesisDoc({ ...inputs, floor });
     expect(() => verifyGenesisArtifact(art)).not.toThrow();

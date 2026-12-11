@@ -15,7 +15,7 @@ import { layIslandComposition } from "../src/island-recipe.js";
 import { readIslandSeed, type IslandSeed } from "../src/island-seed.js";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { GENESIS_FLOOR_TIDDLER, floorSlugs, resolveFloorIndexed } from "@lararium/mesh/floor-manifest";
-import { FLOOR_CID_FIELD, floorBagOfRows } from "@lararium/mesh/floor-bag";
+import { FLOOR_CID_FIELD, floorBagOfTiddlers } from "@lararium/mesh/floor-bag";
 import { FLOOR_BAG, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { type DocHandle } from "@lararium/mesh/automerge";
 import { type LarDoc } from "@lararium/mesh/base-doc";
@@ -48,7 +48,7 @@ describe("the floor reaches the island through its seed", () => {
         [SEED_TITLE]: { tiddler: { title: SEED_TITLE, text: "seed" } },
         [SHADOWED]: { tiddler: { title: SHADOWED, text: "seed copy" } },
       }) }],
-      floorBags: [floorBagOfRows("lares", {
+      floorBags: [floorBagOfTiddlers("lares", {
         [FLOOR_TITLE]: { tiddler: { title: FLOOR_TITLE, text: "floor", tags: ["$:/tags/lares/Landing"] } },
         [SHADOWED]: { tiddler: { title: SHADOWED, text: "floor copy" } },
       })],

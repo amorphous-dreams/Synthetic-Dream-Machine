@@ -26,7 +26,7 @@ const S1: MeshCoupling = {
   sovereign: false,
 };
 
-const col = (W: readonly (readonly number[])[]): number[] => W.map((row) => row[0] ?? 0);
+const col = (W: readonly (readonly number[])[]): number[] => W.map((vector) => vector[0] ?? 0);
 const w0 = col(couplingBoundary(S0, { k: 1 }).Wstar);
 const w1 = col(couplingBoundary(S1, { k: 1 }).Wstar);
 

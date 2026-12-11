@@ -43,7 +43,7 @@ import { adoptWorkingLayer, faceWorkingLayerRealm, handOverCure, landWorkingLaye
 import { daemonRetiredHome, faceOwnSlot, wikiShellPorts } from "./wiki-shell-ports.js";
 import { workingLayerKeyDocs, ledgerWorkingLayerRealms, privateCabalRealmId } from "@lararium/mesh/working-layer";
 import { bagUri as meshBagUri, DRAFT_BINDINGS_PREFIX, PERSONAL_BINDINGS_PREFIX } from "@lararium/mesh/lar-uris";
-import { householdShareRows, shareCarryTitle, shareCarryOf } from "@lararium/mesh/share-config";
+import { householdShareEntries, shareCarryTitle, shareCarryOf } from "@lararium/mesh/share-config";
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import { DAEMON_WIKI_SLUG, wikiBagUri, recipeLayerIndex, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { daemonSlotTitle } from "@lararium/mesh/device-daemon-docs";
@@ -2380,7 +2380,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           };
         };
         const applied = await applyShares({
-          entries: async () => householdShareRows(await readShareEntries(state), household, await householdOwner()), faces,
+          entries: async () => householdShareEntries(await readShareEntries(state), household, await householdOwner()), faces,
           salt: daemonAuth.placeVerifyingKey,
           log: (line) => console.log(line),
           carry: shareCarryOver(state),

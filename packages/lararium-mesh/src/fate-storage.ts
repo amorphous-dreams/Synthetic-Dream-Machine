@@ -45,7 +45,7 @@ export interface FateStorage extends StorageAdapterInterface {
   name(documentId: string): void;
   /** Read `documentId`'s fate again and, where it now names a home, move its transit chunks there once. Answers its home. */
   settle(documentId: string): Promise<Fate | null>;
-  /** The map moved (a catalog row, a slot, a held home named a document): settle every transit document. Answers how many moved. */
+  /** The map moved (a catalog entry, a slot, a held home named a document): settle every transit document. Answers how many moved. */
   moved(): Promise<number>;
   /** Every document with content waiting in transit now (sync state alone does not count). */
   transitDocuments(): string[];

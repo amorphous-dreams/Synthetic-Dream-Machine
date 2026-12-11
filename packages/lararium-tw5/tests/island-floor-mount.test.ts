@@ -8,7 +8,7 @@ import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { seatHouseCanon } from "@lararium/mesh/kahu-canon-reach";
 import { LARES_DOC_URI } from "@lararium/mesh/lar-uris";
-import { floorBagOfRows, floorHold } from "@lararium/mesh/floor-bag";
+import { floorBagOfTiddlers, floorHold } from "@lararium/mesh/floor-bag";
 
 const title = "lar:///ha.ka.ba/lares/api/floor-carrier";
 const floorRecords: Readonly<Record<string, LarTiddlerRecord>> = {
@@ -38,7 +38,7 @@ describe("layIslandComposition mounts the floor under a user wiki", () => {
         { slot: FLOOR_BAG, handle: fakeHandle() },
         { slot: workingSlot, handle: fakeHandle() },
       ],
-      floorBags: [floorBagOfRows("lares", floorRecords)],
+      floorBags: [floorBagOfTiddlers("lares", floorRecords)],
     });
 
     const oracle = stores.find(({ slot }) => slot === FLOOR_BAG)?.store;
@@ -78,7 +78,7 @@ describe("layIslandComposition mounts the floor under a user wiki", () => {
           // The live canon document holds only what someone changed: the one edited carrier, nothing laid.
           { slot: LARES_DOC_URI, handle: fakeHandle({ [title]: storedLarRecord(title, { text: "live edit" }, "test") }) },
         ],
-        floorBags: [floorBagOfRows("lares", { ...floorRecords, [other]: { tiddler: { title: other, text: "floor only" } } })],
+        floorBags: [floorBagOfTiddlers("lares", { ...floorRecords, [other]: { tiddler: { title: other, text: "floor only" } } })],
       });
       expect((await composite.get(title))?.tiddler.text).toBe("live edit");
       expect((await composite.get(other))?.tiddler.text).toBe("floor only");
@@ -90,7 +90,7 @@ describe("layIslandComposition mounts the floor under a user wiki", () => {
       const lay = (tiddlers: Record<string, unknown>, readOnly?: true) => layIslandComposition({
         composite: new CompositeStore(), recipe: { wikiSlug: "engineer" },
         ready: [{ slot: FLOOR_BAG, handle: fakeHandle() }, { slot: LARES_DOC_URI, handle: fakeHandle(tiddlers) }],
-        floorBags: [floorBagOfRows("lares", floorRecords)],
+        floorBags: [floorBagOfTiddlers("lares", floorRecords)],
         ...(readOnly ? { readOnly } : {}),
       });
       const live: Record<string, unknown> = { [title]: { tiddler: { title, text: "floor carrier" } } };
@@ -107,7 +107,7 @@ describe("layIslandComposition mounts the floor under a user wiki", () => {
     const fresh = "lar:///ha.ka.ba/lares/api/floor-fresh";
     seatHouseCanon([], { household: true });
     try {
-      const hold = floorHold([floorBagOfRows("lares", floorRecords)]);
+      const hold = floorHold([floorBagOfTiddlers("lares", floorRecords)]);
       const live: Record<string, unknown> = { [fresh]: { tiddler: { title: fresh, text: "written live" } } };
       const laid = layIslandComposition({
         composite: new CompositeStore(), recipe: { wikiSlug: "engineer" },
@@ -116,7 +116,7 @@ describe("layIslandComposition mounts the floor under a user wiki", () => {
       });
       await new Promise((resolve) => setImmediate(resolve));
       expect(Object.hasOwn(live, fresh)).toBe(true);
-      const swapped = hold.swap([floorBagOfRows("lares", { [title]: { tiddler: { title, text: "floor carrier, pulled" } }, [fresh]: { tiddler: { title: fresh, text: "written live" } } })]);
+      const swapped = hold.swap([floorBagOfTiddlers("lares", { [title]: { tiddler: { title, text: "floor carrier, pulled" } }, [fresh]: { tiddler: { title: fresh, text: "written live" } } })]);
       expect(swapped.moved).toEqual([title, fresh].sort());
       expect((await laid.composite.get(title))?.tiddler.text).toBe("floor carrier, pulled");
       await vi.waitFor(() => expect(Object.hasOwn(live, fresh)).toBe(false));
@@ -126,7 +126,7 @@ describe("layIslandComposition mounts the floor under a user wiki", () => {
   test("a floor conflict stands the live words as a draft in the bag's main wiki working layer; canon answers on the title (road step-5b §A)", async () => {
     seatHouseCanon([], { household: true });
     try {
-      const before = floorBagOfRows("lares", floorRecords);
+      const before = floorBagOfTiddlers("lares", floorRecords);
       const hold = floorHold([before]);
       const live: Record<string, unknown> = { [title]: { tiddler: { title, text: "live edit" }, meta: { floorBase: before.cidOf(title) } } };
       const working: Record<string, unknown> = {};
@@ -142,7 +142,7 @@ describe("layIslandComposition mounts the floor under a user wiki", () => {
       });
       await new Promise((resolve) => setImmediate(resolve));
       expect(Object.hasOwn(live, title)).toBe(true);
-      hold.swap([floorBagOfRows("lares", { [title]: { tiddler: { title, text: "canon moved" } } })]);
+      hold.swap([floorBagOfTiddlers("lares", { [title]: { tiddler: { title, text: "canon moved" } } })]);
       const draft = `Draft of '${title}' by live`;
       await vi.waitFor(() => expect(Object.hasOwn(working, draft)).toBe(true));
       await vi.waitFor(() => expect(Object.hasOwn(live, title)).toBe(false));

@@ -102,7 +102,7 @@ describe("the parse reads the authority's userinfo slot and nothing else", () =>
 });
 
 describe("the stored shape holds the law for every hand that writes a document", () => {
-  test("storedRecord and storedLarRecord refuse a session-form title; a registry row or a board row lands none", () => {
+  test("storedRecord and storedLarRecord refuse a session-form title; a registry entry or a board entry lands none", () => {
     for (const title of SESSION_FORM) {
       expect(() => storedRecord({ tiddler: { title, text: "x" } }), title).toThrow(SessionFormTitleRefusal);
       expect(() => storedLarRecord(title, { text: "automerge:doc" }, "lares-verb:CREATE"), title).toThrow(SessionFormTitleRefusal);

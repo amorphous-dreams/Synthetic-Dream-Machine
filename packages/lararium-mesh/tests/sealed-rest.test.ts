@@ -322,16 +322,16 @@ describe("T4: a change books its own writer", () => {
     r.seat(repo);
     r.rest.watch(repo, () => session);
     // Twenty boots, each its own actor: the history every later save of the whole document carries.
-    let whole = A.init<{ rows?: Record<string, string> }>({ actor: "00".repeat(16) });
-    whole = A.change(whole, { time: 0 }, (d) => { d.rows = {}; });
+    let whole = A.init<{ records?: Record<string, string> }>({ actor: "00".repeat(16) });
+    whole = A.change(whole, { time: 0 }, (d) => { d.records = {}; });
     for (let boot = 1; boot <= 20; boot++) {
       let one = A.clone(whole, { actor: boot.toString(16).padStart(32, "a") });
-      one = A.change(one, (d) => { d.rows![`boot-${boot}`] = SECRET; });
+      one = A.change(one, (d) => { d.records![`boot-${boot}`] = SECRET; });
       whole = A.merge(whole, one);
     }
     const actors = new Set(A.getChangesMetaSince(whole, []).map((m) => m.actor));
     expect(actors.size).toBe(21);   // the setup took: the history names more writers than any one name holds
-    const handle = repo.import<{ rows?: Record<string, string> }>(A.save(whole));
+    const handle = repo.import<{ records?: Record<string, string> }>(A.save(whole));
     await handle.whenReady();
     await repo.flush();
     await r.rest.store.flush();
@@ -724,8 +724,8 @@ describe("T2: a holder that stands no session never writes clear over a sealed r
   });
 });
 
-describe("V3: the bag map names a slot document the catalog names no row for", () => {
-  it("a working layer's document the mount resolved (the face's derived address) maps sealed, as the catalog's row for the wiki bag does; a bag the map leaves out and a faceless map name none (controls)", () => {
+describe("V3: the bag map names a slot document the catalog names no record for", () => {
+  it("a working layer's document the mount resolved (the face's derived address) maps sealed, as the catalog's entry for the wiki bag does; a bag the map leaves out and a faceless map name none (controls)", () => {
     let face: string | null = "face:one";
     const WIKI = "lar:///ha.ka.ba/bags/@lares", WORKING = "lar:///ha.ka.ba/wikis/@lares/working", OTHER = "lar:///ha.ka.ba/bags/@else";
     const mounted: Record<string, string> = { [WORKING]: "doc-working" };

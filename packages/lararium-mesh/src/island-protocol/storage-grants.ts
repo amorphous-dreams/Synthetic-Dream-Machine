@@ -15,7 +15,7 @@
  * replica rests it once. The grant reaches only the holder's shelves.
  *
  * - `nodefs` — the root the node island's sealed store stands under: `sealed/` (holder lockboxes, signed records, index
- *   rows, and the Keyhive chunks under `sealed/keyhive-chunks/`), `cad/` (the sealed values) and `cas/` (the
+ *   entries, and the Keyhive chunks under `sealed/keyhive-chunks/`), `cad/` (the sealed values) and `cas/` (the
  *   cleartext-local tier). The vessel grants its own storage root: `sealed/` and `cad/` answer the island alone, and the
  *   vessel reads a sealed value through the island's door (`sealed-value`, `sealed-held`); `cas/` stays the one cleartext
  *   tier the wake reads.
@@ -53,7 +53,7 @@ export interface IslandGrants {
   /** catalog registry ACCESS (never layered; access≠load). Absent/null = no watch. */
   catalogUrl?:  string | null;
   /** The lit face's own catalog (sealed-store#/owed, U1), laid over the floor's: absent at the floor and on a herm, so
-   *  the island reads the floor's public rows alone. */
+   *  the island reads the floor's public entries alone. */
   faceCatalogUrl?: string | null;
   /** The island's OWN bag (<wikiSlug>; daemon under the one-recipe model). */
   wikiUrl?:     string | null;
@@ -67,9 +67,9 @@ export interface IslandGrants {
    *  `personal` slot (cabal-realm#/the-working-layer). Absent: the working slot, where one stands. */
   writeSlot?:   "personal";
   /** The face's kahua stage, the url its VERIFIED `plane` act pins (`adoptKahuaPlane`); `bags/kahua` mounts from this
-   *  grant alone and never from a catalog row. Absent/null: the layer stands absent. */
+   *  grant alone and never from a catalog entry. Absent/null: the layer stands absent. */
   kahuaUrl?:    string | null;
-  /** The HEARTH's daemon working document (road row `L4f`): the url the worn face's signed log names for this device, granted
+  /** The HEARTH's daemon working document (road line `L4f`): the url the worn face's signed log names for this device, granted
    *  to the daemon island of a vessel that crosses to its own hearth. The daemon wiki's working slot mounts it. Absent/null:
    *  the slot stays this device's own. */
   hearthWorkingUrl?: string | null;
@@ -84,7 +84,7 @@ export interface IslandGrants {
    *  (`lar:///ha.ka.ba/herm/floor/…`). The vessel grants it to its own herm wiki island alone, by its residency config;
    *  a browser view or session surface open on herm carries none, so no ask meets two judges. Absent: the island judges nothing. */
   floorJudge?: true;
-  /** The worn face's daemon canon (`daemonFaceCanonBag`), the document its catalog row names: the daemon recipe's
+  /** The worn face's daemon canon (`daemonFaceCanonBag`), the document its catalog entry names: the daemon recipe's
    *  `canonBag` slot mounts from this grant alone. Absent at the floor, where the daemon wiki reads no canon. */
   canonUrl?:    string | null;
 }

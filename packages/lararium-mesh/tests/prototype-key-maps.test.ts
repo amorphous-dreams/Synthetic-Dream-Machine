@@ -9,7 +9,7 @@
  *
  *   · `blobs`              — the doc's binary store (`blobs.__proto__.tiddlywikicore` forges the engine).
  *   · a record's own maps  — `tiddler` (its fields) and `meta` (`tiddler.__proto__.text` forges a field).
- *   · floor rows           — a rows map handed to the floor read face (`rows.__proto__` forges a row).
+ *   · floor entries        — an entries map handed to the floor read face (`entries.__proto__` forges an entry).
  *
  * And the scan: no source file reads `blobs` or `tiddlers` (or a `tiddlers…` alias) by key, or asks `in`
  * of a `tiddlers` map, but through the one door (`ownEntry` · `hasOwnEntry`). The door holds the narrowed law
@@ -32,7 +32,7 @@ import { isVerbRefusal } from "../src/verb-refusal.js";
 import { storedValue } from "../src/stored-record.js";
 import type { LarDoc } from "../src/base-doc.js";
 import { ownEntry, hasOwnEntry, plainField, plainMeta, plainRecord, type StoredTiddlers } from "../src/stored-value.js";
-import { floorBagOfRows, floorReadFace } from "../src/floor-bag.js";
+import { floorBagOfTiddlers, floorReadFace } from "../src/floor-bag.js";
 import type { LarBlobEntry } from "../src/base-doc.js";
 
 const bytes = (b64: string): Uint8Array => new Uint8Array(Buffer.from(b64, "base64"));
@@ -40,8 +40,8 @@ const bytes = (b64: string): Uint8Array => new Uint8Array(Buffer.from(b64, "base
 const BLOBS_B64 = "hW9Kg8qT87QAwQMBEFrAD+ZiLSA+Tf80S1I1lxMBeHMgyBuZ4mintUf4GGdw43cqLOiYu6FMT0lzNKe4cgIHAQIDAhMDIwdAA0MCVgIMAQUCGxEcEyoVeiEDIws0BkIRVgxXO4ABAwIAAgF+EzZ+idWg1wYAfgABfwACBwADxgAAAAMCAQMCBAQECH8JAgp+CxQEFQ4WFhcGGAYZAAYCAAAFAwAAAn8AAAcNAAABFQAAAQUAAAEFAAAFfQAFAQAEfnoMAgF8cgARbwAFfgAaDAF+WigUAX5EPgQBfr5/xAAEAXsFYmxvYnMNc2NoZW1hVmVyc2lvbgh0aWRkbGVycwlfX3Byb3RvX18EcmVhbAADfAJpZAhtaW1lVHlwZQZzaGEyNTYHdmVyc2lvbgAIew50aWRkbHl3aWtpY29yZQJpZAhtaW1lVHlwZQZzaGEyNTYHdmVyc2lvbgAwyQAAAwF+EXAPAX8CNAEFAwQIBTB+AAQDAAMBBAQIAX8ABAQwAQUAAxYEAAgWBQAwFjAuMXJlYWx4YWExdGlkZGx5d2lraWNvcmVhcHBsaWNhdGlvbi9qYXZhc2NyaXB0Zm9yZ2VkZm9yZ2VkyQAAAQ==";
 /** `tiddlers.real` whose `tiddler.__proto__` forges `text` and whose `meta.__proto__` forges `owner`. */
 const FIELDS_B64 = "hW9Kg1kAOcMA7gIBEMchHeCIrDK+Ma0QcIEuNxMBSI2bjEPtCRlHP1f30VE+SPIxh5jfNvjgfzqV4lwiQWwHAQIDAhMDIwdAA0MCVgIMAQQCGBEQExwVXiECIxE0CEIVVhBXFIABAgIAAgF+DxB+idWg1wYAfgABfwACBwACHQAAAgMBfwICBgIHAgh/CQQKfxAGEX8YBhkAAwIAAAkDAAACBQAAAgUAAAJ9AAMBAAd9fAAMAgEAAX5yEgQBAAF+ahoEAX4Nc2NoZW1hVmVyc2lvbgh0aWRkbGVycwADeQRyZWFsBG1ldGEHdGlkZGxlcglfX3Byb3RvX18DYmFnCV9fcHJvdG9fXwV0aXRsZQAFfwR0ZXh0AAZ/BW93bmVyAAYfAAgBfBBxB3oFAX8CBgF/AgYBAgMHBQEGAQZ+BAADAQQAfQQABAUBfwQGAX8EBgECAAMWBwAFFn8ABhZ/AAYWMC4xYnJlYWxmb3JnZWRmb3JnZWQfAAE=";
-/** `rows.real` (control) and `rows.__proto__["lar:///phantom"]` (a forged floor row). */
-const ROWS_B64 = "hW9Kg0U0j/YArwIBED+2sHc1lS8Nax6bowlL9mwBVPQHc03CUMI0oQ3wVRLVUm0ETqCFORziaq8nRQqs7wUHAQIDAhMDIwdAA0MCVgIMAQQCEhEMExMVSiECIwo0BEIMVghXGIABAgIAAgF+CBl+idWg1wYAfgABfwACBwABIAAAAQIBfgIDBAR+CQoCCwYMDg0ABgMAAAUFAAABDQAABX4ABQIBAAR+eQ4EAX5uFAwBewRyb3dzCV9fcHJvdG9fXwRyZWFsB3RpZGRsZXIFdGl0bGUABHwObGFyOi8vL3BoYW50b20HdGlkZGxlcgR0ZXh0BXRpdGxlABQhAH0BCHkGAX8CFwEFBAQUBAB/BAQBAgACBBQBBQAEFgQAFBZyZWFsZm9yZ2VkbGFyOi8vL3BoYW50b20hAAE=";
+/** `entries.real` (control) and `entries.__proto__["lar:///phantom"]` (a forged floor entry). */
+const ENTRIES_B64 = "hW9Kg6DbTuQA/gEBEGnUhhJ6AXrCUXCO6CDPmt4BEa139yoTJ64Yi5Kyx0nSK2cyCW7SLiiA3sbsi11h61QHAQIDAhMCIwI1CUACVgIKAQQCCxVIIQIjCjQBQghWClcYgAECfwB/AX8JfwB/B2ZpeHR1cmV/AH8HAAEIAAABAgF8AgMFBgIHdwdlbnRyaWVzCV9fcHJvdG9fXwRyZWFsB3RpZGRsZXIFdGl0bGUObGFyOi8vL3BoYW50b20HdGlkZGxlcgR0ZXh0BXRpdGxlCQB9AQR9AgF/AgMBCQQAfwECAAIBBAB/RgIAfmbmAXJlYWxmb3JnZWRsYXI6Ly8vcGhhbnRvbQkAAA==";
 
 describe("blobs: the doc's binary store", () => {
   const doc = load<{ blobs: Record<string, LarBlobEntry> }>(bytes(BLOBS_B64));
@@ -83,14 +83,14 @@ describe("a record's own maps: its fields and its meta", () => {
   });
 });
 
-describe("floor rows: the rows map the floor read face answers from", () => {
-  const doc = load<{ rows: Record<string, never> }>(bytes(ROWS_B64));
-  test("PROBE: the engine answers a forged row through a bare lookup", () => {
-    expect(Object.keys(doc.rows)).toEqual(["real"]);
-    expect(doc.rows["lar:///phantom"]).toBeDefined();
+describe("floor entries: the entries map the floor read face answers from", () => {
+  const doc = load<{ entries: Record<string, never> }>(bytes(ENTRIES_B64));
+  test("PROBE: the engine answers a forged entry through a bare lookup", () => {
+    expect(Object.keys(doc.entries)).toEqual(["real"]);
+    expect(doc.entries["lar:///phantom"]).toBeDefined();
   });
-  test("the floor face answers no forged row (it read own keys before this lane: a control, green from the start)", async () => {
-    const face = floorReadFace({ bags: [floorBagOfRows("rows", doc.rows)] });
+  test("the floor face answers no forged entry (it read own keys before this lane: a control, green from the start)", async () => {
+    const face = floorReadFace({ bags: [floorBagOfTiddlers("entries", doc.entries)] });
     expect(await face.get("lar:///phantom")).toBeNull();
     expect(await face.get("real")).not.toBeNull();
   });

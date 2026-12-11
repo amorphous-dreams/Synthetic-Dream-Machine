@@ -30,7 +30,7 @@ turns a bag-URI into a live doc handle:
   Blobs live in the ''`@floor`'' runtime system island beside the engine
   bytes — never in the `lararium` corpus seed (the 2026-06-16 carve; see
   `disk-projection#oracle-split`).
-* ''`resolveCatalogEntry(registryHandle, rowKey, resolve, provenance)`'' — the
+* ''`resolveCatalogEntry(registryHandle, entryKey, resolve, provenance)`'' — the
   read → resolve → write-back-on-first-mint shape for a bag→doc pointer.
   Reads the pointer (`text` field) from the registry doc; hands the URL (or
   null) to the platform `resolve` strategy; writes the entry back
@@ -51,6 +51,6 @@ island document is the floor's read-face (`wiki-layer-ontology#oracle-planes`).
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;0-7Xy7dcfaLfuExFih5VAcxBvNZw8ukUA1GYOkxZZhU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;1pwg0PImyN6rcU2kI5kpcMayy1-ZVBmLCTbhuOscIdQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

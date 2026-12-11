@@ -81,9 +81,9 @@ async function portsOf(opts: CanonOfferVerbOptions, args: Readonly<Record<string
  */
 async function canonStoreOf(opts: CanonOfferVerbOptions, bag: string): Promise<LarTiddlerStore | null> {
   const reach = opts.reach;
-  const answer = await resolveHouseCanon<LarTiddlerStore>(bag, { realm: reach?.systemCanonUrl, row: () => makeBagAccess(opts).read(bag) });
+  const answer = await resolveHouseCanon<LarTiddlerStore>(bag, { realm: reach?.systemCanonUrl, entry: () => makeBagAccess(opts).read(bag) });
   if (answer === null) return null;
-  if ("row" in answer) return answer.row;
+  if ("entry" in answer) return answer.entry;
   return new AutomergeDocStore(await findOrThrow(reach!.repo, answer.realm, `${bag} (the Kahu realm's live canon)`), bag, wearOf(reach!.repo));
 }
 

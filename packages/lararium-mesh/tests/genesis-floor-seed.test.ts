@@ -23,7 +23,7 @@ describe("genesis floor seed", () => {
     expect(() => verifyGenesisArtifact({ ...withFloor, engineCid: "wrong" })).toThrow(/engineCid mismatch/);
     expect(withFloor.seed.blobs).toMatchObject({ "floor-manifest": { kind: "floor", mimeType: "application/vnd.lararium.floor-manifest+json" }, "floor-lares.index": { kind: "floor", mimeType: "application/vnd.lararium.floor-index+json" }, "floor-lararium.index": { kind: "floor", mimeType: "application/vnd.lararium.floor-index+json" }, "floor-sdm.index": { kind: "floor", mimeType: "application/vnd.lararium.floor-index+json" } });
     expect((withFloor.seed.tiddlers[GENESIS_FLOOR_TIDDLER] as any).tiddler).toMatchObject({ title: GENESIS_FLOOR_TIDDLER, text: "", cid: floorManifestCid(manifest) });
-    // The seed carries metadata alone: a floor row's bytes ride the CAS plane, never seed.json.
+    // The seed carries metadata alone: a floor entry's bytes ride the CAS plane, never seed.json.
     for (const id of ["floor-manifest", "floor-lares.index", "floor-lararium.index", "floor-sdm.index"]) expect(withFloor.seed.blobs[id]).not.toHaveProperty("blob");
     expect(bootSetPluginCids(withFloor.seed.blobs)).not.toContain(floorManifestCid(manifest));
     expect(genesisCasManifestFromSeed(withFloor.seed).blobs.map(x => x.id)).toEqual(expect.arrayContaining(["floor-manifest", "floor-lares.index", "floor-lararium.index", "floor-sdm.index"]));
