@@ -56,6 +56,7 @@ import { emptyLarDoc, ENGINE_CORE_ID, tiddlerText, type LarDoc } from "@lararium
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { cosignPortWitness, WARD_WITNESS_CLOSED } from "@lararium/mesh/ward-cosign-gate";
 import { CATALOG_DOC_URI, DAEMON_BAG_ID, BAG_IDS, islandEventAsk } from "@lararium/mesh/lar-uris";
+import { handActOf } from "@lararium/mesh/hand-refusal";
 import { resolveRecipePluginCids } from "@lararium/mesh/surface-recipe-door";
 import { offeringAnnouncesFromDoc } from "@lararium/mesh/offering-announce";
 import { type OfferingLookup } from "@lararium/mesh/plugin-offering-selector";
@@ -425,6 +426,16 @@ export interface BrowserVesselOptions extends LarariumVesselOptions {
   /** The ceremony that reads the new place's cold card back; seated, a founding arms the place KEL (a vessel that holds a face
    *  already keeps the place it stands on), and absent the leaf founds none. */
   placeFoundingCard?: PlaceFoundingCard;
+  /**
+   * THE GLASS'S HAND (rulings/2026-12-10-hand-acts-at-terminal-or-glass): a daemon surface summon that names a hand act
+   * (`handActOf`, the one hand table) goes here instead of the island, so the host raises the keeper's ceremony window for
+   * the person's password and places the act only once the keeper spent its pass. Absent (a host witness that seats no
+   * keeper), a hand act's summon places nothing: no password stands behind it.
+   */
+  glassHand?: (ask: { readonly verb: string; readonly args: Record<string, unknown>; readonly act: string }) => void;
+  /** THE GLASS'S REKEY, raised from the persona surface's `<$button>` (`custody-rekey`): the host asks the ceremony window for
+   *  the current passphrase and the new one twice, and the keeper moves every custody tree. Absent, the verb refuses by name. */
+  glassRekey?: () => Promise<unknown>;
   /**
    * The PLAIN-DATA genesis seed (seed.json) — the oracle doc's initial state the
    * boot MATERIALIZES fresh under the deterministic doc id (the node-parity materialize-fresh
@@ -2533,6 +2544,12 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         return { verb: "custody-clear", ...answer };
       });
 
+      // custody-rekey — THE GLASS'S REKEY (`$:/lares/ui/persona-surface`'s button): the host raises the keeper's ceremony window for
+      // the current passphrase and the new one twice; no route rides the verb's arguments, and its states land as tiddlers.
+      registry.register("custody-rekey", async () => opts.glassRekey
+        ? { verb: "custody-rekey", answer: await opts.glassRekey() }
+        : { verb: "custody-rekey", refused: "hand-needs-keeper" });
+
       // persona-wear — don the face at `index` (reboot-to-switch, one-face-to-mesh). FAIL CLOSED
       // on custody: wearBrowserPersona REFUSES when this vessel holds no root at that index (the
       // custody-by-type wall — sign only as a persona whose sovereign secret this vessel carries).
@@ -2765,6 +2782,13 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       const DAEMON_SURFACE_VERBS_LIVE = true;   // #48 loop-safe dispatch — live
       if (DAEMON_SURFACE_VERBS_LIVE) {
         daemon.onVerbEvent((e) => {
+          // A HAND ACT NEVER RIDES A BARE GESTURE: the glass's hand road asks the person's password first (`glassHand`).
+          const act = handActOf(e.verb, e.args);
+          if (act !== null) {
+            if (opts.glassHand) opts.glassHand({ verb: e.verb, args: e.args, act });
+            else console.warn(`[daemon] the hand act ${act} placed nothing: this vessel seats no keeper to prove a password`);
+            return;
+          }
           try {
             void daemon.placeVerb({
               verb: e.verb, args: e.args, requestedBy: "daemon-surface", origin: e.origin,

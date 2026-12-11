@@ -43,6 +43,7 @@ import { answerRingOf } from "@lararium/mesh/answer-home";
 import { READ_VERBS } from "@lararium/mesh/call-touches";
 import { CoalesceSeat, serialLane } from "@lararium/mesh/nalu";
 import type { Hand } from "@lararium/mesh/session-contract";
+import { askerRefusal } from "@lararium/mesh/hand-refusal";
 import { dispatchVerb, type VerbPlacement, copyEffectOutcome, isVisitResults, EFFECT_URI_PREFIX } from "./verb-vm.js";
 import { runLocalVerb, gateRoutedVerb, refuseSeatCanonRouted, RoutedCapDenied, makeCapVerify, routedAddressesWiki, routedWikiSlug } from "./verb-local-dispatch.js";
 import { type CallEvaluator, CallRefusal, callOfSigil, dryUnwalked, hostAnswer, isCallSigil, isDryPlan, muAnswer, planCall, reactorArgs, seatVerbOf, stampAnswer, unhandled, voicedAnswer, voicedRefusal, type CallPlan, type CallReader, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
@@ -174,9 +175,10 @@ export class VerbTable {
     this.handCodes = { ...codes };
   }
 
+  /** A hand-only verb runs on a surface gesture or on an asker whose hand the door read (`cli`) or a keeper pass proved (`tab`). */
   private admitHand(verbName: string, context: VerbContext): void {
     const code = this.handCodes?.[verbName];
-    if (code && context.surface !== true) throw Object.assign(new Error(code), { reason: code });
+    if (code && context.surface !== true && askerRefusal(context.asker) !== null) throw Object.assign(new Error(code), { reason: code });
   }
 
   /**
@@ -506,9 +508,11 @@ export class VerbDispatcher {
     const local = given?.local ?? this.opts.localOf?.(invocation) === true;
     // A wiki-addressing envelope meets the fence by its presenter. Any other routed ask that did not arrive local (a
     // content ask) names no presenter that can wear a face here, so the fence reads it as naming none.
-    this.opts.registry.admitRouted(invocation.action, { daemon: this.opts.daemon, invocation, ...(local ? { presenter } : {}), local, surface: given !== undefined || this.opts.surfaceOf?.(invocation) === true, cap: makeCapVerify(this.opts.verifier, presenter, local) }, routedAddressesWiki(invocation) || !local);
+    // The asker the island booked with this act rides too: a hand-only verb admits a hand the door read (`cli`) or a keeper pass proved (`tab`).
+    const asker = given === undefined ? this.opts.askerOf?.(invocation) : undefined;
+    this.opts.registry.admitRouted(invocation.action, { daemon: this.opts.daemon, invocation, ...(local ? { presenter } : {}), local, surface: given !== undefined || this.opts.surfaceOf?.(invocation) === true, ...(asker ? { asker } : {}), cap: makeCapVerify(this.opts.verifier, presenter, local) }, routedAddressesWiki(invocation) || !local);
     // A face entry (`given`) rides a session the door cleared; a placed ask carries the asker the island booked with it.
-    if (given === undefined) refuseSeatCanonRouted(invocation, this.opts.askerOf?.(invocation));
+    if (given === undefined) refuseSeatCanonRouted(invocation, asker);
     // Verify-then-delegate: the keyholder worker gates the cap BEFORE
     // routing to main; main then trusts the worker→main channel as the
     // capability (project_verification_placement). Enforced only when a
@@ -582,8 +586,9 @@ export class VerbDispatcher {
       const registered = this.opts.registry.has(invocation.action);
 
       const named = registered || local ? { presenter } : {};
+      const asker = this.opts.askerOf?.(invocation);
       this.opts.registry[registered ? "admit" : "admitRouted"](invocation.action, {
-        daemon: this.opts.daemon, invocation, cap: async () => ({ ok: false, reason: "replay" }), ...named, local, surface: this.opts.surfaceOf?.(invocation) === true,
+        daemon: this.opts.daemon, invocation, cap: async () => ({ ok: false, reason: "replay" }), ...named, local, surface: this.opts.surfaceOf?.(invocation) === true, ...(asker ? { asker } : {}),
       }, ...(!registered ? [routedAddressesWiki(invocation) || !local] as const : []));
       return true;
     } catch { return false; }

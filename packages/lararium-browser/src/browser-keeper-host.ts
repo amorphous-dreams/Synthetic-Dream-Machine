@@ -22,7 +22,9 @@
  * and seats nothing), spends the ticket, and mints ONE pass bound to the door, the act and the digest the window painted; at a
  * bare floor, where no password stands yet, the person's typed words must name the act itself. `hand.spend` spends the pass on
  * that act once, and only then does the vessel book `tab` for it. `floor.admit` spends a `floor accept` pass by admitting the
- * floor pin the accept landed, in the same act (no admission by hand after). No frame's own word mints a pass, and no clock
+ * floor pin the accept landed, in the same act (no admission by hand after). `hand.rekey` (the glass twin of the pūlama's
+ * `rekey`) reads three routes its `hand` asks painted as `vault rekey` (the current passphrase, the new one, the new one again)
+ * and moves every custody tree the current one opens to the new one (`browser-custody-rekey`). No frame's own word mints a pass, and no clock
  * ends one: a spend, a newer vessel's open, or the keeper's end does.
  *
  * THE WARD ACTS run here too (`ward.*`): the keeper spawns each act's per-act ward worker, so the route, the ward key and the
@@ -52,7 +54,8 @@ import { floorNexusOf } from "./browser-floor-read.js";
 import { proveCustodyRoute, readCustodyStanding } from "./browser-custody-proof.js";
 import { browserWardKeyMint, browserWardKeySign, browserWardSignOnTree } from "./browser-ward.js";
 import { mintBrowserWardedRoot, openBrowserWardedRoot } from "./browser-ward-tree.js";
-import { FLOOR_ACCEPT_ACT, isKeeperRoute, type KeeperRoute } from "./keeper-seat.js";
+import { FLOOR_ACCEPT_ACT, VAULT_REKEY_ACT, isKeeperRoute, type KeeperRoute } from "./keeper-seat.js";
+import { BrowserRekeyRefused, rekeyBrowserCustody } from "./browser-custody-rekey.js";
 import { PulamaRefused } from "@lararium/mesh/keeper-wire";
 import type { Credential } from "@lararium/mesh/keyslot-door";
 import type { ActRefusal, KeeperActPort, KeeperMirrorWire, KeeperToVessel, VesselToKeeper } from "./browser-keeper-client.js";
@@ -226,6 +229,26 @@ export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader } = 
       const pass = ticketOf();
       passes.set(pass, { store: idbName, door, act: held.painted.act, digest: held.painted.digest });
       return { pass, act: held.painted.act, digest: held.painted.digest };
+    },
+    // THE GLASS'S REKEY (the pūlama's `rekey`): the current route proves the person as a hand act's does, and the new route
+    // arrives twice alike; every tree the current route opens takes the new one (`rekeyBrowserCustody`). All three tickets spend
+    // here, whatever the act reads, so a second rekey asks the person again.
+    "hand.rekey": async (idbName, door, [current, next, again]) => {
+      if (!isKeeperRoute(current) || !isKeeperRoute(next) || !isKeeperRoute(again)) throw new PulamaRefused("pulama-frame-malformed", "hand.rekey names three route tickets: the current passphrase, the new one, and the new one again");
+      const held = [current, next, again].map((t) => { const h = routes.get(t.ticket); routes.delete(t.ticket); return h; });
+      if (held.some((h) => !h || h.store !== idbName || h.door !== door)) throw new PulamaRefused("needs-the-human", "a route ticket names no route this keeper holds for this door; the rekey asks its routes afresh");
+      if (held.some((h) => h!.painted === null || h!.painted.kind !== "hand" || h!.painted.act !== VAULT_REKEY_ACT)) throw new PulamaRefused("hand-ask-unpainted", `a rekey reads routes its windows painted as the hand act ${JSON.stringify(VAULT_REKEY_ACT)}`);
+      const [was, fresh, retyped] = held.map((h) => h!.credential) as [Credential, Credential, Credential];
+      if ((await readCustodyStanding(idbName)).reading !== "held") throw new PulamaRefused("rekey-needs-a-bind", "this browser binds no passphrase yet: its first bind sets one, and a rekey changes one that stands");
+      if (fresh.kind !== "passphrase" || retyped.kind !== "passphrase") throw new PulamaRefused("rekey-takes-a-passphrase", "a rekey binds a new passphrase");
+      if (fresh.passphrase !== retyped.passphrase) throw new PulamaRefused("rekey-route-mismatch", "the new passphrase and its retype differ; nothing moved");
+      try {
+        const { trees } = await rekeyBrowserCustody(idbName, [was], fresh.passphrase);
+        return { act: VAULT_REKEY_ACT, trees: trees.map((t) => ({ tree: t.tree, reading: t.reading })) };
+      } catch (err) {
+        if (err instanceof BrowserRekeyRefused) throw new PulamaRefused(err.reading, err.message);
+        throw err;
+      }
     },
     "hand.spend": async (idbName, door, [pass, act]) => ({ spent: true, ...spendPass(idbName, door, pass, (painted) => painted === act) }),
     "floor.admit": async (idbName, door, [pass, pinNexus, manifest], k) => {

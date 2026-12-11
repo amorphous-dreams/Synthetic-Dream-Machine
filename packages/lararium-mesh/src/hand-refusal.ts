@@ -121,6 +121,19 @@ export function handCodeOf(act: string): string | undefined {
   return Object.hasOwn(HAND_ADMITS, act) ? HAND_ADMITS[act]!.code : undefined;
 }
 
+/**
+ * The hand act one invocation names, or null where it names none: the verb itself where the table keys it (`retire-wiki`),
+ * else the verb and its `op` (`shore remove`), the way the table keys an act whose hand-only reach turns on its arguments.
+ * Case folds, as the doors read a verb; a non-string op names no act.
+ */
+export function handActOf(verb: string, args: unknown): string | null {
+  const v = verb.toLowerCase();
+  if (Object.hasOwn(HAND_ADMITS, v)) return v;
+  const op = args !== null && typeof args === "object" ? (args as Record<string, unknown>)["op"] : undefined;
+  const act = typeof op === "string" ? `${v} ${op.toLowerCase()}` : null;
+  return act !== null && Object.hasOwn(HAND_ADMITS, act) ? act : null;
+}
+
 /** A view of the one table: each act of the named wings with its code, in the table's own order. */
 export function handCodesOf(...wings: readonly HandWing[]): ReadonlyMap<string, string> {
   return new Map(Object.entries(HAND_ADMITS).filter(([, r]) => wings.includes(r.wing)).map(([act, r]) => [act, r.code]));

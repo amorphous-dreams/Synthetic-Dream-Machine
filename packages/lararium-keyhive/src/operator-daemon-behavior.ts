@@ -28,6 +28,7 @@ import {
   makeAddBagReactor, makeRemoveBagReactor, makeCompactBagReactor, makeRotateRecipeReactor, makeRestampBagTierReactor,
   makeSwitcherStateReactor, makePromoteStateReactor,
   makePersonaStateReactor,
+  makeHandStateReactor,
   makeCircleReactors,
   makeCabalRealmReactors,
   makeIntentViewReactor, runLocalVerb, INTENT_VIEW_CAP, vesselStateOf, MemoryTiddlerStore,
@@ -1657,6 +1658,9 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // carries the PRIVATE pet-names — it stays in the temp slot, syncing to no bag. A
       // headless node daemon registers this verb but never receives a push (browser-only).
       registry.register("persona-state", makePersonaStateReactor(ctx.tw5));
+      // hand-state — the glass's hand acts (rulings/2026-12-10-hand-acts-at-terminal-or-glass): the vessel pushes where one act
+      // stands (asking, running, landed, refused, declined) and this writes its volatile $:/temp/lares/hand/<act> alert.
+      registry.register("hand-state", makeHandStateReactor(ctx.tw5));
 
       // The FOLLOW-GRAPH verbs — the SOURCE OF TRUTH over the sovereign circles doc. "Adding to a circle IS
       // the follow"; circle-add/circle-remove write circles.memberDids, circle-list reads it back. The daemon

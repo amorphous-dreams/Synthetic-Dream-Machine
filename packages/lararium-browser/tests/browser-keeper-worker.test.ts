@@ -26,6 +26,9 @@
  *       once, on its own act, from its own door; a `floor accept` pass admits the floor pin the accept landed (`floor.admit`, act
  *       `accept`) in that one act; a newer vessel's open lets an older vessel's passes go. At a bare floor (no slot tree yet) the
  *       typed words must name the act itself.
+ *   KW13 THE GLASS'S REKEY (`hand.rekey`): three routes painted `vault rekey` (the current passphrase, the new one twice) move every
+ *       custody tree the current one opens; the old passphrase then opens nothing and the new one opens the place. A mismatched
+ *       retype, a wrong current passphrase and a route painted for another act move nothing, and every ticket spends.
  *
  * Meme: lar:///ha.ka.ba/lararium/browser/browser-custody
  */
@@ -43,7 +46,8 @@ import { generateOrLoadBrowserVesselIdentity } from "../src/browser-vessel-ident
 import { placeSeed } from "./browser-place-seed.fixture.js";
 import { FLOOR_REST_KEY_INFO } from "@lararium/mesh/domains";
 import { seedFloorDoor } from "@lararium/mesh/held-rest-key";
-import { FLOOR_ACCEPT_ACT, KEYSTORE_HOME, type HandPass, type KeeperRoute } from "../src/keeper-seat.js";
+import { FLOOR_ACCEPT_ACT, KEYSTORE_HOME, VAULT_REKEY_ACT, type HandPass, type KeeperRoute } from "../src/keeper-seat.js";
+import { proveCustodyRoute } from "../src/browser-custody-proof.js";
 
 const SLOW = 120_000;
 const ROUTE = { kind: "passphrase", passphrase: "browser fixture custody slot" } as const;
@@ -451,4 +455,31 @@ describe("the browser keeper worker", () => {
     expect(await refusal(client.act("hand.prove", [await route("shore remove", "yes")])), "other words").toBe("hand-words-differ");
     expect(await client.act<HandPass>("hand.prove", [await route("shore remove", "shore remove")])).toMatchObject({ act: "shore remove" });
   }, SLOW);
+
+  it("KW13: the glass's rekey moves every tree the current passphrase opens; the old one opens nothing after", async () => {
+    const { idbName } = await foundedStore();
+    const keeper = await keeperWorker();
+    const client = dial(keeper, idbName);
+    await unlockBrowserCustody(idbName, [ROUTE]);
+    const route = async (say: string, act = VAULT_REKEY_ACT): Promise<KeeperRoute> => {
+      const askId = crypto.randomUUID();
+      const digest = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify([askId, "hand", act]))))].map((b) => b.toString(16).padStart(2, "0")).join("");
+      const { port1, port2 } = new MessageChannel();
+      port1.onmessage = () => { port1.postMessage({ passphrase: say }); };
+      return (await client.route({ t: "ask", askId, kind: "hand", act, digest }, port2))!;
+    };
+    const NEW = "the glass's new passphrase";
+    expect(await refusal(client.act("hand.rekey", [await route(ROUTE.passphrase), await route(NEW), await route("a typo")])), "a mismatched retype").toBe("rekey-route-mismatch");
+    expect(await refusal(client.act("hand.rekey", [await route("not the passphrase"), await route(NEW), await route(NEW)])), "a wrong current passphrase").toBe("no-slot-opens");
+    expect(await refusal(client.act("hand.rekey", [await route(ROUTE.passphrase, "shore remove"), await route(NEW), await route(NEW)])), "a route painted for another act").toBe("hand-ask-unpainted");
+    expect((await proveCustodyRoute(idbName, [{ kind: "passphrase", passphrase: ROUTE.passphrase }])).reading, "nothing moved yet").toBe("opens");
+    const current = await route(ROUTE.passphrase);
+    const moved = await client.act<{ trees: Array<{ tree: string; reading: string }> }>("hand.rekey", [current, await route(NEW), await route(NEW)]);
+    expect(moved.trees.filter((t) => t.reading === "rekeyed").map((t) => t.tree)).toContain("place");
+    expect(JSON.stringify(moved), "no route byte rides the answer").not.toContain(NEW);
+    expect(await refusal(client.act("hand.rekey", [current, await route(NEW), await route(NEW)])), "the tickets spent").toBe("needs-the-human");
+    expect((await proveCustodyRoute(idbName, [{ kind: "passphrase", passphrase: ROUTE.passphrase }])).reading, "the old passphrase opens nothing").toBe("no-slot-opens");
+    expect((await proveCustodyRoute(idbName, [{ kind: "passphrase", passphrase: NEW }])).reading, "the new one opens").toBe("opens");
+  }, SLOW);
 });
+

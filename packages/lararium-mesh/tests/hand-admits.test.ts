@@ -6,7 +6,7 @@
 
  */
 import { describe, expect, test } from "vitest";
-import { HAND_ADMITS, handCodeOf, handCodesOf, askerRefusal } from "../src/hand-refusal.js";
+import { HAND_ADMITS, handActOf, handCodeOf, handCodesOf, askerRefusal } from "../src/hand-refusal.js";
 import { SWARM_VERB_HAND_CODES } from "../src/swarm-door.js";
 import { PROMOTE_PANEL_HAND_CODES, PROMOTE_PANEL_VERBS } from "../src/promote-main-verbs.js";
 import { SENSE_HAND_CODES } from "../src/sensorium-lifecycle.js";
@@ -56,3 +56,16 @@ describe("a terminal-only act reads the booked asker through the gate", () => {
     expect(askerRefusal(undefined, { terminal: true })).toBe("hand-unattested");
   });
 });
+
+describe("an invocation names its hand act (`handActOf`): the glass routes a surface summon by it", () => {
+  test("a verb the table keys names itself; a verb and its op name an op-keyed act; anything else names none", () => {
+    expect(handActOf("retire-wiki", { slug: "notes" })).toBe("retire-wiki");
+    expect(handActOf("Promote-Commit", {})).toBe("promote-commit");
+    expect(handActOf("shore", { op: "Remove" })).toBe("shore remove");
+    expect(handActOf("shore", { op: "list" })).toBeNull();
+    expect(handActOf("shore", { op: ["remove"] })).toBeNull();
+    expect(handActOf("persona-state", {})).toBeNull();
+    expect(handActOf("constructor", {})).toBeNull();
+  });
+});
+
