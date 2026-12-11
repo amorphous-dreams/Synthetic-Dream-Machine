@@ -97,6 +97,33 @@ export function carrierFamilyTitles(index: FloorIndex): ReadonlySet<string> {
   return new Set(Object.keys(index).filter(reaches));
 }
 
+const KAHEA_URI_CALL = /<<~\s*kahea\s+uri=`([^`]+)`\s*>>/g;
+const KAHEA_AHU_CALL = /<<~\s*kahea\s+ahu\s+slot=`([^`]+)`\s+to=`([^`]+)`\s*>>/g;
+
+/** The shared slots a text calls by `kahea` (``<<~ kahea uri=`…#/takes/container`>>``, or the `ahu slot=… to=…` spelling). */
+export function kaheaCalledTitles(text: string): string[] {
+  return [...[...text.matchAll(KAHEA_URI_CALL)].map((m) => m[1]!), ...[...text.matchAll(KAHEA_AHU_CALL)].map((m) => `${m[2]!}${m[1]!}`)];
+}
+
+/**
+ * THE CALLED FAMILIES OF ONE INDEX: each title a carrier calls by `kahea` and every slot whose `$fragment-parent` chain reaches
+ * one. A carrier's `#/takes` reads those shared slots in place (the affordance law's `#/takes/container`), by the same field road
+ * that raises no lazy event, so the mount opens them whole beside the carriers that call them.
+ */
+export function calledFamilyTitles(index: FloorIndex, called: ReadonlySet<string>): ReadonlySet<string> {
+  const known = new Map<string, boolean>();
+  const reaches = (title: string): boolean => {
+    const held = known.get(title);
+    if (held !== undefined) return held;
+    known.set(title, false);   // a parent chain that loops reaches no call
+    const parent = hasOwnEntry(index, title) ? index[title]!.fields[FRAGMENT_PARENT_FIELD] : undefined;
+    const found = called.has(title) || (typeof parent === "string" && parent !== title && reaches(parent));
+    known.set(title, found);
+    return found;
+  };
+  return new Set(Object.keys(index).filter(reaches));
+}
+
 /** A header's or a hydrated record's VM-only floor markers, dropped: what an authored write keeps. */
 export function withoutFloorMarkers(tiddler: Readonly<Record<string, unknown>>): Record<string, unknown> {
   const { [FLOOR_CID_FIELD]: cid, ...rest } = tiddler as Record<string, unknown>;
