@@ -88,6 +88,12 @@ export interface KeeperSeat {
   onFloors(listener: () => void): () => void;
 }
 
+/** The act label a browser `floor accept` hand ask paints: its keeper pass alone admits the floor pin the accept lands (`floor.admit`). */
+export const FLOOR_ACCEPT_ACT = "floor accept";
+
+/** A hand pass as the keeper answers `hand.prove`: the pass, and the act and digest its window painted. Never a route byte. */
+export interface HandPass { readonly pass: string; readonly act: string; readonly digest: string }
+
 /** The one home a browser keystore's records rest in, as the keeper's session names it. */
 export const KEYSTORE_HOME = "keystore";
 

@@ -378,9 +378,9 @@ export async function landWorkingLayer(
 }
 
 /**
- * WHETHER A LANDING ASKS UNDER A PERSON'S HAND: the owner's holder signs a hand-over only for an ask the operator's own CLI placed
- * (`asker: "cli"`, the gate's terminal reading `askerRefusal(…, { terminal: true })`); a seat, a tab, a watcher and an ask no
- * door read leave the cure to the person.
+ * WHETHER A LANDING ASKS UNDER A PERSON'S HAND: the owner's holder signs a hand-over only for an ask a person's own hand placed
+ * (`asker: "cli"` at their terminal, or `tab` at their glass once the keeper spent a password pass for it; the gate's terminal
+ * reading `askerRefusal(…, { terminal: true })`); a seat, a watcher and an ask no door read leave the cure to the person.
  */
 export function landsUnderAHand(context: { readonly asker?: string }): boolean {
   return askerRefusal(context.asker, { terminal: true }) === null;

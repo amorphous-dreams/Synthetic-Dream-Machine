@@ -343,11 +343,13 @@ describe("R8 (M2/M3) — the count holds across the act, and a fault midway fini
 });
 
 describe("R9 (F1/F2) — the CLI hand alone, and the face's own slots alone", () => {
-  test("RED (F1) a `tab` asker refuses `retire-needs-hand`: the verb rides the CLI surface alone", async () => {
+  test("RED (F1) a seat and an unread asker refuse `retire-needs-hand`: the verb rides a person's hand (terminal or a pass-booked glass) alone", async () => {
     const v = await vessel();
     const engineer = await v.face(ENGINEER, 0xd1);
     await engineer.init();
-    await expect(engineer.retire({}, { asker: "tab" } as unknown as VerbContext)).rejects.toThrow(/^retire-needs-hand:/);
+    for (const asker of ["seat", "watcher", undefined]) {
+      await expect(engineer.retire({}, (asker !== undefined ? { asker } : {}) as unknown as VerbContext), String(asker)).rejects.toThrow(/^retire-needs-hand:/);
+    }
     expect(engineer.entries()).toEqual(SHELL_ENTRIES);
   });
 

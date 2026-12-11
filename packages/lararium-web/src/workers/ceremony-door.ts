@@ -57,9 +57,9 @@ export function checkAskFace(kind: CeremonyAskKind, face: unknown): string | nul
 
 const hexOf = (bytes: ArrayBuffer): string => [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
 
-/** The routes an ask offers: the ward, a first bind and a card take typed text alone; an unlock or a clear takes a passkey too, where one stands. */
+/** The routes an ask offers: the ward, a first bind, a card and a hand act take typed text alone; an unlock or a clear takes a passkey too, where one stands. */
 export function routesFor(kind: CeremonyAskKind, passkeys: readonly CeremonyPasskey[]): readonly CeremonyRoute[] {
-  return kind === "ward" || kind === "bind-first" || kind === "card" || passkeys.length === 0 ? ["passphrase"] : ["passphrase", "passkey"];
+  return kind === "ward" || kind === "bind-first" || kind === "card" || kind === "hand" || passkeys.length === 0 ? ["passphrase"] : ["passphrase", "passkey"];
 }
 
 /** Decode one answer for one ask. Every byte the answer carried zero-fills before this returns. */

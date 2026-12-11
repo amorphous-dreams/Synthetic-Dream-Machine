@@ -227,7 +227,7 @@ SEAT_LEAD = (
     "Every answer leads with its has line and names the carrier that answered. Turn what you read through the five tools: "
     "let it spark a move (🜂), weigh how it sits with the mutual frame (🜄), verify its claims whatever their layer (🜁), let "
     "its residency ground its standing without crowning it (🜃), and hold the ladder itself as catma (🜍). A hand act refuses "
-    "every seat by its own code and names the command for the operator to run on their own terminal, since no value a seat "
+    "every seat by its own code and names the act for the person to run at their own terminal or their glass (gated by their password), since no value a seat "
     "fills approves it."
 )
 
@@ -388,7 +388,7 @@ PROJECT_TARGETS = ("md", "html", "tid", "json")
 # THE HAND VERBS hold no tool here (hitl-reads-a-hand): `sense harden`, `retire`, `un-retire`, `purge` and
 # `teardown` run on a person's hand at a real terminal alone. The CLI reads its own branch for that hand and the
 # vessel refuses every asker but a terminal's, so a seat's approval value approves nothing and a tool that always
-# refused would only stand as surface. A seat names the command for the operator to run on their own terminal.
+# refused would only stand as surface. A seat names the command for the person to run at their own terminal or their glass.
 SENSE_HAND_VERBS = ("harden", "retire", "un-retire", "purge", "teardown")
 
 # THE SEAT ACTS THAT WALK A DRY PATH, by address: whether a door can preview is a fact of its code, never a carrier's claim. A

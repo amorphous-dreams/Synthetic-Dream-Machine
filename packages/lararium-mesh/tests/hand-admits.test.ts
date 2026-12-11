@@ -46,11 +46,11 @@ describe("one table holds every hand code", () => {
 });
 
 describe("a terminal-only act reads the booked asker through the gate", () => {
-  test("a hand act admits cli and tab; a terminal-only act admits cli alone", () => {
+  test("RED: a hand act admits cli and a pass-booked tab; a terminal-only act admits both too (terminal OR glass)", () => {
     expect(askerRefusal("cli")).toBeNull();
     expect(askerRefusal("tab")).toBeNull();
     expect(askerRefusal("cli", { terminal: true })).toBeNull();
-    expect(askerRefusal("tab", { terminal: true })).toBe("hand-act-only");
+    expect(askerRefusal("tab", { terminal: true })).toBeNull();
     expect(askerRefusal("seat", { terminal: true })).toBe("hand-act-only");
     expect(askerRefusal("watcher", { terminal: true })).toBe("hand-unattested");
     expect(askerRefusal(undefined, { terminal: true })).toBe("hand-unattested");

@@ -264,6 +264,7 @@ export const VESSEL_PROTOCOL_TABLE = {
   },
   laws: [
     "the hello opens one session and the greeting answers it; each names its protocol, and a differing name refuses protocol-skew",
+    "an ask's kind may name hand: one hand act at the glass, whose password the keeper proves and spends on one pass for that act",
   ] as readonly string[],
 };
 
@@ -287,7 +288,7 @@ export async function protocolAddressOf(table: unknown): Promise<string> {
  * THIS BUILD'S PROTOCOL: `protocolAddressOf(VESSEL_PROTOCOL_TABLE)`, pinned. A change to the table above moves the hash, the
  * witness (`tests/vessel-protocol-version.test.ts`) goes red and prints the address to pin here.
  */
-export const VESSEL_PROTOCOL = "sha256-b095d4ebf7b16d1e03c0a61e7a8502e85aae0a710406b054ba3f3264104a9ba1";
+export const VESSEL_PROTOCOL = "sha256-7a753dc02dc2ab27d62ef3e2768c9d4cf149705eb6ff9080de9153a645968571";
 
 /** The refusal two builds with differing tables give each other. */
 export const PROTOCOL_SKEW = "protocol-skew";
