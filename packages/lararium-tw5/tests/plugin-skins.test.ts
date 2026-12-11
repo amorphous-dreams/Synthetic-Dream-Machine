@@ -13,9 +13,11 @@
 import { describe, test, expect, afterEach } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { LARES_LARARIUM_PLUGIN_URI, LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "@lararium/mesh/lar-uris";
+import { LARES_DOC_URI, LARARIUM_DOC_URI, LARES_LARARIUM_PLUGIN_URI, LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "@lararium/mesh/lar-uris";
 import { sha256HexSync } from "@lararium/mesh/crypto";
 import { rootMetaFields } from "../src/root-meta.js";
+import { deserializeCarrier } from "../src/deserializer.js";
+import { HEARTH_WIKI_SLUG, recipeFloorStack } from "@lararium/mesh/wiki-recipe";
 import { GRAMMAR_MODULES, LARARIUM_MODULES, grammarRequiresHouse } from "../plugin-build/skins.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
@@ -62,7 +64,7 @@ describe("two skins: the grammar and the house", () => {
 describe("a skin packs modules, and the carriers that window them rest in canon", () => {
   const CARRIER = "text/memetic-wikitext+tiddlywiki";
   const metaOf = (text: string, key: string): string => rootMetaFields(text)[key] as string;
-  const canonAt = (rel: string): string => fileURLToPath(new URL(`../../../bags/lararium/ha.ka.ba/lararium/tw5/${rel}`, import.meta.url));
+  const canonAt = (rel: string): string => fileURLToPath(new URL(`../../../bags/lares/ha.ka.ba/lararium/tw5/${rel}`, import.meta.url));
 
   test("S4: no skin packs a heleuma carrier (a .tid structure or a .mem carrier, never mixed)", () => {
     for (const stem of ["lares-memetic-wikitext", "lares-lararium"]) {
@@ -80,6 +82,19 @@ describe("a skin packs modules, and the carriers that window them rest in canon"
       expect(packed[ref]?.["type"], `${name}: module-ref ${ref} names a module the house skin packs`).toBe("application/javascript");
       expect(text, `${name}: #/source windows the module by title`).toContain(`<$transclude $tiddler="${ref}"/>`);
       expect(metaOf(text, "source-sha256"), `${name}: source-sha256 names the packed module's bytes (cure: pnpm --filter @lararium/tw5 build:heleuma:commit)`).toBe(`sha256:${sha256HexSync(packed[ref]!["text"]!)}`);
+    }
+  });
+
+  test("a plain recipe reads both skin carriers from lares; the herm also reads lararium", () => {
+    const plain = recipeFloorStack({ wikiSlug: "plain" });
+    const herm = recipeFloorStack({ wikiSlug: HEARTH_WIKI_SLUG });
+    expect(plain).toContain(LARES_DOC_URI);
+    expect(plain).not.toContain(LARARIUM_DOC_URI);
+    expect(herm).toEqual(expect.arrayContaining([LARES_DOC_URI, LARARIUM_DOC_URI]));
+    for (const name of ["heleuma/relink", "heleuma/meme-fold"]) {
+      const text = readFileSync(canonAt(`${name}.mem`), "utf8");
+      expect(metaOf(text, "title")).toBe(`lar:///ha.ka.ba/lararium/tw5/${name}`);
+      expect(existsSync(fileURLToPath(new URL(`../../../bags/lararium/ha.ka.ba/lararium/tw5/${name}.mem`, import.meta.url)))).toBe(false);
     }
   });
 });
@@ -106,4 +121,12 @@ describe.skipIf(wikiSkip)(`a wiki boots with the skins it loads${skipNote}`, () 
     expect(mods.titles[ROUTE], "no route loads without the house").toBeUndefined();
     expect(mods.titles[CAST_WIDGET], "no oracle widget loads without the house").toBeUndefined();
   }, 120_000);
+
+  test("a plain wiki renders the lares floor's meme-fold carrier through its skin", async () => {
+    const title = "lar:///ha.ka.ba/lararium/tw5/heleuma/meme-fold";
+    const text = readFileSync(fileURLToPath(new URL("../../../bags/lares/ha.ka.ba/lararium/tw5/heleuma/meme-fold.mem", import.meta.url)), "utf8");
+    const tiddlers = deserializeCarrier(text, { title }).records as Array<Record<string, string | string[]>>;
+    engine = await bootTestWiki({ tiddlers });
+    expect(engine.wiki.renderTiddler("text/html", `${title}#/law`)).toContain("The Fold Runs In The Wiki");
+  });
 });
