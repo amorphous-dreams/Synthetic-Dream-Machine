@@ -66,6 +66,7 @@ function fakeVessel(downs = { n: 0 }) {
     connectionState: { getSnapshot: () => ({ status: "local" }), subscribe: () => () => undefined },
     activeWikiId: "w", wikiDocUrl: "automerge:w", floorDocUrl: "automerge:o",
     faceProviders: { lit: async () => undefined, drop: async () => undefined },
+    pool: { waitRoad: () => [], onWaitsMoved: () => () => undefined },   // the wait board hears the lit vessel's island pool
     flush: async () => undefined, close: async () => { downs.n++; },
   });
 }
