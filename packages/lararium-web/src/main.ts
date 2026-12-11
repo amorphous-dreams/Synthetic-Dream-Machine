@@ -255,6 +255,28 @@ function mountFloorCarriageDoor(): void {
   });
 }
 
+/**
+ * THE INVITE DOOR (pulama-browser K5 slice 3): a Nexus's invite seed comes in here alone, pasted or opened as a file, never
+ * off the URL (the-veil-ladder #/the-base-model, ruling 5). The page hands the text to its keeper's hand, which reads the seed
+ * and admits its Nexus floor pin and bundle under the place tree; the anon floor stood first and stays. A tab that built no
+ * keeper says so.
+ */
+function mountInviteDoor(): void {
+  const host = document.getElementById("invite-carriage-door");
+  if (!host || host.dataset["larWired"]) return;
+  host.dataset["larWired"] = "1";
+  const said = document.getElementById("invite-carriage-status");
+  const say = (text: string, cls: string): void => { if (said) { said.textContent = text; said.className = cls; } };
+  takeCarriage(host, {
+    label: "a Nexus's invite seed",
+    onText: (text) => {
+      void keeperHand("invite", { seed: text }).then(
+        (v) => { const r = v as { nexus?: string }; say(`✓ invited · the keeper admits ${String(r.nexus ?? "the Nexus").slice(0, 18)}…'s floor pin and bundle`, "ok"); },
+        (e: unknown) => say(`✗ ${e instanceof Error ? e.message : String(e)}`, "err"));
+    },
+  });
+}
+
 /** The fleet-join file a paste carries, by its `kind`: an offer to request against, an answer to land, or neither. */
 function fleetJoinFileOf(text: string): { readonly kind: "fleet-join-offer" | "fleet-join-answer"; readonly value: unknown } | null {
   let value: unknown;
@@ -443,6 +465,7 @@ async function bootVessel(): Promise<void> {
   // without one the card files nothing and says so). The address bar carries neither: its fragment stays the wiki's permalink.
   const { floor, anchor: floorAnchor } = keptFloorOf({ card: keptFloorCard(), anchor: keptFloorAnchor() }, readHearthFloorCard);
   mountFloorCarriageDoor();
+  mountInviteDoor();
   // The fleet-join landing stashes the admit it carried; this boot takes it and the vessel opens on it.
   const admit = pendingAdmit ?? takeStashedAdmit();
   pendingAdmit = admit;
@@ -548,7 +571,7 @@ let keeperFaces: readonly number[] = [];
 
 /** THE KEEPER'S HAND DOOR, the page's own (never a vessel's): one verb, its answer or its refusal by reading. A page that built
  *  no keeper (a tab following another's vessel) holds no hand. */
-function keeperHand(verb: "status" | "lock" | "admit" | "unadmit", args: { readonly faces?: readonly number[]; readonly force?: boolean; readonly image?: string; readonly floor?: string; readonly nexus?: string | null } = {}): Promise<unknown> {
+function keeperHand(verb: "status" | "lock" | "admit" | "unadmit" | "invite", args: { readonly faces?: readonly number[]; readonly force?: boolean; readonly image?: string; readonly floor?: string; readonly nexus?: string | null; readonly seed?: string } = {}): Promise<unknown> {
   const keeper = keeperWorker;
   if (!keeper) return Promise.reject(new ConsoleRefused("keeper-absent", "this tab built no keeper: the tab that holds this browser's vessel holds its hand"));
   const { port1, port2 } = new MessageChannel();

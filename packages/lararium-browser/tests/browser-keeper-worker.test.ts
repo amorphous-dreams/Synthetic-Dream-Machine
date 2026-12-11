@@ -350,4 +350,31 @@ describe("the browser keeper worker", () => {
     bare.dispose();
   }, SLOW);
 
+  it("KW11: an invite carried in at the glass admits its Nexus floor pin and bundle; the anon pin stands first and stays; a link refuses", async () => {
+    const { idbName } = await foundedStore();
+    const keeper = await keeperWorker();
+    const NEXUS = `nexus-${"3".repeat(64)}`, NEXT = "d".repeat(64), BUNDLE = "c".repeat(64);
+    const first = dial(keeper, idbName);
+    await unlockBrowserCustody(idbName, [ROUTE]);
+    expect(await readKeystoreRecord(idbName, "secret-home"), "the founding hello admits the anon roots").toEqual(KEY);
+    first.dispose();
+    // BEFORE THE INVITE the Nexus's bundle and floor get no session.
+    const before = dial(keeper, idbName, BUNDLE, NEXT);
+    expect(await refusal(readKeystoreRecord(idbName, "secret-home")), "uninvited").toBe("sealed-locked");
+    before.dispose();
+    const seed = JSON.stringify({ schema: "lararium-invite-seed", nexus: NEXUS, floor: NEXT, bundle: BUNDLE });
+    expect(await refusal(hand(keeper, "invite", { seed: `https://elyncia.app/?invite=${encodeURIComponent(seed)}` })), "a link").toBe("invite-seed-url");
+    expect(await refusal(hand(keeper, "invite", { seed: "{}" })), "a record naming no invite").toBe("invite-seed-malformed");
+    const invited = await hand(keeper, "invite", { seed }) as { reading: string; admitted: { images: Array<{ image: string; act: string }>; floors: Array<{ nexus: string | null; act: string }> } };
+    expect(invited.reading).toBe("invited");
+    expect(invited.admitted.floors.map((f) => [f.nexus, f.act]), "the anon pin stands first").toEqual([[null, "founding"], [NEXUS, "invite"]]);
+    expect(invited.admitted.images.find((i) => i.image === BUNDLE)?.act).toBe("invite");
+    const after = dial(keeper, idbName, BUNDLE, NEXT);
+    expect(await readKeystoreRecord(idbName, "secret-home"), "the invited roots serve").toEqual(KEY);
+    after.dispose();
+    // CONTROL: locked, an invite admits nothing.
+    dial(keeper, idbName);
+    await hand(keeper, "lock");
+    expect(await refusal(hand(keeper, "invite", { seed })), "a locked place").toBe("pulama-locked");
+  }, SLOW);
 });

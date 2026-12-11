@@ -18,11 +18,13 @@
  * the keys stay where they rest. The mirror carries the admitted floor pins to the vessel, whose floor pull-swap mounts a
  * Nexus accept only where its manifest stands admitted at that Nexus (`admitsFloor`).
  *
- * A root stands admitted by one of two acts, and by no other:
+ * A root stands admitted by one of three acts, and by no other:
  *   by the founding  the first hello a place's keeper serves while it admits nothing admits the image and the floor that
  *                    founded it (`light admit=true` on node): a house founded on a bundle and a floor runs them
  *   by the hand      the page's hand door (`pulama admit`, the person at the glass, the place unlocked) admits the image the
  *                    keeper read for its newest vessel door, or a floor pin it names; `pulama unadmit` ends one
+ *   by the invite    an invite seed the person carried in through the page's own door admits the Nexus floor pin and the
+ *                    bundle digest it names (`browser-invite-seed.ts`)
  *
  * THE ONE ROW rests in custody under the place tree (`admitted-roots`), so it reads and writes only while the place stands
  * unlocked, and a row written by anything that never held the tree key opens as nothing. No vessel session reaches it: the

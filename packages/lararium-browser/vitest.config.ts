@@ -46,6 +46,7 @@ const browserNode = {
       "tests/browser-face-join.test.ts",
       "tests/browser-cid-shore.test.ts",
       "tests/browser-bundle-closure.test.ts",
+      "tests/browser-invite-seed.test.ts",
       "tests/browser-floor-pin.test.ts",
       "tests/browser-floor-read.test.ts",
       "tests/browser-flow-nexus.test.ts",

@@ -38,6 +38,7 @@ import {
 } from "./browser-face-custody.js";
 import { browserKeeperHolder } from "./browser-keeper-holder.js";
 import { admitFloor, admitImage, gateRoots, readAdmittedRoots, isFloorManifest, isFloorNexus, isImageDigest, unadmitFloor, unadmitImage, type AdmittedRoots, type FloorRoot, type ServedRoots } from "./browser-keeper-admit.js";
+import { readInviteSeed } from "./browser-invite-seed.js";
 import { browserWardKeyMint, browserWardKeySign, browserWardSignOnTree } from "./browser-ward.js";
 import { mintBrowserWardedRoot, openBrowserWardedRoot } from "./browser-ward-tree.js";
 import { isKeeperRoute, type KeeperRoute } from "./keeper-seat.js";
@@ -137,13 +138,15 @@ const ticketOf = (): string => [...crypto.getRandomValues(new Uint8Array(16))].m
 
 /** Stand the keeper on this thread: `serve` takes each act door the page hands it, one per vessel worker. */
 /** The page's hand verbs at the keeper (the node's `pulama status`, `pulama lock [faces…]`, `pulama admit`, `pulama unadmit`). */
-export type KeeperHandVerb = "status" | "lock" | "admit" | "unadmit";
+export type KeeperHandVerb = "status" | "lock" | "admit" | "unadmit" | "invite";
 
 /** The hand's arguments: the store where the keeper holds several, faces for a lock, an image for an admit or unadmit, or a
  *  floor pin (`floor`, its manifest, at `nexus`; an absent or null Nexus names the anon floor). */
 export interface KeeperHandArgs {
   readonly store?: string; readonly faces?: readonly number[]; readonly force?: boolean; readonly image?: string;
   readonly floor?: string; readonly nexus?: string | null;
+  /** An invite seed's text, as the person carried it in at the page's own door (`browser-invite-seed.ts`). */
+  readonly seed?: string;
 }
 
 /** What the hand's `status` reads: the place's standing, each lit face by ordinal, and each face closing with its unanswered count. */
@@ -341,6 +344,18 @@ export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader } = 
       const roots = await unadmitImage(named, args.image);
       holdRoots(named, k, roots);
       return { reading: "unadmitted", image: args.image, admitted: roots };
+    }
+    if (verb === "invite") {
+      // AN INVITE ADMITS BOTH ITS ROOTS by the person's act at the glass: the Nexus floor pin, stacked outward, and the bundle
+      // that Nexus vouches for. The anon floor stood first, and stays.
+      if (typeof args.seed !== "string") throw new PulamaRefused("pulama-frame-malformed", "invite carries the seed's text (seed=…)");
+      const read = readInviteSeed(args.seed);
+      if ("refusal" in read) throw new PulamaRefused(read.refusal, read.why);
+      if (!browserCustodyUnlocked(named)) throw new PulamaRefused("pulama-locked", "the place rests locked: unlock it, then carry the invite in");
+      await admitImage(named, read.bundle, "invite");
+      const roots = await admitFloor(named, { nexus: read.nexus, manifest: read.floor }, "invite");
+      holdRoots(named, k, roots);
+      return { reading: "invited", nexus: read.nexus, floor: read.floor, bundle: read.bundle, admitted: roots };
     }
     throw new PulamaRefused("needs-the-human", `the keeper's hand holds no verb ${JSON.stringify(verb)}`);
   };
