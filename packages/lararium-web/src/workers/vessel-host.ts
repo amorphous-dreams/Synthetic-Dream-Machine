@@ -27,7 +27,8 @@
  * retire both. Port traffic rides its binding
  * to its opening session alone; another session's place refuses `binding-not-owned`. Session loss closes only its own bindings.
  * INBOUND SURFACE ACTS WEAR THE LIT FACE: a control event, a surface switch, a place and a mirror read from a session admitted
- * for another face refuse `face-not-worn` and reach nothing of the vessel; a control event under an eventId still pending refuses.
+ * for another face refuse `face-not-worn` (a session of a lit sibling face still reaches its ports; one of a dark face refuses
+ * `face-dark`); a control event under an eventId still pending refuses.
  * Owed: the active surface (`set-surface`) stays vessel-wide, one per vessel, not per session.
  *
  * EVERY ASK NAMES ITS FACE: each custody and ward ask carries the face its session wears to the ceremony
@@ -157,6 +158,9 @@ export function standVesselHost(env: VesselHostEnv = {}) {
   // A session never sees a surface its face does not wear.
   const wearsLitFace = (conn: Conn): boolean =>
     litVessel !== null && conn.session?.admission === "admitted" && conn.session.face === litVessel.face;
+  // A SESSION OF ANY LIT FACE reaches its ports and providers (B3); the surface stays the worn face's (`wearsLitFace`).
+  const servesLitFace = (conn: Conn): boolean =>
+    litVessel !== null && conn.session?.admission === "admitted" && typeof conn.session.face === "string" && litVessel.litFaces().includes(conn.session.face);
   const surfaceFanout = (msg: VesselToPage): void => {
     if (!litVessel) { lighting?.post(msg); return; }
     for (const conn of conns.values()) if (wearsLitFace(conn)) conn.post(msg);
@@ -334,7 +338,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
       onPortMessage: ofThisLight((binding, islandKey, msg) => {
         const owner = bindings.get(binding);
         const target = owner ? conns.get(owner) : undefined;
-        if (target && wearsLitFace(target)) target.post({ t: "port-msg", binding, islandKey, msg });
+        if (target && servesLitFace(target)) target.post({ t: "port-msg", binding, islandKey, msg });
       }),
       // THE FOUNDING'S PLACE CARD rides this session's ceremony door: the card shows in the ceremony document alone, and the
       // place KEL arms only once the person types it back.
@@ -480,6 +484,12 @@ export function standVesselHost(env: VesselHostEnv = {}) {
         if (!wearsLitFace(conn)) throw new VesselSessionRefused("face-not-worn");
         return v;
       };
+      /** The lit vessel for this session's ports: a session of any face the vessel serves lit reaches them; a dark face's refuses `face-dark`. */
+      const litSetVessel = async (): Promise<BrowserVesselResult> => {
+        const v = await vessel();
+        if (!servesLitFace(conn)) throw new VesselSessionRefused("face-dark");
+        return v;
+      };
       /** This session's house and record, once its own admission stands and its vessel stands lit. */
       const own = async (): Promise<{ h: VesselHouse<BrowserVesselResult>; s: VesselSession }> => {
         await vessel();
@@ -605,7 +615,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
                   ...(typeof m?.portId === "string" ? { portId: m.portId } : {}) });
               };
               if (bindings.has(msg.binding) && bindings.get(msg.binding) !== sessionId) { refuse("binding-not-owned"); return; }
-              void litFaceVessel().then((v) => {
+              void litSetVessel().then((v) => {
                 if (!sessionId || conn.session?.sessionId !== sessionId) throw new VesselSessionRefused("session-unadmitted");
                 const owner = bindings.get(msg.binding);
                 if (owner && owner !== sessionId) { refuse("binding-not-owned"); return; }

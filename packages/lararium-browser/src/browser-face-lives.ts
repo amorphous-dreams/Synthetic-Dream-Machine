@@ -41,6 +41,8 @@ export interface BrowserFaceLives {
   joinedFaces(): JoinedFaceAuth[];
   /** The island stood again with the faces the last `joinedFaces` read named. */
   recomposed(): void;
+  /** The PersonaGroups whose sibling actor reads lit now (the worn face rides the manifest, never this list). */
+  litGroups(): string[];
   /** THE KEEPER NAMES A FACE CLOSING (its custody id): each lit sibling under it closes through its actor; answers at CLOSED. */
   closing(custodyId: string): Promise<void>;
   /** Close every sibling (the vessel's stand-down). */
@@ -96,6 +98,7 @@ export function browserFaceLives(seat: BrowserFaceLivesSeat): BrowserFaceLives {
       return lit.map((ordinal) => entries.get(ordinal)!);
     },
     recomposed: () => life.recomposed(composedWith),
+    litGroups: () => life.lit().flatMap((ordinal) => { const entry = entries.get(ordinal); return entry ? [entry.personaGroupId] : []; }),
     closing: async (custodyId) => {
       const under = life.lit().filter((ordinal) => life.custodyOf(ordinal) === custodyId);
       await Promise.all(under.map((ordinal) => life.close(ordinal, "the keeper closes it", { custody: custodyId })));

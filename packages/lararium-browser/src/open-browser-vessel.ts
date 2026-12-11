@@ -590,6 +590,8 @@ export interface BrowserVesselResult extends VesselResult<BrowserVesselIslandPoo
   crossed: () => boolean;
   /** The face planes standing unsynced (`VesselCoreAssembly.planeWaits`): the wait board's `plane/<bag>` road. */
   planeWaits: VesselCoreAssembly["planeWaits"];
+  /** THE FACES THIS VESSEL SERVES NOW (B3): the face it boots and every sibling its lit set reads lit. */
+  litFaces: () => readonly string[];
   /** Hears each move of `planeWaits`; answers its unsubscribe. */
   onPlaneWaitsMoved: VesselCoreAssembly["onPlaneWaitsMoved"];
   reconnect: () => void;
@@ -2957,6 +2959,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     phase:            "live",
     crossed: () => relayAdapter?.session != null,
     planeWaits: result.assembly.planeWaits,
+    litFaces: () => [...(bootedFace ? [bootedFace] : []), ...(faceLivesNow?.litGroups() ?? [])],
     onPlaneWaitsMoved: result.assembly.onPlaneWaitsMoved,
     reconnect: () => { if (relayAdapter) relayAdapter.represent(relayAdapter.presentation); },
     connectionState,

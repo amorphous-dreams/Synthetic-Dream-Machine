@@ -70,7 +70,7 @@ export type VesselSessionRefusal =
   | "lock-ended" | "admission-declined" | "no-slot-opens" | "custody-unreadable"
   | "no-custody-slot" | "face-locked" | "face-not-worn" | "face-names-a-handle" | "face-index-mismatch" | "session-faceless"
   | "body-absent" | "request-booked" | "request-unbooked" | "seal-awaits-session" | "clear-face-absent" | "session-switching"
-  | "face-lighting" | "face-name-reserved";
+  | "face-lighting" | "face-name-reserved" | "face-dark";
 
 const SAYS: Record<VesselSessionRefusal, string> = {
   "store-owned": "another vessel worker owns this store; one owner per store, and steal never passes",
@@ -97,6 +97,7 @@ const SAYS: Record<VesselSessionRefusal, string> = {
   "session-switching": "this session is changing face; its calls wait for the switch to settle",
   "face-lighting": "the vessel lights a face this session has not unlocked; it wears none, and admits once the vessel stands by its own unlock of that face",
   "face-name-reserved": "the `unnamed:` spelling keys a founding's tree on this thread alone and names no face",
+  "face-dark": "this session's face stands neither worn nor lit on this vessel; it reaches none of its ports until its face lights",
 };
 
 /** A refusal by name. */
