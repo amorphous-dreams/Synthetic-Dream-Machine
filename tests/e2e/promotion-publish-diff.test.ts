@@ -4,31 +4,35 @@
  *
  * Promotion is CARRIER-grain (operator ruling 2026-06-18): a MOVE of a carrier
  * root carries its whole group (root + #fragment + /path), so a meme publishes
- * entire and never orphans a fragment. Here the lares bag → the lararium bag (both already
- * disk-mirrored) stands in for the working→canon crossing.
+ * entire and never orphans a fragment. Here the lares wiki's working layer → the lares bag (both
+ * disk-mirrored, both in the one wiki's stack) IS the working→canon crossing. The lararium bag stacks under the
+ * herm/hearth wiki alone (floor.split), so it stands no lares-wiki shore.
  *
  * THE round-trip's three once-unbuilt pieces are now CLOSED, each witnessed:
  *   - V3 (the working disk mirror) — working-loop.test.ts
  *   - working CLI-reachability + ingest-back — wikis-ingest-back.test.ts (--in-wiki)
  *   - minted-@{slug} canon projection — minted-canon-projection.test.ts
  * This vector keeps its own focus: the MOVE gate + change-id + effect-record +
- * the disk publish-diff, with lares→lararium standing in for the crossing.
+ * the disk publish-diff, working → lares.
  */
 
 import { describe, test, expect, beforeAll, afterAll } from "vitest";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { stagedTarget, targetInstance, type LarInstance } from "../harness/instance.js";
-import { promoteLoadedTitles } from "../harness/promote.js";
+import { freshCarrierOf } from "../harness/promote.js";
 import { OUTCOME_URI_PREFIX } from "../../packages/lararium-mesh/src/verb-tiddler.js";
 
 const REPO_ROOT = new URL("../..", import.meta.url).pathname;
 const BOOT_MEME = join(REPO_ROOT, "bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem");
-const BOOT_URI  = "lar:///ha.ka.ba/lares/api/noosphere-boot";
+// A CARRIER THE FLOOR NEVER HELD: its whole family lands live in the lares bag, so the MOVE carries every member.
+const BOOT_URI  = "lar:///ha.ka.ba/lares/api/publish-probe";
 const WORKING_LARES = "lar:///ha.ka.ba/wikis/lares/working";
 const LARES_URI = "lar:///ha.ka.ba/bags/lares";
-const LARARIUM_URI = "lar:///ha.ka.ba/bags/lararium";
-const REL = "ha.ka.ba/lares/api/noosphere-boot.mem";
+const REL = "ha.ka.ba/lares/api/publish-probe.mem";
+
+/** The lares wiki's working layer mirrors in its realm (`realms/<realm pet name>/wikis/<slug>`). */
+const WORKING_MIRROR = "realms/lares/wikis/lares";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 let lar: LarInstance;
@@ -58,17 +62,16 @@ async function awaitPublishDiff(gainPath: string, losePath: string, timeoutMs = 
 beforeAll(async () => {
   lar = await targetInstance();
   if (!stagedTarget) return;   // mutating — staged only
-  const r = await lar.cli(["lar:///carriage.bag.loads", `source-uri=${BOOT_MEME}`, `to=${WORKING_LARES}`, "yes=true", "json=true"]);
+  const r = await lar.cli(["lar:///carriage.bag.loads", `source-uri=${freshCarrierOf(BOOT_MEME, "noosphere-boot", "publish-probe")}`, `to=${WORKING_LARES}`, "yes=true", "json=true"]);
   if (r.json?.["ok"] !== true) throw new Error(`seed LOAD failed: ${JSON.stringify(r.json)}`);
-  await promoteLoadedTitles(lar, ((r.json["data"] as { titles?: string[] }).titles ?? []), "lares");
-  if (!(await awaitFileState(join(lar.root, "bags/lares", REL), true)))
-    throw new Error("seed: the lares-bag projection never materialized");
+  if (!(await awaitFileState(join(lar.root, WORKING_MIRROR, REL), true)))
+    throw new Error("seed: the working-layer projection never materialized");
 }, 120_000);
 afterAll(async () => { await lar.stop(); });
 
 describe.skipIf(!stagedTarget)("promotion publish-diff — the cap-gated carrier MOVE across a canon shore", () => {
   test("P1 — the cap-gated carrier MOVE succeeds for the owner, with an audit record", async () => {
-    const r = await lar.cli(["lar:///carriage.bag.moves", `title=${BOOT_URI}`, `from=${LARES_URI}`, `to=${LARARIUM_URI}`, "yes=true", "json=true"]);
+    const r = await lar.cli(["lar:///carriage.bag.moves", `title=${BOOT_URI}`, `from=${WORKING_LARES}`, `to=${LARES_URI}`, "yes=true", "json=true"]);
     expect(r.json?.["ok"]).toBe(true);
     const data = r.json?.["data"] as Record<string, unknown>;
     // THE AUDIT NAMES THE OUTCOME BY THE BUILT PREFIX: `OUTCOME_URI_PREFIX = `${ANSWER_HOME_ID}/outcomes/`` (the outcome
@@ -78,12 +81,12 @@ describe.skipIf(!stagedTarget)("promotion publish-diff — the cap-gated carrier
     expect(Number(data?.["moved"])).toBeGreaterThan(1);             // the WHOLE carrier group, not one title
   }, 60_000);
 
-  test("P2 — the disk publish-diff: the whole carrier moves bags/lares → bags/lararium", async () => {
+  test("P2 — the disk publish-diff: the whole carrier moves the working mirror → bags/lares", async () => {
     const { gained, lost } = await awaitPublishDiff(
-      join(lar.root, "bags/lararium", REL),
       join(lar.root, "bags/lares",    REL),
+      join(lar.root, WORKING_MIRROR,  REL),
     );
-    expect(gained, "the carrier did not publish under bags/lararium").toBe(true);
-    expect(lost,   "the carrier still sits under bags/lares").toBe(true);
+    expect(gained, "the carrier did not publish under bags/lares").toBe(true);
+    expect(lost,   "the carrier still sits in the working mirror").toBe(true);
   }, 90_000);
 });

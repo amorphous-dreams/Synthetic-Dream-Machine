@@ -72,7 +72,11 @@ test("W1 the keep wakes each cold wiki before it cuts, so a page put into a cold
     // ten), so alpha, bravo and charlie stand held and `delta` names the full budget. The face's hold list rests in its
     // daemon wiki, so a restart holds the first three at light and `delta` stands cold as the keep meets it in a house that
     // ran a while.
+    // A SCRATCH HOUSE HOLDS NO HERM WIKI until one mints (a lived-in house's disk declares it: `realms/herm/wikis/herm/`), so
+    // the witness mints it, sets the budget there, and releases its hold, leaving the budget's three slots to the user wikis.
+    h.must(["wiki", "init", "herm", "json=true"]);
     h.must(["put", "title=$:/config/lares/wiki/hold-budget", "text=3", "recipe=herm", "json=true"]);
+    h.must(["wiki", "release", "herm", "json=true"]);
     const minted = SLUGS.map((slug) => h.answer(h.must(["wiki", "init", slug, "json=true"])).data);
     assert.deepEqual(minted.map((m) => m.held), [true, true, true, false], JSON.stringify(minted));
     await h.restart();

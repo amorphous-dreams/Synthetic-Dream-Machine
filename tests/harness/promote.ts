@@ -1,3 +1,6 @@
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, join } from "node:path";
 import type { LarInstance } from "./instance.js";
 
 /** Move each landed carrier family from a wiki working slot into its canon bag. */
@@ -57,4 +60,30 @@ export async function seedUserBag(lar: { cli: (a: readonly string[]) => Promise<
     const mv = await lar.cli(["lar:///carriage.bag.copies", `title=${title}`, "from=lar:///ha.ka.ba/wikis/lares/working", `to=${bag}`, "yes=true", "json=true"]);
     if (mv.json?.["ok"] !== true) throw new Error(`seed COPY refused ${title}: ${JSON.stringify(mv.json)}`);
   }
+}
+
+/**
+ * A LIVE EDIT OF A FLOOR CARRIER (the-floor: a write equal to its floor record clears the overlay entry, so the floor answers
+ * beneath and nothing reaches a mirror). The checkout's canon rides the floor, so a suite that wants the overlay to take, read
+ * back and mirror a write feeds a copy whose first heading carries `mark`: that slot stands in the overlay, the rest of the
+ * carrier falls through to the floor, and the mirror renders the carrier whole. Returns the copy's path (a scratch dir).
+ */
+export function liveEditOf(file: string, mark = "(live edit)"): string {
+  const before = readFileSync(file, "utf8");
+  const after = before.replace(/^(!\s+\S.*)$/m, `$1 ${mark}`);
+  if (after === before) throw new Error(`liveEditOf: ${file} carries no heading to edit`);
+  const out = join(mkdtempSync(join(tmpdir(), "lares-live-edit-")), basename(file));
+  writeFileSync(out, after);
+  return out;
+}
+
+/**
+ * A CARRIER THE FLOOR NEVER HELD: a copy of `file` whose every address `from` turns to `to`, so its whole family lands live
+ * in the bag it enters (no floor record beneath any member). Returns the copy's path (a scratch dir).
+ */
+export function freshCarrierOf(file: string, from: string, to: string): string {
+  const after = readFileSync(file, "utf8").split(from).join(to);
+  const out = join(mkdtempSync(join(tmpdir(), "lares-fresh-carrier-")), `${to}.mem`);
+  writeFileSync(out, after);
+  return out;
 }
