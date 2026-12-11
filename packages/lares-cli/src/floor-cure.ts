@@ -18,7 +18,7 @@
  * Meme: lar:///ha.ka.ba/lares/cli/vessel-door
  */
 
-import { readSocialBootstrap } from "@lararium/node";
+import { readSocialBootstrap } from "@lararium/node/door";
 
 /**
  * Whether a PersonaGroup stands in the bootstrap on disk — the same sentinel the daemon reads at boot.

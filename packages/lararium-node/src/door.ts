@@ -17,6 +17,7 @@ export { loadLaresConfig, runtimeCasOverride } from "./lares-config.js";
 export { resolveGenesis } from "./genesis-resolve.js";
 export { ownPeerKind } from "./hand-act-gate.js";
 export { labelledRelations, readFaceLabel } from "./face-labels.js";
+export { readSocialBootstrap } from "./social-bootstrap.js";
 
 /**
  * The place's public name off its key file (`0x` + the verifying key), read as written and never proven: a call that rides
