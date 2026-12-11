@@ -33,7 +33,9 @@
 <fieldset><legend>One-tab owner fallback (open with <code>?owner=tab</code> to leave SharedWorker unused)</legend>
 <button id="lock-take">A: take lock</button> <button id="lock-try">B: try lock</button> <button id="lock-wait">B: wait for lock</button> <button id="lock-release">release</button>
 </fieldset>
+<button id="end-waits">End waits (each wait below names what it awaits; no clock ends one)</button>
 <div id="status" role="status"></div>
+<div id="waits" role="status"></div>
 <div id="lines"></div>
 <h2>Report JSON</h2>
 <button id="copy">Copy JSON</button>
