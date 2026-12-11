@@ -27,6 +27,10 @@
  * password, the keeper proves it and mints one pass for this act, the accept runs, and the keeper admits the floor pin the
  * accept landed by spending that pass (`floor.admit`), in the same act. It takes no argument: it accepts the sole newest release.
  *
+ * `vault rekey` (the node's `pulama rekey`, the glass twin) raises three `hand` asks painted `vault rekey`: the current
+ * passphrase, the new one, and the new one again; the keeper proves the current one and moves every custody tree it opens to the
+ * new one (`hand.rekey`). No route byte crosses this thread.
+ *
  * WHAT A SESSION THAT HAS NOT UNLOCKED READS. Custody AT REST reaches it: how the place and each face rest (`reading`), the
  * roster, the seed's resting state. All of that rests in the clear in this browser's own store, so the door discloses nothing
  * a reader of that store lacks. What the vessel holds OPEN NOW does not reach it until its own unlock admits it: whether the
@@ -71,6 +75,9 @@ export interface VesselConsoleCtx {
   /** THE GLASS'S FLOOR ACCEPT, a hand act: the ceremony's password proved at the keeper, the accept, and the keeper's admission of
    *  the pin it landed, in one act. Absent where this host seats no keeper (a host witness): the line then names why. */
   readonly floorAccept?: () => Promise<unknown>;
+  /** THE GLASS'S REKEY, a hand act: the ceremony takes the current passphrase, then the new one twice, and the keeper moves every
+   *  custody tree the current one opens. Absent where this host seats no keeper. */
+  readonly rekey?: () => Promise<unknown>;
 }
 
 /** The house this call reads and its store, or the refusal that names why none stands. */
@@ -149,6 +156,12 @@ export function vesselConsoleLines(ctx: VesselConsoleCtx): ConsoleVerbLine[] {
       waits: () => ctx.floorAccept === undefined ? ["hand-needs-keeper", "this vessel seats no keeper, so no password proof stands behind a hand act here"]
         : ctx.lit() === null || !ctx.wearsLit() ? ["floor-vessel-unlit", "this tab lit no vessel: the accept rests in the place's daemon document, which the lit vessel writes"] : null,
       run: async () => ctx.floorAccept!(),
+    },
+    {
+      path: ["vault", "rekey"],
+      summary: "change this browser's passphrase, as a hand act: the ceremony takes your current passphrase and the new one twice, and the keeper moves every custody tree the current one opens",
+      waits: () => ctx.rekey === undefined ? ["hand-needs-keeper", "this vessel seats no keeper, so no password proof stands behind a hand act here"] : null,
+      run: async () => ctx.rekey!(),
     },
     {
       // The node's `lares vault status` answers `{custody, door}`: custody at rest, and what the standing vessel holds. The same two halves read here.

@@ -15,6 +15,10 @@
  *   F5 — once the person joins a face (the fleet-join door, the full pin inside the root's signature), the device
  *        crosses the hearth's sovereign gate under that face's scoped key, and the gate it proved is the pinned one
  *   F6 — the joined face reads and verifies the same floor
+ *   F7 — THE GLASS'S FLOOR ACCEPT (glass-hands; rulings/2026-12-10-hand-acts-at-terminal-or-glass): `lares("floor", "accept")`
+ *        raises a `hand` ask; the harness answers it in the keeper's ceremony window as a person types their password; the
+ *        keeper proves it and mints one pass, the accept runs, and a moved pin admits at the keeper in that same act. The page's
+ *        console never carries the password. CONTROL: a second `floor accept` with nothing newer moves no pin and admits nothing.
  *
  * The node's own read decides each step through the page's DOM state; a timeout only bounds a wait.
  */
@@ -258,5 +262,20 @@ describe("a browser device at the floor, then under a joined face", () => {
 
   test("F6 — the joined face reads and verifies the same floor", async () => {
     expect(await floorOutcome(faceless!), tail(faceless!)).toBe("verified");
+  });
+
+  test("F7 — the glass's floor accept proves the password at the keeper and admits the pin the accept lands, in one act", async () => {
+    const page = faceless!;
+    type Answer = { ok: boolean; data?: Record<string, unknown>; error?: { code: string; message: string } };
+    const lares = (...argv: string[]): Promise<Answer> => page.evaluate((words) => (window as unknown as { lares: (...a: string[]) => Promise<Answer> }).lares(...words), argv);
+    const first = await lares("floor", "accept");
+    expect(first.ok, `${JSON.stringify(first)}\n${tail(page)}`).toBe(true);
+    expect(first.data?.["hand"]).toMatchObject({ act: "floor accept" });
+    if (first.data?.["moved"] === true) expect(first.data?.["admitted"]).toMatchObject({ reading: "admitted" });
+    // CONTROL: nothing newer stands, so the second accept moves no pin and admits nothing; its pass spends unused.
+    const again = await lares("floor", "accept");
+    expect(again.ok, JSON.stringify(again)).toBe(true);
+    expect(again.data?.["moved"]).not.toBe(true);
+    expect(again.data?.["admitted"]).toBeUndefined();
   });
 });

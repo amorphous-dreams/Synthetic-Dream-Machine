@@ -175,3 +175,31 @@ describe("the daemon island's hand-only table carries the swarm verbs", () => {
     s.stop();
   });
 });
+
+describe("a hand-only verb admits a booked hand (glass-hands: terminal OR glass)", () => {
+  test("RED: a channel ask booked `tab` (the keeper spent its pass) or `cli` routes; CONTROL: one booked `seat`, or booked nothing, refuses by the verb's own code", async () => {
+    const daemon = makeDaemon();
+    const control = memoryAnswerStore();
+    const book = makeLocalAskBook();
+    const routed: string[] = [];
+    const registry = new VerbTable();
+    registry.handOnly(HAND_ONLY);
+    const dispatcher = new VerbDispatcher({ daemon, answers: control, registry, routeFn: async (inv) => { routed.push(inv.requestId); return { routed: true }; },
+      localOf: (inv) => book.has(inv), surfaceOf: (inv) => book.isSurface(inv), askerOf: (inv) => book.askerOf(inv) });
+    dispatcher.start();
+    const place = async (requestId: string, asker?: "tab" | "cli" | "seat") => {
+      const inv = { requestId, action: "promote-commit", args: { digest: "d" }, requestedBy: "glass" };
+      book.add({ ...inv, origin: "channel", ...(asker ? { asker } : {}) });
+      dispatcher.placeVerb({ verb: "promote-commit", args: { digest: "d" }, requestedBy: "glass", requestId });
+      await settle();
+      return (await outcomeOf(control, requestId))?.fields.status;
+    };
+    expect(await place("t1", "tab")).toBe("done");
+    expect(await place("t2", "cli")).toBe("done");
+    expect(await place("t3", "seat")).toBe("error");
+    expect(await place("t4")).toBe("error");
+    expect(routed).toEqual(["t1", "t2"]);
+    dispatcher.stop();
+  });
+});
+
