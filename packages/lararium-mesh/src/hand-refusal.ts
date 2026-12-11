@@ -95,7 +95,8 @@ const SHARE = entry("share", "share-needs-hand");
  * An act whose hand-only reach turns on its arguments names its verb and its turn (`shore remove`),
  * so no bare op word reaches a verb table. Keys stay disjoint by construction: an object literal refuses a duplicate key.
  *
- *   promote / kapae   the promote panel and the store door's settling entries (a stage's commit, drop or orphan; a kapae's raise, lower)
+ *   promote / kapae   the promote panel and the store door's settling entries (a stage's commit, drop or orphan; a kapae's raise, lower),
+ *                     and a seat's signature on a promotion approval (`nexus approve open`, `sign`)
  *   swarm             a lei (`swarm-show` stays open to a seat)
  *   sense             the sense lifecycle verbs that move what the house keeps
  *   shore             the shore's answers to a pending removal (restore, remove); a seat lists, senses and flushes
@@ -106,6 +107,7 @@ const SHARE = entry("share", "share-needs-hand");
  */
 export const HAND_ADMITS: Readonly<Record<string, HandAdmitEntry>> = Object.freeze({
   "promote-commit": PROMOTE, "promote-drop": PROMOTE, "promote-orphan": PROMOTE, "promote-keep": PROMOTE, "promote-orphan-drop": PROMOTE,
+  "nexus-approve-open": PROMOTE, "nexus-approve-sign": PROMOTE,
   "kapae-raise": KAPAE, "kapae-lower": KAPAE,
   "swarm-lei-kui": SWARM, "swarm-lei-unstring": SWARM, "swarm-lei-restring": SWARM,
   promote: SENSE, retire: SENSE, "un-retire": SENSE, purge: SENSE,

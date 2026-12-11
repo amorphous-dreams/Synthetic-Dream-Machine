@@ -198,7 +198,7 @@ test("CONTROL: the operator's hand (a cli session) runs the promote commit and t
     expect(await v.peer.ask({ op: "session:act", ...env, requestId: `cli-${act}`, act, args: { digest: "d".repeat(64) } }), act)
       .toMatchObject({ kind: "session:act-result", answer: { verb: act, ran: true } });
   }
-  expect([...PROMOTE_HAND_CODES]).toEqual([["promote-commit", "promote-needs-hand"], ["promote-drop", "promote-needs-hand"], ["promote-orphan", "promote-needs-hand"], ["kapae-raise", "kapae-needs-hand"], ["kapae-lower", "kapae-needs-hand"]]);
+  expect([...PROMOTE_HAND_CODES]).toEqual([["promote-commit", "promote-needs-hand"], ["promote-drop", "promote-needs-hand"], ["promote-orphan", "promote-needs-hand"], ["nexus-approve-open", "promote-needs-hand"], ["nexus-approve-sign", "promote-needs-hand"], ["kapae-raise", "kapae-needs-hand"], ["kapae-lower", "kapae-needs-hand"]]);
 });
 
 test("RED: the session act's `settled` hook fires once per RUN act, after its reply is written, with the very args `run` took; CONTROL: a refused act runs nothing and settles nothing", async () => {

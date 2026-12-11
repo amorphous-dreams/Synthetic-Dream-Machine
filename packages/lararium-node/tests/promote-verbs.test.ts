@@ -19,7 +19,8 @@ test("RED: every promote and kapae entry is a store-door verb that acts as a fac
 test("RED: the hand-only entries carry `promote-needs-hand` or `kapae-needs-hand`; CONTROL: prepare, flag and list are not hand-only", () => {
   expect(Object.fromEntries(PROMOTE_HAND_CODES)).toEqual({
     "promote-commit": "promote-needs-hand", "promote-drop": "promote-needs-hand", "promote-orphan": "promote-needs-hand",
+    "nexus-approve-open": "promote-needs-hand", "nexus-approve-sign": "promote-needs-hand",
     "kapae-raise": "kapae-needs-hand", "kapae-lower": "kapae-needs-hand",
   });
-  for (const open of ["promote-prepare", "kapae-flag", "promote-list"]) expect(PROMOTE_HAND_CODES.has(open)).toBe(false);
+  for (const open of ["promote-prepare", "kapae-flag", "promote-list", "nexus-approve-check"]) expect(PROMOTE_HAND_CODES.has(open)).toBe(false);
 });

@@ -114,6 +114,7 @@ import { type KahuQuorumSeats } from "@lararium/mesh/kapae-antigen";
 import { type SealEpoch } from "@lararium/mesh/wax-stamp";
 import { runCabalAct, runCabalCosign, runCabalStanding, NexusCabalError } from "./commands/nexus-cabal.js";
 import { runFloorRelease } from "./commands/nexus-release.js";
+import { runPromoteOpen, runPromoteSign, runPromoteCheck, PromoteError } from "./commands/nexus-promote.js";
 import { runFloorCut } from "./commands/floor-cut.js";
 import { runFloorAccept, runFloorAdopt, runFloorSettle, runFloorStatus, FloorRefused, type CanonAsk } from "./commands/floor.js";
 import { casDirForStorage } from "./node-cas.js";
@@ -241,7 +242,7 @@ export async function awaitOnRolled(call: boolean | void | Promise<boolean | voi
 /** The door's entries, by name — each command's routed call names exactly one of these. */
 export const STORE_DOOR_VERBS = [
   "nexus-kapae", "nexus-kapae-list", "nexus-kapae-open", "nexus-kapae-partial", "nexus-contract", "nexus-contract-open", "nexus-contract-partial", "nexus-roll-anchor", "nexus-roll-anchor-open", "nexus-roll-anchor-partial", "nexus-roll-prior-anchor", "nexus-members-list",
-  "nexus-cabal-act", "nexus-cabal-cosign", "nexus-cabal-standing", "nexus-release", "floor-cut", "floor-status", "floor-settle", "floor-accept", "floor-adopt", "floor-adopt-apply",
+  "nexus-cabal-act", "nexus-cabal-cosign", "nexus-cabal-standing", "nexus-approve-open", "nexus-approve-sign", "nexus-approve-check", "nexus-release", "floor-cut", "floor-status", "floor-settle", "floor-accept", "floor-adopt", "floor-adopt-apply",
   "nexus-posture", "nexus-admit-take", "nexus-carry-take", "seal-home-refold",
   "edge-kapae", "edge-seat-facts", "edge-seat-duties", "edge-seat-marks", "edge-partial", "edge-cosign", "cabal-vouch", "cabal-join", "cabal-face", "cabal-feed",
   "fleet-join-offer", "fleet-join-answer", "fleet-join-request", "fleet-join-land", "fleet-join-abandon",
@@ -357,7 +358,7 @@ export class FaceVerbRefused extends Error {}
 const REFUSALS = [
   NexusKapaeError, NexusContractError, EdgeKapaeError, PersonaLeaseError, FaceNotNamed, EdgeRollAnchorError, EdgeSeatError, EdgeCosignError, CabalVouchError, CabalJoinError, CabalFaceError,
   NexusPublishError, NexusOfferingInspectError, RaiseSignError, AdmitBundleError, FleetJoinRefused, NexusCabalError,
-  CarryBundleError,
+  CarryBundleError, PromoteError,
   IntentRefused,
   KahuaRefused, PromoteRefused, KapaeRefused, SwarmRefused,
   FaceVerbRefused, FloorRefused, CanonOfferRefused,
@@ -664,6 +665,27 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Entry> {
     })),
     "nexus-cabal-standing": (args) => answer("nexus-cabal-standing", async () => ({
       ...(await runCabalStanding({ repo, sealHome, group: need("nexus-cabal-standing", args, "group"), ...opt("aid", str(args["aid"])) })),
+    })),
+
+    // THE SEATS' APPROVAL of one promotion's exact bytes (kahu#/chartered-classes): the seat lines rest sealed in this vessel, so the
+    // standing vessel's key session signs here, the way the cabal's act and co-sign sign. An open or a confirmed sign rides a person's
+    // hand (`HAND_ADMITS`); a check reads the verdict alone.
+    "nexus-approve-open": (args) => answer("nexus-approve-open", async () => {
+      const actClass = str(args["actClass"]) ?? "high-impact";
+      if (actClass !== "ordinary" && actClass !== "high-impact") throw new PromoteError("REFUSED: class takes ordinary or high-impact.");
+      return { ...(await runPromoteOpen({
+        sealHome, file: need("nexus-approve-open", args, "file"), purpose: need("nexus-approve-open", args, "purpose"),
+        surface: need("nexus-approve-open", args, "surface"), actClass, ...opt("aid", str(args["aid"])),
+      })) };
+    }),
+    "nexus-approve-sign": (args) => answer("nexus-approve-sign", async () => ({
+      ...(await runPromoteSign({
+        sealHome, approval: args["approval"], ...opt("aid", str(args["aid"])),
+        ...opt("confirmStatement", str(args["confirmStatement"])), ...opt("confirmHash", str(args["confirmHash"])),
+      })),
+    })),
+    "nexus-approve-check": (args) => answer("nexus-approve-check", async () => ({
+      verdict: await runPromoteCheck({ sealHome, approval: args["approval"], file: need("nexus-approve-check", args, "file"), ...opt("aid", str(args["aid"])) }),
     })),
 
     // THE FLOOR RELEASE (w26-floor-lane#/the-slices): one porch body per Nexus, sealed by a seat held here, the approval attached.
