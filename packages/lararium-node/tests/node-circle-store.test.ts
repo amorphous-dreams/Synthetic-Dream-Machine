@@ -176,12 +176,12 @@ describe("the follow graph holds one home", () => {
   test("C10 no carrier row, no export and no custody door names a follow-graph file", async () => {
     const FOLLOW = ".circles-follow.json";
     // control: the handle-book stands as a row, as an export and behind the custody door
-    expect(carrierTable().filter((r) => r.writer === "node-circle-store").map((r) => r.row)).toEqual(["handle-book"]);
+    expect(carrierTable().filter((r) => r.writer === "node-circle-store").map((r) => r.record)).toEqual(["handle-book"]);
     expect(typeof nodeBarrel.loadNodeHandleBook).toBe("function");
     await c.holder.writeRecord("identity", FILE, enc({ era: HANDLE_BOOK_SNAPSHOT_ERA, records: [] }));
-    expect(carrierCensus(c.homes).map((e) => e.row)).toContain("handle-book");
+    expect(carrierCensus(c.homes).map((e) => e.record)).toContain("handle-book");
 
-    expect(carrierTable().some((r) => r.row === "circles")).toBe(false);
+    expect(carrierTable().some((r) => r.record === "circles")).toBe(false);
     expect(Object.keys(circleStoreModule).sort()).toEqual(["HANDLE_BOOK_FILE", "handleBookFile", "loadNodeHandleBook", "saveNodeHandleBook"]);
     expect("makeNodeCircleStore" in nodeBarrel).toBe(false);
     expect("CIRCLES_FILE" in nodeBarrel).toBe(false);

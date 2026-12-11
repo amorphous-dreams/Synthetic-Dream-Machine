@@ -551,7 +551,7 @@ export {
   sSlotsPath, skSlotsPath, sSealedCarriers, occupantCarriers, rotateNodeKey,
 } from "./vault-carriers.js";
 export type {
-  CustodyClass, CustodyPart, CustodyTarget, CustodyHome, CustodyHomes, CarrierRow, CarrierEntry, OutsideFile, OutsideWhy,
+  CustodyClass, CustodyPart, CustodyTarget, CustodyHome, CustodyHomes, CarrierSpec, CarrierEntry, OutsideFile, OutsideWhy,
 } from "./vault-carriers.js";
 // The custody shape reader: the shape every vessel home stands in, read before any write — see `custody-shape`.
 export { readCustodyShape, occupiedStoreRefusal } from "./custody-shape.js";
@@ -567,7 +567,7 @@ export {
   foundCustody, unlockCustody, bindCustodySlot, unbindCustodySlot, rotateCustody, custodyStatus,
   custodyTreeStands, assertFoundingRoute, CustodyFoundingRefused, RotationSlotsRefused,
 } from "./custody-session.js";
-export type { CustodyUnlock, CustodyStatus, CustodyStatusRow } from "./custody-session.js";
+export type { CustodyUnlock, CustodyStatus, CustodyStatusEntry } from "./custody-session.js";
 export { casDirForStorage, readCasBlobFromFs, readVerifiedCasBlobFromFs, listCasBlobs, casSweep, readCasPins, writeCasPins, pinCas, releaseCas } from "./node-cas.js";
 export type { CasSweepOptions, CasSweepResult } from "./node-cas.js";
 export { readGenesisCasManifest, genesisProtectSet, genesisCasDir, genesisSeedCid, genesisSeedFileBytes,

@@ -173,8 +173,8 @@ test("a face cut on one vessel restores onto a fresh one through its custody doo
     // ── the restored vessel's rows answer to the carrier table: the restore's own rows among them ───────────────
     const custody = custodyReading(rootB);
     assert.deepEqual(custodyBreaches(custody), [], "the restored vessel holds no row at fault and no private file outside the carrier table");
-    assert.ok(custody.rows.some((r) => r.row === "persona-root" && r.reading === "sealed"), "CONTROL: the reading names the restored root's own row");
-    assert.equal(custody.rows.some((r) => r.row === "restore-pending"), false, "the restore's commit row left once the face stood lit");
+    assert.ok(custody.entries.some((r) => r.record === "persona-root" && r.reading === "sealed"), "CONTROL: the reading names the restored root's own row");
+    assert.equal(custody.entries.some((r) => r.record === "restore-pending"), false, "the restore's commit row left once the face stood lit");
 
     // ── R4: another face's bundle meets the vessel that holds this one ─────────────────────────────────────────
     const rootC = stageFounded("c", "the potter");

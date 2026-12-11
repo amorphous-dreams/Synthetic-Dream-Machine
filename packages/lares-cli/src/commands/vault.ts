@@ -13,7 +13,7 @@
 
 import {
   FsCustodyIo, unlockCustody, bindCustodySlot, unbindCustodySlot, custodyStatus, bindFaceSlot, unbindFaceSlot, openFaceTree, readFaceIndexSync,
-  type CustodyHomes, type CustodyStatus, type CustodyStatusRow,
+  type CustodyHomes, type CustodyStatus, type CustodyStatusEntry,
 } from "@lararium/node";
 import { ATTEMPT_BUDGET } from "@lararium/mesh/attempt-budget";
 import { openTreeKey, decodeSlotTree, slotsOpenedBy, type Credential, type SlotSpec, type SlotTree } from "@lararium/mesh/keyslot-door";
@@ -140,7 +140,7 @@ async function vaultStatus(args: ParsedArgs, daemonUp: boolean): Promise<number>
 const ENTRY_FOLD = 4;
 
 /** One standing file's line: the entry, where it rests, its custody class, its key class, its ONE reading, and why. */
-function entryLine(r: CustodyStatusRow): string {
+function entryLine(r: CustodyStatusEntry): string {
   const why = r.fault
     ? r.bare === null
       ? `  FAULT — the vessel key governs this entry and no seal of it stands (it reads ${r.reading})`
@@ -168,26 +168,26 @@ function printCustody(c: CustodyStatus, verbose: boolean): void {
   }
   // A face's entries fold into ONE line per face: its handle index, its custody id, the count of entries that rest under its key and
   // the two digests the floor index names for it. A face entry never prints by name here; only a fault does.
-  const faceRows = c.rows.filter((r) => r.custody === "face-hot" || r.custody === "face-cold" || r.custody === "ward-cold");
+  const faceEntries = c.entries.filter((r) => r.custody === "face-hot" || r.custody === "face-cold" || r.custody === "ward-cold");
   const floorIndex = readFaceIndexSync(larIdentityDir()).faces;
   floorIndex.forEach((f, ordinal) => {
     if (!("fcid" in f)) return;
-    const mine = faceRows.filter((r) => r.file.startsWith(`faces/${f.fcid}/`));
+    const mine = faceEntries.filter((r) => r.file.startsWith(`faces/${f.fcid}/`));
     const sealedHere = mine.filter((r) => r.reading === "sealed" && !r.fault).length;
     const faultsHere = mine.filter((r) => r.fault).length;
     const dg = (d: string | null): string => (d === null ? "-" : `${d.slice(0, 12)}…`);
     console.log(`  face h${ordinal}        ${f.fcid.slice(0, 12)}…  ${mine.length} record(s): ${sealedHere} sealed under its key, ${faultsHere} at fault   group ${dg(f.group)}  ask ${dg(f.ask)}`);
   });
-  const sealed = c.rows.filter((r) => r.reading === "sealed" && !r.fault).length;
-  const byLaw = c.rows.filter((r) => r.bare !== null && !r.fault).length;
-  const faults = c.rows.filter((r) => r.fault);
-  console.log(c.rows.length === 0
+  const sealed = c.entries.filter((r) => r.reading === "sealed" && !r.fault).length;
+  const byLaw = c.entries.filter((r) => r.bare !== null && !r.fault).length;
+  const faults = c.entries.filter((r) => r.fault);
+  console.log(c.entries.length === 0
     ? "  carriers       none standing"
-    : `  carriers       ${c.rows.length} standing: ${sealed} sealed under the vessel key, ${byLaw} outside it by law, ${faults.length} at fault`);
+    : `  carriers       ${c.entries.length} standing: ${sealed} sealed under the vessel key, ${byLaw} outside it by law, ${faults.length} at fault`);
   // An entry that names many files (a spend per burn, a rest file per record) folds into one counted line per reading.
-  const groups = new Map<string, CustodyStatusRow[]>();
-  for (const r of c.rows.filter((x) => !(x.custody === "face-hot" || x.custody === "face-cold" || x.custody === "ward-cold") || x.fault)) {
-    const key = `${r.row}\u0000${r.reading}`;
+  const groups = new Map<string, CustodyStatusEntry[]>();
+  for (const r of c.entries.filter((x) => !(x.custody === "face-hot" || x.custody === "face-cold" || x.custody === "ward-cold") || x.fault)) {
+    const key = `${r.record}\u0000${r.reading}`;
     groups.set(key, [...(groups.get(key) ?? []), r]);
   }
   for (const entries of groups.values()) {
@@ -195,12 +195,12 @@ function printCustody(c: CustodyStatus, verbose: boolean): void {
     if (!verbose) continue;
     if (entries.length <= ENTRY_FOLD) { for (const r of entries) console.log(entryLine(r)); continue; }
     const r = entries[0]!;
-    console.log(`    ${`${r.row} ×${entries.length}`.padEnd(30)} ${r.home.padEnd(9)} ${r.custody.padEnd(11)} ${String(r.keyClass ?? "-").padEnd(14)} ${r.reading.padEnd(10)}${r.bare !== null ? `   by law: ${r.bare}` : ""}`);
+    console.log(`    ${`${r.record} ×${entries.length}`.padEnd(30)} ${r.home.padEnd(9)} ${r.custody.padEnd(11)} ${String(r.keyClass ?? "-").padEnd(14)} ${r.reading.padEnd(10)}${r.bare !== null ? `   by law: ${r.bare}` : ""}`);
   }
   if (c.outside.length === 0) console.log("  outside the table  nothing: every private file in the three homes answers to an entry");
   for (const o of c.outside) console.log(`  OUTSIDE THE TABLE  ${o.home}/${o.file} (${o.why}): no entry names this file, so no rotation re-seals it and no bundle weighs it`);
-  const relation = c.rows.filter((r) => r.keyClass === "relation");
-  console.log(`  relation class ${relation.length} standing${relation.length ? ` (${relation.map((r) => r.row).join(", ")})` : ""}`);
+  const relation = c.entries.filter((r) => r.keyClass === "relation");
+  console.log(`  relation class ${relation.length} standing${relation.length ? ` (${relation.map((r) => r.record).join(", ")})` : ""}`);
   console.log(`  note           ${RELATION_LINE}`);
 }
 

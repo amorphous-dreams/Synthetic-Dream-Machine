@@ -194,7 +194,7 @@ test("a composition tears down off its floor and a fresh one stands on it", { ti
         if (!path.startsWith(dir + "/")) continue;
         const file = path.slice(dir.length + 1);
         for (const row of node.carrierTable()) {
-          if (row.home === home && (row.custody === "serving" || row.custody === "hot" || row.custody === "cold") && row.match.test(file)) return row.row;
+          if (row.home === home && (row.custody === "serving" || row.custody === "hot" || row.custody === "cold") && row.match.test(file)) return row.record;
         }
       }
       return null;

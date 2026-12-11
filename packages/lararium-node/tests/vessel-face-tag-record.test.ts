@@ -78,8 +78,8 @@ afterAll(async () => {
 
 describe("the vessel tag secret rests per face", () => {
   test("T2 RED: the carrier table sorts each tag row D, face-hot, device-minted, and it stays on its vessel", () => {
-    const rows = carrierTable().filter((r) => r.row === "vessel-face-tag" || r.row === "vessel-face-tag-ask");
-    expect(rows.map((r) => r.row).sort()).toEqual(["vessel-face-tag", "vessel-face-tag-ask"]);
+    const rows = carrierTable().filter((r) => r.record === "vessel-face-tag" || r.record === "vessel-face-tag-ask");
+    expect(rows.map((r) => r.record).sort()).toEqual(["vessel-face-tag", "vessel-face-tag-ask"]);
     for (const row of rows) {
       expect(row.custody).toBe("face-hot");
       expect(row.keyClass).toBe("device-minted");
@@ -87,7 +87,7 @@ describe("the vessel tag secret rests per face", () => {
       expect(row.bundle).toBe("stays");
     }
     // CONTROL: the table still names the bundle-carried face row it always did, so the filter reads a live table.
-    expect(carrierTable().find((r) => r.row === "face-address-secret")?.bundle).toBe("whole");
+    expect(carrierTable().find((r) => r.record === "face-address-secret")?.bundle).toBe("whole");
   });
 
   test("T1/T3/T4 RED: a join's tag rests in its face's row, re-presents on a re-join, and no place-seed child computes it", async () => {

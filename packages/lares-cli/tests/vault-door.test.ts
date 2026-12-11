@@ -169,7 +169,7 @@ describe("vault door — status, unlock, bind, unbind", () => {
     const j = JSON.parse(out.join("").trim().split("\n").pop()!);
     expect(j.data.custody.tree.reading).toBe("readable");
     expect(j.data.custody.tree.slots).toHaveLength(1);
-    expect(j.data.custody.rows.some((r: { row: string; reading: string }) => r.row === "gate-root" && r.reading === "sealed")).toBe(true);
+    expect(j.data.custody.entries.some((r: { record: string; reading: string }) => r.record === "gate-root" && r.reading === "sealed")).toBe(true);
     expect(JSON.stringify(j)).not.toContain(PW);
   });
 
@@ -241,7 +241,7 @@ describe("vault door — status, unlock, bind, unbind", () => {
     const j = JSON.parse(out.join("").trim().split("\n").pop()!);
     expect(Object.keys(j.data).sort()).toEqual(["custody", "door"]);
     expect(j.data.custody.outside.map((o: { file: string }) => o.file)).toEqual(["side-key.json"]);
-    expect(j.data.custody.rows.filter((r: { fault: boolean }) => r.fault).map((r: { row: string }) => r.row)).toEqual(["enroll-pending"]);
+    expect(j.data.custody.entries.filter((r: { fault: boolean }) => r.fault).map((r: { record: string }) => r.record)).toEqual(["enroll-pending"]);
   });
 
   it("★ CONTROL: a clean custody home reads no fault and nothing outside the table ★", async () => {
@@ -391,7 +391,7 @@ describe("vault status answers a pipe in prose (quiet-pipe)", () => {
     expect(await cmdVault(parseArgs(["vault", "status", "json=true"]))).toBe(0);
     const j = JSON.parse(out.join("").trim().split("\n").pop()!);
     expect(j.ok).toBe(true);
-    expect(j.data.custody.rows.some((r: { row: string }) => r.row === "gate-root")).toBe(true);
+    expect(j.data.custody.entries.some((r: { record: string }) => r.record === "gate-root")).toBe(true);
   });
 
   it("★ a piped `vault bind` answers in prose: its refusal names itself on stderr and stdout carries no JSON; `json=true` keeps the envelope ★", async () => {

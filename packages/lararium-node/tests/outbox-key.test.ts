@@ -31,7 +31,7 @@ describe("the outbox key's row", () => {
     const resting = new Uint8Array(readFileSync(path()));
     expect(readFckCarrier(resting)).toBe("sealed");
     expect(Buffer.from(resting).includes(Buffer.from(key))).toBe(false);   // the key rests nowhere in the clear
-    const row = (await custodyStatus({ io: c.io, homes: c.homes })).rows.find((r) => r.row === "outbox-key");
+    const row = (await custodyStatus({ io: c.io, homes: c.homes })).entries.find((r) => r.record === "outbox-key");
     expect(row).toMatchObject({ custody: "face-hot", keyClass: "device-minted", reading: "sealed", bare: null, fault: false });
   });
 

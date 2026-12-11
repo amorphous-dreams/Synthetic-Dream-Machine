@@ -113,7 +113,7 @@ describe("the identity home's sealed family", () => {
       ["anchors-h0.json", at("anchors-h0.json"), "anchors"],
     ] as const) {
       const fcid = basename(dirname(path));
-      const row = carrierTable().find((r) => r.row === rowName)!;
+      const row = carrierTable().find((r) => r.record === rowName)!;
       await expect(writeFaceCarrier({
         io: c.io, key: mintFck(), treePath: faceTreePath(c.homes.identity, fcid),
         carrier: faceCarrierFor(c.homes, fcid, file, row), plaintext: bytesOf("under-B"),

@@ -298,7 +298,7 @@ describe("an act frame and the daemon's document", () => {
     // A FLEET-MATE'S NAME SURVIVES A VESSEL THAT NEVER HELD IT. Another vessel of face 1 named it on the plane; this
     // vessel's row holds no pet-name for h1, so its carry refuses and the plane's copy stands.
     await v.plane.write(1, "petname", "a-fleet-mates-name");
-    expect(reason(await act("selves.carry", { handleIndex: 1, name: "petname" }))).toMatch(/^act-refused: the sealed row holds no petname for h1/);
+    expect(reason(await act("selves.carry", { handleIndex: 1, name: "petname" }))).toMatch(/^act-refused: the sealed record holds no petname for h1/);
     expect(await v.plane.read()).toEqual([{ handleIndex: 1, petname: "a-fleet-mates-name" }]);
     // FILL never replaces what the plane holds, and says so; a plain carry (a rename here) replaces it.
     await act("petname.set", { handleIndex: 1, petname: "an-old-local-name" });
@@ -307,7 +307,7 @@ describe("an act frame and the daemon's document", () => {
     expect(await act("selves.carry", { handleIndex: 1, name: "petname" })).toEqual({ op: "act", act: "selves.carry", result: { carried: true } });   // control
     expect(await v.plane.read()).toEqual([{ handleIndex: 1, petname: "an-old-local-name" }]);
     // A CLEAR FOLLOWS THE ROW'S OWN CLEAR, never the other way round.
-    expect(reason(await act("selves.clear", { handleIndex: 1, name: "petname" }))).toMatch(/^act-refused: the sealed row still holds a petname for h1/);
+    expect(reason(await act("selves.clear", { handleIndex: 1, name: "petname" }))).toMatch(/^act-refused: the sealed record still holds a petname for h1/);
     expect(await v.plane.read()).toEqual([{ handleIndex: 1, petname: "an-old-local-name" }]);
     await act("petname.clear", { handleIndex: 1 });
     expect(await act("selves.clear", { handleIndex: 1, name: "petname" })).toEqual({ op: "act", act: "selves.clear", result: { cleared: true } });

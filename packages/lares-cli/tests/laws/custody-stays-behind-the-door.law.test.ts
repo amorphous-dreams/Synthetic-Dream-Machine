@@ -212,7 +212,7 @@ const FS_WRITES: ReadonlySet<string> = new Set([
 function entriesWrittenBeside(program: AstNode, entries: readonly (typeof SEALED_RECORDS)[number][]): string[] {
   if (![...FS_WRITES].some((w) => calledNames(program).has(w))) return [];
   const spelled = spelledStrings(program);
-  return entries.filter((entry) => { const name = entryName(entry); return name !== null && spelled.some((str) => names(name, str)); }).map((entry) => entry.row);
+  return entries.filter((entry) => { const name = entryName(entry); return name !== null && spelled.some((str) => names(name, str)); }).map((entry) => entry.record);
 }
 
 /** Why one command source breaks the law; empty when it holds. */
@@ -237,7 +237,7 @@ describe("L12 · custody writes stay behind the sealed door", () => {
 
   test("K1 — the instrument sees: every sealed record yields a name, every writer module a writer function, and the doors hold the seat's own", () => {
     expect(SEALED_RECORDS.length).toBeGreaterThan(20);
-    expect(SEALED_RECORDS.filter((r) => entryName(r) === null).map((r) => r.row)).toEqual([]);
+    expect(SEALED_RECORDS.filter((r) => entryName(r) === null).map((r) => r.record)).toEqual([]);
     expect(HOLDER_WRITES.length).toBeGreaterThanOrEqual(3);
     expect(SEAT_DOORS.length).toBeGreaterThanOrEqual(HOLDER_WRITES.length);
     for (const door of SEAT_DOORS) expect(door).toMatch(/CustodyRecord$/);
@@ -253,7 +253,7 @@ describe("L12 · custody writes stay behind the sealed door", () => {
   });
 
   describe("CONTROL: a planted source that writes an entry reads red, by each road", () => {
-    const flat = SEALED_RECORDS.find((r) => r.row === "enroll-pending")!;
+    const flat = SEALED_RECORDS.find((r) => r.record === "enroll-pending")!;
     const seatDoor = SEAT_DOORS[0]!;
     const writerFn = [...EVERY_WRITER_FUNCTION][0]!;
     const planted: Array<[string, string, RegExp]> = [

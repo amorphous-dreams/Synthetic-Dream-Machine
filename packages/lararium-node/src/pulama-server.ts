@@ -96,13 +96,13 @@ function classify(home: string, file: string): KeeperRecordClass {
     r.match.lastIndex = 0;
     return r.match.test(file);
   });
-  if (node) return { kind: "node", cold: node.custody === "cold", row: node.row };
+  if (node) return { kind: "node", cold: node.custody === "cold", row: node.record };
   if (home !== "identity") return { kind: "unknown" };
   if (table.some((r) => r.custody === "ward-cold" && r.faceRecord !== undefined && r.faceRecord.inner.test(file))) return { kind: "warded" };
   const face = table.find((r) => r.faceRecord !== undefined && r.faceRecord.select !== null && r.faceRecord.inner.test(file));
   const selector = face ? face.faceRecord!.select(face.faceRecord!.inner.exec(file)!) : null;
   if (!face || selector === null) return { kind: "unknown" };
-  return { kind: "face", cold: face.custody === "face-cold", row: face.row, selector };
+  return { kind: "face", cold: face.custody === "face-cold", row: face.record, selector };
 }
 
 const HOMES: ReadonlySet<string> = new Set(["identity", "storage", "seal"]);

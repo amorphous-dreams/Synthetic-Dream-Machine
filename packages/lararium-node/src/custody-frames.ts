@@ -4,7 +4,7 @@
  *
  * ── A CREDENTIAL NEVER RIDES A VERB ─────────────────────────────────────────────────────────────
  * A verb's arguments get hashed into an input digest, handed to the daemon island and recorded with its
- * outcome (a write's verdict row). A credential on that road leaves a digest any reader of the daemon's document tests guesses against,
+ * outcome (a write's verdict record). A credential on that road leaves a digest any reader of the daemon's document tests guesses against,
  * offline. So the custody door stands AHEAD of the verb seat: the socket's front hands each parsed frame here
  * first, and a custody frame never becomes an invocation — no digest, no receipt, no outcome, no worker message
  * carries it. The handler logs the slot id that opened and the name of a refusal, and nothing of what was sent.
@@ -15,7 +15,7 @@
  *
  * ── WHAT EACH FRAME DOES ────────────────────────────────────────────────────────────────────────
  *   unlock   hand the credentials to the holder; when the key opens, tear the standing composition down and
- *            compose again with the sovereign rows. A composition that refuses leaves the floor standing and the
+ *            compose again with the sovereign records. A composition that refuses leaves the floor standing and the
  *            answer says so.
  *   lock     drop the key, tear the composition down, compose at the floor.
  *   custody  read: unlocked or not, the slot that opened, attempts left, what stands. Opens nothing.
@@ -35,15 +35,15 @@
  * An unlocked vessel's door answers any process of its own user, and no act of the table hands out a root. A
  * bundle rebuilds a face's root for whoever holds its route, so the cut rides a frame of its own, apart from the
  * act table: it carries the vessel's own route, and the holder proves that route opens the key it holds before
- * any row opens (`CustodyHolder.proves`). A route that opens no slot spends one of the boot's unlock attempts and
+ * any record opens (`CustodyHolder.proves`). A route that opens no slot spends one of the boot's unlock attempts and
  * refuses `no-slot-opens`; spent attempts refuse `attempts-spent`. The frame carries `op`, `credentials`, `face`
  * and `key`, and nothing beside them. The door logs how the cut ended, by name, and nothing of the route, the
- * key, the face's rows or the sealed body.
+ * key, the face's records or the sealed body.
  *
- * ── A SEALED ROW'S ACT RIDES THIS DOOR, NEVER A STORE VERB ──────────────────────────────────────
+ * ── A SEALED RECORD'S ACT RIDES THIS DOOR, NEVER A STORE VERB ──────────────────────────────────────
  * A store verb's output rests in the daemon's document as an outcome, in the clear, and the digest of its
  * arguments rests in a receipt. A roster key, a pet-name or a handle-book snapshot on that road would leave its
- * sealed row for an unsealed document. An `act` frame never becomes an invocation: no digest, no receipt, no
+ * sealed record for an unsealed document. An `act` frame never becomes an invocation: no digest, no receipt, no
  * outcome and no worker message carries its arguments or its answer. The frame names an act of the table and
  * that act's typed arguments and nothing else: a key beside `op`, `act` and `args` refuses the frame, an act the
  * table does not name refuses by name, and no act takes a credential of this vessel. The door logs the act's NAME and how it
@@ -168,7 +168,7 @@ type RefusedFace = { readonly ordinal: number; readonly cause: string; readonly 
  */
 export const servedDark = (refused: readonly RefusedFace[], lit: readonly number[], pulama = false, closing: readonly RefusedFace[] = [], holding: readonly HeldSaves_[] = []): ServedDark[] => [
   ...refused.filter((r) => lit.includes(r.ordinal)).map((r) => ({ face: r.ordinal, cause: r.cause, note: servedDarkNote(r.ordinal, r.cause, pulama, r.heldSaves ?? 0), ...(r.heldSaves ? { heldSaves: r.heldSaves } : {}) })),
-  // A FACE A LOCK HOLDS OR SHUT reads no refused light and may stand outside the served set; while it holds saves its row
+  // A FACE A LOCK HOLDS OR SHUT reads no refused light and may stand outside the served set; while it holds saves its record
   // stands all the same, with their count: the census shows every face the gates would refuse over.
   ...holding.filter((h) => !refused.some((r) => r.ordinal === h.ordinal && lit.includes(r.ordinal))).map((h) => ({ face: h.ordinal, cause: h.cause, note: servedDarkNote(h.ordinal, h.cause, pulama, h.saves), heldSaves: h.saves })),
   ...closing.filter((r) => lit.includes(r.ordinal)).map((r) => ({ face: r.ordinal, cause: r.cause, note: heldClosingNote(r.ordinal, r.cause) })),
@@ -188,9 +188,9 @@ type HeldSaves_ = { readonly ordinal: number; readonly cause: string; readonly s
  * the refusal's words, or null where nothing is held.
  */
 export const heldSavesRefusal = (holding: readonly HeldSaves_[], pulama: boolean, act: string, face?: number): string | null => {
-  const rows = holding.filter((h) => h.saves > 0 && (face === undefined || h.ordinal === face));
-  if (rows.length === 0) return null;
-  const each = rows.map((h) => `face h${h.ordinal} holds ${h.saves} save(s) in memory that no seat has sealed (its light refused); ${darkCure(h.ordinal, h.cause, pulama)}, and its own seat seals them`).join(". ");
+  const dark = holding.filter((h) => h.saves > 0 && (face === undefined || h.ordinal === face));
+  if (dark.length === 0) return null;
+  const each = dark.map((h) => `face h${h.ordinal} holds ${h.saves} save(s) in memory that no seat has sealed (its light refused); ${darkCure(h.ordinal, h.cause, pulama)}, and its own seat seals them`).join(". ");
   return `${act} would drop them, so nothing moved. ${each}`;
 };
 
@@ -217,7 +217,7 @@ export const heldSavesLossLines = (holding: ReadonlyArray<{ readonly ordinal: nu
 
 export interface CustodyFrameDeps {
   readonly holder: CustodyHolder;
-  /** Tear the standing composition down and compose again: `sovereign` true with the private rows, false at the floor. */
+  /** Tear the standing composition down and compose again: `sovereign` true with the private records, false at the floor. */
   readonly recompose: (sovereign: boolean, ward?: WardCredential) => Promise<CustodyStanding>;
   /** Light a face; the answer (`lit` or `refused`) rides back where the live composition gives it. */
   readonly lightFace?: (ordinal: number) => Promise<"lit" | "refused" | void>;
@@ -700,7 +700,7 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
     }
   };
 
-  /** One cut, run on the door's one chain. The route proves first; nothing of a row opens before it does. */
+  /** One cut, run on the door's one chain. The route proves first; nothing of a record opens before it does. */
   const runBackup = (credentials: readonly Credential[], face: number, keyHex: string, wardRoute: readonly Credential[]) => async (): Promise<CustodyAnswer> => {
     const refuse = (reason: string, errorMessage: string, extra: object = {}): CustodyAnswer => {
       deps.onLog(`backup: refused (${reason})`);

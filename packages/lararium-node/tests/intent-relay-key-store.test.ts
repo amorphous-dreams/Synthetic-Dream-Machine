@@ -40,7 +40,7 @@ describe("the intent-admission service's cold S row", () => {
       await seat.holder.lock();
       await expect(openColdCustodyRecord("identity", INTENT_RELAY_KEY_FILE, () => true)).rejects.toMatchObject({ name: "CustodyLocked" });
       await expect(signAsIntentRelay(image)).rejects.toMatchObject({ name: "CustodyLocked" });
-      expect(carrierTable().find((row) => row.row === "intent-relay-key")).toMatchObject({ custody: "cold", keyClass: "device-minted", writer: "intent-relay-key-store" });
+      expect(carrierTable().find((row) => row.record === "intent-relay-key")).toMatchObject({ custody: "cold", keyClass: "device-minted", writer: "intent-relay-key-store" });
     } finally { await seat.drop(); }
   });
 

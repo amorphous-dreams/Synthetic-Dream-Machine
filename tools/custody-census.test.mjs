@@ -23,9 +23,9 @@ const repo = fileURLToPath(new URL("../", import.meta.url));
 const door = join(repo, "tools/unbind-test-custody.mjs");
 
 const LAW = "the floor reads it before any key opens";
-const row = (over) => ({ row: "gate-root", home: "identity", file: "gate-root.bin", custody: "hot", reading: "sealed", bare: null, fault: false, ...over });
+const row = (over) => ({ record: "gate-root", home: "identity", file: "gate-root.bin", custody: "hot", reading: "sealed", bare: null, fault: false, ...over });
 const clean = () => ({
-  rows: [row({}), row({ row: "vessel-key", file: ".vessel-key.json", custody: "floor", reading: "bare", bare: LAW })],
+  entries: [row({}), row({ record: "vessel-key", file: ".vessel-key.json", custody: "floor", reading: "bare", bare: LAW })],
   outside: [],
 });
 
@@ -37,7 +37,7 @@ test("C2 — a serving, hot or cold row that reads anything but sealed reads uns
   for (const reading of ["bare", "torn", "unopenable"]) {
     for (const custody of ["serving", "hot", "cold", "face-hot", "face-cold", "ward-cold"]) {
       const c = clean();
-      c.rows[0] = row({ custody, reading, fault: true });
+      c.entries[0] = row({ custody, reading, fault: true });
       assert.deepEqual(custodyBreaches(c), [`unsealed: identity/gate-root.bin (${custody}) reads ${reading}`]);
     }
   }
@@ -45,32 +45,32 @@ test("C2 — a serving, hot or cold row that reads anything but sealed reads uns
 
 test("C3 — a row outside the vessel key names its law, and a row under it names none", () => {
   const c = clean();
-  c.rows[1] = { ...c.rows[1], bare: null };
+  c.entries[1] = { ...c.entries[1], bare: null };
   assert.deepEqual(custodyBreaches(c), ["no law: identity/.vessel-key.json (floor) rests outside the vessel key and names no law"]);
   const d = clean();
-  d.rows[0] = row({ bare: LAW });
+  d.entries[0] = row({ bare: LAW });
   assert.deepEqual(custodyBreaches(d), ["no law: identity/gate-root.bin (hot) names a law for resting bare"]);
 });
 
 test("C7 — an outbox parcel rests under a key and reads its own seal: no law, no unsealed line, and a fault only where its check fails", () => {
-  const parcel = (over) => ({ row: "sealed-outbox", home: "storage", file: "sealed/outbox/aa.bb", custody: "outbox", reading: "unopenable", bare: null, fault: false, ...over });
+  const parcel = (over) => ({ record: "sealed-outbox", home: "storage", file: "sealed/outbox/aa.bb", custody: "outbox", reading: "unopenable", bare: null, fault: false, ...over });
   const c = clean();
-  c.rows.push(parcel({}));
+  c.entries.push(parcel({}));
   assert.deepEqual(custodyBreaches(c), []);
   const d = clean();
-  d.rows.push(parcel({ fault: true, reading: "bare" }));
+  d.entries.push(parcel({ fault: true, reading: "bare" }));
   assert.deepEqual(custodyBreaches(d), ["fault: storage/sealed/outbox/aa.bb (outbox) reads bare and breaks its row's law"]);
   const e = clean();
-  e.rows.push(parcel({ bare: "a parcel holds no key" }));
+  e.entries.push(parcel({ bare: "a parcel holds no key" }));
   assert.deepEqual(custodyBreaches(e), ["no law: storage/sealed/outbox/aa.bb (outbox) names a law for resting bare"]);
 });
 
 test("C4 — a fault mark that disagrees with its row reads as misread", () => {
   const c = clean();
-  c.rows[0] = row({ reading: "bare", fault: false });
+  c.entries[0] = row({ reading: "bare", fault: false });
   assert.deepEqual(custodyBreaches(c), ["unsealed: identity/gate-root.bin (hot) reads bare", "fault misread: identity/gate-root.bin (hot, bare) reads fault=false"]);
   const d = clean();
-  d.rows[1] = { ...d.rows[1], fault: true };
+  d.entries[1] = { ...d.entries[1], fault: true };
   assert.deepEqual(custodyBreaches(d), ["fault: identity/.vessel-key.json (floor) reads bare and breaks its row's law"]);
 });
 
@@ -93,7 +93,7 @@ test("C6 — a root that holds no vessel still answers a reading: no tree, no ro
   try {
     const custody = custodyReading(bare);
     assert.equal(custody.tree.reading, "absent");
-    assert.deepEqual({ rows: custody.rows, outside: custody.outside }, { rows: [], outside: [] });
+    assert.deepEqual({ entries: custody.entries, outside: custody.outside }, { entries: [], outside: [] });
   } finally { rmSync(bare, { recursive: true, force: true }); }
 });
 

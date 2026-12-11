@@ -79,7 +79,7 @@ describe("CustodyHolder", () => {
     expect((await control.unlock([pass(RIGHT)])).reading).toBe("opens");
   });
 
-  test("H3 a tree for another S key refuses without changing the row or leaving a sidecar", async () => {
+  test("H3 a tree for another S key refuses without changing the record or leaving a sidecar", async () => {
     const h = await found();
     const b = stage("h3-b");
     await foundCustody({ io: b.io, homes: b.homes, slots: [{ t: 1, pins: [pass(RIGHT)] }] });
@@ -102,7 +102,7 @@ describe("CustodyHolder", () => {
     if (got.reading === "opens") expect(got.plaintext).toEqual(first);
   });
 
-  test("H4 bare, absent and truncated rows keep distinct readings", async () => {
+  test("H4 bare, absent and truncated records keep distinct readings", async () => {
     const h = await found(); await h.unlock([pass(RIGHT)]);
     const file = "anchors-h0.json";
     await h.writeRecord("identity", file, new TextEncoder().encode('{"whole":true}'));
@@ -110,7 +110,7 @@ describe("CustodyHolder", () => {
     expect(await h.readRecord("identity", file)).toEqual({ reading: "unavailable", why: "bare" });
     await h.writeRecord("identity", "recovery-contact-set-h1.json", new TextEncoder().encode('{"whole":true}'));
     expect(await h.readRecord("identity", "anchors-h1.json")).toEqual({ reading: "absent" });
-    // A sealed row cut short: it bears the seal and no longer opens. It reads unavailable by the reader's own
+    // A sealed record cut short: it bears the seal and no longer opens. It reads unavailable by the reader's own
     // name for it, never `opens` and never `absent`.
     await h.writeRecord("identity", "anchors-h2.json", new TextEncoder().encode('{"whole":true}'));
     const whole = readFileSync(handleRecordPathIn(homes.identity, "anchors-h2.json"));
@@ -232,10 +232,10 @@ describe("CustodyHolder.proves — a person stands at an unlocked vessel", () =>
   });
 });
 
-describe("CustodyHolder.removeColdRecord — an act removes the cold row it committed", () => {
+describe("CustodyHolder.removeColdRecord — an act removes the cold record it committed", () => {
   const COLD = "recovery-device-share-h0.bin";
   const HOT = ".persona-admissions.json";
-  test("C1 a cold row leaves, and a second removal answers that none stood", async () => {
+  test("C1 a cold record leaves, and a second removal answers that none stood", async () => {
     const h = await found(); await h.unlock([pass(RIGHT)]);
     await h.writeRecord("identity", COLD, new TextEncoder().encode('{"pending":"synthetic"}'));
     expect(existsSync(handleRecordPathIn(homes.identity, COLD))).toBe(true);
@@ -244,7 +244,7 @@ describe("CustodyHolder.removeColdRecord — an act removes the cold row it comm
     expect(await h.removeColdRecord("identity", COLD)).toBe(false);
   });
 
-  test("C2 a hot row refuses the cold removal and stays; an unknown address refuses", async () => {
+  test("C2 a hot record refuses the cold removal and stays; an unknown address refuses", async () => {
     const h = await found(); await h.unlock([pass(RIGHT)]);
     await h.writeRecord("identity", HOT, new TextEncoder().encode('{"roots":[]}'));
     await expect(h.removeColdRecord("identity", HOT)).rejects.toBeInstanceOf(CustodyRecordUnknown);
@@ -260,7 +260,7 @@ describe("CustodyHolder.removeColdRecord — an act removes the cold row it comm
     expect(existsSync(handleRecordPathIn(homes.identity, COLD))).toBe(true);
   });
 
-  test("C4 a cold row another vessel's key sealed stays, and the removal refuses by name", async () => {
+  test("C4 a cold record another vessel's key sealed stays, and the removal refuses by name", async () => {
     const h = await found(); await h.unlock([pass(RIGHT)]);
     await h.writeRecord("identity", COLD, new TextEncoder().encode('{"pending":"of this vessel"}'));
     const other = stage("c4-other");

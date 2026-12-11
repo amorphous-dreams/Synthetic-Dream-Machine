@@ -34,15 +34,15 @@
  *
  * Custody law — the FLOOR reads the public place key and inception, and presents the public floor card and pin:
  *   the place keypair and inception rest in the clear (mode 0o600), since a vessel stands and
- *   answers its public name before any person unlocks it. Every other row this module writes rests sealed under
+ *   answers its public name before any person unlocks it. Every other record this module writes rests sealed under
  *   the vessel key and passes through the custody seat: the persona roster, the three name maps (hot) and each
- *   persona root (cold). The worn face lives in session memory and rests in no row. The persona section below states
+ *   persona root (cold). The worn face lives in session memory and rests in no record. The persona section below states
  *   that law.
  *
  * Key file naming (inside the identity dir): `.vessel-key.json`, beside its KEL `.vessel-kel.json`. Every custody
  * name derives from the identity home alone: a host fact (a git email, a login) never picks which file a vessel
  * reads, so a changed host fact never reads a standing vessel as empty. The home itself answers "which vessel"
- * (the house root `LAR_ROOT` names; an unnamed root refuses), and each face's rows stand in that face's own directory.
+ * (the house root `LAR_ROOT` names; an unnamed root refuses), and each face's records stand in that face's own directory.
  * The keypair derives from a local CSPRNG — fully device-local, no external service.
  *
  * MUST NOT be placed inside any Automerge doc storage path — MUST NOT sync.
@@ -179,7 +179,7 @@ function fileKeypairStore(keyFile: string): KeypairStore {
 // The place KEL (`packages/lararium-mesh/src/vessel-kel.ts`) seats the online signer and commits the digest of a cold
 // next key that rests on the founding card alone. A founding reads that card back before any byte lands; a rotation
 // reveals it, seats a replacement signer and commits the following cold key. The chain rests in the clear beside the
-// key (a `floor` row), and every load of a standing key verifies the chain to its head: a chain that fails to prove
+// key (a `floor` record), and every load of a standing key verifies the chain to its head: a chain that fails to prove
 // the key refuses by name (`VesselInceptionRefused`), and nothing writes one over a standing key.
 const KEL_FILE = ".vessel-kel.json";
 const STAGED_FILE = ".vessel-rotating.json";
@@ -588,25 +588,25 @@ export async function vesselFloorKeyDoor(): Promise<FloorKeyDoor> {
 // ROOT-ON-FOUNDER: `generateOrLoadPersonaGroupRoot` mints founder-side only; a joinee holds the founder's public
 // DID + a signed edge at admit, so its roster reads empty. UNIFORM KEYING — every persona-root spells `-h${N}`.
 //
-// ── AT REST: FIVE ROWS, ONE CUSTODY BOUNDARY ───────────────────────────────────────────────────
-// Every row of this family rests sealed under the vessel key and passes through the custody seat
+// ── AT REST: FIVE RECORDS, ONE CUSTODY BOUNDARY ───────────────────────────────────────────────────
+// Every record of this family rests sealed under the vessel key and passes through the custody seat
 // (`custody-seat`): the one sealed writer on the way down, the sealed open on the way up.
 //   HOT (read while the vessel stays unlocked): the persona ROSTER, the private pet-name map, the declaration
-//       map, the published-face record. The worn face lives in session memory (`wornInSession`), never a row.
+//       map, the published-face record. The worn face lives in session memory (`wornInSession`), never a record.
 //   COLD (opened for one act, then dropped): each persona ROOT (`…-h<N>.json`).
-// At the floor every door here refuses `CustodyLocked`. A hot row with nothing at its path reads as holding
-// nothing (no root, no mounted face, no label), which states a fact about a vessel that never wrote it. A row that
+// At the floor every door here refuses `CustodyLocked`. A hot record with nothing at its path reads as holding
+// nothing (no root, no mounted face, no label), which states a fact about a vessel that never wrote it. A record that
 // stands and does not open (torn, bare, another key's) refuses `CustodyRecordUnavailable`, and so does one that
-// opens to another shape. No reader folds a refusal to empty, so no act writes over a row it could not read.
+// opens to another shape. No reader folds a refusal to empty, so no act writes over a record it could not read.
 //
 // ── THE ROSTER COMMITS A ROOT ────────────────────────────────────────────────────────────────────
-// A mint writes the root row first and the roster line second, and the roster line makes the root HELD. Each
+// A mint writes the root record first and the roster line second, and the roster line makes the root HELD. Each
 // line carries its root's public key, so every reader that wants only the public face (`listPersonaRoots`,
-// `loadPersonaGroupRootVerifyingKey`, `personaRootExists`) reads the hot roster and opens no cold row.
-//   · A root row with no roster line reads as an ORPHAN: an act that stopped between its two writes. No reader
+// `loadPersonaGroupRootVerifyingKey`, `personaRootExists`) reads the hot roster and opens no cold record.
+//   · A root record with no roster line reads as an ORPHAN: an act that stopped between its two writes. No reader
 //     holds it; `orphanPersonaRoots` names it; the same mint run again adopts it (its key opens under this
 //     vessel's own key, so this vessel wrote it) and records its line.
-//   · A roster line whose root row went missing, or whose root row names another key, REFUSES by name at the act
+//   · A roster line whose root record went missing, or whose root record names another key, REFUSES by name at the act
 //     that needs the seed. Nothing mints over it.
 // The root's mint reads, decides and writes under one custody holder (`updateColdCustodyRecord`), so two acts in two
 // processes converge on one root and never write over each other's.
@@ -617,13 +617,13 @@ const isIndex = (n: unknown): n is number => Number.isSafeInteger(n) && (n as nu
 const malformed = (file: string): CustodyRecordUnavailable => new CustodyRecordUnavailable("identity", file, "malformed");
 const encodeRecord = (value: unknown): Uint8Array => utf8.encode(JSON.stringify(value, null, 2));
 
-/** The JSON a row's plaintext carries; bytes that hold no JSON refuse `malformed`. */
+/** The JSON a record's plaintext carries; bytes that hold no JSON refuse `malformed`. */
 function parseRecord(bytes: Uint8Array, file: string): unknown {
   try { return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)); }
   catch { throw malformed(file); }
 }
 
-/** A plain JSON object, or the row refuses `malformed`. */
+/** A plain JSON object, or the record refuses `malformed`. */
 function objectOf(value: unknown, file: string): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw malformed(file);
   return value as Record<string, unknown>;
@@ -647,7 +647,7 @@ export interface PersonaRosterLine {
   readonly verifyingKey: string;
 }
 
-/** The roster a row's plaintext carries (ascending); nothing standing reads as no root held, any other shape refuses. */
+/** The roster a record's plaintext carries (ascending); nothing standing reads as no root held, any other shape refuses. */
 function parseRoster(bytes: Uint8Array | null, file: string): PersonaRosterLine[] {
   if (bytes === null) return [];
   const roots = objectOf(parseRecord(bytes, file), file)["roots"];
@@ -665,7 +665,7 @@ function parseRoster(bytes: Uint8Array | null, file: string): PersonaRosterLine[
   return out.sort((a, b) => a.handleIndex - b.handleIndex);
 }
 
-/** One face's roster line (its own row, in its own directory); null where it holds none. */
+/** One face's roster line (its own record, in its own directory); null where it holds none. */
 async function readRosterLine(handleIndex: number): Promise<PersonaRosterLine | null> {
   const file = personaRosterFileName(handleIndex);
   return parseRoster(await readCustodyRecord("identity", file), file).find((l) => l.handleIndex === handleIndex) ?? null;
@@ -689,11 +689,11 @@ function verifyingKeyOfSeed(signingKeyHex: string): string {
 }
 
 /**
- * The keypair a root row's plaintext carries; any other shape refuses `malformed`, and so does a row whose public
- * key differs from the one its own seed derives: a root signs under its seed, so the two name one key or the row
+ * The keypair a root record's plaintext carries; any other shape refuses `malformed`, and so does a record whose public
+ * key differs from the one its own seed derives: a root signs under its seed, so the two name one key or the record
  * names none.
  */
-function parseRootRow(bytes: Uint8Array, file: string): PersistedKeypair {
+function parseRootRecord(bytes: Uint8Array, file: string): PersistedKeypair {
   const raw = objectOf(parseRecord(bytes, file), file);
   const verifyingKey = raw["verifyingKey"];
   const signingKey = raw["signingKey"];
@@ -703,14 +703,14 @@ function parseRootRow(bytes: Uint8Array, file: string): PersistedKeypair {
 }
 
 /**
- * Open the root row the roster line `line` commits, for one act. A row that went missing refuses `absent`; a row
+ * Open the root record the roster line `line` commits, for one act. A record that went missing refuses `absent`; a record
  * that names another key than the line refuses `names-another-key`; every other reading refuses by its own name.
  */
 async function openCommittedRoot(line: PersonaRosterLine, ward: WardCredential | undefined): Promise<PersistedKeypair> {
   const file = personaGroupRootFileName(line.handleIndex);
   // THE ROOT RESTS UNDER THE WARD: one fresh unlock of the face's ward key opens it for this act, and the key zeroes after.
   return withWardKeyCustody({ ordinal: line.handleIndex }, ward, (seat) => seat.open(file, (bytes) => {
-    const root = parseRootRow(bytes, file);
+    const root = parseRootRecord(bytes, file);
     if (root.verifyingKey !== line.verifyingKey) throw new CustodyRecordUnavailable("identity", file, "names-another-key");
     return root;
   }), `the face root at h${line.handleIndex}`);
@@ -726,7 +726,7 @@ async function commitRoot(handleIndex: number, keypair: PersistedKeypair, ward: 
   mkdirSync(idDir, { recursive: true, mode: 0o700 });
   const rootFile = personaGroupRootFileName(handleIndex);
   const kept = await withWardKeyCustody({ ordinal: handleIndex }, ward, (seat) => seat.update(rootFile, (bytes) => {
-    if (bytes !== null) return { plaintext: null, value: { root: parseRootRow(bytes, rootFile), wrote: false } };
+    if (bytes !== null) return { plaintext: null, value: { root: parseRootRecord(bytes, rootFile), wrote: false } };
     const persisted = { verifyingKey: keypair.verifyingKey, signingKey: keypair.signingKey };
     return { plaintext: encodeRecord(persisted), value: { root: keypair, wrote: true } };
   }), `the face root at h${handleIndex}`);
@@ -746,14 +746,14 @@ async function commitRoot(handleIndex: number, keypair: PersistedKeypair, ward: 
 
 /**
  * LAND A CARRIED ROOT at `handleIndex` and record the roster line that commits it (a restore). Nothing standing
- * takes the root; the same root standing changes nothing; any other root row or roster line at the index refuses
+ * takes the root; the same root standing changes nothing; any other root record or roster line at the index refuses
  * `names-another-key` with its bytes untouched. The keypair's public half must derive from its seed.
  */
 export async function landPersonaRoot(handleIndex: number, keypair: { readonly signingKey: string; readonly verifyingKey: string }, ward?: WardCredential): Promise<void> {
   assertHandleIndex(handleIndex);
   const file = personaGroupRootFileName(handleIndex);
   if (!HEX64.test(keypair.signingKey) || !HEX64.test(keypair.verifyingKey) || verifyingKeyOfSeed(keypair.signingKey) !== keypair.verifyingKey) throw malformed(file);
-  // EVERY STANDING ROW READS BEFORE ANY WRITE: a roster line or an orphan root under another key refuses here, so
+  // EVERY STANDING RECORD READS BEFORE ANY WRITE: a roster line or an orphan root under another key refuses here, so
   // a refused landing adopts no orphan and records no line.
   const line = await readRosterLine(handleIndex) ?? undefined;
   if (line && line.verifyingKey !== keypair.verifyingKey) throw new CustodyRecordUnavailable("identity", file, "names-another-key");
@@ -764,14 +764,14 @@ export async function landPersonaRoot(handleIndex: number, keypair: { readonly s
 }
 
 /**
- * The public key of the ORPHAN root row at `handleIndex`: a root row that stands while the roster holds no line
- * for it. Null where no such row stands. Opens that one cold row for the length of this read.
+ * The public key of the ORPHAN root record at `handleIndex`: a root record that stands while the roster holds no line
+ * for it. Null where no such record stands. Opens that one cold record for the length of this read.
  */
 export async function orphanPersonaRootKey(handleIndex: number, ward?: WardCredential): Promise<string | null> {
   assertHandleIndex(handleIndex);
   if (!(await orphanPersonaRoots()).includes(handleIndex)) return null;
   const file = personaGroupRootFileName(handleIndex);
-  return withWardKeyCustody({ ordinal: handleIndex }, ward, (seat) => seat.open(file, (bytes) => parseRootRow(bytes, file).verifyingKey), `the orphan root at h${handleIndex}`);
+  return withWardKeyCustody({ ordinal: handleIndex }, ward, (seat) => seat.open(file, (bytes) => parseRootRecord(bytes, file).verifyingKey), `the orphan root at h${handleIndex}`);
 }
 
 /**
@@ -832,8 +832,8 @@ function nodeMountedFaceStore(): ActivePersonaStore {
 }
 
 /**
- * Build the node PersonaVault over the sealed rows.
- * `rootSlot(i).load` answers a HELD root's keypair (the roster names it, and its row opens to the key the roster
+ * Build the node PersonaVault over the sealed records.
+ * `rootSlot(i).load` answers a HELD root's keypair (the roster names it, and its record opens to the key the roster
  * records) and `undefined` when the roster holds no line there; `save` lands a root and commits its roster line.
  * `hasRoot`/`listRoots` read the roster alone. `anchors`/`recovery` ride their own sealed stores.
  */
@@ -871,8 +871,8 @@ export type PersonaGroupRoot = PersonaRoot;
  * Generate or load the PersonaGroup-root keypair at `handleIndex` (the operator-root delegation capability).
  * FOUNDER-ONLY — a joining vessel receives the founder's public DID + a signed delegation edge at admit instead.
  *
- * A HELD root (the roster names it) loads: its row opens to the key the roster records, or the act refuses by
- * name. With no roster line, the root row decides under one custody holder: nothing standing takes a fresh
+ * A HELD root (the roster names it) loads: its record opens to the key the roster records, or the act refuses by
+ * name. With no roster line, the root record decides under one custody holder: nothing standing takes a fresh
  * keypair, and a root already standing (an orphan an earlier act left, or another process's mint a moment ago)
  * gets adopted and named. The roster line lands last and commits it.
  */
@@ -895,9 +895,9 @@ export async function generateOrLoadPersonaGroupRoot(handleIndex = 0, ward?: War
 
 /**
  * Load the PersonaGroup-root 32-byte Ed25519 SIGNING seed at `handleIndex` (founder-only). SECURITY: the
- * returned bytes ARE the operator-root private key — the most sensitive secret on the vessel. The root row opens
+ * returned bytes ARE the operator-root private key — the most sensitive secret on the vessel. The root record opens
  * for this one act. Throws when the roster holds no line there (a joinee never holds this), and refuses by name
- * when the line's root row went missing or names another key.
+ * when the line's root record went missing or names another key.
  */
 export async function loadPersonaGroupRootSeed(handleIndex = 0, ward?: WardCredential): Promise<Uint8Array> {
   assertHandleIndex(handleIndex);
@@ -913,7 +913,7 @@ export async function loadPersonaGroupRootSeed(handleIndex = 0, ward?: WardCrede
 
 /**
  * Read the PersonaGroup-root's PUBLIC verifying key at `handleIndex` — the HUMAN's face, distinct from
- * `loadVesselVerifyingKey` (the PLACE's face). Reads the roster line alone: it opens no root row and never mints,
+ * `loadVesselVerifyingKey` (the PLACE's face). Reads the roster line alone: it opens no root record and never mints,
  * so a caller that merely wants to SHOW the persona root cannot stand one up by accident. Reads undefined when
  * this vessel holds no root there (a joinee pins the founder's DID + a signed edge instead of custodying a root).
  */
@@ -936,16 +936,16 @@ export async function listPersonaRoots(): Promise<number[]> {
   return (await readRoster()).map((l) => l.handleIndex);
 }
 
-/** The roster's lines: each held handle-index beside its root's public key, ascending. Opens no root row. */
+/** The roster's lines: each held handle-index beside its root's public key, ascending. Opens no root record. */
 export async function listPersonaRosterLines(): Promise<readonly PersonaRosterLine[]> {
   return readRoster();
 }
 
 /**
- * The ORPHAN roots: every handle-index whose root row stands in the identity home while the roster holds no line
+ * The ORPHAN roots: every handle-index whose root record stands in the identity home while the roster holds no line
  * for it. An act that stopped between the root's write and the roster's line leaves one; no reader holds it, and
  * `generateOrLoadPersonaGroupRoot` at that index adopts it. Reads the roster and the directory's names, never a
- * root row.
+ * root record.
  */
 export async function orphanPersonaRoots(): Promise<number[]> {
   const held = new Set((await readRoster()).map((l) => l.handleIndex));
@@ -964,7 +964,7 @@ export async function orphanPersonaRoots(): Promise<number[]> {
 
 // ── The two-layer PET-NAME stores — the own-side private label + the own-side public face ────────────
 //
-// Two DISTINCT sealed rows in each face's own directory under `<root>/hearth/identity`:
+// Two DISTINCT sealed records in each face's own directory under `<root>/hearth/identity`:
 //   · the PRIVATE pet-name map (`.persona-petnames-h<N>.json`) — the human's own label for their own
 //     personas, freely renamable, never PUBLICLY federated (persona-petname).
 //   · the PUBLIC handle record (`.persona-public-handles-h<N>.json`) — the vessel's memory of ITS OWN
@@ -983,7 +983,7 @@ function personaPublicHandleFileName(handleIndex: number): string {
   return `.persona-public-handles-h${handleIndex}.json`;
 }
 
-/** A `{ <field>: { handleIndex -> entry } }` map row: nothing standing reads as an empty map, and a row that
+/** A `{ <field>: { handleIndex -> entry } }` map record: nothing standing reads as an empty map, and a record that
  *  opens to another shape, or carries an entry `shaped` turns away, refuses `malformed`. */
 function parseIndexMap<T>(bytes: Uint8Array | null, file: string, field: string, shaped: (entry: unknown) => entry is T): Record<string, T> {
   const out: Record<string, T> = Object.create(null) as Record<string, T>;
@@ -1001,7 +1001,7 @@ function sortedEntries<T>(map: Record<string, T>): Array<readonly [number, T]> {
   return Object.entries(map).map(([k, v]) => [Number(k), v] as const).sort((a, b) => a[0] - b[0]);
 }
 
-/** Read an index-map row, change it, and write it under one custody holder. */
+/** Read an index-map record, change it, and write it under one custody holder. */
 function changeIndexMap<T>(
   file: string, field: string, shaped: (entry: unknown) => entry is T, change: (map: Record<string, T>) => void,
 ): Promise<void> {
@@ -1016,7 +1016,7 @@ function changeIndexMap<T>(
 const isLabel = (entry: unknown): entry is string => typeof entry === "string";
 
 /**
- * Build the node OwnPersonaPetnameStore — the PRIVATE own-persona pet-name map, one sealed row. The map holds
+ * Build the node OwnPersonaPetnameStore — the PRIVATE own-persona pet-name map, one sealed record. The map holds
  * only the human's own labels for their own personas; nothing here reaches a board (the never-federates wall
  * stays structural — no board write exists in this shore).
  */
@@ -1031,7 +1031,7 @@ export async function makeNodePersonaPetnameStore(): Promise<OwnPersonaPetnameSt
   };
 }
 
-/** The entries of the faces standing unlocked, each read from its own face's row, ascending by handle-index. */
+/** The entries of the faces standing unlocked, each read from its own face's record, ascending by handle-index. */
 async function gatherEntries<T>(read: (handleIndex: number) => Promise<Record<string, T>>): Promise<Array<readonly [number, T]>> {
   const out: Array<readonly [number, T]> = [];
   for (const handleIndex of await unlockedFaceOrdinals()) out.push(...sortedEntries(await read(handleIndex)));
@@ -1059,7 +1059,7 @@ const isDeclaration = (entry: unknown): entry is PersonaDeclaration => {
 };
 
 /**
- * Build the node PersonaDeclarationStore — what each persona declares outward, one sealed row. Nothing here
+ * Build the node PersonaDeclarationStore — what each persona declares outward, one sealed record. Nothing here
  * reaches a board: a declaration says what the human MEANS to wear, and only an announce (persona-glamour)
  * binds a persona to a public glamour.
  */
@@ -1084,8 +1084,8 @@ const isPublicHandle = (entry: unknown): entry is PersonaPublicHandleRecord => {
 };
 
 /**
- * Build the node OwnPublicHandleStore — the vessel's memory of ITS OWN published glamour faces, one sealed row.
- * A record names a face this vessel published, and the row lists every face of every persona on this vessel
+ * Build the node OwnPublicHandleStore — the vessel's memory of ITS OWN published glamour faces, one sealed record.
+ * A record names a face this vessel published, and the record lists every face of every persona on this vessel
  * side by side, so it rests under the vessel key with the rest of the family. A re-publish reads it to keep
  * extending the causal frontier a peer's HandleBook holds to.
  */

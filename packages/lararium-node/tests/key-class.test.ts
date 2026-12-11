@@ -17,7 +17,7 @@ import { dirname, join } from "node:path";
 import { isKeyClass } from "@lararium/mesh/key-class";
 import { carrierTable, type CustodyHomes } from "../src/vault-carriers.js";
 import { FsCustodyIo } from "../src/custody-io.js";
-import { custodyStatus, foundCustody, type CustodyStatusRow } from "../src/custody-session.js";
+import { custodyStatus, foundCustody, type CustodyStatusEntry } from "../src/custody-session.js";
 
 function scratch(): { homes: CustodyHomes; drop: () => void } {
   const base = mkdtempSync(join(tmpdir(), "lar-key-class-"));
@@ -26,10 +26,10 @@ function scratch(): { homes: CustodyHomes; drop: () => void } {
   return { homes, drop: () => rmSync(base, { recursive: true, force: true }) };
 }
 
-async function rowsOf(homes: CustodyHomes, files: Record<string, string | Uint8Array>): Promise<Map<string, CustodyStatusRow>> {
+async function rowsOf(homes: CustodyHomes, files: Record<string, string | Uint8Array>): Promise<Map<string, CustodyStatusEntry>> {
   for (const [name, body] of Object.entries(files)) { mkdirSync(dirname(join(homes.identity, name)), { recursive: true }); writeFileSync(join(homes.identity, name), body); }
   const status = await custodyStatus({ io: new FsCustodyIo(homes), homes });
-  return new Map(status.rows.map((r) => [r.name, r]));
+  return new Map(status.entries.map((r) => [r.name, r]));
 }
 
 describe("custody ⊥ secret-kind — one reading names both axes", () => {
@@ -101,8 +101,8 @@ describe("the relation class — a secret only the other party re-issues", () =>
         [`faces/${"ab".repeat(16)}/face-address-secret-g${"5e".repeat(32)}.bin`]: "x", [`faces/${"ab".repeat(16)}/fleet-join-pending-g${"6e".repeat(32)}.json`]: "{}", [`faces/${"ab".repeat(16)}/face-join-record-g${"6f".repeat(32)}.json`]: "{}",
       });
       // A row the table names by a digest reads under its name with that digest.
-      expect([...rows.values()].map((r) => r.row).sort()).toEqual(RELATION_ROWS);
-      for (const r of rows.values()) expect(r, r.name).toMatchObject({ keyClass: "relation", custody: ["face-address-secret", "face-join-record", "fleet-join-pending"].includes(r.row) ? "face-hot" : "hot" });
+      expect([...rows.values()].map((r) => r.record).sort()).toEqual(RELATION_ROWS);
+      for (const r of rows.values()) expect(r, r.name).toMatchObject({ keyClass: "relation", custody: ["face-address-secret", "face-join-record", "fleet-join-pending"].includes(r.record) ? "face-hot" : "hot" });
     } finally { v.drop(); }
   });
 
@@ -114,6 +114,6 @@ describe("the relation class — a secret only the other party re-issues", () =>
   });
 
   test("the table names exactly the six relation rows", () => {
-    expect(carrierTable().filter((r) => r.keyClass === "relation").map((r) => r.row).sort()).toEqual(RELATION_ROWS);
+    expect(carrierTable().filter((r) => r.keyClass === "relation").map((r) => r.record).sort()).toEqual(RELATION_ROWS);
   });
 });

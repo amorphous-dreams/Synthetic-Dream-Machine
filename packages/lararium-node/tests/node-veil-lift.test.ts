@@ -52,7 +52,7 @@ describe("the node's veil-lift link", () => {
   });
 
   it("NV4: the record rests as a face row the carrier table names", () => {
-    const row = carrierTable().find((r) => r.row === "veil-lift");
+    const row = carrierTable().find((r) => r.record === "veil-lift");
     expect(row, "the carrier table names the veil-lift row").toBeDefined();
     expect(row!.custody).toBe("face-hot");
     expect(row!.faceRecord?.inner.test(veilLiftGroupFile("group-veil-a"))).toBe(true);
