@@ -15,8 +15,8 @@ The one plan. Every brief points here; where any other note disagrees, this page
 - The CLI stays minimal and follows the pūlama: `found` at the root (one spelling everywhere), `vault unlock` gone, no `--flags`.
 
 ## Hands and laws every stream carries
-- Claude spirits commit their own slices (source only). Terra streams cannot commit; they leave groups and a progress file. The familiar alone runs whole suites and rehearsals.
-- Parallel streams allowed (operator 2026-12-09), but ONE heavy job (a build, a whole suite, a rehearsal) on the box at a time: only the stream named as builder builds; the rest run per-file tests.
+- Claude spirits commit their own slices (source only). Terra streams cannot commit; they leave groups and a progress file.
+- Parallel streams allowed (operator 2026-12-09). The "one heavy job / the familiar runs tests" law burned 2026-12-11 as broken-alpha catma; the Forge sprites take its kuleana.
 - Sol (Codex `gpt-6.1-sol`, two launches approved 2026-12-09) takes the large or deep-thinking work (operator). Sol-1: close the floor's design gaps (floor-design §18). Codex cannot commit in a worktree; the familiar commits.
 - Slice big steps; each slice lands green (build + its per-file tests) and commits alone, so partial progress lands.
 - Builds MAY rewrite generated files (genesis/**, plugins/**, *.generated.ts, src/generated-tw5-version.ts, island-protocol-manifest.mem, build-stamped .mem hashes, heleuma-*.tid); never stage them, never restore them.
