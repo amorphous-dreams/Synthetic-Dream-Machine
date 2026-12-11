@@ -16,6 +16,7 @@ import type { GateShadowRing } from "@lararium/mesh/face-gate-door";
 import { vesselGate } from "../src/vessel-gates.js";
 import type { CarriedNexusReading } from "../src/nexus-carriage.js";
 import { world, presenter, dial, type World } from "../../lararium-mesh/tests/face-gate-fixture.js";
+import { withdrawOnSilence } from "./flow-floor-rig.js";
 
 const clear: GateShadowRing = { consult: () => ({ aside: false, fleetAside: true }), consultPlace: () => ({ aside: false }) };
 
@@ -27,19 +28,18 @@ async function stood(opts: { carried?: boolean; posture?: FederationPosture } = 
   const w = await world();
   const refused: string[] = [], shut: string[] = [];
   let posture: FederationPosture = opts.posture ?? "private";
-  const gate = vesselGate({
+  const gate = withdrawOnSilence(vesselGate({
     readings: async () => (opts.carried === false ? [] : [readingOf(w)]),
     posture: () => posture,
     shadows: clear,
     grants: { grantFor: () => null },
     withdrawals: w.withdrawals,
-
     audience: "lar:///ha.ka.ba/bags/daemon",
     onRefuse: (at, reason) => { refused.push(`${at.nexus}${at.route}:${reason}`); },
     onShut: (arm) => { shut.push(arm); },
   }, { bundle: w.bundle, nexus: w.nexus, sessions: {
     attach(_socket, session) { return { open() { w.attached.push({ socket: _socket, session }); }, abandon() {} }; },
-  } });
+  } }));
   const mine: World = { ...w, gate } as World;
   return { w, mine, refused, shut, setPosture: (p: FederationPosture) => { posture = p; } };
 }

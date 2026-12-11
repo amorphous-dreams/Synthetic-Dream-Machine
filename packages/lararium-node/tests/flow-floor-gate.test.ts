@@ -28,7 +28,9 @@ import { ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
 import { wsDialSocket, type WsLike } from "../../lararium-mesh/src/ws-dial-socket.js";
 import { mountFlowMapReadFace, type FlowFloorFace } from "../src/flow-read-face.js";
 import { gatePath } from "../src/face-gate-server.js";
+import { answerClosedDoor } from "../src/bulb-routes.js";
 import { world, presenter, AUDIENCE, type World, type Presenter } from "../../lararium-mesh/tests/face-gate-fixture.js";
+import { withdrawOnSilence } from "./flow-floor-rig.js";
 
 const SEED = new Uint8Array(32).fill(7);
 const OTHER = new Uint8Array(32).fill(8);
@@ -52,7 +54,9 @@ function palace() {
 
 /** Stand the face over `nexuses` floor gates on a live server; each gate's world comes back for its pin and posture. */
 async function stand(nexuses: readonly string[]) {
-  const server = createServer();
+  // The house's request edge answers every path no face claims with the closed door; an upgrade no listener claims
+  // falls to it, so a dial at a stood-down knock hears that door and ends, where a bare server would answer nothing.
+  const server = createServer((_req, res) => answerClosedDoor(res));
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
   const port = (server.address() as { port: number }).port;
   const dir = mkdtempSync(join(tmpdir(), "flow-floor-"));
@@ -64,7 +68,7 @@ async function stand(nexuses: readonly string[]) {
     httpServer: server, meshPalaceHandle: handle, signer: placeSignerFromSeed(SEED), storageDir: dir,
     gates: async (sessions) => {
       for (const nexus of nexuses) worlds.push(await world({ nexus, tier: "floor", route: FLOW_SOCKET_ROUTE, sessions }));
-      return worlds.map((w) => ({ gate: w.gate, pin: w.pin }));
+      return worlds.map((w) => ({ gate: withdrawOnSilence(w.gate), pin: w.pin }));
     },
   });
   entry.face = face;
@@ -81,9 +85,6 @@ async function pull(base: string, w: World, p: Presenter, over: { arm?: Presente
     audience: AUDIENCE,  verifyingKey: await ed25519VerifyingKeyFromSeed(over.seed ?? SEED), dialSocket: dialer,
   });
 }
-
-/** A dialer's deadlines on the process clock: a lapse well past any honest answer. */
-
 
 describe("the flow read face on the floor gate", () => {
   test("serve → pull round-trips over a live socket, and the shore holds at the wire", async () => {
