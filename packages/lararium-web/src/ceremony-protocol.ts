@@ -40,9 +40,7 @@ export type ResetSignal =
   /** The place burned: every tab clears its own session keys and boots afresh at the anon floor. */
   | { readonly t: "reset:burned"; readonly askId: string }
   /** The person declined: the ask's notice leaves the page, and nothing moved. */
-  | { readonly t: "reset:declined"; readonly askId: string }
-  /** The person ended the files' wait: a tab whose vessel worker has not let go of its files ends it cold and frees their hold. */
-  | { readonly t: "reset:end-holder"; readonly askId: string };
+  | { readonly t: "reset:declined"; readonly askId: string };
 
 /**
  * THE CUSTODY PROOF (browser-vessel-lift#/the-confirm-gate): the ceremony document's own worker, spawned for one question and

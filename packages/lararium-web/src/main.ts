@@ -38,6 +38,7 @@ import { readFloorCardCarriage, readHearthFloorCard } from "@lararium/mesh/heart
 import { createProjectionSink } from "./projection-sink.js";
 import { pageLifeOf, paintRest } from "./page-life.js";
 import { paintWaits } from "./wait-glass.js";
+import { waitBoard, waitWords, type StandingWait } from "@lararium/mesh/nalu";
 import { pagePortDelivery, standPagePort } from "./page-port.js";
 import { standPageMirror } from "./page-mirror.js";
 import { pageReadings, toneOfClass } from "./console-readings.js";
@@ -550,6 +551,19 @@ let leading: { readonly vessel: VesselPort; readonly stopLife: () => void; reado
 interface OwnedFiles { release(): Promise<void>; letGo(): void }
 /** The stood-down worker's cold end while its release still waits; null once it answered or the person ended it. */
 let endingHolder: (() => void) | null = null;
+/** THE PAGE'S OWN WAIT BOARD: the waits only this page holds (the stood-down worker's files), beside the vessel worker's board.
+ *  The glass lists both, and the page's console door ends its own as `vessel end <wait>`. */
+const pageWaits = waitBoard((err) => console.error("[page] a wait road failed", err));
+pageWaits.stand(() => endingHolder ? [{
+  wait: "files",
+  waitsOn: "this tab's vessel worker to let go of its files, which the reset's burn waits on",
+  blocker: null,
+  ends: "the worker ends cold and the files' hold frees; its lingering handles may refuse the burn once, and the burn then retries on your word",
+  end: () => { const end = endingHolder; endingHolder = null; end?.(); pageWaits.moved(); return { ended: "vessel worker" }; },
+}] : []);
+let vesselWaits: readonly StandingWait[] = [];
+const paintBoards = (): void => paintWaits(document, [...vesselWaits, ...pageWaits.standing()]);
+pageWaits.onMoved(paintBoards);
 function ownedFiles(worker: Worker): OwnedFiles {
   let letGo = (): void => {};
   const held = new Promise<void>((resolve) => { letGo = resolve; });
@@ -678,7 +692,7 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
   const stopped = new Promise<{ readonly why: string; readonly stage: "custody" | "open" }>((resolve) => { ended = resolve; });
   const vessel = standVessel({
     onPhase: (p) => { paint(p); projectionSink.setBreath("lares", { phase: p }); },
-    onWaits: (waits) => paintWaits(document, waits),
+    onWaits: (waits) => { vesselWaits = waits; paintBoards(); },
     onFrame: (frame) => { if (projectionSink.apply(frame) === "painted" && frame.keys.some((key) => key.key === "lar:surface")) { reportFirstPaint(); mirrorTrigger?.(); } mirrorShownSync?.(); },
     onControlResult: (_surface, result) => { projectionSink.applyResult(result); },
     onControlPending: (_surface, eventId) => { projectionSink.applyPending(eventId); },
@@ -871,11 +885,11 @@ const resetTab = resetChannel ? standResetTab({
     const keeper = keeperWorker;
     keeperWorker = null;
     const end = (): void => { held?.vessel.terminate(); keeper?.terminate(); held?.files?.letGo(); };
-    // A worker that never answers holds the files until the person ends it from the ceremony (`reset:end-holder`).
+    // A worker that never answers holds the files until the person ends it on the page's board (`vessel end files`).
     endingHolder = end;
-    void (held?.files?.release() ?? Promise.resolve()).then(() => { if (endingHolder === end) endingHolder = null; end(); });
+    pageWaits.moved();
+    void (held?.files?.release() ?? Promise.resolve()).then(() => { if (endingHolder === end) { endingHolder = null; pageWaits.moved(); } end(); });
   },
-  endHolder: () => { const end = endingHolder; endingHolder = null; end?.(); },
   reload: () => location.reload(),
   session: (() => { try { return sessionStorage; } catch { return null; } })(),
   settle: settleAsk,
@@ -889,6 +903,14 @@ const resetTab = resetChannel ? standResetTab({
   shows: (askId) => standingAsks(document).some((ask) => ask.kind === "reset" && ask.askId === askId),
 }) : null;
 const pageVerbs = standConsoleVerbs(() => [
+  // EVERY WAIT ON THIS PAGE'S BOARD stands its end as a line while it stands, the vessel worker's lines beside it.
+  ...pageWaits.standing().map((wait) => ({ path: ["vessel", "end", ...waitWords(wait.wait)],
+    summary: `end ${wait.wait}, which waits on ${wait.waitsOn}: ${wait.ends}`,
+    run: async () => {
+      const ended = pageWaits.end(wait.wait, `a person ended ${wait.wait} at the console door`);
+      if (!ended) throw new ConsoleRefused("wait-settled", `${wait.wait} settled before the person's end reached it`);
+      return { ended: ended.wait, waitsOn: ended.waitsOn, blocker: ended.blocker, ends: ended.ends, outcome: ended.outcome };
+    } })),
   { path: ["vessel", "read"], summary: "read this browser vessel: its place, standing, faces, relay, floor pin, pending asks, standing waits and custody at rest, beside what this page knows",
     run: () => readVesselBesidePage(pageReading, vesselAtDoor) },
   { path: ["pulama", "status"], summary: "read this browser's keeper: the place's standing, each face by ordinal and whether it stands lit, each face closing with the sessions still to answer",

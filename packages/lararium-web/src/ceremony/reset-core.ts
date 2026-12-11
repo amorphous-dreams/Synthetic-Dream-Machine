@@ -21,8 +21,8 @@
  * THE FILES WAIT ON THEIR HOLDERS THE SAME WAY. A worker that dies keeps its OPFS handles past `terminate()`, so each tab asks its
  * vessel worker to release them first and holds the files' lock (`OPFS_HOLD_LOCK`) until that answer; the burn removes the file
  * system only once it takes that lock exclusive, and names the wait while a tab still holds it. A worker that never answers
- * (wedged, or one of its islands never answered) holds the files with no end of its own, so the ceremony offers the person
- * its end ("a worker has not let go — end it?", `reset:end-holder`): the holding tab ends that worker cold and frees the hold.
+ * (wedged, or one of its islands never answered) holds the files with no end of its own: the holding tab stands that wait on
+ * its wait board (`files`), and the person ends it there (`vessel end files`), which ends the worker cold and frees the hold.
  * The person accepts the risk that the dying worker's handles refuse the burn once; the burn then names that and retries on
  * the person's word. No clock ends either wait.
  *
@@ -145,8 +145,6 @@ export interface ResetEnv {
   readonly askWord?: (offer: string, withdraw: AbortSignal) => Promise<void>;
 }
 
-/** The offer the ceremony shows while a worker holds the files past the stand-down. */
-export const END_HOLDER_OFFER = "a worker has not let go — end it?";
 /** The offer the ceremony shows when the files refused the burn after the person ended their holder. */
 export const RETRY_FILES_OFFER = "retry the files' burn";
 
@@ -198,28 +196,20 @@ export async function burnPlace(env: ResetEnv, askId: string, pass: GatePass): P
       return removed;
     };
     const filesFree = env.filesFree ?? null;
-    let ended = false;
-    const holderLetGo = new AbortController();
+    let waited = false;
     const waitsForFiles = (): void => {
+      waited = true;
       env.waits?.("files");
-      env.say("The reset waits: a tab of this site still holds the vessel's files. It lets go once its vessel stands down, or when it closes.");
-      // A WORKER THAT NEVER ANSWERS has no end of its own: the person may end it, and the holding tab ends it cold.
-      void env.askWord?.(END_HOLDER_OFFER, holderLetGo.signal).then(() => {
-        ended = true;
-        env.signal({ t: "reset:end-holder", askId });
-        env.say("Ended: the tab whose worker held the vessel's files ends it and lets go. The files burn once that hold goes.");
-      }, () => { /* the wait ended on its own */ });
+      env.say("The reset waits: a tab of this site still holds the vessel's files. It lets go once its vessel stands down, or when it closes. A worker that never lets go ends from that tab's console: lares(\"vessel\", \"end\", \"files\").");
     };
-    try {
-      for (;;) {
-        try { files = filesFree ? await filesFree(waitsForFiles, burnFiles) : await burnFiles(); break; } catch (err) {
-          // AN ENDED WORKER'S HANDLES may outlive its end and refuse the burn once: the burn names that and retries on the person's word.
-          if (!ended || !env.askWord) throw err;
-          env.say(`The files still refuse (${err instanceof Error ? err.message : String(err)}): the ended worker's handles had not closed yet. Retry when you choose.`);
-          await env.askWord(RETRY_FILES_OFFER, new AbortController().signal);
-        }
+    for (;;) {
+      try { files = filesFree ? await filesFree(waitsForFiles, burnFiles) : await burnFiles(); break; } catch (err) {
+        // AN ENDED WORKER'S HANDLES may outlive its end and refuse the burn once: the burn names that and retries on the person's word.
+        if (!waited || !env.askWord) throw err;
+        env.say(`The files still refuse (${err instanceof Error ? err.message : String(err)}): an ended worker's handles may not have closed yet. Retry when you choose.`);
+        await env.askWord(RETRY_FILES_OFFER, new AbortController().signal);
       }
-    } finally { holderLetGo.abort(); }
+    }
     env.waits?.(null);
   }
   let cachesGone = 0;
