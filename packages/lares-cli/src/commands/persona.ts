@@ -1,5 +1,5 @@
 /**
- * `lares persona {new <index> name=<petname> [handle=<Handle>] [seat=true [chair=<label>]] [split-root=true] | list}` — the
+ * `lares persona {new <index> name=<petname> [handle=<Handle>] [seat=true [chair=<label>]] | list}` — the
  * operator's door to the
  * PLURALITY-PONO identity multitude. A vessel HOLDS a set of PersonaGroup-roots — one per persona
  * the operator holds (persona-vault) — and wears none between commands: each command names the face it acts as
@@ -11,7 +11,7 @@
  *              [handle=<Handle>]     declare the public Handle this persona answers to (an intent, not a
  *                                      publish — only an announce binds a persona to a glamour)
  *              [seat=true [chair=<label>]] stand this persona for a Kahu chair on THIS node
- *              [split-root=true]          arm its 2-of-3 recovery split
+ *   (each face's 2-of-3 root split runs at its founding, by default: `lares found`, never here)
  *   list                               the private multitude-view — held indices, labels, Handles, each open face's PersonaGroup
  *
  * The pet-name stays PRIVATE (persona-petname: rests sealed, fleet-syncs among the human's own vessels over a
@@ -25,10 +25,10 @@
  * operator-root this vessel holds — a joining vessel takes its face by `lares fleet join`, never mints a root here.
  */
 
-import { gatherWard, gatherWardRoute } from "../ward-door.js";
+import { gatherWardRoute } from "../ward-door.js";
 import { faceOption } from "../face-option.js";
 import {
-  faceStands, compartmentStands, armRecoveryAtFounding, recoveryContactOffer, listFaceOrdinals, CustodyLocked, pourOutcomeOf, pourOwesSeats, pourVerdict, type FoundFaceResult,
+  faceStands, compartmentStands, recoveryContactOffer, listFaceOrdinals, CustodyLocked, pourOutcomeOf, pourOwesSeats, pourVerdict, type FoundFaceResult,
   larHouseRoot, petnameWornElsewhere, petnameCollisionWhy,
 } from "@lararium/node";
 import { renameOwnPersona, ownPersonaPetname } from "@lararium/mesh/persona-petname";
@@ -48,7 +48,6 @@ import { storeVerb, storeFailure, standingRefusal } from "../store-door.js";
 import { sealedAct } from "../sealed-act-door.js";
 import { houseFaces, sendCustodyFrame, vesselStanding, type VesselStanding } from "../custody-door.js";
 import { LIVE_SHARE_DOORS, landShares } from "../share-doors.js";
-import { larDataDir } from "../env.js";
 import { readPersonaRoots, type PersonaRoots, personaRootKey, sealedPetnameStore, sealedDeclarationStore } from "../sealed-records.js";
 import {
   makeFleetPetnameStore, makeFleetDeclarationStore, readFleetSelves, carryOwnName,
@@ -413,20 +412,10 @@ async function personaNew(args: ParsedArgs): Promise<number> {
   const handle = typeof args.options["handle"] === "string" ? args.options["handle"].trim() : "";
   const stands = args.flags["seat"] === true;
   const chair = typeof args.options["chair"] === "string" ? args.options["chair"].trim() : "";
-  const splitRoot = args.flags["split-root"] === true;
   // ONE CUSTODY PROBE PER COMMAND, taken before anything is asked or written. A vessel that stands locked, recomposes
   // after an unlock, or answers nothing refuses here by name: no passphrase gets prompted, and no parked pin rests in
   // the vessel's memory for a founding that was never going to run.
   const standing = await vesselStanding();
-  // A ROOT SPLIT NEVER RIDES A STANDING VESSEL. Its two off-device shares rebuild the root, so no door hands them
-  // to a caller: the split runs in a person's own process, under a key session that person opens. Beside a
-  // standing vessel the command refuses here, before anything founds.
-  if (splitRoot && standing.reading !== "none") {
-    throw new UsageError(
-      "split-root=true hands out shares that rebuild this persona's root, so it never rides a standing vessel. " +
-      "Stop the vessel (`lares vessel stop`), run this command again, then stand the vessel.",
-    );
-  }
   // The same reading refuses a vessel that cannot found: locked, recomposing or silent, by name, before anything is asked.
   const refusal = standingRefusal(standing);
   if (refusal !== null) throw refusal;
@@ -459,17 +448,6 @@ async function personaNew(args: ParsedArgs): Promise<number> {
   // shell meanwhile refuses by name instead of parking.
   const founded = (await storeVerb("persona-new", { handleIndex: index, ...(faceRouteRef ? { faceRouteRef } : {}) })).output as unknown as FoundFaceResult & { readonly lit?: boolean; readonly lightRefused?: string };
 
-  // THE SPLIT RUNS IN THIS PROCESS ALONE (the guard above refused it beside a standing vessel): its shares
-  // print to the person at this terminal and ride no door. THE PERSON HOLDS BOTH OFF-DEVICE SHARES BEFORE THE
-  // DEVICE SHARE RESTS: a run that stops between the two leaves no device share, and this command splits afresh.
-  const recovery = splitRoot ? await armRecoveryAtFounding(larDataDir(), index, ({ recordedCode, escrowCarrier }) => {
-    console.log(`[lares persona new] 2-of-3 memory split for h${index} — write both carriers down NOW; the device share seals next.`);
-    console.log("  SHARES ARE KEYS: any two of the three rebuild this persona's root.");
-    console.log("  Keep both carriers yourself, apart from this device and apart from each other. Handing one to another person makes that person plus this device able to rebuild the root.");
-    console.log(`  recorded-code   ${recordedCode}`);
-    console.log(`  escrow-carrier  ${escrowCarrier}`);
-  }, await gatherWard(`lares persona new ${index} (the recovery split reads the face root)`, index)) : null;
-
   // The founding act above is the ONE door that mints a persona root; this reads the root it stood (or the one
   // already standing), never mints one. Then set the PRIVATE pet-name; renameOwnPersona keeps its own guard.
   const verifyingKey = await personaRootKey(index);
@@ -493,11 +471,6 @@ async function personaNew(args: ParsedArgs): Promise<number> {
   if (handle.length > 0) await declarePersonaHandle(declarations, index, handle);
   if (stands) await standForKahuSeat(declarations, index, true, chair);
   const declaration = await declarations.get(index);
-  if (splitRoot && recovery?.minted) {
-    console.log(`[lares persona new] 2-of-3 memory split armed for h${index} — the device share sealed into the identity home.`);
-  } else if (splitRoot) {
-    console.log(`  root split already stands for h${index}: its device share rests here, and no second split runs over it.`);
-  }
   const fleetRead = await readFleetSelves();
 
   // A POUR THAT DID NOT STAND WHOLE ANSWERS NON-ZERO, by its reasons: the face stands founded either way, and its records wait.
@@ -508,7 +481,7 @@ async function personaNew(args: ParsedArgs): Promise<number> {
       handleIndex: index, petname: name, verifyingKey: root.verifyingKey, created: root.created,
       handle: declaration?.handle ?? null, seat: declaration?.seat === true,
       chair: declaration?.seat === true ? declaration.chair?.trim() || defaultChairLabel(index) : null,
-      rootSplit: !splitRoot ? "none" : recovery?.minted ? "armed" : "standing", fleet: fleetRead.reached && fleetRead.rest === "sealed",
+      fleet: fleetRead.reached && fleetRead.rest === "sealed",
       ...(founded.lit !== undefined ? { lit: founded.lit } : {}), ...(founded.lightRefused !== undefined ? { lightRefused: founded.lightRefused } : {}),
       ...(poured !== null ? { poured } : {}),
     },
@@ -521,9 +494,6 @@ async function personaNew(args: ParsedArgs): Promise<number> {
       if (poured !== null && !poured.poured) {
         console.error(`  its pour did not land whole (\`lares wear ${index} pour=true\` pours again and reads it):`);
         for (const why of poured.reasons ?? [poured.why]) console.error(`    ${why}`);
-      }
-      if (!splitRoot) {
-        console.log("  root split: none (opt in with split-root=true)");
       }
       console.log(`  the pet-name stays PRIVATE: it rests sealed here, rides to your own vessels only over a persona plane whose rest seals, and never PUBLICLY federates.`);
       if (declaration?.handle) {

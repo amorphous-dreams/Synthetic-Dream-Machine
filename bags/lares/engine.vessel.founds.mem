@@ -16,7 +16,7 @@ uri-path  = "engine.vessel.founds"
 
 ! engine.vessel.founds ~ the founding: one human route seals the vessel and every face
 
-`lares found` founds the house at the root, one spelling at every seat: the operator types it through the shim, and under a pūlama the shim runs the same word inside the keeper on that terminal. The one human route reads ONCE and seals the vessel's tree and every face's own tree and ward under it, then hands the keeper that route at its hand door, which opens the vessel key, lights every face and admits the reported image; `lares up` then stands the vessel over the lit keeper and no second prompt waits. `hearth=true name=<pet0>` founds a hearth with persona zero and its one-seat seed charter, `chair=<label>` names persona zero's private chair label, and `faces=<pet1>,<pet2>` founds the faces beside persona zero in the same act; `hearth=true restore=<bundle>` founds it with a restored face as persona zero; bare, it founds a place with no face, which joins one by `lares fleet join`. `face=<N> name=<pet>` founds one face after the founding, on a founded hearth with no vessel standing, under the same route. `genesis=<dir>`, `storage=<dir>` and `root=<dir>` name the genesis, the store and the vessel root. With no terminal the founding refuses by name. `force=true` over a founded hearth re-seeds the bootstrap, so the house hand gate reads the branch first.
+`lares found` founds the house at the root, one spelling at every seat: the operator types it through the shim, and under a pūlama the shim runs the same word inside the keeper on that terminal. The one human route reads ONCE and seals the vessel's tree and every face's own tree and ward under it, then hands the keeper that route at its hand door, which opens the vessel key, lights every face and admits the reported image; `lares up` then stands the vessel over the lit keeper and no second prompt waits. `hearth=true name=<pet0>` founds a hearth with persona zero and its one-seat seed charter, `chair=<label>` names persona zero's private chair label, and `faces=<pet1>,<pet2>` founds the faces beside persona zero in the same act; `hearth=true restore=<bundle>` founds it with a restored face as persona zero; bare, it founds a place with no face, which joins one by `lares fleet join`. `face=<N> name=<pet>` founds one face after the founding, on a founded hearth with no vessel standing, under the same route. EVERY FACE'S ROOT SPLITS 2-of-3 AT ITS FOUNDING (operator ruling 2026-12-11), by default and with no option: persona zero, each `faces=` face and each later `face=<N>` split under the same route, and the founding shows each face's recorded code to keep at the human's terminal (or glass) and names its escrow carrier to relay, before the device share seals into the identity home. `genesis=<dir>`, `storage=<dir>` and `root=<dir>` name the genesis, the store and the vessel root. With no terminal the founding refuses by name. `force=true` over a founded hearth re-seeds the bootstrap, so the house hand gate reads the branch first.
 
 <<~/ahu>>
 
@@ -115,6 +115,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;RiLv8hA1xP2Z5qFmbRdKDSwSmDesHMoUVdc-ryJ6Yp4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;oR2lteGugVEBFZVCxokgC0-56tGSCXG87r-RpbD8O80`>>
 
 <<^ code=`&#x0004;` to=`?`>>

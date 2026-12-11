@@ -28,6 +28,11 @@
  *                    persona zero, at a fresh seed charter and a fresh chair, instead of minting a fresh root. The
  *                    bundle's own route reads on a terminal; name= may stay off (the bundle's pet-name lands).
  *
+ * EVERY FACE'S ROOT SPLITS AT ITS FOUNDING (operator ruling 2026-12-11), by default and with no option: persona zero, each face
+ * `faces=` names, and a later `face=N` split 2-of-3 {device, recorded-code, escrow-carrier} inside the one route. The two off-device
+ * shares print to the person here (the recorded code to keep, the escrow carrier to relay) before the device share seals into the
+ * identity home. A face whose split stands splits nothing again.
+ *
  * ONE ROUTE, EVERY STEP (operator ruling 2026-12-09). The route reads ONCE and seals the vessel's tree, persona zero's and each
  * face `faces=` names; each tree keeps its own wrapped key, salt and slot ids, so the pūlama's `rekey` moves one alone. Under a
  * pūlama the shim runs this verb INSIDE the keeper's container, on the person's terminal: no vessel stands and none holds the
@@ -49,13 +54,14 @@ import { nativeKdf } from "@lararium/mesh/node";
 import {
   runInit, runFoundHearth, ownedStore, StoreHeld, CustodyFoundingRefused, FsCustodyIo, custodyTreeStands,
   HearthFoundingRefused, NameTooLong, occupantCarriers, sSlotsPath, readOwnHand, handRefusalOf, type HandReading,
-  makeCustodyHolder, seatCustodyWhenNeeded, UNLOCK_ATTEMPTS_PER_BOOT, type CustodyHolder,
+  makeCustodyHolder, seatCustodyWhenNeeded, UNLOCK_ATTEMPTS_PER_BOOT, type CustodyHolder, armRecoveryAtFounding, wardCredential,
   runFoundTheFace, writeFaceLabel, larHouseRoot, askPulamaHand, pulamaHandPath, listFaceOrdinals, petnameWornElsewhere, petnameCollisionWhy,
 } from "@lararium/node";
 import { attemptWarning } from "@lararium/mesh/attempt-budget";
 import { VESSEL_IMAGE_ENV } from "../surface-env.js";
 import { larDataDir, larGenesisDir, larIdentityDir, larSealHome } from "../env.js";
 import { CredentialTtyRefusal, gatherCredentials, gatherFoundingRoute } from "../custody-prompt.js";
+import { gatherWard } from "../ward-door.js";
 import { restoreLines, type RestoreLanded } from "../vault-restore.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { emit } from "../render.js";
@@ -240,6 +246,7 @@ export async function cmdFound(args: ParsedArgs): Promise<number> {
   try {
     const faces = facesOf(args);
     const late = lateFaceOf(args);
+
     const zeroName = typeof args.options["name"] === "string" ? args.options["name"].trim() : "";
     refuseWornPetnames(late !== null ? [late] : [
       ...(args.flags["hearth"] === true && zeroName.length > 0 ? [{ petname: zeroName, handleIndex: 0 }] : []),
@@ -306,12 +313,50 @@ export async function cmdFound(args: ParsedArgs): Promise<number> {
  * and ward, each its own wrapped key, so the pūlama's `rekey N` moves it alone. Its label lands as an aid where the config home
  * takes a write (a keeper's container binds it read-only, so `persona new N name=` names it on the standing vessel).
  */
+/** The founding's one route as the credentials an act under it presents: its passphrases, else the route a resumed founding opened by. */
+function routeCredentials(slots: readonly SlotSpec[]): Credential[] {
+  const credentials: Credential[] = slots.flatMap((sl) => sl.pins.flatMap((p) => (p.kind === "passphrase" ? [{ kind: "passphrase" as const, passphrase: p.passphrase }] : [])));
+  if (credentials.length === 0) credentials.push(...(resumedRoute ?? []).filter((c) => c.kind === "passphrase"));
+  return credentials;
+}
+
+/** What a face's founding left of its root split: `armed` (this act split the root), `standing` (a split stood already). */
+export type RootSplitReading = "armed" | "standing";
+
+/**
+ * THE ROOT SPLIT RIDES EVERY FOUNDING (operator ruling 2026-12-11; a route prompt survives only at found, pulama light and pulama
+ * rekey). Inside the founding's own store act, once face `handleIndex` stands: its persona root splits 2-of-3 under the route this founding
+ * read, so nothing asks again. THE PERSON HOLDS BOTH OFF-DEVICE SHARES BEFORE THE DEVICE SHARE RESTS: they print here first, and a
+ * run that stops between the two leaves no device share, so the same founding splits afresh.
+ */
+async function splitRootAtFounding(storageDir: string, handleIndex: number, slots: readonly SlotSpec[], json: boolean): Promise<RootSplitReading> {
+  // The shares reach the person on the terminal either way; under json=true they ride stderr, so stdout carries the answer alone.
+  const show = (line: string): void => { if (json) console.error(line); else console.log(line); };
+  // The route this founding read; where it carries no passphrase (a paper route alone), the split asks the face's ward here, at the
+  // founding's own terminal, the one seat where a route prompt stands.
+  const credentials = routeCredentials(slots);
+  const ward = credentials.length > 0 ? wardCredential(credentials) : await gatherWard(`lares found (face h${handleIndex}'s root split reads its root)`, handleIndex);
+  const armed = await armRecoveryAtFounding(storageDir, handleIndex, ({ recordedCode, escrowCarrier }) => {
+    show(`[lares found] 2-of-3 memory split for h${handleIndex} — write both carriers down NOW; the device share seals next.`);
+    show("  SHARES ARE KEYS: any two of the three rebuild this persona's root.");
+    show("  Keep both carriers yourself, apart from this device and apart from each other. Handing one to another person makes that person plus this device able to rebuild the root.");
+    show(`  recorded-code   ${recordedCode}   (yours to keep)`);
+    show(`  escrow-carrier  ${escrowCarrier}   (relay it to its keeper)`);
+  }, ward);
+  return armed.minted ? "armed" : "standing";
+}
+
 async function foundLateFace(args: ParsedArgs, at: { storageDir: string; genesisDir: string; handleIndex: number; petname: string }): Promise<number> {
-  const face = await ownedStore(at.storageDir, (repo) => runFoundTheFace({ repo, genesisDir: at.genesisDir, handleIndex: at.handleIndex }));
+  let rootSplit: RootSplitReading = "standing";
+  const face = await ownedStore(at.storageDir, async (repo) => {
+    const founded = await runFoundTheFace({ repo, genesisDir: at.genesisDir, handleIndex: at.handleIndex });
+    rootSplit = await splitRootAtFounding(at.storageDir, at.handleIndex, [], args.flags["json"] === true);
+    return founded;
+  });
   const labelled = face.faceRelation !== null && writeFaceLabel({ relation: face.faceRelation, petname: at.petname, handleIndex: at.handleIndex }, larHouseRoot());
   emit(args, {
     ok: true,
-    data: { face: { handleIndex: at.handleIndex, petname: at.petname, created: !face.alreadyStood, labelled }, road: [`lares persona new ${at.handleIndex} name=${at.petname}`] },
+    data: { face: { handleIndex: at.handleIndex, petname: at.petname, created: !face.alreadyStood, labelled, rootSplit }, road: [`lares persona new ${at.handleIndex} name=${at.petname}`] },
     human: () => {
       console.log(`[lares found face=${at.handleIndex}] face h${at.handleIndex} "${at.petname}" ${face.alreadyStood ? "stood from an earlier run" : "stands founded"}: sealed under the route this act read once, in a tree and a ward of its own`);
       console.log(`  next:         \`lares persona new ${at.handleIndex} name=${at.petname}\` names and pours it on the standing vessel; no route gets asked there`);
@@ -327,8 +372,7 @@ async function foundLateFace(args: ParsedArgs, at: { storageDir: string; genesis
  * founding stands either way: `lares pulama light` lights it on a terminal (its route once) where it stayed dark.
  */
 async function lightTheKeeper(args: ParsedArgs, hand: string, slots: readonly SlotSpec[]): Promise<number> {
-  const credentials: Credential[] = slots.flatMap((sl) => sl.pins.flatMap((p) => (p.kind === "passphrase" ? [{ kind: "passphrase" as const, passphrase: p.passphrase }] : [])));
-  if (credentials.length === 0) credentials.push(...(resumedRoute ?? []).filter((c) => c.kind === "passphrase"));
+  const credentials = routeCredentials(slots);
   const say = (line: string): void => { if (args.flags["json"] !== true) console.log(line); };
   if (credentials.length === 0) {
     say("  the keeper:   this run read no route (the custody stood already), so the keeper stays as it stood; `lares pulama light` lights it on a terminal");
@@ -366,7 +410,8 @@ async function foundHearth(args: ParsedArgs, at: { storageDir: string; genesisDi
   let printed: Array<Record<string, string>> = [];
   let founded: Awaited<ReturnType<typeof runFoundHearth>>;
   /** Each face `faces=` named, as it stood once this act settled. */
-  const beside: Array<{ readonly handleIndex: number; readonly petname: string; readonly created: boolean }> = [];
+  const beside: Array<{ readonly handleIndex: number; readonly petname: string; readonly created: boolean; readonly rootSplit: RootSplitReading }> = [];
+  let rootSplit: RootSplitReading = "standing";
   try {
     founded = await ownedStore(at.storageDir, async (repo) => { const zero = await runFoundHearth({
       repo, storageDir: at.storageDir, genesisDir: at.genesisDir, custody: { slots: at.slots },
@@ -380,12 +425,14 @@ async function foundHearth(args: ParsedArgs, at: { storageDir: string; genesisDi
       } },
       readBack: async (cards, fingerprint) => { printed = await readBack(args, cards, 1, fingerprint); },
     });
+    // PERSONA ZERO'S ROOT SPLITS inside this same store act, under the route it already read.
+    rootSplit = await splitRootAtFounding(at.storageDir, 0, at.slots, args.flags["json"] === true);
     // THE FACES BESIDE PERSONA ZERO found in this same act, h1 onward, each under the route this founding read (its own tree, its
     // own key). A face that stood from an earlier run stands as it stood; its label (relation -> pet-name) lands as an aid.
     for (const [i, petname] of at.faces.entries()) {
       const face = await runFoundTheFace({ repo, genesisDir: at.genesisDir, handleIndex: i + 1 });
       if (face.faceRelation !== null) { try { writeFaceLabel({ relation: face.faceRelation, petname, handleIndex: i + 1 }, larHouseRoot()); } catch { /* an aid, never a gate */ } }
-      beside.push({ handleIndex: i + 1, petname, created: !face.alreadyStood });
+      beside.push({ handleIndex: i + 1, petname, created: !face.alreadyStood, rootSplit: await splitRootAtFounding(at.storageDir, i + 1, at.slots, args.flags["json"] === true) });
     }
     return zero; });
   } finally { restore?.bundleKey.fill(0); }
@@ -395,7 +442,7 @@ async function foundHearth(args: ParsedArgs, at: { storageDir: string; genesisDi
     data: {
       nexusAid: founded.nexusAid, seatKey: founded.seatKey, seatFingerprint: founded.seatKey ? seatFingerprint(founded.seatKey) : null,
       nextDigest: founded.nextDigest, charterSeated: founded.charterSeated, posture: "private", cards: printed,
-      personaGroupId: founded.face.personaGroupId, faceStood: founded.face.alreadyStood,
+      personaGroupId: founded.face.personaGroupId, faceStood: founded.face.alreadyStood, rootSplit,
       // A FOUNDING RUNS WITH NO VESSEL, so it pours nothing itself: face zero's leaves pour at its first wear, and the settled
       // wear reads that pour's own outcome (`lares wear 0 pour=true`), answering non-zero where it did not land whole.
       // A FRESH HOUSE READS ITS CANON OFF ITS OWN FLOOR (floor-design §1): the vessel cuts the checkout's canon at each boot, so a
@@ -415,6 +462,7 @@ async function foundHearth(args: ParsedArgs, at: { storageDir: string; genesisDi
         return;
       }
       console.log(`  persona zero  "${name}"${founded.face.alreadyStood ? " (it stood from an earlier run)" : ""}; its edge binds this hearth`);
+      console.log(`  root split    ${rootSplit === "armed" ? "2-of-3 armed: the device share sealed into the identity home" : "its device share stood already; no second split ran"}`);
       for (const f of beside) console.log(`  face h${f.handleIndex}       "${f.petname}"${f.created ? "" : " (it stood from an earlier run)"}; sealed under this same route, in a tree of its own`);
       console.log("  stand it:     `lares up` stands the vessel: under a pūlama it composes over the keeper this founding lit and asks no route, else it unlocks on this terminal; face 0 mounts, and its pool pours: the disk declares each realm and each wiki leaf, so a leaf whose wiki stands nowhere yet mints at that pour (no `wiki init` by hand)");
       console.log("  its canon:    the vessel cuts the checkout's canon into its floor at each boot, so every carrier binds at the first `up` with no lay; live edits rest above it");

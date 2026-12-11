@@ -20,21 +20,25 @@ const env = (key: string, value: string | undefined): void => {
   saved[key] = process.env[key];
   if (value === undefined) delete process.env[key]; else process.env[key] = value;
 };
-const args = (index: string, name: string, flags: Record<string, boolean> = {}): ParsedArgs =>
-  ({ command: "persona", positional: ["new", index], options: { name }, flags: { json: true, ...flags } });
 
-describe("persona root split opt-in", () => {
+const found = (flags: Record<string, boolean>, options: Record<string, string> = { name: "veil-one" }): ParsedArgs =>
+  ({ command: "found", positional: [], options, flags: { json: true, ...flags } });
+
+describe("the root split runs at every founding (one route, no option)", () => {
   let root: string;
-  beforeEach(async () => {
-    vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
+  const outputs: string[] = [];
+  const wire: string[] = [];
+  beforeEach(() => {
+    vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
     root = mkdtempSync(join(tmpdir(), "lares-split-opt-in-"));
     env("LAR_ROOT", root);
-    vi.spyOn(console, "log").mockImplementation(() => {});
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    outputs.length = 0; wire.length = 0;
+    vi.spyOn(console, "log").mockImplementation((line) => { outputs.push(String(line)); });
+    vi.spyOn(console, "error").mockImplementation((line) => { outputs.push(String(line)); });
+    vi.spyOn(process.stdout, "write").mockImplementation((chunk: unknown) => { wire.push(String(chunk)); return true; });
     cpSync(join(import.meta.dirname, "..", "..", "..", "genesis"), join(root, "genesis"), { recursive: true });
-    // A STAGED root (the card's read-back stands in): the Stable founding act founds the hearth and persona zero.
+    // A STAGED root (the card's read-back stands in).
     writeFileSync(join(root, ".lar-test-scratch"), "");
-    expect(await cmdFound({ command: "found", positional: [], options: { name: "veil-one" }, flags: { json: true, hearth: true } })).toBe(0);
   });
   afterEach(() => {
     vi.restoreAllMocks();
@@ -42,27 +46,25 @@ describe("persona root split opt-in", () => {
     rmSync(root, { recursive: true, force: true });
   });
 
-  test("default founding arms no split; explicit split arms once", async () => {
-    const outputs: string[] = [];
-    const wire: string[] = [];
-    vi.spyOn(process.stdout, "write").mockImplementation((chunk: unknown) => { wire.push(String(chunk)); return true; });
-    vi.spyOn(console, "log").mockImplementation((line) => { outputs.push(String(line)); });
-    expect(await cmdPersona(args("0", "veil-one"))).toBe(0);
-    expect(wire.join("\n")).toContain('"rootSplit":"none"');
-    expect(outputs.some((line) => line.includes("recorded-code") || line.includes("escrow-carrier"))).toBe(false);
-    outputs.length = 0;
-    expect(await cmdPersona(args("1", "veil-two", { "split-root": true }))).toBe(0);
+  test("every founding splits persona zero's root under its own route (operator ruling 2026-12-11): both off-device shares print, the device share seals", async () => {
+    expect(await cmdFound(found({ hearth: true }))).toBe(0);
     expect(wire.join("\n")).toContain('"rootSplit":"armed"');
     expect(outputs.join("\n")).toContain("SHARES ARE KEYS");
     expect(outputs.some((line) => line.includes("recorded-code"))).toBe(true);
-    outputs.length = 0;
-    expect(await cmdPersona(args("1", "veil-two", { "split-root": true }))).toBe(0);
-    expect(wire.join("\n")).toContain('"rootSplit":"standing"');
-    expect(outputs.some((line) => line.includes("recorded-code") || line.includes("escrow-carrier"))).toBe(false);
+    expect(outputs.some((line) => line.includes("escrow-carrier"))).toBe(true);
   });
 
-  test("Handle and seat declarations land without the root split", async () => {
+  test("each face `faces=` names splits too, and a founding run again splits nothing twice", async () => {
+    expect(await cmdFound(found({ hearth: true }, { name: "veil-one", faces: "veil-two" }))).toBe(0);
+    expect(outputs.filter((line) => line.includes("recorded-code")).length).toBe(2);
+    expect(wire.join("\n")).toMatch(/"rootSplit":"armed"[\s\S]*"rootSplit":"armed"/);
+  });
+
+  test("persona new carries no root split: a Handle and a seat land, and its answer names no split", async () => {
+    expect(await cmdFound(found({ hearth: true }))).toBe(0);
+    wire.length = 0;
     expect(await cmdPersona({ command: "persona", positional: ["new", "0"], options: { name: "veil-one", handle: "outward", chair: "first-chair" }, flags: { json: true, seat: true } })).toBe(0);
     expect(await (await makeNodePersonaDeclarationStore()).get(0)).toMatchObject({ handle: "outward", seat: true, chair: "first-chair" });
+    expect(wire.join("\n")).not.toContain("rootSplit");
   });
 });

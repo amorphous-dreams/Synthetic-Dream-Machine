@@ -16,7 +16,7 @@ uri-path  = "face.persona.mints"
 
 ! face.persona.mints ~ a persona root at one handle index
 
-`lares persona new <index> name='<petname>'` mints a persona root at that handle index, or loads the one standing there, and keeps its private label. `handle='<Handle>'` declares its outward name apart from the label; `seat=true [chair=<label>]` stands it for a Kahu chair on this node, with a private chair label and no Handle needed; `split-root=true` opts into the 2-of-3 recovery split. The index reads within the derivation's range and this vessel's slot ceiling (`$:/config/lares/persona/slots`); a herm mints no root, and a place with no face yet founds one first.
+`lares persona new <index> name='<petname>'` mints a persona root at that handle index, or loads the one standing there, and keeps its private label. `handle='<Handle>'` declares its outward name apart from the label; `seat=true [chair=<label>]` stands it for a Kahu chair on this node, with a private chair label and no Handle needed. Each face's 2-of-3 recovery split runs at its founding, by default (`lares found`), inside its one route. The index reads within the derivation's range and this vessel's slot ceiling (`$:/config/lares/persona/slots`); a herm mints no root, and a place with no face yet founds one first.
 
 <<~/ahu>>
 
@@ -27,14 +27,14 @@ uri-path  = "face.persona.mints"
 ```memetic-wikitext
 <<has entity=`example` name=`new` params=`index/1 name/garden ~ mint a persona root at h1`>>
 <<has entity=`example` name=`seat` params=`index/1 name/garden seat/true chair/first-chair ~ stand it for a Kahu chair`>>
-<<has entity=`example` name=`handle` params=`index/1 name/garden handle/Gardener split-root/true ~ declare a Handle and split the root`>>
+<<has entity=`example` name=`handle` params=`index/1 name/garden handle/Gardener ~ declare a Handle`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ index · name · handle · seat · chair · split-root
+!! takes ~ index · name · handle · seat · chair
 
 ```memetic-wikitext
 <<has entity=`arg` name=`index` params=`takes/handle-index needs/required seat/1 as/<index> ~ the face's handle index, a whole number from 0`>>
@@ -42,7 +42,6 @@ uri-path  = "face.persona.mints"
 <<has entity=`arg` name=`handle` params=`takes/name ~ the outward Handle`>>
 <<has entity=`arg` name=`seat` params=`kind/switch ~ stand the face for a Kahu chair on this node`>>
 <<has entity=`arg` name=`chair` params=`takes/label ~ beside seat=true, the private chair label`>>
-<<has entity=`arg` name=`split-root` params=`kind/switch ~ opt into the 2-of-3 recovery split`>>
 ```
 
 <<~/ahu>>
@@ -108,6 +107,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;iC5LM5OvgBJFTMpmAGNB7G9vbjumlCY8kwVOra7xKuM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;9fN-ps_rENLpKdeYxAffQZtNLJDaEEmRiVVKbMouOfY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

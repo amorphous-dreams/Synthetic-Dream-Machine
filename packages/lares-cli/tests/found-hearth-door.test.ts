@@ -11,6 +11,10 @@
  *        name before the founding's charter or root moves: a file that reads as no bundle, a route that opens no
  *        slot, and a body that opens and reads as no face (the restore's own `bundle-inconsistent`).
  */
+import { seatSuiteWard } from "./support/scratch-custody-setup.js";
+// The suite stands as the person at the terminal: a hearth founded over a place whose custody already stands reads no route,
+// so its root split (every founding splits each face's root) asks the person's ward (seat-harness#/the-ward).
+seatSuiteWard();
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { cpSync, existsSync, writeFileSync } from "node:fs";
 import { closeScratch, openScratch, type Scratch } from "../../lararium-node/tests/support/scratch-fixture.js";
