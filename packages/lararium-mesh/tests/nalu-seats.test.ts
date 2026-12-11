@@ -261,7 +261,7 @@ describe("a seat's wave tap", () => {
     seat.enqueue(1);
     seat.enqueue(2);
     expect(now!()).toMatchObject({ family: "accumulate", depth: 1, drops: 1 });
-    await seat.drained();
+    await seat.rested();
     expect(now!()).toMatchObject({ depth: 0, reserve: 1, drops: 1 });
   });
 });

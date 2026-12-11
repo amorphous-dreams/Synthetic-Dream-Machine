@@ -13,7 +13,7 @@ export interface Wave {
   readonly depth: number;
   /** items resting outside the hot pool */
   readonly reserve: number;
-  /** intermediates folded away (coalesce) or items lost with no reserve (accumulate) */
+  /** intermediates folded away (coalesce), or items the accumulate seat keeps in its own sink for want of a durable one */
   readonly drops: number;
   /** runs or items drained since the seat stood */
   readonly drained: number;

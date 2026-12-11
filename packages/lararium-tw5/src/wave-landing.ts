@@ -1,6 +1,7 @@
 import { takeCrest, type WaveLimits } from "@lararium/mesh/wave-crest";
 import { yieldToHost, type HostTaskYield } from "@lararium/mesh/host-task";
 import type { LarTiddlerChange } from "@lararium/mesh/tiddler-store";
+import type { WaveTap } from "@lararium/mesh/nalu";
 
 export interface LandingQueueDoor {
   enqueue(change: LarTiddlerChange): void;
@@ -37,8 +38,12 @@ export interface SliceLander {
  * a per-tiddler dispatch costs O(N²) across a bulk feed). A change whose apply declines, and every later change of its
  * title in the slice, lands after the run through `landOne`, in slice order. A plain function lander lands one at a time.
  *
- * THE BREATH: the queue tells each slice it lands (`onSliceLanded`). A watchdog that bounds a wait on PROGRESS reads a
- * drain of many slices as moving, slice by slice, and a drain that lands nothing tells nothing and still reads as stuck.
+ * THE BREATH: the queue tells each slice it lands (`onSliceLanded`) with the changes that actually landed, never the
+ * changes it attempted. A watchdog that bounds a wait on PROGRESS reads a drain of many slices as moving, slice by slice,
+ * and a drain that lands nothing tells nothing and still reads as stuck.
+ *
+ * THE WAVE: where a tap stands, the queue publishes on the wave board like every nalu seat — depth the changes queued or in
+ * the slice now landing, reserve the titles owed after a second failure, drained the changes landed since it stood.
  */
 export class WaveLanding {
   static readonly QUOTA = 200;
@@ -56,6 +61,10 @@ export class WaveLanding {
   private seedReject: ((error: Error) => void) | null = null;
   private seedCompleted = false;
   private seedFailure: Error | null = null;
+  /** changes of the slice now landing */
+  private inSlice = 0;
+  /** changes landed since the queue stood */
+  private landedTotal = 0;
 
   private readonly landOne: (change: LarTiddlerChange) => Promise<void>;
   private readonly prepare: ((change: LarTiddlerChange) => Promise<ApplyPrepared>) | null;
@@ -72,6 +81,8 @@ export class WaveLanding {
      * not the shore, names the law that a crest lands in one dispatch. Absent, the run stands bare.
      */
     private readonly crest: <T>(run: () => T) => T = (run) => run(),
+    /** Where the queue's wave rests on the board; absent, it publishes nowhere. */
+    private readonly wave?: WaveTap,
   ) {
     if (typeof lander === "function") { this.landOne = lander; this.prepare = null; }
     else { this.landOne = (change) => lander.landOne(change); this.prepare = (change) => lander.prepare(change); }
@@ -84,7 +95,15 @@ export class WaveLanding {
     if (this.stopped || changes.length === 0) return;
     for (const change of changes) if (this.owed.has(change.title)) this.owed.set(change.title, change);
     this.queue.push([...changes]);
+    this.publish();
     this.kick();
+  }
+
+  private publish(): void {
+    const tap = this.wave;
+    tap?.port.moved(tap.road, () => ({
+      road: tap.road, family: "landing", depth: this.pending() + this.inSlice, reserve: this.owed.size, drops: 0, drained: this.landedTotal,
+    }));
   }
 
   enqueueSeed(change: LarTiddlerChange): void { this.enqueue(change); }
@@ -153,7 +172,9 @@ export class WaveLanding {
           await this.landOne(change);
           if (this.owed.get(title) === change) {
             this.owed.delete(title);
+            this.landedTotal++;
             this.onLandingRecovered(title);
+            this.publish();
           }
         } catch (error) {
           const named = error instanceof Error ? error : new Error(String(error));
@@ -166,10 +187,13 @@ export class WaveLanding {
       // rule the INGEST settle crests by too).
       const slice: LarTiddlerChange[] = takeCrest(this.queue, (family) => ({ count: family.length }), WaveLanding.LIMITS).flat();
       const count = slice.length;
+      this.inSlice = count;
+      let landedCount = 0;
       const failed: Array<{ item: LarTiddlerChange; error: unknown; at: number }> = [];
       const landedAt = new Map<string, number>();
       const landed = (item: LarTiddlerChange, at: number): void => {
         landedAt.set(item.title, at);
+        landedCount++;
         if (this.owed.delete(item.title)) this.onLandingRecovered(item.title);
       };
       if (this.prepare) {
@@ -214,7 +238,7 @@ export class WaveLanding {
       for (const failure of failed) {
         // A later change of the same title landed in this slice: it superseded the failed one.
         if ((landedAt.get(failure.item.title) ?? -1) > failure.at) continue;
-        try { await this.landOne(failure.item); }
+        try { await this.landOne(failure.item); landedCount++; }
         catch (cause) {
           const error = new Error(`wave landing for "${failure.item.title}" failed twice: ${String(cause)}`, { cause });
           if (this.seedCompleted) {
@@ -228,7 +252,10 @@ export class WaveLanding {
         }
       }
       // THE DRAIN BREATHES AS IT WORKS: each landed slice says so, so a long drain that moves never reads as stalled.
-      try { this.onSliceLanded(count); } catch { /* a listener's fault never stops the drain */ }
+      this.inSlice = 0;
+      this.landedTotal += landedCount;
+      this.publish();
+      try { if (landedCount > 0) this.onSliceLanded(landedCount); } catch { /* a listener's fault never stops the drain */ }
       if (this.queue.length) await this.yieldHost();
     }
     // Clear only at the empty observation. No await separates this from the queue check.

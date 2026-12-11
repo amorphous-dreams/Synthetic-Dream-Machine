@@ -44,7 +44,7 @@ describe("the drain follows arrival", () => {
   test("one low-volume item lands with no tick, no depth crest and no clock", async () => {
     const a = seated();
     a.seat.enqueue(7);
-    await a.seat.drained();
+    await a.seat.rested();
     expect(a.drained).toEqual([[7]]);
     expect(a.seat.stats()).toMatchObject({ depth: 0, drained: 1 });
   });
@@ -72,7 +72,7 @@ describe("the drain follows arrival", () => {
     await host.give();
     expect(waves).toEqual([[1, 2], [3, 4]]);
     open!();
-    await seat.drained();
+    await seat.rested();
     expect(seat.stats().drained).toBe(4);
   });
 
@@ -81,7 +81,7 @@ describe("the drain follows arrival", () => {
     a.fill(7);
     expect(a.seat.depth()).toBe(5);
     expect(a.reserve).toEqual([5, 6]);
-    await a.seat.drained();
+    await a.seat.rested();
     expect(a.drained).toEqual([[0, 1, 2], [3, 4, 5], [6]]);
     expect(a.reserve).toEqual([]);
   });
@@ -92,7 +92,7 @@ describe("the drain follows arrival", () => {
     a.fill(2);
     a.seat.close();
     await host.give();
-    await a.seat.drained();
+    await a.seat.rested();
     expect(a.drained).toEqual([]);
     expect(a.seat.depth()).toBe(2);
   });
@@ -125,17 +125,17 @@ describe("a refusal holds on its cause", () => {
     const h = caused((wave) => (red ? wave.filter((x) => x === "a") : []));
     h.seat.enqueue("a");
     h.seat.enqueue("b");
-    await h.seat.drained();
+    await h.seat.rested();
     expect(h.filed).toEqual([[], ["b"]]);
     expect(h.seat.stats()).toMatchObject({ held: 1, depth: 0, drained: 1 });
     const before = h.flushes();
     h.seat.wake();
-    await h.seat.drained();
+    await h.seat.rested();
     expect(h.flushes()).toBe(before);
     red = false;
     h.causes.set("a", 1);
     h.seat.wake();
-    await h.seat.drained();
+    await h.seat.rested();
     expect(h.filed.at(-1)).toEqual(["a"]);
     expect(h.seat.stats()).toMatchObject({ held: 0, drained: 2 });
   });
@@ -143,9 +143,9 @@ describe("a refusal holds on its cause", () => {
   test("release keeps the refusal count, so the item dead-letters past maxRetries; drop empties pool and held", async () => {
     const h = caused((wave) => wave, 1);
     h.seat.enqueue("a");
-    await h.seat.drained();
+    await h.seat.rested();
     expect(h.seat.release((x) => x === "a")).toBe(1);
-    await h.seat.drained();
+    await h.seat.rested();
     expect(h.dead).toEqual(["a"]);
     h.seat.close();
     h.seat.enqueue("b");
@@ -157,12 +157,12 @@ describe("a refusal holds on its cause", () => {
     let red = true;
     const a = seated({ refuse: () => red });
     a.fill(2);
-    await a.seat.drained();
+    await a.seat.rested();
     expect(a.seat.stats()).toMatchObject({ held: 2, depth: 0, drained: 0 });
     expect(a.reports).toHaveLength(1);
     red = false;
     expect(a.seat.retry()).toBe(2);
-    await a.seat.drained();
+    await a.seat.rested();
     expect(a.drained).toEqual([[0, 1]]);
     expect(a.seat.stats()).toMatchObject({ held: 0, drained: 2 });
   });
@@ -208,5 +208,73 @@ describe("the coalesce seat's lanes and breath", () => {
     const idle = seat.idle();
     expect(await seat.settle()).toEqual(["hang"]);
     await Promise.all([ended, idle]);
+  });
+});
+
+describe("every accepted ask stays accounted", () => {
+  const bare = (refuse: (wave: readonly number[]) => boolean = () => false) => {
+    const filed: number[] = [];
+    const seat = new AccumulateSeat<number>({
+      flush: async (wave) => { if (refuse(wave)) throw new Error("red"); filed.push(...wave); return wave.length; },
+      yieldPort: microYield,
+      report: () => {},
+    }, GATE);
+    return { seat, filed };
+  };
+
+  test("★ overflow with no durable reserve keeps every payload in the seat's named sink ★", async () => {
+    const { seat, filed } = bare();
+    for (let i = 0; i < 8; i++) seat.enqueue(i);       // maxDepth 5: three overflow
+    await seat.drained();
+    expect(filed).toEqual([0, 1, 2, 3, 4]);
+    expect(seat.kept()).toEqual({ overflow: [5, 6, 7], deadLetter: [] });
+    expect(seat.stats().spilled).toBe(3);
+    expect([...filed, ...seat.kept().overflow].sort()).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+  });
+
+  test("dead letters with no durable quarantine keep their payload", async () => {
+    const { seat } = bare(() => true);
+    seat.enqueue(9);
+    for (let i = 0; i <= GATE.maxRetries; i++) { await seat.rested(); seat.retry(); }
+    await seat.drained();
+    expect(seat.kept().deadLetter).toEqual([9]);
+  });
+
+  test("★ drained waits on HELD; rested does not; durable waits on the kept sink too ★", async () => {
+    let red = true;
+    const { seat, filed } = bare(() => red);
+    seat.enqueue(1);
+    await seat.rested();
+    expect(seat.stats().held).toBe(1);
+    let drained = false, durable = false;
+    void seat.drained().then(() => { drained = true; });
+    void seat.durable().then(() => { durable = true; });
+    for (let i = 0; i < 8; i++) await Promise.resolve();
+    expect(drained).toBe(false);                      // a held ask still stands in hand
+    red = false;
+    seat.retry();
+    await seat.drained();
+    expect(filed).toEqual([1]);
+    for (let i = 0; i < 8; i++) await Promise.resolve();
+    expect(durable).toBe(true);
+
+    for (let i = 0; i < 6; i++) seat.enqueue(10 + i);  // one overflows into the kept sink
+    await seat.drained();
+    let durableAgain = false;
+    void seat.durable().then(() => { durableAgain = true; });
+    for (let i = 0; i < 8; i++) await Promise.resolve();
+    expect(durableAgain).toBe(false);                 // the kept payload has reached no durable sink yet
+    expect(seat.takeKept().overflow).toEqual([15]);
+    for (let i = 0; i < 8; i++) await Promise.resolve();
+    expect(durableAgain).toBe(true);
+  });
+
+  test("a dropped held item frees drained", async () => {
+    const { seat } = bare(() => true);
+    seat.enqueue(4);
+    await seat.rested();
+    const quiet = seat.drained();
+    expect(seat.drop((n) => n === 4)).toEqual([4]);
+    await quiet;
   });
 });
