@@ -279,7 +279,7 @@ Each batch ≈ ≤15k tokens of source, except where marked coarse (read an aggr
 ---
 
 **Ring E ~ came home after this map was drawn (2026-12-11).**
-28. **FAST** · `elyncia/` (power-table, trait-table, equipment-audit-notes; ~35 KB): read against the repo's game work (SDM / When Time Fades, FTLS), then place or consume and burn.
+28. ✅ **DONE 2026-12-11** (all three CONSUMED by sdm/: the Powers and Traits indexes hold every power hook (77/77, seven differ only by a curly apostrophe) and every trait (206/206), and grew past the tables (113 powers, 220 traits); the equipment audit's fixes stand applied in Vastlands_Guidebook.md (Charges vs Replenish, Classic Golem Armors, Ward Compatibility Error, Undead Transportation Solutions all read as tables); BURNED) · **FAST** · `elyncia/` (power-table, trait-table, equipment-audit-notes; ~35 KB): read against the repo's game work (SDM / When Time Fades, FTLS), then place or consume and burn.
 
 ## 5. Totals
 
