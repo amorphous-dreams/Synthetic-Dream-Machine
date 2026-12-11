@@ -28,8 +28,8 @@ if [ "${1:-}" = "--control" ]; then
     const { read } = await import('$PWD/packages/lares-cli/dist/src/reality-tunnel/engine.js');
     const { Ledger } = await import('$PWD/packages/lares-cli/dist/src/reality-tunnel/engine.js');
     const { repoItems } = await import('$PWD/packages/lares-cli/dist/src/reality-tunnel/catalog.js');
-    const row = read(repoItems('$scratch'), new Ledger('$scratch/.ledger')).find((r) => r.id === 'claude.seed-link');
-    console.log(row.state);")"
+    const entry = read(repoItems('$scratch'), new Ledger('$scratch/.ledger')).find((r) => r.id === 'claude.seed-link');
+    console.log(entry.state);")"
   if [ "$state" = "foreign" ]; then
     echo "repo-tunnel-witness: the control read red (a linkless checkout names itself)"
     exit 0

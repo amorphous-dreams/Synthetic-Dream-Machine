@@ -9,7 +9,7 @@
 //      `down` read beside it.
 // A first `up` beside a lit pūlama seats the vessel's holder over the socket, and the pūlama serves a kūkulu alone
 // (a vouched lei): a vessel that wears none keeps the floor, and no terminal opens it. So the lei strings before the
-// pūlama stands. Each step writes one row: pass, fail or unreached, the quoted answer, and the measures it took.
+// pūlama stands. Each step writes one entry: pass, fail or unreached, the quoted answer, and the measures it took.
 // Every terminal act (`up`, which lights a dark keeper, `wear`, `lei kui`, `down`) rides a pseudo-terminal (`script`) and
 // types the published test route; the staged custody alone makes that route open anything.
 //
@@ -164,33 +164,33 @@ export const IMAGE_CAUSES = Object.freeze({
   "part-absent": "a part this step stands on has not landed at this head",
 });
 
-/** Hold image-leg rows to the outcome law; answers the faults by name. */
-export function imageReceiptFaults(rows, steps = IMAGE_STEPS) {
+/** Hold image-leg entries to the outcome law; answers the faults by name. */
+export function imageReceiptFaults(entries, steps = IMAGE_STEPS) {
   const table = new Map(steps.map((s) => [s.id, s]));
   const faults = [];
-  for (const row of rows) {
-    const step = table.get(row.step);
-    if (!step) { faults.push(`${row.step}: no such step in the table`); continue; }
-    if (!["pass", "fail", "unreached"].includes(row.outcome)) faults.push(`${row.step}: outcome ${JSON.stringify(row.outcome)}`);
-    if (row.outcome === "unreached" && !row.cause) faults.push(`${row.step}: unreached and names no cause`);
-    if (step.via && row.outcome === "pass" && row.via !== step.via) faults.push(`${row.step}: a bare pass over a ${step.via} stand-in`);
-    if (typeof row.command !== "string" || row.command === "") faults.push(`${row.step}: names no command`);
+  for (const entry of entries) {
+    const step = table.get(entry.step);
+    if (!step) { faults.push(`${entry.step}: no such step in the table`); continue; }
+    if (!["pass", "fail", "unreached"].includes(entry.outcome)) faults.push(`${entry.step}: outcome ${JSON.stringify(entry.outcome)}`);
+    if (entry.outcome === "unreached" && !entry.cause) faults.push(`${entry.step}: unreached and names no cause`);
+    if (step.via && entry.outcome === "pass" && entry.via !== step.via) faults.push(`${entry.step}: a bare pass over a ${step.via} stand-in`);
+    if (typeof entry.command !== "string" || entry.command === "") faults.push(`${entry.step}: names no command`);
   }
-  for (const step of steps) if (!rows.some((r) => r.step === step.id)) faults.push(`${step.id}: the receipt carries no row`);
+  for (const step of steps) if (!entries.some((r) => r.step === step.id)) faults.push(`${step.id}: the receipt carries no entry`);
   return faults;
 }
 
 /** The image leg's receipt. `outcomes` digests what a replay compares: each step, its command, outcome, stand-in and cause. */
-export function imageReceipt({ head, dirty, walker, scope, rows, legs, docker }) {
+export function imageReceipt({ head, dirty, walker, scope, entries, legs, docker }) {
   const tally = { pass: 0, fail: 0, unreached: 0 };
-  for (const r of rows) tally[r.outcome] += 1;
-  const compared = rows.map((r) => [r.step, r.command, r.outcome, r.via ?? null, r.cause ?? null]);
+  for (const r of entries) tally[r.outcome] += 1;
+  const compared = entries.map((r) => [r.step, r.command, r.outcome, r.via ?? null, r.cause ?? null]);
   return {
     kind: "rite-walk-image-receipt", rite: IMAGE_RITE,
     inputs: { head, dirty, walker, scope: { project: scope.project, port: scope.port, image: scope.image, base: scope.base } },
-    legs, tally: { ...tally, firstFail: rows.find((r) => r.outcome === "fail")?.step ?? null },
+    legs, tally: { ...tally, firstFail: entries.find((r) => r.outcome === "fail")?.step ?? null },
     outcomes: `sha256:${sha256(JSON.stringify(compared))}`,
-    steps: rows, docker,
+    steps: entries, docker,
   };
 }
 
@@ -199,27 +199,27 @@ export function imageReceipt({ head, dirty, walker, scope, rows, legs, docker })
  * as a fail carrying the error's words. A step whose `needs` did not pass reads `unreached: blocked:<step>`.
  */
 export async function walkImage(steps, { run, now = () => performance.now(), say = () => {}, passed: before = [] }) {
-  const rows = [];
+  const entries = [];
   const passed = new Set(before);
   for (const step of steps) {
     const base = { step: step.id, command: step.command, expect: step.expect ?? null };
     const from = now();
-    let row;
+    let entry;
     const blocker = (step.needs ?? []).find((id) => !passed.has(id));
-    if (blocker) row = { ...base, outcome: "unreached", cause: `blocked:${blocker}`, answer: "" };
+    if (blocker) entry = { ...base, outcome: "unreached", cause: `blocked:${blocker}`, answer: "" };
     else {
       let result;
       try { result = await run(step); } catch (e) { result = { ok: false, answer: e?.message ?? String(e) }; }
       const measures = result?.measures ? { measures: result.measures } : {};
-      if (result?.unreached) row = { ...base, outcome: "unreached", cause: result.unreached, answer: quote(result.answer ?? IMAGE_CAUSES[result.unreached] ?? ""), ...measures };
-      else if (result?.ok) { row = { ...base, outcome: "pass", ...(step.via ? { via: step.via } : {}), answer: quote(result.answer), ...measures }; passed.add(step.id); }
-      else row = { ...base, outcome: "fail", answer: quote(result?.answer), ...measures };
+      if (result?.unreached) entry = { ...base, outcome: "unreached", cause: result.unreached, answer: quote(result.answer ?? IMAGE_CAUSES[result.unreached] ?? ""), ...measures };
+      else if (result?.ok) { entry = { ...base, outcome: "pass", ...(step.via ? { via: step.via } : {}), answer: quote(result.answer), ...measures }; passed.add(step.id); }
+      else entry = { ...base, outcome: "fail", answer: quote(result?.answer), ...measures };
     }
-    row.ms = Math.round(now() - from);
-    rows.push(row);
-    say(row);
+    entry.ms = Math.round(now() - from);
+    entries.push(entry);
+    say(entry);
   }
-  return rows;
+  return entries;
 }
 
 // ── the hands ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -858,22 +858,22 @@ export async function imageWalk(opts, say = console.log) {
   const statePath = join(scope.base, STATE);
   if (opts.from && !existsSync(statePath)) throw new RiteWalkRefusal(`${scope.base} carries no kept leg (${STATE})`);
   if (!opts.from && existsSync(scope.base)) throw new RiteWalkRefusal(`${scope.base} already stands; walk on from a kept leg (--from) or clear it`);
-  const state = opts.from ? JSON.parse(readFileSync(statePath, "utf8")) : { vars: {}, rows: [], legs: [] };
+  const state = opts.from ? JSON.parse(readFileSync(statePath, "utf8")) : { vars: {}, entries: [], legs: [] };
   const h = imageHands(scope, state);
   h.stage();
   say(await h.proveScope());
 
   const first = opts.from ? IMAGE_STEPS.findIndex((s) => s.id === opts.from) : 0;
   const last = opts.to ? IMAGE_STEPS.findIndex((s) => s.id === opts.to) : IMAGE_STEPS.length - 1;
-  const passedBefore = state.rows.filter((r) => r.outcome === "pass").map((r) => r.step);
-  let rows;
+  const passedBefore = state.entries.filter((r) => r.outcome === "pass").map((r) => r.step);
+  let entries;
   try {
-    rows = await walkImage(IMAGE_STEPS.slice(first, last + 1), {
+    entries = await walkImage(IMAGE_STEPS.slice(first, last + 1), {
       run: (step) => step.run(h), passed: passedBefore,
-      say: (row) => say(`${verdict(row).padEnd(28)} ${row.step.padEnd(16)} ${row.answer ? `→ ${row.answer.slice(0, 220)}` : ""}`),
+      say: (entry) => say(`${verdict(entry).padEnd(28)} ${entry.step.padEnd(16)} ${entry.answer ? `→ ${entry.answer.slice(0, 220)}` : ""}`),
     });
   } finally { await h.close(); }
-  state.rows = [...state.rows.filter((r) => !rows.some((n) => n.step === r.step)), ...rows];
+  state.entries = [...state.entries.filter((r) => !entries.some((n) => n.step === r.step)), ...entries];
   state.legs.push({ from: IMAGE_STEPS[first].id, to: IMAGE_STEPS[last].id });
   let docker = state.vars.dockerLog ?? h.dockerLog();
   if (!state.vars.tornDown) {
@@ -881,11 +881,11 @@ export async function imageWalk(opts, say = console.log) {
     else { const t = await h.teardown(); docker = t.log; say(`the walk stopped before teardown and cleared its ground: containers left ${t.containers === "" ? "none" : t.containers}; the base stands: ${t.baseStands}`); }
   }
   const order = new Map(IMAGE_STEPS.map((s, i) => [s.id, i]));
-  const all = IMAGE_STEPS.map((s) => state.rows.find((r) => r.step === s.id) ?? { step: s.id, command: s.command, expect: s.expect ?? null, outcome: "unreached", cause: "outside-this-leg", answer: "", ms: 0 });
+  const all = IMAGE_STEPS.map((s) => state.entries.find((r) => r.step === s.id) ?? { step: s.id, command: s.command, expect: s.expect ?? null, outcome: "unreached", cause: "outside-this-leg", answer: "", ms: 0 });
   all.sort((a, b) => order.get(a.step) - order.get(b.step));
   const walker = sha256(readFileSync(join(CHECKOUT, "tools/rite-walk/image-leg.mjs")));
   const git = (...args) => execFileSync("git", ["-C", CHECKOUT, ...args], { encoding: "utf8" }).trim();
-  const report = imageReceipt({ head: git("rev-parse", "HEAD"), dirty: git("status", "--porcelain", "--untracked-files=no") !== "", walker: `sha256:${walker}`, scope, rows: all, legs: state.legs, docker });
+  const report = imageReceipt({ head: git("rev-parse", "HEAD"), dirty: git("status", "--porcelain", "--untracked-files=no") !== "", walker: `sha256:${walker}`, scope, entries: all, legs: state.legs, docker });
   const faults = imageReceiptFaults(report.steps);
   if (faults.length > 0) throw new Error(`the receipt breaks the outcome law:\n  ${faults.join("\n  ")}`);
   mkdirSync(opts.out, { recursive: true });

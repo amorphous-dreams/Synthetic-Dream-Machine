@@ -224,7 +224,7 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
     // `wornFace` plants the face the shim last saw worn (`config/last-worn-face`), as a prior `wear N` left it.
     if (wornFace !== undefined) { await mkdir(join(house, "config"), { recursive: true }); await writeFile(join(house, "config", "last-worn-face"), `${wornFace}\n`); }
     // `keepSeat` plants a keep seat already resting (`config/keep-seat.json`), as an earlier seating left it.
-    // `houseFiles` plants files under the house root by relative path (a pūlama's state rows, a pending rebuild).
+    // `houseFiles` plants files under the house root by relative path (a pūlama's state entries, a pending rebuild).
     // A key or text naming `@HEAD@` / `@TREE@` waits for the scratch checkout (planted below, once its revision reads).
     const afterCheckout = (rel, text) => rel.includes("@HEAD@") || rel.includes("@TREE@") || text.includes("@HEAD@") || text.includes("@TREE@");
     for (const [rel, text] of Object.entries(houseFiles)) { if (afterCheckout(rel, text)) continue; await mkdir(join(house, rel, ".."), { recursive: true }); await writeFile(join(house, rel), text); }
@@ -432,9 +432,9 @@ test("sh: RED reset under an AI seat refuses hand-act-only by name before the te
   });
   // A LEI READS WHERE IT RESTS WHEN THE VESSEL ANSWERS NOTHING (a hung vessel blocks the build that would cure it): the pūlama's
   // own records on disk (hearth/pulama/records) hold the lei, its returns and its unstringing, and tools/pulama-lei-read.mjs reads them.
-  const leiRow = (branch, cid, body) => [`hearth/pulama/records/${cid}-${branch}.json`, JSON.stringify({ title: `$:/lares/swarm/lei/kukulu/${encodeURIComponent(branch)}/${cid}`, text: JSON.stringify({ body: { act: "lei", rite: "kukulu", branch, after: null, reach: "wide", returns: 3, ...body }, signer: "s", sig: "g" }) })];
-  const spentRow = (cid, n) => [`hearth/pulama/records/${cid}-ret${n}.json`, JSON.stringify({ title: `$:/lares/swarm/lei-returned/${cid}/${n}`, text: "{}" })];
-  const onDisk = (cid, body, spent = 0) => ({ ...Object.fromEntries(["main", "master"].map((b) => leiRow(b, cid, { branch: b, ...body }))), ...Object.fromEntries(Array.from({ length: spent }, (_, i) => spentRow(cid, i + 1))) });
+  const leiEntry = (branch, cid, body) => [`hearth/pulama/records/${cid}-${branch}.json`, JSON.stringify({ title: `$:/lares/swarm/lei/kukulu/${encodeURIComponent(branch)}/${cid}`, text: JSON.stringify({ body: { act: "lei", rite: "kukulu", branch, after: null, reach: "wide", returns: 3, ...body }, signer: "s", sig: "g" }) })];
+  const spentEntry = (cid, n) => [`hearth/pulama/records/${cid}-ret${n}.json`, JSON.stringify({ title: `$:/lares/swarm/lei-returned/${cid}/${n}`, text: "{}" })];
+  const onDisk = (cid, body, spent = 0) => ({ ...Object.fromEntries(["main", "master"].map((b) => leiEntry(b, cid, { branch: b, ...body }))), ...Object.fromEntries(Array.from({ length: spent }, (_, i) => spentEntry(cid, i + 1))) });
   const CID = "a".repeat(64);
   test("sh: RED lei-reads-where-it-rests: a hung vessel's silent lei read falls to the pūlama's records, and a lei with returns left licenses build", async () => {
     const r = await run(SH, ["build"], { checkout: "clean", env: { ...AI, FAKE_RUNNING_ID: "cid" }, houseFiles: onDisk(CID, {}, 1), rawSeat: true });
@@ -452,7 +452,7 @@ test("sh: RED reset under an AI seat refuses hand-act-only by name before the te
     assert.match(unstrung.stderr, /no standing kukulu lei on \S+ \(unstrung\)/);
     assert.equal(acted(spent.calls) || acted(unstrung.calls), false);
   });
-  test("sh: lei-reads-where-it-rests: the vessel's own reading wins over the disk (a spent reading refuses though a row stands)", async () => {
+  test("sh: lei-reads-where-it-rests: the vessel's own reading wins over the disk (a spent reading refuses though an entry stands)", async () => {
     const r = await run(SH, ["build"], { checkout: "clean", env: { ...AI, FAKE_RUNNING_ID: "cid", FAKE_LEI_SHOW: leiOf({ standing: true, returnsLeft: 0 }) }, houseFiles: onDisk(CID, {}, 0), rawSeat: true });
     assert.match(r.stderr, /no return left/);
   });
@@ -1184,16 +1184,16 @@ for (const [name, shim] of shims) {
     assert.match(r.calls, /down --remove-orphans --timeout 5/);
   });
 
-  // AN UNASKED ROW NEVER HIDES: down prints each `census: unasked` line (an unnamed document's sync states alone, no content)
+  // AN UNASKED ENTRY NEVER HIDES: down prints each `census: unasked` line (an unnamed document's sync states alone, no content)
   // on a clean census before the stop, and beside the items on a refusal, so the person sees all that memory holds.
   const UNASKED = "census: unasked  doc doc-heads  3 save(s), 6 byte(s), held across 9 later save(s): sync states alone, peers' heads and no change, so a stop drops no content here";
-  test(`${name}: down-names-unasked-lines: a clean census beside an unasked row stops, printing each unasked line`, async () => {
+  test(`${name}: down-names-unasked-lines: a clean census beside an unasked entry stops, printing each unasked line`, async () => {
     const r = await run(shim, ["down"], { env: { ...STANDING, FAKE_CENSUS_OUTPUT: CLEAN, FAKE_CENSUS_ERR: UNASKED } });
     assert.equal(r.status, 0, r.stderr);
     assert.ok(stopped(r.calls), r.calls);
     assert.ok(r.stderr.includes(UNASKED), r.stderr);
   });
-  test(`${name}: down-names-unasked-lines-on-refusal: a census naming items beside an unasked row refuses, listing the items and the unasked line`, async () => {
+  test(`${name}: down-names-unasked-lines-on-refusal: a census naming items beside an unasked entry refuses, listing the items and the unasked line`, async () => {
     const r = await run(shim, ["down"], { env: { ...STANDING, FAKE_CENSUS_OUTPUT: ITEMS, FAKE_CENSUS_ERR: `${UNASKED}\ncensus: 2 item(s) rest nowhere yet; a stop now drops them`, FAKE_CENSUS_RC: "3" } });
     assert.notEqual(r.status, 0, r.stderr);
     assert.ok(!stopped(r.calls), r.calls);
@@ -1331,9 +1331,9 @@ for (const [name, shim] of shims) {
   });
 
   // THE MEASURED CASE: a restand stopped on an unsolicited peer push held unnamed. The push now rests in the vessel's inbox at
-  // receipt, so the census reads clean and names it kept; the stop proceeds, naming the row, and drops nothing.
+  // receipt, so the census reads clean and names it kept; the stop proceeds, naming the entry, and drops nothing.
   const KEPT = "census: kept  save-unnamed  doc 2ieLtAdTzp8jRAwUFaEDx8h3brkj  2 save(s)  bag (none mapped): at rest under the vessel's key, so a stop keeps them and the next boot carries them back";
-  test(`${name}: RED down-stops-over-a-kept-push: a census clean beside a kept row stops the vessel and names the row`, async () => {
+  test(`${name}: RED down-stops-over-a-kept-push: a census clean beside a kept entry stops the vessel and names the entry`, async () => {
     const r = await run(shim, ["down"], { env: { ...STANDING, FAKE_CENSUS_OUTPUT: CLEAN, FAKE_CENSUS_ERR: KEPT } });
     assert.equal(r.status, 0, r.stderr);
     assert.ok(r.stderr.includes(KEPT), r.stderr);
@@ -2962,15 +2962,15 @@ test("pulama-closure-moves: a commit the pūlama never reaches reads no; one it 
 // THE KŪKULU READING (course pulama-unblur): `pulama status` names, from the checkout's closure against the running pūlama's, the
 // pūlama's status and the kukulu lei on the checkout's branch, whether the next kūkulu runs alone or needs a hand. One table
 // (packages/lares-cli/tests/fixtures/kukulu-hand.json) welds this line to rite-kukulu.ts `kukuluHand` and to the rite itself.
-test("sh: pulama-status-names-the-kukulu-reading: each row of the shared table reads its one line behind `pulama status`", async () => {
+test("sh: pulama-status-names-the-kukulu-reading: each entry of the shared table reads its one line behind `pulama status`", async () => {
   const table = JSON.parse(await readFile(join(ROOT, "packages/lares-cli/tests/fixtures/kukulu-hand.json"), "utf8"));
   const planted = await mkdtemp(join(tmpdir(), "pulama-closure-"));
   let mine;
   try { await plantPulamaTree(planted); mine = spawnSync("node", [join(ROOT, "tools/pulama-closure.mjs"), planted], { encoding: "utf8" }).stdout.trim(); }
   finally { await rm(planted, { recursive: true, force: true }); }
   const leiShow = { true: { standing: true, returnsLeft: 3 }, absent: { refusal: "absent" }, "returns-spent": { standing: true, returnsLeft: 0 } };
-  for (const row of table.rows) {
-    const f = { vessel: "standing", current: false, keeper: null, ...row.facts };
+  for (const entry of table.entries) {
+    const f = { vessel: "standing", current: false, keeper: null, ...entry.facts };
     // `admitted` and `offer` name the image the tag holds where it carries the head (its revision label), whatever the vessel runs;
     // `kept`: the tag holds an older revision, and a kept image `rev-<head12>` carries the head's, so they name that one.
     const himg = f.kept ? "sha256:kept" : "sha256:new";
@@ -2984,17 +2984,17 @@ test("sh: pulama-status-names-the-kukulu-reading: each row of the shared table r
     };
     const houseFiles = f.offer ? { "config/kukulu-offer.json": `{"faces":[{"image":"${himg}"}]}\n` } : {};
     const r = await run(SH, ["pulama", "status"], { envFile: PULAMA_ENV, checkout: "pulama", env, houseFiles, ...(f.sync ? { sync: f.sync } : {}) });
-    assert.equal(r.status, 0, `${row.name}: ${r.stderr}`);
+    assert.equal(r.status, 0, `${entry.name}: ${r.stderr}`);
     const said = /^lares-container: kūkulu at [0-9a-f]{12}: (.*?)(?: · closure (sha256:[0-9a-f]{12}) · pūlama (\S+))?$/m.exec(r.stderr);
-    assert.ok(said, `${row.name}: no kūkulu line in ${r.stderr}`);
-    assert.equal(said[1], row.line, `${row.name}\nCALLS ${r.calls}`);
+    assert.ok(said, `${entry.name}: no kūkulu line in ${r.stderr}`);
+    assert.equal(said[1], entry.line, `${entry.name}\nCALLS ${r.calls}`);
     // A sync that stops names no closure: the rite stops before any image.
-    const stops = row.line.includes("the rite stops at the sync") || row.line.endsWith("stands detached");
+    const stops = entry.line.includes("the rite stops at the sync") || entry.line.endsWith("stands detached");
     if (stops) {
-      assert.equal(said[2], undefined, row.name);
-      assert.doesNotMatch(r.calls, /lei show/, `${row.name}: a sync that stops reads no lei (a detached head names no branch)`);
-    } else assert.equal(said[2], mine.slice(0, 19), `${row.name}: the line names the checkout's closure`);
-    if (f.lei !== null && f.vessel === "standing" && !stops) assert.match(r.calls, /exec -T lares node \S+ lei show rite=kukulu branch=\S+ json=true/, row.name);
+      assert.equal(said[2], undefined, entry.name);
+      assert.doesNotMatch(r.calls, /lei show/, `${entry.name}: a sync that stops reads no lei (a detached head names no branch)`);
+    } else assert.equal(said[2], mine.slice(0, 19), `${entry.name}: the line names the checkout's closure`);
+    if (f.lei !== null && f.vessel === "standing" && !stops) assert.match(r.calls, /exec -T lares node \S+ lei show rite=kukulu branch=\S+ json=true/, entry.name);
   }
   // No closure reads (a checkout with no pūlama entry): the line says so, and the status still answers.
   const bare = await run(SH, ["pulama", "status"], { envFile: PULAMA_ENV, checkout: "clean", env: { FAKE_PULAMA_ID: "p1" } });

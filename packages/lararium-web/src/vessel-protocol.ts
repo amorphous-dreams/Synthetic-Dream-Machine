@@ -155,7 +155,7 @@ export type PageToVessel =
   | { readonly t: "fleet-seat:working-layer"; readonly callId: string }
   // ── /leaf-fleet ──
   /** THE CONSOLE DOOR: one verb by the CLI's own argv path (`["vessel", "read"]`, `["help"]`). The vessel answers it from its own
-   *  table before any unlock; `readFace` names the origin the page reads its hearth's porch at, for a row that reads the floor. */
+   *  table before any unlock; `readFace` names the origin the page reads its hearth's porch at, for a record that reads the floor. */
   | { readonly t: "verb"; readonly callId: string; readonly argv: readonly string[]; readonly readFace: string }
   | { readonly t: "walk:restart"; readonly callId: string; readonly reason: string }
   | { readonly t: "walk:ward"; readonly callId: string; readonly bytes: Uint8Array };

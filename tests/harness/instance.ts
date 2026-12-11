@@ -691,13 +691,13 @@ export async function openStagedFleet(opts: { readonly bookSlug: string; readonl
         const nym = typeof cf["nym"] === "string" ? cf["nym"] : "";
         const sig = typeof cf["carrierSig"] === "string" ? cf["carrierSig"] : "";
         if (!nym || !sig) throw new Error(`fleet: carry-for minted no seal\n${carryFor.stdout}\n${carryFor.stderr.slice(-600)}`);
-        // The carry lands WITH the place's floor pin claim and the KEL rows that fold to its head (W14): the file `carry-for` printed.
+        // The carry lands WITH the place's floor pin claim and the KEL records that fold to its head (W14): the file `carry-for` printed.
         const claimFile = join(herm.root, "floor-pin.json");
         writeFileSync(claimFile, JSON.stringify({ floorPin: cf["floorPin"], placeKel: cf["placeKel"] }), "utf8");
         const carry = await A.cli(["nexus", "carry", nym, `carrier=${sig}`, `floor-pin=${claimFile}`, "json=true"]);
         crossing.push(`A nexus carry ${nym.slice(0, 12)}… → ${carry.code}: ${carry.stdout.trim().slice(0, 160)}`);
         if (carry.code !== 0) throw new Error(`fleet: A refused the carrier seal (${carry.code})\n${carry.stderr.slice(-600)}`);
-        // `nexus carry` runs as a `nexus-contract` door row against A's standing vessel, which fires the SAME
+        // `nexus carry` runs as a `nexus-contract` door record against A's standing vessel, which fires the SAME
         // `afterRoll` hook every board write fires.
 
         // A herm dials no hearth (lar:///ha.ka.ba/lararium/node/carry-bundle): it stands once and says so on its own
@@ -787,7 +787,7 @@ export interface JoineeOptions {
 export interface FleetJoinFiles { readonly offer: string; readonly request: string; readonly answer: string }
 /**
  * A STAGED face's own device edge, COMPLETE (the root's half plus the atom's countersignature): it rests in the face's
- * identity anchors under custody (pin step 6 burned the daemon doc's singular self-edge row), read in this process under
+ * identity anchors under custody (pin step 6 burned the daemon doc's singular self-edge record), read in this process under
  * the test route, as `joinedFaceCard` reads the card. A live hearth's custody stays its operator's: the read refuses one.
  */
 export async function faceDeviceEdge(instance: Pick<LarInstance, "mode" | "root">, handleIndex = 0): Promise<DeviceDelegationTiddler> {

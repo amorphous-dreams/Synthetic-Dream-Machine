@@ -37,7 +37,7 @@ describe("orderHandleTurnsToStubs — the pure order→stubs functor", () => {
       { drawerId: "dA", verbatimSha: "sha-1", filedAt: "2026-06-29T00:00:00Z", chunkIndex: 0 },
       { drawerId: "dFfz", verbatimSha: "sha-ffz", ffz: "aaa", filedAt: "2026-06-29T09:00:00Z" },
     ];
-    // ffz="aaa" sorts before the empty-ffz rows; the two same-filed_at rows order by chunk_index.
+    // ffz="aaa" sorts before the empty-ffz entries; the two same-filed_at entries order by chunk_index.
     expect(orderHandleTurnsToStubs(turns).map((s) => s.verbatimSha)).toEqual(["sha-ffz", "sha-1", "sha-2"]);
   });
 
@@ -74,8 +74,8 @@ describe("turnsForHandle — the live content-graph where-filter (fake NDJSON ho
   it("drawersWhere filters by an arbitrary flat metadata clause", async () => {
     client = newClient();
     await client.start();
-    const rows = await client.drawersWhere({ lar_agent_handle: "sessABC.other" }, { wing: "wing_code__spirits" });
-    expect(rows.map((d) => d.drawer_id)).toEqual(["d_other"]);
+    const entries = await client.drawersWhere({ lar_agent_handle: "sessABC.other" }, { wing: "wing_code__spirits" });
+    expect(entries.map((d) => d.drawer_id)).toEqual(["d_other"]);
   });
 
   it("a handle with no drawers → empty (graceful, an empty trajectory)", async () => {

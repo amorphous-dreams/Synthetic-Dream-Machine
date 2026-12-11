@@ -133,9 +133,9 @@ export const weigh = r => Object.entries(WEIGHTS).reduce((s, [k, w]) => s + (r[k
 /**
  * The arm a request burned under: the body the bench's held log names (`.lares/body-*.log`, its start line
  * `== body start <pet>:<grant>/<bearing> …`, which the forge marks), found by walking up from the request's working directory.
- * The arm reads `<pet>:<grant>`, the seed's alias:grant of the agent address, and each arm row records its `current` (the model its
+ * The arm reads `<pet>:<grant>`, the seed's alias:grant of the agent address, and each arm entry records its `current` (the model its
  * requests drew) beside it. A directory under no held log reads `bench:<its name>`, so the familiar's own session still shows as a
- * row. Reads the start line only; nothing else of the log leaves.
+ * entry. Reads the start line only; nothing else of the log leaves.
  */
 export function holderOfCwd(cwd) {
   for (let dir = cwd; dir; dir = dirname(dir) === dir ? '' : dirname(dir)) {
@@ -151,8 +151,8 @@ export function holderOfCwd(cwd) {
   return `bench:${basename(cwd) || 'unknown'}`;
 }
 
-/** Each arm's row with its own percent per hour, priced by the calibration where one stands. */
-export function armRows(agg, proj) {
+/** Each arm's entry with its own percent per hour, priced by the calibration where one stands. */
+export function armEntries(agg, proj) {
   const out = {};
   for (const [arm, r] of Object.entries(agg.byArm ?? {}))
     out[arm] = { ...r, current: Object.entries(r.currents ?? {}).sort((x, y) => y[1] - x[1])[0]?.[0] ?? null, ...(proj.pct_per_mweighted && proj.window_hours > 0 && { pct_per_hour: r.weighted / 1e6 * proj.pct_per_mweighted / proj.window_hours }) };
@@ -168,10 +168,10 @@ export function aggregate(records, { since = -Infinity, until = Infinity, arm = 
   for (const r of latest.values()) {
     if (!(r.t >= since && r.t < until)) continue;
     seen.add(r.key);
-    const row = byModel[r.model] ??= { requests: 0, sidechain_requests: 0, input: 0, cache_write: 0, cache_read: 0, output: 0, weighted: 0 };
-    row.requests++; if (r.sidechain) row.sidechain_requests++;
-    for (const k of Object.keys(WEIGHTS)) row[k] += r[k];
-    const w = weigh(r); row.weighted += w;
+    const entry = byModel[r.model] ??= { requests: 0, sidechain_requests: 0, input: 0, cache_write: 0, cache_read: 0, output: 0, weighted: 0 };
+    entry.requests++; if (r.sidechain) entry.sidechain_requests++;
+    for (const k of Object.keys(WEIGHTS)) entry[k] += r[k];
+    const w = weigh(r); entry.weighted += w;
     if (!armOf.has(r.cwd)) armOf.set(r.cwd, arm(r)); // an arm reads off the cwd alone, so one walk serves each directory
     const a = armOf.get(r.cwd);
     const ar = byArm[a] ??= { requests: 0, weighted: 0, currents: {} }; ar.requests++; ar.weighted += w;
@@ -268,7 +268,7 @@ export function render(agg, proj, o) {
   L.push('model | requests (sidechain) | input | cache-write | cache-read | output | weighted');
   for (const [m, r] of Object.entries(agg.byModel).sort((a, b) => b[1].weighted - a[1].weighted))
     L.push(`${m} | ${r.requests} (${r.sidechain_requests}) | ${fmt(r.input)} | ${fmt(r.cache_write)} | ${fmt(r.cache_read)} | ${fmt(r.output)} | ${fmt(r.weighted)}`);
-  for (const [a, r] of Object.entries(armRows(agg, proj)).sort((x, y) => y[1].weighted - x[1].weighted))
+  for (const [a, r] of Object.entries(armEntries(agg, proj)).sort((x, y) => y[1].weighted - x[1].weighted))
     L.push(`arm ${a} | ${r.requests} | ${fmt(r.weighted)}${r.pct_per_hour !== undefined ? ` | ${r.pct_per_hour.toFixed(2)}%/h` : ''}`);
   L.push(`velocity: ${fmt(proj.weighted_per_hour)} weighted tokens/h (weights ${JSON.stringify(WEIGHTS)})`);
   if (proj.anchor) L.push(`anchor: ${proj.anchor.pct}% at ${new Date(proj.anchor.t).toISOString()} (${proj.anchor.src === 'statusline' ? 'statusline reading' : 'operator reading'})`);
@@ -298,7 +298,7 @@ export function main(argv = process.argv.slice(2)) {
   const agg = aggregate(records, { since: o.since, until: o.until ?? Infinity });
   const between = (a, b) => aggregate(records, { since: a, until: b }).weighted;
   const proj = project(agg, { since: o.since, until: o.until ?? now, readings: o.readings, spans: o.spans, reset: o.reset, weightedBetween: between });
-  console.log(o.json ? JSON.stringify({ ...agg, arms: armRows(agg, proj), projection: proj }, null, 1) : render(agg, proj, { ...o, until: o.until ?? now }));
+  console.log(o.json ? JSON.stringify({ ...agg, arms: armEntries(agg, proj), projection: proj }, null, 1) : render(agg, proj, { ...o, until: o.until ?? now }));
   return 0;
 }
 

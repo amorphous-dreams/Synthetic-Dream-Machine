@@ -4,25 +4,25 @@
 // exporting house holds it, the new one does not), changed (both hold it, the bytes differ) or extra (the new house holds it,
 // and neither the exporting house nor the new house's own founding does).
 //
-// WHERE IT READS FROM: THE HOUSE'S OWN READ DOORS. Every meme, index row, plain record and kahua head comes back through the
+// WHERE IT READS FROM: THE HOUSE'S OWN READ DOORS. Every meme, index entry, plain record and kahua head comes back through the
 // `lares` CLI (`persona list`, `kahua get`, `wiki status`, `meme list`, `get filter=…`, and `get title=…` for a record too large
 // for one filter page), the doors a person reads
 // with. So it reads the store through the gate every face reads through, and never parses a store format (the house
 // promises its doors, never its layout). Two classes stand behind no read door, and those it reads from the house's own files, through the house's
-// own parser: the share rows (`config/share.tid`, the person's hand door, which wins at boot; parsed by `@lararium/mesh`),
+// own parser: the share entries (`config/share.tid`, the person's hand door, which wins at boot; parsed by `@lararium/mesh`),
 // and the kāpae shadows (`<root>/{faces,realms}/**/*.kapae`, the marker the mirror writes where a raised kāpae stands; no verb lists
 // them).
 //
 // WHAT IT READS, for the face the house WEARS (a census reads one worn face; wear each face in turn for the others):
 //   memes   every root each recipe the face reads lists (`default` is its daemon wiki), keyed `<recipe> <uri>`, valued by
-//           `canonicalHash`; a bag the listing names unreached reads as its own row, so an asymmetry in reach reads red;
-//   index   the `stage/index` rows of the daemon wiki: title -> description;
+//           `canonicalHash`; a bag the listing names unreached reads as its own entry, so an asymmetry in reach reads red;
+//   index   the `stage/index` entries of the daemon wiki: title -> description;
 //   plain   each non-system record of the daemon wiki carrying no `uri-path`, outside the house plumbing (`PLAIN_FILTER`):
 //           `default <title>` -> sha256(text) (`get filter=…` answers the daemon recipe alone in this phase);
 //   kahua   the face's kahua heads: title -> sha256(text) (the cid is recorded, never compared);
 //   kapae   each kāpae shadow under the projections: `<layer> <title>`, the face relation in the layer named by pet-name;
 // and house-wide:
-//   shares  each share row: `<kind> <slug>` -> owner, readers and writers by pet-name;
+//   shares  each share entry: `<kind> <slug>` -> owner, readers and writers by pet-name;
 //   wikis   each wiki the catalog lists (`wiki status`): slug -> kind, so a wiki that holds no page still reads, and a restore that
 //           leaves one behind reads red by name.
 //
@@ -40,8 +40,8 @@
 //       up to the next flag, so `--old old-*.json` reads each face the glob names, and a path no flag takes refuses.
 // `--lares <cmd>` names the CLI to call (a host shim, e.g. `lares`); by default the built CLI under this checkout, with
 // LAR_ROOT (and LAR_PORT where named) set to the house read. `--base` is a census of the new house taken after its founding
-// and seed and before the import: its rows leave `extra`, so a red never hides behind the new house's own genesis. Both houses
-// stand at one revision, so every `changed` and `missing` row reads red: a working copy that lands as plain canon is a loss.
+// and seed and before the import: its entries leave `extra`, so a red never hides behind the new house's own genesis. Both houses
+// stand at one revision, so every `changed` and `missing` entry reads red: a working copy that lands as plain canon is a loss.
 // THE RITE'S ORDER: the exporting house goes down before the new one stands (one image tag, one port), so take its census
 // with `census --out` while it stands and hand that file to `--old` afterwards.
 // Exit: 0 par · 1 red · 2 a usage error or a door that would not read.
@@ -57,7 +57,7 @@ export const RECEIPT_SCHEMA = "lar-census-compare";
  * The plain records a census reads: non-system, no `uri-path` (a meme reads in `memes`, its slot records `<uri>#/…` under its
  * root's hash), and outside the records each house mints for itself: bag plumbing under `lar:///ha.ka.ba/bags/` (descriptors,
  * persona bindings, floor blobs, genesis cids), keyhive bag-docs, the vessel's current-wiki config, the working layer's
- * residency ledger (an import's own landing writes rows there), and the verb trail
+ * residency ledger (an import's own landing writes entries there), and the verb trail
  * `lar:///lararium.local.vm/verbs/<request>`, the volatile VM plane each house mints per call; the filter door keeps that
  * plane home, and the prefix here keeps the census naming the same set whichever door answers.
  */
@@ -72,7 +72,7 @@ export const HOUSE_CLASSES = ["shares", "wikis"];
 /** What a founding re-mints and a restore never carries: named, recorded where a door reads it, never compared. */
 export const MAY_DIFFER = [
   { name: "face relations", why: "a new founding mints each face's relation F; the import maps faces by pet-name, and a face's layers rest under its pet name (`faces/<pet name>/`), so any relation a path still names reads by pet-name here" },
-  { name: "actors", why: "every landed row is a new act under the new face's authority, so change actors and signers differ" },
+  { name: "actors", why: "every landed entry is a new act under the new face's authority, so change actors and signers differ" },
   { name: "CRDT heads", why: "no CRDT history rides a bundle; the import writes new changes, so every document's heads differ" },
   { name: "kahua cids", why: "each head re-lifts under the new face's grant, so its signature and cid are new; heads compare by title and body digest" },
   { name: "Nexus AID", why: "the new house founds a new Nexus; the AID, the charter, the KELs and the seed card are re-minted" },
@@ -84,7 +84,7 @@ const sha256 = (s) => createHash("sha256").update(s).digest("hex");
 
 // ── the comparison ────────────────────────────────────────────────────────────────────────────────────────────
 
-/** Merge several census readings of one side: faces by pet-name (a later reading of one face wins), house rows unioned. */
+/** Merge several census readings of one side: faces by pet-name (a later reading of one face wins), house entries unioned. */
 export function mergeReadings(readings) {
   const out = { faces: [], face: {}, house: Object.fromEntries(HOUSE_CLASSES.map((c) => [c, {}])), allowed: { relations: {}, kahuaCids: {} }, labels: [] };
   for (const r of readings) {
@@ -101,7 +101,7 @@ export function mergeReadings(readings) {
 /** A census that read nothing proves nothing: two of them compare equal, so a side with no face or no meme refuses. */
 export class CensusEmpty extends Error {
   constructor(side, what, labels) {
-    super(`census-empty: the ${side} side read ${what} (${labels.filter(Boolean).join(", ") || "unlabelled"}); a census of nothing never reads par — read the face rows the image answers, or name the census that read the house`);
+    super(`census-empty: the ${side} side read ${what} (${labels.filter(Boolean).join(", ") || "unlabelled"}); a census of nothing never reads par — read the face entries the image answers, or name the census that read the house`);
     this.fault = "census-empty";
     this.side = side;
   }
@@ -125,7 +125,7 @@ function compareMap(scope, cls, old, fresh, base, differences) {
 }
 
 /**
- * Compare the `--old` side's readings with the `--new` side's, taking the new-base readings' rows out of `extra`.
+ * Compare the `--old` side's readings with the `--new` side's, taking the new-base readings' entries out of `extra`.
  * Answers the receipt body: the verdict, every difference by scope, class, kind and key, the counts the `--old` side held,
  * and the may-differ list.
  */
@@ -161,7 +161,7 @@ export function compareCensus(oldReadings, newReadings, baseReadings = []) {
 export function receiptLines(receipt) {
   const c = receipt.counts;
   if (receipt.verdict === "par") {
-    return [`census-drill: par — ${c.faces} face(s): ${c.memes} memes, ${c.index} index rows, ${c.plain} plain records, ${c.kahua} kahua heads, ${c.kapae} kāpae, ${c.shares} share rows, ${c.wikis} wikis read equal`];
+    return [`census-drill: par — ${c.faces} face(s): ${c.memes} memes, ${c.index} index entries, ${c.plain} plain records, ${c.kahua} kahua heads, ${c.kapae} kāpae, ${c.shares} share entries, ${c.wikis} wikis read equal`];
   }
   const lines = [`census-drill: red — ${receipt.differences.length} difference(s)`];
   for (const d of receipt.differences) {
@@ -232,20 +232,20 @@ function kapaeShadows(root, relationToPetname) {
   return out;
 }
 
-async function shareRows(root) {
+async function shareEntries(root) {
   const mesh = await import(pathToFileURL(join(repo, "packages/lararium-mesh/dist/index.js")).href);
   const file = join(root, "config", mesh.SHARE_CONFIG_FILE);
   const out = {};
   if (!existsSync(file)) return out;
   const names = (s) => mesh.parseShareFilter(s ?? "");
   const list = (s) => { const p = names(s); return [...(p.all ? ["*"] : []), ...[...p.names].sort()].join(","); };
-  for (const row of mesh.parseShareFile(readFileSync(file, "utf8"))) {
-    out[`${row.kind} ${row.slug}`] = `owner=${row.owner ?? ""} read=${list(row.read)} write=${list(row.write)}${row.workspace ? ` workspace=${row.workspace}` : ""}`;
+  for (const entry of mesh.parseShareFile(readFileSync(file, "utf8"))) {
+    out[`${entry.kind} ${entry.slug}`] = `owner=${entry.owner ?? ""} read=${list(entry.read)} write=${list(entry.write)}${entry.workspace ? ` workspace=${entry.workspace}` : ""}`;
   }
   return out;
 }
 
-/** One census of the standing house: its faces, the worn face's classes, the house-wide rows. */
+/** One census of the standing house: its faces, the worn face's classes, the house-wide entries. */
 export async function census({ root, port, lares: laresCmd, label = "" }) {
   const lares = laresFor({ root, port, lares: laresCmd });
   const personas = read(lares, ["persona", "list", "json=true"]).personas ?? [];
@@ -270,7 +270,7 @@ export async function census({ root, port, lares: laresCmd, label = "" }) {
     const unreadDetail = {};
     const slugs = wikis.map((w) => String(w.slug)).filter((s) => s !== "daemon").sort();
     for (const recipe of ["default", ...slugs]) {
-      // A wiki whose listing refuses reads as a row of its own (`unread`), never as an empty listing: the door's code
+      // A wiki whose listing refuses reads as an entry of its own (`unread`), never as an empty listing: the door's code
       // compares across the houses, and the receipt names every wiki that stood unread on either side.
       let listing;
       try { listing = read(lares, ["get", "meme=true", `recipe=${recipe}`, "json=true"]); }
@@ -287,27 +287,27 @@ export async function census({ root, port, lares: laresCmd, label = "" }) {
     // through its own engine since #390 (an unreachable recipe refuses `wiki-unreached`; `wiki-not-anchored` stays for a bag), see wiki-surface-scout #/phases.
     {
       const recipe = "default";
-      // The text rides the filter's own rows; a row too large for one page sheds it (`omitted`), and that one record reads
+      // The text rides the filter's own entries; an entry too large for one page sheds it (`omitted`), and that one record reads
       // whole through `get title=… aperture=arc` (the fat grain: past a page the door's default leaves the text home, and an empty text
       // would hash two differing records alike).
       const plain = readFilter(lares, ["get", `filter=${PLAIN_FILTER}`, `recipe=${recipe}`, "all=true", "fields=text", "max-bytes=262144", "json=true"]);
-      for (const row of plain.entries ?? []) {
-        let hash = `sha256:${sha256(String(row.fields?.text ?? ""))}`;
-        if ((row.omitted ?? []).includes("text")) {
-          const got = read(lares, ["get", `title=${row.title}`, `recipe=${recipe}`, "aperture=arc", "json=true"]);
+      for (const entry of plain.entries ?? []) {
+        let hash = `sha256:${sha256(String(entry.fields?.text ?? ""))}`;
+        if ((entry.omitted ?? []).includes("text")) {
+          const got = read(lares, ["get", `title=${entry.title}`, `recipe=${recipe}`, "aperture=arc", "json=true"]);
           // A TRUE POINTER answers its handle at every tiddler grain: the census hashes the handle's identity (its CID, else its
           // canonical address), never "". Any other record that answers no text at the fat grain refuses.
           const fields = got.tiddler?.fields ?? {};
           const handle = typeof fields.text !== "string" ? (fields.textCid ?? fields._canonical_uri ?? null) : null;
-          if (typeof fields.text !== "string" && handle === null) throw new Error(`census: ${row.title} answered no text at the fat grain (${got.grain?.applied ?? "?"}): a text the census cannot hash`);
-          if (handle !== null) { classes.plain[`${recipe} ${row.title}`] = `handle:${handle}`; continue; }
+          if (typeof fields.text !== "string" && handle === null) throw new Error(`census: ${entry.title} answered no text at the fat grain (${got.grain?.applied ?? "?"}): a text the census cannot hash`);
+          if (handle !== null) { classes.plain[`${recipe} ${entry.title}`] = `handle:${handle}`; continue; }
           hash = `sha256:${sha256(String(got.tiddler?.fields?.text ?? ""))}`;
         }
-        classes.plain[`${recipe} ${row.title}`] = hash;
+        classes.plain[`${recipe} ${entry.title}`] = hash;
       }
     }
-    for (const row of readFilter(lares, ["get", "filter=[tag[stage/index]sort[]]", "all=true", "fields=description", "json=true"]).entries ?? []) {
-      classes.index[row.title] = String(row.fields?.description ?? "");
+    for (const entry of readFilter(lares, ["get", "filter=[tag[stage/index]sort[]]", "all=true", "fields=description", "json=true"]).entries ?? []) {
+      classes.index[entry.title] = String(entry.fields?.description ?? "");
     }
     for (const item of mounted.items) {
       for (const head of Array.isArray(item.heads) ? item.heads : []) {
@@ -319,7 +319,7 @@ export async function census({ root, port, lares: laresCmd, label = "" }) {
     reading.face[pet] = classes;
     if (Object.keys(unreadDetail).length > 0) reading.unread = { [pet]: unreadDetail };
   }
-  reading.house.shares = root ? await shareRows(root) : {};
+  reading.house.shares = root ? await shareEntries(root) : {};
   reading.house.wikis = Object.fromEntries(wikis.map((w) => [String(w.slug), String(w.kind ?? "")]).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
   return reading;
 }

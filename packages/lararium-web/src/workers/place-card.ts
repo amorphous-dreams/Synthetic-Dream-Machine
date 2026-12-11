@@ -4,7 +4,7 @@
  * next key rests on one paper card alone, so a lost or leaked device key rotates the place once with it. A card a person
  * mis-copies would freeze the place at its next rotation, so the founding writes no key until the card reads back true.
  *
- * The card's lines (its fields, its three code rows, its confirm phrase) ride the ceremony's brokered port to the clean
+ * The card's lines (its fields, its three code records, its confirm phrase) ride the ceremony's brokered port to the clean
  * ceremony document alone: the surface page hears the ask's public words and opens the ceremony, as for every custody ask.
  * The typed code arrives on that port, decodes on the vessel worker's thread, and compares with the seed there.
  *
@@ -27,9 +27,9 @@ const TRIES = ATTEMPT_BUDGET;
 const CODE_CHARACTERS = 72;
 
 /** What the card serves, in the person's words: the ceremony shows it above the card. */
-const SERVES = "This is this browser's place card: the cold next key of this browser's place. Write its three code rows on paper "
+const SERVES = "This is this browser's place card: the cold next key of this browser's place. Write its three code records on paper "
   + "and keep the paper away from this device. If this device's key is ever lost or leaks, this card rotates the place once. "
-  + "Then type the three code rows back below (dashes and spaces optional), not the confirm words.";
+  + "Then type the three code records back below (dashes and spaces optional), not the confirm words.";
 
 /** Why a typed code failed, in words the next attempt shows. */
 function faultOf(typed: string): string | null {

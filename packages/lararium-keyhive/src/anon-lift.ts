@@ -30,7 +30,7 @@
  * its canon document and its URL, so the recipe fingerprint its draft and personal bindings hang on stays. That document
  * never left this vessel (it rested under the vessel's key and reached no peer), so no copy stands elsewhere. The Lift
  * registers the canon bag's cap under the face, clears the catalog entry's `vessel-only` mark (the entry then classes to the
- * face's half and `liftFaceCatalogRows` carries it with the same URL), removes the floor entry that filed the document as
+ * face's half and `liftFaceCatalogEntries` carries it with the same URL), removes the floor entry that filed the document as
  * the vessel's, and only then tells the vessel, which re-files the seal from the floor's key to the face's. A crash before the
  * floor entry leaves replays the whole leg; one after it leaves a document the face's map already names, whose floor values
  * open under the floor's key until the re-file runs.

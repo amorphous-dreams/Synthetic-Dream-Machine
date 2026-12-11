@@ -177,7 +177,7 @@ Only worldlines above a **transition-density floor** get their own clock (a stat
 8. **Does any stream lock?** → deferred-not-denied (Axis-3 opt-in authenticated treaty only; a visible coupling window = an attack surface).
 
 *OPERATOR-HELD (genuine choices that survive the ratchet, not domain gaps):*
-- **A · Rewind DETECTION** — a fundamental-limit fingerprint tradeoff (no clock-free detection of an edited/truncated prefix without a recorded fingerprint): a `prev-cid` hash-chain per harvest row · periodic snapshot-epochs · or producer-emit-only (no auto-detect). *Detection is the choice; the retraction/cascade mechanism above is settled.*
+- **A · Rewind DETECTION** — a fundamental-limit fingerprint tradeoff (no clock-free detection of an edited/truncated prefix without a recorded fingerprint): a `prev-cid` hash-chain per harvest entry · periodic snapshot-epochs · or producer-emit-only (no auto-detect). *Detection is the choice; the retraction/cascade mechanism above is settled.*
 - **B · Desync sub-choice** — statistical non-resonance (per-node low-discrepancy jitter, zero coupling) vs active collision-avoidance (DESYNC local repulsion, rides the coupling-read).
 - **C · e-decay wire-vs-palace** (§7) — a dial carries the FFZ lease in the CRDT, or the meshpalace ages its own drawers.
 

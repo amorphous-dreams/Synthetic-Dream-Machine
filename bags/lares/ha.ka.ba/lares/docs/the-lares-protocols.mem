@@ -84,7 +84,7 @@ Reed sharpens the question further. //Topology// — the structure of boundaries
 
 # ''Unix file-stream era.'' Files served as portable objects independent of any specific tool. The boundary between application and document remained legible; competitors could build alternative tools against the same format.
 # ''Enclosed application era.'' Proprietary formats (.psd, .doc) kept files intact but made them legible only inside a vendor's ecosystem. Internalization absorbed discrete files into opaque application databases — iTunes replacing MP3 folders, iPhoto's .photoslibrary, Outlook's .pst. The DMCA criminalized circumventing these boundaries.
-# ''Cloud era.'' Work lives "as rows in someone else's database," "accessible through their interface, on their terms," with export pathways ranging from "genuinely functional to essentially vestigial."
+# ''Cloud era.'' Work lives "as entries in someone else's database," "accessible through their interface, on their terms," with export pathways ranging from "genuinely functional to essentially vestigial."
 
 > "Enclosure succeeds not by offering users less, but by bundling genuine capability gains with topological restructuring."
 > — Reed
@@ -175,6 +175,6 @@ These questions don't get answered by adding more architecture. They get answere
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;n6jVTo5UuHMKtqnZVwGxz-1gGZY0MMvdvI7Vpr5D6jg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;C-EgLbRY1lmOn1hmGZCq5qphA5JPhSEg9iONK47WJc0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

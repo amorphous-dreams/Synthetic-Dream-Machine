@@ -2,12 +2,12 @@
 // marked scratch root alone.
 //
 //   C1  a clean reading names nothing.                          control for every case below
-//   C2  a hot or cold row that reads anything but sealed reads `unsealed`.
-//   C3  a row outside the vessel key with no law reads `no law`; so does a hot row that claims one.
-//   C4  an unsealed row with no fault mark reads `fault misread`; a faulted file outside the vessel key reads `fault`.
+//   C2  a hot or cold record that reads anything but sealed reads `unsealed`.
+//   C3  a record outside the vessel key with no law reads `no law`; so does a hot record that claims one.
+//   C4  an unsealed record with no fault mark reads `fault misread`; a faulted file outside the vessel key reads `fault`.
 //   C5  each file outside the table reads `outside`, with its reason.
-//   C6  a root that holds no vessel answers a reading all the same: no tree, no row, nothing outside.
-//   C7  an outbox row names no law and reads its own seal: clean while unfaulted, `fault` when its check fails.
+//   C6  a root that holds no vessel answers a reading all the same: no tree, no record, nothing outside.
+//   C7  an outbox record names no law and reads its own seal: clean while unfaulted, `fault` when its check fails.
 //   D1  the route door refuses an unmarked root (rc 2) before it reads a tree, for a bind and for an unbind.
 //   D2  the route door refuses a call that names both acts, or neither (rc 2).
 import assert from "node:assert/strict";
@@ -23,9 +23,9 @@ const repo = fileURLToPath(new URL("../", import.meta.url));
 const door = join(repo, "tools/unbind-test-custody.mjs");
 
 const LAW = "the floor reads it before any key opens";
-const row = (over) => ({ record: "gate-root", home: "identity", file: "gate-root.bin", custody: "hot", reading: "sealed", bare: null, fault: false, ...over });
+const rec = (over) => ({ record: "gate-root", home: "identity", file: "gate-root.bin", custody: "hot", reading: "sealed", bare: null, fault: false, ...over });
 const clean = () => ({
-  entries: [row({}), row({ record: "vessel-key", file: ".vessel-key.json", custody: "floor", reading: "bare", bare: LAW })],
+  entries: [rec({}), rec({ record: "vessel-key", file: ".vessel-key.json", custody: "floor", reading: "bare", bare: LAW })],
   outside: [],
 });
 
@@ -33,22 +33,22 @@ test("C1 — a clean reading names nothing", () => {
   assert.deepEqual(custodyBreaches(clean()), []);
 });
 
-test("C2 — a serving, hot or cold row that reads anything but sealed reads unsealed", () => {
+test("C2 — a serving, hot or cold record that reads anything but sealed reads unsealed", () => {
   for (const reading of ["bare", "torn", "unopenable"]) {
     for (const custody of ["serving", "hot", "cold", "face-hot", "face-cold", "ward-cold"]) {
       const c = clean();
-      c.entries[0] = row({ custody, reading, fault: true });
+      c.entries[0] = rec({ custody, reading, fault: true });
       assert.deepEqual(custodyBreaches(c), [`unsealed: identity/gate-root.bin (${custody}) reads ${reading}`]);
     }
   }
 });
 
-test("C3 — a row outside the vessel key names its law, and a row under it names none", () => {
+test("C3 — a record outside the vessel key names its law, and a record under it names none", () => {
   const c = clean();
   c.entries[1] = { ...c.entries[1], bare: null };
   assert.deepEqual(custodyBreaches(c), ["no law: identity/.vessel-key.json (floor) rests outside the vessel key and names no law"]);
   const d = clean();
-  d.entries[0] = row({ bare: LAW });
+  d.entries[0] = rec({ bare: LAW });
   assert.deepEqual(custodyBreaches(d), ["no law: identity/gate-root.bin (hot) names a law for resting bare"]);
 });
 
@@ -59,19 +59,19 @@ test("C7 — an outbox parcel rests under a key and reads its own seal: no law, 
   assert.deepEqual(custodyBreaches(c), []);
   const d = clean();
   d.entries.push(parcel({ fault: true, reading: "bare" }));
-  assert.deepEqual(custodyBreaches(d), ["fault: storage/sealed/outbox/aa.bb (outbox) reads bare and breaks its row's law"]);
+  assert.deepEqual(custodyBreaches(d), ["fault: storage/sealed/outbox/aa.bb (outbox) reads bare and breaks its record's law"]);
   const e = clean();
   e.entries.push(parcel({ bare: "a parcel holds no key" }));
   assert.deepEqual(custodyBreaches(e), ["no law: storage/sealed/outbox/aa.bb (outbox) names a law for resting bare"]);
 });
 
-test("C4 — a fault mark that disagrees with its row reads as misread", () => {
+test("C4 — a fault mark that disagrees with its record reads as misread", () => {
   const c = clean();
-  c.entries[0] = row({ reading: "bare", fault: false });
+  c.entries[0] = rec({ reading: "bare", fault: false });
   assert.deepEqual(custodyBreaches(c), ["unsealed: identity/gate-root.bin (hot) reads bare", "fault misread: identity/gate-root.bin (hot, bare) reads fault=false"]);
   const d = clean();
   d.entries[1] = { ...d.entries[1], fault: true };
-  assert.deepEqual(custodyBreaches(d), ["fault: identity/.vessel-key.json (floor) reads bare and breaks its row's law"]);
+  assert.deepEqual(custodyBreaches(d), ["fault: identity/.vessel-key.json (floor) reads bare and breaks its record's law"]);
 });
 
 test("C5 — each file outside the table reads outside, with its reason", () => {
@@ -88,7 +88,7 @@ test("C5 — each file outside the table reads outside, with its reason", () => 
   ]);
 });
 
-test("C6 — a root that holds no vessel still answers a reading: no tree, no row, nothing outside", () => {
+test("C6 — a root that holds no vessel still answers a reading: no tree, no record, nothing outside", () => {
   const bare = mkdtempSync(join(tmpdir(), "lares-custody-census-bare-"));
   try {
     const custody = custodyReading(bare);

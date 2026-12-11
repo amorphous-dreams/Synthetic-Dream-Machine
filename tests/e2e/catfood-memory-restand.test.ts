@@ -11,7 +11,7 @@ import { join, relative } from "node:path";
 import { daemonWikiDir, openStaged, stageDir, type LarInstance } from "../harness/instance.js";
 import { expectEntry } from "../harness/journal-expect.js";
 
-const ROW = { stagePath: "catfood-memory-entry-76f4a2ff", text: "The memory crosses a re-stand by its stage path." };
+const TIDDLER = { stagePath: "catfood-memory-entry-76f4a2ff", text: "The memory crosses a re-stand by its stage path." };
 // An independent spelling of the house derivation (`stageMemeTitle`), so a drift in either reads red here.
 const titleFor = (stagePath: string): string => `lar:///ha.ka.ba/kahua/memory/${stagePath}`;
 /** One meta field by name, whatever column the canonical render aligns its `=` at. */
@@ -20,7 +20,7 @@ const field = (text: string, name: string): string | undefined =>
 const pathFor = (uri: string): string => uri.slice("lar:///".length);
 const carrier = (uri: string): string => {
   const path = pathFor(uri);
-  return `<<^ code=\`&#x0001;\` from=\`?\` to=\`${uri}\`>>\n<<^ code=\`&#x0002;\`>>\n\n\`\`\`toml meta\nuri-path = "${path}"\nkind = "memory"\nsteward = "catfood"\n\`\`\`\n\n! Catfood memory\n\n${ROW.text}\n\n<<^ code=\`&#x0003;\`>>\n\n<<^ code=\`&#x0004;\` to=\`?\`>>\n`;
+  return `<<^ code=\`&#x0001;\` from=\`?\` to=\`${uri}\`>>\n<<^ code=\`&#x0002;\`>>\n\n\`\`\`toml meta\nuri-path = "${path}"\nkind = "memory"\nsteward = "catfood"\n\`\`\`\n\n! Catfood memory\n\n${TIDDLER.text}\n\n<<^ code=\`&#x0003;\`>>\n\n<<^ code=\`&#x0004;\` to=\`?\`>>\n`;
 };
 
 let original: LarInstance | undefined;
@@ -49,7 +49,7 @@ describe("catfood memory survives a content-keyed re-stand", () => {
   });
 
   test("RED: rename the old state home, re-found, and re-pour the old projection with the same title, fields, and text", async () => {
-    const uri = titleFor(ROW.stagePath);
+    const uri = titleFor(TIDDLER.stagePath);
     const path = pathFor(uri);
     const source = join(originalRoot, "memory.mem");
     writeFileSync(source, carrier(uri));
@@ -101,9 +101,9 @@ describe("catfood memory survives a content-keyed re-stand", () => {
   }, 900_000); // LIVENESS: bound stalled stop/re-found/project events; assertions use event barriers and exact bytes.
 
   test("CONTROL: a changed stage path writes under a different title", async () => {
-    const changedPath = `${ROW.stagePath}-changed`;
+    const changedPath = `${TIDDLER.stagePath}-changed`;
     const changedUri = titleFor(changedPath);
-    expect(changedUri).not.toBe(titleFor(ROW.stagePath));
+    expect(changedUri).not.toBe(titleFor(TIDDLER.stagePath));
     const source = join(freshRoot, "changed-entry.mem");
     writeFileSync(source, carrier(changedUri));
     const put = await restored!.cli(["put", `title=${changedUri}`, "recipe=default", `file=${source}`, "json=true"]);
@@ -120,7 +120,7 @@ describe("catfood memory survives a content-keyed re-stand", () => {
     const refused = await restored!.cli(["put", `title=${malformedUri}`, "recipe=default", `file=${malformed}`, "json=true"]);
     expect(refused.json?.["ok"], `${refused.stdout}\n${refused.stderr}`).toBe(false);
     expect(JSON.stringify(refused.json?.["error"])).toContain("stage-path-shape");
-    const kept = await restored!.cli(["get", `title=${titleFor(ROW.stagePath)}`, "recipe=default", "meme=true", "mu=!0", "json=true"]);
-    expect(field(String(((kept.json?.["data"] as Record<string, unknown>)["meme"] as Record<string, unknown>)["text"]), "uri-path")).toBe(pathFor(titleFor(ROW.stagePath)));
+    const kept = await restored!.cli(["get", `title=${titleFor(TIDDLER.stagePath)}`, "recipe=default", "meme=true", "mu=!0", "json=true"]);
+    expect(field(String(((kept.json?.["data"] as Record<string, unknown>)["meme"] as Record<string, unknown>)["text"]), "uri-path")).toBe(pathFor(titleFor(TIDDLER.stagePath)));
   }, 120_000);
 });

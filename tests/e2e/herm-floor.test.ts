@@ -281,13 +281,13 @@ describe("the herm — the floor of the lararium cap stack", () => {
     // different verdict on a hearth. A rig that quietly lit a face would turn R5's LIFT green by
     // having nothing to lift — the shape `founding-witness` already refuses on the place half.
     //
-    // The roster rests sealed, and this vessel stands locked, so no command reads it here: a face's rows prove
+    // The roster rests sealed, and this vessel stands locked, so no command reads it here: a face's records prove
     // themselves by their NAMES instead. A face founding lands a persona root and its anchors in the identity
     // home, each under a name the carrier table spells; a floor that never lit a face holds neither.
-    const rowsNamed = (dir: string, name: RegExp): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
-      e.isDirectory() ? rowsNamed(join(dir, e.name), name) : name.test(e.name) ? [join(dir, e.name)] : []);
-    expect(rowsNamed(root, /^s-slots\.bin$/).length, "the walk found no founded identity home to read").toBe(1);   // CONTROL: the walk reads the founded custody
-    expect(rowsNamed(root, /persona-group-root|^anchors-h\d+\.json$/), "a face stands on the floor rig — every vector below measures a hearth, not a floor").toEqual([]);
+    const recordsNamed = (dir: string, name: RegExp): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+      e.isDirectory() ? recordsNamed(join(dir, e.name), name) : name.test(e.name) ? [join(dir, e.name)] : []);
+    expect(recordsNamed(root, /^s-slots\.bin$/).length, "the walk found no founded identity home to read").toBe(1);   // CONTROL: the walk reads the founded custody
+    expect(recordsNamed(root, /persona-group-root|^anchors-h\d+\.json$/), "a face stands on the floor rig — every vector below measures a hearth, not a floor").toEqual([]);
     // And the locked floor says so when asked: a sealed read beside it refuses and names the unlock, where it
     // once opened a second key session of its own.
     const asked = spawnSync(process.execPath, [CLI, "persona", "list", "json=true"], {

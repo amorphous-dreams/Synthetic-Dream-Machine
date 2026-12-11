@@ -53,13 +53,13 @@ test("B5 a named marker bars the assertions after the act; a marker above the ac
 test("B6 the three absence forms each read red alone, and a point read of an exit code or a boolean reads nothing", () => {
   const body = (line, name = "the thing holds") => `test("${name}", async () => {\n  await page.click("x");\n  ${line}\n});`;
   assert.equal(scanText("a.ts", body("expect(log).not.toContain(\"boom\");"))[0]?.rule, "not");
-  assert.equal(scanText("a.ts", body("expect(rows).toHaveLength(0);"))[0]?.rule, "zero");
+  assert.equal(scanText("a.ts", body("expect(entries).toHaveLength(0);"))[0]?.rule, "zero");
   assert.equal(scanText("a.ts", body("expect(count).toBe(0);"))[0]?.rule, "zero");
   assert.equal(scanText("a.ts", body("expect(state).toEqual([A]);"))[0]?.rule, "holds");
   assert.deepEqual(scanText("a.ts", body("expect(r.code).toBe(0);")), []);
   assert.deepEqual(scanText("a.ts", body("expect(state).toEqual([A]);", "the thing changes")), []);
   assert.deepEqual(scanText("a.ts", body("expect(flag).toBe(false);")), []);
-  assert.deepEqual(scanText("a.ts", "test(\"no act\", async () => {\n  expect(rows).toHaveLength(0);\n});"), []);
+  assert.deepEqual(scanText("a.ts", "test(\"no act\", async () => {\n  expect(entries).toHaveLength(0);\n});"), []);
 });
 test("B7 a poll on a near-shore event bars nothing about a far shore", () => {
   const near = 'test("the story holds", async () => {\n  await a.click();\n  await expect.poll(() => opened.length).toBe(1);\n  expect(await story()).toEqual([A]);\n});';

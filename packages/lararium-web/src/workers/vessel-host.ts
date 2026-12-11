@@ -6,7 +6,7 @@
  *
  * THE KEYS REST AT THE KEEPER (`keeper.worker.ts`, `@lararium/browser` browser-keeper-client): the page builds a keeper worker
  * beside this one and hands both ends of an act door; the host seats the keeper for its store before its house stands, so the
- * custody doors here ride the keeper's session (rows) and its act door (unlocks, binds, locks), and a rebuilt vessel worker
+ * custody doors here ride the keeper's session (lines) and its act door (unlocks, binds, locks), and a rebuilt vessel worker
  * finds every key where it rested.
  *
  * The islands (daemon, wiki) spawn nested from this worker.
@@ -41,7 +41,7 @@
  * face alone, or binds a new face's first slot by the session's own route, under the session's fence; its keys drop with the
  * session, and the landed answer names the face the tab selects next.
  *
- * THE CONSOLE DOOR ANSWERS BEFORE ANY UNLOCK (`verb`, `console-lines.ts`): its rows read public standing alone, so the host
+ * THE CONSOLE DOOR ANSWERS BEFORE ANY UNLOCK (`verb`, `console-lines.ts`): its lines read public standing alone, so the host
  * answers them for a session still asking, and for a connection that holds none. Every other request keeps its wait on admission.
  */
 declare const __LAR_WALK_DOOR__: boolean;
@@ -62,7 +62,7 @@ import type { PageToVessel, SeedRest, VesselBoot, VesselError, VesselStatus, Ves
 import { CeremonyRefused, standCeremonyDoor } from "./ceremony-door.js";
 import { ceremonyPlaceCard, PlaceCardRefused } from "./place-card.js";
 import { ConsoleRefused, standConsoleVerbs } from "../console-verbs.js";
-import { vesselConsoleRows } from "./console-lines.js";
+import { vesselConsoleLines } from "./console-lines.js";
 
 export interface VesselScope {
   postMessage(msg: VesselToPage, transfer?: Transferable[]): void;
@@ -225,7 +225,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     const end = result.connectionState.subscribe(ofThisLight((connection) => { for (const c of conns.values()) if (wearsLitFace(c)) statusTo(c, { connection }); }));
     if (lightNow === mine) endConnection = end;
     else end();
-    // A landed fleet join leaves its pending row once the vessel stands on its admit.
+    // A landed fleet join leaves its pending line once the vessel stands on its admit.
     if (admit) void browserFleetJoinSettle().catch((err: unknown) => console.warn("[vessel] the landed fleet join did not settle:", err));
     return result;
   };
@@ -515,7 +515,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
               // THE CONSOLE DOOR: the vessel's own table, read as the house stands at this call. It waits on no admission.
               reply(msg.callId, async () => {
                 if (!Array.isArray(msg.argv) || !msg.argv.every((word) => typeof word === "string")) throw new ConsoleRefused("usage", "a verb crosses as its argv path, one word per string");
-                return standConsoleVerbs(() => vesselConsoleRows({
+                return standConsoleVerbs(() => vesselConsoleLines({
                   idbName: () => firstBoot ? idbName : null,
                   house: async () => house ? house.catch(() => null) : null,
                   session: () => conn.session,

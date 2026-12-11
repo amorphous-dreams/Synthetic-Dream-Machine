@@ -73,10 +73,10 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ aligned · drift · foreign · unreachable
 
 ```memetic-wikitext
-<<has entity=`band` name=`aligned` params=`exit/0 fields/[[radius root rows exit]] ~ every item holds as declared`>>
-<<has entity=`band` name=`drift` params=`exit/1 fields/[[radius root rows exit]] ~ an item drifts from its declaration; tend converges it`>>
-<<has entity=`band` name=`foreign` params=`exit/3 fields/[[radius root rows exit]] ~ a hand changed a target the house last wrote`>>
-<<has entity=`band` name=`unreachable` params=`exit/4 fields/[[radius root rows exit]] ~ a target reads unreachable`>>
+<<has entity=`band` name=`aligned` params=`exit/0 fields/[[radius root tiddlers exit]] ~ every item holds as declared`>>
+<<has entity=`band` name=`drift` params=`exit/1 fields/[[radius root tiddlers exit]] ~ an item drifts from its declaration; tend converges it`>>
+<<has entity=`band` name=`foreign` params=`exit/3 fields/[[radius root tiddlers exit]] ~ a hand changed a target the house last wrote`>>
+<<has entity=`band` name=`unreachable` params=`exit/4 fields/[[radius root tiddlers exit]] ~ a target reads unreachable`>>
 ```
 
 <<~/ahu>>
@@ -106,6 +106,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;CVuqECXYNJQp6G2uES_ZToevtjhUqD980t0ZNHBylfA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;6M3xBU7fs8ET1xRkOLkGOkxzAlzIDv4d--hIa3pP7vU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

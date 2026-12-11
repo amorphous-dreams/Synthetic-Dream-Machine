@@ -5,7 +5,7 @@
 //       it would have left. The documents rest SEALED, so the search reads what they HOLD: the reader opens them through
 //       the vessel itself, under the published test route (`openedStored`). The negative's known positive: a
 //       credential planted in a sealed document reads red.
-//   K2  a wrong credential answers `no-slot-opens`, holds nothing, and moves no private row.
+//   K2  a wrong credential answers `no-slot-opens`, holds nothing, and moves no private entry.
 //                                                            control: the right one opens
 //   K3  unlock, lock, unlock: each unlock stands a fresh composition and the vessel answers a verb after each.
 //   K4  five wrong credentials spend the boot's attempts (four never do), each miss carrying the tries left: the right one
@@ -87,8 +87,8 @@ async function stand(root) {
   return { log: () => log, lives, stop, verb, said, env };
 }
 
-/** Every private row of the root's custody homes, by path, with a digest of its bytes. */
-function privateRows(node, root) {
+/** Every private entry of the root's custody homes, by path, with a digest of its bytes. */
+function privateEntries(node, root) {
   const prior = process.env.LAR_ROOT;
   process.env.LAR_ROOT = root;
   try {
@@ -130,15 +130,15 @@ test("the custody door opens the vessel key and leaves no trace of the credentia
     assert.match(vessel.log(), /TEST SCRATCH ROOT/, "the boot says aloud that a harness staged this root");
     await vessel.said(/stands holding no vessel key — dial its pūlama: lares wear/);
 
-    // ── K2: a wrong credential holds nothing and moves no private row ─────────────────────────────────────────
+    // ── K2: a wrong credential holds nothing and moves no private entry ─────────────────────────────────────────
     const WRONG = "a-wrong-guess-for-the-door-test";
-    const before = privateRows(node, root);
-    assert.ok(Object.keys(before).length > 0, "the census finds private rows to compare (a silent census proves nothing)");
+    const before = privateEntries(node, root);
+    assert.ok(Object.keys(before).length > 0, "the census finds private entries to compare (a silent census proves nothing)");
     const miss = await sendCustodyFrame(root, { op: "unlock", credentials: [{ kind: "passphrase", passphrase: WRONG }] });
     assert.equal(miss.reading, "no-slot-opens");
     assert.equal(miss.attemptsLeft, ATTEMPT_BUDGET - 1);
     assert.equal((await unlockTestCustody(root, "status")).unlocked, false, "K2: a miss holds nothing");
-    assert.deepEqual(privateRows(node, root), before, "K2: a miss moves no private row");
+    assert.deepEqual(privateEntries(node, root), before, "K2: a miss moves no private entry");
     const livesBefore = vessel.lives();
 
     // ── K2 control + K3: the right credential opens and stands a fresh composition ───────────────────────────
@@ -180,7 +180,7 @@ test("the custody door opens the vessel key and leaves no trace of the credentia
       assert.equal(stored.text.includes(word), false, `K1: no document records ${word}`);
     }
     const needles = [TEST_PASSPHRASE, WRONG];
-    // The digests a verb carrying the credential would have left in a verdict row, under every caller a CLI names.
+    // The digests a verb carrying the credential would have left in a verdict entry, under every caller a CLI names.
     const callers = new Set(["", ...[...stored.text.matchAll(/did:key:[A-Za-z0-9]+/g)].map((m) => m[0])]);
     for (const secret of [TEST_PASSPHRASE, WRONG]) {
       for (const who of callers) {

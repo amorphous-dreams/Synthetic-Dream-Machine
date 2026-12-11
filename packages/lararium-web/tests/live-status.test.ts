@@ -109,7 +109,7 @@ describe("the floor card the carriage door takes", () => {
   });
 });
 
-describe("the connection row publishes its mount as data", () => {
+describe("the connection line publishes its mount as data", () => {
   function fakeState(initial: BrowserConnectionSnapshot): BrowserConnectionState & { push(next: BrowserConnectionSnapshot): void } {
     let snapshot = initial;
     const listeners = new Set<(snapshot: BrowserConnectionSnapshot) => void>();
@@ -132,21 +132,21 @@ describe("the connection row publishes its mount as data", () => {
     const parent = document.createElement("div");
     const state = fakeState({ status: "connecting", gatePubKey: "gate-1" });
     const stop = mountLiveStatus(parent, state);
-    const row = parent.querySelector<HTMLElement>('[data-live-status="connection"]')!;
-    expect(row.getAttribute("data-standing")).toBe("connecting");
+    const line = parent.querySelector<HTMLElement>('[data-live-status="connection"]')!;
+    expect(line.getAttribute("data-standing")).toBe("connecting");
     // CONTROL: a pinned, unproven crossing names no gate key and no mount.
-    expect(row.hasAttribute("data-gate-key")).toBe(false);
-    expect(row.hasAttribute("data-wiki-doc-url")).toBe(false);
+    expect(line.hasAttribute("data-gate-key")).toBe(false);
+    expect(line.hasAttribute("data-wiki-doc-url")).toBe(false);
 
     state.push({ status: "connected", peer: { gatePubKey: "gate-1" }, wikiDocUrl: "automerge:doc" });
-    expect(row.getAttribute("data-gate-key")).toBe("gate-1");
-    expect(row.getAttribute("data-standing")).toBe("connected");
-    expect(row.getAttribute("data-wiki-doc-url")).toBe("automerge:doc");
+    expect(line.getAttribute("data-gate-key")).toBe("gate-1");
+    expect(line.getAttribute("data-standing")).toBe("connected");
+    expect(line.getAttribute("data-wiki-doc-url")).toBe("automerge:doc");
 
     state.push({ status: "disconnected", gatePubKey: "gate-1", wikiDocUrl: "automerge:doc" });
-    expect(row.hasAttribute("data-gate-key")).toBe(false);
-    expect(row.getAttribute("data-wiki-doc-url")).toBe("automerge:doc");
-    expect(row.textContent).toBe("disconnected · re-dials on next use — gate-1");
+    expect(line.hasAttribute("data-gate-key")).toBe(false);
+    expect(line.getAttribute("data-wiki-doc-url")).toBe("automerge:doc");
+    expect(line.textContent).toBe("disconnected · re-dials on next use — gate-1");
     stop();
   });
 });

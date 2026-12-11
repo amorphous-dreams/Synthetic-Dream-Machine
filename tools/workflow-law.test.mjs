@@ -205,7 +205,7 @@ test("WL7 RED: the canon doorstep reads ci.yml's scope job in every job a canon-
 // at the version the repo's `playwright` package resolves to. The check reads fields, never a lucky string shape: an unpinned tag,
 // a changed digest or a second image has no shape to match and still fails.
 const PIN = /mcr\.microsoft\.com\/playwright:v([0-9.]+)-noble@sha256:[0-9a-f]{64}/;
-// The values a field may carry instead of the literal: each one names a field this same law reads (the matrix row's `container`,
+// The values a field may carry instead of the literal: each one names a field this same law reads (the matrix vector's `container`,
 // the workflow `env`, or a shell variable the step set from them).
 const BY_REFERENCE = /^(\$\{\{\s*(matrix\.container|needs\.scope\.outputs\.playwright)\s*\}\}|\$\{?(PW_IMAGE|WELD_PW_IMAGE)\}?|"\$\{?(PW_IMAGE|WELD_PW_IMAGE|image)\}?"|\$\(tools\/pw-container\.sh --pin\)|"\$\(tools\/pw-container\.sh --pin\)")$/;
 const unquote = (v) => v.trim().replace(/^(["'])(.*)\1$/, "$2");
@@ -268,7 +268,7 @@ test("WL3 RED: no workflow installs Playwright, and every image field of every w
   }
   assert.deepEqual(found, []);
   assert.equal(literal, 0, "no workflow restates the pin: the capability probe holds it alone");
-  assert.equal(byRef, 0, "CONTROL: with the browser cells dim (tools/ci-cells.mjs BROWSER_DIM) no image field reads the pin; relit, ci.yml's two matrix rows and held-out's weld driver read it by reference again (three or more)");
+  assert.equal(byRef, 0, "CONTROL: with the browser cells dim (tools/ci-cells.mjs BROWSER_DIM) no image field reads the pin; relit, ci.yml's two matrix vectors and held-out's weld driver read it by reference again (three or more)");
 });
 
 test("WL4 CONTROL: an unpinned reference, a changed digest, a second image, a docker run and an install each fail; comments never count", () => {
@@ -312,8 +312,8 @@ const withFixture = (range, dependency) => ({
   [webManifest]: JSON.stringify({ ...originalWeb, devDependencies: { ...originalWeb.devDependencies, [fixtureName]: "workspace:*" } }),
   [`${fixtureDir}/package.json`]: JSON.stringify({ name: fixtureName, version: "1.0.0", engines: { node: range }, dependencies: dependency ?? {} }),
 });
-// THE BROWSER CELLS STAND DIM (tools/ci-cells.mjs BROWSER_DIM): ci.yml names no container row and no quick-job pw-container step now.
-// The closure laws below keep their teeth by reading ci.yml RELIT (the two rows' containers and one quick step restored in memory), so
+// THE BROWSER CELLS STAND DIM (tools/ci-cells.mjs BROWSER_DIM): ci.yml names no container vector and no quick-job pw-container step now.
+// The closure laws below keep their teeth by reading ci.yml RELIT (the two vectors' containers and one quick step restored in memory), so
 // relighting the real file finds the witness exact; `G55 dim CONTROL` reads the real file and finds no browser cell to judge.
 const relitCi = () => readFileSync(join(boundaryRoot, ".github/workflows/ci.yml"), "utf8")
   .replace(/(- cell: (?:web-tw5|cli-mesh)\n\s+engines: )''/g, `$1'chromium'\n            container: { image: "x", options: "--init" }`)
@@ -326,7 +326,7 @@ async function boundaryWitness(overlay = {}, { relit = true } = {}) {
 test("G55 dim CONTROL: with the lamps dim the real ci.yml names no browser cell and the witness reads clean", async () => {
   assert.deepEqual(await boundaryWitness({}, { relit: false }), []);
   const law = await import("./browser-node-boundary.mjs");
-  assert.ok(law.browserCells(relitCi()).length >= 3, "CONTROL: the relit file names the two rows and the quick job");
+  assert.ok(law.browserCells(relitCi()).length >= 3, "CONTROL: the relit file names the two vectors and the quick job");
 });
 const refuses = (diagnostics, cell, name) => assert.ok(
   diagnostics.some((d) => d.includes(cell) && d.includes(name)),

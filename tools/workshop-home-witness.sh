@@ -68,7 +68,7 @@ for f in carriers:
 listed = [l.strip() for l in manifest_path.read_text().splitlines() if l.strip() and not l.strip().startswith("#")]
 on_disk = {os.path.relpath(f, home / shelf)[: -len(".mem")] for f in carriers}
 for p in sorted(on_disk - set(listed)):
-    reds.append(f"UNLISTED {p}.mem stands in the home and no wave manifest row names it")
+    reds.append(f"UNLISTED {p}.mem stands in the home and no wave manifest entry names it")
 for p in sorted(set(listed) - on_disk):
     reds.append(f"MISSING  {p} the manifest names it and no carrier stands at wikis/workshop/{shelf}/{p}.mem")
 

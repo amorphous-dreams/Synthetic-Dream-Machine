@@ -2,17 +2,17 @@
 // with the BUILT tree, stand it, unlock it, and hold `lares vault status` to the carrier table.
 //
 // THE LAW IT HOLDS (lar:///ha.ka.ba/lararium/mesh/custody#/the-table). Every private file a vessel keeps at rest
-// answers to one row of the carrier table. `vault status` derives its whole reading from that table, so this
+// answers to one record of the carrier table. `vault status` derives its whole reading from that table, so this
 // witness reads the command's own answer and refuses a vessel that holds:
-//   · a hot or cold row that reads anything but sealed (a fault);
-//   · a row outside the vessel key that names no law for resting bare;
-//   · a private file no row names: an owner-only file, a file under the vessel key's seal, a writer's sidecar.
+//   · a hot or cold record that reads anything but sealed (a fault);
+//   · a record outside the vessel key that names no law for resting bare;
+//   · a private file no record names: an owner-only file, a file under the vessel key's seal, a writer's sidecar.
 //
 // EVERY ZERO HERE CARRIES A KNOWN POSITIVE. The clean reading runs first as the CONTROL; then the witness plants
 // each kind of stray, reads it named, removes it, and reads clean again. A reading that names nothing only counts
 // beside a reading, from the same instrument, that named something.
 //
-// THE ROTATION RIDES THE SAME TABLE. With a sealed file no row names standing in the storage home, an unbind that
+// THE ROTATION RIDES THE SAME TABLE. With a sealed file no record names standing in the storage home, an unbind that
 // rotates refuses by name and leaves both slots bound; with the stray gone the same act completes, the removed
 // route opens nothing, and the vessel stands again and unlocks under the route that stayed.
 //
@@ -99,7 +99,7 @@ async function main() {
     const identity = join(root, "hearth/identity");
     const storage = join(root, "hearth/vessel");
 
-    // ── the vessel stands, a person unlocks it: every row the unlock seeds rests on disk ──────────────────────
+    // ── the vessel stands, a person unlocks it: every record the unlock seeds rests on disk ──────────────────────
     vessel = await stand(root);
     const unlocked = await unlockTestCustody(root);
     step("the founded vessel stands and unlocks", unlocked?.reading === "opens" && unlocked?.held === true, JSON.stringify(unlocked));
@@ -108,22 +108,22 @@ async function main() {
     await vessel.stop();
     vessel = null;
 
-    // ── CONTROL: the clean reading, and proof that it reads rows of both kinds ────────────────────────────────
+    // ── CONTROL: the clean reading, and proof that it reads records of both kinds ────────────────────────────────
     const clean = census(root);
     step("CONTROL: the stopped vessel reads no fault and no private file outside the table", breaches(clean).length === 0, breaches(clean).join("; "));
     const sealed = clean.entries.filter((r) => r.reading === "sealed");
     const byLaw = clean.entries.filter((r) => r.bare !== null);
-    step("the reading holds rows under the vessel key and rows outside it by law", sealed.length >= 8 && byLaw.length >= 4 && sealed.length + byLaw.length === clean.entries.length,
-      `${sealed.length} sealed, ${byLaw.length} by law, ${clean.entries.length} rows`);
-    step("each bare row names its law: the vessel key, its log, the slot tree, the serving tree",
-      ["vessel-key", "vessel-kel", "s-slots", "sk-slots"].every((row) => byLaw.some((r) => r.record === row && r.reading === "bare")),
+    step("the reading holds records under the vessel key and records outside it by law", sealed.length >= 8 && byLaw.length >= 4 && sealed.length + byLaw.length === clean.entries.length,
+      `${sealed.length} sealed, ${byLaw.length} by law, ${clean.entries.length} records`);
+    step("each bare record names its law: the vessel key, its log, the slot tree, the serving tree",
+      ["vessel-key", "vessel-kel", "s-slots", "sk-slots"].every((record) => byLaw.some((r) => r.record === record && r.reading === "bare")),
       byLaw.map((r) => r.record).join(", "));
 
-    // ── RED: an owner-only file no row names ──────────────────────────────────────────────────────────────────
+    // ── RED: an owner-only file no record names ──────────────────────────────────────────────────────────────────
     const sideKey = join(identity, "side-key.json");
     writeFileSync(sideKey, "{}", { mode: 0o600 });
     let got = breaches(census(root));
-    step("RED: an owner-only file no row names reads outside the table", got.length === 1 && got[0] === "outside: identity/side-key.json (owner-only)", got.join("; "));
+    step("RED: an owner-only file no record names reads outside the table", got.length === 1 && got[0] === "outside: identity/side-key.json (owner-only)", got.join("; "));
     rmSync(sideKey);
 
     // ── RED: an orphan sidecar ────────────────────────────────────────────────────────────────────────────────
@@ -133,26 +133,26 @@ async function main() {
     step("RED: an orphan sidecar reads outside the table", got.length === 1 && got[0] === "outside: identity/gate-root.bin.s-sealing (sidecar)", got.join("; "));
     rmSync(sidecar);
 
-    // ── RED: a file spelled like a plain row answers to that row's law ────────────────────────────────────────
+    // ── RED: a file spelled like a plain record answers to that record's law ────────────────────────────────────────
     const restStray = join(storage, "sealed", "lockbox", "aa.bb.00000000000000000000000000000000");
     mkdirSync(join(storage, "sealed", "lockbox"), { recursive: true });
     writeFileSync(restStray, "a private key a hand dropped under a rest's spelling", { mode: 0o600 });
     got = breaches(census(root));
-    step("RED: a file under a rest row's spelling that fails its own name reads as a fault", got.length === 1 && got[0].startsWith("fault: storage/sealed/lockbox/aa.bb."), got.join("; "));
+    step("RED: a file under a rest record's spelling that fails its own name reads as a fault", got.length === 1 && got[0].startsWith("fault: storage/sealed/lockbox/aa.bb."), got.join("; "));
     rmSync(restStray);
     const sealedPlain = join(root, "hearth/nexus/nexus/carriage-consent/planted.json");
     mkdirSync(join(root, "hearth/nexus/nexus/carriage-consent"), { recursive: true });
     copyFileSync(join(identity, "gate-root.bin"), sealedPlain);
     got = breaches(census(root));
-    step("RED: a sealed file at a plain row's path reads as a fault", got.length === 1 && got[0] === "fault: seal/nexus/carriage-consent/planted.json (floor-plain) reads sealed and breaks its row's law", got.join("; "));
+    step("RED: a sealed file at a plain record's path reads as a fault", got.length === 1 && got[0] === "fault: seal/nexus/carriage-consent/planted.json (floor-plain) reads sealed and breaks its record's law", got.join("; "));
     rmSync(sealedPlain);
 
-    // ── RED: a file under the vessel key's seal that no row names, and the rotation it refuses ────────────────
+    // ── RED: a file under the vessel key's seal that no record names, and the rotation it refuses ────────────────
     const stray = join(storage, "stray.bin");
     copyFileSync(join(identity, "gate-root.bin"), stray);
     chmodSync(stray, 0o644);
     got = breaches(census(root));
-    step("RED: a sealed file no row names reads outside the table", got.length === 1 && got[0] === "outside: storage/stray.bin (s-seal)", got.join("; "));
+    step("RED: a sealed file no record names reads outside the table", got.length === 1 && got[0] === "outside: storage/stray.bin (s-seal)", got.join("; "));
     const bound = await bindTestCustody(root);
     step("a second route binds", bound.ok === true && bound.slots === 2, JSON.stringify(bound));
     const refusedRotation = await unbindTestCustody(root, { slotId: bound.slotId, rotate: true });
@@ -168,7 +168,7 @@ async function main() {
     routes = await routesOfTestCustody(root);
     step("the removed route opens nothing and the staying route opens", routes.first === "opens" && routes.second === "no-slot-opens" && routes.slots.length === 1, JSON.stringify(routes));
     const after = census(root);
-    step("every row rests sealed under the new vessel key, and nothing stands outside the table", breaches(after).length === 0 && after.entries.length === clean.entries.length, breaches(after).join("; "));
+    step("every record rests sealed under the new vessel key, and nothing stands outside the table", breaches(after).length === 0 && after.entries.length === clean.entries.length, breaches(after).join("; "));
     vessel = await stand(root);
     const again = await unlockTestCustody(root);
     step("the rotated vessel stands again and unlocks under the route that stayed", again?.reading === "opens" && again?.held === true && again?.standing === unlocked?.standing, JSON.stringify(again));

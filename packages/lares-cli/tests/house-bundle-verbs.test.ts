@@ -450,13 +450,13 @@ describe("the house bundle verbs", () => {
   test("carry-mints-an-empty-shared-wiki — every wiki the catalog holds carries, a wiki with no page and its share entry among them", async () => {
     const shares = [{ slug: "quiet", kind: "wiki" as const, read: "hearth-one", write: "", owner: "hearth-one" }];
     const before = oldVessel();
-    const { manifest } = await houseExport(out, { acceptOmissions: false, doors: { ...before.doors(), shareRows: { read: () => shares, write: () => {} }, userWikis: async () => ["quiet", "unshared"] } });
+    const { manifest } = await houseExport(out, { acceptOmissions: false, doors: { ...before.doors(), shareEntries: { read: () => shares, write: () => {} }, userWikis: async () => ["quiet", "unshared"] } });
     expect(manifest.files.some((f) => f.path.startsWith("wikis/quiet/"))).toBe(false);
     const after = refound();
     after.held = new Set(["garden"]);
     const wikiMints: string[] = [];
     let written: readonly unknown[] = [];
-    const doors = { ...after.doors(), mintWiki: async (slug: string) => { wikiMints.push(slug); after.held.add(slug); }, shareRows: { read: () => [], write: (entries: readonly unknown[]) => { written = entries; } } };
+    const doors = { ...after.doors(), mintWiki: async (slug: string) => { wikiMints.push(slug); after.held.add(slug); }, shareEntries: { read: () => [], write: (entries: readonly unknown[]) => { written = entries; } } };
     const preview = await houseImport(out, { apply: false, doors });
     expect(preview.minted).toEqual(["lar:///ha.ka.ba/bags/quiet", "lar:///ha.ka.ba/bags/unshared"]);
     expect(wikiMints).toEqual([]);
@@ -470,12 +470,12 @@ describe("the house bundle verbs", () => {
 
   test("carry-mints-no-wiki-another-face-stood — a wiki whose working layer another face's realm binds mints nothing under a face that holds no writer's seat: it waits by name, and the share landing alone hands that face what its entries grant", async () => {
     const before = oldVessel();
-    await houseExport(out, { acceptOmissions: false, doors: { ...before.doors(), shareRows: { read: () => [], write: () => {} }, userWikis: async () => ["quiet", "unshared"] } });
+    await houseExport(out, { acceptOmissions: false, doors: { ...before.doors(), shareEntries: { read: () => [], write: () => {} }, userWikis: async () => ["quiet", "unshared"] } });
     const after = refound();
     after.held = new Set(["garden"]);
     const wikiMints: string[] = [];
     // `quiet` stands bound under the owner face's realm (it imported first); this face holds no seat there, so it writes `personal`.
-    const doors = { ...after.doors(), mintWiki: async (slug: string) => { wikiMints.push(slug); after.held.add(slug); }, shareRows: { read: () => [], write: () => {} },
+    const doors = { ...after.doors(), mintWiki: async (slug: string) => { wikiMints.push(slug); after.held.add(slug); }, shareEntries: { read: () => [], write: () => {} },
       benchSeat: async (slug: string) => ({ bound: slug === "quiet", writeSlot: "personal" as const }) };
     const result = await houseImport(out, { apply: true, doors });
     expect(result.minted).toEqual(["lar:///ha.ka.ba/bags/unshared"]);

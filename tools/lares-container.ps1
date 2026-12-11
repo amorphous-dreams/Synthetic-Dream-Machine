@@ -29,7 +29,7 @@
 # A STOP NEVER DROPS CONTENT. While a vessel stands, `down` asks it first (`vessel census`, by compose exec, bounded): the
 # saves its sealed rest holds in memory alone and the carriers its disk projector has not settled. A save at rest under the
 # vessel's key (sealed-pending under its face, or an unnamed peer push in the vessel's inbox) has landed: the census names it
-# `kept`. A clean answer stops, printing each unasked and kept row it names; any item, or a census that cannot answer, prints
+# `kept`. A clean answer stops, printing each unasked and kept line it names; any item, or a census that cannot answer, prints
 # what it learned and refuses, naming the way that lands it, by the vessel's state (`wear N` where faces stand open and none
 # worn, `wear` where the key stands shut, a wait where a worn face holds it), then `down` again. No typed word stops
 # over an item. With no vessel standing, `down` runs as it always has.
@@ -682,9 +682,9 @@ function CensusBeforeStop {
   $c = RunCensus 'json=false'
   $out = $c.Out; $err = $c.Err; $rc = $c.Rc
   if ($rc -eq 0 -and ($out -split "`r?`n" | Where-Object { $_ -like 'census: clean*' })) {
-    # AN UNASKED ROW (an unnamed document's sync states alone, no content) leaves with the stop: each line names it, never silent.
+    # AN UNASKED LINE (an unnamed document's sync states alone, no content) leaves with the stop: each line names it, never silent.
     foreach ($l in ($err -split "`r?`n" | Where-Object { $_ -like 'census: unasked*' })) { [Console]::Error.WriteLine($l) }
-    # A KEPT ROW (its content at rest under the vessel's key) stays with the house: each line names it, never silent.
+    # A KEPT LINE (its content at rest under the vessel's key) stays with the house: each line names it, never silent.
     foreach ($l in ($err -split "`r?`n" | Where-Object { $_ -like 'census: kept*' })) { [Console]::Error.WriteLine($l) }
     # An owed write (a record at rest whose file the projector's queue still owes) stays with the house: each line names it.
     foreach ($l in ($err -split "`r?`n" | Where-Object { $_ -like 'census: owed*' })) { [Console]::Error.WriteLine($l) }
@@ -712,7 +712,7 @@ function CensusBeforeStop {
   if ($rc -eq 3) {
     [Console]::Error.WriteLine('lares-container: down refuses: the census names content that rests nowhere yet, and a stop now drops it:')
     Indent $out
-    # Each unasked row beside the items (sync states alone, no content): named, never hidden.
+    # Each unasked line beside the items (sync states alone, no content): named, never hidden.
     foreach ($l in ($err -split "`r?`n" | Where-Object { $_ -like 'census: unasked*' })) { [Console]::Error.WriteLine("  $l") }
     HeldOnlyLine $out
     RefuseStop $err
@@ -958,7 +958,7 @@ function SaveVesselLog([string]$id) {
 }
 # THE STOP'S OWN LINES JOIN THE SAVED LOG. The save above reads while the vessel still stands, so it ends before the
 # stand-down speaks. Once the vessel stopped and before its container leaves, the lines from its last `graceful shutdown`
-# line on (the flush spans, each `[sealed-rest]` stand-down row, `N save(s) leave unsealed`) append to that file as the
+# line on (the flush spans, each `[sealed-rest]` stand-down line, `N save(s) leave unsealed`) append to that file as the
 # engine printed them, and one line names their count. A stop that printed none appends nothing and says nothing; a log
 # that cannot be read never blocks the removal.
 $StandDownLines = 2000
@@ -1046,13 +1046,13 @@ function TagOutgoing {
   if ($LASTEXITCODE -eq 0) { [Console]::Error.WriteLine("lares-container: the outgoing image keeps the tag ${ImageRepo}:$tag") }
   else { [Console]::Error.WriteLine("lares-container: the outgoing image could not take the tag ${ImageRepo}:$tag; the build goes on") }
 }
-# The image the pūlama admitted last (its newest admission row, read from its state on the host). It may read empty.
+# The image the pūlama admitted last (its newest admission line, read from its state on the host). It may read empty.
 function PulamaAdmittedLast {
   $dir = Join-Path (Join-Path (Join-Path $House 'hearth') 'pulama') 'records'
   if (-not (Test-Path -PathType Container $dir)) { return '' }
-  $rows = @(Get-ChildItem -Path $dir -Filter '*.json' -File -ErrorAction SilentlyContinue | Where-Object { (Get-Content -Raw -LiteralPath $_.FullName -ErrorAction SilentlyContinue) -like '*lares/pulama/admitted/*' } | Sort-Object LastWriteTime -Descending)
-  if ($rows.Count -eq 0) { return '' }
-  $m = [regex]::Match((Get-Content -Raw -LiteralPath $rows[0].FullName), 'image\\*"\s*:\s*\\*"(sha256:[0-9a-f]{64})')
+  $files = @(Get-ChildItem -Path $dir -Filter '*.json' -File -ErrorAction SilentlyContinue | Where-Object { (Get-Content -Raw -LiteralPath $_.FullName -ErrorAction SilentlyContinue) -like '*lares/pulama/admitted/*' } | Sort-Object LastWriteTime -Descending)
+  if ($files.Count -eq 0) { return '' }
+  $m = [regex]::Match((Get-Content -Raw -LiteralPath $files[0].FullName), 'image\\*"\s*:\s*\\*"(sha256:[0-9a-f]{64})')
   if ($m.Success) { return $m.Groups[1].Value } else { return '' }
 }
 function PruneRevTags {
@@ -1061,26 +1061,26 @@ function PruneRevTags {
   $admitted = PulamaAdmittedLast
   $raised = ''
   try { $raised = (Get-Content -Raw -LiteralPath (Join-Path (Join-Path (Join-Path $House 'hearth') 'pulama') 'image') -ErrorAction Stop).Trim() } catch {}
-  $rows = @()
+  $lines = @()
   foreach ($t in $tags) {
     $t = "$t".Trim()
     if ($t -cnotmatch '^rev-([0-9a-f]{12}(-dirty)?|unlabeled-[0-9a-f]{1,12})$') { continue }
     $info = ((& docker image inspect --format '{{.Created}} {{.Id}}' "${ImageRepo}:$t" 2>$null) -join '').Trim()
     if ($LASTEXITCODE -ne 0 -or -not $info) { continue }
     $parts = $info -split ' '
-    $rows += [pscustomobject]@{ Created = $parts[0]; Id = $parts[1]; Tag = $t }
+    $lines += [pscustomobject]@{ Created = $parts[0]; Id = $parts[1]; Tag = $t }
   }
   $n = 0
-  foreach ($row in ($rows | Sort-Object -Property Created -Descending)) {
+  foreach ($line in ($lines | Sort-Object -Property Created -Descending)) {
     $n++
     if ($n -le $RevTagsKept) { continue }
-    $named = "${ImageRepo}:$($row.Tag)"
-    if ($admitted -and $row.Id -eq $admitted) { [Console]::Error.WriteLine("lares-container: keeps ${named}: the pūlama admitted it last"); continue }
-    if ($raised -and $row.Id -eq $raised) { [Console]::Error.WriteLine("lares-container: keeps ${named}: the image the pūlama last raised"); continue }
-    $runs = ((& docker ps -q --filter "ancestor=$($row.Id)" 2>$null) -join '').Trim()
+    $named = "${ImageRepo}:$($line.Tag)"
+    if ($admitted -and $line.Id -eq $admitted) { [Console]::Error.WriteLine("lares-container: keeps ${named}: the pūlama admitted it last"); continue }
+    if ($raised -and $line.Id -eq $raised) { [Console]::Error.WriteLine("lares-container: keeps ${named}: the image the pūlama last raised"); continue }
+    $runs = ((& docker ps -q --filter "ancestor=$($line.Id)" 2>$null) -join '').Trim()
     if ($LASTEXITCODE -ne 0 -or $runs) { [Console]::Error.WriteLine("lares-container: keeps ${named}: a container runs it"); continue }
     & docker rmi $named *> $null
-    if ($LASTEXITCODE -eq 0) { [Console]::Error.WriteLine("lares-container: pruned $named (created $($row.Created))") }
+    if ($LASTEXITCODE -eq 0) { [Console]::Error.WriteLine("lares-container: pruned $named (created $($line.Created))") }
     else { [Console]::Error.WriteLine("lares-container: $named could not prune; it stands") }
   }
 }
@@ -1114,9 +1114,9 @@ function BuildImage([string]$at, [string[]]$more) {
     if ($LASTEXITCODE -ne 0) { Die "the archive of $short did not unpack; nothing built" }
     Remove-Item -Force $tar -ErrorAction SilentlyContinue
     # Each submodule at the commit this revision pins (a gitlink: mode 160000), from its own checkout.
-    foreach ($row in @(& git -C $top ls-tree -r $rev)) {
-      $tab = $row.IndexOf("`t"); if ($tab -lt 0) { continue }
-      $meta = $row.Substring(0, $tab) -split ' '; $path = $row.Substring($tab + 1)
+    foreach ($line in @(& git -C $top ls-tree -r $rev)) {
+      $tab = $line.IndexOf("`t"); if ($tab -lt 0) { continue }
+      $meta = $line.Substring(0, $tab) -split ' '; $path = $line.Substring($tab + 1)
       if ($meta.Count -lt 3 -or $meta[1] -ne 'commit') { continue }
       $sha = $meta[2]
       $sub = Join-Path $top $path
@@ -1326,7 +1326,7 @@ function PriorRevision {
   $cur = ImageId
   $tags = @(& docker image ls --format '{{.Tag}}' $ImageRepo 2>$null)
   if ($LASTEXITCODE -ne 0) { return '' }
-  $rows = @()
+  $lines = @()
   foreach ($t in $tags) {
     $t = "$t".Trim()
     if ($t -cnotmatch '^rev-[0-9a-f]{12}$') { continue }
@@ -1334,10 +1334,10 @@ function PriorRevision {
     if ($LASTEXITCODE -ne 0 -or -not $info) { continue }
     $parts = $info -split ' '
     if ($parts.Count -lt 2 -or $parts[1] -eq $cur) { continue }
-    $rows += [pscustomobject]@{ Created = $parts[0]; Tag = $t }
+    $lines += [pscustomobject]@{ Created = $parts[0]; Tag = $t }
   }
-  if ($rows.Count -eq 0) { return '' }
-  $best = $rows | Sort-Object -Property Created -Descending | Select-Object -First 1
+  if ($lines.Count -eq 0) { return '' }
+  $best = $lines | Sort-Object -Property Created -Descending | Select-Object -First 1
   return (LabelOf "${ImageRepo}:$($best.Tag)")
 }
 $script:RRev = ''; $script:RHow = ''

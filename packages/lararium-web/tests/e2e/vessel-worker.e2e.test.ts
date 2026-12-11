@@ -6,7 +6,7 @@
  * route), the vessel's frames cross to the page, the projection paints, and the mirror stands on the first frame that names
  * the surface.
  *
- *   V1 — the page's workers include the vessel worker (`vessel.worker`), the vessel founds through it (the did row names
+ *   V1 — the page's workers include the vessel worker (`vessel.worker`), the vessel founds through it (the did line names
  *        the vessel's key the worker reported), the phases reach `live`, the page's first paint reads, and the mirror shows: the far-side barrier for
  *        every claim is the page's own reading of what the worker sent (a phase, a frame, a status).
  *   V2 — the page's own thread loads no vessel module: the window's own resource timeline (a worker's fetches land in that
@@ -46,7 +46,7 @@ test("V1/V2 — the page builds the vessel worker, the vessel founds through it,
     const workers = page.workers().map((w) => w.url());
     assert.ok(workers.some((url) => /\/assets\/vessel\.worker-[\w-]+\.js/.test(url)), `the page builds the vessel worker (workers: ${workers.join(", ") || "none"})`);
 
-    await page.waitForFunction(() => [...document.querySelectorAll("#vessel .row")].some((r) => r.querySelector(".k")?.textContent === "did" && /^0x[0-9a-f]{64}$/.test(r.querySelector(".v")?.textContent ?? "")), undefined, { timeout: WAIT });
+    await page.waitForFunction(() => [...document.querySelectorAll("#vessel .line")].some((r) => r.querySelector(".k")?.textContent === "did" && /^0x[0-9a-f]{64}$/.test(r.querySelector(".v")?.textContent ?? "")), undefined, { timeout: WAIT });
     await page.waitForFunction(() => (window as Window & { __larVesselMetrics?: unknown }).__larVesselMetrics !== undefined, undefined, { timeout: WAIT });
     await page.waitForFunction(() => document.querySelector("#mirror")?.getAttribute("data-lar-shown") === "mirror", undefined, { timeout: WAIT });
 

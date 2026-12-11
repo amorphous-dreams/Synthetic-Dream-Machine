@@ -108,7 +108,7 @@ export function larLockHome(): string {
 }
 
 /** `<root>/workspaces` — the operator-configured directories the host shim binds one by one (`/lar/workspaces/<name>`): a
- *  private shared wiki's workspace mirror rests in one where its share row names it (cabal-realm#/the-working-layer). Outside
+ *  private shared wiki's workspace mirror rests in one where its share entry names it (cabal-realm#/the-working-layer). Outside
  *  the hearth, so no re-founding reaches it; never inside the hearth (the shim refuses it; the checkout binds, road rank 4j). */
 export function larWorkspacesHome(): string {
   return join(larHouseRoot(), "workspaces");

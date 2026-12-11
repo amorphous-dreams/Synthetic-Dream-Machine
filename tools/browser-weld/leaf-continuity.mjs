@@ -82,8 +82,8 @@ async function liveReading(page) {
   }
   if (state.kind === "failed") throw new Error(`browser vessel boot refused: ${state.status}`);
   const surface = await page.evaluate(() => {
-    const rows = [...document.querySelectorAll("#vessel .row")];
-    const did = rows.find((row) => row.querySelector(".k")?.textContent === "did")?.querySelector(".v")?.textContent ?? "";
+    const lines = [...document.querySelectorAll("#vessel .line")];
+    const did = lines.find((line) => line.querySelector(".k")?.textContent === "did")?.querySelector(".v")?.textContent ?? "";
     return { did, vessel: document.getElementById("vessel")?.textContent ?? "" };
   });
   return { ...surface, kel: await readKelObservation(page) };
@@ -246,8 +246,8 @@ function instrumentBootSource(source) {
     `\n    console.log("[C4 boot] host:open-browser-vessel-settled");\n    _sendDomEvent = result.sendDomEvent;`,
   );
   body = body.replace(
-    /row\(vesselEl, "status", "live — sovereign local island", "ok"\);/,
-    `console.log("[C4 boot] host:paint-live");\n    row(vesselEl, "status", "live — sovereign local island", "ok");`,
+    /line\(vesselEl, "status", "live — sovereign local island", "ok"\);/,
+    `console.log("[C4 boot] host:paint-live");\n    line(vesselEl, "status", "live — sovereign local island", "ok");`,
   );
 
   // The generic daemon listener receives protocol breaths/ea/fault and the test-only worker markers.

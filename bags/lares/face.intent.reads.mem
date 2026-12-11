@@ -70,7 +70,7 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ pane
 
 ```memetic-wikitext
-<<has entity=`band` name=`pane` params=`exit/0 fields/[[rows outcomes strayAnswers refused standing delegations devices]] ~ the pane, one line per intent`>>
+<<has entity=`band` name=`pane` params=`exit/0 fields/[[entries outcomes strayAnswers refused standing delegations devices]] ~ the pane, one line per intent`>>
 ```
 
 <<~/ahu>>
@@ -100,6 +100,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;BrTQWiUYk_UIQJz9XeTF72rwUi49PPD3xmj0WSeFtxM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;DoRvn1g8jzgFl2H86LaucojIbaw1wVqZZYoVWduGqf4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

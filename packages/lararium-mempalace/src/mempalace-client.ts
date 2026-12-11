@@ -112,8 +112,8 @@ export interface TrajectoryStubLite {
  *  lar_ffz address → filed_at → chunk_index → drawer id (the stable last resort). Absent keys sort
  *  as empty/0, so within ONE handle (where the present keys are consistent) the order is total. */
 function compareHandleTurns(a: HandleTurn, b: HandleTurn): number {
-  // Absent ffz sorts LAST (sentinel) so a stamped row leads an unstamped one; within a handle the
-  // stamping is uniform, so all-absent rows tie here and fall through to filed_at.
+  // Absent ffz sorts LAST (sentinel) so a stamped entry leads an unstamped one; within a handle the
+  // stamping is uniform, so all-absent entries tie here and fall through to filed_at.
   const af = a.ffz || "￿", bf = b.ffz || "￿";
   if (af !== bf) return af < bf ? -1 : 1;
   const at = a.filedAt ?? "", bt = b.filedAt ?? "";

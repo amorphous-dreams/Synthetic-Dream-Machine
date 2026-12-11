@@ -132,7 +132,7 @@ export const MERGE_JOB = "Merge the cells";
  */
 export function heldOutDrivers(view, drivers = DRIVERS.map((d) => d.driver)) {
   const jobs = view?.jobs ?? [];
-  const rows = drivers.map((driver) => {
+  const entries = drivers.map((driver) => {
     const cells = jobs.filter((j) => driverOf(j.name, drivers) === driver);
     const red = cells.filter((j) => RED.has(j.conclusion)).map((j) => j.name.replace(/^Held-out · /, ""));
     const done = cells.filter((j) => j.status === "completed");
@@ -148,7 +148,7 @@ export function heldOutDrivers(view, drivers = DRIVERS.map((d) => d.driver)) {
   // This reader cannot know how many cells the run's own head planned, so one green cell per driver proves
   // little. The run's merge gate knows: it read every planned cell, and only its success says none went missing.
   const gate = jobs.find((j) => j.name === MERGE_JOB)?.conclusion === "success";
-  return { rows, other, gate };
+  return { entries, other, gate };
 }
 
 /**
@@ -164,11 +164,11 @@ export function readHeldOut({ runs, head, views = {}, behind = null }) {
   const newestFirst = [...runs].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
   const shown = newestFirst.find((r) => r.headSha === head) ?? newestFirst[0] ?? null;
   if (shown === null) {
-    return { state: "unread", why: "no held-out run stands on this branch: no container driver measured any head of it", head, run: null, runHead: null, coversHead: false, behind: null, url: null, drivers: heldOutDrivers(undefined).rows, other: [] };
+    return { state: "unread", why: "no held-out run stands on this branch: no container driver measured any head of it", head, run: null, runHead: null, coversHead: false, behind: null, url: null, drivers: heldOutDrivers(undefined).entries, other: [] };
   }
   const coversHead = shown.headSha === head;
-  const { rows, other, gate } = heldOutDrivers(views[shown.databaseId]);
-  const reds = rows.filter((r) => r.result === "failure");
+  const { entries, other, gate } = heldOutDrivers(views[shown.databaseId]);
+  const reds = entries.filter((r) => r.result === "failure");
   const ended = shown.status === "completed" ? shown.conclusion : shown.status;
   let state, why;
   if (!coversHead) {
@@ -179,11 +179,11 @@ export function readHeldOut({ runs, head, views = {}, behind = null }) {
     state = "red"; why = `run ${shown.databaseId} reads ${ended}: ${[...reds.map((r) => r.driver), ...other.map((o) => o.job)].join(", ")} failed`;
   } else if (shown.status !== "completed") {
     state = "unread"; why = `run ${shown.databaseId} still reads ${shown.status}`;
-  } else if (shown.conclusion === "success" && gate && rows.every((r) => r.result === "success")) {
+  } else if (shown.conclusion === "success" && gate && entries.every((r) => r.result === "success")) {
     state = "green"; why = `run ${shown.databaseId} completed success, every driver green and its merge gate with them`;
-  } else if (shown.conclusion === "success" && !rows.every((r) => r.result === "success")) {
+  } else if (shown.conclusion === "success" && !entries.every((r) => r.result === "success")) {
     // A green run whose view names a driver with no green cell: the run measured less than the drivers.
-    state = "unread"; why = `run ${shown.databaseId} completed success, and ${rows.filter((r) => r.result !== "success").map((r) => r.driver).join(", ")} answered no green cell in it`;
+    state = "unread"; why = `run ${shown.databaseId} completed success, and ${entries.filter((r) => r.result !== "success").map((r) => r.driver).join(", ")} answered no green cell in it`;
   } else if (shown.conclusion === "success") {
     state = "unread"; why = `run ${shown.databaseId} completed success, and its merge gate ("${MERGE_JOB}") answered no success: nothing says every planned cell ran`;
   } else if (WHOLE.has(shown.conclusion)) {
@@ -191,12 +191,12 @@ export function readHeldOut({ runs, head, views = {}, behind = null }) {
   } else {
     state = "unread"; why = `run ${shown.databaseId} completed ${shown.conclusion}: it measured this head in no whole way`;
   }
-  return { state, why, head, run: shown.databaseId, runHead: shown.headSha, coversHead, behind: coversHead ? 0 : behind, url: shown.url ?? null, drivers: rows, other };
+  return { state, why, head, run: shown.databaseId, runHead: shown.headSha, coversHead, behind: coversHead ? 0 : behind, url: shown.url ?? null, drivers: entries, other };
 }
 
 /** The third reading where the reader itself could not read the held-out runs: unread, with the reason. */
 export function heldOutUnreadable(head, reason) {
-  return { state: "unread", why: `the held-out runs could not be read (${reason})`, head, run: null, runHead: null, coversHead: false, behind: null, url: null, drivers: heldOutDrivers(undefined).rows, other: [] };
+  return { state: "unread", why: `the held-out runs could not be read (${reason})`, head, run: null, runHead: null, coversHead: false, behind: null, url: null, drivers: heldOutDrivers(undefined).entries, other: [] };
 }
 
 /** The third reading as the lines a person reads. */

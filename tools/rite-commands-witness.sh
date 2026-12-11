@@ -11,7 +11,7 @@
 #
 # So the reading is derived rather than trusted:
 #   · every FIRST word must appear in the live `lares help` projection
-#   · every SUB-DOOR must appear in its door's verb table, as `lares help json=true` projects the rows
+#   · every SUB-DOOR must appear in its door's verb table, as `lares help json=true` projects the lines
 #
 # It reads the BUILT binary, never the source — the same discipline the surface-parity witness keeps,
 # because a typecheck agrees with itself while a stale sibling dist ships a door that cannot load.
@@ -53,14 +53,14 @@ cmds = {m.group(1) for m in re.finditer(
 
 # THE HOST `lares` ANSWERS THE SHIM'S OWN VERBS. With the container house standing, the host's `lares <verb>` hands
 # a vessel verb to the shim with the same argv (`packages/lares-cli/src/host-bridge.ts`), and the bridge names the
-# verbs the shim alone answers (`SHIM_VERB_HELP`: `lares help up` reads its row there). So a bare `lares up` in
+# verbs the shim alone answers (`SHIM_VERB_HELP`: `lares help up` reads its line there). So a bare `lares up` in
 # a rite claims the shim's door, as a shim line does. The set DERIVES from the bridge's own table, each name held
 # against a `<verb>)` case in the shim, so a verb either side drops reads red here by name.
 _bridge = pathlib.Path("packages/lares-cli/src/host-bridge.ts").read_text()
 _table = re.search(r'const SHIM_VERB_HELP\b[^=]*=\s*\{(.*?)\n\};', _bridge, re.S)
 HOST_SHIM = set(re.findall(r'(?m)^\s*([a-z][a-z0-9-]*):\s*\{\s*usage:', _table.group(1))) if _table else set()
 if not HOST_SHIM:
-    print("[rite-commands] host-bridge.ts PARSED TO ZERO SHIM VERBS — the probe binds `<verb>: { usage:` rows of SHIM_VERB_HELP.")
+    print("[rite-commands] host-bridge.ts PARSED TO ZERO SHIM VERBS — the probe binds `<verb>: { usage:` lines of SHIM_VERB_HELP.")
     sys.exit(1)
 _shim = pathlib.Path("tools/lares-container.sh").read_text()
 _orphans = sorted(v for v in HOST_SHIM if not re.search(rf'(?m)^\s*{re.escape(v)}\)', _shim))
@@ -110,8 +110,8 @@ for m in re.finditer(
     cmds.add("found" if words[0] == "found" else m.group(1))
 cmds = sorted(cmds)
 
-# ── THE DOOR TABLES COME FROM THE CLI'S OWN ROWS ────────────────────────────────────────────────
-# Each command row carries the sub-verbs its dispatcher reads (`verbs`, packages/lares-cli/src/verb-table.ts),
+# ── THE DOOR TABLES COME FROM THE CLI'S OWN LINES ────────────────────────────────────────────────
+# Each command line carries the sub-verbs its dispatcher reads (`verbs`, packages/lares-cli/src/verb-table.ts),
 # and `lares help json=true` projects them. The witness reads that projection off the BUILT binary, so it keeps no
 # derivation of its own: the same tables every CLI law reads (tests/laws/harness.ts#verbTables). A table is a
 # flat list or a tree (`meme offer show`); a door with no table takes arguments, never sub-verbs.

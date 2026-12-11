@@ -64,7 +64,7 @@ describe("e2e/session-wears-the-lit-face", () => {
  *       refuses work by name while the worn face keeps writing, and a fresh light serves it again
  *   W7  EACH ARCHIVE NAMES ITS FACE (the 2026-11-20 custody incident): wear face 1 with face 0 lit beside it, stop the
  *       daemon, boot it again on the same root and wear face 1 again: face 1 stands (no `ArchiveIdentityMismatch`), and
- *       neither boot's log names a veil archive the seal refused, so no hive's Archive ever reached another face's row; a
+ *       neither boot's log names a veil archive the seal refused, so no hive's Archive ever reached another face's record; a
  *       write the lit sibling (face 0) made before the stop reads back after the boot, so the stop dropped none of its saves
  *
  * THE READ-ACROSS LEG — A LIT FACE RECEIVES VISITS (operator ruling 2026-11-20, the cross-face reach): the worn face reads the
@@ -373,7 +373,7 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
     expect(relit?.code, relit ? out(relit) : "never asked").toBe(0);
   }, 240_000);
 
-  test("W7 RED: wear face 1 with face 0 lit, stop, boot, wear face 1 again: it stands, and no Archive reached another face's row", async () => {
+  test("W7 RED: wear face 1 with face 0 lit, stop, boot, wear face 1 again: it stands, and no Archive reached another face's record", async () => {
     const door = await import(TEST_DOOR) as { unlockTestCustody: (root: string, act?: string, face?: number) => Promise<Record<string, unknown> | null> };
     const faceBagOf = (r: CliResult): string => ((data(r)["layers"] ?? []) as Array<{ bag: string }>).map((l) => l.bag).find((b) => /\/bags\/daemon-/.test(b)) ?? "";
     const wornBagOf = async (instance: LarInstance): Promise<string> => {
@@ -403,9 +403,9 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
     const preStop = await walk.cli(["vessel", "census", "json=true"]);
     const heldBefore = ((data(preStop)["census"] as { items?: Array<{ kind: string; bagId?: string | null }> } | undefined)?.items ?? []).filter((i) => i.kind === "held-save");
     expect(heldBefore, `a save waits in memory before the stop: ${out(preStop)}`).toEqual([]);
-    // THE STOP: every seat that rolls at the stand-down rests its Archive in its own face's row, or nowhere.
+    // THE STOP: every seat that rolls at the stand-down rests its Archive in its own face's record, or nowhere.
     await walk.stopDaemonOnly();
-    expect(walk.bootLog(), "the stop sealed no Archive into another face's row").not.toMatch(refusedSeal);
+    expect(walk.bootLog(), "the stop sealed no Archive into another face's record").not.toMatch(refusedSeal);
     const stopLines = walk.bootLog().split("\n").filter((l) => /held|waits|unsealed|teardown|shutdown/.test(l)).slice(-30).join("\n");
     // THE BOOT over the same root (the harness unlocks face 0), then face 1 worn again.
     restand = await openStaged({ root: walk.root, port: walk.port, tag: "two-face-walk-restand", found: async () => {} });
@@ -416,7 +416,7 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
     expect((wearAgain as { held?: boolean } | null)?.held, JSON.stringify(wearAgain)).not.toBe(false);
     expect(await awaitRendezvous(restand), restand.bootLog().slice(-800)).toBe(true);
     expect(await wornBagOf(restand), `face 1 never stood worn after the boot:\n${restand.bootLog().slice(-1600)}`).toBe(siblingBag);
-    expect(restand.bootLog(), "face 1's row restores its own identity").not.toContain("ArchiveIdentityMismatch");
+    expect(restand.bootLog(), "face 1's record restores its own identity").not.toContain("ArchiveIdentityMismatch");
     expect(restand.bootLog()).not.toMatch(/archive restores identity .* and the seed derives/);
     expect(restand.bootLog()).not.toMatch(refusedSeal);
     // THE SIBLING'S WRITE SURVIVED THE STOP: face 0, lit again beside face 1, reads it back from its own layer.

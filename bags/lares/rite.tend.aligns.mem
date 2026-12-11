@@ -74,9 +74,9 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ aligned · wrote · pending
 
 ```memetic-wikitext
-<<has entity=`band` name=`aligned` params=`exit/0 fields/[[rite mode wrote rows exit]] ~ every item holds`>>
-<<has entity=`band` name=`wrote` params=`exit/3 fields/[[rite mode wrote rows exit]] ~ this run wrote`>>
-<<has entity=`band` name=`pending` params=`exit/1 fields/[[rite mode wrote rows exit]] ~ a dry read finds items to write`>>
+<<has entity=`band` name=`aligned` params=`exit/0 fields/[[rite mode wrote tiddlers exit]] ~ every item holds`>>
+<<has entity=`band` name=`wrote` params=`exit/3 fields/[[rite mode wrote tiddlers exit]] ~ this run wrote`>>
+<<has entity=`band` name=`pending` params=`exit/1 fields/[[rite mode wrote tiddlers exit]] ~ a dry read finds items to write`>>
 ```
 
 <<~/ahu>>
@@ -106,6 +106,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;G1jKJdfO0wQdr_Nl-9GGQDfFeShzaF6YeydnfmhgFHQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;bq0CH7OepLW9itDTxK9AGuKkEW8OWP54LdKtDUN_Z4E`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -63,10 +63,10 @@ type FloorRecord = { tiddler?: { text?: string }; meta?: { authority?: string } 
 
 /**
  * Wait until the catalog doc's STORED history names the Kahu realm's standing registration for `bag` (the live system
- * documents rest in the realm, never in a catalog row), and answer the document url it names plus whether a catalog row
+ * documents rest in the realm, never in a catalog entry), and answer the document url it names plus whether a catalog entry
  * ALSO names the bag. Read off the vessel's own storage through a throwaway repo per read.
  */
-async function untilRealmNames(instance: LarInstance, catalogUrl: string, bag: string, ceilingMs = WAIT_CEILING_MS): Promise<{ docUrl: string; catalogRow: boolean }> {
+async function untilRealmNames(instance: LarInstance, catalogUrl: string, bag: string, ceilingMs = WAIT_CEILING_MS): Promise<{ docUrl: string; catalogEntry: boolean }> {
   const deadline = Date.now() + ceilingMs;
   for (;;) {
     const repo = new Repo({ storage: new NodeFSStorageAdapter(vesselStorageDir(instance)) });
@@ -74,7 +74,7 @@ async function untilRealmNames(instance: LarInstance, catalogUrl: string, bag: s
       const isle = await repo.find(catalogUrl as never);
       const doc = isle.doc() as { tiddlers?: Record<string, FloorRecord> };
       const docUrl = realmStandingDocUrl(doc as never, bag);
-      if (docUrl) return { docUrl, catalogRow: doc?.tiddlers?.[bag] !== undefined };
+      if (docUrl) return { docUrl, catalogEntry: doc?.tiddlers?.[bag] !== undefined };
     } catch { /* the stored doc is not yet loadable: the next read sees what has landed since */ }
     finally { await repo.shutdown().catch(() => {}); }
     if (Date.now() > deadline) throw new Error(`the stored catalog doc ${catalogUrl} never named a realm registration for ${bag} within ${ceilingMs}ms`);
@@ -88,14 +88,14 @@ describe.skipIf(!stagedTarget)("smoke — the vessel stands", () => {
     expect(await untilLogLine(lar, /live — wiki: lares/)).toMatch(/live — wiki: lares/);
   }, TEST_BUDGET_MS);
 
-  test("the Kahu realm names the live lares document, and no catalog row does", async () => {
+  test("the Kahu realm names the live lares document, and no catalog entry does", async () => {
     await untilLogLine(lar, /catalog:\s+automerge:[A-Za-z0-9]+/);
     const catalogUrl = bootDocUrl(lar, "catalog");
     expect(catalogUrl).toBeTruthy();
     const named = await untilRealmNames(lar, catalogUrl!, LARES_URI);
     expect(named.docUrl).toMatch(/^automerge:/);
-    // CONTROL: the catalog row that once named it retired with slice 3
-    expect(named.catalogRow).toBe(false);
+    // CONTROL: the catalog entry that once named it retired with slice 3
+    expect(named.catalogEntry).toBe(false);
   }, TEST_BUDGET_MS);
 
   test("CONTROL: a wait on a line the vessel never prints fails, naming the line", async () => {

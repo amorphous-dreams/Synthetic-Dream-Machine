@@ -644,11 +644,11 @@
         "type": "REPEAT1",
         "content": {
           "type": "SYMBOL",
-          "name": "table_row"
+          "name": "table_line"
         }
       }
     },
-    "table_row": {
+    "table_line": {
       "type": "TOKEN",
       "content": {
         "type": "PATTERN",

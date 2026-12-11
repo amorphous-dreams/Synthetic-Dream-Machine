@@ -72,16 +72,16 @@ async function freshDevice(): Promise<Page> {
 
 const tail = (page: Page): string => (consoles.get(page) ?? []).filter((l) => !l.startsWith("Warning: Global assignment")).slice(-120).join("\n");
 
-/** Wait for the vessel panel's status row to read live; a boot failure names itself. */
+/** Wait for the vessel panel's status line to read live; a boot failure names itself. */
 async function awaitLive(page: Page): Promise<void> {
-  const row = await page.waitForFunction(() => {
-    // The panel repaints whole once the vessel stands: its status row is the one keyed `status`.
-    const rows = [...document.querySelectorAll("#vessel .row")];
-    const t = rows.find((r) => r.querySelector(".k")?.textContent === "status")?.querySelector(".v")?.textContent ?? "";
+  const item = await page.waitForFunction(() => {
+    // The panel repaints whole once the vessel stands: its status line is the one keyed `status`.
+    const items = [...document.querySelectorAll("#vessel .line")];
+    const t = items.find((r) => r.querySelector(".k")?.textContent === "status")?.querySelector(".v")?.textContent ?? "";
     return t.startsWith("live") || t.startsWith("boot failed") ? t : false;
   }, undefined, { timeout: WAIT }).then((h) => h.jsonValue()).catch(() => "never live");
-  const phases = row === "never live" ? await page.locator("#phases").innerText().catch(() => "") : "";
-  expect(row, `phases: ${phases.replace(/\n/g, " · ")}\n${tail(page)}\n--- hearth ---\n${hearth?.bootLog().slice(-3000)}`).toMatch(/^live/);
+  const phases = item === "never live" ? await page.locator("#phases").innerText().catch(() => "") : "";
+  expect(item, `phases: ${phases.replace(/\n/g, " · ")}\n${tail(page)}\n--- hearth ---\n${hearth?.bootLog().slice(-3000)}`).toMatch(/^live/);
 }
 
 /** The floor read's outcome as the page paints it: verified, or the named reason it is not. */
@@ -105,7 +105,7 @@ function floorFiles(): { manifestFile: string; approvalFile: string } {
 }
 
 /**
- * The seat signs the manifest's exact bytes BEFORE the vessel stands: `nexus approve open` reads the sealed seat rows, which a
+ * The seat signs the manifest's exact bytes BEFORE the vessel stands: `nexus approve open` reads the sealed seat lines, which a
  * standing vessel's key session owns, so the approval rides the founding rite and only the release (a store verb) waits for the
  * live hearth.
  */
@@ -122,7 +122,7 @@ async function releaseGenesisFloor(): Promise<void> {
   expect(released.code, `${released.stderr}\n${released.stdout}`).toBe(0);
 }
 
-/** The crossing row's standing (`data-standing`) and the gate key a verified crossing proved (`data-gate-key`). */
+/** The crossing line's standing (`data-standing`) and the gate key a verified crossing proved (`data-gate-key`). */
 async function crossing(page: Page): Promise<{ standing: string | null; gateKey: string | null; text: string }> {
   return page.evaluate(() => {
     const el = document.querySelector('[data-live-status="connection"]');
@@ -130,7 +130,7 @@ async function crossing(page: Page): Promise<{ standing: string | null; gateKey:
   });
 }
 
-/** Wait until the crossing row reads `standing`; answer what it read last. */
+/** Wait until the crossing line reads `standing`; answer what it read last. */
 async function awaitStanding(page: Page, standing: string): Promise<{ standing: string | null; gateKey: string | null; text: string }> {
   await page.waitForFunction((want) => document.querySelector('[data-live-status="connection"]')?.getAttribute("data-standing") === want, standing, { timeout: WAIT }).catch(() => null);
   return crossing(page);

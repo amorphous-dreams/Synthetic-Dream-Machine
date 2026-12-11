@@ -16,7 +16,7 @@ uri-path  = "face.spirit.founds"
 
 ! face.spirit.founds ~ found ~ the course entry becomes the shrine's open acts
 
-`lares spirit found work=<pet> lead=<words>` reads `lar:///ha.ka.ba/memory/state/course`, selects the one top-level item whose lead words open with `lead=` (refusing `entry-absent` or `entry-ambiguous` with the count), and lands ONE Automerge change over the working bag: the course without the item, and the Spirit's shrine `lar:///ha.ka.ba/shrine/spirit/<pet>` with the item whole and verbatim in its `#/work-drives` slot (the slot founds under "The course rows this Spirit carries" where none stands, and the item appends where it does), so its numbered lines stand as the open acts om reads (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/weave#/work-drives`>>). The shrine already stands (`shrine-absent` names the skeleton and the write that lands it). The course's base and the shrine's family guard the change: where either moved since the read the door refuses `moved` naming which, and both stay as they stood. The lane's touch log appends after the change lands. `dry=true` previews the entry and lands nothing.
+`lares spirit found work=<pet> lead=<words>` reads `lar:///ha.ka.ba/memory/state/course`, selects the one top-level item whose lead words open with `lead=` (refusing `entry-absent` or `entry-ambiguous` with the count), and lands ONE Automerge change over the working bag: the course without the item, and the Spirit's shrine `lar:///ha.ka.ba/shrine/spirit/<pet>` with the item whole and verbatim in its `#/work-drives` slot (the slot founds under "The course entries this Spirit carries" where none stands, and the item appends where it does), so its numbered lines stand as the open acts om reads (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/weave#/work-drives`>>). The shrine already stands (`shrine-absent` names the skeleton and the write that lands it). The course's base and the shrine's family guard the change: where either moved since the read the door refuses `moved` naming which, and both stay as they stood. The lane's touch log appends after the change lands. `dry=true` previews the entry and lands nothing.
 
 <<~/ahu>>
 
@@ -80,8 +80,8 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ founded · preview
 
 ```memetic-wikitext
-<<has entity=`band` name=`founded` params=`exit/0 fields/[[verb bag decision work shrine course row created]] ~ the course lost the item and the shrine's work slot holds it`>>
-<<has entity=`band` name=`preview` params=`exit/0 fields/[[verb bag decision work shrine course row created]] ~ the entry the lead selects; nothing landed`>>
+<<has entity=`band` name=`founded` params=`exit/0 fields/[[verb bag decision work shrine course entry created]] ~ the course lost the item and the shrine's work slot holds it`>>
+<<has entity=`band` name=`preview` params=`exit/0 fields/[[verb bag decision work shrine course entry created]] ~ the entry the lead selects; nothing landed`>>
 ```
 
 <<~/ahu>>
@@ -110,6 +110,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;CYuhSmRGsD9RiiZkMLZXE6Vr8kzS2r-C_FEN0OJ5Rqc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;xdjk24_h4Oflr5lqgwbkvUM5q7PQBejcxRzI5kei_SM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -34,9 +34,9 @@ name: CI
 # The scope job (tools/ci-ignored-paths.mjs `laneScope`) reads the lane's diff against its merge base with develop:
 #   packages  — each path under `packages/<dir>/`, `tests/` or `TiddlyWiki5` names its workspace package, closed over every
 #               in-repo package whose package.json depends on it (`workspace:`), so a mesh change reaches tw5, node, web, cli...
-#   cells     — the test cells (TEST_CELLS in tools/ci-cells.mjs) holding a selected package. Every matrix row still raises
-#               (a job-level `if:` cannot read the matrix), and a row the selection leaves out skips every step behind
-#               `contains(needs.scope.outputs.cells, matrix.cell)`; a running row walks its selected packages alone, and the
+#   cells     — the test cells (TEST_CELLS in tools/ci-cells.mjs) holding a selected package. Every matrix vector still raises
+#               (a job-level `if:` cannot read the matrix), and a vector the selection leaves out skips every step behind
+#               `contains(needs.scope.outputs.cells, matrix.cell)`; a running vector walks its selected packages alone, and the
 #               Test gate owes their reports alone (`--select`).
 #   witnesses — the witness cells and their gate run on a lane when canon moved beside code, when a source genesis carries moved
 #               (`isGenesisSource`: the engine's inputs, a packed plugin file), or when the full battery runs.

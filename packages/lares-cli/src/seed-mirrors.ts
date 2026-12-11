@@ -100,7 +100,7 @@ export interface MirrorDoors {
    */
   readonly benchSeat?: (slug: string) => Promise<{ readonly writeSlot: "working" | "personal" | null; readonly bound: boolean }>;
   /** The share entries the vessel-private file holds (`config/share.tid`); absent: none. */
-  readonly shareRows?: () => readonly ShareEntry[];
+  readonly shareEntries?: () => readonly ShareEntry[];
   /** Land the shares again (`share-apply`), seating each named face by pet-name; null where no vessel answers. Absent: no landing. */
   readonly landShares?: () => Promise<Record<string, unknown> | null>;
 }
@@ -421,8 +421,8 @@ export async function seedMirrors(opts: SeedMirrorsOpts): Promise<MirrorSeedResu
     // it mints and lays at THAT face's wear alone, so a re-founding never hands a wiki to whichever face lays first.
     const mountFace = mountFaceOf(faces);
     // THE OWNER GATE READS EVERY SHARE ENTRY, a workspace-only lay too: a sourced wiki another face owns waits for that face's wear.
-    const shareRows = doors.shareRows?.() ?? [];
-    const ownerOf = (slug: string): string | null => shareRows.find((r) => r.kind === "wiki" && r.slug === slug)?.owner ?? null;
+    const shareEntries = doors.shareEntries?.() ?? [];
+    const ownerOf = (slug: string): string | null => shareEntries.find((r) => r.kind === "wiki" && r.slug === slug)?.owner ?? null;
     const seatOf = async (slug: string): Promise<{ writeSlot: "working" | "personal" | null; bound: boolean }> =>
       litRelation === null || doors.benchSeat === undefined ? { writeSlot: "working", bound: true } : doors.benchSeat(slug);
     /** Why the daemon mount may not lay this wiki's folders now, or null where it may. */
@@ -441,7 +441,7 @@ export async function seedMirrors(opts: SeedMirrorsOpts): Promise<MirrorSeedResu
     // A SHARED WIKI MINTS FROM ITS SHARE ENTRY, at its owner's wear, even where no page of it reached a mirror (a face's put into
     // a wiki it never woke projects nowhere until the wake): the entry names the wiki, so the wiki stands again for its faces.
     // A workspace-only lay mints nothing from a share entry and lands no share (below): it lays the checkout's workspace folders alone.
-    const sharedWikis = shareRows.filter((r) => r.kind === "wiki" && !isPrivateProjectionSlug(r.slug) && !doors.sourced(r.slug)).map((r) => r.slug);
+    const sharedWikis = shareEntries.filter((r) => r.kind === "wiki" && !isPrivateProjectionSlug(r.slug) && !doors.sourced(r.slug)).map((r) => r.slug);
     const mintable = [...new Set([...houseBags, ...houseWikis, ...sharedWikis])].sort();
     const held = mintable.length > 0 ? await doors.heldSlugs() : new Set<string>();
     /** The slugs this lay minted (or would mint, in a preview): each stands for the waves after it. */
@@ -458,7 +458,7 @@ export async function seedMirrors(opts: SeedMirrorsOpts): Promise<MirrorSeedResu
       minted.push(wikiBagUri(slug));
       // A WIKI mints through the wiki door (`init-wiki`), so its recipe entry stands and `recipe=<slug>` answers; a plain bag
       // through CREATE, which stands the bag alone.
-      const asWiki = doors.mintWiki !== undefined && (houseWikis.includes(slug) || shareRows.some((r) => r.kind === "wiki" && r.slug === slug));
+      const asWiki = doors.mintWiki !== undefined && (houseWikis.includes(slug) || shareEntries.some((r) => r.kind === "wiki" && r.slug === slug));
       if (apply) await (asWiki ? doors.mintWiki!(slug) : doors.mintBag(wikiBagUri(slug)));
     }
     for (const slug of houseBags) {
@@ -490,7 +490,7 @@ export async function seedMirrors(opts: SeedMirrorsOpts): Promise<MirrorSeedResu
     // THE SHARES LAND AGAIN, before any face's personal layer lays: each shared wiki's seats come back by pet-name once its
     // owner's wear stood it, and the landing lifts each entry carried for the worn face into its own catalog half, so a reader's
     // own wear mounts the wiki its page lays into.
-    if (apply && doors.landShares !== undefined && shareRows.length > 0) {
+    if (apply && doors.landShares !== undefined && shareEntries.length > 0) {
       const applied = await doors.landShares().catch(() => null);
       if (applied !== null) {
         const benches = Array.isArray(applied["workingLayers"]) ? applied["workingLayers"] as Array<Record<string, unknown>> : [];
@@ -581,8 +581,8 @@ export async function readBenchLag(doors: MirrorDoors): Promise<{ readonly dir: 
   const benches: Array<{ slug: string; toBag: string; planned: string[]; mounts: boolean | null; why?: string }> = [];
   // THE OWNER GATE, as the lay reads it (`benchGate`): an unbound working layer whose share entry names another face as owner waits for
   // that face's wear. The worn face reads off the faces door; one that reads nowhere leaves an owned working layer unread.
-  const shareRows = doors.shareRows?.() ?? [];
-  const ownerOf = (slug: string): string | null => shareRows.find((r) => r.kind === "wiki" && r.slug === slug)?.owner ?? null;
+  const shareEntries = doors.shareEntries?.() ?? [];
+  const ownerOf = (slug: string): string | null => shareEntries.find((r) => r.kind === "wiki" && r.slug === slug)?.owner ?? null;
   let worn: { readonly lit: boolean; readonly petname: string | null } | null = null;
   try { const m = mountFaceOf(await doors.faces()); worn = { lit: m !== null, petname: m?.petname ?? null }; } catch { worn = null; }
   for (const slug of slugs) {
@@ -701,6 +701,6 @@ export const LIVE_MIRROR_DOORS: MirrorDoors = {
     const out = summaryOutput(await runVerb("working-layer-seat", { slug }, await vesselDid())) as { writeSlot?: unknown; bound?: unknown } | null;
     return { writeSlot: out?.writeSlot === "working" || out?.writeSlot === "personal" ? out.writeSlot : null, bound: out?.bound === true };
   },
-  shareRows: () => { try { const text = LIVE_SHARE_DOORS.file.read(); return text === null ? [] : parseShareFile(text); } catch { return []; } },
+  shareEntries: () => { try { const text = LIVE_SHARE_DOORS.file.read(); return text === null ? [] : parseShareFile(text); } catch { return []; } },
   landShares: async () => landShares(LIVE_SHARE_DOORS, await LIVE_SHARE_DOORS.faces()),
 };

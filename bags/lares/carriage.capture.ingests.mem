@@ -83,7 +83,7 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ previewed · applied · conflict
 
 ```memetic-wikitext
-<<has entity=`band` name=`previewed` params=`exit/0 fields/[[toBag scanned new changed unchanged nonNfc wouldFault kapae refusedShadows skipped rows]] ~ the scan and diff; nothing submitted`>>
+<<has entity=`band` name=`previewed` params=`exit/0 fields/[[toBag scanned new changed unchanged nonNfc wouldFault kapae refusedShadows skipped tiddlers]] ~ the scan and diff; nothing submitted`>>
 <<has entity=`band` name=`applied` params=`exit/0 ~ the island answered per carrier; the line names each decision and any fresher canon a working copy now shadows`>>
 <<has entity=`band` name=`conflict` params=`~ a carrier stands in a conflict against the records; nothing landed for it, the rest applied, and the run ends under the conflict exit class`>>
 ```
@@ -116,6 +116,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;dkqHYXxnV_CmV8yKG13mFTwV7Cp5TwAsKOBboECYhAU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Qjvf95VErD8SVy5xJj4RRECMkBsnL-99-5I15j8SL1s`>>
 
 <<^ code=`&#x0004;` to=`?`>>

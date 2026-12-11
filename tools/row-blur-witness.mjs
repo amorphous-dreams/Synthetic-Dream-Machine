@@ -57,6 +57,8 @@ const SKIP_PATH = [
   /^third-party\//,
   /^packages\/lararium-tw5\/offerings\//,
   /^packages\/lararium-sensorium\/fixtures\//,
+  // The Kumulipo translations (Beckwith, Liliʻuokalani) row their canoes in a published text the house only quotes.
+  /^packages\/lararium-sensorium\/scripts\/fixtures\//,
   /^packages\/lararium-tw5\/plugins\//,
   /^packages\/lararium-tw5\/tiddlers-lararium\/heleuma-[^/]+\.tid$/,
   /\.generated\.ts$/,
@@ -80,10 +82,12 @@ const FOREIGN = [
   // Third-party symbols canon names while it describes another system: Datasette's limit, cr-sqlite's two clocks.
   /\bmax_returned_rows\b/g,
   /\b(?:local_)?row_time\b/g,
+  // TiddlyWiki's own table classes, which a camera golden captures as the engine renders them.
+  /\b(?:even|odd)Row\b/g,
 ];
 /** The textarea / TW5 edit-widget `rows` attribute, foreign only on a line that opens such an element. */
-const EDIT_ROWS = /\brows=(?=["'{<])/g;
-const EDIT_LINE = /<\$edit|<textarea|\$edit-text|edit-text/;
+const EDIT_ROWS = /\brows(?:=(?=["'{<])|: (?="\d))/g;
+const EDIT_LINE = /<\$edit|<textarea|"textarea"|\$edit-text|edit-text/;
 
 /** The area a path counts under: `packages/<pkg>`, `bags/<bag>`, or its top-level dir. */
 export function areaOf(path) {

@@ -142,7 +142,7 @@ describe("the share door", () => {
     const standing = serializeShareFile([{ slug: "cold-shelf", kind: "wiki", read: "the referee", write: "", owner: "joshua-fontany" }]);
     const f = fake({ file: standing });
     expect(await cmdShare("bag", f.doors)(args(["cold-shelf"], { read: "h1 h2" }))).toBe(2);
-    expect(f.err.join("\n")).toMatch(/share-kind-standing: "cold-shelf" stands shared as a wiki row.*unshare it first \(`lares wiki share cold-shelf remove=true`\)/);
+    expect(f.err.join("\n")).toMatch(/share-kind-standing: "cold-shelf" stands shared as a wiki entry.*unshare it first \(`lares wiki share cold-shelf remove=true`\)/);
     expect(f.file(), "the wiki tiddler stands whole").toBe(standing);
     expect(f.verbs).toEqual([]);
     expect(await cmdShare("wiki", f.doors)(args(["cold-shelf"], {}, { remove: true }))).toBe(0);

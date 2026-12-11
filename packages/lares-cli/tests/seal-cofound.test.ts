@@ -62,15 +62,15 @@ async function vault(label: string): Promise<Vault> {
   return v;
 }
 const at = (v: Vault): void => { process.env["LAR_ROOT"] = v.root; };
-const faceRow = (v: Vault, file: string): string => {
+const faceRecord = (v: Vault, file: string): string => {
   const face = readFaceIndexSync(v.custody.homes.identity).faces[0];
   if (!face || !("fcid" in face)) throw new Error("founding face h0 does not stand");
   return join(v.custody.homes.identity, "faces", face.fcid, file);
 };
 const expectFoundingEntries = (v: Vault, fingerprint: string, verifyingKey: string): void => {
-  expect(readFckCarrier(readFileSync(faceRow(v, `cofound-h0-${fingerprint}.json`)))).toBe("sealed");
+  expect(readFckCarrier(readFileSync(faceRecord(v, `cofound-h0-${fingerprint}.json`)))).toBe("sealed");
   const keyName = createHash("sha256").update(`cadence-key\n${verifyingKey.toLowerCase()}`).digest("hex").slice(0, 32);
-  expect(readFckCarrier(readFileSync(faceRow(v, `cadence-key-h0-${keyName}.bin`)))).toBe("sealed");
+  expect(readFckCarrier(readFileSync(faceRecord(v, `cadence-key-h0-${keyName}.bin`)))).toBe("sealed");
 };
 
 const nexus = (positional: string[], options: Record<string, string> = {}, flags: Record<string, boolean> = { json: true }): ParsedArgs =>

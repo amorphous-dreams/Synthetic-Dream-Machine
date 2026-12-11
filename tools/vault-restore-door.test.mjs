@@ -170,11 +170,11 @@ test("a face cut on one vessel restores onto a fresh one through its custody doo
     assert.equal(everything.includes(a.body.root.signingKey), false, "no file under the restored root holds the root's seed in the clear");
     assert.equal(everything.includes(a.bundleKey), false, "no file under the restored root holds the bundle key");
 
-    // ── the restored vessel's rows answer to the carrier table: the restore's own rows among them ───────────────
+    // ── the restored vessel's records answer to the carrier table: the restore's own records among them ───────────────
     const custody = custodyReading(rootB);
-    assert.deepEqual(custodyBreaches(custody), [], "the restored vessel holds no row at fault and no private file outside the carrier table");
-    assert.ok(custody.entries.some((r) => r.record === "persona-root" && r.reading === "sealed"), "CONTROL: the reading names the restored root's own row");
-    assert.equal(custody.entries.some((r) => r.record === "restore-pending"), false, "the restore's commit row left once the face stood lit");
+    assert.deepEqual(custodyBreaches(custody), [], "the restored vessel holds no record at fault and no private file outside the carrier table");
+    assert.ok(custody.entries.some((r) => r.record === "persona-root" && r.reading === "sealed"), "CONTROL: the reading names the restored root's own record");
+    assert.equal(custody.entries.some((r) => r.record === "restore-pending"), false, "the restore's commit record left once the face stood lit");
 
     // ── R4: another face's bundle meets the vessel that holds this one ─────────────────────────────────────────
     const rootC = stageFounded("c", "the potter");

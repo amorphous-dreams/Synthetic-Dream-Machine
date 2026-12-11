@@ -25,7 +25,7 @@
 // shipping as a plugin tiddler), `bound` (a file outside the wiki that a wiki carrier names by
 // `source-file` or a `#source` edge), or `unbound`. The census REPORTS and never refuses: an unbound file
 // breaks nothing today, and the count only helps while it stays honest. `--census` prints the kind table
-// and every unbound path; `--json` beside it prints the rows. A path no rule names reads `unclassified`.
+// and every unbound path; `--json` beside it prints the lines. A path no rule names reads `unclassified`.
 import { execFileSync } from "child_process";
 import { existsSync } from "fs";
 import { fileURLToPath } from "url";
@@ -136,20 +136,20 @@ export function census(entries, textOf, exempt = new Map()) {
     if (targets.length > 0) codeMemes++;
     for (const t of targets) named.add(t);
   }
-  const rows = [], byKind = {}, unclassified = [];
+  const lines = [], byKind = {}, unclassified = [];
   const tally = { wiki: 0, bound: 0, unbound: 0, exempt: 0 };
   for (const { path, mode } of entries) {
     const kind = kindOf(path, { gitlink: mode === "160000", hasMeta: paths.has(`${path}.meta`) });
     const state = exempt.has(path) ? "exempt" : WIKI_KINDS.has(kind) ? "wiki" : named.has(path) ? "bound" : "unbound";
-    rows.push({ path, kind, state });
+    lines.push({ path, kind, state });
     (byKind[kind] ??= { wiki: 0, bound: 0, unbound: 0, exempt: 0 })[state]++;
     tally[state]++;
     if (kind === "unclassified") unclassified.push(path);
   }
-  return { total: rows.length, ...tally, codeMemes, byKind, unclassified, stale: [...exempt.keys()].filter(path => !paths.has(path)), rows };
+  return { total: lines.length, ...tally, codeMemes, byKind, unclassified, stale: [...exempt.keys()].filter(path => !paths.has(path)), lines };
 }
 
-/** The tracked index as `{ path, mode }` rows; the mode tells a gitlink from a file. */
+/** The tracked index as `{ path, mode }` lines; the mode tells a gitlink from a file. */
 function trackedEntries(repo) {
   return execFileSync("git", ["ls-files", "-s", "-z"], { cwd: repo, encoding: "utf8", maxBuffer: 1 << 28 })
     .split("\0").filter(Boolean).map(line => {
@@ -175,7 +175,7 @@ function printCensus(result, table) {
     console.log(`  ${k.padEnd(width)}  ${cell(c.wiki, 6)}  ${cell(c.bound, 6)}  ${cell(c.unbound, 7)}  ${cell(c.exempt, 6)}`);
   }
   console.log("\n  unbound, by kind:");
-  for (const k of kinds) for (const r of result.rows) if (r.kind === k && r.state === "unbound") console.log(`    ${k}  ${r.path}`);
+  for (const k of kinds) for (const r of result.lines) if (r.kind === k && r.state === "unbound") console.log(`    ${k}  ${r.path}`);
   console.log("");
 }
 

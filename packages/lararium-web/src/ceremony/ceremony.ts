@@ -27,7 +27,7 @@ function refuse(refusal: string): void {
   $("ceremony-form").hidden = true;
 }
 
-/** The card leaves the document as the ask settles: no code row stays painted. */
+/** The card leaves the document as the ask settles: no code record stays painted. */
 function unpaintCard(): void {
   const card = document.getElementById("ceremony-card");
   if (card) { card.textContent = ""; card.hidden = true; }
@@ -52,14 +52,14 @@ function paint(ask: CeremonyAsk, port: MessagePort): void {
           : "Enter this browser's passphrase to clear it. Its secrets will then rest in the clear in this browser's storage.";
   $("ceremony-face").textContent = ask.face ?? "this browser";
   $("ceremony-digest").textContent = ask.digest;
-  // A CARD ASK paints its card for the person to copy onto paper; the typed code rows answer it. No other ask paints one.
+  // A CARD ASK paints its card for the person to copy onto paper; the typed code records answer it. No other ask paints one.
   const card = $("ceremony-card");
   card.textContent = ask.kind === "card" ? (ask.card ?? []).join("\n") : "";
   card.hidden = ask.kind !== "card";
   const pass = $("ceremony-pass") as HTMLInputElement;
   const again = $("ceremony-again") as HTMLInputElement;
   pass.autocomplete = ask.kind === "bind-first" ? "new-password" : ask.kind === "card" ? "off" : "current-password";
-  pass.placeholder = ask.kind === "card" ? "the three code rows" : "";
+  pass.placeholder = ask.kind === "card" ? "the three code records" : "";
   again.required = ask.kind === "bind-first";
   again.hidden = ask.kind !== "bind-first";
   const passkey = $("ceremony-passkey") as HTMLButtonElement;

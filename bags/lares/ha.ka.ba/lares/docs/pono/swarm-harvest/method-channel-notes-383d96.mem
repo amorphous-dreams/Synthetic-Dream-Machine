@@ -184,7 +184,7 @@ Two, both load-bearing:
 
 > "### Circle Privacy (Maximum Protection)
 > ✅ **Circle IDs never stored in FeedItems** — Cannot reverse-engineer who's in a Circle · Cannot enumerate Circle members from public data
-> ✅ **Feed rows are per-viewer** — Only the viewer can see their Feed rows · **Cannot query 'who else saw this post'**"
+> ✅ **Feed entries are per-viewer** — Only the viewer can see their Feed entries · **Cannot query 'who else saw this post'**"
 
 *(High confidence — verbatim.)* This is the sharpest technical expression of the idea in the whole corpus: the server itself is built so that it cannot answer "who follows whom."
 
@@ -214,7 +214,7 @@ So the same object that is one person's contact list is also a community's role 
 
 **But the inversion does not survive the scale-up, and the docs say so.** `UNIFIED_FEED_SYSTEM.md`:
 
-> "✅ **Write amplification for privacy** — 1000 Circle members = 1000 Feed rows. **Trade-off: Write cost for read speed + privacy**"
+> "✅ **Write amplification for privacy** — 1000 Circle members = 1000 Feed entries. **Trade-off: Write cost for read speed + privacy**"
 
 and the corresponding concession for communities:
 
@@ -297,7 +297,7 @@ The confessional evidence is stronger than the statistic anyway — **Zuckerberg
 - FEP-8fcf thread, 2020-12-19: *"**`bto` doesn't work with sharedInbox delivery.**"*
 - Mastodon's running code (`status_parser.rb`, `main`, 2026-09-04): reads `to` and `cc` only — **no `bto`, no `bcc`; `audience` not read at all.**
 
-**Flag this hard against Kowloon.** Kowloon's `to` field is exactly this capability, and Kowloon avoids the trap only because it refuses sharedInbox-style fan-out and pays per-viewer write amplification instead — precisely the trade its own docs record (*"1000 Circle members = 1000 Feed rows"*). The federation efficiency everyone else chose is what killed the primitive elsewhere.
+**Flag this hard against Kowloon.** Kowloon's `to` field is exactly this capability, and Kowloon avoids the trap only because it refuses sharedInbox-style fan-out and pays per-viewer write amplification instead — precisely the trade its own docs record (*"1000 Circle members = 1000 Feed entries"*). The federation efficiency everyone else chose is what killed the primitive elsewhere.
 
 ### The one hard measurement of reader-side curation, and it is negative
 
@@ -420,7 +420,7 @@ The fix was **peering** — replicating the audience set geographically so fan-o
 
 > "**if you want to participate in a room whose users are spread over 1000 servers, you'll need a server beefy enough to talk to 1000 servers every time someone says something.**" (https://news.ycombinator.com/item?id=34289826)
 
-**In a federated design the cost of belonging accrues to the participant's node and scales with the set's decentralisation. Joining is the expensive act.** *Flag this hard against Kowloon:* its own docs already price this — *"1000 Circle members = 1000 Feed rows. Trade-off: Write cost for read speed + privacy"* — but that is the **sender**-side cost. Matrix's finding is that in federation the **receiver**-side cost is the one that bites, and Kowloon's batch-pull federation puts exactly that load on the pulling server.
+**In a federated design the cost of belonging accrues to the participant's node and scales with the set's decentralisation. Joining is the expensive act.** *Flag this hard against Kowloon:* its own docs already price this — *"1000 Circle members = 1000 Feed entries. Trade-off: Write cost for read speed + privacy"* — but that is the **sender**-side cost. Matrix's finding is that in federation the **receiver**-side cost is the one that bites, and Kowloon's batch-pull federation puts exactly that load on the pulling server.
 
 ## The governance result, written down in defeat
 
@@ -469,6 +469,6 @@ Confidence overall: **medium-high**. The load-bearing weakness is the Bluesky 2.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;quqBLzYePmI6waa79STxrmdwcuhIhTZsxUgXT-x0-NA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;FoAB_smbK4dEjro63Jl8Zhaz6sUMcIuOiLd5Nbzp2_Q`>>
 
 <<^ code=`&#x0004;` to=`?`>>

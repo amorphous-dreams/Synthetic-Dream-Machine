@@ -224,7 +224,7 @@ applied, and a missing or unknown lens refuses with the list. Bare `lares sense 
   only as well as its thinnest plane is fed.
 * ''SIGNAL'' — lenses `lead` (who leads whom, the R transfer-entropy reference) · `forecast` (does a regime
   shift approach) · `mismatch` (do `couple` and `lead` agree). These read a signal matrix the caller hands in
-  (`signal=`, the tool's `rows`) and touch no plane; their figure claims only what that matrix holds.
+  (`signal=`, the tool's `entries`) and touch no plane; their figure claims only what that matrix holds.
 * ''SELF'' — lens `square` extends the lobes to a reconciled self, restricts back, and coheres iff the
   round-trip equals the identity. A round-trip that fails names a real incoherence rather than a bug.
 * ''LINEAGE'' — `worldline` (the fork-DAG: parent → spirit spawn → handback).
@@ -494,6 +494,6 @@ reports whether they carry a flow between them.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;mk4XaOzrsMDBOhDF-LwG7XFFGsslor9F8JBdZArDl78`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;72m31HyXPqhDK7-XRJWOI137JADTbZqZUg_kn7oUsjg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

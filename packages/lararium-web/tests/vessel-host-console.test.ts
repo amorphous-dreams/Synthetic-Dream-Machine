@@ -6,7 +6,7 @@
  * on while it waits.
  *
  *   H1 RED   a `verb` call for `help` answers over the port while the session's unlock ask still stands unanswered, and
- *            names the vessel's own rows.
+ *            names the vessel's own lines.
  *   H2 RED   `vessel read` while the unlock waits names the pending ask and its kind, the floor standing, the session still
  *            asking, the face's custody bound (how it rests; H5 pins what stays withheld), and the floor pin's own refusal. CONTROL: once the ask reads
  *            answered the same verb names no ask, the lit standing, the worn face and the vessel's public key; no reading
@@ -90,13 +90,13 @@ export async function standLockedTab() {
 }
 
 describe("the vessel worker answers the console door over the page's own port", () => {
-  test("H1 RED help answers while the session's unlock ask still stands, and names the vessel's own rows", async () => {
+  test("H1 RED help answers while the session's unlock ask still stands, and names the vessel's own lines", async () => {
     const tab = await standLockedTab();
     const reply = await tab.verb("help");
     expect(reply.ok, "the vessel answers the door before any unlock").toBe(true);
     const help = (reply as { value: { entries: readonly { verb: string; summary: string }[] } }).value;
-    expect(help.entries.length, "the vessel's table holds rows").toBeGreaterThan(0);
-    for (const entry of help.entries) expect(entry.summary.length, `${entry.verb} carries its help row`).toBeGreaterThan(0);
+    expect(help.entries.length, "the vessel's table holds lines").toBeGreaterThan(0);
+    for (const entry of help.entries) expect(entry.summary.length, `${entry.verb} carries its help line`).toBeGreaterThan(0);
     expect(tab.heard.some((m) => m.t === "ask:settled"), "the ask still stands").toBe(false);
   });
 
@@ -158,7 +158,7 @@ describe("the vessel worker answers the console door over the page's own port", 
     const open = (await tab.verb("vault", "status") as { value: { door: unknown } }).value;
     expect(open.door).toMatchObject({ standing: "lit", unlocked: true, admittedBy: "unlock", face: tab.face });
     expect(JSON.stringify(open)).not.toContain("keeps its own fire");
-    // help names both rows the vessel holds.
+    // help names both lines the vessel holds.
     const help = (await tab.verb("help") as { value: { entries: readonly { verb: string }[] } }).value;
     expect(help.entries.map((e) => e.verb)).toEqual(["vault status", "vessel read"]);
   });

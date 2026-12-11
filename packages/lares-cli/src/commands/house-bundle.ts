@@ -222,7 +222,7 @@ export interface BundleDoors {
   /** The daemon mount's seat on a wiki's working layer (`working-layer-seat`). Absent (a rig with no roster): the daemon mount writes every working layer. */
   readonly benchSeat?: (slug: string) => Promise<{ readonly writeSlot: "working" | "personal" | null; readonly bound: boolean }>;
   /** The vessel-private share entries (`config/share.tid`), read and written whole. Absent: no entries travel and none land. */
-  readonly shareRows?: { read(): readonly ShareEntry[]; write(entries: readonly ShareEntry[]): void };
+  readonly shareEntries?: { read(): readonly ShareEntry[]; write(entries: readonly ShareEntry[]): void };
   /** The route a restore opens the bundle's keep seat with (a passphrase, a paper sheet). Absent: the terminal asks
    *  (`liveKeepRoute`), and a root a harness staged with no terminal offers the published test route. */
   readonly keepRoute?: () => Promise<readonly Credential[]>;
@@ -347,7 +347,7 @@ export const LIVE_BUNDLE_DOORS: BundleDoors = {
     const out = summaryOutput(await runVerb("working-layer-seat", { slug }, await vesselDid())) as { writeSlot?: unknown; bound?: unknown } | null;
     return { writeSlot: out?.writeSlot === "working" || out?.writeSlot === "personal" ? out.writeSlot : null, bound: out?.bound === true };
   },
-  shareRows: {
+  shareEntries: {
     read: () => { try { const text = LIVE_SHARE_DOORS.file.read(); return text === null ? [] : parseShareFile(text); } catch { return []; } },
     write: (entries) => LIVE_SHARE_DOORS.file.write(serializeShareFile(entries)),
   },
@@ -707,7 +707,7 @@ export async function houseExport(dest: string, opts: { readonly acceptOmissions
       schema: BUNDLE_SCHEMA,
       faces: named.map((f): BundleRedeclareFace => ({ face: keyOf.get(f.handleIndex)!, handleIndex: f.handleIndex, petname: f.petname!, handle: f.handle, seat: f.seat, chair: f.seat ? f.chair : null })),
       // THE SHARE ENTRIES travel with the working layers they seat: owner and seats by pet-name, sealed with the faces they name.
-      ...((): { shares?: BundleShareEntry[] } => { const entries = doors.shareRows?.read() ?? []; return entries.length > 0 ? { shares: entries.map((r) => ({ ...r })) } : {}; })(),
+      ...((): { shares?: BundleShareEntry[] } => { const entries = doors.shareEntries?.read() ?? []; return entries.length > 0 ? { shares: entries.map((r) => ({ ...r })) } : {}; })(),
       // EVERY USER WIKI, by slug: a wiki stands before it holds a page, so one with no working layer entry still re-stands at the import.
       ...(userWikis.length > 0 ? { wikis: userWikis } : {}),
     };
@@ -979,10 +979,10 @@ export async function houseImport(src: string, opts: { readonly apply: boolean; 
   const personalWaiting: Array<{ petname: string; handleIndex: number; wiki?: string; owner?: string }> = [];
   const kahuaWaiting: Array<{ petname: string; handleIndex: number; heads: number }> = [];
   const daemonWaiting: Array<{ petname: string; handleIndex: number }> = [];
-  const standingShares = [...(doors.shareRows?.read() ?? [])];
+  const standingShares = [...(doors.shareEntries?.read() ?? [])];
   const carriedShares = (redeclare.shares ?? []).filter((r) => !standingShares.some((x) => x.slug === r.slug));
   const allShares: ShareEntry[] = [...standingShares, ...carriedShares.map((r): ShareEntry => ({ ...r }))];
-  if (apply && carriedShares.length > 0 && doors.shareRows) doors.shareRows.write(allShares);
+  if (apply && carriedShares.length > 0 && doors.shareEntries) doors.shareEntries.write(allShares);
   // THE CARRIED ENTRIES REACH THE CONTROL DOCUMENT NOW, beside the file: this wear's landing reads them, so the owner's own wear
   // owes each grant and carries each reader's catalog entry to that reader's next wear, before its personal layer mounts the wiki.
   if (apply && doors.shareSet !== undefined) {

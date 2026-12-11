@@ -85,7 +85,7 @@ describe.skipIf(!stagedTarget || !built)("the founding pins the face's kahua sta
       const data = event.data as Record<string, unknown>;
       return data["bagId"] === "lar:///ha.ka.ba/wikis/daemon/working" && data["path"] === daemonWikiDir(hearth!.root);
     } }, { budgetMs: 60_000 });
-    // A lift names a STAGED row: the body lands in the face's local canon (bags/daemon-<F>) first, and the lift names its digest.
+    // A lift names a STAGED entry: the body lands in the face's local canon (bags/daemon-<F>) first, and the lift names its digest.
     const staged = await hearth!.cli(["kahua", "stage", "rites/founding-stage-tiddler", "text=the stage stands"]);
     expect(staged.code, said(staged)).toBe(0);
     const digest = (JSON.parse(staged.stdout.trim().split("\n").pop() ?? "{}") as { digest: string }).digest;

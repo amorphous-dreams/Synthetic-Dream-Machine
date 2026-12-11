@@ -306,7 +306,7 @@ The sibling seer measures the estate in full; these numbers only ground the desi
 - `tools/evergreen-boundary.mjs`: the clockless inventory (its clock rule).
 - `tools/vitest-scratch-house.mjs`, `tools/vitest-dist-guard.mjs`, `tools/tree-clean-witness.sh`.
 
-**Where the wall time goes, by mechanism** (the first two rows rest on measurement; the rest need the sibling's numbers before any lane sizes against them):
+**Where the wall time goes, by mechanism** (the first two entries rest on measurement; the rest need the sibling's numbers before any lane sizes against them):
 
 1. *Founding per case.* A founding runs several scrypt derivations; `kept-house.ts` exists because per-case founding ran past a 10 s hook under load. The node top-10 list reads as custody, bundle, contract and cosign suites [measured].
 2. *A daemon boot per e2e file.* `tests/TEST-ARCHITECTURE.md` gives ~20 s per staged boot, the e2e config ~30 s with genesis; 48 e2e files each start from genesis [measured for the figures, estimate for the product: 16-24 minutes of the 51 summed].
@@ -443,9 +443,9 @@ The import graph misses real edges here. Each gets declared, not guessed, in one
 | python holder sources | `mempalace/**`, sensorium → holder contract suites |
 | workflow and tool files | `tools/x.mjs` → `tools/x.test.mjs` (by name) |
 
-Rule: a changed path matching no ring and no table row selects its whole package. A changed `vitest.config.ts`, lockfile or `tools/vitest-*.mjs` selects everything.
+Rule: a changed path matching no ring and no table entry selects its whole package. A changed `vitest.config.ts`, lockfile or `tools/vitest-*.mjs` selects everything.
 
-**The audit.** Selection saves time by betting; the bet gets scored. Nightly, for every red in the full run, the audit computes whether the selector would have picked that test for the change that introduced it, and publishes the miss rate. Meta's predictive selection reported catching over 95% of individual test failures and over 99.9% of faulty changes ([Machalica et al., *Predictive Test Selection*](https://arxiv.org/abs/1810.05286)) [search summary]; this house's rule-based selector should beat that or widen its table. Each miss becomes a new row in the impact map. The merge queue runs everything regardless, so a miss costs a late red, never a landed fault.
+**The audit.** Selection saves time by betting; the bet gets scored. Nightly, for every red in the full run, the audit computes whether the selector would have picked that test for the change that introduced it, and publishes the miss rate. Meta's predictive selection reported catching over 95% of individual test failures and over 99.9% of faulty changes ([Machalica et al., *Predictive Test Selection*](https://arxiv.org/abs/1810.05286)) [search summary]; this house's rule-based selector should beat that or widen its table. Each miss becomes a new entry in the impact map. The merge queue runs everything regardless, so a miss costs a late red, never a landed fault.
 
 ### 3.6 Deterministic time: the clockless law reaches the tests
 
@@ -554,7 +554,7 @@ V8 coverage per package as a second ratchet: per-file line and branch coverage o
 
 Journeys and witnesses reach code through a spawned binary. Their proof takes another form:
 
-- **A journey register**: one table row per e2e file naming the doors it crosses (CLI verbs, refusal names, journal words). `tests/harness/scenario-action-graph.ts` already models scenario actions. A journey cut must show each of its doors still crossed by a surviving journey, or covered by a contract suite against the real engine.
+- **A journey register**: one table entry per e2e file naming the doors it crosses (CLI verbs, refusal names, journal words). `tests/harness/scenario-action-graph.ts` already models scenario actions. A journey cut must show each of its doors still crossed by a surviving journey, or covered by a contract suite against the real engine.
 - **Spawn coverage as a lead**: `NODE_V8_COVERAGE` collects coverage from child processes [recalled, Node docs]; a nightly run can show which `dist` paths only journeys reach. Those paths mark where a journey must stay.
 - **Named mutants at the door**: for a custody or security door, a `mutants.json` entry whose `tests` name the journey itself. `tools/law-mutants.mjs` runs any named file, so the mechanism already fits; such entries need a build per mutant, so they stay few and run nightly.
 
@@ -610,7 +610,7 @@ Sequencing rules:
 | A shared fixture house leaks state between cases | order-dependent reds | copy per case, never share; the nightly shuffled run with a printed seed |
 | A stale fixture house answers | green against an old founding | fixture key = build stamp digest + recipe hash; the house lives in scratch, never in the tree |
 | `isolate: false` exposes a module-global registry | cross-file bleed in `pure` | admission by import-graph checker; shuffled nightly |
-| Selection misses a dependency | a red arrives at the merge queue instead of the lane | the queue runs everything; the nightly audit turns each miss into an impact-map row |
+| Selection misses a dependency | a red arrives at the merge queue instead of the lane | the queue runs everything; the nightly audit turns each miss into an impact-map entry |
 | A law replaces instances but its generator never reaches the hard case | kill-set containment fails (caught), or holds while an untested region stays unreached (missed) | old defect-catching instances kept as named examples; generator-reach assertions; nightly fresh seeds |
 | Equivalent mutants and timeouts inflate or blur the score | a floor that means little | timeouts recorded apart; accepted survivors named in receipts; containment, not score, decides a cut |
 | The mutation tool mutates the tracked tree | a write the tree-clean witness reads red; a crashed run leaves a mutant | Stryker works in a sandbox copy by default [recalled]; the home-grown runner already restores on interrupt; mutation never runs in the main checkout during a lane, only in CI or a worktree |
@@ -669,6 +669,6 @@ Repo files read: `.github/workflows/ci.yml`, `e2e-shards.yml`, `held-out.yml` (h
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;MtsY8PhBU8UkhTpxm1UU_NncqAoZh494gAz6jltcOdM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;iwpv7XA-EjTYenTNXY95CX4KuM7ZPHirAagEPJAyZEE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

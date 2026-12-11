@@ -18,8 +18,8 @@
  *
  * ── THE ASK ──────────────────────────────────────────────────────────────────────────────────────────────────────────
  * Through the filter door first: `lares get filter='[[<seam table>]floor-owes[runs],[<facts, percent-encoded>]]'
- * all=true`. The answer's header row (`OWES facts=<n> table=<sha256> …`) must carry the count of fact lines
- * sent; a door that answers nothing, another leading row or another count reads as a dark door (a wiki holding no such
+ * all=true`. The answer's header entry (`OWES facts=<n> table=<sha256> …`) must carry the count of fact lines
+ * sent; a door that answers nothing, another leading entry or another count reads as a dark door (a wiki holding no such
  * operator answers an empty list, never an error). THE TABLE CHECKSUM: the header's `table=` must equal the digest of
  * DEVELOP'S OWN seam table (`git show origin/develop:<the table>`); a door folding another table (a vessel standing on
  * another plugin, a working-layer override) answers `dark` outright, and the gate fails wide, never narrow. Dark doors, or facts too long for one ask: the fold's source and the seam
@@ -27,7 +27,7 @@
  * and run in a child node, as the security-class judge runs its matcher. Where that fails too the answer reads `dark`, and
  * the bench gate fails wide (the heavy tier of every touched package plus the whole node e2e set).
  *
- * LARES_BIN names another `lares`. Exit: 0 an owed set (an unplaced path reports its row and passes) · 1 a dark answer · 2 usage.
+ * LARES_BIN names another `lares`. Exit: 0 an owed set (an unplaced path reports its entry and passes) · 1 a dark answer · 2 usage.
  */
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -183,9 +183,9 @@ export function runFold(source, text, view = "runs") {
     writeFileSync(file, source);
     const r = spawnSync(process.execPath, ["--input-type=module", "-e", RUNNER, pathToFileURL(file).href], { encoding: "utf8", input: JSON.stringify({ text, view }), maxBuffer: 1 << 28 });
     if (r.status !== 0) throw new Error(`the fold would not run: ${oneLine(String(r.stderr || r.error?.message || `exit ${r.status}`).trim().split("\n").at(-1))}`);
-    const rows = JSON.parse(r.stdout);
-    if (!Array.isArray(rows) || rows.some((row) => typeof row !== "string")) throw new Error("the fold answered something other than rows");
-    return rows;
+    const entries = JSON.parse(r.stdout);
+    if (!Array.isArray(entries) || entries.some((entry) => typeof entry !== "string")) throw new Error("the fold answered something other than entries");
+    return entries;
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
@@ -220,41 +220,41 @@ export function filterDoor(filter, { env = process.env, run = spawnSync } = {}) 
   return { ok: r.status === 0 && !r.error, stdout: r.stdout ?? "", why: oneLine((r.error?.message || r.stderr || `exit ${r.status}`).trim().split("\n")[0]) };
 }
 
-/** Ask the VM one view through the filter door: { rows } where it answered, { rows: null, why } where it stands dark. */
+/** Ask the VM one view through the filter door: { entries } where it answered, { entries: null, why } where it stands dark. */
 export function askDoor(view, facts, { env = process.env, door = (filter) => filterDoor(filter, { env }) } = {}) {
   const filter = askFilter(view, facts);
-  if (Buffer.byteLength(filter) > DOOR_ASK_BYTES) return { rows: null, why: `the facts run ${Buffer.byteLength(filter)} bytes, past one door ask (${DOOR_ASK_BYTES})` };
+  if (Buffer.byteLength(filter) > DOOR_ASK_BYTES) return { entries: null, why: `the facts run ${Buffer.byteLength(filter)} bytes, past one door ask (${DOOR_ASK_BYTES})` };
   const r = door(filter);
-  if (!r.ok) return { rows: null, why: r.why || "the filter door refused" };
+  if (!r.ok) return { entries: null, why: r.why || "the filter door refused" };
   try {
     const titles = JSON.parse(r.stdout)?.data?.titles;
-    if (!Array.isArray(titles) || titles.some((t) => typeof t !== "string")) return { rows: null, why: "the filter door answered no title list" };
-    return { rows: titles };
-  } catch { return { rows: null, why: "the filter door answered no JSON" }; }
+    if (!Array.isArray(titles) || titles.some((t) => typeof t !== "string")) return { entries: null, why: "the filter door answered no title list" };
+    return { entries: titles };
+  } catch { return { entries: null, why: "the filter door answered no JSON" }; }
 }
 
-/** True where `rows` lead with the fold's header and, for an owed set, the header counts exactly the fact lines sent. */
-export function headerHolds(rows, sent, word = "OWES") {
-  const head = String(rows?.[0] ?? "").split(/\s+/);
+/** True where `entries` lead with the fold's header and, for an owed set, the header counts exactly the fact lines sent. */
+export function headerHolds(entries, sent, word = "OWES") {
+  const head = String(entries?.[0] ?? "").split(/\s+/);
   if (head[0] !== word) return false;
   return word === "OWES" ? head.includes(`facts=${sent}`) : head.some((w) => w.startsWith("files="));
 }
 
 /** The table digest an answer's header carries (`table=<sha256>`), or the empty string. */
-export const tableOf = (rows) => String(rows?.[0] ?? "").split(/\s+/).find((w) => w.startsWith("table="))?.slice("table=".length) ?? "";
+export const tableOf = (entries) => String(entries?.[0] ?? "").split(/\s+/).find((w) => w.startsWith("table="))?.slice("table=".length) ?? "";
 
-/** The rows as the gate reads them: refusals, sets, globs and files, each with its why. */
-export function parseRows(rows) {
+/** The entries as the gate reads them: refusals, sets, globs and files, each with its why. */
+export function parseEntries(entries) {
   const out = { refuse: [], sets: [], globs: [], files: [] };
-  for (const row of rows.slice(1)) {
-    const dot = row.indexOf(" · ");
-    const [verb, ...words] = (dot < 0 ? row : row.slice(0, dot)).split(/\s+/);
-    const why = dot < 0 ? "" : row.slice(dot + 3);
+  for (const entry of entries.slice(1)) {
+    const dot = entry.indexOf(" · ");
+    const [verb, ...words] = (dot < 0 ? entry : entry.slice(0, dot)).split(/\s+/);
+    const why = dot < 0 ? "" : entry.slice(dot + 3);
     if (verb === "REFUSE" && words[0]) out.refuse.push({ path: dec(words[0]), why });
     else if (verb === "SET" && words[0]) out.sets.push({ name: words[0], why });
     else if (verb === "GLOB" && words[0]) out.globs.push({ glob: dec(words[0]), why });
     else if (verb === "FILE" && words[1]) out.files.push({ tier: words[0], path: dec(words[1]), why });
-    else throw new Error(`the fold answered a row this host reads as nothing: "${row.slice(0, 80)}"`);
+    else throw new Error(`the fold answered an entry this host reads as nothing: "${entry.slice(0, 80)}"`);
   }
   return out;
 }
@@ -273,23 +273,23 @@ export function owes({ root = ROOT, base = DEVELOP, head = "HEAD", git = gitAt(r
   const facts = gatherFacts({ root, base, head, git, paths, weights });
   const text = facts.lines.join("\n");
   const sent = new Set(facts.lines).size;
-  const answer = (via, rows, why = "") => { const parsed = parseRows(rows); return { via, why, touched: facts.touched, ...parsed, digest: owedDigest(parsed) }; };
+  const answer = (via, entries, why = "") => { const parsed = parseEntries(entries); return { via, why, touched: facts.touched, ...parsed, digest: owedDigest(parsed) }; };
   const dark = (why) => ({ via: "dark", why, touched: facts.touched, refuse: [], sets: [], globs: [], files: [], digest: "" });
   // DEVELOP'S TREE DECIDES: its fold and its table stand first, and its table's digest holds every answer, the door's included.
   let j, want;
   try { j = judge(git, base); want = tableDigest(j.table); } catch (e) { return dark(`develop: ${whyOf(e)}`); }
   const asked = askDoor("runs", text, { env, ...(door ? { door } : {}) });
   let doorWhy = asked.why ?? "";
-  if (asked.rows) {
-    if (headerHolds(asked.rows, sent)) {
-      if (tableOf(asked.rows) !== want) return dark(`door: the wiki folds the seam table ${tableOf(asked.rows).slice(0, 12) || "(unnamed)"}, where develop ${j.short} holds ${want.slice(0, 12)}; bring the vessel onto develop's plugin (or drop the working-layer override of ${SEAMS}), then ask again`);
-      try { return answer("door", asked.rows); } catch (e) { doorWhy = whyOf(e); }
-    } else doorWhy = `the door's answer leads with "${String(asked.rows[0] ?? "").slice(0, 60)}", where \`OWES facts=${sent}\` leads the fold's own`;
+  if (asked.entries) {
+    if (headerHolds(asked.entries, sent)) {
+      if (tableOf(asked.entries) !== want) return dark(`door: the wiki folds the seam table ${tableOf(asked.entries).slice(0, 12) || "(unnamed)"}, where develop ${j.short} holds ${want.slice(0, 12)}; bring the vessel onto develop's plugin (or drop the working-layer override of ${SEAMS}), then ask again`);
+      try { return answer("door", asked.entries); } catch (e) { doorWhy = whyOf(e); }
+    } else doorWhy = `the door's answer leads with "${String(asked.entries[0] ?? "").slice(0, 60)}", where \`OWES facts=${sent}\` leads the fold's own`;
   }
   try {
-    const rows = fold(j.fold, `${j.table}\n${text}`, "runs");
-    if (!headerHolds(rows, sent) || tableOf(rows) !== want) throw new Error(`develop's fold leads with "${String(rows[0] ?? "").slice(0, 60)}", where \`OWES facts=${sent} table=${want.slice(0, 12)}…\` leads this host's read`);
-    return answer(`develop ${j.short}`, rows, doorWhy);
+    const entries = fold(j.fold, `${j.table}\n${text}`, "runs");
+    if (!headerHolds(entries, sent) || tableOf(entries) !== want) throw new Error(`develop's fold leads with "${String(entries[0] ?? "").slice(0, 60)}", where \`OWES facts=${sent} table=${want.slice(0, 12)}…\` leads this host's read`);
+    return answer(`develop ${j.short}`, entries, doorWhy);
   } catch (e) {
     return dark(`${doorWhy ? `door: ${doorWhy}; ` : ""}develop: ${whyOf(e)}`);
   }
@@ -315,6 +315,6 @@ if (process.argv[1] && asMain()) {
   if ((at >= 0 && !base) || args.some((a) => a.startsWith("--")) || args.length > 1) usage();
   const r = owes({ head: args[0] ?? "HEAD", ...(base ? { base } : {}) });
   for (const l of lines(r)) console.log(l);
-  // An unreadable floor (dark) still exits 1; an unplaced path reports its owed row and passes (operator, 2026-12-02).
+  // An unreadable floor (dark) still exits 1; an unplaced path reports its owed entry and passes (operator, 2026-12-02).
   process.exit(r.via === "dark" ? 1 : 0);
 }

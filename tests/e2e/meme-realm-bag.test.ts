@@ -248,9 +248,9 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
           writeFileSync(bundleFile, JSON.stringify(bundle));
           // L1: `nexus refresh` is a RETIRED verb — A's running node already refolded the instant
           // `nexus contract` landed above, through the SAME door-tiddler `afterRoll` hook every write fires
-          // (that call ran as a door row against A's standing vessel, not a direct, unwitnessed act).
+          // (that call ran as a door entry against A's standing vessel, not a direct, unwitnessed act).
           // B TAKES the bundle: verified against the charter she holds, kept beside her consent, and her running
-          // vessel's `admit-take` row re-presents the dial live (it also stands the realm the imported charter names).
+          // vessel's `admit-take` entry re-presents the dial live (it also stands the realm the imported charter names).
           const take = await B.cli(["nexus", "admit-take", bundleFile, "json=true"]);
           lines.push(`B nexus admit-take → ${take.code}: ${said(take).trim().slice(0, 240)}`);
           contracted = take.code === 0 && ((take.json?.["data"] ?? {}) as Record<string, unknown>)["represented"] === true;
@@ -638,7 +638,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
   }, 240_000);
 
   // ⑮ NO REGISTRATION WIDENS A VESSEL'S PRIVATE DOCUMENTS (lane `ralias`). A's catalog names itself and her daemon document
-  // among its rows, so the realm-bag verb would read either as a book to register: the registration then seats the
+  // among its entries, so the realm-bag verb would read either as a book to register: the registration then seats the
   // document on A's realm gate and the realm lanes open it to every contracted member. A's vessel classes both
   // `vessel-private` by id: the registration never counts, so the verb refuses and B's realm view names neither.
   const privateDocsA: { daemon: string; catalog: string } = { daemon: "", catalog: "" };
@@ -666,7 +666,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
   }, 180_000);
 
   // ⑮b A VESSEL'S EDGE LEDGER NEVER BECOMES A REALM BOOK (road `T33`, the class half). A's `ledger:edge` keeps her roll
-  // marks, frontier pins and `seen` rows; its id derives from her atom key, which her device edge shows in the clear.
+  // marks, frontier pins and `seen` entries; its id derives from her atom key, which her device edge shows in the clear.
   // B, a contracted member, names that id on her OWN catalog, registers it on A's realm by her own seal alone, and asks
   // for it. Before the class, A's realm lane counted the registration and served the ledger to B (unit L0 measured the
   // lane). A's vessel classes the ledger `vessel-private` under the `device` owner: the fold refuses the registration and
@@ -687,7 +687,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     let ownLedgerA = "";
     try {
       atomKeyA = (await faceDeviceEdge(A!)).deviceVerifyingKey.replace(/^0x/i, "").toLowerCase();
-      // CONTROL for the store check below: A's own ledger holds rows under the ledger's prefix, so their absence on B reads.
+      // CONTROL for the store check below: A's own ledger holds entries under the ledger's prefix, so their absence on B reads.
       if (atomKeyA) {
         ownLedgerA = await Promise.race([
           repoCopy.find<LarDoc>(edgeLedgerDocUrl(atomKeyA)).then((h) => JSON.stringify(h.doc() ?? {}), () => "(unavailable)"),
@@ -696,7 +696,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
       }
     } finally { await repoCopy.shutdown().catch(() => {}); rmSync(copyA, { recursive: true, force: true }); }
     expect(atomKeyA, "A's device edge names her atom key").toMatch(/^[0-9a-f]{64}$/);
-    expect(ownLedgerA.includes("dreamnet/edge-ledger/"), `CONTROL — A's own store holds rows of her ledger: ${ownLedgerA.slice(0, 200)}`).toBe(true);
+    expect(ownLedgerA.includes("dreamnet/edge-ledger/"), `CONTROL — A's own store holds entries of her ledger: ${ownLedgerA.slice(0, 200)}`).toBe(true);
     const ledgerUrlA = edgeLedgerDocUrl(atomKeyA);
     const ledgerIdA = ledgerUrlA.slice("automerge:".length);
     // B names A's ledger on her own catalog (her daemon down for the write), then stands again on the same root.
@@ -730,7 +730,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     // CONTROL: the ford still crosses to B.
     const ford = await pollB(60_000);
     expect(ford.json?.["ok"], `CONTROL — B still reads A's ford through the realm: ${said(ford)}`).toBe(true);
-    // B's own store, read from a COPY (her daemon keeps running for the steps after): no row of A's ledger stands there.
+    // B's own store, read from a COPY (her daemon keeps running for the steps after): no entry of A's ledger stands there.
     const copyB = mkdtempSync(join(stageDir(), "lares-ledger-copyB-"));
     await copyLiveStore(vesselStorageDir(B), copyB, catalogUrlB!);
     const repoCopyB = new Repo({ storage: new NodeFSStorageAdapter(copyB) });

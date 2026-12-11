@@ -175,15 +175,15 @@ const PROPOSE_BODY = [
 
 /**
  * Distinct proposal intent ids read from the face's intents plane: `lares intent show json=true` answers the plane's
- * pane rows (`{ rows: [{ id, verb, status, … }] }`). The page's `kahua-propose` verb writes each proposal as an intent of
+ * pane lines (`{ lines: [{ id, verb, status, … }] }`). The page's `kahua-propose` verb writes each proposal as an intent of
  * the canon's own verb, `KAHUA_PROPOSE_VERB` (`kahua-lift`), the one `lares kahua lift proposal=` binds. A bare `lares intent` names no act and refuses its usage, so a read
  * that refuses throws with the CLI's own words rather than reading as "no proposal yet".
  */
 const proposalIds = async (hearth: Hearth): Promise<string[]> => {
   const read = await hearth.cli(["intent", "show", "json=true"]);
   if (read.code !== 0) throw new Error(`lares intent show refused (exit ${read.code}):\n${read.stdout.slice(-400)}\n${read.stderr.slice(-400)}`);
-  const rows = (JSON.parse(read.stdout.trim().split("\n").pop() ?? "{}") as { rows?: Array<{ id?: string; verb?: string }> }).rows ?? [];
-  return [...new Set(rows.filter((row) => row.verb === KAHUA_PROPOSE_VERB && typeof row.id === "string").map((row) => row.id!))];
+  const entries = (JSON.parse(read.stdout.trim().split("\n").pop() ?? "{}") as { entries?: Array<{ id?: string; verb?: string }> }).entries ?? [];
+  return [...new Set(entries.filter((entry) => entry.verb === KAHUA_PROPOSE_VERB && typeof entry.id === "string").map((entry) => entry.id!))];
 };
 /** Whether a RENDERED element matches `sel` in the pane: the edit textarea serialises its source, so a substring read lies. */
 const paneHas = (page: Page, sel: string) => page.evaluate((s) => !!document.getElementById("projection")?.shadowRoot?.querySelector(".lar-projection")?.querySelector(s), sel);
@@ -208,8 +208,8 @@ async function seatRead(title: string): Promise<Record<string, unknown>> {
 
 async function awaitLive(page: Page): Promise<string> {
   return page.waitForFunction(() => {
-    const rows = [...document.querySelectorAll("#vessel .row")];
-    const t = rows.find((r) => r.querySelector(".k")?.textContent === "status")?.querySelector(".v")?.textContent ?? "";
+    const items = [...document.querySelectorAll("#vessel .line")];
+    const t = items.find((r) => r.querySelector(".k")?.textContent === "status")?.querySelector(".v")?.textContent ?? "";
     return t.startsWith("live") || t.startsWith("boot failed") ? t : false;
   }, undefined, { timeout: WAIT }).then((h) => h.jsonValue() as Promise<string>).catch(() => "never live");
 }
@@ -375,7 +375,7 @@ describe("the stage walk: the node half, the join, and the page's save route", (
 
   test("S5 — the operator's hand lifts the proposal; the item projects under <root>/bags/kahua and the CLI, the recipe and the MCP seat read it", async () => {
     expect(proposal, "S4 handed over no proposal id").toMatch(/^[0-9a-f]{64}$/);
-    // A lift names a STAGED row: the body lands in the face's local canon first, and the lift names its digest.
+    // A lift names a STAGED line: the body lands in the face's local canon first, and the lift names its digest.
     const staged = await hearth!.cli(["kahua", "stage", DRAFT.title, "--text", DRAFT.body]);
     expect(staged.code, `${staged.stdout}\n${staged.stderr}`).toBe(0);
     const digest = (JSON.parse(staged.stdout.trim().split("\n").pop() ?? "{}") as { digest: string }).digest;
@@ -412,7 +412,7 @@ describe("the stage walk: the node half, the join, and the page's save route", (
     expect(ids.length, `the second propose wrote no intent\n${tail()}`).toBe(2);
     const second = ids.find((id) => id !== proposal)!;
     expect(second).toMatch(/^[0-9a-f]{64}$/);
-    // A lift names a STAGED row: the body lands in the face's local canon first, and the lift names its digest.
+    // A lift names a STAGED line: the body lands in the face's local canon first, and the lift names its digest.
     const staged = await hearth!.cli(["kahua", "stage", DRAFT.title, "--text", DRAFT.body2]);
     expect(staged.code, `${staged.stdout}\n${staged.stderr}`).toBe(0);
     const digest = (JSON.parse(staged.stdout.trim().split("\n").pop() ?? "{}") as { digest: string }).digest;

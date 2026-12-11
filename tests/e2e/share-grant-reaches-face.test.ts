@@ -4,8 +4,8 @@
  *
  * Walked live (2026-11-21): the steward (h0) shared a house canon wiki (`elyncia-referee`, its canon sourced from the checkout's
  * `bags/`) with write to the referee (h2); the share answered landed, and h2, worn, still read `wiki-unreached` for the wiki on
- * every door, across a remount. A house canon wiki's row delegated no canon (right: every face reads house canon from the
- * floor) and so handed the grantee nothing, not even the wiki's recipe row, and no catalog the grantee's mount read named the
+ * every door, across a remount. A house canon wiki's tiddler delegated no canon (right: every face reads house canon from the
+ * floor) and so handed the grantee nothing, not even the wiki's recipe tiddler, and no catalog the grantee's mount read named the
  * wiki. The walk here stands the same house on a scratch root:
  *
  *   CONTROL  before the share, h2 worn reaches no such wiki (`wiki-unreached`)

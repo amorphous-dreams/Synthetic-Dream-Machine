@@ -22,7 +22,7 @@ function read(entries, carriers = {}) {
   return census(entries.map(e => Array.isArray(e) ? { path: e[0], mode: e[1] } : { path: e, mode: FILE }),
     path => carriers[path] ?? null);
 }
-const stateOf = (result, path) => result.rows.find(r => r.path === path)?.state;
+const stateOf = (result, path) => result.lines.find(r => r.path === path)?.state;
 
 test('a carrier names its code by the meta key and by the #source edge', () => {
   const text = codeMeme('packages/a/src/one.ts',
@@ -133,7 +133,7 @@ test('the witness reports the unbound count and stays green on it', () => {
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
-test('the census flag prints the kind table and the json flag the rows', () => {
+test('the census flag prints the kind table and the json flag the lines', () => {
   const root = tree({
     'bags/lararium/ha.ka.ba/lararium/mesh/one.mem': codeMeme('packages/a/src/one.ts'),
     'packages/a/src/one.ts': 'export const one = 1;\n',
@@ -146,7 +146,7 @@ test('the census flag prints the kind table and the json flag the rows', () => {
     assert.match(table.stdout, /packages\/a\/src\/two\.ts/);
     const json = JSON.parse(run(root, '--census', '--json').stdout);
     assert.deepEqual([json.total, json.wiki, json.bound, json.unbound], [3, 1, 1, 1]);
-    assert.equal(json.rows.find(r => r.path === 'packages/a/src/two.ts').state, 'unbound');
+    assert.equal(json.lines.find(r => r.path === 'packages/a/src/two.ts').state, 'unbound');
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
@@ -174,8 +174,8 @@ test('seed, skill, host configuration and documents keep their precedence', () =
 test('exemptions retain named paths and expose stale entries without a gate', () => {
   const exemptions = exemptionsOf('```census-exempt\nCLAUDE.md | fixed seat\ngone | retired\n# comment | ignored\n```');
   const result = census([{ path: 'CLAUDE.md', mode: FILE }, { path: 'odd.xyz', mode: FILE }], () => null, exemptions);
-  assert.equal(result.rows[0].kind, 'seed-seat');
-  assert.equal(result.rows[0].state, 'exempt');
+  assert.equal(result.lines[0].kind, 'seed-seat');
+  assert.equal(result.lines[0].state, 'exempt');
   assert.deepEqual(result.stale, ['gone']);
   assert.deepEqual(result.unclassified, ['odd.xyz']);
 });

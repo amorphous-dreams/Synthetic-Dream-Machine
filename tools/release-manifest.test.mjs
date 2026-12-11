@@ -123,7 +123,7 @@ test("a genesis CAS blob that does not hash to its address refuses: an address b
 
 /**
  * Copy the repository genesis and rewrite its floor manifest through `mutate`, re-addressing the manifest blob and
- * the seed row that names it, so only the floor's shape moves. `mutate` null drops the floor-manifest row.
+ * the seed entry that names it, so only the floor's shape moves. `mutate` null drops the floor-manifest entry.
  */
 function withFloor(mutate, check) {
   const dir = mkdtempSync(join(tmpdir(), "release-manifest-floor-"));
@@ -158,9 +158,9 @@ test("a genesis whose floor manifest names grammar refuses floor-manifest-malfor
   });
 });
 
-test("a genesis whose floor plugins names another offering than the floor-plugin-offering row refuses by name", () => {
+test("a genesis whose floor plugins names another offering than the floor-plugin-offering entry refuses by name", () => {
   withFloor((floor) => ({ ...floor, plugins: "0".repeat(64) }), (dir) => {
-    assert.throws(() => buildReleaseManifest({ image, genesisDir: dir }), /floor plugins .* differs from the floor-plugin-offering row/);
+    assert.throws(() => buildReleaseManifest({ image, genesisDir: dir }), /floor plugins .* differs from the floor-plugin-offering entry/);
   });
 });
 

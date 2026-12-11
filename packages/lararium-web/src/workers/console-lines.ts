@@ -1,10 +1,10 @@
 /**
- * console-lines — the rows the vessel worker answers at the console door
+ * console-lines — the lines the vessel worker answers at the console door
  * (lar:///ha.ka.ba/lares/docs/pono/browser-vessel-lift#/the-console-door).
  *
- * Each row carries the CLI's own argv path and answers public readings alone: a standing, a count, a name, a refusal. No row
+ * Each line carries the CLI's own argv path and answers public readings alone: a standing, a count, a name, a refusal. No line
  * takes an argument and none returns a key, a seed or a route. The host hands this module what it holds (`VesselConsoleCtx`),
- * so the rows read the live house and never a copy of it. A row answers a session that has not unlocked: a person reads what
+ * so the lines read the live house and never a copy of it. A line answers a session that has not unlocked: a person reads what
  * the vessel waits on while it waits.
  *
  * `vessel read` (the node's `lares vessel read`, the vessel's own health reading): the place AID and whether its KEL stands
@@ -13,7 +13,7 @@
  * and whether its ceremony window holds its port; custody at rest.
  *
  * `vault status` (the node's `lares vault status`): custody at rest for the place and for each face the store names, and what
- * this tab's session holds open. `vault lock` stands in no row: a browser vessel locks when its face's last tab leaves (each
+ * this tab's session holds open. `vault lock` stands in no line: a browser vessel locks when its face's last tab leaves (each
  * tab holds its own unlock), and the door says so by name.
  *
  * WHAT A SESSION THAT HAS NOT UNLOCKED READS. Custody AT REST reaches it: how the place and each face rest (`reading`), the
@@ -29,12 +29,12 @@ import {
 } from "@lararium/browser";
 import { didFromVerifyingKey } from "@lararium/mesh/lar-did";
 import type { CeremonyAskKind } from "../ceremony-protocol.js";
-import { ConsoleRefused, type ConsoleVerbRow } from "../console-verbs.js";
+import { ConsoleRefused, type ConsoleVerbLine } from "../console-verbs.js";
 
 /** An ask a session's ceremony door still holds: public words, and whether a ceremony window claimed its port. */
 export interface StandingAsk { readonly askId: string; readonly kind: CeremonyAskKind; readonly act: string; readonly face: string | null; readonly ceremony: "unopened" | "open" }
 
-/** What the host hands the rows: live readers over its own state, for the connection the call arrived on. */
+/** What the host hands the lines: live readers over its own state, for the connection the call arrived on. */
 export interface VesselConsoleCtx {
   /** The store this host stands over, or null before any tab's hello named one. */
   readonly idbName: () => string | null;
@@ -74,7 +74,7 @@ const atRest = <T extends object>(reading: T): Omit<T, "unlocked"> => {
 const orWhy = <T>(read: Promise<T>): Promise<T | { readonly unread: string }> =>
   read.catch((err: unknown) => ({ unread: err instanceof Error ? err.message : String(err) }));
 
-export function vesselConsoleRows(ctx: VesselConsoleCtx): ConsoleVerbRow[] {
+export function vesselConsoleLines(ctx: VesselConsoleCtx): ConsoleVerbLine[] {
   return [
     {
       path: ["vessel", "read"],

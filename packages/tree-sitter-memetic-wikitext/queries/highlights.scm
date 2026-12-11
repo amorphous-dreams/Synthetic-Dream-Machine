@@ -34,7 +34,7 @@
 (pragma_end) @keyword
 (pragma_line) @keyword
 
-(table_row) @markup.list
+(table_line) @markup.list
 
 (transclude_block) @markup.link
 (filtered_transclude_block) @markup.link

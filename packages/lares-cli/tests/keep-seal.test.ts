@@ -50,7 +50,7 @@ function doors(faces: BundleVesselFace[], shares: ShareEntry[]): BundleDoors & {
     mintBag: async () => {},
     ingest: async (wave) => ({ landed: wave.candidates.map((c) => c.uri), conflicts: [], refused: [], unanswered: [], kapaeRaised: [...wave.kapae], kapaeRefused: [] }),
     kahuaLift: async () => ({ cid: "c".repeat(64) }),
-    shareRows: { read: () => (written.at(-1) ?? shares), write: (entries) => { written.push([...entries]); } },
+    shareEntries: { read: () => (written.at(-1) ?? shares), write: (entries) => { written.push([...entries]); } },
   };
 }
 

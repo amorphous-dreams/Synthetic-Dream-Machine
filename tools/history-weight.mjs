@@ -120,7 +120,7 @@ function measure(dir, freshOut) {
   const changes = A.getAllChanges(doc);
   const { titles, ops, outside } = historyByTitle(A, changes);
   const state = doc.tiddlers ?? {};
-  const rows = [...titles].map(([title, history]) => {
+  const vectors = [...titles].map(([title, history]) => {
     const record = Object.hasOwn(state, title) ? state[title] : undefined;
     const deleted = record === undefined || record?.meta?.deleted === true;
     return { title, history, live: deleted ? 0 : liveBytes(A, record), deleted };
@@ -134,11 +134,11 @@ function measure(dir, freshOut) {
     changes: changes.length, ops, opsEngine: A.stats(doc).numOps,
     titles: Object.keys(state).length,
     sample: Object.keys(state).sort().slice(0, 3),
-    historyBytes: sum(rows, (r) => r.history) + outside,
+    historyBytes: sum(vectors, (r) => r.history) + outside,
     liveBytes: liveBytes(A, doc),
-    deletedTitles: rows.filter((r) => r.deleted).length,
-    deletedBytes: sum(rows.filter((r) => r.deleted), (r) => r.history),
-    top: rows.sort((a, b) => b.history - a.history).slice(0, 20),
+    deletedTitles: vectors.filter((r) => r.deleted).length,
+    deletedBytes: sum(vectors.filter((r) => r.deleted), (r) => r.history),
+    top: vectors.sort((a, b) => b.history - a.history).slice(0, 20),
   };
 }
 

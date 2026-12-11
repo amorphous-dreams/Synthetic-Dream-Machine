@@ -15,17 +15,17 @@ const WALKER = join(ROOT, "tools/rite-walk.mjs");
 const LIVE = readFileSync(join(ROOT, RUNBOOK), "utf8");
 const scratch = () => realpathSync(mkdtempSync(join(tmpdir(), "rite-walk-test-")));
 const refuses = (fn, pattern) => assert.throws(fn, (e) => e.name === "RiteWalkRefusal" && pattern.test(e.message), `expected a RiteWalkRefusal matching ${pattern}`);
-/** Walk the live join with hands that pass every step they reach; answers the rows and the steps the hands ran. */
+/** Walk the live join with hands that pass every step they reach; answers the entries and the steps the hands ran. */
 async function stubWalk(run = async () => ({ ok: true, answer: "ok" })) {
   const ran = [], stood = [];
-  const rows = await walk(assertBound(bindSteps(LIVE)), {
+  const entries = await walk(assertBound(bindSteps(LIVE)), {
     run: async (step) => { ran.push(step.id); return await run(step); },
     standIn: async (step) => { stood.push(step.id); return "the stub cleared the hearth"; },
     now: () => 0,
   });
-  return { rows, ran, stood };
+  return { entries, ran, stood };
 }
-const row = (rows, id) => rows.find((r) => r.step === id);
+const entry = (entries, id) => entries.find((r) => r.step === id);
 
 // ── rite-walk-binds-every-line ──────────────────────────────────────────────────────────────────────────────────────
 
@@ -76,8 +76,8 @@ test("rite-walk-binds-every-line: a step whose command the rite dropped reads or
 });
 
 test("CONTROL rite-walk-binds-every-line: a passing stand step names its runbook line and the answer the runbook quotes", async () => {
-  const { rows } = await stubWalk();
-  const share = row(rows, "share-lares");
+  const { entries } = await stubWalk();
+  const share = entry(entries, "share-lares");
   const line = Number(share.runbook.split(":")[1]);
   assert.match(share.runbook, /^founding-runbook\.mem:\d+$/);
   assert.equal(LIVE.split("\n")[line - 1].startsWith("lares wiki share lares write=joshua-fontany-engineer read=joshua-fontany-referee"), true);
@@ -88,51 +88,51 @@ test("CONTROL rite-walk-binds-every-line: a passing stand step names its runbook
 // ── rite-walk-names-unreached ───────────────────────────────────────────────────────────────────────────────────────
 
 test("rite-walk-names-unreached: the shim's reset, the image and the browser read unreached with their cause, and never run", async () => {
-  const { rows, ran, stood } = await stubWalk();
-  assert.deepEqual([row(rows, "reset").outcome, row(rows, "reset").cause], ["unreached", "host-shim"]);
-  assert.deepEqual([row(rows, "image").outcome, row(rows, "image").cause], ["unreached", "image"]);
-  assert.deepEqual([row(rows, "browser").outcome, row(rows, "browser").cause], ["unreached", "browser"]);
+  const { entries, ran, stood } = await stubWalk();
+  assert.deepEqual([entry(entries, "reset").outcome, entry(entries, "reset").cause], ["unreached", "host-shim"]);
+  assert.deepEqual([entry(entries, "image").outcome, entry(entries, "image").cause], ["unreached", "image"]);
+  assert.deepEqual([entry(entries, "browser").outcome, entry(entries, "browser").cause], ["unreached", "browser"]);
   for (const id of ["reset", "image", "browser"]) assert.equal(ran.includes(id), false, `${id} ran`);
-  assert.equal(verdict(row(rows, "reset")), "unreached: host-shim");
-  assert.deepEqual(stood, ["reset"], "the reset's stand-in keeps the ground for the re-founding, and the row still reads unreached");
-  assert.equal(row(rows, "refound").outcome, "pass");
-  assert.deepEqual(receiptFaults(rows), []);
+  assert.equal(verdict(entry(entries, "reset")), "unreached: host-shim");
+  assert.deepEqual(stood, ["reset"], "the reset's stand-in keeps the ground for the re-founding, and the entry still reads unreached");
+  assert.equal(entry(entries, "refound").outcome, "pass");
+  assert.deepEqual(receiptFaults(entries), []);
 });
 
 test("rite-walk-names-unreached: a passphrase ward the staged custody answered reads `pass (staged-custody)`, never a bare pass", async () => {
-  const { rows } = await stubWalk();
+  const { entries } = await stubWalk();
   const wards = STEPS.filter((s) => s.via === "staged-custody").map((s) => s.id);
   assert.ok(wards.length >= 20, `only ${wards.length} steps name the staged custody`);
   for (const id of ["found", "up", "persona-engineer", "unlock-all", "wear-steward", "lift", "promote-open", "refound"]) assert.ok(wards.includes(id), `${id} names no staged custody`);
-  for (const id of wards) assert.equal(verdict(row(rows, id)), "pass (staged-custody)");
-  assert.equal(verdict(row(rows, "memory")), "pass (seat-stdio)");
+  for (const id of wards) assert.equal(verdict(entry(entries, id)), "pass (staged-custody)");
+  assert.equal(verdict(entry(entries, "memory")), "pass (seat-stdio)");
   // Every `wear` and `persona new` of the fences rides the ward.
   for (const s of STEPS.filter((x) => /^lares (wear|persona new|found|up)\b/.test(x.fence ?? ""))) assert.equal(s.via, "staged-custody", s.id);
 });
 
 test("rite-walk-names-unreached: a receipt that turns an unreached step into a pass, drops a cause or bares a stand-in reads faults by name", async () => {
-  const { rows } = await stubWalk();
-  const forged = (id, change) => rows.map((r) => (r.step === id ? { ...r, ...change } : r));
+  const { entries } = await stubWalk();
+  const forged = (id, change) => entries.map((r) => (r.step === id ? { ...r, ...change } : r));
   assert.match(receiptFaults(forged("reset", { outcome: "pass", cause: undefined })).join("\n"), /reset: the table marks it unreached \(host-shim\) and the receipt reads pass/);
   assert.match(receiptFaults(forged("image", { cause: undefined })).join("\n"), /image: unreached and names no cause/);
   assert.match(receiptFaults(forged("found", { via: undefined })).join("\n"), /found: a bare pass over a staged-custody stand-in/);
-  assert.match(receiptFaults(rows.filter((r) => r.step !== "export")).join("\n"), /export: the receipt carries no row/);
+  assert.match(receiptFaults(entries.filter((r) => r.step !== "export")).join("\n"), /export: the receipt carries no entry/);
   assert.match(receiptFaults(forged("lay", { runbook: "founding-runbook.mem" })).join("\n"), /lay: names no runbook line/);
 });
 
 test("rite-walk-names-unreached: a step whose ground never stood reads `unreached: blocked:<step>`; hands that cannot reach answer their own cause", async () => {
   const failed = await stubWalk(async (step) => (step.id === "found" ? { ok: false, answer: "the founding refused" } : { ok: true, answer: "ok" }));
-  assert.equal(row(failed.rows, "found").outcome, "fail");
-  assert.deepEqual([row(failed.rows, "up").outcome, row(failed.rows, "up").cause], ["unreached", "blocked:found"]);
-  assert.deepEqual([row(failed.rows, "lay").outcome, row(failed.rows, "lay").cause], ["unreached", "blocked:up"]);
-  assert.deepEqual(failed.rows.filter((r) => r.outcome === "pass").map((r) => r.step), []);
+  assert.equal(entry(failed.entries, "found").outcome, "fail");
+  assert.deepEqual([entry(failed.entries, "up").outcome, entry(failed.entries, "up").cause], ["unreached", "blocked:found"]);
+  assert.deepEqual([entry(failed.entries, "lay").outcome, entry(failed.entries, "lay").cause], ["unreached", "blocked:up"]);
+  assert.deepEqual(failed.entries.filter((r) => r.outcome === "pass").map((r) => r.step), []);
   assert.deepEqual(failed.stood, [], "no stand-in clears a hearth the walk never reached");
-  assert.equal(row(failed.rows, "reset").cause, "host-shim");
+  assert.equal(entry(failed.entries, "reset").cause, "host-shim");
   const thrown = await stubWalk(async (step) => { if (step.id === "lay") throw new Error("the lay threw"); return { ok: true, answer: "ok" }; });
-  assert.deepEqual([row(thrown.rows, "lay").outcome, row(thrown.rows, "lay").answer], ["fail", "the lay threw"]);
+  assert.deepEqual([entry(thrown.entries, "lay").outcome, entry(thrown.entries, "lay").answer], ["fail", "the lay threw"]);
   const seatless = await stubWalk(async (step) => (step.id === "memory" ? { unreached: "seat-interpreter" } : { ok: true, answer: "ok" }));
-  assert.deepEqual([row(seatless.rows, "memory").outcome, row(seatless.rows, "memory").cause], ["unreached", "seat-interpreter"]);
-  assert.deepEqual(receiptFaults(seatless.rows), []);
+  assert.deepEqual([entry(seatless.entries, "memory").outcome, entry(seatless.entries, "memory").cause], ["unreached", "seat-interpreter"]);
+  assert.deepEqual(receiptFaults(seatless.entries), []);
 });
 
 // ── rite-walk-wears-what-stood ──────────────────────────────────────────────────────────────────────────────────────
@@ -192,7 +192,7 @@ test("CONTROL rite-walk-wears-what-stood: a wear that stood the asked face passe
   assert.equal((await runStep("lay-wear-referee", { op: "unlock", reading: "already-unlocked", wears: 2, standing: "hearth", held: true })).ok, true);
 });
 
-test("rite-walk-wears-what-stood: a refused switch's cause rides the row whole, past the answer's cut", async () => {
+test("rite-walk-wears-what-stood: a refused switch's cause rides the entry whole, past the answer's cut", async () => {
   const step = STEPS.find((s) => s.id === "lay-wear-referee");
   const [r] = await walk([{ ...step, needs: [], line: 1 }], { run: (s) => s.run({ vars: {}, wear: async () => switchRefusedAnswer(1) }), now: () => 0 });
   assert.equal(r.outcome, "fail");
@@ -210,21 +210,21 @@ test("rite-walk-wears-what-stood: a refused act's words ride whole, and a pass c
 });
 
 test("CONTROL rite-walk-names-unreached: the receipt names the head and the carrier, and its outcome digest moves with an outcome and never with an answer", async () => {
-  const { rows } = await stubWalk();
+  const { entries } = await stubWalk();
   const inputs = { head: "0".repeat(40), dirty: false, runbook: carrierIdentity(RUNBOOK, LIVE), walker: "sha256:w" };
-  const a = receipt({ ...inputs, rows });
+  const a = receipt({ ...inputs, entries });
   assert.equal(a.kind, "rite-walk-receipt");
   assert.equal(a.inputs.head, "0".repeat(40));
   assert.match(a.inputs.runbook.sha256, /^[0-9a-f]{64}$/);
   assert.match(a.inputs.runbook.bcc, /^ni:\/\/\/sha-256;/);
   assert.equal(a.tally.pass + a.tally.fail + a.tally.unreached, STEPS.length);
   assert.deepEqual([a.tally.unreached, a.tally.fail, a.tally.firstFail], [3, 0, null]);
-  const b = receipt({ ...inputs, rows: rows.map((r) => ({ ...r, answer: "another founding minted other ids", ms: 99 })) });
+  const b = receipt({ ...inputs, entries: entries.map((r) => ({ ...r, answer: "another founding minted other ids", ms: 99 })) });
   assert.equal(b.outcomes, a.outcomes);
-  const c = receipt({ ...inputs, rows: rows.map((r) => (r.step === "lay" ? { ...r, outcome: "fail" } : r)) });
+  const c = receipt({ ...inputs, entries: entries.map((r) => (r.step === "lay" ? { ...r, outcome: "fail" } : r)) });
   assert.notEqual(c.outcomes, a.outcomes);
   assert.equal(c.tally.firstFail, "lay");
-  assert.ok(Buffer.byteLength(row((await stubWalk(async () => ({ ok: true, answer: "é".repeat(900) }))).rows, "lay").answer) <= 400);
+  assert.ok(Buffer.byteLength(entry((await stubWalk(async () => ({ ok: true, answer: "é".repeat(900) }))).entries, "lay").answer) <= 400);
 });
 
 // ── rite-walk-scratch-only ──────────────────────────────────────────────────────────────────────────────────────────
@@ -369,7 +369,7 @@ test("image-walk-keeps-the-outcome-law: a blocked step reads unreached, a throw 
     { id: "a", command: "a", via: "pty" }, { id: "b", command: "b", needs: ["a"] }, { id: "c", command: "c" },
     { id: "d", command: "d", needs: ["c"] }, { id: "e", command: "e" },
   ];
-  const rows = await imageLeg.walkImage(steps, {
+  const entries = await imageLeg.walkImage(steps, {
     now: () => 0,
     run: async (step) => {
       if (step.id === "c") throw new Error("the engine never answered");
@@ -377,13 +377,13 @@ test("image-walk-keeps-the-outcome-law: a blocked step reads unreached, a throw 
       return { ok: true, answer: "ok", measures: { n: 1 } };
     },
   });
-  assert.deepEqual(rows.map((r) => [r.step, verdict(r)]), [["a", "pass (pty)"], ["b", "pass"], ["c", "fail"], ["d", "unreached: blocked:c"], ["e", "unreached: door-absent"]]);
-  assert.equal(row(rows, "c").answer, "the engine never answered");
-  assert.deepEqual(row(rows, "a").measures, { n: 1 });
-  assert.deepEqual(imageLeg.imageReceiptFaults(rows, steps), []);
-  assert.match(imageLeg.imageReceiptFaults([{ ...row(rows, "a"), via: undefined }, ...rows.slice(1)], steps).join("\n"), /a: a bare pass over a pty stand-in/);
-  assert.match(imageLeg.imageReceiptFaults(rows.slice(1), steps).join("\n"), /a: the receipt carries no row/);
-  assert.match(imageLeg.imageReceiptFaults([{ ...row(rows, "d"), cause: undefined }, ...rows.filter((r) => r.step !== "d")], steps).join("\n"), /d: unreached and names no cause/);
+  assert.deepEqual(entries.map((r) => [r.step, verdict(r)]), [["a", "pass (pty)"], ["b", "pass"], ["c", "fail"], ["d", "unreached: blocked:c"], ["e", "unreached: door-absent"]]);
+  assert.equal(entry(entries, "c").answer, "the engine never answered");
+  assert.deepEqual(entry(entries, "a").measures, { n: 1 });
+  assert.deepEqual(imageLeg.imageReceiptFaults(entries, steps), []);
+  assert.match(imageLeg.imageReceiptFaults([{ ...entry(entries, "a"), via: undefined }, ...entries.slice(1)], steps).join("\n"), /a: a bare pass over a pty stand-in/);
+  assert.match(imageLeg.imageReceiptFaults(entries.slice(1), steps).join("\n"), /a: the receipt carries no entry/);
+  assert.match(imageLeg.imageReceiptFaults([{ ...entry(entries, "d"), cause: undefined }, ...entries.filter((r) => r.step !== "d")], steps).join("\n"), /d: unreached and names no cause/);
 });
 
 test("image-leg-table-ends-in-teardown, and the line refuses before any act where it names no scope", () => {

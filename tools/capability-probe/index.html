@@ -10,7 +10,7 @@
   button { font: inherit; padding: 14px 18px; margin: 4px 4px 4px 0; border-radius: 10px; border: 1px solid; }
   #run { display: block; width: 100%; font-size: 1.6rem; padding: 26px; font-weight: 700; }
   h2 { margin: 1.2em 0 .3em; font-size: 1.1rem; }
-  .row { display: grid; grid-template-columns: 9rem 1fr; gap: 2px 8px; padding: 4px 0; border-bottom: 1px solid #8884; }
+  .line { display: grid; grid-template-columns: 9rem 1fr; gap: 2px 8px; padding: 4px 0; border-bottom: 1px solid #8884; }
   .id { font: 12px monospace; word-break: break-all; }
   .detail { font-size: .85rem; color: var(--mute); grid-column: 1 / -1; word-break: break-word; }
   .v-granted, .v-held { color: var(--ok); font-weight: 700; }
@@ -34,7 +34,7 @@
 <button id="lock-take">A: take lock</button> <button id="lock-try">B: try lock</button> <button id="lock-wait">B: wait for lock</button> <button id="lock-release">release</button>
 </fieldset>
 <div id="status" role="status"></div>
-<div id="rows"></div>
+<div id="lines"></div>
 <h2>Report JSON</h2>
 <button id="copy">Copy JSON</button>
 <textarea id="json" readonly></textarea>

@@ -11,12 +11,12 @@
 // THE TABLE MEASURES REACH, NEVER A CAPABILITY'S POLICY. A cell reads `grants` when the ask reached a member (on node
 // the member itself counts the call) or drew a reply in a granting shape, `refused` when only a refusal answered, and
 // `silent` when nothing answered and no member ran. On node the witness hands every spawn a record whose four members
-// stand as stand-ins that grant every ask and count each call against the row open at the call, so a cell says whether
+// stand as stand-ins that grant every ask and count each call against the entry open at the call, so a cell says whether
 // an ask from that class arrives at a member at all; what the real capability would
 // answer a real ask (a miss, a refusal, `aside`) stays outside this table. Every reply on a request id counts, the
 // first and the last alike.
 //
-// Each row drives the real code that builds that class's handle:
+// Each entry drives the real code that builds that class's handle:
 //
 //   node daemon         `nodeSpawnDaemonWorker`, the one spawn function the daemon VM's seam calls (the seam reading
 //                       below holds that the seam still calls it), handed the counting record, around a worker_threads
@@ -27,29 +27,29 @@
 //   web wiki/session    `BrowserVesselIslandPool`'s OWN host spawn, called the same way, over a stand-in Web Worker:
 //                       Node runs no Web Worker, so the stand-in takes the `Worker` constructor's place and posts the
 //                       asks as the island would; `browserSpawnWorker`, `browserWorkerHandle` and every listener the
-//                       pool attaches run whole. The browser pool holds no capability record to stand in for, so these rows read
+//                       pool attaches run whole. The browser pool holds no capability record to stand in for, so these entries read
 //                       replies, and they also count the message listeners the spawn attached: a new responder on the
 //                       handle moves that count even where its answer would arrive late.
 //   web daemon          UNMEASURED. Its spawn seam (the dedicated worker, then its dyad
-//                       reading) stands as a closure inside `openBrowserVessel`, which Node cannot open. A row this
+//                       reading) stands as a closure inside `openBrowserVessel`, which Node cannot open. An entry this
 //                       tool cannot drive reads `unmeasured` in every cell, never `silent`.
 //
-// OUTSIDE EVERY ROW: the pool core's own listener on each island (VesselIslandPoolCore `_wireWorkerListeners`), which
+// OUTSIDE EVERY ENTRY: the pool core's own listener on each island (VesselIslandPoolCore `_wireWorkerListeners`), which
 // answers a session island's view asks (`view:catalog`, `view:content`) behind that session's view gate. On node the
 // content reader behind `view:content` ends at the record's `cas`, so a session island reaches fetched bytes through its
-// view, as the view's gate decides. The source readings below hold that route's spelling; no row drives it.
+// view, as the view's gate decides. The source readings below hold that route's spelling; no entry drives it.
 //
 // A node probe learns "no reply" by HANDSHAKE, never by a clock: it posts `probe:done` after its asks, the vessel side
 // answers `probe:end` one event-loop turn later, and the port delivers in order. A stand-in member counts its call when
 // a handler calls it: a member called before its reply still reads `grants` however late the reply, and a member called
-// after its row closed reads red as `node late` one turn on. A handler that waits longer than that before it calls a
-// member reads `silent`: the turn bounds what a row sees, and the source readings carry the rest. Each row closes one
-// turn before the next opens, so a late call never counts under the next row. The stand-in Web
+// after its entry closed reads red as `node late` one turn on. A handler that waits longer than that before it calls a
+// member reads `silent`: the turn bounds what an entry sees, and the source readings carry the rest. Each entry closes one
+// turn before the next opens, so a late call never counts under the next entry. The stand-in Web
 // Worker reads replies one event-loop turn after its last ask, through `addEventListener` and `onmessage` alike; a
 // browser responder that answers later reads `silent` there, and its listener count and the source readings carry it.
-// A reply sent down another port (a sync channel) never reaches a row.
+// A reply sent down another port (a sync channel) never reaches an entry.
 //
-// TWO SOURCE READINGS hold what no row drives, each as a MULTISET per file (a second call in one file reads as a
+// TWO SOURCE READINGS hold what no entry drives, each as a MULTISET per file (a second call in one file reads as a
 // change; a move between two places in ONE file does not):
 //   seams     every reference under packages/*/src to a function that spawns or wraps an island, attaches it a
 //             capability, or answers a capability's ask, called or passed by reference (`spawnWorker ?? browserSpawnWorker`),
@@ -60,15 +60,15 @@
 //   asks      every quoted ask or answer type of the island protocol's capabilities and view: a new responder anywhere 
 //             mesh core, a vessel's spawn closure) adds one.
 // A LIMIT OF THE SOURCE READINGS: they count names, not values. A local that already holds a seam (a lifted closure, a
-// `let` assigned later, an object property) passed on to a second consumer moves no count; a row that drives the
-// consumer reads it, and a row this tool cannot drive does not.
+// `let` assigned later, an object property) passed on to a second consumer moves no count; an entry that drives the
+// consumer reads it, and an entry this tool cannot drive does not.
 // A capability a class reaches where the table says it did not, a new or extra seam, a seam that left, or a new ask
-// mention reads RED, naming the row. A deliberate change re-writes the table (`--write`) in the commit that makes it.
+// mention reads RED, naming the entry. A deliberate change re-writes the table (`--write`) in the commit that makes it.
 //
 //   node tools/capability-inventory.mjs           measure, print the table, and hold it against the committed one
 //   node tools/capability-inventory.mjs --write   measure and write tools/capability-inventory.json
 //
-// Exit: 0 the measured inventory equals the committed one · 1 a row moved, a seam or ask moved, or a call stands
+// Exit: 0 the measured inventory equals the committed one · 1 an entry moved, a seam or ask moved, or a call stands
 // unnamed · 2 the built tree stands absent (build first: the inventory measures dist, as a household runs it).
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -276,7 +276,7 @@ export function poolSpawnOf(pool, label) {
 
 const resolveNoPlugins = async () => ({ ok: true, pluginCids: [] });
 
-/** Each node row and the spawn that builds its handle: the daemon's spawn function, then the pool's OWN host spawn per class,
+/** Each node entry and the spawn that builds its handle: the daemon's spawn function, then the pool's OWN host spawn per class,
  *  each handed the one capability record `caps` (the vessel's, at construction). */
 export function nodeSpawnPlan(handleMod, VesselIslandPool, probe, caps = {}) {
   const spawn = poolSpawnOf(new VesselIslandPool({ caps, workerScriptUrl: probe, resolvePluginCids: resolveNoPlugins }), "VesselIslandPool");
@@ -286,7 +286,7 @@ export function nodeSpawnPlan(handleMod, VesselIslandPool, probe, caps = {}) {
   ];
 }
 
-/** Each web row the tool drives and the spawn that builds its handle: the browser pool's OWN host spawn per class. */
+/** Each web entry the tool drives and the spawn that builds its handle: the browser pool's OWN host spawn per class. */
 export function webSpawnPlan(BrowserVesselIslandPool) {
   const pool = new BrowserVesselIslandPool({ workerScriptUrl: new URL("file:///capability-probe/island.js"), resolvePluginCids: resolveNoPlugins });
   const spawn = poolSpawnOf(pool, "BrowserVesselIslandPool");
@@ -294,18 +294,18 @@ export function webSpawnPlan(BrowserVesselIslandPool) {
 }
 
 /**
- * A stand-in capability record whose members grant every ask and count each call against the row open at the call.
+ * A stand-in capability record whose members grant every ask and count each call against the entry open at the call.
  * `record` is the `CapabilityRecord` the witness hands each spawn; `ran` names the members called since the last
- * `open`; a call that lands while no row stands open joins `late`, by member, and reads red.
+ * `open`; a call that lands while no entry stands open joins `late`, by member, and reads red.
  */
 export function countingCaps() {
   const ran = new Set(); const late = [];
-  let row = null;
-  const hit = (cap) => { if (row === null) late.push(cap); else ran.add(cap); };
+  let entry = null;
+  const hit = (cap) => { if (entry === null) late.push(cap); else ran.add(cap); };
   return {
     ran, late,
-    open: (name) => { ran.clear(); row = name; },
-    close: () => { row = null; },
+    open: (name) => { ran.clear(); entry = name; },
+    close: () => { entry = null; },
     record: {
       cas: async () => { hit("cas"); return new Uint8Array([7]); },
       receipt: async () => { hit("receipt"); },
@@ -333,23 +333,23 @@ async function measureNode(dist) {
       else if (m && m.type === "probe:result") { handle.terminate(); resolve(m.replies); }
     });
   });
-  const rows = {};
+  const entries = {};
   try {
-    for (const [row, spawn] of nodeSpawnPlan(handleMod, VesselIslandPool, probe, caps.record)) {
-      caps.open(row);
+    for (const [entry, spawn] of nodeSpawnPlan(handleMod, VesselIslandPool, probe, caps.record)) {
+      caps.open(entry);
       const replies = await spawnOne(spawn);
       caps.close();
-      // One turn with no row open: a member a handler calls this late lands in `late`, never under the next row.
+      // One turn with no entry open: a member a handler calls this late lands in `late`, never under the next entry.
       await new Promise((r) => setImmediate(r));
-      rows[row] = Object.fromEntries(asks.map((a) => [a.cap, outcomeOf(a.cap, replies[a.msg.requestId], caps.ran.has(a.cap))]));
+      entries[entry] = Object.fromEntries(asks.map((a) => [a.cap, outcomeOf(a.cap, replies[a.msg.requestId], caps.ran.has(a.cap))]));
     }
-    // One more turn: a member a handler called after its row closed lands here and reads red, never as another row's.
+    // One more turn: a member a handler called after its entry closed lands here and reads red, never as another entry's.
     await new Promise((r) => setImmediate(r));
-    if (caps.late.length) rows["node late"] = Object.fromEntries(CAPS.map((d) => [d, caps.late.includes(d) ? "grants" : "silent"]));
+    if (caps.late.length) entries["node late"] = Object.fromEntries(CAPS.map((d) => [d, caps.late.includes(d) ? "grants" : "silent"]));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
-  return rows;
+  return entries;
 }
 
 /**
@@ -400,18 +400,18 @@ export async function measureBrowserSpawn(spawn, asks, label) {
 async function measureWeb(dist) {
   const { BrowserVesselIslandPool } = await import(pathToFileURL(join(dist.browser, "browser-vessel-island-pool.js")).href);
   const asks = asksOf();
-  const rows = {}; const listeners = {};
+  const entries = {}; const listeners = {};
   const warn = console.warn; console.warn = () => {};
   try {
-    for (const [row, spawn] of webSpawnPlan(BrowserVesselIslandPool)) {
-      const read = await measureBrowserSpawn(spawn, asks, row);
-      rows[row] = read.caps; listeners[row] = read.listeners;
+    for (const [entry, spawn] of webSpawnPlan(BrowserVesselIslandPool)) {
+      const read = await measureBrowserSpawn(spawn, asks, entry);
+      entries[entry] = read.caps; listeners[entry] = read.listeners;
     }
   } finally { console.warn = warn; }
   // The daemon island's seam stands inside openBrowserVessel, which Node cannot open: no reading, never `silent`.
-  rows["web daemon"] = { ...UNMEASURED };
+  entries["web daemon"] = { ...UNMEASURED };
   listeners["web daemon"] = "unmeasured";
-  return { rows, listeners };
+  return { entries, listeners };
 }
 
 export async function measure(root = ROOT) {
@@ -429,7 +429,7 @@ export async function measure(root = ROOT) {
   }
   const node = await measureNode(dist);
   const web = await measureWeb(dist);
-  return { islands: { ...node, ...web.rows }, webListeners: web.listeners, callSites: seamCallSites(root), askSites: askMentions(root) };
+  return { islands: { ...node, ...web.entries }, webListeners: web.listeners, callSites: seamCallSites(root), askSites: askMentions(root) };
 }
 
 /** Count each entry of a list. */
@@ -456,16 +456,16 @@ function siteDifferences(measured, committed, what) {
 /** Every difference between the measured inventory and the committed table, one plain line each. */
 export function differences(measured, committed) {
   const out = [];
-  const rows = new Set([...Object.keys(measured.islands), ...Object.keys(committed.islands)]);
-  for (const row of [...rows].sort()) {
-    const m = measured.islands[row]; const c = committed.islands[row];
-    if (!m) { out.push(`${row}: the table names it, and nothing measured it`); continue; }
-    if (!c) { out.push(`${row}: measured, and the table never names it`); continue; }
-    for (const d of CAPS) if (m[d] !== c[d]) out.push(`${row} ${d}: the table says ${c[d]}, the vessel ${m[d] === "grants" ? "GRANTS" : m[d]}`);
+  const entries = new Set([...Object.keys(measured.islands), ...Object.keys(committed.islands)]);
+  for (const entry of [...entries].sort()) {
+    const m = measured.islands[entry]; const c = committed.islands[entry];
+    if (!m) { out.push(`${entry}: the table names it, and nothing measured it`); continue; }
+    if (!c) { out.push(`${entry}: measured, and the table never names it`); continue; }
+    for (const d of CAPS) if (m[d] !== c[d]) out.push(`${entry} ${d}: the table says ${c[d]}, the vessel ${m[d] === "grants" ? "GRANTS" : m[d]}`);
   }
   const ml = measured.webListeners ?? {}; const cl = committed.webListeners ?? {};
-  for (const row of [...new Set([...Object.keys(ml), ...Object.keys(cl)])].sort()) {
-    if (ml[row] !== cl[row]) out.push(`${row}: the spawn attaches ${ml[row] ?? "no reading of"} message listener(s), the table says ${cl[row] ?? "none named"}`);
+  for (const entry of [...new Set([...Object.keys(ml), ...Object.keys(cl)])].sort()) {
+    if (ml[entry] !== cl[entry]) out.push(`${entry}: the spawn attaches ${ml[entry] ?? "no reading of"} message listener(s), the table says ${cl[entry] ?? "none named"}`);
   }
   out.push(...siteDifferences(measured.callSites, committed.callSites, {
     added: "a reference that wraps, spawns or answers an island stands where the table names no seam",
@@ -480,7 +480,7 @@ export function differences(measured, committed) {
 
 function table(inv) {
   const lines = [`island            ${CAPS.map((d) => d.padEnd(13)).join("")}listeners`];
-  for (const [row, caps] of Object.entries(inv.islands)) lines.push(`${row.padEnd(18)}${CAPS.map((d) => caps[d].padEnd(13)).join("")}${inv.webListeners?.[row] ?? ""}`);
+  for (const [entry, caps] of Object.entries(inv.islands)) lines.push(`${entry.padEnd(18)}${CAPS.map((d) => caps[d].padEnd(13)).join("")}${inv.webListeners?.[entry] ?? ""}`);
   return lines.join("\n");
 }
 
@@ -498,7 +498,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   console.log(table(measured));
   const moved = differences(measured, committed);
   if (moved.length) {
-    console.log(`RED capability-inventory: ${moved.length} row(s) moved since the committed table`);
+    console.log(`RED capability-inventory: ${moved.length} entry(s) moved since the committed table`);
     for (const m of moved) console.log(`  ${m}`);
     console.log("  A deliberate change re-writes the table in the commit that makes it: node tools/capability-inventory.mjs --write");
     process.exit(1);

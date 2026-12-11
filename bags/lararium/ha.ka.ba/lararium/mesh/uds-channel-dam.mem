@@ -32,7 +32,7 @@ The landing burned the receipt fact table (`FactLedger`: a live ring, an evicted
 * `FactLedger` (~455 lines) and its outcome observer; the seed scan; the live, evicted and byte rings; torn-record tracking; `retention-gap`, `interrupted`, `evicted` and `receipt-fact-torn` as door answers.
 * `packages/lararium-mesh/src/verb-tiddler.ts`: `RECEIPT_FACT_URI_PREFIX`, the `ReceiptFact` types, `buildReceiptFact`, `parseReceiptFact`, `outcomeBytesOf`, `ratedReceiptRing`, `ratedReceiptRingBytes` and both ring defaults (the rate × horizon dial).
 * `main.ts`'s `receipts.ring` config read; the CLI's `retention-gap`, `request-interrupted` and `receipt-fact-torn` codes; the dispatcher's digest-less effect-record refusal (such a record now runs fresh).
-* (control-burn#1) `uds-channel/row-bound.ts` and its code-meme (`boundVerdictRows`, `VERDICT_ROW_COUNT`, `VERDICT_ROW_SHED`): the verdict records wait in the answer store, whose own count bound (`ANSWER_STORE_RING`) holds them; the seat's `settleDurably` and the session receipt's `durable` heads over the control document; the control handle every module read (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/answer-home`>> names the whole burn).
+* (control-burn#1) the uds-channel verdict bound module and its code-meme (its verdict count and shed bounds): the verdict records wait in the answer store, whose own count bound (`ANSWER_STORE_RING`) holds them; the seat's `settleDurably` and the session receipt's `durable` heads over the control document; the control handle every module read (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/answer-home`>> names the whole burn).
 
 <<~/ahu>>
 
@@ -44,6 +44,6 @@ The landing burned the receipt fact table (`FactLedger`: a live ring, an evicted
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;18GWs0241x9WztGUDiqBLYuLaGjEA2y8LGZ4TK3Pwj8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;HCY7XmdbkktV6LkLFCyUfUJrlZn-JzMaEpecfajcWS4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

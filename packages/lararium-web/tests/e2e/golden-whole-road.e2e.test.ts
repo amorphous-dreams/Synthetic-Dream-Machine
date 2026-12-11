@@ -62,12 +62,12 @@ async function story(): Promise<string[]> {
 }
 
 async function awaitLive(p: Page): Promise<void> {
-  const row = await p.waitForFunction(() => {
-    const rows = [...document.querySelectorAll("#vessel .row")];
-    const t = rows.find((r) => r.querySelector(".k")?.textContent === "status")?.querySelector(".v")?.textContent ?? "";
+  const line = await p.waitForFunction(() => {
+    const lines = [...document.querySelectorAll("#vessel .line")];
+    const t = lines.find((r) => r.querySelector(".k")?.textContent === "status")?.querySelector(".v")?.textContent ?? "";
     return t.startsWith("live") || t.startsWith("boot failed") ? t : false;
   }, undefined, { timeout: WAIT }).then((h) => h.jsonValue()).catch(() => "never live");
-  expect(row, `${consoleLines.slice(-80).join("\n")}\n--- hearth ---\n${hearth?.bootLog().slice(-3000)}`).toMatch(/^live/);
+  expect(line, `${consoleLines.slice(-80).join("\n")}\n--- hearth ---\n${hearth?.bootLog().slice(-3000)}`).toMatch(/^live/);
   await p.waitForFunction(() => {
     const pane = document.querySelector("#projection")?.shadowRoot?.querySelector(".lar-projection");
     return pane !== null && pane !== undefined && pane.childElementCount > 0;

@@ -34,14 +34,14 @@
         margin: 0; padding: 0.6rem 1rem; font-size: 0.78rem; text-transform: uppercase;
         letter-spacing: 0.08em; color: #768390; border-bottom: 1px solid #21262d; background: #0f1319;
       }
-      .rows { padding: 0.5rem 1rem 0.9rem; }
-      .row { display: flex; gap: 0.75rem; padding: 0.15rem 0; }
-      .row .k { color: #768390; min-width: 9rem; }
-      .row .v { color: #c9d1d9; word-break: break-all; }
+      .lines { padding: 0.5rem 1rem 0.9rem; }
+      .line { display: flex; gap: 0.75rem; padding: 0.15rem 0; }
+      .line .k { color: #768390; min-width: 9rem; }
+      .line .v { color: #c9d1d9; word-break: break-all; }
       #phases .phase { padding: 0.12rem 0; color: #58a6ff; }
       #phases .phase::before { content: "→ "; color: #3fb950; }
       .ok { color: #3fb950; } .warn { color: #d29922; } .err { color: #f85149; }
-      /* A vessel's ask waits on the person: the notice at the top of the page and the boot status row both say so. */
+      /* A vessel's ask waits on the person: the notice at the top of the page and the boot status line both say so. */
       .ask { color: #d29922; font-weight: 600; }
       .ceremony-ask {
         position: sticky; top: 0; z-index: 10; padding: 0.8rem 1.25rem;
@@ -53,7 +53,7 @@
       .veil { color: #d2a8ff; }
 
       /* The admit surface carries a THUMB. Every tap target clears 44px, the paste box holds 16px type
-         (below that, mobile Safari zooms the page on focus), and the rows stack once the viewport
+         (below that, mobile Safari zooms the page on focus), and the lines stack once the viewport
          narrows past a phone's width. The page states this vessel's own key, because this vessel is the
          only place that key exists — the operator cannot admit a stranger it cannot name. */
       .copyrow { display: flex; gap: 0.5rem; align-items: stretch; padding: 0.3rem 0; flex-wrap: wrap; }
@@ -82,8 +82,8 @@
       #admit-status { padding-top: 0.5rem; font-size: 0.88rem; min-height: 1.3rem; }
       @media (max-width: 560px) {
         main { margin: 2vh auto; }
-        .row { flex-direction: column; gap: 0; }
-        .row .k { min-width: 0; font-size: 0.8rem; }
+        .line { flex-direction: column; gap: 0; }
+        .line .k { min-width: 0; font-size: 0.8rem; }
       }
         #mirror { display: none; }
     #mirror[data-lar-shown="mirror"] { display: block; }
@@ -124,19 +124,19 @@
 
       <section class="panel">
         <h2>boot</h2>
-        <div class="rows" id="phases"></div>
+        <div class="lines" id="phases"></div>
       </section>
 
       <section class="panel">
         <h2>vessel</h2>
-        <div class="rows" id="vessel">
-          <div class="row"><span class="k">status</span><span class="v" id="status">starting…</span></div>
+        <div class="lines" id="vessel">
+          <div class="line"><span class="k">status</span><span class="v" id="status">starting…</span></div>
         </div>
       </section>
 
       <section class="panel">
         <h2>identity &amp; admit</h2>
-        <div class="rows">
+        <div class="lines">
           <div class="copyrow">
             <span class="val" id="vessel-key">…</span>
             <button id="copy-key" type="button">copy key</button>
@@ -168,8 +168,8 @@
 
       <section class="panel">
         <h2>the floor — the Nexus's release</h2>
-        <div class="rows" id="floor">
-          <div class="row"><span class="k">status</span><span class="v" id="floor-status">—</span></div>
+        <div class="lines" id="floor">
+          <div class="line"><span class="k">status</span><span class="v" id="floor-status">—</span></div>
         </div>
       </section>
 

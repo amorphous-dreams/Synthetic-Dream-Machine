@@ -80,10 +80,10 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/answers`>>
 
-!! answers ~ row · list
+!! answers ~ entry · list
 
 ```memetic-wikitext
-<<has entity=`band` name=`row` params=`exit/0 ~ the resolved entry prints: who reads, who writes, who waits`>>
+<<has entity=`band` name=`entry` params=`exit/0 ~ the resolved entry prints: who reads, who writes, who waits`>>
 <<has entity=`band` name=`list` params=`exit/0 ~ every entry and the one resolver's answer per bag`>>
 ```
 
@@ -114,6 +114,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;YGUHgUZ0MR994t9MB_BPr6qYuaDltP0GkKUP5CPfAYo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;AGThTtzlFpYEkSnBUB_BCljbShqgyYB8Id-IW4v1Tx8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

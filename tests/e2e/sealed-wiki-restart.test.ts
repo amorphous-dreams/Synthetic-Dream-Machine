@@ -21,8 +21,8 @@
  *        patterns), so no byte of the ledger rests anywhere, never in `bags/`
  *   R6 — the face's own catalog (U1's D half of the catalog) rests sealed: it opened only after the daemon island's
  *        holder stood, and the restart read the marker back through it (R4). POSITIVE FIRST: the floor's catalog, which
- *        rests clear, holds its rows' titles in its document's rest, so the scan reads a catalog's rest; then no file of
- *        the face catalog's document holds a clear row title, while its document rests there
+ *        rests clear, holds its entries' titles in its document's rest, so the scan reads a catalog's rest; then no file of
+ *        the face catalog's document holds a clear entry title, while its document rests there
  *
  * The suite runs only in a STAGED target: it founds two vessels and never touches a live hearth.
  */
@@ -101,11 +101,11 @@ function filesHolding(dir: string, needle: string): string[] {
   return [...out].sort();
 }
 /**
- * The rows one document's rest decodes to, read by a fresh Repo over a copy of that document's shard alone (id[:2] /
+ * The entries one document's rest decodes to, read by a fresh Repo over a copy of that document's shard alone (id[:2] /
  * id[2:]): a clear rest loads its tiddlers; a sealed rest decodes to none (its chunks open under no key here). Null when
  * the store holds no shard for it.
  */
-async function rowsAtRest(store: string, url: string): Promise<number | null> {
+async function recordsAtRest(store: string, url: string): Promise<number | null> {
   const id = url.replace(/^automerge:/, "");
   const shard = join(store, id.slice(0, 2), id.slice(2));
   if (!statSync(shard, { throwIfNoEntry: false })?.isDirectory()) return null;
@@ -190,17 +190,17 @@ describe.runIf(staged)("a sealed wiki write survives a stand-down at once and a 
     expect(restingClear(pair!.rootB)).toEqual([]);
   }, 120_000);
 
-  test("R6 — the face's own catalog rests sealed: the floor's catalog decodes to its rows at rest (positive), the face's decodes to none", async () => {
+  test("R6 — the face's own catalog rests sealed: the floor's catalog decodes to its entries at rest (positive), the face's decodes to none", async () => {
     const store = vesselStorageDir(B2!);
     const floorUrl = bootDocUrl(B2!, "catalog");
     const faceUrl = /\[catalog\] the face's own catalog stands: (automerge:[A-Za-z0-9]+)/.exec(B2!.bootLog())?.[1] ?? null;
     expect(floorUrl, "the boot names its floor catalog").not.toBeNull();
     expect(faceUrl, B2!.bootLog().slice(-3000)).not.toBeNull();
-    // POSITIVE FIRST: a catalog that rests clear decodes to its rows off its rest alone.
-    expect(await rowsAtRest(store, floorUrl!), `the floor catalog's rest at ${floorUrl}`).toBeGreaterThan(0);
+    // POSITIVE FIRST: a catalog that rests clear decodes to its entries off its rest alone.
+    expect(await recordsAtRest(store, floorUrl!), `the floor catalog's rest at ${floorUrl}`).toBeGreaterThan(0);
     // barrier: the face's catalog rests at its own shard (a scan of nothing proves nothing).
-    const faceRows = await rowsAtRest(store, faceUrl!);
-    expect(faceRows, `the face catalog's rest at ${faceUrl}`).not.toBeNull();
-    expect(faceRows, "the face catalog decodes to no clear row at rest").toBe(0);
+    const faceEntries = await recordsAtRest(store, faceUrl!);
+    expect(faceEntries, `the face catalog's rest at ${faceUrl}`).not.toBeNull();
+    expect(faceEntries, "the face catalog decodes to no clear entry at rest").toBe(0);
   }, 60_000);
 });

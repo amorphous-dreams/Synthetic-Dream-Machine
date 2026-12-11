@@ -14,11 +14,11 @@ uri-path  = "face.hand.lifts"
 
 <<~ ahu slot=`#/head`>>
 
-! face.hand.lifts ~ the hand reads the preview, names the row digest, and the lift signs
+! face.hand.lifts ~ the hand reads the preview, names the tiddler digest, and the lift signs
 
-`kahua lift <title>` carries one staged tiddler to every device the face wears: the second crossing of memory. It reads the staged tiddler back first and prints its PREVIEW (title, row digest, fields, body, and whether a head already carries it), then lifts only on that row digest typed back at a terminal (its first eight hex), or on `digest=<hex>` naming the digest the preview printed. A bare `yes=true` names no digest and lifts nothing. A lift signs under the face's root, so a lift always asks the face's passphrase at a terminal; `digest=` spares the typed-back digest alone.
+`kahua lift <title>` carries one staged tiddler to every device the face wears: the second crossing of memory. It reads the staged tiddler back first and prints its PREVIEW (title, tiddler digest, fields, body, and whether a head already carries it), then lifts only on that tiddler digest typed back at a terminal (its first eight hex), or on `digest=<hex>` naming the digest the preview printed. A bare `yes=true` names no digest and lifts nothing. A lift signs under the face's root, so a lift always asks the face's passphrase at a terminal; `digest=` spares the typed-back digest alone.
 
-The lift names its taint list: `taint=none` when every input came from inside the face, else `taint=a,b`. A lift carries the staged tiddler's own body and fields, so stage them first through the wiki's put into the face's local canon (`engine.record.puts`, `lares put title=<T> recipe=default bag=daemon-<F> because=canon-copy-up text=…`; a framed meme lands as its family, and the lift reassembles it whole); a lift naming `text=`, `file=` or `fields=` refuses `kahua-lift-unstaged`. `parent=<cid>` names the revision it supersedes (`none` for a first lift), `sources=` further daemon sources the item distils (the staged tiddler always rides), and `proposal=<id>` the proposal it answers: the proposal's body digest must equal the staged body's. Two digests share one word: the ROW digest (what the lift preview prints and a lift names) covers the tiddler's body and fields, while a proposal's `digest` names the BODY digest, the body bytes alone.
+The lift names its taint list: `taint=none` when every input came from inside the face, else `taint=a,b`. A lift carries the staged tiddler's own body and fields, so stage them first through the wiki's put into the face's local canon (`engine.record.puts`, `lares put title=<T> recipe=default bag=daemon-<F> because=canon-copy-up text=…`; a framed meme lands as its family, and the lift reassembles it whole); a lift naming `text=`, `file=` or `fields=` refuses `kahua-lift-unstaged`. `parent=<cid>` names the revision it supersedes (`none` for a first lift), `sources=` further daemon sources the item distils (the staged tiddler always rides), and `proposal=<id>` the proposal it answers: the proposal's body digest must equal the staged body's. Two digests share one word: the TIDDLER digest (what the lift preview prints and a lift names) covers the tiddler's body and fields, while a proposal's `digest` names the BODY digest, the body bytes alone.
 
 The door re-reads the tiddler at the act and refuses `kahua-lift-unstaged` (no such tiddler) or `kahua-lift-digest-moved` (the tiddler moved since the preview); a lift the head already carries lands nothing. The lift reads the lōkahi cap off the vessel's island and the operator's grant out of sealed custody, and refuses by name; an AI seat proposes and stages, and its session never lifts. `lares shore lift-kahua` lifts a different thing, the pending set a lay left behind (`carriage.draft.lifts`).
 
@@ -31,7 +31,7 @@ Under a pūlama the root signs at the pūlama's hand door, since the vessel ther
 !! shows ~ preview-then-confirm · name-the-digest · a-pulama-hand
 
 ```memetic-wikitext
-<<has entity=`example` name=`preview-then-confirm` params=`title/T taint/none face/1 ~ read the preview, then type the row digest's first eight hex back`>>
+<<has entity=`example` name=`preview-then-confirm` params=`title/T taint/none face/1 ~ read the preview, then type the tiddler digest's first eight hex back`>>
 <<has entity=`example` name=`name-the-digest` params=`title/T taint/none digest/<digest> proposal/<intent-id> face/1 ~ lift on the digest the preview printed, answering one proposal`>>
 <<has entity=`example` name=`a-pulama-hand` params=`title/T taint/none terms face/1 ~ print the one terms line a pūlama signs, opening no route`>>
 ```
@@ -45,7 +45,7 @@ Under a pūlama the root signs at the pūlama's hand door, since the vessel ther
 ```memetic-wikitext
 <<has entity=`arg` name=`title` params=`takes/title needs/required seat/1 as/<title> ~ the staged tiddler's title`>>
 <<has entity=`arg` name=`taint` params=`takes/tags needs/required ~ inputs from outside the face, comma-joined; 'none' where every input came from inside the face`>>
-<<has entity=`arg` name=`digest` params=`takes/hex ~ the staged tiddler's ROW digest, as its preview printed it; stands in for typing it back, and the passphrase prompt still needs a terminal`>>
+<<has entity=`arg` name=`digest` params=`takes/hex ~ the staged tiddler's TIDDLER digest, as its preview printed it; stands in for typing it back, and the passphrase prompt still needs a terminal`>>
 <<has entity=`arg` name=`parent` params=`takes/cid ~ the revision this lift supersedes; 'none' for a first lift`>>
 <<has entity=`arg` name=`sources` params=`takes/json ~ further daemon sources the item distils (the staged tiddler always rides)`>>
 <<has entity=`arg` name=`proposal` params=`takes/intent-id ~ the proposal this lift answers; its body digest must equal the staged body's`>>
@@ -121,6 +121,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZnKKgZVMuG5hFaIRr9qlT8sYMFcUEH-2n0KvyiA1fFE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;kcp7X8BmgMz2X91OPKqRkfoGQVONCvCou0gIlAX8PpI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

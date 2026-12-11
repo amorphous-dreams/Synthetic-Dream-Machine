@@ -1,10 +1,10 @@
 /**
  * hnsw-repair — the divergence-gated, idempotent HNSW-rebuild core (the harvest tail).
  *
- * After a mine, the mempalace vector index (HNSW) can drift from its sqlite ground truth: rows
+ * After a mine, the mempalace vector index (HNSW) can drift from its sqlite ground truth: entries
  * accrete in `chroma.sqlite3` while the HNSW segment freezes at a stale `max_elements` (mempalace
  * #1222). A large enough gap segfaults every vector search. `mempalace repair --mode from-sqlite`
- * rebuilds the index from sqlite (the rows are intact there) — but it needs EXCLUSIVE palace access,
+ * rebuilds the index from sqlite (the entries are intact there) — but it needs EXCLUSIVE palace access,
  * so every holder's file handles must be OFF the palace during the swap, and the swap is heavy.
  *
  * This core makes the rebuild a SAFE, IDEMPOTENT tail:

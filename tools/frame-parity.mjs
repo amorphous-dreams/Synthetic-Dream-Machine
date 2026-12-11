@@ -25,15 +25,15 @@ const { carrierFiles } = await distCarrierFiles(REPO, "frame-parity");
 
 const SPEC = join(REPO, "bags/lares/ha.ka.ba/lares/api/pono/memetic-wikitext-framing.mem");
 
-/** Rows of the control-set table: `|`&#x000N;` |MARK |slots |carries |`. */
-const ROW = /^\|`(&#x[0-9A-Fa-f]{4};)`\s*\|([A-Za-z₂]+)\s*\|([^|]*)\|/gm;
+/** Lines of the control-set table: `|`&#x000N;` |MARK |slots |carries |`. */
+const LINE = /^\|`(&#x[0-9A-Fa-f]{4};)`\s*\|([A-Za-z₂]+)\s*\|([^|]*)\|/gm;
 /** The reserved list names its marks inline, each in backticks beside a bolded name. */
 const RESERVED = /^\*\s+`(&#x[0-9A-Fa-f]{4};)`\s+''([A-Z/ ]+)''/gm;
 
 const spec = readFileSync(SPEC, "utf8");
 
 const slotsOf = (cell) => [...(cell ?? "").matchAll(/`([a-z-]+)`/g)].map((m) => m[1]).join(" ");
-const standing = [...spec.matchAll(ROW)].map(([, code, mark, cell]) => ({ code, mark, slots: slotsOf(cell) }));
+const standing = [...spec.matchAll(LINE)].map(([, code, mark, cell]) => ({ code, mark, slots: slotsOf(cell) }));
 const reserved = [...spec.matchAll(RESERVED)].map(([, code, mark]) => ({ code, mark }));
 
 if (standing.length === 0) {

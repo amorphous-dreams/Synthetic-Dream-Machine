@@ -17,7 +17,7 @@
 //
 // THE FLOOR'S SHAPE. The engine CID reads off the genesis floor manifest (format, engine, plugins, records: a
 // manifest naming grammar refuses `floor-manifest-malformed`), and must agree with the seed's engine witness; the
-// floor's `plugins` must name the sha256 of the `floor-plugin-offering` row's bytes. GRAMMAR STAYS IN THE RECORD:
+// floor's `plugins` must name the sha256 of the `floor-plugin-offering` entry's bytes. GRAMMAR STAYS IN THE RECORD:
 // the cofound offer reads exactly image, genesis, engine and grammar (`cofound.ts` `readManifest`), so the record
 // keeps its grammar CID, read off the seed's grammar witness, until the joint R2 sweep retires both together.
 import { readFileSync, writeFileSync } from "node:fs";
@@ -101,8 +101,8 @@ function readGenesisCids(genesisDir) {
 }
 
 /**
- * The genesis floor a release ships, read at its own shape: the manifest row parses as a floor (four keys, no grammar),
- * its engine agrees with the seed's engine witness, and its plugins names the offering row's bytes.
+ * The genesis floor a release ships, read at its own shape: the manifest entry parses as a floor (four keys, no grammar),
+ * its engine agrees with the seed's engine witness, and its plugins names the offering entry's bytes.
  */
 function readGenesisFloor(blobs, held, engineWitness) {
   if (!held["floor-manifest"]) throw new Error("[release-manifest] genesis seed names no floor-manifest: a release binds the floor it ships");
@@ -111,7 +111,7 @@ function readGenesisFloor(blobs, held, engineWitness) {
   const floor = read.manifest;
   if (floor.engine !== engineWitness) throw new Error(`[release-manifest] genesis floor engine ${floor.engine} differs from the seed's engine witness ${String(engineWitness)}`);
   const offering = blobs[mesh.FLOOR_OFFERING_BLOB_ID];
-  if (floor.plugins !== offering?.sha256) throw new Error(`[release-manifest] genesis floor plugins ${floor.plugins} differs from the ${mesh.FLOOR_OFFERING_BLOB_ID} row (${String(offering?.sha256)})`);
+  if (floor.plugins !== offering?.sha256) throw new Error(`[release-manifest] genesis floor plugins ${floor.plugins} differs from the ${mesh.FLOOR_OFFERING_BLOB_ID} entry (${String(offering?.sha256)})`);
   return floor;
 }
 

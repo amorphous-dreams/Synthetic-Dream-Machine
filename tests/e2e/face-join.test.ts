@@ -7,7 +7,7 @@
  * walks. A join can pass every other test and still, on a real hearth, seat a member that reaches nothing.
  *
  * So these vectors ride the face's intents plane: each issues a `face-join` intent through the vessel's store-door
- * row over its UDS channel, the hearth's door answers it, and the outcome on the plane carries the receipt:
+ * entry over its UDS channel, the hearth's door answers it, and the outcome on the plane carries the receipt:
  *
  *   V1 — an edge THIS hearth's root signed admits, seats, and RE-GRANTS its standing bags (regranted > 0)
  *   V2 — a repeat of the same summons hands V1's act back: the operation replays its outcome, and no epoch moves
@@ -109,8 +109,8 @@ async function recordOffPlane(title: string, group: string, heads: UrlHeads): Pr
       const plane = await repo.find<PlaneDoc>(planeUrl as AutomergeUrl);
       const missing = heads.filter((h) => plane.metadata(h) === undefined);
       if (missing.length > 0) throw new Error(`${missing.length} of ${heads.length} head(s) not yet in the stored history`);
-      const row = plane.view(heads).doc()?.tiddlers?.[title];
-      const text = row && !row.meta?.deleted ? plainField(row as never, "text") : undefined;
+      const entry = plane.view(heads).doc()?.tiddlers?.[title];
+      const text = entry && !entry.meta?.deleted ? plainField(entry as never, "text") : undefined;
       return { rec: typeof text === "string" ? JSON.parse(text) as FaceGrantRecord : null, why: "read at the reported heads" };
     } catch (err) {
       why = `the stored plane does not yet hold the reported heads (${err instanceof Error ? err.message : String(err)})`;

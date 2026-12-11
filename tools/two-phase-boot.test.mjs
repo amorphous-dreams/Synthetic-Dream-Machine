@@ -1,4 +1,4 @@
-// two-phase-boot — a node composition stands on a floor it does not own, reads its private rows through one seam,
+// two-phase-boot — a node composition stands on a floor it does not own, reads its private records through one seam,
 // and tears down whole.
 //
 // The file runs the BUILT node package (`packages/lararium-node/dist`) in this process over a marked scratch root
@@ -6,11 +6,11 @@
 //
 //   T1  a composition tears down and a second one stands on the SAME floor with a fresh Repo and a fresh daemon
 //       island, while the floor's rendezvous name answers a connect throughout.          control: one boot → live
-//   T2  a composition handed `sovereign: null` (the floor) reaches no hot or cold carrier row in this process and
-//       leaves every private row of the three custody homes byte-identical and mints none.
+//   T2  a composition handed `sovereign: null` (the floor) reaches no hot or cold carrier record in this process and
+//       leaves every private record of the three custody homes byte-identical and mints none.
 //                                                                 control: holding the vessel key and handed the
 //                                                                 seated readers, the composition runs each boot
-//                                                                 reader, and no veil-archive row stands in a face's
+//                                                                 reader, and no veil-archive record stands in a face's
 //                                                                 directory (the island keeps its veil in its own custody)
 //   T3  a boot that refuses frees its store name, whether the refusal lands while the prep stands the Repo or
 //       later while the caps compose.                             control: a standing composition holds the name
@@ -52,7 +52,7 @@ function stage(tag, { found }) {
   if (found) {
     cpSync(join(repo, "genesis"), join(root, "genesis"), { recursive: true });
     // A hearth, by the Stable founding act: its face makes the composition that holds the key stand a veil and read
-    // that face's own rows.
+    // that face's own records.
     const r = spawnSync(process.execPath, [cli, "found", "hearth=true", "name=two-phase", `root=${root}`, "skip-build=true"], {
       cwd: repo, encoding: "utf8", env: { ...process.env, LAR_ROOT: root },
     });
@@ -187,38 +187,38 @@ test("a composition tears down off its floor and a fresh one stands on it", { ti
     floor = await node.standNodeFloor(storageDir);
     assert.equal(await nameAnswers(floor.storeClaim.socketPath), true, "the floor's name answers before any composition");
 
-    // The carrier table names every private row: a path under a home that a serving, hot or cold row matches.
+    // The carrier table names every private record: a path under a home that a serving, hot or cold record matches.
     const homes = { identity: node.larIdentityDir(), storage: node.larDataDir(), seal: node.larSealHome() };
-    const privateRow = (path) => {
+    const privateRecord = (path) => {
       for (const [home, dir] of Object.entries(homes)) {
         if (!path.startsWith(dir + "/")) continue;
         const file = path.slice(dir.length + 1);
-        for (const row of node.carrierTable()) {
-          if (row.home === home && (row.custody === "serving" || row.custody === "hot" || row.custody === "cold") && row.match.test(file)) return row.record;
+        for (const record of node.carrierTable()) {
+          if (record.home === home && (record.custody === "serving" || record.custody === "hot" || record.custody === "cold") && record.match.test(file)) return record.record;
         }
       }
       return null;
     };
 
-    // ── T2: the floor composition reads no private row and moves no byte of the homes ─────────────────────────
-    const privateRows = () => Object.fromEntries(Object.entries(homesDigest(homes)).filter(([path]) => privateRow(path) !== null));
-    const before = privateRows();
+    // ── T2: the floor composition reads no private record and moves no byte of the homes ─────────────────────────
+    const privateRecords = () => Object.fromEntries(Object.entries(homesDigest(homes)).filter(([path]) => privateRecord(path) !== null));
+    const before = privateRecords();
     const atFloor = await recordingReads(() => open({ floor, sovereign: null }));
     const zero = atFloor.value;
     assert.equal(phases.at(-1), "live", "T1 control: one composition reaches live");
     await zero.daemon.workerEa;
     assert.ok(atFloor.seen.length > 0, "the read recorder saw this process read (a silent recorder proves nothing)");
-    // The floor reaches NO private row. The carried-Nexus reading asks for the persona roster (`carried-set`), the
+    // The floor reaches NO private record. The carried-Nexus reading asks for the persona roster (`carried-set`), the
     // roster rests sealed behind the custody seat, and a floor holds no key: the seat refuses before any file opens.
-    const reached = [...new Set(atFloor.seen.map(privateRow).filter(Boolean))];
-    assert.deepEqual(reached, [], "T2: the floor reads, probes and writes no hot or cold row");
+    const reached = [...new Set(atFloor.seen.map(privateRecord).filter(Boolean))];
+    assert.deepEqual(reached, [], "T2: the floor reads, probes and writes no hot or cold record");
     await zero.teardown();
     assert.deepEqual(unackedTeardowns(), [], "T5: the floor composition's teardown completes on its island's ack");
-    assert.deepEqual(privateRows(), before, "T2: the floor leaves every private row byte-identical and mints none");
+    assert.deepEqual(privateRecords(), before, "T2: the floor leaves every private record byte-identical and mints none");
     assert.deepEqual(held(), baseline);
 
-    // ── T2 control + T1: handed readers, the composition runs each of them and reads the rows ─────────────────
-    // The key opens first, by the staged root's published route: the seated holder then reads and writes the rows.
+    // ── T2 control + T1: handed readers, the composition runs each of them and reads the records ─────────────────
+    // The key opens first, by the staged root's published route: the seated holder then reads and writes the records.
     const { TEST_PASSPHRASE } = await import(pathToFileURL(join(repo, "tools/test-custody-route.mjs")).href);
     const mesh = await import(pathToFileURL(join(repo, "packages/lararium-mesh/dist/index.js")).href);
     const holder = node.makeCustodyHolder({ io: new node.FsCustodyIo(homes), homes });
@@ -229,9 +229,9 @@ test("a composition tears down off its floor and a fresh one stands on it", { ti
     assert.equal((await holder.unlock(route)).reading, "opens");
     await holder.unlockFaces(route);
     const faceDirs = readdirSync(join(homes.identity, "faces"));
-    const veilRows = () => faceDirs.map((d) => join(homes.identity, "faces", d)).flatMap((d) => readdirSync(d).map((name) => join(d, name)))
+    const veilRecords = () => faceDirs.map((d) => join(homes.identity, "faces", d)).flatMap((d) => readdirSync(d).map((name) => join(d, name)))
       .filter((path) => /\/veil-archive-g[0-9a-f]{64}\.bin/.test(path));
-    assert.deepEqual(veilRows(), [], "T2 control: the founding wrote no veil-archive row into a face's directory");
+    assert.deepEqual(veilRecords(), [], "T2 control: the founding wrote no veil-archive record into a face's directory");
     phases.length = 0;
     const first = counting(node.seatedSovereignReaders());
     const sovereignly = await recordingReads(() => open({ floor, sovereign: first.readers }));
@@ -241,8 +241,8 @@ test("a composition tears down off its floor and a fresh one stands on it", { ti
     for (const name of ["faceMount", "personaRoots", "walkRecords", "outboxKey"]) {
       assert.ok(first.calls[name] >= 1, `T2 control: the ${name} reader ran (${first.calls[name]})`);
     }
-    // Custody follows the keys: the island rests its veil in its own custody, and no composition writes a face row for it.
-    assert.deepEqual(veilRows(), [], "T2 control: no veil-archive row stands after the sovereign composition");
+    // Custody follows the keys: the island rests its veil in its own custody, and no composition writes a face record for it.
+    assert.deepEqual(veilRecords(), [], "T2 control: no veil-archive record stands after the sovereign composition");
     assert.notEqual(one.repo, zero.repo, "T1: a fresh Repo");
     assert.notEqual(one.daemon, zero.daemon, "T1: a fresh daemon island");
     // A herm stands a gate knock only at a Nexus whose carriage board counts a carry for it (`gateNexusesOf`), and this
@@ -261,8 +261,8 @@ test("a composition tears down off its floor and a fresh one stands on it", { ti
 
     // ── T6: a composition's capabilities ride its own record, never module state (T27) ─────────────────────────
     assert.equal(one.islandCaps.cas, undefined, "T6: a whole teardown clears its record's cas");
-    const refusing = { ...first.readers, walkRecords: async () => { throw new Error("t6: a walk row it cannot read"); } };
-    await assert.rejects(open({ floor, sovereign: refusing }), /t6: a walk row it cannot read/, "T6: the walk read refuses the boot");
+    const refusing = { ...first.readers, walkRecords: async () => { throw new Error("t6: a walk record it cannot read"); } };
+    await assert.rejects(open({ floor, sovereign: refusing }), /t6: a walk record it cannot read/, "T6: the walk read refuses the boot");
     assert.deepEqual(held(), baseline, "T6: the refused boot leaves no listener behind");
 
     // A third composition stands on the same floor: the teardown left nothing a later stand trips on.

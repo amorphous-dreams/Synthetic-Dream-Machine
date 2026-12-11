@@ -39,7 +39,7 @@
 (pragma_line) @meme.pragma
 
 (table) @meme.table
-(table_row) @meme.table.row
+(table_line) @meme.table.line
 
 (transclude_block) @meme.transclude
 (filtered_transclude_block) @meme.transclude.filtered

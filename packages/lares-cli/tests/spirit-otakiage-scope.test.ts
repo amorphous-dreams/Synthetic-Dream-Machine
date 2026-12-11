@@ -355,14 +355,14 @@ describe("the burn resumes and leaves its entry (lar:///ha.ka.ba/memory/forge/bu
     const first = await run(argv({ scope: "lane:oar", pool, day: "2026-12-04" }));
     expect(error(first).code).toBe("burn-partial");
     const slug = /slug=(\S+)/.exec(error(first).message)![1]!;
-    const rowsOf = () => [...h.store.keys()].filter((t) => t.startsWith(`${RESIDUE_ROOT}/oar/`)).sort();
-    expect(rowsOf()).toHaveLength(1);
-    const partial = h.store.get(rowsOf()[0]!)!;
+    const entriesOf = () => [...h.store.keys()].filter((t) => t.startsWith(`${RESIDUE_ROOT}/oar/`)).sort();
+    expect(entriesOf()).toHaveLength(1);
+    const partial = h.store.get(entriesOf()[0]!)!;
     expect(partial).toMatchObject({ lane: "oar", burn: "partial", "tiddlers-burned": "1", "ash-slug": slug, "written-bytes": "unknown", ratio: "" });
     expect(Number(partial["bytes-freed"])).toBeGreaterThan(0);
     const again = await run(argv({ scope: "lane:oar", pool, day: "2026-12-04" }));
     expect(again.exit, JSON.stringify(again.printed)).toBe(0);
-    const whole = rowsOf().map((t) => h.store.get(t)!).find((f) => f["burn"] === "whole")!;
+    const whole = entriesOf().map((t) => h.store.get(t)!).find((f) => f["burn"] === "whole")!;
     expect(whole).toMatchObject({ lane: "oar", "tiddlers-burned": "3", "ash-slug": slug, "written-bytes": "unknown" });
     expect(entries.every((t) => !h.store.has(t))).toBe(true);
     // THE RECORD RIDES THE HERM.

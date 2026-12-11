@@ -71,7 +71,7 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ listed
 
 ```memetic-wikitext
-<<has entity=`band` name=`listed` params=`exit/0 fields/[[waiting rows]] ~ the waiting items and the carried entries, as JSON`>>
+<<has entity=`band` name=`listed` params=`exit/0 fields/[[waiting entries]] ~ the waiting items and the carried entries, as JSON`>>
 ```
 
 <<~/ahu>>
@@ -101,6 +101,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;9hp3b5lpgkMpVavouEklKrQ1fWFVKm8Z1ZyJw7iBPTQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;EBYGbZALqfUCnB0WHKFJL-mL1i3pea-21zjDNVBONJk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

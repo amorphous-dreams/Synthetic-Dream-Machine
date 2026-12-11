@@ -56,7 +56,7 @@ The sharpest mechanism finding in the sweep, and it names Kowloon's trade exactl
 
 ''The primitive was specified, and the fan-out optimization every federated network runs on made it unimplementable.''
 
-⚠ ''AND KOWLOON ESCAPES ONLY BY PAYING THE BILL THE OTHERS REFUSED.'' Kowloon's `to` field IS that capability. It survives because it ''declines sharedInbox-style fan-out and pays per-viewer write amplification instead'' — the trade its own docs record: //1000 Circle members = 1000 Feed rows//.
+⚠ ''AND KOWLOON ESCAPES ONLY BY PAYING THE BILL THE OTHERS REFUSED.'' Kowloon's `to` field IS that capability. It survives because it ''declines sharedInbox-style fan-out and pays per-viewer write amplification instead'' — the trade its own docs record: //1000 Circle members = 1000 Feed entries//.
 
 > ''The federation efficiency everyone else chose is what killed the primitive elsewhere.''
 
@@ -164,6 +164,6 @@ The spirit retracts these outright after failing to re-fetch them:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;LE_YkTmVzzHwAy5uAIqTbpKlPxWr0NvhrORbMo7Q9gg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;D1KrukeLptRzu1GLohLG1EAXU4UYA8U_VO-rsatE2TI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -3,10 +3,10 @@
 //
 // `custodyReading` answers the command's own `custody` object: one reading of each standing file the table names,
 // and every private file it does not name. `custodyBreaches` turns a reading into one line per breach:
-//   · a serving, hot or cold row that reads anything but sealed (an outbox row reads its own seal, so its fault mark alone speaks);
-//   · a file outside the vessel key that breaks its own row's law (a seal no rotation re-seals, a name its bytes fail);
-//   · a row outside the vessel key that names no law for resting bare;
-//   · a private file no row names (an owner-only file, a file under the vessel key's seal, a writer's sidecar).
+//   · a serving, hot or cold record that reads anything but sealed (an outbox record reads its own seal, so its fault mark alone speaks);
+//   · a file outside the vessel key that breaks its own record's law (a seal no rotation re-seals, a name its bytes fail);
+//   · a record outside the vessel key that names no law for resting bare;
+//   · a private file no record names (an owner-only file, a file under the vessel key's seal, a writer's sidecar).
 // The status only reads, so this module opens no key and writes nothing. The custody census witness and the live
 // door tests share it, so each founded scratch vessel a harness stands answers to the same reading.
 import { spawnSync } from "node:child_process";
@@ -32,14 +32,14 @@ export function custodyReading(root, env = {}) {
 export function custodyBreaches(custody) {
   const out = [];
   for (const r of custody.entries) {
-    // A face row rests under its own face custody key: sealed like an S key row, and it names no bare law.
+    // A face record rests under its own face custody key: sealed like an S key record, and it names no bare law.
     const underS = r.custody === "serving" || r.custody === "hot" || r.custody === "cold" || r.custody === "face-hot" || r.custody === "face-cold" || r.custody === "ward-cold";
     // An outbox parcel rests under the outbox key the vessel key wraps: under a key, yet framed by its own seal.
     const underKey = underS || r.custody === "outbox";
     if (underS && r.reading !== "sealed") out.push(`unsealed: ${r.home}/${r.file} (${r.custody}) reads ${r.reading}`);
     if (underKey !== (r.bare === null)) out.push(`no law: ${r.home}/${r.file} (${r.custody}) ${underKey ? "names a law for resting bare" : "rests outside the vessel key and names no law"}`);
     if (underS && !r.fault && r.reading !== "sealed") out.push(`fault misread: ${r.home}/${r.file} (${r.custody}, ${r.reading}) reads fault=${r.fault}`);
-    if (!underS && r.fault) out.push(`fault: ${r.home}/${r.file} (${r.custody}) reads ${r.reading} and breaks its row's law`);
+    if (!underS && r.fault) out.push(`fault: ${r.home}/${r.file} (${r.custody}) reads ${r.reading} and breaks its record's law`);
   }
   for (const o of custody.outside) out.push(`outside: ${o.home}/${o.file} (${o.why})`);
   return out;

@@ -77,7 +77,7 @@ def test_recall_pairs_blocks_into_exchanges(tmp_path):
 
 
 def _live_turn_keys(coord):
-    # the turn-keys RECALL surfaces (search excludes kapae-muted; taxonomy counts physical rows, so the
+    # the turn-keys RECALL surfaces (search excludes kapae-muted; taxonomy counts physical records, so the
     # kapae contract reads through recall, not status).
     return {m["metadata"].get("lar_turn_key") for m in coord.recall("turn", 20)["matches"]}
 

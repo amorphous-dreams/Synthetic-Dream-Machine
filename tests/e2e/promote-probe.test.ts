@@ -43,7 +43,7 @@ const SOURCES = JSON.stringify([{ title: "daemon/probe", revision: "r1" }]);
 let hearth: LarInstance | null = null;
 const said = (r: CliResult): string => `rc ${r.code}; stdout: ${r.stdout.slice(-700)}; stderr: ${r.stderr.slice(-700)}`;
 const answer = (r: CliResult): Record<string, any> => JSON.parse(r.stdout.trim().split("\n").pop() ?? "{}") as Record<string, any>;
-/** A lift names a STAGED row: stage the body into the face's local canon first, then lift it by the digest the stage answers. */
+/** A lift names a STAGED tiddler: stage the body into the face's local canon first, then lift it by the digest the stage answers. */
 const stageThenLift = async (title: string, body: string, fields: string, extra: readonly string[] = []): Promise<CliResult> => {
   const staged = await hearth!.cli(["kahua", "stage", title, `text=${body}`, `fields=${fields}`]);
   if (staged.code !== 0) return staged;
@@ -174,7 +174,7 @@ describe.skipIf(!stagedTarget || !built)("promote, live", () => {
     expect(await restarts(), "a lower restarts nothing").toBe(before + 1);
   }, 600_000);
 
-  test("CONTROL — a re-lift with changed bytes changes nothing that boots; the row reads `update-waits`", async () => {
+  test("CONTROL — a re-lift with changed bytes changes nothing that boots; the tiddler reads `update-waits`", async () => {
     const digest = digestOf(await list(), "rites/probe-module");
     const head = answer(await hearth!.cli(["kahua", "get", "rites/probe-module"]))["item"]?.heads?.[0]?.cid as string;
     const relift = await stageThenLift("rites/probe-module", `${MODULE}/*v2*/`, JSON.stringify({ "module-type": "startup", type: "application/javascript" }), [`parent=${head}`]);

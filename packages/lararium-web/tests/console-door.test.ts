@@ -3,12 +3,12 @@
  *
  * A person at the browser's console calls `lares("vessel", "read")`: the CLI's own argv, one string per word. The door answers
  * a Promise of the CLI's `json=true` shape (`{ok, data}` or `{ok: false, error: {code, message}}`) and never rejects. It holds no
- * list of its own: the rows come from the page's table and from the vessel worker's own `help` over the page's port.
+ * list of its own: the lines come from the page's table and from the vessel worker's own `help` over the page's port.
  *
  *   D1 RED   a verb the vessel holds resolves `{ok: true, data}` with the vessel's answer; a refusal the vessel names
  *            resolves `{ok: false, error: {code, message}}` under the refusal's own name. CONTROL: the door never rejects.
- *   D2 RED   `help` lists the rows the live tables hold and nothing else, each with its holder; every listed verb
- *            dispatches. A row the vessel holds and cannot run now reads under `waits` with its reason, so a fresh floor
+ *   D2 RED   `help` lists the lines the live tables hold and nothing else, each with its holder; every listed verb
+ *            dispatches. A line the vessel holds and cannot run now reads under `waits` with its reason, so a fresh floor
  *            and a joined face read differently with no second list.
  *   D3 RED   a verb this vessel cannot hold refuses BY NAME with its reason: the host shim's verbs (`up`, `down`, `build`,
  *            `found`, `logs`), a verb that needs an inbound socket, a verb that takes a hand. CONTROL: an unknown word
@@ -18,7 +18,7 @@
  *   D5 RED   ONE CALL FORM: argv strings. A single spaced string and a non-string refuse `usage` and name the form.
  *            CONTROL: `json=true` names what the door always answers and changes nothing.
  *   D6       the door seats on its target as `lares`, and a later write does not replace it.
- *   D7       a tab no vessel worker greets still answers: its `help` lists the page's own rows and says why the vessel's
+ *   D7       a tab no vessel worker greets still answers: its `help` lists the page's own lines and says why the vessel's
  *            are absent.
  *   D8 RED   `vessel read` answers what the page knows beside the vessel's reading, and still answers it where no vessel
  *            worker greets the tab or the vessel refuses: the ask a page shows reads there either way.
@@ -40,8 +40,8 @@ function vesselOf(joined: boolean) {
   return { crossed, verb: async (argv: readonly string[]): Promise<unknown> => { crossed.push([...argv]); return table.run(argv); } };
 }
 
-const doorOver = (vessel: ReturnType<typeof vesselOf> | null, pageRows: Parameters<typeof standConsoleVerbs>[0] = () => []) =>
-  standConsoleDoor({ page: standConsoleVerbs(pageRows), vessel: () => vessel ? vessel.verb : null, vesselAbsent: () => "the vessel worker did not stand" });
+const doorOver = (vessel: ReturnType<typeof vesselOf> | null, pageLines: Parameters<typeof standConsoleVerbs>[0] = () => []) =>
+  standConsoleDoor({ page: standConsoleVerbs(pageLines), vessel: () => vessel ? vessel.verb : null, vesselAbsent: () => "the vessel worker did not stand" });
 
 test("D1 RED a held verb resolves {ok,data}; a named refusal resolves {ok:false,error:{code,message}}; CONTROL: the door never rejects", async () => {
   const lares = doorOver(vesselOf(false));
@@ -54,9 +54,9 @@ test("D1 RED a held verb resolves {ok,data}; a named refusal resolves {ok:false,
   await expect(broken("help")).resolves.toMatchObject({ ok: true });
 });
 
-test("D2 RED help lists the live tables' rows alone, and a fresh floor and a joined face read differently with no second list", async () => {
-  const pageRows = () => [{ path: ["vessel", "reset"], summary: "return this browser to its anon floor", run: async () => ({ asked: "reset" }) }];
-  const floor = doorOver(vesselOf(false), pageRows), joined = doorOver(vesselOf(true), pageRows);
+test("D2 RED help lists the live tables' lines alone, and a fresh floor and a joined face read differently with no second list", async () => {
+  const pageLines = () => [{ path: ["vessel", "reset"], summary: "return this browser to its anon floor", run: async () => ({ asked: "reset" }) }];
+  const floor = doorOver(vesselOf(false), pageLines), joined = doorOver(vesselOf(true), pageLines);
   type Held = { readonly entries: readonly { verb: string; holder: string }[]; readonly waits: ConsoleHelp["waits"] };
   const at = async (door: typeof floor): Promise<Held> => {
     const answer = await door("help");
@@ -89,7 +89,7 @@ test("D3 RED a verb this vessel cannot hold refuses by name with its reason; CON
   expect(await lares("herm")).toMatchObject({ ok: false, error: { code: "needs-inbound-socket" } });
   expect(await lares("vault", "bind")).toMatchObject({ ok: false, error: { code: "hand-needed" } });
   expect(await lares("export")).toMatchObject({ ok: false, error: { code: "syncs-by-join" } });
-  expect(await doorOver(null)("vault", "lock"), "a browser vessel holds no lock row: it locks as its last tab leaves").toMatchObject({ ok: false, error: { code: "locks-by-leaving" } });
+  expect(await doorOver(null)("vault", "lock"), "a browser vessel holds no lock line: it locks as its last tab leaves").toMatchObject({ ok: false, error: { code: "locks-by-leaving" } });
   // CONTROL: a word no table and no reason names refuses under the one generic name, and points at help.
   const unknown = await lares("frobnicate");
   expect(unknown).toMatchObject({ ok: false, error: { code: "verb-not-held" } });
@@ -132,13 +132,13 @@ test("D6 the door seats on its target as `lares`, and a later write does not rep
   expect(target.lares).toBe(door);
 });
 
-test("D7 a tab no vessel worker greets still answers: help lists the page's own rows and says why the vessel's are absent", async () => {
+test("D7 a tab no vessel worker greets still answers: help lists the page's own lines and says why the vessel's are absent", async () => {
   const lares = doorOver(null, () => [{ path: ["vessel", "reset"], summary: "return this browser to its anon floor", run: async () => ({ asked: "reset" }) }]);
   const help = await lares("help");
   expect(help).toMatchObject({ ok: true, data: { vessel: "the vessel worker did not stand" } });
   expect((help as { data: { entries: readonly { verb: string }[] } }).data.entries.map((e) => e.verb)).toEqual(["help", "vessel reset"]);
   expect(await lares("vessel", "reset")).toEqual({ ok: true, data: { asked: "reset" } });
-  // A page row that refuses by name reads under its own code.
+  // A page line that refuses by name reads under its own code.
   const refusing = doorOver(null, () => [{ path: ["vessel", "reset"], summary: "", run: async () => { throw new ConsoleRefused("reset-already-asked", "one reset ask stands"); } }]);
   expect(await refusing("vessel", "reset")).toEqual({ ok: false, error: { code: "reset-already-asked", message: "reset-already-asked: one reset ask stands" } });
 });
@@ -146,16 +146,16 @@ test("D7 a tab no vessel worker greets still answers: help lists the page's own 
 test("D8 RED vessel read answers the page's own reading beside the vessel's, and still answers it where the vessel reads absent", async () => {
   const page = () => ({ tab: "owner", asks: [{ askId: "a-1", kind: "bind-first", ceremony: "button-waits", refusal: null }] });
   const vessel = vesselOf(true);
-  const row = (v: ReturnType<typeof vesselOf> | null, why = "this tab's vessel worker has sent no greeting yet") =>
+  const line = (v: ReturnType<typeof vesselOf> | null, why = "this tab's vessel worker has sent no greeting yet") =>
     doorOver(v, () => [{ path: ["vessel", "read"], summary: "read this vessel", run: () => readVesselBesidePage(page, { vessel: () => v ? v.verb : null, vesselAbsent: () => why }) }]);
-  expect(await row(vessel)("vessel", "read")).toEqual({ ok: true, data: { page: page(), vessel: { standing: "lit" } } });
+  expect(await line(vessel)("vessel", "read")).toEqual({ ok: true, data: { page: page(), vessel: { standing: "lit" } } });
   // No vessel worker greets the tab: the page's half still answers, and the pending ask reads there.
-  const alone = await row(null)("vessel", "read");
+  const alone = await line(null)("vessel", "read");
   expect(alone).toEqual({ ok: true, data: { page: page(), vessel: { absent: "this tab's vessel worker has sent no greeting yet" } } });
   // The vessel refuses its reading by name: the page's half still answers beside the name.
   const refusing = { crossed: [], verb: async (argv: readonly string[]) => { if (argv[0] === "help") return { entries: [], waits: [] }; throw new ConsoleRefused("vessel-unstood", "another worker owns the store"); } };
-  expect(await row(refusing as never)("vessel", "read")).toEqual({ ok: true, data: { page: page(), vessel: { absent: "vessel-unstood: another worker owns the store" } } });
-  // help lists the composed row once, held by the page.
-  const help = await row(vessel)("help") as { data: { entries: readonly { verb: string; holder: string }[] } };
+  expect(await line(refusing as never)("vessel", "read")).toEqual({ ok: true, data: { page: page(), vessel: { absent: "vessel-unstood: another worker owns the store" } } });
+  // help lists the composed line once, held by the page.
+  const help = await line(vessel)("help") as { data: { entries: readonly { verb: string; holder: string }[] } };
   expect(help.data.entries.filter((e) => e.verb === "vessel read")).toEqual([{ verb: "vessel read", summary: "read this vessel", holder: "page" }]);
 });

@@ -42,6 +42,7 @@ test("CONTROL: foreign spellings pass through uncounted", () => {
   assert.equal(readText(`<$edit-text tiddler="x" rows="6"/>`).tokens, 0);
   assert.equal(readText("conn.row_factory = sqlite3.Row").tokens, 0);
   assert.equal(readText(`node.rows = 4`).tokens, 1, "a bare rows= outside an edit element still counts");
+  assert.equal(readText(`el("textarea", { rows: "4", spellcheck: "false" })`).tokens, 0, "a textarea built by a helper keeps its DOM rows attribute");
 });
 
 test("RED: persisted names read by shape — a kebab name anywhere, a snake name only as a quoted key, a fragment", () => {

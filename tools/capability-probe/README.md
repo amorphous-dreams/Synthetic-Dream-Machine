@@ -60,9 +60,9 @@ nothing with a tester's surface.
 
 ## Reading a report
 
-Each row is `{id, verdict, detail, evidence}`; verdict is `granted`, `refused` (exception name and message kept),
+Each entry is `{id, verdict, detail, evidence}`; verdict is `granted`, `refused` (exception name and message kept),
 `error` (the harness saw a mismatch) or `skipped`. Each group ends with `<group>.control-negative`, a call that must
-fail on every browser: `held` is healthy, `broken` means the page itself is suspect. A held control row carries
+fail on every browser: `held` is healthy, `broken` means the page itself is suspect. A held control entry carries
 verdict `refused`. The run POSTs an interim report before the memory ladder and a final one after (a tab killed by the
 ladder still leaves the first). `kind` is `probe`, `lifecycle`, `owner-death`, `passkey` or `tab-lock`.
 

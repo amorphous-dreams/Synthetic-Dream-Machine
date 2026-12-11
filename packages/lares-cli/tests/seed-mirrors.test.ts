@@ -107,7 +107,7 @@ class FakeHouse {
   /** The writer seats each wiki's working layer holds, by relation; a slug with no entry stands unbound (no face stood it yet). */
   seats = new Map<string, Set<string>>();
   /** The share entries the vessel-private file holds, and how many times the lay landed them. */
-  shareRows: ShareEntry[] = [];
+  shareEntries: ShareEntry[] = [];
   shareLandings = 0;
   /** The `wikis` dir beside the canon source, and the slugs that stand sourced there (none: no canon source stands). */
   canonWikis: string | null = null;
@@ -198,11 +198,11 @@ class FakeHouse {
       // THE SEAT: a bound slug answers the worn face `working` where it holds a writer's seat, else `personal`; an unbound one
       // answers `personal` and `bound: false` (the first stand founds it), as the island's `working-layer-seat` does.
       benchSeat: async (slug) => { const seated = this.seats.get(slug); return { bound: seated !== undefined, writeSlot: seated?.has(this.worn) ? "working" : "personal" }; },
-      shareRows: () => this.shareRows,
+      shareEntries: () => this.shareEntries,
       // The vessel's own account (`share-apply`): a wiki's first landing on this founding seats its member, and a replay seats none.
       landShares: async () => {
         this.shareLandings++;
-        return { granted: 0, moved: 0, carried: 0, pending: 0, workingLayers: this.shareRows.filter((r) => r.kind === "wiki").map((r) => {
+        return { granted: 0, moved: 0, carried: 0, pending: 0, workingLayers: this.shareEntries.filter((r) => r.kind === "wiki").map((r) => {
           const fresh = !this.sharesSeated.has(r.slug) && this.held.has(r.slug);
           if (fresh) this.sharesSeated.add(r.slug);
           return { slug: r.slug, members: 1, founded: false, seated: fresh ? 1 : 0, removed: [] };
@@ -244,7 +244,7 @@ class FakeHouse {
       },
       canonWikis: () => this.canonWikis, sourced: (slug) => this.sourcedSlugs.has(slug),
       benchSeat: async (slug) => { const seated = this.seats.get(slug); return { bound: seated !== undefined, writeSlot: seated?.has(this.worn) ? "working" : "personal" }; },
-      shareRows: { read: () => this.shareRows, write: (entries) => { this.shareRows = [...entries]; } },
+      shareEntries: { read: () => this.shareEntries, write: (entries) => { this.shareEntries = [...entries]; } },
       landShares: async () => { this.shareLandings++; return { granted: 0, carried: 0, pending: 0, workingLayers: [] }; },
       overrideBases: async (bag) => Object.fromEntries([...this.layer(bag)].filter(([, r]) => r.base !== undefined && !r.deleted).map(([t, r]) => [t, r.base!])),
       kahuaLift: this.kahuaLift,
@@ -806,7 +806,7 @@ describe("the lay lays every mirror back into its one layer", () => {
     put("realms/notes/bags/notes/ha.ka.ba/notes/page.tid", tid(PAGE, "a promoted page"));
     put("realms/notes/wikis/notes/ha.ka.ba/notes/working-only.tid", tid(DRAFTED, "a working-only page"));
     const v = new FakeHouse([{ handleIndex: 0, petname: "steward", relation: R0 }, { handleIndex: 1, petname: "engineer", relation: R1 }], "grant", R1);
-    v.shareRows = [{ slug: "notes", kind: "wiki", read: "", write: "engineer", owner: "steward" }];
+    v.shareEntries = [{ slug: "notes", kind: "wiki", read: "", write: "engineer", owner: "steward" }];
     // THE ENGINEER SEEDS FIRST: the wiki belongs to the steward, so nothing mints and nothing lays under the engineer.
     const first = await seedMirrors({ apply: true, doors: v.mirrorDoors() });
     expect(v.mints).toEqual([]);
@@ -880,7 +880,7 @@ describe("the lay lays every mirror back into its one layer", () => {
     const old = new FakeHouse([{ handleIndex: 0, petname: "steward", relation: G0 }, { handleIndex: 1, petname: "engineer", relation: G1 }], "old-grant", G0);
     old.held.add("notes"); old.held.add("lares");
     old.canonWikis = join(root, "wikis"); old.sourcedSlugs.add("lares");
-    old.shareRows = [{ slug: "notes", kind: "wiki", read: "", write: "engineer", owner: "steward" }];
+    old.shareEntries = [{ slug: "notes", kind: "wiki", read: "", write: "engineer", owner: "steward" }];
     const { manifest } = await houseExport(out, { acceptOmissions: false, doors: old.bundleDoors() });
     expect(manifest.counts["wiki-working"], "each working layer travels as its one entry set: notes, and the sourced lares").toBe(2);
     expect(manifest.entries.filter((r) => r.layer === "wiki-working").map((r) => [r.title, r.face]).sort()).toEqual([[SOURCED, null], [DRAFTED, null]].sort());
@@ -899,7 +899,7 @@ describe("the lay lays every mirror back into its one layer", () => {
     v.canonWikis = join(root, "wikis"); v.sourcedSlugs.add("lares"); v.held.add("lares");
     v.seats.set("lares", new Set([R0]));           // the steward's first mount stood the house wiki's working layer
     const first = await houseImport(out, { apply: true, doors: v.bundleDoors() });
-    expect(v.shareRows, "the share entry lands in the vessel-private file").toEqual([{ slug: "notes", kind: "wiki", read: "", write: "engineer", owner: "steward" }]);
+    expect(v.shareEntries, "the share entry lands in the vessel-private file").toEqual([{ slug: "notes", kind: "wiki", read: "", write: "engineer", owner: "steward" }]);
     expect(first.shares.written).toEqual(["notes"]);
     expect(first.benchWaiting.map((w) => [w.slug, w.why, w.owner]).sort(), "notes waits for its owner, lares for a seated writer").toEqual([["lares", "writer", undefined], ["notes", "owner", "steward"]]);
     expect(v.mints, "a wiki another face owns mints at that face's wear").toEqual([]);
@@ -1054,7 +1054,7 @@ describe("a carry act waits by name for a face that stands open and unworn, and 
     put("realms/notes/wikis/notes/ha.ka.ba/notes/page.tid", tid("lar:///ha.ka.ba/notes/page", "a page"));
     const v = new FakeHouse([{ handleIndex: 0, petname: "steward", relation: R0 }], "grant", R0);
     v.held.add("notes"); v.seats.set("notes", new Set([R0]));
-    v.shareRows = [{ slug: "notes", kind: "wiki", read: "", write: "engineer", owner: "steward" }];
+    v.shareEntries = [{ slug: "notes", kind: "wiki", read: "", write: "engineer", owner: "steward" }];
     const landing = (answer: Record<string, unknown>): MirrorDoors => ({ ...v.mirrorDoors(), landShares: async () => answer });
     const quiet = await seedMirrors({ apply: true, doors: landing({ granted: 2, moved: 0, carried: 2, pending: 0, workingLayers: [{ slug: "notes", members: 2, founded: false, seated: 0, removed: [] }] }) });
     await seedMirrors({ apply: true, doors: landing({ granted: 2, moved: 0, carried: 2, pending: 0, workingLayers: [{ slug: "notes", members: 2, founded: false, seated: 0, removed: [] }] }) });
@@ -1112,7 +1112,7 @@ describe("a carry act waits by name for a face that stands open and unworn, and 
     put(FR("engineer", "personal/notes/ha.ka.ba/notes/own-page.tid"), tid(PAGE, "the engineer's page in a wiki it woke late"));
     writeFaceLabels([{ relation: G0, petname: "steward", handleIndex: 0 }, { relation: G1, petname: "engineer", handleIndex: 1 }], root);
     const v = new FakeHouse([{ handleIndex: 0, petname: "steward", relation: R0 }, { handleIndex: 1, petname: "engineer", relation: R1 }], "grant", R1);
-    v.shareRows = [{ slug: "notes", kind: "wiki", read: "engineer", write: "", owner: "steward" }];
+    v.shareEntries = [{ slug: "notes", kind: "wiki", read: "engineer", write: "", owner: "steward" }];
     const first = await seedMirrors({ apply: true, doors: v.mirrorDoors() });
     expect(v.mints, "a wiki another face owns mints at that face's wear").toEqual([]);
     expect(first.benchWaiting.map((w) => [w.slug, w.why, w.owner])).toEqual([["notes", "owner", "steward"]]);
@@ -1134,7 +1134,7 @@ describe("a carry act waits by name for a face that stands open and unworn, and 
     put(FR("referee", "personal/notes/ha.ka.ba/rite-walk/notes/referee.tid"), body);
     writeFaceLabels([{ relation: G0, petname: "steward", handleIndex: 0 }, { relation: G1, petname: "referee", handleIndex: 1 }], root);
     const v = new FakeHouse([{ handleIndex: 0, petname: "steward", relation: R0 }, { handleIndex: 1, petname: "referee", relation: R1 }], "grant", R0);
-    v.shareRows = [{ slug: "notes", kind: "wiki", read: "referee", write: "", owner: "steward" }];
+    v.shareEntries = [{ slug: "notes", kind: "wiki", read: "referee", write: "", owner: "steward" }];
     // The vessel's own law, as the walked re-found answers it: `list-wikis` reads the WORN face's catalog half; the owner's mint
     // names the wiki in its own half; a share landing under the owner's wear stands the working layer and carries the entry for each
     // reader, and every landing lifts the entries carried for the worn face into its half; the reader's stand lifts nothing before
@@ -1155,7 +1155,7 @@ describe("a carry act waits by name for a face that stands open and unworn, and 
         landShares: async () => {
           for (const slug of half(v.worn, carried)) half(v.worn).add(slug);
           carried.delete(v.worn);
-          for (const r of v.shareRows) {
+          for (const r of v.shareEntries) {
             if (r.kind !== "wiki" || relOf(r.owner ?? "") !== v.worn || !half(v.worn).has(r.slug)) continue;
             if (!v.seats.has(r.slug)) v.seats.set(r.slug, new Set([v.worn]));
             for (const pet of `${r.read} ${r.write}`.split(/\s+/).filter((x) => x && x !== r.owner)) { const rel = relOf(pet); if (rel !== null) half(rel, carried).add(r.slug); }
@@ -1231,7 +1231,7 @@ describe("a carry act waits by name for a face that stands open and unworn, and 
     put(FR("engineer", "personal/notes/ha.ka.ba/notes/own-page.tid"), tid(PAGE, "the engineer's personal layer of the steward's wiki"));
     const old = new FakeHouse([{ handleIndex: 0, petname: "steward", relation: G0 }, { handleIndex: 1, petname: "engineer", relation: G1 }], "old-grant", G1);
     old.held.add("notes");
-    old.shareRows = [{ slug: "notes", kind: "wiki", read: "engineer", write: "", owner: "steward" }];
+    old.shareEntries = [{ slug: "notes", kind: "wiki", read: "engineer", write: "", owner: "steward" }];
     // The live export names each user wiki the vessel holds (`list-wikis`), so the bundle re-declares `notes` though no page of its working layer travels.
     const { manifest } = await houseExport(out, { acceptOmissions: false, doors: { ...old.bundleDoors(), userWikis: async () => ["notes"] } });
     expect(manifest.counts.personal).toBe(1);
@@ -1260,7 +1260,7 @@ describe("a carry act waits by name for a face that stands open and unworn, and 
     put(FR("engineer", "personal/notes/ha.ka.ba/notes/own-page.tid"), tid(PAGE, "the engineer's personal layer of the steward's wiki"));
     const old = new FakeHouse([{ handleIndex: 0, petname: "steward", relation: G0 }, { handleIndex: 1, petname: "engineer", relation: G1 }], "old-grant", G1);
     old.held.add("notes");
-    old.shareRows = [{ ...ENTRY }];
+    old.shareEntries = [{ ...ENTRY }];
     await houseExport(out, { acceptOmissions: false, doors: { ...old.bundleDoors(), userWikis: async () => ["notes"] } });
     rmSync(P("faces/engineer"), { recursive: true });
     const v = new FakeHouse([{ handleIndex: 0, petname: "steward", relation: R0 }, { handleIndex: 1, petname: "engineer", relation: R1 }], "new-grant", R0);
@@ -1299,7 +1299,7 @@ describe("a carry act waits by name for a face that stands open and unworn, and 
     };
     const first = await houseImport(out, { apply: true, doors: doors() });
     expect(v.wikiMints, "the steward's wiki mints at the steward's wear").toEqual(["notes"]);
-    expect(v.shareRows, "the entry rests in the vessel-private file").toEqual([ENTRY]);
+    expect(v.shareEntries, "the entry rests in the vessel-private file").toEqual([ENTRY]);
     expect(atLanding[0], "the owner's landing read no entry: the carried entry rested in the file alone").toEqual([ENTRY]);
     expect(first.warnings.filter((w) => w.startsWith("carry-share-unset"))).toEqual([]);
     wear(R1);

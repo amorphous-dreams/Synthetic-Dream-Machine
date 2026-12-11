@@ -2,7 +2,7 @@
  * A probe is {id, verdict: granted|refused|error|skipped, detail, evidence}. A thrown platform exception is a REFUSAL
  * (name + message kept); a harness-side mismatch is an ERROR. Each group carries one NEGATIVE CONTROL, a call that
  * must fail on every browser: `control-negative: held` means it failed as it must, `broken` means it did not. A held
- * control row carries verdict "refused" (the call was refused) beside its `control-negative` field. */
+ * control line carries verdict "refused" (the call was refused) beside its `control-negative` field. */
 "use strict";
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -417,16 +417,16 @@
     return { ...counts, controls };
   }
   function render(report) {
-    const rows = $("rows"); rows.textContent = "";
+    const lines = $("lines"); lines.textContent = "";
     for (const [name, list] of Object.entries(report.groups ?? {})) {
-      const h = document.createElement("h2"); h.textContent = name; rows.append(h);
+      const h = document.createElement("h2"); h.textContent = name; lines.append(h);
       for (const p of list) {
-        const d = document.createElement("div"); d.className = "row"; d.dataset.probe = p.id;
+        const d = document.createElement("div"); d.className = "line"; d.dataset.probe = p.id;
         const id = document.createElement("span"); id.className = "id"; id.textContent = p.id;
         const v = document.createElement("span");
         v.className = "v-" + (p["control-negative"] ?? p.verdict); v.textContent = p["control-negative"] ? `control-negative: ${p["control-negative"]}` : p.verdict;
         const dt = document.createElement("span"); dt.className = "detail"; dt.textContent = p.detail;
-        d.append(id, v, dt); rows.append(d);
+        d.append(id, v, dt); lines.append(d);
       }
     }
     $("json").value = JSON.stringify(report, null, 2);

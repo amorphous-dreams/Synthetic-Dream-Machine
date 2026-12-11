@@ -18,7 +18,7 @@ uri-path  = "engine.filter.pages"
 
 The filter language reads as TiddlyWiki's own: `[tag[memory]sort[title]]`, `[search[cursor]]`, `[prefix[lar:///ha.ka.ba/memory/]]`, `[has[status]!status[done]]`, and the link graph rides it too: `backlinks[]`, `links[]`, `transcludes[]`, `backtranscludes[]`. The filter computes over a reader's view of the wiki that holds only what this face may read, so no operator and no transclusion reads past the fence; `withheld` counts the matches that stay home (temp, state, custody titles) or rest in a bag this face holds no read on. The address stays a candidate until the operator reads the landing's list.
 
-The answer reads {recipe, filter, titles, total, next, asOf}; name `fields` and each entry carries them, {…, rows: [{title, fields}]} in place of `titles`. `aperture=measure` reads the upcoming work as cards: each entry answers its has line, the card a get answers, so one filter surveys many memes; unfold the one you need with a slot read. The seat's own tool names `collapse` until it folds into the call: there each entry carries `bytes`, and a meme root its `slots: [{slot, bytes, first}]`.
+The answer reads {recipe, filter, titles, total, next, asOf}; name `fields` and each entry carries them, {…, tiddlers: [{title, fields}]} in place of `titles`. `aperture=measure` reads the upcoming work as cards: each entry answers its has line, the card a get answers, so one filter surveys many memes; unfold the one you need with a slot read. The seat's own tool names `collapse` until it folds into the call: there each entry carries `bytes`, and a meme root its `slots: [{slot, bytes, first}]`.
 
 `match` sweeps lines in one call: each entry carries its record's matching lines, `lines: [{n, text}]` (a line past 512 bytes rides cut, `cut: true`), and `matches` counting every matching line, so a sweep (an L-Prime pass, a stale word) reads its matches with no read per title. Plain words match byte for byte; a `/source/flags` spelling reads as a regexp. `context` (0..8) carries that many lines around each match, touching windows merged; at most 64 lines an entry, and a page past its byte cap sheds an entry's tail lines and names `omitted: ["lines"]`. A record holding no text (a pointer) carries no lines. `context` without `match` refuses `filter-context-alone`. The filter narrows and the lens shows the lines: a search filter beside `match` hears one voice across every body of an entity.
 
@@ -104,7 +104,7 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ page · refused
 
 ```memetic-wikitext
-<<has entity=`band` name=`page` params=`exit/0 fields/[[recipe filter titles rows total next asOf withheld]] ~ one bounded page; next names the cursor of the page behind, null at the end`>>
+<<has entity=`band` name=`page` params=`exit/0 fields/[[recipe filter titles tiddlers total next asOf withheld]] ~ one bounded page; next names the cursor of the page behind, null at the end`>>
 <<has entity=`band` name=`refused` params=`exit/4 ~ the engine or the door refused by name; nothing ran past it`>>
 ```
 
@@ -156,6 +156,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;azLy24taWxW05qFsV4Fy1rvZNCiYlcCnzP1pLZzaIHM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;EpxiOI3fZCZvroyepYWzB4bjmh0J6NnKZUbZX4WD1Z8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

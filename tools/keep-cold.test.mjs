@@ -4,7 +4,7 @@
 //   W1  a scratch house sets the herm's hold budget to three and mints four user wikis (each mint joins the face's hold
 //       list within the hold budget, the fourth names the budget full), restarts: the lit face reads its hold list at light and holds `alpha`, `bravo` and `charlie`, and
 //       `delta` stands cold. One page goes into each. The cold wiki's page reaches no mirror. A keep lei strung, `rite keep-cut`
-//       wakes each cold wiki before it cuts, taking no hold: every page rests in the staged tree as a `wiki-working` row, the
+//       wakes each cold wiki before it cuts, taking no hold: every page rests in the staged tree as a `wiki-working` tiddler, the
 //       manifest names none of the woken wikis cold, and the hold list reads as it stood before the cut.
 //   W2  the same house, once every wiki holds a workspace folder (the keep woke each and its mirror rests on disk): a restart
 //       arms a watch over each folder, and the catch-up compares the folder with what the house last synced WITHOUT waking

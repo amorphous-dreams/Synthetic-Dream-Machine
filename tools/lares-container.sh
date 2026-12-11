@@ -107,8 +107,8 @@
 # A STOP NEVER DROPS CONTENT. A stopped container holds no memory to count, so `down` asks the standing vessel first
 # (`vessel census`, by compose exec): the saves its sealed rest holds in memory alone and the carriers its disk projector has
 # not settled. A save at rest under the vessel's key (sealed-pending under its face, or an unnamed peer push in the vessel's
-# inbox) has landed: the census names it `kept` and a stop keeps it. A clean answer stops, printing each unasked row
-# (`census: unasked`, an unnamed document's sync states alone, no content) and each kept row it names. Any item, or a census
+# inbox) has landed: the census names it `kept` and a stop keeps it. A clean answer stops, printing each unasked line
+# (`census: unasked`, an unnamed document's sync states alone, no content) and each kept line it names. Any item, or a census
 # that cannot answer (a failed exec, a vessel that ends its census in a fault), prints what it learned and refuses, naming the way
 # that lands it, by the vessel's state (`wear N` where faces stand open and none worn, `wear` where the key stands
 # shut, a wait where a worn face holds it), then `down` again. No typed word stops over an item. With no vessel standing,
@@ -596,9 +596,9 @@ host_read() { # $1 = why docker reaches no CLI
     hr_seen=$(printf '%s\n' "$hr_seen" | awk -F= -v id="$hr_id" 'NF && $1 != id')
     hr_seen=$(printf '%s\n%s=%s' "$hr_seen" "$hr_id" "$hr_m")
   done
-  printf '%s\n' "$hr_seen" | while IFS= read -r hr_row; do
-    [ -n "$hr_row" ] || continue
-    printf 'held in quarantine: %s (%s)\n' "${hr_row%%=*}" "${hr_row#*=}"
+  printf '%s\n' "$hr_seen" | while IFS= read -r hr_line; do
+    [ -n "$hr_line" ] || continue
+    printf 'held in quarantine: %s (%s)\n' "${hr_line%%=*}" "${hr_line#*=}"
   done
   printf '%s\n' 'hand act: `lares vessel stop` stops the vessel (a fallen engine reads the stop as the hand'"'"'s, clears the count and frees each id held in flight), then `lares vessel stand`; with the vessel stopped, `lares vessel release <documentId> [keep=true|fresh=true]` ends a quarantine hold'
 }
@@ -681,9 +681,9 @@ held_only_line() {
 census_before_stop() {
   if run_census; then rc=0; else rc=$?; fi
   if [ "$rc" -eq 0 ] && printf '%s\n' "$census_out" | grep -q '^census: clean'; then
-    # AN UNASKED ROW (an unnamed document's sync states alone, no content) leaves with the stop: each line names it, never silent.
+    # AN UNASKED LINE (an unnamed document's sync states alone, no content) leaves with the stop: each line names it, never silent.
     printf '%s\n' "$census_err" | grep '^census: unasked' >&2 || true
-    # A KEPT ROW (its content at rest under the vessel's key) stays with the house: each line names it, never silent.
+    # A KEPT LINE (its content at rest under the vessel's key) stays with the house: each line names it, never silent.
     printf '%s\n' "$census_err" | grep '^census: kept' >&2 || true
     # AN OWED WRITE (a record at rest whose file the projector's queue still owes) stays with the house: each line names it.
     printf '%s\n' "$census_err" | grep '^census: owed' >&2 || true
@@ -730,7 +730,7 @@ census_before_stop() {
   if [ "$rc" -eq 3 ]; then
     printf '%s\n' 'lares-container: down refuses: the census names content that rests nowhere yet, and a stop now drops it:' >&2
     printf '%s\n' "$census_out" | sed -e '/^$/d' -e 's/^/  /' >&2
-    # Each unasked row beside the items (sync states alone, no content): named, never hidden.
+    # Each unasked line beside the items (sync states alone, no content): named, never hidden.
     printf '%s\n' "$census_err" | grep '^census: unasked' | sed -e 's/^/  /' >&2 || true
     held_only_line
     refuse_stop
@@ -877,7 +877,7 @@ waited_run() { run_waited run --profile offline run --rm --name "$RUN_NAME" "$@"
 verb=$1; shift
 
 # A WORKSPACE (cabal-realm#/the-working-layer): an operator-configured directory a private wiki's workspace mirror rests in,
-# bound read-write at `/lar/workspaces/<name>` (a wiki's share row names it: `lares wiki share <wiki> workspace=<name>`).
+# bound read-write at `/lar/workspaces/<name>` (a wiki's share line names it: `lares wiki share <wiki> workspace=<name>`).
 # They come from `workspace=<name>=<dir>` on `up` and from LARES_WORKSPACES (the environment or the env file: `;`-separated
 # `<name>=<dir>` pairs, so they stand on every up). A workspace inside LARES_HOUSE/hearth refuses by name: a re-founding
 # clears the hearth. The checkout and LARES_WORKSPACE bind like any directory (founding road rank 4j: the checkout counts as
@@ -1095,7 +1095,7 @@ save_vessel_log() { # $1 = the running vessel's container id
 
 # THE STOP'S OWN LINES JOIN THE SAVED LOG. The save above reads while the vessel still stands, so it ends before the
 # stand-down speaks. Once the vessel stopped and before its container leaves, the lines from its last `graceful shutdown`
-# line on (the flush spans, each `[sealed-rest]` stand-down row, `N save(s) leave unsealed`) append to that file as the
+# line on (the flush spans, each `[sealed-rest]` stand-down line, `N save(s) leave unsealed`) append to that file as the
 # engine printed them, and one line names their count. A stop that printed none appends nothing and says nothing; a log
 # that cannot be read never blocks the removal.
 STAND_DOWN_LINES=2000
@@ -1200,31 +1200,31 @@ tag_outgoing() {
     printf 'lares-container: the outgoing image could not take the tag %s:%s; the build goes on\n' "$IMAGE_REPO" "$t_tag" >&2
   fi
 }
-# The image the pūlama admitted last (its newest admission row, read from its state on the host) and the image it last
+# The image the pūlama admitted last (its newest admission line, read from its state on the host) and the image it last
 # raised (the host's report). Either may read empty.
 pulama_admitted_last() {
   a_dir="$HOUSE/hearth/pulama/records"
   [ -d "$a_dir" ] || return 0
   # shellcheck disable=SC2012
-  a_row=$(grep -l 'lares/pulama/admitted/' "$a_dir"/*.json 2>/dev/null | xargs -r ls -t 2>/dev/null | head -n 1) || a_row=""
-  [ -n "$a_row" ] || return 0
-  sed -n 's/.*image\\*"[[:space:]]*:[[:space:]]*\\*"\(sha256:[0-9a-f]\{64\}\).*/\1/p' "$a_row" 2>/dev/null | head -n 1
+  a_line=$(grep -l 'lares/pulama/admitted/' "$a_dir"/*.json 2>/dev/null | xargs -r ls -t 2>/dev/null | head -n 1) || a_line=""
+  [ -n "$a_line" ] || return 0
+  sed -n 's/.*image\\*"[[:space:]]*:[[:space:]]*\\*"\(sha256:[0-9a-f]\{64\}\).*/\1/p' "$a_line" 2>/dev/null | head -n 1
 }
 prune_rev_tags() {
   p_tags=$(docker image ls --format '{{.Tag}}' "$IMAGE_REPO" 2>/dev/null | tr -d '\r') || return 0
   p_admitted=$(pulama_admitted_last)
   p_raised=$(tr -d '\r\n' < "$HOUSE/hearth/pulama/image" 2>/dev/null) || p_raised=""
-  p_rows=""
+  p_lines=""
   for p_tag in $p_tags; do
     printf '%s' "$p_tag" | grep -Eq '^rev-([0-9a-f]{12}(-dirty)?|unlabeled-[0-9a-f]{1,12})$' || continue
     p_info=$(docker image inspect --format '{{.Created}} {{.Id}}' "$IMAGE_REPO:$p_tag" 2>/dev/null | tr -d '\r') || continue
     [ -n "$p_info" ] || continue
-    p_rows="$p_rows$p_info $p_tag
+    p_lines="$p_lines$p_info $p_tag
 "
   done
-  [ -n "$p_rows" ] || return 0
+  [ -n "$p_lines" ] || return 0
   p_n=0
-  printf '%s' "$p_rows" | LC_ALL=C sort -r | while read -r p_created p_id p_tag; do
+  printf '%s' "$p_lines" | LC_ALL=C sort -r | while read -r p_created p_id p_tag; do
     p_n=$((p_n + 1))
     [ "$p_n" -gt "$REV_TAGS_KEPT" ] || continue
     if [ -n "$p_admitted" ] && [ "$p_id" = "$p_admitted" ]; then printf 'lares-container: keeps %s:%s: the pūlama admitted it last\n' "$IMAGE_REPO" "$p_tag" >&2; continue; fi
@@ -1526,16 +1526,16 @@ image_id() { docker image inspect --format '{{.Id}}' "$IMAGE_REF" 2>/dev/null | 
 prior_revision() {
   pv_cur=$(image_id) || pv_cur=""
   pv_tags=$(docker image ls --format '{{.Tag}}' "$IMAGE_REPO" 2>/dev/null | tr -d '\r') || return 0
-  pv_rows=""
+  pv_lines=""
   for pv_tag in $pv_tags; do
     printf '%s' "$pv_tag" | grep -Eq '^rev-[0-9a-f]{12}$' || continue
     pv_info=$(docker image inspect --format '{{.Created}} {{.Id}}' "$IMAGE_REPO:$pv_tag" 2>/dev/null | tr -d '\r') || continue
     [ -n "$pv_info" ] && [ "${pv_info#* }" != "$pv_cur" ] || continue
-    pv_rows="$pv_rows$pv_info $pv_tag
+    pv_lines="$pv_lines$pv_info $pv_tag
 "
   done
-  [ -n "$pv_rows" ] || return 0
-  pv_best=$(printf '%s' "$pv_rows" | LC_ALL=C sort -r | head -n 1)
+  [ -n "$pv_lines" ] || return 0
+  pv_best=$(printf '%s' "$pv_lines" | LC_ALL=C sort -r | head -n 1)
   label_of "$IMAGE_REPO:${pv_best##* }"
 }
 R_REV=""; R_HOW=""
@@ -1578,7 +1578,7 @@ pulama_status_read() { # $1 = the image digest
   ps_successor=$(printf '%s' "$ps_flat" | sed -n 's/.*"successor":"\(sha256:[0-9a-f]\{64\}\)".*/\1/p')
   ps_closure=$(printf '%s' "$ps_flat" | sed -n 's/.*"closure":"\(sha256:[0-9a-f]\{64\}\)".*/\1/p')
   # A STALE live successor (`staleSuccessor`: a self-successor, or one a keeper of another closure rested) binds nothing current: the
-  # lei's commit supersedes it, so the lei reading treats it as none (the pūlama decides by closures and rows, never a clock).
+  # lei's commit supersedes it, so the lei reading treats it as none (the pūlama decides by closures and lines, never a clock).
   case "$ps_flat" in *'"staleSuccessor":true'*) ps_stale=$(printf '%s' "$ps_flat" | sed -n 's/.*"staleSuccessorWhy":"\([a-z-]*\)".*/\1/p'); ps_stale=${ps_stale:-stale} ;; esac
   case "$ps_flat" in *'"struckDue":true'*) ps_struck=yes ;; esac
   # THE LINKS LEFT before the struck fire (`remain`): the reading carries it, and a vested raise says it.
@@ -1703,7 +1703,7 @@ ai_restand_gate() { # $1 = the verb as typed
     fi
   fi
   case "$ag_lei" in
-    # NO VESSEL AND NO ROW AT REST: the lei reads nowhere.
+    # NO VESSEL AND NO LINE AT REST: the lei reads nowhere.
     '') if [ -z "$ag_id" ]; then
           # shellcheck disable=SC2016
           die "$1 refused to an AI seat: no kukulu lei licenses it, because the lei reads nowhere while no vessel stands and the pūlama's records at rest hold none; a hand runs \`$1\` at their own terminal (nothing ran)"

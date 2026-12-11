@@ -20,7 +20,7 @@ The index derives from canon by filter and no list stands in code. The pin set (
 
 Read it before you act, the way you read your working memory. A law entry comes from canon's settled ground; turn it through the five tools.
 
-One page holds at most 32 entries, and `next` names the cursor of the page behind (hand it back as `after`; `all` follows every cursor to the end). Both doors answer one shape: {filter, pinsTitle, pins, rows: [{title, description, pinned}], total, next}. A terminal prints it plainly (the pinned titles marked 📌, then the law they leave out) and `json=true` carries the body the seat returns.
+One page holds at most 32 entries, and `next` names the cursor of the page behind (hand it back as `after`; `all` follows every cursor to the end). Both doors answer one shape: {filter, pinsTitle, pins, entries: [{title, description, pinned}], total, next}. A terminal prints it plainly (the pinned titles marked 📌, then the law they leave out) and `json=true` carries the body the seat returns.
 
 Read one law whole through the read door: `lares get title=<title> aperture=arc` on a terminal, `get(title=<title>, aperture="arc")` on the seat. Order the pins with `engine.law.pins` and `engine.law.unpins`.
 
@@ -32,7 +32,7 @@ Read one law whole through the read door: `lares get title=<title> aperture=arc`
 
 ```memetic-wikitext
 <<has entity=`example` name=`first-page` params=`~ the first page: pins, then law by title`>>
-<<has entity=`example` name=`every-entry` params=`all/true ~ every entry, page after page (json=true answers {filter, pinsTitle, pins, rows, total, next})`>>
+<<has entity=`example` name=`every-entry` params=`all/true ~ every entry, page after page (json=true answers {filter, pinsTitle, pins, entries, total, next})`>>
 <<has entity=`example` name=`a-page-behind` params=`limit/10 after/<cursor> ~ ten entries behind the cursor a prior answer named in next`>>
 ```
 
@@ -69,7 +69,7 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ index
 
 ```memetic-wikitext
-<<has entity=`band` name=`index` params=`exit/0 fields/[[filter pinsTitle pins rows total next]] ~ the pinned titles, then the law they leave out; each entry reads {title, description, pinned}; next names the cursor of the page behind, null at the end`>>
+<<has entity=`band` name=`index` params=`exit/0 fields/[[filter pinsTitle pins entries total next]] ~ the pinned titles, then the law they leave out; each entry reads {title, description, pinned}; next names the cursor of the page behind, null at the end`>>
 ```
 
 <<~/ahu>>
@@ -109,6 +109,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;QpjZQB0jKMclQv4iFVDztuSqTXRLidbKVI2O5wAnRzM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Xtra5ptls5YFCJnbDn-n4k6Wq9vJeSB_LPd3dsVXVAQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

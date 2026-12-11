@@ -230,7 +230,7 @@ Each line names the mechanism, the width where it bites, the fix, or the refusal
 |---|---|---|---|---|
 | `editor/factory.js:211` (toolbar off) | the editor toolbar and its ten text operations | toolbar never renders | the seam engine renders the toolbar; each op carries `{value,sel}`; `focus-editor` and `save-selection` need page cooperation; ops that reach past the snapshot refuse `selection-unavailable` | stock, `FramedEngine` available |
 | `simple.js:72` (`setText` guard) | the engine never pushes text into a fake node | **HIGH: textarea reverts after blur and the next keystroke overwrites earlier edits (#23)**; `updateDomNodeText` also no-ops because `value` lives in `attributes` while the textarea's child text paints | the frame carries `data-lar-value` and the page reconciles against it only while `localRev <= sensedRevision`; the seam engine's `setText` writes the descriptor, never the node | stock |
-| `simple.js:105` / `framed.js:161` (`fixHeight`) | auto-height | fixed 400 px or `rows` | page sizes its own field (`field-sizing: content` where supported, else a measured resize) | stock |
+| `simple.js:105` / `framed.js:161` (`fixHeight`) | auto-height | fixed 400 px or `tiddlers` | page sizes its own field (`field-sizing: content` where supported, else a measured resize) | stock |
 | `list.js:58` (storyviews off) | scroll-to-navigated, insert/remove transitions | no scroll on navigate (#12) | page transition between frames; a `navigated` mark per key from `$:/HistoryList`'s tail | stock |
 | `reveal.js:45,279` (popup positioning off) | `positionPopup` and `tc-popup` class | first-level popups placed from the click rect by the sink; nested popups, keyboard-opened popups and `$:/state` restored popups land unplaced *(inferred)* | `lar-popover` anchored by the page from the control's own box; the engine never positions | stock |
 
@@ -483,6 +483,6 @@ Each line names a (root template, document sink) over the one engine. **Capabili
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;8at1SD6luaVunPYraRdZ7TSY5Yee0SGaJzNXrrahDI4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;q3VEluxJhKVdheSXfS9ZiLFCDyq7Sx48BPOKKevRp7k`>>
 
 <<^ code=`&#x0004;` to=`?`>>

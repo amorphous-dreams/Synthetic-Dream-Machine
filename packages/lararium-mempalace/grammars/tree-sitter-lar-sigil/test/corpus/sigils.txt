@@ -14,7 +14,7 @@ a bare sharktooth sigil
       (tick_value))))
 
 ==================
-the turn frame — a set row with three firings
+the turn frame — a set entry with three firings
 ==================
 
 <<~ set lares=`aim` from=`lar:///operator.intent.lands` to=`lar:///council.options.cuts` drift-ward=`a pull` >>

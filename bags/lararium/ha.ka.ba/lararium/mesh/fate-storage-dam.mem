@@ -33,7 +33,7 @@ The homes-by-fate landing (the research mandate vessel-homes-by-fate, spirit fat
 * The seal maps the vessel's held home alone, and floor documents file in the replica home beside every face document; transit carries each document nothing names yet, on both vessels.
 
 ''Stays open (the per-face burn, next landing).'' Each still compiles and fires for no document, since no bag but the held homes maps:
-* `sealed-rest.ts`: `SaveBook`, `chunkActors`/`peerWriterName`, `vesselDocStoreDoor` with `docstore:seal`/`docstore:open`/`docstore:lock` and `answerDocStoreAsks` (island side in `lararium-keyhive/src/face-seat-table.ts`, `operator-daemon-behavior.ts`), `composeSealedRest`'s `rebook`/`drain`/`keep`/`forget`/`signs`/`watch`/`sealMapped`/`wrote`, the refusing-signer count, `sealedBagMap.bagOf`/`bagRow`, `heldFateLine`'s inbox sentences.
+* `sealed-rest.ts`: `SaveBook`, `chunkActors`/`peerWriterName`, `vesselDocStoreDoor` with `docstore:seal`/`docstore:open`/`docstore:lock` and `answerDocStoreAsks` (island side in `lararium-keyhive/src/face-seat-table.ts`, `operator-daemon-behavior.ts`), `composeSealedRest`'s `rebook`/`drain`/`keep`/`forget`/`signs`/`watch`/`sealMapped`/`wrote`, the refusing-signer count, `sealedBagMap.bagOf`/`bagRecord`, `heldFateLine`'s inbox sentences.
 * `sealed-doc-store.ts`: the inbox (`inboxRestBag`), `namesClear`/`#solicited`/`save-unnamed`, `waitOverSealed`, sealed-pending, `refileHeld`, `sealClearRest`.
 * `open-node-vessel.ts`: `standingSaveSession`, `sessionOfFace`, `standingSaveSessionFor`, `sealNowMapped`, `rebookWaiting`, `settleFaceSaves`' keep/forget, `drainPlans`, the dial's rebook at `sealedRestLock`; `face-light.ts`; the browser's twins.
 * `islandRestGuard` burned with the island's own store (custody follows the keys, 2026-12-09): no island keeps a store for it to guard.
@@ -42,6 +42,6 @@ The homes-by-fate landing (the research mandate vessel-homes-by-fate, spirit fat
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;kbc32GqBccjkkjD4f3PDxrZhQIPYtFcEk3G3awDiMiM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;8l54Z5Lkvv9sciRsvR9c2SccVyMyeytONA-J-4l-UC4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

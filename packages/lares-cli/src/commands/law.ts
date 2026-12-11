@@ -28,7 +28,7 @@ import { tableCovers } from "../verb-table.js";
 /** The daemon wiki: the pin set and the law config live in the worn face's own. */
 const RECIPE = "default";
 /** The fields an entry reads its one line from, in preference order. */
-export const LAW_ROW_FIELDS = ["description", "role"] as const;
+export const LAW_TIDDLER_FIELDS = ["description", "role"] as const;
 
 /** One entry of the index: a law meme's title, its one line, and whether a pin placed it. */
 export interface LawEntry { title: string; description: string; pinned: boolean }
@@ -81,7 +81,7 @@ export async function nextPins(text: string, uri: string, mode: "pin" | "unpin",
 
 /** An entry's one line: its description, else its role, on one line. */
 export function lawLineOf(fields: Record<string, string> | undefined): string {
-  for (const name of LAW_ROW_FIELDS) {
+  for (const name of LAW_TIDDLER_FIELDS) {
     const value = String(fields?.[name] ?? "").replace(/\s+/g, " ").trim();
     if (value !== "") return value;
   }
@@ -114,7 +114,7 @@ async function lawIndex(args: ParsedArgs): Promise<number> {
   for (let after = wordOf(args.options["after"]); ;) {
     const page: Ran = await runDoor(args, "law index", {
       verb: "wiki-filter",
-      args: { recipe: RECIPE, filter: LAW_INDEX_FILTER, fields: [...LAW_ROW_FIELDS], ...(limit !== null ? { limit } : {}), ...(after ? { after } : {}) },
+      args: { recipe: RECIPE, filter: LAW_INDEX_FILTER, fields: [...LAW_TIDDLER_FIELDS], ...(limit !== null ? { limit } : {}), ...(after ? { after } : {}) },
     });
     if (!page.ok) return page.exit;
     last = page.output;

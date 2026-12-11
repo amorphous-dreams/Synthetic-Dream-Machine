@@ -93,10 +93,10 @@ const showPageInstruments = (): void => {
   const vessel = document.getElementById("vessel");
   if (!vessel || !firstPaintReported) return;
   const show = (label: string, value: string): void => {
-    const existing = [...vessel.querySelectorAll<HTMLElement>(".row")]
+    const existing = [...vessel.querySelectorAll<HTMLElement>(".line")]
       .find((item) => item.querySelector(".k")?.textContent === label)?.querySelector<HTMLElement>(".v");
     if (existing) existing.textContent = value;
-    else row(vessel, label, value);
+    else textLine(vessel, label, value);
     pageReadings.set(label, value);
   };
   show("LoAF", vesselLoafSupported ? `${vesselLoaf.observed()} observed` : "absent");
@@ -133,9 +133,9 @@ function paintAsk(ask: VesselAsk, vessel: VesselPort): void {
 
 function settleAsk(askId: string): void { settleCeremonyAsk(document, askId); }
 
-function row(parent: HTMLElement, k: string, v: string, cls = ""): void {
+function textLine(parent: HTMLElement, k: string, v: string, cls = ""): void {
   const d = document.createElement("div");
-  d.className = "row";
+  d.className = "line";
   const ke = document.createElement("span"); ke.className = "k"; ke.textContent = k;
   const ve = document.createElement("span"); ve.className = "v " + cls; ve.textContent = v;
   d.append(ke, ve);
@@ -163,16 +163,16 @@ async function readFloor(read: FloorReader): Promise<void> {
     const r = await read(readFace);
     if (r.ok) {
       const floorEl = $("floor"); floorEl.replaceChildren();
-      row(floorEl, "status", "✓ verified floor", "ok");
-      row(floorEl, "release", r.head.cid.slice(0, 16) + "…");
-      row(floorEl, "epoch", r.head.body.epoch.slice(0, 22) + "…");
+      textLine(floorEl, "status", "✓ verified floor", "ok");
+      textLine(floorEl, "release", r.head.cid.slice(0, 16) + "…");
+      textLine(floorEl, "epoch", r.head.body.epoch.slice(0, 22) + "…");
       pageReadings.set("floor", "✓ verified floor", "ok");
       pageReadings.set("floor release", r.head.cid.slice(0, 16) + "…");
       pageReadings.set("floor epoch", r.head.body.epoch.slice(0, 22) + "…");
-      row(floorEl, "prior", r.head.body.prior ? r.head.body.prior.slice(0, 16) + "…" : "(the Nexus's first release)");
-      row(floorEl, "manifest", r.head.body.manifest);
-      for (const [slug, rows] of Object.entries(r.rows).sort(([a], [b]) => (a < b ? -1 : 1))) row(floorEl, `${slug} rows`, String(Object.keys(rows).length));
-      for (const refused of r.refused) row(floorEl, "set aside", `${refused.keyCid.slice(0, 16)}… ${refused.reason}${refused.detail ? ` (${refused.detail})` : ""}`, "warn");
+      textLine(floorEl, "prior", r.head.body.prior ? r.head.body.prior.slice(0, 16) + "…" : "(the Nexus's first release)");
+      textLine(floorEl, "manifest", r.head.body.manifest);
+      for (const [slug, held] of Object.entries(r.entries).sort(([a], [b]) => (a < b ? -1 : 1))) textLine(floorEl, `${slug} entries`, String(Object.keys(held).length));
+      for (const refused of r.refused) textLine(floorEl, "set aside", `${refused.keyCid.slice(0, 16)}… ${refused.reason}${refused.detail ? ` (${refused.detail})` : ""}`, "warn");
     } else {
       say(`✗ ${r.reason}${r.detail ? ` — ${r.detail}` : ""}`, "warn");
     }
@@ -477,7 +477,7 @@ async function bootVessel(): Promise<void> {
   // The seed and its CAS blobs come off the hearth's own /genesis alone; no URL key chooses them.
   const genesisCasBaseUrl = genesisSeedBase(location.origin);
   // THE SEED, then THE ANCHOR, before any crossing: a served seed whose CID differs from the one the hearth's own descriptor
-  // names refuses by name, in the vessel's status row and the console, and the relay stays undialled.
+  // names refuses by name, in the vessel's status line and the console, and the relay stays undialled.
   let served: Awaited<ReturnType<typeof readServedSeed>>;
   try { served = await readServedSeed(genesisCasBaseUrl, (input) => fetch(input, { cache: "no-store" })); }
   catch (error) {
@@ -566,7 +566,7 @@ function ownedFiles(worker: Worker): OwnedFiles {
  *  keys where they rest (`@lararium/browser/keeper`). A tab that follows another's vessel builds none. */
 let keeperWorker: Worker | null = null;
 
-/** The faces the keeper's hand last read, by ordinal: the page's `pulama close h<N>` rows stand for these. */
+/** The faces the keeper's hand last read, by ordinal: the page's `pulama close h<N>` lines stand for these. */
 let keeperFaces: readonly number[] = [];
 
 /** THE KEEPER'S HAND DOOR, the page's own (never a vessel's): one verb, its answer or its refusal by reading. A page that built
@@ -797,8 +797,8 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
     if (e.ctrlKey && e.shiftKey && (e.key === "D" || e.key === "d")) { e.preventDefault(); summon(); }
   });
   const vesselEl = $("vessel"); vesselEl.replaceChildren();
-  // Each row says its reading too; the model keeps the safe rows alone and words a document URL as standing or absent.
-  const vrow = (k: string, v: string, cls = "", reading: string | null = v): void => { row(vesselEl, k, v, cls); pageReadings.set(k, reading, toneOfClass(cls)); };
+  // Each line says its reading too; the model keeps the safe lines alone and words a document URL as standing or absent.
+  const vrow = (k: string, v: string, cls = "", reading: string | null = v): void => { textLine(vesselEl, k, v, cls); pageReadings.set(k, reading, toneOfClass(cls)); };
   vrow("status", "live — sovereign local island", "ok");
   vrow("did", did);
   vrow("origin", location.origin);
@@ -817,7 +817,7 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
     const floor = storageFloorReport(reading);
     if (floor) { console.log(floor); vrow("storage", floor.replace(/^\[vessel\] storage floor: /, ""), "warn"); }
     const offer = phoneSeatExplanation(ambientPhoneSeatHost(reading.persistence));
-    if (offer) row(vesselEl, "phone seat", offer, "warn");
+    if (offer) textLine(vesselEl, "phone seat", offer, "warn");
   }).catch(() => { /* an unreadable storage surface reports nothing — never a fault */ });
   // THE SEED AT REST — the vessel names its resting state (sealed under this browser's slot tree, a passkey wrap and its class,
   // or no wrap), and the page words it once the vessel reports it.
@@ -828,7 +828,7 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
 /**
  * THE CONSOLE DOOR (`console-door.ts`): `lares("vessel", "read")` from the browser's console answers what the CLI's `json=true`
  * prints. It seats before the boot, so it answers a vessel that stands locked, half-founded or not at all; the vessel's own
- * rows cross this tab's one port, and a tab whose vessel worker has not greeted it says so by name.
+ * lines cross this tab's one port, and a tab whose vessel worker has not greeted it says so by name.
  */
 const vesselAtDoor = {
   vessel: () => {
@@ -838,7 +838,7 @@ const vesselAtDoor = {
   vesselAbsent: () => leading ? "this tab's vessel worker has sent no greeting yet" : "no vessel worker stands for this tab yet",
 };
 /** What the page itself knows, public: its origin, its tab's place among the origin's tabs, the relay it dials, the boot's own
- *  status row, the asks it still shows, and the entry asset this page loaded (the build's own fingerprint; the page holds no revision). */
+ *  status line, the asks it still shows, and the entry asset this page loaded (the build's own fingerprint; the page holds no revision). */
 const pageReading = () => ({
   origin: location.origin,
   tab: resetTab?.stoodDown() ? "stood-down-for-reset" : floorTab?.role() ?? "alone",

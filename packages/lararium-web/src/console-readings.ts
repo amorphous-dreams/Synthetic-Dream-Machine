@@ -11,7 +11,7 @@
  * THE SEAM: page-side `tw.wiki.addTiddler` into the mirror's own engine. A `$:/temp/` title never crosses the port (the port's
  * local filter, `glass-port-adaptor.ts`), so a reading stays in this tab and never persists.
  *
- * SAFE ROWS ONLY. Every script in the mirror's wiki reads `$:/temp`, a person's admitted plugin included, and a stranger
+ * SAFE LINES ONLY. Every script in the mirror's wiki reads `$:/temp`, a person's admitted plugin included, and a stranger
  * reads the view. So the model takes the named public keys alone and refuses every other: an automerge document URL acts
  * as a capability to its document, so `wiki doc` and `oracle doc` land as "standing" or "absent", never the URL; the gate
  * key, the admit and fleet-join doors, the floor card, the place AID and every ceremony word stay page-native.
@@ -24,7 +24,7 @@ export interface PhaseReading { readonly p: string; readonly ms: number }
 export const READINGS_TITLE = "$:/temp/lares/vessel/readings";
 export const PHASES_TITLE = "$:/temp/lares/vessel/phases";
 
-/** The rows a stranger may read: the device's public facts and the page's own wording, in no particular order (the model keeps the order said). */
+/** The lines a stranger may read: the device's public facts and the page's own wording, in no particular order (the model keeps the order said). */
 export const SAFE_READING_KEYS: ReadonlySet<string> = new Set([
   "status", "did", "origin", "relay", "crossing", "mode", "wiki", "wiki doc", "floor doc", "storage", "seed",
   "floor", "floor release", "floor epoch", "LoAF", "heap after first paint",
@@ -33,7 +33,7 @@ export const SAFE_READING_KEYS: ReadonlySet<string> = new Set([
 const STANDING_ONLY: ReadonlySet<string> = new Set(["wiki doc", "floor doc"]);
 
 export interface ReadingsModel {
-  /** Say a reading: a key said before keeps its place and takes the new value. False where the key stands outside the safe rows (nothing changes). */
+  /** Say a reading: a key said before keeps its place and takes the new value. False where the key stands outside the safe lines (nothing changes). */
   set(k: string, v: string | null, tone?: ReadingTone | ""): boolean;
   /** A boot phase the vessel reached; `ms` defaults to the page's own clock (an annotation, never a decision). */
   phase(p: string, ms?: number): void;
@@ -48,11 +48,11 @@ export interface ReadingsModel {
 const toneOf = (tone: ReadingTone | "" | undefined): ReadingTone | undefined =>
   tone === "ok" || tone === "warn" || tone === "err" || tone === "veil" ? tone : undefined;
 
-/** A page `row()` class (`"ok"`, `"warn"`, `"err"`, or none) as a reading's tone. */
+/** A page `line()` class (`"ok"`, `"warn"`, `"err"`, or none) as a reading's tone. */
 export const toneOfClass = (cls: string): ReadingTone | undefined => toneOf(cls.trim() as ReadingTone);
 
 export function createReadings(clock: () => number = () => (typeof performance !== "undefined" ? performance.now() : 0)): ReadingsModel {
-  const rows: Reading[] = [];
+  const lines: Reading[] = [];
   let steps: PhaseReading[] = [];
   const listeners = new Set<() => void>();
   const changed = (): void => { for (const listener of [...listeners]) listener(); };
@@ -61,19 +61,19 @@ export function createReadings(clock: () => number = () => (typeof performance !
       if (!SAFE_READING_KEYS.has(k)) return false;
       const value = STANDING_ONLY.has(k) ? (v ? "standing" : "absent") : (v ?? "absent");
       const t = toneOf(tone);
-      const row: Reading = t ? { k, v: value, tone: t } : { k, v: value };
-      const at = rows.findIndex((r) => r.k === k);
+      const line: Reading = t ? { k, v: value, tone: t } : { k, v: value };
+      const at = lines.findIndex((r) => r.k === k);
       if (at >= 0) {
-        const was = rows[at]!;
-        if (was.v === row.v && was.tone === row.tone) return true;
-        rows[at] = row;
-      } else rows.push(row);
+        const was = lines[at]!;
+        if (was.v === line.v && was.tone === line.tone) return true;
+        lines[at] = line;
+      } else lines.push(line);
       changed();
       return true;
     },
     phase(p, ms) { steps.push({ p, ms: Math.round(ms ?? clock()) }); changed(); },
     restartPhases() { if (steps.length === 0) return; steps = []; changed(); },
-    list: () => rows.map((r) => ({ ...r })),
+    list: () => lines.map((r) => ({ ...r })),
     phases: () => steps.map((s) => ({ ...s })),
     subscribe(listener) { listeners.add(listener); return () => { listeners.delete(listener); }; },
   };

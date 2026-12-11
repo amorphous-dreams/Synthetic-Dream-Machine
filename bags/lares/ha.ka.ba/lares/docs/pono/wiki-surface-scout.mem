@@ -61,7 +61,7 @@ written   = "2026-11-14"
 
 | daemon verb | CLI | MCP tool | answers |
 |---|---|---|---|
-| `wiki-filter {recipe, filter, fields?, after?, limit?, maxBytes?}` | `lares get filter='<filter>' [fields=a,b] [limit=N] [max-bytes=N] [after=<cursor>] [all=true]` | `wiki_filter` | `{recipe, filter, titles \| rows, total, next, asOf, withheld?}` |
+| `wiki-filter {recipe, filter, fields?, after?, limit?, maxBytes?}` | `lares get filter='<filter>' [fields=a,b] [limit=N] [max-bytes=N] [after=<cursor>] [all=true]` | `wiki_filter` | `{recipe, filter, titles \| tiddlers, total, next, asOf, withheld?}` |
 | `tiddler-get {recipe, title, slot?, fields?, text?, maxBytes?}` | `lares get title=<title> [slot='#/name'] [fields=a,b] [aperture=measure]` | `tiddler_get` | `{recipe, title, tiddler: {fields, hash, textHash, bag, position, family?, omitted?} \| null}` |
 | `wiki-render {recipe, title \| text, type?, form?, after?, maxBytes?}` | `lares wiki render <title> \| text='<span>' [form=text\|html]` | `wiki_render` | `{recipe, title, form, text, bytes, truncated, next}` |
 | `tiddler-put {recipe, title, text?, fields?, unset?, tagsAdd?, tagsRemove?, base?, create?}` | `lares put title=<title> [fields='<json>'] [unset=a,b] [tag-add=<list>] [tag-remove=<list>] [text=<words> \| file=<path>] [base <hash>] [create=true]` | `tiddler_put` | `{recipe, title, decision: put\|noop\|conflict\|exists, bag, created, changed, hash, textHash, position, family?}` |
@@ -621,6 +621,6 @@ Each phase names what it unlocks for a catfooding session, its reds (by name fro
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;66EjuUk8mJolE68VHiS0hB5BhAncxqCPwcmBi78U3QA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;hZhQHbxoIQrpqYXGnAFyoi_J-f8K7zikndU-YL8hSQ8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

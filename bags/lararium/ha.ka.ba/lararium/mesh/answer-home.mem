@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/answer-home"
 role          = "code-meme: a verb's answers wait in the vessel's memory (the answer store and the answer ring), and the vessel's standing reads off the secret home's custody"
 source-file   = "packages/lararium-mesh/src/answer-home.ts"
-source-sha256 = "sha256:3cea41d0f854c4bd88f63ea253f8587b624148a6f4bcebf5b4f19702af23d71b"
+source-sha256 = "sha256:f0c9cf6a5caa48c75476dc0b821c73f0e8fd1e7ea64a20d7bbddde1b5a5780f3"
 title         = "lar:///ha.ka.ba/lararium/mesh/answer-home"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/answer-home"
@@ -43,7 +43,7 @@ No control document stands in the vessel. Each family stands in the home that ow
 * `CONTROL_HOME_ID` (`bags/control`) in `lar-uris.ts`; every outcome and effect title moved under `ANSWER_HOME_ID` (`vessel/answers/...`).
 * The custody record's `controlId` (a record written before still decodes; the address reads past the field), the secret-home rest's `nameControl`/`controlId`, the held homes' control filing.
 * The daemon document's control pointer; the island grants `controlUrl` and `controlRefusal` (the daemon island takes `answers: true`); the daemon VM's `controlHandle` and `control` (now `standing` and `answers`); the doc census's `control` kind.
-* `packages/lararium-node/src/uds-channel/row-bound.ts`; the seat's durability receipt over the control document's heads.
+* The uds-channel verdict bound module (since burned); the seat's durability receipt over the control document's heads.
 * Suites that witnessed the document itself: `control-home.test.ts`, `control-home-custody.test.ts`, `direct-holder-refused-unlock.test.ts`, `outcome-ledger-growth-witness.test.ts`.
 
 <<~/ahu>>
@@ -56,6 +56,6 @@ No control document stands in the vessel. Each family stands in the home that ow
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;G-0heZj1w6M3RFe1h1c5mAw562hHQ_-rASnxWmVqgTI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;txWinHMiFCgdC-wN_A5TXxup445lkysnm5Oi99uqDIs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

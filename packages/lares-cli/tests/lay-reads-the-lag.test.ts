@@ -47,7 +47,7 @@ describe("the vessel half: `vessel lay lag=true`", () => {
       benchSeat: async () => seat,
       lay: async (wave, apply) => { waves.push(wave); return LIVE_MIRROR_DOORS.lay(wave, false).then((r) => (apply ? { ...r, landed: r.planned } : r)); },
       mintBag: refuse("mintBag"), kahuaLift: refuse("kahuaLift"), landShares: refuse("landShares"),
-      shareRows: () => [{ kind: "wiki", slug: "shared", owner: "someone" } as never],
+      shareEntries: () => [{ kind: "wiki", slug: "shared", owner: "someone" } as never],
     };
   }
 
@@ -58,7 +58,7 @@ describe("the vessel half: `vessel lay lag=true`", () => {
     const owned: MirrorDoors = {
       ...base,
       faces: async () => [{ handleIndex: 1, petname: "me", relation: "f".repeat(64), handle: null, seat: false, chair: null, kahua: [], mounted: true }],
-      shareRows: () => [{ kind: "wiki", slug: "notes", owner: "someone-else" } as never],
+      shareEntries: () => [{ kind: "wiki", slug: "notes", owner: "someone-else" } as never],
     };
     const lag = await readHouseLag(owned);
     expect(lag.benches[0]).toMatchObject({ slug: "notes", mounts: false, why: expect.stringMatching(/someone-else/) });

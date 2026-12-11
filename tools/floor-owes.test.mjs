@@ -5,7 +5,7 @@
  * THE REPLAY: the #585 landing (develop merge 31bd0e0c3) ran a narrow ticket and left two files red on develop,
  * `packages/lares-cli/tests/ingest-settles-every-entry.test.ts` and `packages/lararium-node/tests/e2e/lit-face-home-wiki.test.ts`.
  * Fed that merge's 19 source paths still standing, the rule owes both, and the gate's plan holds a step that runs each.
- * CONTROL rows stand beside each RED, so a rule that owes everything or nothing reads red here.
+ * CONTROL entries stand beside each RED, so a rule that owes everything or nothing reads red here.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -166,7 +166,7 @@ test("RED edges: a test names a touched path through a relative import, a dist p
     "abc:tests/e2e/walk.test.ts\0import { seal } from '@lararium/mesh/crypto';",
     'abc:tests/e2e/walk.test.ts\0import * as node from "@lararium/node";',
     'abc:packages/lares-cli/tests/settles.test.ts\0const core = await import("../src/ingest-core.js");',
-    'abc:tools/inventory.test.mjs\0const rows = await rowsAt(new URL("./capability-inventory.json", import.meta.url));',
+    'abc:tools/inventory.test.mjs\0const entries = await entriesAt(new URL("./capability-inventory.json", import.meta.url));',
     'abc:packages/lararium-tw5/tests/twin.test.ts\0import { x } from "../src/ingest-core.js";',
   ].join("\n");
   assert.deepEqual(edgesOf(grep, touched, "abc"), [
@@ -301,5 +301,5 @@ test("RED the filter door asks with no clock: the ask holds until the door's own
   assert.equal("timeout" in seen[0], false, "no timeout rides the door ask");
   assert.equal("killSignal" in seen[0], false);
   const dark = askDoor("owes", "", { door: () => ({ ok: false, stdout: "", why: "the door closed with exit 1" }) });
-  assert.deepEqual(dark, { rows: null, why: "the door closed with exit 1" });
+  assert.deepEqual(dark, { entries: null, why: "the door closed with exit 1" });
 });
