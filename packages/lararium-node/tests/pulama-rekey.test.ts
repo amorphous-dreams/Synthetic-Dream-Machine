@@ -11,6 +11,11 @@
  *   K5  the hand verb's exit: a rekey that landed exits 0, any other reading 1.
  *   K6  EVERY TREE A SLOT OWNS MOVES: the vessel's serving tree moves with its node tree, and a face's ward tree with its face
  *       tree; the other face's ward and the untouched slot's companion keep the old route.
+ *   K7  the founding face h0 rekeys alone, its ward beside it; face h1 and the vessel keep the old route.
+ *   K8  THE COMPANION'S OTHER ARMS: a ward tree absent reads `tree-absent`, and a ward tree under a route of its own reads
+ *       `route-opens-none` and stays under that route; the face tree moves in both.
+ *   K9  THE KEY STAYS, AND THE ANSWER SAYS SO: every rekey's answer carries the rotation offer, and a copy of the tree taken before
+ *       the rekey still opens under the old route, to the same key the rekeyed tree opens under the new one.
  */
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -18,11 +23,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { FsCustodyIo } from "../src/custody-io.js";
 import { openCustodyNodeKey, openServingTree } from "../src/custody-session.js";
-import { readFileSync } from "node:fs";
-import { decodeSlotTree } from "@lararium/mesh/keyslot-door";
+import { readFileSync, unlinkSync } from "node:fs";
+import { REKEY_ROTATION_OFFER, decodeSlotTree, openTreeKey } from "@lararium/mesh/keyslot-door";
 import { openWardKey } from "@lararium/mesh/ward-slots";
 import { nativeKdf } from "@lararium/mesh/node";
-import { wardTreePath } from "../src/face-index.js";
+import { faceTreePath, wardTreePath } from "../src/face-index.js";
+import { rekeyWardTree } from "../src/slot-rekey.js";
 import { openFaceTree } from "../src/face-custody.js";
 import { personaGroupDigest } from "../src/persona-group-file.js";
 import { pulamaHandDoor } from "../src/pulama-hand.js";
@@ -65,7 +71,7 @@ async function twoFaces() {
     if (read.reading !== "readable") return read.reading;
     const o = await openWardKey(read.tree, route, nativeKdf); if (o.reading === "opens") o.treeKey.fill(0); return o.reading;
   };
-  return { door, lines, opensNode, opensFace, opensServing, opensWard };
+  return { door, lines, opensNode, opensFace, opensServing, opensWard, faces, io, homes };
 }
 
 describe("the pūlama's hand door rekeys one slot and no other", () => {
@@ -139,5 +145,53 @@ describe("the pūlama's hand door rekeys one slot and no other", () => {
     expect(await p.opensServing(OLD)).toBe("no-slot-opens");
     expect(await p.opensWard(0, OLD)).toBe("opens");
     expect(JSON.stringify([f, v, p.lines])).not.toContain(NEXT);
+  });
+
+  test("K7 the founding face h0 rekeys alone, its ward beside it", async () => {
+    const p = await twoFaces();
+    const a = await p.door({ op: "rekey", slot: 0, credentials: OLD, next: NEXT });
+    expect(a).toMatchObject({ op: "rekey", reading: "rekeyed", slot: 0, companion: { reading: "rekeyed", tree: "ward" } });
+    expect(await p.opensFace(0, NEW)).toBe("opens");
+    expect(await p.opensFace(0, OLD)).toBe("no-slot-opens");
+    expect(await p.opensWard(0, NEW)).toBe("opens");
+    expect(await p.opensWard(0, OLD)).toBe("no-slot-opens");
+    expect(await p.opensFace(1, OLD), "face h1 keeps its route").toBe("opens");
+    expect(await p.opensWard(1, OLD)).toBe("opens");
+    expect(await p.opensNode(OLD), "the vessel keeps its route").toBe("opens");
+  });
+
+  test("K8 a ward tree absent reads tree-absent; a ward under its own route reads route-opens-none and stays; the face tree moves in both", async () => {
+    const p = await twoFaces();
+    unlinkSync(wardTreePath(p.homes.identity, p.faces[0]!.fcid));
+    const absent = await p.door({ op: "rekey", slot: 0, credentials: OLD, next: NEXT });
+    expect(absent).toMatchObject({ op: "rekey", reading: "rekeyed", slot: 0, companion: { reading: "tree-absent", tree: "ward" } });
+    expect(await p.opensFace(0, NEW)).toBe("opens");
+    const OWN = [{ kind: "passphrase" as const, passphrase: "the-ward-holds-its-own-route" }];
+    expect(await rekeyWardTree(p.io, p.homes, p.faces[1]!.fcid, OLD, { t: 1, pins: [{ kind: "passphrase", passphrase: OWN[0]!.passphrase }] })).toMatchObject({ reading: "rekeyed", tree: "ward" });
+    const own = await p.door({ op: "rekey", slot: 1, credentials: OLD, next: NEXT });
+    expect(own).toMatchObject({ op: "rekey", reading: "rekeyed", slot: 1, companion: { reading: "route-opens-none", tree: "ward" } });
+    expect(await p.opensFace(1, NEW)).toBe("opens");
+    expect(await p.opensWard(1, OWN), "the ward keeps the route of its own").toBe("opens");
+    expect(await p.opensWard(1, NEW)).toBe("no-slot-opens");
+  });
+
+  test("K9 every rekey's answer carries the rotation offer; a copy taken before the rekey opens under the old route to the same key", async () => {
+    const p = await twoFaces();
+    const path = faceTreePath(p.homes.identity, p.faces[1]!.fcid);
+    const before = new Uint8Array(readFileSync(path));
+    const f = await p.door({ op: "rekey", slot: 1, credentials: OLD, next: NEXT });
+    const v = await p.door({ op: "rekey", slot: "vessel", credentials: OLD, next: NEXT });
+    for (const a of [f, v]) {
+      expect(a).toMatchObject({ reading: "rekeyed", rotationOffer: REKEY_ROTATION_OFFER });
+      expect(String(a["rotationOffer"])).toMatch(/copy of the tree taken before this rekey still opens/);
+      expect(String(a["rotationOffer"])).toMatch(/rotation moves the lock/);
+    }
+    const copy = decodeSlotTree(before), now = decodeSlotTree(new Uint8Array(readFileSync(path)));
+    if (copy.reading !== "readable" || now.reading !== "readable") throw new Error("the face tree reads torn");
+    const old = await openTreeKey(copy.tree, OLD, nativeKdf), fresh = await openTreeKey(now.tree, NEW, nativeKdf);
+    if (old.reading !== "opens" || fresh.reading !== "opens") throw new Error(`old copy ${old.reading}, rekeyed tree ${fresh.reading}`);
+    expect(Buffer.from(old.treeKey).toString("hex"), "the key stays: the old copy opens the key the rekeyed tree holds").toBe(Buffer.from(fresh.treeKey).toString("hex"));
+    old.treeKey.fill(0); fresh.treeKey.fill(0);
+    expect(await openTreeKey(now.tree, OLD, nativeKdf)).toMatchObject({ reading: "no-slot-opens" });
   });
 });

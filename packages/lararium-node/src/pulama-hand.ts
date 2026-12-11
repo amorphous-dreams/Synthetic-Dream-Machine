@@ -148,7 +148,7 @@ import {
   type SwarmSignerPort,
   type SwarmWikiPort,
 } from "@lararium/mesh/swarm-tiddlers";
-import { type Credential } from "@lararium/mesh/keyslot-door";
+import { REKEY_ROTATION_OFFER, type Credential } from "@lararium/mesh/keyslot-door";
 import { PULAMA_SIGN_KINDS, pulamaSignKind, type PulamaSignContext } from "./pulama-sign.js";
 import { nativeKdf } from "@lararium/mesh/node";
 import { UNLOCK_ATTEMPTS_PER_BOOT, type CustodyHolder } from "./custody-holder.js";
@@ -252,7 +252,7 @@ function rekeyLines(tree: string, companion: CompanionRekey): readonly string[] 
     `${tree} opens under the new passphrase now, and the old one opens it no more.`,
     companionLine(companion),
     "Every other slot keeps its own route: the vessel's and each face's stand independent, so this rekey moved none of them.",
-    "The key itself stays (no rotation): a copy of the tree taken before this rekey still opens it under the old route.",
+    "The key itself stays (no rotation): a copy of the tree taken before this rekey still opens it under the old route, and reads what gets sealed after; only a rotation closes that route.",
   ];
 }
 
@@ -547,7 +547,8 @@ export function pulamaHandDoor(a: {
         // ONE SLOT TAKES A NEW ROUTE, AND NO OTHER MOVES (operator ruling 2026-12-09): the vessel's tree (`slot: "vessel"`) or one
         // face's own tree (`slot: N`). Its current route proves through the lit holder's attempt budget, opens that one tree, binds
         // the new passphrase there and unbinds each single-pin slot the current route opened. The key itself stays: every other
-        // tree, every carrier, and every lit key read as before.
+        // tree, every carrier, and every lit key read as before. So every rekey's answer carries the rotation offer, as every unbind's
+        // does (`keyslot`): a copy taken before the rekey still opens under the old route, and only a rotation moves the lock.
         if (passing) return passingRefusal("rekey");
         const which = f["slot"], next = f["next"];
         const credentials = credentialsOf(f["credentials"]);
@@ -573,7 +574,7 @@ export function pulamaHandDoor(a: {
             const gone = slotsTheRouteLeaves(bound.tree, opened.proved.map((p) => p.slot));
             for (const slotId of gone) await unbindCustodySlot({ io, homes, treeKey: opened.treeKey, slotId });
             log(`rekey: the vessel's tree took a new route (slot ${bound.slotId}); ${gone.length} slot(s) of the old route left; its serving tree reads ${serving.reading}`);
-            return { op: "rekey", reading: "rekeyed", slot: which, bound: bound.slotId, unbound: gone, companion: serving, lines: rekeyLines("the vessel's tree", serving) };
+            return { op: "rekey", reading: "rekeyed", slot: which, bound: bound.slotId, unbound: gone, companion: serving, lines: rekeyLines("the vessel's tree", serving), rotationOffer: REKEY_ROTATION_OFFER };
           } finally { opened.treeKey.fill(0); }
         }
         const at = await holder.faceStanding({ ordinal: which as number });
@@ -592,7 +593,7 @@ export function pulamaHandDoor(a: {
           const gone = slotsTheRouteLeaves(bound.tree, [opened.slot]);
           for (const slotId of gone) await unbindFaceSlot({ io, homes, fcid: at.fcid, fck: opened.fck, slotId });
           log(`rekey: face h${String(which)}'s tree took a new route (slot ${bound.slotId}); ${gone.length} slot(s) of the old route left; its ward tree reads ${ward.reading}`);
-          return { op: "rekey", reading: "rekeyed", slot: which, bound: bound.slotId, unbound: gone, companion: ward, lines: rekeyLines(`face h${String(which)}'s tree`, ward) };
+          return { op: "rekey", reading: "rekeyed", slot: which, bound: bound.slotId, unbound: gone, companion: ward, lines: rekeyLines(`face h${String(which)}'s tree`, ward), rotationOffer: REKEY_ROTATION_OFFER };
         } finally { opened.fck.fill(0); }
       }
       case "recard": {
