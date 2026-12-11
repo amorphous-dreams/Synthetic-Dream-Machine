@@ -229,7 +229,7 @@ Totals: 385 files, 9.5 MB. Strip the 5.1 MB patch, the 127 KB `recs.txt`, ~1 MB 
 **Contradictions and gaps the walk should settle.**
 - step-5b re-survey item 6 says "merge (never fast-forward) into develop"; step-7's recipe says `git merge --ff-only`. One wins before the push.
 - Missing drafts: rulings INDEX lists `2026-12-09-workspaces-flatten` and step-7 lists `2026-12-09-sensorium-heals-later`; neither file exists in `gems/rulings/`.
-- `gems/INDEX.md` omits three 12-10 rulings that stand as files: config-rides-tiddlers, sdm-name-granted, versions-are-hidden-clocks.
+- (survey 2026-12-11: SETTLED by batches 1–3: ff-only vs merge (--no-ff), the two missing drafts, the omitted rulings and the date slugs.) `gems/INDEX.md` omits three 12-10 rulings that stand as files: config-rides-tiddlers, sdm-name-granted, versions-are-hidden-clocks.
 - Two ruling titles drop the date slug their filenames carry (`memory/rulings/sdm-name-granted`, `…/versions-are-hidden-clocks`).
 - REFOUND and step-7 point at `held-leaves/reorg/floor-design.md`, `held-leaves/rehearsal/`, `refound/backup/`: none of these stand in this checkout dir; `rehearsal/` and `refound/backup/` live under `/home/joshu/sdm-benches/held-leaves/` (outside the 385), `reorg/` stands nowhere visible (step-7: "the scratch notes burned 2026-12-10").
 - step-7 counts 102 commits ahead; the bench reads 441.
@@ -276,6 +276,9 @@ Each batch ≈ ≤15k tokens of source, except where marked coarse (read an aggr
 27. **FAST, coarse** · code + material: `harness/`, `scripts/`, `deepmine/scripts/`, `_research-material/`, `stimuli/` (one decision: archive or burn).
 
 ---
+
+**Ring E ~ came home after this map was drawn (2026-12-11).**
+28. **FAST** · `elyncia/` (power-table, trait-table, equipment-audit-notes; ~35 KB): read against the repo's game work (SDM / When Time Fades, FTLS), then place or consume and burn.
 
 ## 5. Totals
 
