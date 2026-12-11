@@ -57,6 +57,8 @@ import sys
 
 import numpy as np
 
+import named_job
+
 # ── the aperture ladder — the FFZ bands, FINE→COARSE (D1..D5) and the address order ──────
 # The MODWT detail levels map ONE-TO-ONE: D1=Pulse (finest) … D5=Theme (coarsest). The
 # lar_ffz address serializes COARSE→FINE (Theme first — mirrors mesh/ffz-project.ts
@@ -340,10 +342,8 @@ def _ecp_divisive_R(matrix: np.ndarray, min_size: int, sig_lvl: float) -> list[i
         "sig_lvl": float(sig_lvl),
     })
     try:
-        proc = subprocess.run(
-            ["Rscript", "--vanilla", r_script],
-            input=req, capture_output=True, text=True,   # the leg runs to its own exit; its size rides the matrix
-        )
+        # A named job a person can end (`named_job`): the leg runs to its own exit; its size rides the matrix.
+        proc = named_job.run("rscript e_divisive", ["Rscript", "--vanilla", r_script], input=req)
         if proc.returncode != 0:
             return None
         line = [ln for ln in proc.stdout.splitlines() if ln.strip().startswith("{")]
@@ -444,10 +444,8 @@ def _couple_ete_R(matrix: np.ndarray, lx: int = 1, ly: int = 1, shuffles: int = 
         "names": list(names) if names is not None else [f"s{i}" for i in range(M.shape[1])],
     })
     try:
-        proc = subprocess.run(
-            ["Rscript", "--vanilla", r_script],
-            input=req, capture_output=True, text=True,   # the leg runs to its own exit; shuffles and nboot bound it
-        )
+        # A named job a person can end (`named_job`): the leg runs to its own exit; shuffles and nboot bound its work.
+        proc = named_job.run("rscript couple", ["Rscript", "--vanilla", r_script], input=req)
         if proc.returncode != 0:
             return None
         line = [ln for ln in proc.stdout.splitlines() if ln.strip().startswith("{")]
@@ -881,8 +879,8 @@ def _ews_R(x: np.ndarray, window: int) -> dict | None:
     req = json.dumps({"op": "generic_ews", "x": np.asarray(x, dtype=float).ravel().tolist(),
                       "window": int(window)})
     try:
-        proc = subprocess.run(["Rscript", "--vanilla", r_script], input=req,
-                              capture_output=True, text=True)   # runs to its own exit; the series length bounds it
+        # A named job a person can end (`named_job`): it runs to its own exit; the series length bounds its work.
+        proc = named_job.run("rscript generic_ews", ["Rscript", "--vanilla", r_script], input=req)
         if proc.returncode != 0:
             return None
         line = [ln for ln in proc.stdout.splitlines() if ln.strip().startswith("{")]
