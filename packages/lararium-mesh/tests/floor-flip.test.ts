@@ -32,7 +32,7 @@ const EXTRA = blob("$:/plugins/operator/extra", "extra-1", "plugin");
 const island: Record<string, LarBlobEntry> = Object.fromEntries([CORE, GRAMMAR, HOUSE, BASE].map((b) => [b.id, b]));
 
 const provenance = { source: "https://example.test", commit: "0".repeat(40), path: "p.json", licence: "MIT" };
-const offer = (entries: readonly LarBlobEntry[]) => signFloorOffering({ seed: new Uint8Array(32).fill(7), blobs: entries.map((b) => ({ id: b.id, version: b.version, sha256: b.sha256, provenance })) });
+const offer = (entries: readonly LarBlobEntry[]) => signFloorOffering({ seed: new Uint8Array(32).fill(7), blobs: entries.map((b) => ({ id: b.id, ...(b.version === undefined ? {} : { version: b.version }), sha256: b.sha256, provenance })) });
 const SAME = await offer([GRAMMAR, HOUSE, BASE]);
 const NEWER = await offer([GRAMMAR, HOUSE2, BASE, EXTRA]);
 const SHORT = await offer([HOUSE, BASE]);

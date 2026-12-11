@@ -99,14 +99,14 @@ async function stand(door: (parsed: unknown, sock: Socket) => boolean, rest: Pla
   const held = new Map<string, unknown>();
   answers.subscribe((change) => { if (change.record) held.set(change.title, change.record); else held.delete(change.title); });
   front.attach(makeUdsSeat({
-    standing: null, answers, claim, repo, timeoutMs: 2_000,
+    standing: null, answers, claim, repo,
     // The worker lands a verb's OUTPUT in its outcome, stamped with its input digest, as the dispatcher's `writeOutcome` does.
     placeVerb: (o) => {
       const p = o as Placed;
       void digestOf(p.verb, p.args).then((inputDigest) => {
         const outcome = concludeVerb({
           requestId: p.requestId, verb: p.verb, status: "done", cause: "test-worker",
-          batchMode: "best-effort", results: { summary: { echoed: p.args } }, inputDigest,
+          batchMode: "best-effort", results: { summary: { ok: true, output: { echoed: p.args } } }, inputDigest,
         });
         landAnswer(daemonHandle, outcome);
       });

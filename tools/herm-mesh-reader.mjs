@@ -21,14 +21,13 @@ function readerPull() {
     throw new Error("LAR_ROOT names no reader vessel — found one first: LAR_ROOT=$(mktemp -d) lares found");
   }
   pullPromise ??= (async () => {
-    const [mesh, ident, raise, store, paths, herm, pins] = await Promise.all([
+    const [mesh, ident, raise, store, paths, herm] = await Promise.all([
       import("../packages/lararium-mesh/dist/index.js"),
       import("../packages/lararium-node/dist/src/node-vessel-identity.js"),
       import("../packages/lararium-node/dist/src/vessel-raise.js"),
       import("../packages/lararium-node/dist/src/owned-store.js"),
       import("../packages/lararium-node/dist/src/vessel-paths.js"),
       import("../packages/lararium-node/dist/src/herm-carriage.js"),
-      import("../packages/lararium-node/dist/src/hearth-gate-pins.js"),
     ]);
     const ownPlaceKey = (await ident.loadVesselVerifyingKey()).toLowerCase();
     const signer = await ident.vesselPlaceSignerDoor();
@@ -41,7 +40,7 @@ function readerPull() {
         readings: () => raise.placeCarriedNexuses({ sealHome: paths.larSealHome(), ownVesselKey: ownPlaceKey, open }),
         ownNexus: () => null,
         openBoard: (url) => open(url, "board:carriage-contracts"),
-        pins: index, audience: mesh.DAEMON_BAG_ID, deadlines: pins.dialDeadlines(),
+        pins: index, audience: mesh.DAEMON_BAG_ID,
       });
       return pull(peer, publisherKey);
     });

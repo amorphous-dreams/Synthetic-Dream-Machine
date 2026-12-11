@@ -55,6 +55,7 @@ const pkgsRoot = resolve(root, "packages");
 // `ha.ka.ba/<namespace>/…`, so `bags/lararium/tw5` names a directory that has never stood —
 // the marker retirement made that visible without causing it.
 const tw5MemesRoot = resolve(root, "bags", "lararium", "ha.ka.ba", "lararium", "tw5");
+const skinWindowRoot = resolve(root, "bags", "lares", "ha.ka.ba", "lararium", "tw5", "heleuma");
 const meshWaveAnchor = resolve(root, "bags/lararium/ha.ka.ba/lararium/mesh/wave-crest.mem");
 const meshMemesRoot = resolve(root, "bags", "lararium", "ha.ka.ba", "lararium", "mesh");
 
@@ -515,7 +516,7 @@ function runNodeSourceSync(commit: boolean): { drift: number; missing: number; p
 
 // ---------------------------------------------------------------------------
 // SKIN-WINDOW ANCHORS: a canon carrier whose `module-ref` names a module a plugin skin packs, with no module carrier in the
-//   corpus (the relink handlers, the meme fold). The carrier rests in the lararium bag and every wiki reads it through its
+//   corpus (the relink handlers, the meme fold). The carrier rests in the lares bag and every wiki reads it through its
 //   floor; the module rides the skin. Its `source-sha256` names that module's packed bytes (the skin's module manifest digest).
 // ---------------------------------------------------------------------------
 
@@ -535,7 +536,7 @@ function skinPackedDigest(moduleRef: string): string | null {
 
 /** The corpus carriers whose module-ref names no module carrier in the corpus: each windows a module a skin packs. */
 function skinWindowAnchors(): string[] {
-  return walkExt(tw5MemesRoot, ".mem").filter((path) => {
+  return walkExt(skinWindowRoot, ".mem").filter((path) => {
     const toml = rootMetaFields(readFileSync(path, "utf8"));
     const mode = toml["heleuma"];
     if (mode !== "ha" && mode !== "ka" && mode !== "ba") return false;

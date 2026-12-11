@@ -56,8 +56,8 @@ import { NodeFSStorageAdapter } from "@automerge/automerge-repo-storage-nodefs";
 import { edgeLedgerDocUrl, storedLarRecord, type GateBundlePin, type LarDoc } from "../../packages/lararium-mesh/src/index.js";
 import { LarWSClientAdapter, hearthPinIndex, DAEMON_BAG_ID, strangerFace } from "../../packages/lararium-node/probes/crossing-synthetic-world.js";
 import {
-  openStaged, freePort, stageDir, awaitRendezvous, ownGateKey, bootDocUrl, vesselStorageDir, foundStagedHearth, growStagedQuorum, faceDeviceEdge,
-  type LarInstance,
+  openStaged, freePort, stageDir, awaitRendezvous, ownGateKey, bootDocUrl, vesselStorageDir, foundStagedHearth, growStagedQuorum, STAGED_KAHU_FACES, faceDeviceEdge,
+  type LarInstance, type CliResult,
 } from "../harness/instance.js";
 import { seedUserBag } from "../harness/promote.js";
 import { nameSeatSkip, seatLaunched } from "../harness/seat-launch.js";
@@ -180,31 +180,32 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     // message the Repo moves prints a `[wire]` line on the daemon's own log, which ⑬ quotes for the
     // registered book alone. Unarmed (no env) the vessel wraps nothing.
     const wireLog = { LAR_WIRE_LOG: "1" };
-    A = await openStaged({ tag: "A", port: portA, daemonEnv: wireLog, found: async (cliA, rootA) => {
-      await foundStagedHearth(cliA, rootA, "spider-steward");
-      const face = await cliA(["persona", "new", "0", "name=spider-steward", "json=true"]);
-      if (face.code !== 0) throw new Error(`A: face failed (${face.code})\n${face.stderr.slice(-800)}`);
-      const treeKeyA = ((face.json?.["data"] ?? {}) as Record<string, unknown>)["verifyingKey"];
-      if (typeof treeKeyA === "string") rootNymOf.set("A", treeKeyA.toLowerCase());
-      // A FOUNDS THE NEXUS: its seed charter grows to the founding kahu who tend it by the roll its founding armed,
-      // all BEFORE the daemon stands.
-      await growStagedQuorum(cliA, rootA, ["Kahu Alpha", "Kahu Beta", "Kahu Gamma"]);
-    } });
-    if (!(await awaitRendezvous(A))) throw new Error(`A reached live but bound no rendezvous:\n${A.bootLog().slice(-800)}`);
-    // B: its OWN root, its own founding — a second OPERATOR, never a device of A's. C: a third, alike, that
-    // never contracts.
-    const foundOperator = (tag: string, name: string) => async (cli: (a: readonly string[]) => Promise<{ code: number; stderr: string; json: Record<string, unknown> | null }>, root: string) => {
-      await foundStagedHearth(cli as never, root, name);
-      const face = await cli(["persona", "new", "0", `name=${name}`, "json=true"]);
+    // Each face act rides the standing, unlocked vessel's door: no client process opens the vessel key (eb185f0db).
+    const nameFace = async (tag: string, at: LarInstance, name: string): Promise<void> => {
+      const face = await at.cli(["persona", "new", "0", `name=${name}`, "json=true"]);
       if (face.code !== 0) throw new Error(`${tag}: face failed (${face.code})\n${face.stderr.slice(-800)}`);
       const treeKey = ((face.json?.["data"] ?? {}) as Record<string, unknown>)["verifyingKey"];
       if (typeof treeKey === "string") rootNymOf.set(tag, treeKey.toLowerCase());
     };
+    A = await openStaged({ tag: "A", port: portA, daemonEnv: wireLog, found: async (cliA, rootA) => {
+      await foundStagedHearth(cliA, rootA, "spider-steward", STAGED_KAHU_FACES);
+    } });
+    await nameFace("A", A, "spider-steward");
+    // A FOUNDS THE NEXUS: its seed charter grows to the founding kahu who tend it by the roll its founding armed.
+    await growStagedQuorum(A.cli, A.root, ["Kahu Alpha", "Kahu Beta", "Kahu Gamma"]);
+    if (!(await awaitRendezvous(A))) throw new Error(`A reached live but bound no rendezvous:\n${A.bootLog().slice(-800)}`);
+    // B: its OWN root, its own founding — a second OPERATOR, never a device of A's. C: a third, alike, that
+    // never contracts.
+    const foundOperator = (name: string) => async (cli: (a: readonly string[]) => Promise<CliResult>, root: string) => {
+      await foundStagedHearth(cli, root, name);
+    };
     // B and C dial A by the pin and address the admit bundle carries (`nexus contract --sync-url`).
     const dialA = { ...wireLog };
     // Each root is marked and founded independently before its daemon stands.
-    B = await openStaged({ tag: "B", root: rootB, port: portB, found: foundOperator("B", "highland-steward"), daemonEnv: dialA });
-    C = await openStaged({ tag: "C", root: rootC, port: portC, found: foundOperator("C", "court-spy"), daemonEnv: dialA });
+    B = await openStaged({ tag: "B", root: rootB, port: portB, found: foundOperator("highland-steward"), daemonEnv: dialA });
+    C = await openStaged({ tag: "C", root: rootC, port: portC, found: foundOperator("court-spy"), daemonEnv: dialA });
+    await nameFace("B", B, "highland-steward");
+    await nameFace("C", C, "court-spy");
     if (!(await awaitRendezvous(B))) throw new Error(`B reached live but bound no rendezvous:\n${B.bootLog().slice(-800)}`);
     if (!(await awaitRendezvous(C))) throw new Error(`C reached live but bound no rendezvous:\n${C.bootLog().slice(-800)}`);
 
@@ -428,9 +429,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     pins.put("hearth-a", gatePinA!);
     const dial = new LarWSClientAdapter({
       url: `ws://127.0.0.1:${portAOuter}${gatePinA!.route}`, pins, hearth: "hearth-a", nexus: gatePinA!.nexus, audience: DAEMON_BAG_ID,
-      deadlines: { draw(lapse: () => void) { const t = setTimeout(lapse, 5_000); return { cancel: () => clearTimeout(t) }; } },
       presentation: { certificate: face.certificate, signer: face.signer, arm: face.arm, history: face.history },
-      retryInterval: 500,
     });
     const cRepo = new Repo({ network: [dial] });
     try {

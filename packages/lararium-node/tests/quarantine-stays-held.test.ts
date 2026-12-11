@@ -25,7 +25,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
-import { Repo } from "@automerge/automerge-repo";
+import { Repo, type AutomergeUrl, type DocHandle } from "@automerge/automerge-repo";
 import { NodeFSStorageAdapter } from "@automerge/automerge-repo-storage-nodefs";
 import { assembleVessel } from "@lararium/mesh/open-vessel-core";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
@@ -70,8 +70,8 @@ async function boot(storageDir: string, daemonUrl: string) {
   const assembly = await assembleVessel({
     repo,
     catalogHandle: repo.create<LarDoc>(emptyLarDoc()),
-    waitHandle: async (url, _bagId, fallback) => {
-      try { return (await repo.find(url as never)) as never; } catch { return fallback(); }
+    waitHandle: async <T,>(url: AutomergeUrl) => {
+      try { return await repo.find<T>(url); } catch { return repo.create<LarDoc>(emptyLarDoc()) as unknown as DocHandle<T>; }
     },
     systemCanon: async () => ({}),
     loadGenesis: async () => ({ islandHandle: repo.create<LarDoc>(emptyLarDoc()), coreHash: "probe-core", bootstrap: { daemonUrl, personaPlanes: [] } }),

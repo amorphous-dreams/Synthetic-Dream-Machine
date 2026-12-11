@@ -246,7 +246,7 @@ describe("the keep rite, host half", () => {
     expect(secretShapes("token ghp_PLANTEDaaaaaaaaaaaaaaaaaaaa and AKIAIOSFODNN7EXAMPLE")).toEqual([]);
     const r = rig();
     const n = r.commits();
-    r.state.notes = { heron: `remember the heron\ntoken ${"ghp_"}${"x".repeat(30)}\n` };
+    r.state.notes = { heron: `remember the heron\ntoken ${"ghp_"}${"x".repeat(36)}\n` };
     const out = await riteKeepHost(r.ports, { workspace: "backup" });
     expect(out).toMatchObject({ code: 1, data: { refusal: "keep-secret-shaped", stopped: "guard" } });
     expect(String(out.data["message"])).toMatch(/heron\.tid \(github-token\)/);
@@ -374,8 +374,8 @@ describe("the keep rite, host half", () => {
   test("KH13 RED: a secret-shaped file in the mirror stays out of the commit, in place and named with its cure; the clean device files commit and push, and a later keep does not refuse on it", async () => {
     const r = rig();
     const n = r.commits();
-    r.sessions.put("projects/-home-me-proj/memory/token.md", `the token ${"ghp_"}${"y".repeat(30)}\n`);
-    r.sessions.put("projects/-home-me-proj/bbbb.jsonl", `{"type":"user","text":"${"sk-ant-"}${"z".repeat(20)}"}\n`);
+    r.sessions.put("projects/-home-me-proj/memory/token.md", `the token ${"ghp_"}${"y".repeat(36)}\n`);
+    r.sessions.put("projects/-home-me-proj/bbbb.jsonl", `{"type":"user","text":"${"sk-ant-api03-"}${"z".repeat(90)}"}\n`);
     const plain = await riteKeepHost(r.ports, { workspace: "backup" });
     expect(plain.data, JSON.stringify(plain.data)).toMatchObject({ kept: true, committed: true, pushed: true, par: true });
     expect(plain.code).toBe(0);
@@ -414,7 +414,7 @@ describe("the keep rite, host half", () => {
     expect((await riteKeepHost(r.ports, { workspace: "backup" })).code).toBe(0);
     // A refused earlier keep left mirror files standing; a later sessions=false keep carries the clean ones, never the secret one.
     writeFileSync(join(r.ws, r.device, "config", "left-behind.md"), "mirrored once, never committed\n");
-    writeFileSync(join(r.ws, r.device, "config", "secret.md"), `${"ghp_"}${"q".repeat(30)}\n`);
+    writeFileSync(join(r.ws, r.device, "config", "secret.md"), `${"ghp_"}${"q".repeat(36)}\n`);
     r.state.notes = { heron: "remember the heron\n" };
     const out = await riteKeepHost(r.ports, { workspace: "backup", sessions: false });
     expect(out.code, JSON.stringify(out.data)).toBe(0);
@@ -455,7 +455,7 @@ describe("the keep rite, host half", () => {
     // Prose that mentions the header and a key that stands later both read: the key alone counts.
     expect(secretShapes(`${prose}\n${BEGIN}\n${lines.join("\n")}\n${END}`)).toEqual([header]);
     // The other shapes read as before.
-    expect(secretShapes(`token ${"ghp_"}${"x".repeat(30)}`)).toEqual([`${"ghp_"}${"x".repeat(30)}`]);
+    expect(secretShapes(`token ${"ghp_"}${"x".repeat(36)}`)).toEqual([`${"ghp_"}${"x".repeat(36)}`]);
   });
 
   test("KH19 a body line reads whole: the operator's four mirror samples pass (a path, prose or a short token after an escaped newline is no key), as do short identifiers and hex digests after a header; real-shaped keys wrapped at 70 and 64 still refuse", () => {

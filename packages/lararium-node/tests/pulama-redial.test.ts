@@ -12,7 +12,7 @@ test("a drop composes the floor but dials nothing until a socket edge; goodbye u
   } as unknown as PulamaHolder;
   let unsubscribed = false;
   const composed: boolean[] = [];
-  const by = pulamaStandBy({ holder, onLog: () => {}, recompose: async sovereign => { composed.push(sovereign); return { standing: "x" }; }, onEdge: (l: () => void) => { edge = l; return () => { unsubscribed = true; }; } } as any);
+  const by = pulamaStandBy({ holder, onLog: () => {}, recompose: async (sovereign: boolean) => { composed.push(sovereign); return { standing: "x" }; }, onEdge: (l: () => void) => { edge = l; return () => { unsubscribed = true; }; } } as any);
   await by.dial();
   vi.useFakeTimers();
   try {

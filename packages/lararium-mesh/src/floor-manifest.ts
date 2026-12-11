@@ -9,7 +9,7 @@
 import { sha256HexBytesSync } from "./crypto.js";
 import { ownEntry, hasOwnEntry, isPrototypeKey } from "./stored-value.js";
 import { canonText, isPlainObject, FloorEnvelopeRefusal } from "./floor-envelope.js";
-import { floorBag, floorBootRequired, floorIndexEntryOf, openIndexedEnvelope, type FloorBag } from "./floor-bag.js";
+import { calledFamilyTitles, carrierFamilyTitles, floorBag, kaheaCalledTitles, floorBootRequired, floorIndexEntryOf, openIndexedEnvelope, type FloorBag } from "./floor-bag.js";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
 import { SYSTEM_CANON_SLUGS } from "./kahu-canon-reach.js";
 import { bagUri } from "./lar-uris.js";
@@ -369,24 +369,45 @@ export async function resolveFloorIndexed(manifestCid: string, resolveByCid: (ci
     if ("refusal" in opened) return opened;
     const { manifest } = opened;
     const indexes: Record<string, FloorIndex> = {};
-    const bags: Record<string, FloorBag> = {};
+    const boots: Record<string, Record<string, LarTiddlerRecord>> = {};
+    const openInto = async (slug: string, title: string, entry: FloorIndexEntry): Promise<FloorResolveFault | null> => {
+      const bytes = await resolveByCid(entry.cid);
+      if (!bytes) return { refusal: "floor-envelope-pending", reason: `${slug}: envelope ${entry.cid} (${title}) rests in no CAS this shore reaches` };
+      try { boots[slug]![title] = openIndexedEnvelope(bytes, title, entry); return null; }
+      catch (error) { const fault = envelopeFault(error); return { refusal: fault.refusal, reason: `${slug}: ${title}: ${fault.reason}` }; }
+    };
     for (const slug of floorSlugs(manifest)) {
       const indexCid = manifest.records[slug]!;
       const indexBytes = await resolveByCid(indexCid);
       if (!indexBytes) return { refusal: "floor-absent", reason: `Floor index ${slug} absent: ${indexCid}` };
       const index = readFloorIndex(indexBytes, indexCid);
       if ("refusal" in index) return { refusal: index.refusal, reason: `${slug}: ${index.reason}` };
-      // THE BOOT SET OPENS AT THE MOUNT (G2): a plugin, a module, a system record, a data tiddler, a `boot`-marked entry, verified whole before TiddlyWiki starts.
-      const boot: Record<string, LarTiddlerRecord> = {};
+      // THE BOOT SET OPENS AT THE MOUNT (G2): a plugin, a module, a system record, a data tiddler, a `boot`-marked entry, and every
+      // carrier family the call reader routes by (`carrierFamilyTitles`), verified whole before TiddlyWiki starts.
+      boots[slug] = {};
+      const carriers = carrierFamilyTitles(index.index);
       for (const [title, entry] of Object.entries(index.index)) {
-        if (!floorBootRequired(title, entry.fields, entry.boot)) continue;
-        const bytes = await resolveByCid(entry.cid);
-        if (!bytes) return { refusal: "floor-envelope-pending", reason: `${slug}: envelope ${entry.cid} (${title}) rests in no CAS this shore reaches` };
-        try { boot[title] = openIndexedEnvelope(bytes, title, entry); }
-        catch (error) { const fault = envelopeFault(error); return { refusal: fault.refusal, reason: `${slug}: ${title}: ${fault.reason}` }; }
+        if (!floorBootRequired(title, entry.fields, entry.boot) && !carriers.has(title)) continue;
+        const fault = await openInto(slug, title, entry);
+        if (fault) return fault;
       }
       indexes[slug] = index.index;
-      bags[slug] = floorBag(slug, index.index, resolveByCid, boot);
+    }
+    // THE SHARED SLOTS THE CARRIERS CALL open too (`calledFamilyTitles`): a carrier's `#/takes` reads the affordance law's
+    // `#/takes/container` by `kahea`, in whichever bag holds it, so a skinny law slot would drop `recipe`, `bag` and `face`.
+    const called = new Set<string>();
+    for (const boot of Object.values(boots)) for (const record of Object.values(boot)) {
+      const text = record.tiddler["text"];
+      if (typeof text === "string" && text.includes("kahea")) for (const title of kaheaCalledTitles(text)) called.add(title);
+    }
+    const bags: Record<string, FloorBag> = {};
+    for (const slug of Object.keys(indexes)) {
+      for (const title of calledFamilyTitles(indexes[slug]!, called)) {
+        if (boots[slug]![title] !== undefined) continue;
+        const fault = await openInto(slug, title, indexes[slug]![title]!);
+        if (fault) return fault;
+      }
+      bags[slug] = floorBag(slug, indexes[slug]!, resolveByCid, boots[slug]);
     }
     return { manifest, indexes, bags };
   } catch (error) {
@@ -434,7 +455,7 @@ export function floorBlobCids(manifestCid: string, m: FloorManifest, offering?: 
 
 /**
  * THE BAGS ONE WIKI'S FLOOR LAYS, in the manifest's slug order: THE CANON FLOOR BY PLACE (`floorAdmits`, `wiki-recipe.ts`)
- * decides each system-canon bag (`lares` on every wiki, `lararium` on the herm/hearth wiki and its own quine wiki alone),
+ * decides each system-canon bag (`lares` on every wiki, `lararium` on the herm/hearth wiki alone),
  * and every other house-canon bag rides as the floor carries it. THE FLOOR STANDS BENEATH EVERY LIVE DOCUMENT
  * (floor-design §1): a bag the stack also composes live keeps its floor records beneath, so the live document carries only what
  * someone changed and a read falls through it to the floor. Both vessels' islands lay their oracle read-face through this one call.

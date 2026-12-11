@@ -78,7 +78,7 @@ describe("the house canon: ONE set, derived off the disk-sourced holdings", () =
   });
 
   test("household seats edit existing canon, but cannot shape or publish it", async () => {
-    seatHouseCanon(["elyncia"], { household: true, source: "/tmp/household/bags" });
+    seatHouseCanon(["elyncia"], { household: true });
     const householdSource = () => ({
       group: REACH_GROUP,
       nexus: "nexus",

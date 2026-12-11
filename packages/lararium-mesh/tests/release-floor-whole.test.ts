@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { Repo } from "@automerge/automerge-repo";
 import { save } from "@automerge/automerge";
 import type { LarDoc } from "../src/base-doc.js";
+import { plainField } from "../src/stored-value.js";
 import { sha256HexBytesSync } from "../src/crypto.js";
 import { floorManifestBytes } from "../src/floor-manifest.js";
 import { openFloorEnvelope } from "../src/floor-envelope.js";
@@ -25,7 +26,7 @@ describe("a package release holds every named member", () => {
 
     const repo = new Repo({ network: [] });
     const handle = repo.create<LarDoc>(home.doc());
-    const bytes = save(handle.doc());
+    const bytes = save(handle.doc()!);
     await repo.shutdown();
     const restarted = new Repo({ network: [] });
     try {
@@ -40,7 +41,7 @@ describe("a package release holds every named member", () => {
       const envelope = next.bags.lararium!.envelopes[0]!;
       expect(openFloorEnvelope(rig.local.get(envelope.cid)!, envelope.cid).tiddler.text).toBe(PLUGIN_TEXT);
       // The daemon holds the pin alone; canon never entered a live document.
-      expect(Object.values(restored.doc().tiddlers).some((r) => r.tiddler.title === PAGE)).toBe(false);
+      expect(Object.values(restored.doc()!.tiddlers).some((r) => plainField(r, "title") === PAGE)).toBe(false);
       const writes = home.writes, events = [...rig.events];
       expect(await acceptFloorRelease(rig.ports)).toMatchObject({ ok: true, moved: false });
       expect(home.writes).toBe(writes);

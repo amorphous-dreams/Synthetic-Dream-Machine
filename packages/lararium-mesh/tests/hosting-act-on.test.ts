@@ -1,6 +1,6 @@
 import { describe, test, expect, vi } from "vitest";
 import { mintHostingAct, writeHostingAct, hostingActCid } from "../src/hosting.js";
-import { hostingActOn, hostingActNow, type HostingDocHandle } from "../src/walk-client.js";
+import { hostingActOn, hostingActNow } from "../src/walk-client.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 const AID = "nexus-" + "a".repeat(64);
 const LEAF = new Uint8Array(32).fill(61);

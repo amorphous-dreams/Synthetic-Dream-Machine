@@ -13,8 +13,8 @@
  *   `route`  a ceremony's brokered port: the keeper reads the person's answer there (`readRoute`, the page's ceremony codec),
  *            keeps the decoded route under a ticket, and answers the ticket (its kind, never a byte of the secret) or null where
  *            the person declined. An act's arguments name tickets; the keeper opens each to its route before the act runs,
- *            so no passphrase or passkey output ever reaches a vessel thread. `drop` lets a ticket go, and a newer vessel's
- *            open lets go every ticket an older vessel held
+ *            so no passphrase or passkey output ever reaches a vessel thread. `drop` lets a ticket go, and a vessel's
+ *            open lets go every ticket another vessel held over the same store
  *
  * THE HAND PASS (`hand.prove`, `hand.spend`, `floor.admit`; rulings/2026-12-10-hand-acts-at-terminal-or-glass): a hand act asked at
  * the glass reads its route through a `hand` ceremony ask, as every route does, and the keeper keeps that ask's painted act and
@@ -334,7 +334,7 @@ export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader } = 
         opened = { idbName: msg.idbName, keeper };
         // THE NEWEST VESSEL NAMES THE LIFE: one vessel worker owns the store at a time, and the page builds a new one only after
         // the last one went, so the life an open names holds the store now.
-        // A NEWER VESSEL'S OPEN lets every route an older vessel's tickets named go.
+        // A VESSEL'S OPEN lets go every route another vessel's tickets named over the same store.
         for (const [ticket, held] of routes) if (held.store === msg.idbName && held.door !== port) routes.delete(ticket);
         for (const [pass, held] of passes) if (held.store === msg.idbName && held.door !== port) passes.delete(pass);
         void keeper.then((k) => { k.life = msg.life; k.served = report; k.doors.add(port); port.postMessage({ t: "mirror", mirror: mirrorOf(msg.idbName, k) } satisfies KeeperToVessel); });

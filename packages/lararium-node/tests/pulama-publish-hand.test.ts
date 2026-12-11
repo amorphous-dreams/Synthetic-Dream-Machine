@@ -115,7 +115,7 @@ describe("the hand signs one plugin offering at the pūlama's hand door", () => 
       [{ ...frame, offering: { ...terms, note: "an unsigned rider" } }, "publish-malformed"],
       [{ ...frame, offering: { ...terms, offeror: terms.offeror.toUpperCase() } }, "publish-malformed"],
       [{ ...frame, offering: { ...terms, blobs: [] } }, "publish-malformed"],
-      [{ ...frame, offering: await termsFor([{ id: blob.id, version: blob.version, sha256: blob.sha256 }]) }, "publish-malformed"],
+      [{ ...frame, offering: await termsFor([{ id: blob.id, ...(blob.version === undefined ? {} : { version: blob.version }), sha256: blob.sha256 }]) }, "publish-malformed"],
       [{ ...frame, offering: await termsFor([{ ...blob, provenance: { ...PROVENANCE, extra: "x" } as typeof PROVENANCE }]) }, "publish-malformed"],
       [{ ...frame, offering: await termsFor([{ ...blob, rider: "x" } as OfferedBlob]) }, "publish-malformed"],
       [{ ...frame, offering: { ...terms, pluginsCid: computePluginsCid([]) } }, "publish-malformed"],

@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSyn
 import { join } from "node:path";
 import { afterEach, describe, expect, test } from "vitest";
 import { buildPronaosProjection } from "../src/pronaos-projection.js";
+import type { PronaosArtifactRecord } from "@lararium/mesh/pronaos";
 import { cutFloorBag, FLOOR_INDEX_MIME } from "@lararium/mesh/floor-manifest";
 
 const roots: string[] = [];
@@ -30,8 +31,8 @@ function fixture(): { web: string; genesis: string; cid: string } {
   return { web, genesis, cid };
 }
 
-function artifact(f: ReturnType<typeof fixture>, routes = ["/assets/index-abc.js", "/assets/wiki.worker-def.js"]): object {
-  const names = [["/", "index.html", "text/html; charset=utf-8", "no-store"], ["/manifest.webmanifest", "manifest.webmanifest", "application/manifest+json", "no-store"], ...routes.map((path) => [path, path.slice(1), "application/javascript", "immutable"])] as const;
+function artifact(f: ReturnType<typeof fixture>, routes = ["/assets/index-abc.js", "/assets/wiki.worker-def.js"]): PronaosArtifactRecord {
+  const names = [["/", "index.html", "text/html; charset=utf-8", "no-store"], ["/manifest.webmanifest", "manifest.webmanifest", "application/manifest+json", "no-store"], ...routes.map((path) => [path, path.slice(1), "application/javascript", "immutable"] as const)] as const;
   return { schema: "lararium-pronaos-artifact", routes: names.map(([path, file, contentType, cache]) => ({ path, file, contentType, cache, sha256: createHash("sha256").update(requireRead(f.web, file)).digest("hex") })) };
 }
 

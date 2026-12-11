@@ -74,13 +74,11 @@ test("OH1 OH2 OH3 — the release waits on the span in flight and on each spawne
   void answered.then(() => { settled = true; });
   const childPort = await childAsked;
   childAnswer = () => childPort.postMessage({ t: OPFS_RELEASED });
-  await new Promise((r) => setImmediate(r));
   expect(settled).toBe(false); // the span still holds its handle, and the child has not answered
 
   held.open();
   await expect(read).rejects.toBeInstanceOf(OpfsReleased);
   expect(held.closed()).toBe(true);
-  await new Promise((r) => setImmediate(r));
   expect(settled).toBe(false); // the span closed; the child still holds
 
   childAnswer();

@@ -121,8 +121,8 @@ async function recordsAtRest(store: string, url: string): Promise<number | null>
   } catch { return 0; }
   finally { await repo.shutdown().catch(() => undefined); }
 }
-/** The operator's own cleartext: the bare disk projection under the root's `projections/` (R1's carve-out). */
-const projected = (rel: string): boolean => rel.startsWith("projections/");
+/** The operator's own cleartext: the bare disk projection, whose classes stand at the house root (R1's carve-out). */
+const projected = (rel: string): boolean => /^(bags|wikis|faces|realms)\//.test(rel);
 /** Every file of the root OUTSIDE the disk projection that holds the sealed marker. */
 const restingClear = (root: string): string[] => filesHolding(root, SEALED_MARK).filter((rel) => !projected(rel));
 

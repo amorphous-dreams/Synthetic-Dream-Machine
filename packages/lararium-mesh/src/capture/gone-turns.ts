@@ -3,7 +3,7 @@
  *
  * A capture index keyed by turn-uuid runs append-only, with NO gone-turn reconciliation: once a turn lands it
  * stays, even if the operator later REWINDS the transcript (an edited message, a branch abandoned) so that
- * turn-uuid drops out of it. A turn the index still holds but the current transcript no longer carries reads as a
+ * turn-uuid drops out of it. A turn the index still holds but the current transcript lacks reads as a
  * GONE turn — a rewind. (The bearing index the bare pour wrote, and the rewind diff that called this, burned in
  * `644f937bad`; the sensorium heal names the index this reads next.)
  *

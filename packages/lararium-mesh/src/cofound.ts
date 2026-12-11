@@ -173,7 +173,7 @@ export function readCofoundOffer(parsed: unknown): CofoundOffer | null {
 export function cofoundOffer(input: CofoundSeat & { readonly charterLaw: string; readonly manifest: ReleaseManifestAddresses }): CofoundOffer {
   const offer = readCofoundOffer({ kind: COFOUND_OFFER_DOMAIN, seat: input.seat, next: input.next, cadence: input.cadence,
     charterLaw: input.charterLaw, manifest: input.manifest });
-  if (!offer) throw refuse("cofound-offer-malformed", "the offer needs a seat key the Ed25519 door accepts, a successor digest, a hearth cadence key apart from the seat with its next key's digest, a lar: charter law and the four release addresses, in lower-case hex");
+  if (!offer) throw refuse("cofound-offer-malformed", "the offer needs a seat key the Ed25519 door accepts, a successor digest, a hearth cadence key apart from the seat with its next key's digest, a lar: charter law and the three release addresses, in lower-case hex");
   return offer;
 }
 

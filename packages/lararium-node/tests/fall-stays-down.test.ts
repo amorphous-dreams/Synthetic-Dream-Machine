@@ -255,14 +255,11 @@ describe("the trap-named document holds on every load path", () => {
     const repo = new Repo({ storage: rec.adapter });
     seatSealedRest(repo, { restsSealed: () => false, heldBack: heldBackReason(held) });
 
-    let fallbacks = 0;
-    const blank = () => { fallbacks++; return repo.create<LarDoc>(emptyLarDoc()); };
     const plane = await waitHandle<LarDoc>(repo, catalogUrl, "lar:///ha.ka.ba/bags/fall-stays-down");
     const sound = await waitHandle<LarDoc>(repo, siblingUrl, "lar:///ha.ka.ba/bags/fall-stays-down");
 
     expect(rec.handed.has(catalogId)).toBe(false);
     expect(plane.documentId).toBe(catalogId);
-    expect(fallbacks).toBe(0);
     expect(standsIn(plane)).toBe(true);
     expect(sealedUnopened(plane)).toMatch(/held/);
     expect(lines.join("\n")).toContain(catalogId);

@@ -18,7 +18,7 @@
  *        island's verb tiddler (`lar:///lararium.local.vm/verb/kahua-propose`, `verb`, `lares-dispatch`, `arg-titles`), and
  *        its proposal id comes from the face's intents plane through the CLI. Digests only cross: before any lift,
  *        `<root>/bags/kahua` holds no file, `kahua get` answers null, `get aperture=arc` misses.
- *   S5 — the OPERATOR'S HAND lifts: `lares kahua stage` then `lares kahua lift <title> --proposal <id> --digest <d>` binds the staged body by digest; the item
+ *   S5 — the OPERATOR'S HAND lifts: the wiki's own put stages the body in the face's local canon (`put recipe=default bag=daemon-0 because=canon-copy-up`), then `lares kahua lift <title> proposal=<id> digest=<d>` binds the staged body by digest; the item
  *        projects at `<root>/bags/kahua/<title path>.tid`; `lares kahua get`, `lares get recipe=default aperture=arc` and the
  *        seat's read (the door the MCP seat's act at lar:///face.draft.reads rides: a `seat`-hand session's `kahua-read`) read the same body.
  *   S6 — the stage reaches the page: the joined page re-edits the draft and the `kahua-shadow` mark casts (a mark needs
@@ -268,6 +268,21 @@ const textOf = (stdout: string): string | undefined => {
   return data.meme?.text ?? data.tiddler?.fields?.text;
 };
 
+/**
+ * STAGE, THEN READ THE PREVIEW: the wiki's own put lands the body in the face's local canon (`bags/daemon-0`; the kahua stage
+ * verb burned into the put), and a lift naming no digest prints the preview a person reads and refuses unconfirmed, off a
+ * terminal. The digest comes off that preview, as the person names it back.
+ */
+async function stageForLift(title: string, body: string, proposal: string): Promise<string> {
+  const staged = await hearth!.cli(["put", `title=${title}`, "recipe=default", "bag=daemon-0", "because=canon-copy-up", `text=${body}`, "json=true"]);
+  expect(staged.code, `${staged.stdout}\n${staged.stderr}`).toBe(0);
+  const preview = await hearth!.cli(["kahua", "lift", title, `proposal=${proposal}`, "taint=none"]);
+  expect(preview.stderr, preview.stderr).toMatch(/kahua-lift-unconfirmed/);
+  const digest = /entry digest\s+([0-9a-f]{64})/.exec(preview.stderr)?.[1];
+  expect(digest, preview.stderr).toMatch(/^[0-9a-f]{64}$/);
+  return digest!;
+}
+
 describe("the stage walk: the node half, the join, and the page's save route", () => {
   test("S1 — a CLI put to recipe default projects under <root>/faces/<pet name>/wiki and reads back the same bytes", async () => {
     const uri = "lar:///t.stage.walk/cli-put";
@@ -276,11 +291,14 @@ describe("the stage walk: the node half, the join, and the page's save route", (
     const repoBefore = filesUnder(join(REPO, "wikis")).length;
     const put = await hearth!.cli(["put", `title=${uri}`, "recipe=default", `file=${file}`, "json=true"]);
     expect(put.code, `${put.stdout.slice(-400)}\n${put.stderr.slice(-400)}`).toBe(0);
-    const carrier = draftPath("t.stage.walk/cli-put", ".txt");
+    // A utf8 file rides as words with no type the line never named (5c98deac9), so the carrier projects as a `.tid`.
+    const carrier = draftPath("t.stage.walk/cli-put", ".tid");
     const deadline = performance.now() + 30_000;
     while (!existsSync(carrier) && performance.now() < deadline) await new Promise((r) => setTimeout(r, 250));
-    expect(existsSync(carrier), filesUnder(join(hearth!.root, "wikis")).join("\n")).toBe(true);
-    expect(readFileSync(carrier, "utf8")).toBe("hello from the CLI\n");
+    expect(existsSync(carrier), filesUnder(join(hearth!.root, "faces")).join("\n")).toBe(true);
+    const projected = readFileSync(carrier, "utf8");
+    expect(projected).toContain(`title: ${uri}`);
+    expect(projected.endsWith("\n\nhello from the CLI\n"), projected).toBe(true);
     const got = await hearth!.cli(["get", `title=${uri}`, "recipe=default", "aperture=arc", "json=true"]);
     expect(got.code, got.stderr).toBe(0);
     expect(textOf(got.stdout)).toBe("hello from the CLI\n");
@@ -297,7 +315,7 @@ describe("the stage walk: the node half, the join, and the page's save route", (
     await arrive(page, { anchored: true });
     expect(await awaitLive(page), tail()).toMatch(/^live/);
     const offerFile = join(scratch, "offer.json"), requestFile = join(scratch, "request.json"), answerFile = join(scratch, "answer.json");
-    const offered = await hearth!.cli(["fleet", "join", "offer", "--out", offerFile]);
+    const offered = await hearth!.cli(["fleet", "join", "offer", `out=${offerFile}`]);
     expect(offered.code, offered.stderr).toBe(0);
     await page.locator("#admit-paste").fill(readFileSync(offerFile, "utf8"));
     await page.locator("#admit-apply").click();
@@ -309,7 +327,7 @@ describe("the stage walk: the node half, the join, and the page's save route", (
     expect(minted.refused, tail()).toBeUndefined();
     writeFileSync(requestFile, minted.request!);
     const relay = relayOfBanner();
-    const answered = await hearth!.cli(["fleet", "join", "answer", requestFile, "--sync-url", relay, "--out", answerFile]);
+    const answered = await hearth!.cli(["fleet", "join", "answer", requestFile, `sync-url=${relay}`, `out=${answerFile}`]);
     expect(answered.code, answered.stderr).toBe(0);
     await page.evaluate(() => { (globalThis as { __beforeLand?: boolean }).__beforeLand = true; });
     await page.locator("#admit-paste").fill(readFileSync(answerFile, "utf8"));
@@ -375,11 +393,9 @@ describe("the stage walk: the node half, the join, and the page's save route", (
 
   test("S5 — the operator's hand lifts the proposal; the item projects under <root>/bags/kahua and the CLI, the recipe and the MCP seat read it", async () => {
     expect(proposal, "S4 handed over no proposal id").toMatch(/^[0-9a-f]{64}$/);
-    // A lift names a STAGED line: the body lands in the face's local canon first, and the lift names its digest.
-    const staged = await hearth!.cli(["kahua", "stage", DRAFT.title, "--text", DRAFT.body]);
-    expect(staged.code, `${staged.stdout}\n${staged.stderr}`).toBe(0);
-    const digest = (JSON.parse(staged.stdout.trim().split("\n").pop() ?? "{}") as { digest: string }).digest;
-    const lifted = await hearth!.cli(["kahua", "lift", DRAFT.title, "--proposal", proposal, "--digest", digest, "--taint", "none"]);
+    // A lift names a STAGED entry: the body lands in the face's local canon first, and the lift names the digest its preview printed.
+    const digest = await stageForLift(DRAFT.title, DRAFT.body, proposal);
+    const lifted = await hearth!.cli(["kahua", "lift", DRAFT.title, `proposal=${proposal}`, `digest=${digest}`, "taint=none"]);
     expect(lifted.code, `${lifted.stdout}\n${lifted.stderr}`).toBe(0);
     const cid = (JSON.parse(lifted.stdout) as { cid: string }).cid;
     expect(cid).toMatch(/^[0-9a-f]{64}$/);
@@ -412,15 +428,13 @@ describe("the stage walk: the node half, the join, and the page's save route", (
     expect(ids.length, `the second propose wrote no intent\n${tail()}`).toBe(2);
     const second = ids.find((id) => id !== proposal)!;
     expect(second).toMatch(/^[0-9a-f]{64}$/);
-    // A lift names a STAGED line: the body lands in the face's local canon first, and the lift names its digest.
-    const staged = await hearth!.cli(["kahua", "stage", DRAFT.title, "--text", DRAFT.body2]);
-    expect(staged.code, `${staged.stdout}\n${staged.stderr}`).toBe(0);
-    const digest = (JSON.parse(staged.stdout.trim().split("\n").pop() ?? "{}") as { digest: string }).digest;
-    const lifted = await hearth!.cli(["kahua", "lift", DRAFT.title, "--proposal", second, "--digest", digest, "--taint", "none"]);
+    // A lift names a STAGED entry: the body lands in the face's local canon first, and the lift names the digest its preview printed.
+    const digest = await stageForLift(DRAFT.title, DRAFT.body2, second);
+    const lifted = await hearth!.cli(["kahua", "lift", DRAFT.title, `proposal=${second}`, `digest=${digest}`, "taint=none"]);
     expect(lifted.code, `${lifted.stdout}\n${lifted.stderr}`).toBe(0);
     expect(await settle(() => readFileSync(stagePath(DRAFT.title), "utf8"), (v) => v.includes(DRAFT.body2))).toContain(DRAFT.body2);
     expect(await waitSel(page, "span.walk-shadow", false), `the shadow mark stayed after the second lift\n${tail()}`).toBe(true);
-    const history = await hearth!.cli(["kahua", "get", DRAFT.title, "--history"]);
+    const history = await hearth!.cli(["kahua", "get", DRAFT.title, "history=true"]);
     expect((JSON.parse(history.stdout) as { history: unknown[] }).history.length).toBe(2);
   }, 240_000);
 

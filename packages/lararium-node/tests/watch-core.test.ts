@@ -712,7 +712,7 @@ describe("ONE DRAIN: catch-up, waves and the stand-down ride one queue (events w
     let gate: Promise<void> = Promise.resolve();
     const host = wc.armFacePoolWatch({
       pool, watch, cookie: async () => true, log: () => {},
-      ports: { catchUp: async () => { order.push("catch-up open"); await gate; order.push("catch-up close"); return null; }, wave: async () => { order.push("wave"); }, commit: async () => { order.push("commit"); return { committed: false, why: "nothing-moved" }; } },
+      ports: { catchUp: async () => { order.push("catch-up open"); await gate; order.push("catch-up close"); }, wave: async () => { order.push("wave"); }, commit: async () => { order.push("commit"); return { committed: false, why: "nothing-moved" }; } },
     });
     expect(await host.armed).toBe("live");
     order.length = 0;

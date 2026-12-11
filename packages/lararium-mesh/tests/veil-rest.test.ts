@@ -65,7 +65,7 @@ describe("veil-rest", () => {
     expect(veilRestName("group-a")).not.toBe(veilRestName("group-c"));
     expect(veilCardName("group-a")).not.toBe(veilRestName("group-a"));
     expect(await readVeilRest(rest, seedOf(1), "group-a")).toEqual({ state: "opens", archive: later });
-    expect((await rest.list("own")).sort()).toEqual([veilCardName("group-a"), veilCardName("group-c"), veilRestName("group-a"), veilRestName("group-c")].sort());
+    expect([...await rest.list("own")].sort()).toEqual([veilCardName("group-a"), veilCardName("group-c"), veilRestName("group-a"), veilRestName("group-c")].sort());
   });
 
   // V4 reads the manifest's own types, so `typecheck:tests` (tools/typecheck-tests-witness.sh) turns red on a breach.

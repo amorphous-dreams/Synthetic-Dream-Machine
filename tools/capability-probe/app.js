@@ -570,7 +570,7 @@
   }
 
   // ---- owner death ----
-  // The old instance's end arrives as its instance lock: the browser grants "probe-instance-<id>" once that agent ends.
+  // The prior instance's end arrives as its instance lock: the browser grants "probe-instance-<id>" once that agent ends.
   // Then one connect, one ping, one epoch read; the report compares the records (instance id, epoch) and never retries.
   async function reconnect(oldId) {
     try {

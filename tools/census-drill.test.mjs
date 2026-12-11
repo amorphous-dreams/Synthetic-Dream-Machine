@@ -242,7 +242,11 @@ const freePort = () => new Promise((resolve) => {
   s.listen(0, "127.0.0.1", () => { const { port } = s.address(); s.close(() => resolve(port)); });
 });
 
-/** One scratch house: a marked root, founded under `name` (its custody sealed at birth by the harness route), standing and unlocked. */
+/**
+ * One scratch house: a marked root, founded under `name` (its custody sealed at birth by the harness route), standing and
+ * unlocked. `lateFace(n, pet)` walks the late-face road a pūlama's shim walks: the vessel stands down, `found face=N` seals
+ * and founds the face under the one route, the vessel stands again, and `persona new N` names and pours it there.
+ */
 async function standHouse(tag, name) {
   const root = mkdtempSync(join(tmpdir(), `lares-census-drill-${tag}-`));
   for (const script of ["test-scratch-marker.mjs"]) {
@@ -255,16 +259,21 @@ async function standHouse(tag, name) {
   const lares = (args) => spawnSync(process.execPath, [cli, ...args], { cwd: repo, encoding: "utf8", env });
   const found = lares(["found", "hearth=true", `name=${name}`, `root=${root}`, "skip-build=true"]);
   assert.equal(found.status, 0, `found ${tag}: ${found.stdout}${found.stderr}`);
-  const child = spawn(process.execPath, [nodeMain, "--root", root, "--port", String(port)], { cwd: join(repo, "packages/lararium-node"), env });
+  let child = null;
   let log = "";
-  child.stdout.on("data", (d) => { log += String(d); });
-  child.stderr.on("data", (d) => { log += String(d); });
-  await new Promise((resolve, reject) => {
-    const poll = setInterval(() => {
-      if (daemonStood(log)) { clearInterval(poll); resolve(); }
-      else if (child.exitCode !== null) { clearInterval(poll); reject(new Error(`${tag} daemon exited ${child.exitCode} before live:\n${log.slice(-3000)}`)); }
-    }, 200);
-  });
+  const boot = async () => {
+    const mark = log.length;
+    child = spawn(process.execPath, [nodeMain, "--root", root, "--port", String(port)], { cwd: join(repo, "packages/lararium-node"), env });
+    child.stdout.on("data", (d) => { log += String(d); });
+    child.stderr.on("data", (d) => { log += String(d); });
+    await new Promise((resolve, reject) => {
+      const poll = setInterval(() => {
+        if (daemonStood(log.slice(mark))) { clearInterval(poll); resolve(); }
+        else if (child.exitCode !== null) { clearInterval(poll); reject(new Error(`${tag} daemon exited ${child.exitCode} before live:\n${log.slice(-3000)}`)); }
+      }, 200);
+    });
+  };
+  await boot();
   const unlock = async () => {
     // Every face wearing h0 (`lares wear 0`). A face born after the stand already stands lit, so a second
     // unlock after a `persona new` answers `already-unlocked` and reads the new face open beside the first.
@@ -274,13 +283,24 @@ async function standHouse(tag, name) {
   };
   await unlock();
   const stop = () => new Promise((resolve) => {
-    if (child.exitCode !== null) return resolve();
+    if (child === null || child.exitCode !== null) return resolve();
     child.once("exit", () => resolve());
     child.kill("SIGTERM");
   });
   /** Run `lares` here and insist it lands. */
   const must = (args) => { const r = lares(args); assert.equal(r.status, 0, `${tag}: lares ${args.join(" ")}\n${r.stdout}\n${r.stderr}`); return r; };
-  return { root, port, lares, must, unlock, stop, log: () => log };
+  const lateFace = async (n, pet) => {
+    await stop();
+    // The shim runs the late founding inside the vessel's image, where the staged tree resumes by the harness route alone.
+    const found = spawnSync(process.execPath, [cli, "found", `face=${n}`, `name=${pet}`, `root=${root}`, "skip-build=true"], {
+      cwd: repo, encoding: "utf8", env: { ...env, LARES_VESSEL_IMAGE: "1" },
+    });
+    assert.equal(found.status, 0, `${tag}: lares found face=${n}\n${found.stdout}\n${found.stderr}`);
+    await boot();
+    await unlock();
+    must(["persona", "new", String(n), `name=${pet}`]);
+  };
+  return { root, port, lares, must, unlock, stop, lateFace, log: () => log };
 }
 
 const memeText = (uri, body, meta = "") => {
@@ -309,8 +329,7 @@ test("a-face-born-after-the-stand-exports: a face `persona new` founds on a stan
   let house = null;
   try {
     house = await standHouse("late", "steward");
-    house.must(["persona", "new", "1", "name=engineer"]);
-    await house.unlock();
+    await house.lateFace(1, "engineer");
     const stage = house.lares(["kahua", "get", "face=1"]);
     assert.equal(stage.status, 0, `the late face's stage reads: ${stage.stdout}${stage.stderr}`);
     const exported = JSON.parse(house.must(["export", join(scratch, "bundle"), "json=true"]).stdout.trim().split("\n").pop());
@@ -330,7 +349,7 @@ test("P2 two real houses: export, import, par; then a deleted meme, a changed me
     // ── the exporting house: a steward and an engineer, memory in the steward's daemon wiki, one shared wiki ──────────
     const old = await standHouse("old", "steward");
     houses.push(old);
-    old.must(["persona", "new", "1", "name=engineer"]);
+    await old.lateFace(1, "engineer");
     // A share to a working layer that rests sealed needs a lit holder of its key to hand the new seat its lockbox: light first.
     await old.unlock();
     old.must(["wiki", "init", "notes", "json=true"]);
@@ -340,8 +359,8 @@ test("P2 two real houses: export, import, par; then a deleted meme, a changed me
     old.must(["wiki", "share", "quiet", "read=engineer"]);
     // The rite holds each working layer before the export (a cold wiki reads `document-unavailable`), and the wiki carries a page,
     // so its working layer travels and the import re-stands it (an empty wiki carries its share entry alone).
-    old.must(["wiki", "keep", "notes"]);
-    old.must(["wiki", "keep", "quiet"]);
+    old.must(["wiki", "hold", "notes"]);
+    old.must(["wiki", "hold", "quiet"]);
     const page = join(scratch, "page.mem");
     writeFileSync(page, memeText(PAGE, "a page on the shared wiki", ""));
     old.must(["put", `title=${PAGE}`, "recipe=notes", `file=${page}`, "json=true"]);
@@ -366,8 +385,7 @@ test("P2 two real houses: export, import, par; then a deleted meme, a changed me
     // ── the brand-new house: the same pet-names, its own keys, then the import ──────────────────────────────────
     const fresh = await standHouse("new", "steward");
     houses.push(fresh);
-    fresh.must(["persona", "new", "1", "name=engineer"]);
-    await fresh.unlock();
+    await fresh.lateFace(1, "engineer");
     // The bundle carries the keep seat beside its roster: the staged root's route opens it at the import, and no file crosses.
     const imported = fresh.lares(["import", bundle, "apply=true", "json=true"]);
     assert.equal(JSON.parse(imported.stdout.trim().split("\n").pop()).data?.applied, true, `import: ${imported.stdout}\n${imported.stderr}`);

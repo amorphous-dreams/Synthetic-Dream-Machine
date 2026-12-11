@@ -38,7 +38,7 @@ const DOORS: Readonly<Record<string, string>> = {
 /** A file whose flagged lines stand outside the law, with the reason and the exact count. */
 const EXEMPT: Readonly<Record<string, { readonly count: number; readonly reason: string }>> = {
   "packages/lararium-mesh/src/parallel-drafts.ts": { count: 1, reason: "reads the conflict operations beside the live record; every value it answers passes its own `plain`, which unwraps through the read door" },
-  "packages/lararium-mesh/src/genesis-doc.ts": { count: 10, reason: "builds and reads the genesis SEED, which stands as plain data; the document it materializes wraps every record through `storedRecord`" },
+  "packages/lararium-mesh/src/genesis-doc.ts": { count: 9, reason: "builds and reads the genesis SEED, which stands as plain data; the document it materializes wraps every record through `storedRecord`" },
 };
 
 /** Lines that wait on another hand's uncommitted change in the same file: none stands owed. An entry

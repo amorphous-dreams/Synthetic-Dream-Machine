@@ -2922,8 +2922,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       return moves;
     },
   });
-  // AN ADMISSION THAT MOVES re-reads each recipe's floor record (pulama-browser K5): an accept the keeper admits now, or no longer
-  // admits, swaps every island on the floor document's change, as an accept does.
+  // AN ADMISSION THAT MOVES re-reads each recipe's floor record: an accept the keeper admits now, or now refuses,
+  // swaps every island on the floor document's change, as an accept does.
   const keeperFloors = keeperSeatOf(idbName);
   if (keeperFloors && result.assembly.islandHandle) {
     const handle = result.assembly.islandHandle;

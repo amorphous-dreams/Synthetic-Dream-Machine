@@ -373,7 +373,7 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
 
   test("RED: a house alert carrying a secret-shaped string reads redacted through every read (get, filter, render), and only its kind's open fields leave; CONTROL: the engine keeps the alert as raised", async () => {
     const r = await rig();
-    const TOKEN = "ghp_" + "Zx9".repeat(10);
+    const TOKEN = "ghp_" + "Zx9".repeat(12);
     const PAT = "github_pat_" + "A1b2".repeat(8);
     const MINT = "ab".repeat(32);
     const ALERT = "$:/temp/lares/alert/engine-waiting";

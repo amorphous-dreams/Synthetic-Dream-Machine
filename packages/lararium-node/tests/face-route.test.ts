@@ -11,7 +11,7 @@ import { personaGroupDigest } from "../src/persona-group-file.js";
 import { seatedCustody } from "../src/custody-seat.js";
 import { seatScratchCustody, type SeatedScratchCustody } from "./custody-seat-fixture.js";
 
-const ask: FoundingAtomAsk = { hearthTrueName: "hearth-x", bindingMode: "self-stood", personaKelPrefix: null, mount: true, handleIndex: 0 };
+const ask: FoundingAtomAsk = { hearthTrueName: "hearth-x", bindingMode: "self-stood", personaKelPrefix: null, handleIndex: 0 };
 let seat: SeatedScratchCustody | null = null;
 afterEach(async () => { await seat?.drop(); seat = null; seatFaceRoute(null); });
 

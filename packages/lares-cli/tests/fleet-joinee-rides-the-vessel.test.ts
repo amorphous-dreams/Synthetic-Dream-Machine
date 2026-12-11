@@ -41,7 +41,8 @@ vi.mock("../src/store-door.js", async (importOriginal) => {
     storeVerb: async (verb: string, args: Record<string, unknown>) => {
       seam.asked.push([verb, args]);
       if (verb === "fleet-join-request" && seam.wantsRoute && args["faceRouteRef"] === undefined) {
-        throw new real.StoreDoorRefusal("face-route-absent: face g1234 asks its own human route and none was given");
+        // The vessel's own words: its FleetJoinRefused names the door before the want (`[lares fleet join] face-route-absent: …`).
+        throw new real.StoreDoorRefusal("[lares fleet join] face-route-absent: face g1234 asks its own human route and none was given");
       }
       if (verb === "fleet-join-request") return { output: { request: { kind: "fleet-join-request" } }, via: "daemon" };
       if (verb === "fleet-join-abandon") return { output: { stood: true }, via: "daemon" };

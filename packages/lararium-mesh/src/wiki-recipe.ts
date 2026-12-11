@@ -357,8 +357,7 @@ export const TW5_DEV_BAG:  SlotUri = bagUri(TW5_DEV_SLUG) as SlotUri;
  *                holds law), and beneath them TiddlyWiki5's native docs (`tw5-docs`, `tw5-dev`), read-only, never written.
  *
  * No other wiki stacks `lararium` (or the TW5 docs) by default; a hand that wants them names them on its own recipe
- * (`lares wiki add-bag`). A wiki's OWN canon always rides its own floor (`floorAdmits`): the `lararium` quine wiki reads its own
- * floor bag. The oracle read-face lays exactly the house-canon bags this table admits (`floorAdmits`, read by
+ * (`lares wiki add-bag`). The oracle read-face lays exactly the house-canon bags this table admits (`floorAdmits`, read by
  * `floorBagsFor` in `floor-manifest.ts`); a recipe record never names these tiddlers (`structuralSlots`).
  */
 export const CANON_FLOOR: {
@@ -386,9 +385,9 @@ export function foreignDocsOf(slug: string): readonly SlotUri[] {
   return floorEntryOf(slug).foreign;
 }
 
-/** Whether `slug`'s floor lays the house-canon bag `bag`: the table's tiddler, or the wiki's own canon. */
+/** Whether `slug`'s floor lays the house-canon bag `bag`: the table's tiddler alone. */
 export function floorAdmits(slug: string, bag: string): boolean {
-  return canonFloorOf(slug).includes(bag) || bag === wikiBagUri(slug);
+  return canonFloorOf(slug).includes(bag);
 }
 
 /**

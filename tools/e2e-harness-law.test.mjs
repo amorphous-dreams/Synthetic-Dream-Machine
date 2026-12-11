@@ -20,6 +20,11 @@
 //      that means something in one mode only declares it (`describe.skipIf(!stagedTarget)`), so another mode reads
 //      SKIPPED; a vector that can assert in every mode asserts.
 //
+//   5. A BURNED ROAD. A suite that walks a road the house burned reads red for the burn, never for its own claim: the
+//      `<root>/projections/` tree (d33650f86: its classes stand at the house root), the `kahua stage` verb (fe0f5bd62: the
+//      wiki's own put stages), and custody seeded before a founding (eb185f0db: a host founding over a sealed tree refuses
+//      FoundingResumeRefused; the founding seals its own custody at birth through the harness route).
+//
 // Each scanner runs first over a planted positive, so a scanner that matches nothing reads red rather than
 // reading the tree as clean.
 import { test } from "node:test";
@@ -381,4 +386,51 @@ test("no e2e vector opens on an early-return guard — a mode a vector cannot ru
   assert.ok(ts.length > 20, `the walk found ${ts.length} ts files — a silent zero`);
   const found = ts.flatMap((f) => vacuousVectors(readFileSync(f, "utf8")).map((h) => `${rel(f)}:${h.line}  ${h.text}`));
   assert.deepEqual(found, [], `a vector that returns before asserting reads green having proven nothing — declare it with describe.skipIf, or assert:\n${found.join("\n")}`);
+});
+
+// ── 5. BURNED ROADS ─────────────────────────────────────────────────────────────────────────────────────────
+
+/** The roads the house burned, each with the cure its refusal names. `test-door.ts` defines the seed for in-process reads. */
+const BURNED_ROADS = [
+  { name: "projections/", form: /["'`]projections["'`/]/, cure: "the plaintext classes stand at the house root: <root>/bags, wikis, faces, realms" },
+  { name: "kahua stage", form: /["'`]kahua["'`]\s*,\s*["'`]stage["'`]/, cure: "stage through `put recipe=default bag=daemon-<F> because=canon-copy-up`" },
+  { name: "custody seeded", form: /(?<![\w.])seedTestCustody\(/, cure: "markTestScratch: the founding seals its own custody at birth" },
+];
+
+/** Each burned road `text` walks, with its line. */
+export function burnedRoads(text) {
+  const hits = [];
+  text.split("\n").forEach((line, i) => {
+    for (const road of BURNED_ROADS) if (road.form.test(line)) hits.push({ line: i + 1, road: road.name, cure: road.cure });
+  });
+  return hits;
+}
+
+test("CONTROL: the burned-road scanner reads each planted road, and lets the house-root classes stand", () => {
+  const planted = [
+    'const dir = join(lar.root, "projections/bags/lares");',
+    'walk(join(root, "projections", "wikis"));',
+    'await hearth.cli(["kahua", "stage", title, `text=${body}`]);',
+    '    seedTestCustody(root, "ignore");',
+  ];
+  for (const src of planted) assert.equal(burnedRoads(src).length, 1, `the scanner missed:\n${src}`);
+  const honest = [
+    'const dir = join(lar.root, "bags/lares");',
+    'const projections = walk.root;',
+    'await hearth.cli(["kahua", "lift", title, "taint=none"]);',
+    'markTestScratch(root, "ignore");',
+    '// the face\'s private projections carry its name',
+  ];
+  for (const src of honest) assert.deepEqual(burnedRoads(src), [], `the scanner flagged an honest line:\n${src}`);
+});
+
+/** A suite another bench holds the cure for, by name: face-lit-stays-bootable rides faces-builder-3's merge (F5). The merge drops it. */
+const HELD_SUITES = new Set([join("tests", "e2e", "face-lit-stays-bootable.test.ts")]);
+
+test("no e2e file or harness module walks a burned road", () => {
+  const { ts } = surfaces();
+  assert.ok(ts.length > 20, `the walk found ${ts.length} ts files — a silent zero`);
+  const found = ts.filter((f) => !f.endsWith(join("harness", "test-door.ts")) && !HELD_SUITES.has(rel(f)))
+    .flatMap((f) => burnedRoads(readFileSync(f, "utf8")).map((h) => `${rel(f)}:${h.line}  ${h.road} — ${h.cure}`));
+  assert.deepEqual(found, [], `a suite walks a road the house burned:\n${found.join("\n")}`);
 });

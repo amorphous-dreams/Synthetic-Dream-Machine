@@ -299,7 +299,7 @@ describe("the registry and the deadline", () => {
 
   test("a throwing onOpen leaves no live session behind", async () => {
     const registry = gateSessionRegistry(() => { throw new Error("refused"); });
-    const seat = await registry.table.attach({ flight: { knock: "k", message1: new Uint8Array(96) }, send() {}, recv: () => new Promise(() => {}), cut() {} }, { transport: { send: { seal: (b: Uint8Array) => b }, receive: { open: (b: Uint8Array) => b } } } as never);
+    const seat = await registry.table.attach({ closed: new Promise<void>(() => {}), flight: { knock: "k", message1: new Uint8Array(96) }, send() {}, recv: () => new Promise(() => {}), cut() {} }, { transport: { send: { seal: (b: Uint8Array) => b }, receive: { open: (b: Uint8Array) => b } } } as never);
     expect(() => seat.open()).toThrow("refused");
     expect(registry.live()).toEqual([]);
   });
@@ -439,7 +439,7 @@ describe("the server's own bounds over a live socket", () => {
 });
 
 describe("the registry's edges", () => {
-  const fakeSocket = () => ({ flight: { knock: "k", message1: new Uint8Array(96) }, send() {}, recv: () => new Promise<Uint8Array | null>(() => {}), cut() {} });
+  const fakeSocket = () => ({ closed: new Promise<void>(() => {}), flight: { knock: "k", message1: new Uint8Array(96) }, send() {}, recv: () => new Promise<Uint8Array | null>(() => {}), cut() {} });
   const fakeSession = () => ({ transport: { send: { seal: (b: Uint8Array) => b }, receive: { open: (b: Uint8Array) => b } } } as never);
 
   test("RED: an onOpen that closes its own channel and throws leaves every other live session standing", async () => {

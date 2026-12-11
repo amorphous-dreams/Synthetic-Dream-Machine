@@ -107,13 +107,11 @@ async function custodyReading(): Promise<Record<string, unknown>> {
 const readCarrier = (): Promise<CliResult> => cli(PLAIN, ["get", `title=${URI}`, ...WIKI, "mu=!0", "json=true"]);
 
 /**
- * This suite's rite: the Stable founding act, then persona zero's root split, so a device share rests beside the sealed records
- * and the passphrase lifecycle has a carrier of its own to seal.
+ * This suite's rite: the Stable founding act, whose root split (every founding splits each face's root, operator ruling 2026-12-11)
+ * rests a device share beside the sealed records, so the passphrase lifecycle has a carrier of its own to seal.
  */
 async function foundWithRootSplit(found: (args: readonly string[]) => Promise<CliResult>, root: string): Promise<void> {
   await foundStagedHearth(found, root, "staged");
-  const face = await found(["persona", "new", "0", "name=staged", "split-root=true"]);
-  if (face.code !== 0) throw new Error(`staged face-founding with a root split failed (${face.code}):\n${face.stderr.slice(-800)}`);
 }
 
 describe.skipIf(gaps.length > 0)("★ a vessel sealed under its vessel key stands end to end ★", () => {

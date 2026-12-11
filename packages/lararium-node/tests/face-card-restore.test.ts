@@ -2,7 +2,7 @@
  * face-card-restore — the root cards re-land a face's lineage and root, and open no memory, on the real doors.
  *
  * Vessel A founds a hearth, lights a face, splits its root 2-of-3 by the real founding split
- * (`armRecoveryAtFounding`, the act `persona new --split-root` runs), and gets destroyed: the device share dies with
+ * (`armRecoveryAtFounding`, the split every `found` runs), and gets destroyed: the device share dies with
  * it. The person holds the recorded code and the escrow carrier. Vessel B founds fresh and the reader restores.
  *
  *   C1  two cards from distinct custodians restore the face onto B at a free index: the same root, the same fixed

@@ -18,7 +18,7 @@ afterEach(() => { rmSync(dirname(pool), { recursive: true, force: true }); vi.us
 
 const hostTask = (): Promise<void> => new Promise((r) => setImmediate(r));
 const cookiesIn = (dir: string): string[] => readdirSync(dir).filter((n) => n.startsWith(COOKIE_PREFIX));
-const fakeWatcher = () => Object.assign(new EventEmitter(), { closed: false, close() { this.closed = true; this.emit("close"); } });
+const fakeWatcher = () => Object.assign(new EventEmitter(), { closed: false, close(this: EventEmitter & { closed: boolean }) { this.closed = true; this.emit("close"); } });
 
 describe("the drain seat owes waves to hints, never to a quiet span", () => {
   test("RED: a burst of hints arms no timer and drains as one wave once the host comes back", async () => {

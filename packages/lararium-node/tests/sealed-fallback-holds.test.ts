@@ -28,7 +28,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Repo, type DocHandle, type StorageAdapterInterface } from "@automerge/automerge-repo";
+import { Repo, type StorageAdapterInterface } from "@automerge/automerge-repo";
 import { NodeFSStorageAdapter } from "@automerge/automerge-repo-storage-nodefs";
 import { assembleVessel, mountWikiSlot } from "@lararium/mesh/open-vessel-core";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
@@ -53,7 +53,6 @@ const AFTER = "USER-EDIT-AFTER-the-session-stood";
 const FACE = "fallback-face";
 const PLANES = personaScopedBagIds("fallback-sealed-group");
 const SLOT = { wikiSlug: "fallback", wikiKey: "lar:///ha.ka.ba/wikis/fallback", wikiBagId: "lar:///ha.ka.ba/bags/fallback", draftBagId: "lar:///ha.ka.ba/wikis/fallback/draft" };
-const WINDOW_MS = 300;
 const ORIGIN: ChangeOrigin = { kind: "lares-verb", requestId: "fallback-test" };
 const POINTER = [...new TextEncoder().encode("lares-sealed-value:")];
 

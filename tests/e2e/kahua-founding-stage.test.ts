@@ -85,11 +85,15 @@ describe.skipIf(!stagedTarget || !built)("the founding pins the face's kahua sta
       const data = event.data as Record<string, unknown>;
       return data["bagId"] === "lar:///ha.ka.ba/wikis/daemon/working" && data["path"] === daemonWikiDir(hearth!.root);
     } }, { budgetMs: 60_000 });
-    // A lift names a STAGED entry: the body lands in the face's local canon (bags/daemon-<F>) first, and the lift names its digest.
-    const staged = await hearth!.cli(["kahua", "stage", "rites/founding-stage-tiddler", "text=the stage stands"]);
+    // A lift names a STAGED entry: the wiki's own put lands the body in the face's local canon (bags/daemon-0; the kahua stage
+    // verb burned into the put), a lift naming no digest prints the preview, and the lift names the digest it printed.
+    const staged = await hearth!.cli(["put", "title=rites/founding-stage-tiddler", "recipe=default", "bag=daemon-0", "because=canon-copy-up", "text=the stage stands", "json=true"]);
     expect(staged.code, said(staged)).toBe(0);
-    const digest = (JSON.parse(staged.stdout.trim().split("\n").pop() ?? "{}") as { digest: string }).digest;
-    const lift = await hearth!.cli(["kahua", "lift", "rites/founding-stage-tiddler", `digest=${digest}`, "taint=none", `sources=${JSON.stringify([{ title: uri, revision: "r1" }])}`]);
+    const sources = `sources=${JSON.stringify([{ title: uri, revision: "r1" }])}`;
+    const preview = await hearth!.cli(["kahua", "lift", "rites/founding-stage-tiddler", "taint=none", sources]);
+    const digest = /entry digest\s+([0-9a-f]{64})/.exec(preview.stderr)?.[1];
+    expect(digest, said(preview)).toMatch(/^[0-9a-f]{64}$/);
+    const lift = await hearth!.cli(["kahua", "lift", "rites/founding-stage-tiddler", `digest=${digest!}`, "taint=none", sources]);
     expect(lift.code, said(lift)).toBe(0);
     await expectEntry(hearth!, { kind: "bag-projected", match: (event) => {
       const data = event.data as Record<string, unknown>;

@@ -58,13 +58,13 @@ describe.skipIf(!stagedTarget)("working→canon live loop (island-local, --in-wi
     expect(r.json?.["ok"], `LOAD --to working --in-wiki failed: ${JSON.stringify(r.json)}`).toBe(true);
     expect(await awaitCarrier(wikiWorkspaceDir(lar.root, "lares"), true), "carrier did not project into the lares working layer").toBe(true);
     // and NOT into canon yet — promotion is a separate, deliberate act.
-    expect(existsSync(join(lar.root, "projections/bags/lares", REL)), "carrier reached canon without promotion").toBe(false);
+    expect(existsSync(join(lar.root, "bags/lares", REL)), "carrier reached canon without promotion").toBe(false);
   }, 90_000);
 
   test("W2 — MOVE working→lares canon --in-wiki (promotion) publishes to bags/lares + retracts wikis/", async () => {
     const r = await lar.cli(["lar:///carriage.bag.moves", `title=${BOOT_URI}`, `from=${WORKING}`, `to=${LARES}`, "in-wiki=true", "yes=true", "json=true"]);
     expect(r.json?.["ok"], `MOVE working→lares canon --in-wiki failed: ${JSON.stringify(r.json)}`).toBe(true);
-    expect(await awaitCarrier(join(lar.root, "projections/bags/lares"), true), "carrier did not publish to bags/lares (canon)").toBe(true);
+    expect(await awaitCarrier(join(lar.root, "bags/lares"), true), "carrier did not publish to bags/lares (canon)").toBe(true);
     expect(await awaitCarrier(wikiWorkspaceDir(lar.root, "lares"), false), "carrier still sits in the lares working layer after promotion").toBe(true);
   }, 90_000);
 });

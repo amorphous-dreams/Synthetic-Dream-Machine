@@ -258,7 +258,7 @@ function mountFloorCarriageDoor(): void {
 }
 
 /**
- * THE INVITE DOOR (pulama-browser K5 slice 3): a Nexus's invite seed comes in here alone, pasted or opened as a file, never
+ * THE INVITE DOOR: a Nexus's invite seed comes in here alone, pasted or opened as a file, never
  * off the URL (the-veil-ladder #/the-base-model, ruling 5). The page hands the text to its keeper's hand, which reads the seed
  * and admits its Nexus floor pin and bundle under the place tree; the anon floor stood first and stays. A tab that built no
  * keeper says so.

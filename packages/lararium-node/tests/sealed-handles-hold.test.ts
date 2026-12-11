@@ -73,7 +73,6 @@ const BEFORE = "USER-EDIT-BEFORE-the-map-named-it";
 const AFTER = "USER-EDIT-AFTER-the-face-lit";
 const FACE = "handles-face";
 const SLOT = { wikiSlug: "handles", wikiKey: "lar:///ha.ka.ba/wikis/handles", wikiBagId: "lar:///ha.ka.ba/bags/handles", draftBagId: "lar:///ha.ka.ba/wikis/handles/draft" };
-const WINDOW_MS = 300;
 const ORIGIN: ChangeOrigin = { kind: "lares-verb", requestId: "handles-test" };
 const POINTER = [...new TextEncoder().encode("lares-sealed-value:")];
 

@@ -174,14 +174,14 @@ describe("★ publisher provenance ★", () => {
   });
 
   test("CONTROL — a provenance block with no author claim still verifies (authorship is optional)", async () => {
-    const noAuthor = [{ ...PROVENANCE_BLOBS[0]!, provenance: { ...PROV, author: undefined } }];
+    const noAuthor = [{ ...PROVENANCE_BLOBS[0]!, provenance: (({ author: _author, ...rest }) => rest)(PROV) }];
     const offering = await signPluginOffering(
       { offeror: await offerorKey(), pluginsCid: computePluginsCid(noAuthor), blobs: noAuthor }, signer);
     await expect(verifyPluginOffering(offering)).resolves.toEqual({ ok: true });
   });
 
   test("★ PROVENANCE STRICTNESS — a blob with NO provenance at all refuses by code malformed-provenance ★", async () => {
-    const bare = [{ id: PROVENANCE_BLOBS[0]!.id, version: PROVENANCE_BLOBS[0]!.version, sha256: PROVENANCE_BLOBS[0]!.sha256 }];
+    const bare = [{ id: PROVENANCE_BLOBS[0]!.id, ...(PROVENANCE_BLOBS[0]!.version === undefined ? {} : { version: PROVENANCE_BLOBS[0]!.version }), sha256: PROVENANCE_BLOBS[0]!.sha256 }];
     const offering = await signPluginOffering(
       { offeror: await offerorKey(), pluginsCid: computePluginsCid(bare), blobs: bare }, signer);
     const verdict = await verifyPluginOffering(offering);

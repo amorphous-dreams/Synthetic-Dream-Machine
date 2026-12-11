@@ -5,9 +5,10 @@
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createServer, type Server, type Socket } from "node:net";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { closeScratch, openScratch, type Scratch } from "../../lararium-node/tests/support/scratch-fixture.js";
-import { dirname } from "node:path";
+import { dirname, join } from "node:path";
+import { larIdentityDir } from "@lararium/node";
 import { cmdPersona } from "../src/commands/persona.js";
 import { vesselStanding } from "../src/custody-door.js";
 import { udsSocketPath } from "../src/local-connector.js";
@@ -64,6 +65,10 @@ describe("a vessel that recomposes", () => {
   });
 
   test("RED: a reading that flips to composing DURING the route prompt refuses vessel-composing at the entry, sending no verb", async () => {
+    // Face 0 stands in the floor index with no plane entry (a founding stopped midway), so its existing route gets asked:
+    // the vessel never sees a new face's route.
+    mkdirSync(larIdentityDir(), { recursive: true });
+    writeFileSync(join(larIdentityDir(), "face-index.json"), `${JSON.stringify({ faces: [{ custodyId: "0".repeat(32), group: null, ask: null }] })}\n`);
     let ready = true;
     await listen((sock, line) => {
       const frame = JSON.parse(line) as { op?: string };

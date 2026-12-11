@@ -27,6 +27,7 @@ import { custodyBreaches, custodyReading } from "./custody-census.mjs";
 import { bindTestCustody, routesOfTestCustody, unbindTestCustody } from "./unbind-test-custody.mjs";
 import { unlockTestCustody } from "./unlock-test-custody.mjs";
 import { daemonStood } from "./daemon-stood.mjs";
+import "./test-ward-env.mjs";   // the CLI processes this witness spawns take the harness's explicit routes
 
 const repo = fileURLToPath(new URL("../", import.meta.url));
 const cli = join(repo, "packages/lares-cli/dist/src/bin/lares.js");
@@ -87,7 +88,9 @@ async function main() {
   const root = mkdtempSync(join(tmpdir(), "lares-custody-census-"));
   let vessel = null;
   try {
-    for (const script of ["test-scratch-marker.mjs", "seed-test-custody.mjs"]) {
+    // The marker alone: the founding seals its own custody at birth through the harness route (a host founding over a sealed
+    // tree refuses FoundingResumeRefused, by ruling).
+    for (const script of ["test-scratch-marker.mjs"]) {
       const r = spawnSync(process.execPath, [join(repo, "tools", script), root], { encoding: "utf8", env: { ...process.env, LAR_ROOT: root } });
       if (r.status !== 0) throw new Error(`${script}: ${r.stderr}`);
     }

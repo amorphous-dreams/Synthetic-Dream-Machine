@@ -1581,12 +1581,13 @@ for (const [name, shim] of shims) {
 
   test(`${name}: build over a dirty checkout warns, names what it left out, builds from HEAD, and no uncommitted or untracked byte rides the image`, async () => {
     const r = await run(shim, ["build"], { env: MOUNTS, checkout: "dirty" });
-    assert.notEqual(r.status, 0, r.stderr);
-    assert.match(r.stderr, /build refuses: the checkout holds 2 uncommitted or untracked path\(s\)/);
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.calls, /^GIT_REV=[0-9a-f]{40}$/m, "the label names the commit, never -dirty");
+    assert.match(r.stderr, /the checkout holds 2 uncommitted or untracked path\(s\); the image builds from [0-9a-f]{12} and leaves them out/);
     assert.match(r.stderr, /stray-untracked\.txt/);
     assert.match(r.stderr, /lares-container\.(sh|ps1)/);
-    assert.doesNotMatch(r.calls, /CTX |compose .*build/);
-    assert.equal(r.cacheLeft, null, "refusal creates no cache");
+    assert.doesNotMatch(r.calls, /^CTX \.\/stray-untracked\.txt$/m);
+    assert.match(r.calls, /^EDITED 0$/m, "the context carries the committed shim, not the edit");
   });
 
   test(`${name}: build at=<rev> builds that commit; a name that reads no commit refuses before docker builds`, async () => {

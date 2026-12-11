@@ -15,6 +15,15 @@ import pytest
 
 import named_job
 
+@pytest.fixture(autouse=True)
+def _the_interrupt_road_stands():
+    """These tests witness a person's interrupt, so each stands that road itself: a run launched in the background
+    inherits SIGINT ignored, and a self-sent interrupt would then land nowhere (whole run #2 hung on it)."""
+    prior = signal.signal(signal.SIGINT, signal.default_int_handler)
+    yield
+    signal.signal(signal.SIGINT, prior)
+
+
 HANG = [sys.executable, "-c", "import sys, time\nsys.stdout.write('half a reading'); sys.stdout.flush()\nwhile True: time.sleep(3600)"]
 
 

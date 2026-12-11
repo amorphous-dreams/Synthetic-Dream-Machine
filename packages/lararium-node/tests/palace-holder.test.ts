@@ -49,7 +49,7 @@ function fakeSpawn(handle: (op: string, fields: Record<string, unknown>) => unkn
       stdin,
       stdout: stdout as unknown as NodeJS.ReadableStream,
       stderr: stderr as unknown as NodeJS.ReadableStream,
-      on: (ev: "exit" | "error", cb: (arg: never) => void) => { events.on(ev, cb); },
+      on: (ev: "exit" | "error", cb: (arg: never) => void) => { events.on(ev, cb as (...args: unknown[]) => void); },
       kill: () => {},
     } satisfies PalaceHolderProc;
   };
@@ -71,7 +71,7 @@ function sickSpawn(stderrText: string, exitCode = 1): PalaceHolderSpawn {
       stdin: { write: () => true, end: () => {} } as unknown as NodeJS.WritableStream,
       stdout: stdout as unknown as NodeJS.ReadableStream,
       stderr: stderr as unknown as NodeJS.ReadableStream,
-      on: (ev: "exit" | "error", cb: (arg: never) => void) => { events.on(ev, cb); },
+      on: (ev: "exit" | "error", cb: (arg: never) => void) => { events.on(ev, cb as (...args: unknown[]) => void); },
       kill: () => {},
     } satisfies PalaceHolderProc;
   };
@@ -194,7 +194,7 @@ describe("a python holder's named jobs stand on the wait board (lar:///waits.sta
         }, end: () => {} } as unknown as NodeJS.WritableStream,
         stdout: stdout as unknown as NodeJS.ReadableStream,
         stderr: stderr as unknown as NodeJS.ReadableStream,
-        on: (ev: "exit" | "error", cb: (arg: never) => void) => { events.on(ev, cb); },
+        on: (ev: "exit" | "error", cb: (arg: never) => void) => { events.on(ev, cb as (...args: unknown[]) => void); },
         kill: (signal?: NodeJS.Signals) => {
           kills.push(signal ?? "SIGTERM");
           if (signal === "SIGINT" && running !== null) {

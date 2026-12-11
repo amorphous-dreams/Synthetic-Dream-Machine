@@ -54,7 +54,7 @@ const NEW = [{ kind: "passphrase" as const, passphrase: NEXT }];
 /** A lit pūlama holding two faces, each founded under the same route as the vessel's tree, and its hand door. */
 async function twoFaces() {
   fx = await standPulama("pulama-rekey", () => openGate({ faces: litSet(0), coldReads: [] }));
-  const faces = [];
+  const faces: Awaited<ReturnType<PulamaFixture["kept"]["foundFace"]>>[] = [];
   for (const [ordinal, group] of GROUPS.entries()) {
     faces.push(await fx.kept.foundFace({ group: personaGroupDigest(group), ordinal, slots: fixtureSlots }));
     await fx.kept.writeRecord("identity", `anchors-h${ordinal}.json`, new TextEncoder().encode(JSON.stringify({ personaGroupId: group, meshCabalDocIdHex: "ab" })));
@@ -175,7 +175,7 @@ describe("the pūlama's hand door rekeys one slot and no other", () => {
     expect(await p.opensWard(1, NEW)).toBe("no-slot-opens");
   });
 
-  test("K9 every rekey's answer carries the rotation offer; a copy taken before the rekey opens under the old route to the same key", async () => {
+  test("K9 every rekey's answer carries the rotation offer; a copy taken before the rekey opens under the route it carried to the same key", async () => {
     const p = await twoFaces();
     const path = faceTreePath(p.homes.identity, p.faces[1]!.custodyId);
     const before = new Uint8Array(readFileSync(path));

@@ -72,7 +72,7 @@ describe("the offer", () => {
     bad.push({ ...offer, manifest: { ...MANIFEST, genesis: `b${b32([0x00, 0x55, 0x12, 0x20, ...new Array(32).fill(7)])}` } });
     expect(readCofoundOffer({ ...offer, manifest: { ...MANIFEST, genesis: `b${b32([0x01, 0x55, 0x12, 0x20, ...new Array(32).fill(7)])}` } })).not.toBeNull();
     for (const b of bad) expect(readCofoundOffer(b), JSON.stringify(b)).toBeNull();
-    expect(() => cofoundOffer({ seat: "00".repeat(32), next: offer.next, charterLaw: LAW, manifest: MANIFEST })).toThrow(CofoundRefusal);
+    expect(() => cofoundOffer({ seat: "00".repeat(32), next: offer.next, cadence: offer.cadence, charterLaw: LAW, manifest: MANIFEST })).toThrow(CofoundRefusal);
   });
 });
 
