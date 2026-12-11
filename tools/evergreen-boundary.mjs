@@ -323,7 +323,7 @@ export function blindClasses(all) {
   return Object.keys(CLASSES).filter(rule => !all.some(CLASSES[rule].has));
 }
 function tracked(root, fixture) {
-  return (fixture ? walkFiles(root) : execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" }).split("\0").filter(Boolean)).sort();
+  return (fixture ? walkFiles(root) : execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 }).split("\0").filter(Boolean)).sort();
 }
 function main(args) {
   let root = REPO, fixture = false, ceilings = CEILINGS, exceptions = EXCEPTIONS, list = false;
