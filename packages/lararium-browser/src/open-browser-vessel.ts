@@ -160,6 +160,10 @@ import type { WikiSenseSupervisor }          from "@lararium/tw5";
 import type { CoherenceStatus } from "@lararium/tw5";
 import type { CoherenceFrameWithRev } from "./wiki-coherence-frame.js";
 import { composeBrowser }                    from "./browser-caps.js";
+import { browserFaceLives, type BrowserFaceLives } from "./browser-face-lives.js";
+import { browserJoinedFacePorts } from "./browser-joined-face-ports.js";
+import { faceGroupDigest, readFaceIndexEntries } from "./browser-face-custody.js";
+import { joinedFaceAuth } from "@lararium/mesh/joined-face-auth";
 import type { VesselWikiSlot, DaemonVmCore } from "@lararium/tw5";
 import { foundTheFace, runApplyAdmitPayload, foundThePlace, assemblePersonaGroupRing, archiveIsOf } from "@lararium/keyhive";
 import { HERM_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
@@ -1614,6 +1618,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   let daemon!:     DaemonVmCore;      // set in openDaemon
   /** The booted face's atom key, public: the provider door drops that face's provider by it. */
   let bootedAtomKey: string | null = null;
+  /** The lit set (B2a, `browser-face-lives`), seated once the daemon island stands under a worn face. */
+  let faceLivesNow: BrowserFaceLives | null = null;
   let wikiSense!:  WikiSenseSupervisor;   // set in wireVerbs (post-daemon)
   let slotActiveWikiId = "";
   let wikiAwaitsFace: FloorWikiRefusal | null = null;   // captured in wikiSlot
@@ -1846,11 +1852,6 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         if (wornMount && wornMount.handleIndex !== 0) {
           console.log(`[lararium-browser] worn h${wornMount.handleIndex} — the face lights from its OWN mount entry`);
         }
-        // STILL A FORK, narrowed: the five MOUNT pins switch, and the per-persona SOCIAL PLANE does not. The
-        // browser bootstrap holds ONE founding's social docs (the plane urls, the contact card), so a second
-        // persona whose own PersonaGroup + daemon docs feed the worker still means founding those per persona
-        // and keying the bootstrap by index. Those are per-founding social documents, correctly NOT part of a
-        // mount — folding them in is the whole-social-plane fork, and it stays the operator's call.
         // THE WORN FACE'S ATOM: the random seed in this face's own custody record. A face whose record is absent refuses by
         // name, and an atom the device edge does not name refuses too: this browser never signs a face act with
         // another key.
@@ -2354,7 +2355,9 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           // the daemon wiki's working slot mounts it, so a page edit lands in the document the hearth projects.
           ...(provenHearthWorkingUrl ? { hearthWorkingUrl: provenHearthWorkingUrl } : {}),
         },
-        daemonAuth,
+        // THE LIT SIBLINGS RIDE EVERY OPEN (B2a, `browser-face-lives`): each from the entry its light proved, so a restart re-lights
+        // them with no replay and no second proof.
+        daemonAuth: ((joinedFaces) => (joinedFaces.length ? { ...daemonAuth, joinedFaces } : daemonAuth))(faceLivesNow?.joinedFaces() ?? []),
       });
       // The vessel state opens (and its watch stands) before the floor's key: its records name the device documents the map files.
       await readStateDoc().catch(() => null);
@@ -2365,8 +2368,38 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       watchFloorRegistry(await repo.find<LarDoc>(social.daemonUrl as AutomergeUrl));
       daemonHolder = holdDaemonVm({ vm: await openOnce(await resolveDaemonPlugins()), prepare: () => resolveDaemonPlugins(),
         reopen: (_reason, pluginCids) => openOnce(pluginCids),
-        emergency: (reason) => reason === KAPAE_EMERGENCY_REASON });
+        emergency: (reason) => reason === KAPAE_EMERGENCY_REASON,
+        // The island's manifest carries every lit face at each open (the worn face's atom, each lit sibling's `joinedFaces`).
+        faces: "manifest" });
       daemon = daemonHolder.vm;
+      // THE LIT SET (B2a): one actor per sibling face this browser holds custody for, lit through its own proof. The worn face's
+      // provider stands in the manifest; each sibling's lights through `faceProviders.lit`, and its drop closes its actor.
+      if (wornGroup) {
+        const ownIsland = nexusScopeOrThrow(nexusIdentity(nexusStandsAt));
+        const lives = browserFaceLives({
+          // The face the vessel reports booting (`bootedFace` below, read off the same record before it stands).
+          mountedGroup: social.personaGroupId ?? null,
+          ordinalOf: async (group) => {
+            const digest = await faceGroupDigest(group);
+            const at = (await readFaceIndexEntries(idbName)).findIndex((entry) => entry?.group === digest);
+            return at < 0 ? null : at;
+          },
+          prove: async (ordinal, live) => {
+            const ports = await browserJoinedFacePorts({ idbName, repo, overlays: social.faces ?? {}, mounted: wornMount?.handleIndex ?? 0,
+              ownIsland, vesselVerifyingKey, current: () => live(), log: (line) => console.warn(`[lit-set] ${line}`) });
+            const [proved] = await joinedFaceAuth({ ...ports, ordinals: () => [ordinal], current: () => live() });
+            return proved ?? null;
+          },
+          island: () => daemon,
+          dropMounted: async () => { if (bootedAtomKey) await daemon.dropFace(bootedAtomKey); },
+          restart: (reason) => daemonHolder.restart(reason),
+          nonce: globalThis.crypto.randomUUID(),
+          log: (line) => console.warn(line),
+        });
+        faceLivesNow = lives;
+        held.stood.push({ what: "the lit set", down: async () => { await lives.closeAll("the vessel stands down"); } });
+        daemonHolder.onRestarted(() => lives.recomposed());
+      }
       standDaemonIsland();
       // THE ISLAND TEARS DOWN ON ITS OWN ANSWER (L29 mirror): its settlement round runs before the floor stands down (the floor,
       // pushed earlier, comes down after it). The step ends on the island's ack, its fault or its exit.
@@ -2890,13 +2923,16 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     face: bootedFace,
     kelIsland: nexusPubkey,   // leaf-fleet (Leaf-Wright): read by `browserFleetRootDoor`
     faceProviders: {
-      // THE BOOTED FACE lights in its daemon manifest; another face's provider needs that face's signed device edge, which
-      // this browser's store does not hold (one bootstrap names one face), so it refuses by name.
+      // THE BOOTED FACE lights in its daemon manifest; every other face lights through its own actor in the lit set (B2a).
       lit: async (face: string) => {
         if (face === bootedFace) return "manifest";
-        throw new Error("face-edge-absent: this browser's store names one face's device edge; another face lights once its own bootstrap rests under its tree");
+        if (!faceLivesNow) throw new Error("face-not-lit: this vessel stands no lit set (it wears no face)");
+        return faceLivesNow.provider.lit(face);
       },
-      drop: async (face: string) => { if (face === bootedFace && bootedAtomKey) await daemon.dropFace(bootedAtomKey); },
+      drop: async (face: string, why: string) => {
+        if (faceLivesNow) { await faceLivesNow.provider.drop(face, why); return; }
+        if (face === bootedFace && bootedAtomKey) await daemon.dropFace(bootedAtomKey);
+      },
     },
     restartDaemonIsland: (reason: string) => daemonHolder.restart(reason),
     seatGround: () => seatGround(),   // leaf-fleet (Leaf-Finisher): read by the carried seat's land
