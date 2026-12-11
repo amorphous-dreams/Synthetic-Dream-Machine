@@ -61,6 +61,7 @@ import { seedFleet } from "./fleet-seed-fixture.js";
 import { FIXTURE_PASSPHRASE } from "./custody-seat-fixture.js";
 import { seatScratchFaceRoute } from "./support/scratch-custody-setup.js";
 import { seedFoundedDaemonDoc } from "./founded-daemon-fixture.js";
+import { encodeSocialBootstrap } from "../src/social-bootstrap.js";
 
 // The faces this suite stands are founded under the fixture's route (the last auto-founder seated), so the twin's custody
 // opens them by that route when it first needs a face.
@@ -121,7 +122,7 @@ async function seatVessel(root: string): Promise<void> {
     await repo.flush();
     mkdirSync(dirname(larBootstrapPath()), { recursive: true });
     const packedTiddlers = { [DAEMON_BAG_ID]: { title: DAEMON_BAG_ID, text: handle.url, kind: "registry" } };
-    writeFileSync(larBootstrapPath(), JSON.stringify({ text: JSON.stringify({ tiddlers: packedTiddlers }) }), "utf8");
+    writeFileSync(larBootstrapPath(), encodeSocialBootstrap(packedTiddlers as never), "utf8");
   });
 }
 

@@ -34,6 +34,7 @@ import { type LarDoc } from "@lararium/mesh/base-doc";
 import { faceFleetViews } from "../src/face-fleet-view.js";
 import { NO_BANS, NOBODY_ASIDE, selfSlotShareDecision } from "../src/self-slot-share.js";
 import * as vp from "../src/vessel-private.js";
+import { encodeSocialBootstrap } from "../src/social-bootstrap.js";
 
 const REALM = "epoch-cid-genesis";
 const REALM_URL = deterministicDocUrl("ledger-private-realm-doc");
@@ -86,7 +87,7 @@ async function bookOf(): Promise<vp.VesselPrivateBook> {
   const { tmpdir } = await import("node:os");
   const { join } = await import("node:path");
   const path = join(mkdtempSync(join(tmpdir(), "lar-ledger-private-")), "social-bootstrap.json");
-  writeFileSync(path, JSON.stringify({ title: "$:/lararium/social-bootstrap", text: JSON.stringify({ tiddlers: bootstrap() }) }));
+  writeFileSync(path, encodeSocialBootstrap(bootstrap() as never));
   return vp.vesselPrivateBook({ bootstrapPath: path });
 }
 

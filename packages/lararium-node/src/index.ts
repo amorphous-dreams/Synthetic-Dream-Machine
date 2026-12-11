@@ -209,7 +209,7 @@ export type { EngineWatch, EngineFall, EngineFatalCause, EnginePath, EngineSettl
 export { createEngineMeter, findEngineMemories, processWasmOf, readProcessWasm, ENGINE_WASM_CEILING_BYTES, WASM_PAGE_BYTES, ENGINE_METER_MARKS, ENGINE_METER_TICK_MS } from "./engine-meter.js";
 export type { EngineMeter, EngineMeterOptions, EngineMeterReading, EngineWasmReading, ProcessWasmReading } from "./engine-meter.js";
 
-export { SOCIAL_BOOTSTRAP_PLUGIN_TITLE } from "./open-node-vessel.js";
+export { SOCIAL_BOOTSTRAP_FORMAT, SocialBootstrapRefused, encodeSocialBootstrap, parseSocialBootstrap, readSocialBootstrap, type SocialBootstrapEntries, type SocialBootstrapEntry } from "./social-bootstrap.js";
 export { SyncedTree, contentHash, syncedTreeKey, syncedTreeDir, type SyncedBase } from "./synced-tree.js";
 export { workspaceRootsOf, workspaceFolders, type WorkspaceFolder, REALMS_PROJECTION_DIR, REALM_PLANES, realmRoot, FACES_PROJECTION_DIR, FACE_PLANES, faceSegment, faceSegmentRefusal, FaceSegmentRefused, faceRoot, facePersonalRoot, type FaceSite, type FaceSegmentCode } from "./bag-paths.js";
 export { bagsFileToUri, wikisFileToUri, mirrorDirFileToUri, siteFileToTitle, type SiteMirror, type FileSiting, HOUSE_IGNORED, houseIgnored, isAtomicTemp, houseExcludeLines, withExcludeBlock,

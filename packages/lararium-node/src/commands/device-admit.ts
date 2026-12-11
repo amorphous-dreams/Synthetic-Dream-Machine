@@ -19,7 +19,7 @@
  */
 
 import type { WardCredential } from "../ward-credential.js";
-import { existsSync, readFileSync } from "fs";
+import { existsSync } from "fs";
 import { type AutomergeUrl, type DocHandle, type Repo } from "@automerge/automerge-repo";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { personaBagIdFor } from "@lararium/mesh/persona-scope";
@@ -61,6 +61,7 @@ import { wsUrlForOrigin } from "../lan-address.js";
 import { appendPersonaActs, readFacePersonaRecords } from "../persona-act-store.js";
 
 import { resolveFace } from "../face-selector.js";
+import { readSocialBootstrap } from "../social-bootstrap.js";
 export type { DeviceAdmitPayload } from "@lararium/keyhive";
 
 /**
@@ -254,10 +255,7 @@ export async function runDeviceAdmit(opts: DeviceAdmitOptions): Promise<DeviceAd
   }
 
   // The bootstrap names the daemon doc and each face's planes; the face's group and cabal ride its own anchors.
-  const bootstrapPlugin = JSON.parse(readFileSync(bootstrap, "utf8")) as { text?: string };
-  const tiddlers = (JSON.parse(bootstrapPlugin.text ?? "{}") as {
-    tiddlers?: Record<string, { text?: string }>;
-  }).tiddlers ?? {};
+  const tiddlers = readSocialBootstrap(bootstrap);
 
   const face = await resolveFace(opts.face);
   // EVERY FACE STANDS ON ITS OWN ANCHORS (its mount entry), the founding face among them; no document pins one.

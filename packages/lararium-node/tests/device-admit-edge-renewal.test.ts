@@ -135,6 +135,7 @@ import { MemoryTiddlerStore } from "@lararium/tw5";
 import { runDeviceAdmit } from "../src/commands/device-admit.js";
 import { readFacePersonaRecords, appendPersonaActs } from "../src/persona-act-store.js";
 import { testVesselTag } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
+import { encodeSocialBootstrap } from "../src/social-bootstrap.js";
 
 const group = "ab".repeat(16);
 const joineeSeed = new Uint8Array(32).fill(21);
@@ -200,10 +201,10 @@ describe("a seated joinee's retry across a lease roll renews its edge", () => {
     seam.anchors0 = { personaGroupId: group, meshCabalDocIdHex: "cabal-zero", personaKelPrefix: inception.prefix };
     stateDoc = { tiddlers: {} };
     seam.bootstrapPath = join(tmpdir(), `lar-device-admit-renewal-${process.pid}.json`);
-    writeFileSync(seam.bootstrapPath, JSON.stringify({ text: JSON.stringify({ tiddlers: {
+    writeFileSync(seam.bootstrapPath, encodeSocialBootstrap({
       [T.daemon]: { text: "automerge:daemon" },
       [`plane:${group}`]: { text: personaUrl },
-    } }) }));
+    } as never));
   });
   afterAll(() => rmSync(seam.bootstrapPath, { force: true }));
 

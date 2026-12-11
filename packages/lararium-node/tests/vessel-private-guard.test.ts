@@ -56,6 +56,7 @@ import { type FederationGate } from "@lararium/mesh/federation-gate";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { faceFleetViews, bridgeBooks } from "../src/face-fleet-view.js";
 import { selfSlotShareDecision, NO_BANS, NOBODY_ASIDE } from "../src/self-slot-share.js";
+import { encodeSocialBootstrap } from "../src/social-bootstrap.js";
 
 type RelationInput = {
   owner?: string | null; wornFace?: string | null; peerFace?: string | null;
@@ -98,7 +99,7 @@ function bootstrap(...faces: Array<ReturnType<typeof urls>>): Record<string, { t
   return out;
 }
 const writeBootstrap = (path: string, tiddlers: Record<string, { text?: string }>): void =>
-  writeFileSync(path, JSON.stringify({ title: "$:/lararium/social-bootstrap", text: JSON.stringify({ tiddlers }) }));
+  writeFileSync(path, encodeSocialBootstrap(tiddlers as never));
 const catalogDoc = { tiddlers: {
   "lar:///ha.ka.ba/catalog": storedLarRecord("lar:///ha.ka.ba/catalog", { text: CATALOG }, "lararium-seed"),
   "lar:///ha.ka.ba/bags/notes": storedLarRecord("lar:///ha.ka.ba/bags/notes", { text: BOOK }, "alias"),

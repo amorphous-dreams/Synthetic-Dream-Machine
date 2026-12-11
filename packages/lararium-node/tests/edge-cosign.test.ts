@@ -28,6 +28,7 @@ import { nexusAidOf } from "@lararium/mesh/nexus-seal-seed";
 import { foundRealmFrontier } from "./realm-frontier-fixture.js";
 import { seedFaceAtom, actingAtomKey } from "./atom-fixture.js";
 import { makeEdgeShadowRing } from "../src/edge-shadow-ring.js";
+import { encodeSocialBootstrap } from "../src/social-bootstrap.js";
 
 let genesis: ReturnType<typeof heldCharter> | null = null;
 
@@ -62,7 +63,7 @@ const houses = [0, 1].map((face) => keepHouse(`lares-edge-cosign-h${face}-`, asy
     const { mkdirSync, writeFileSync } = await import("node:fs");
     const { dirname } = await import("node:path");
     mkdirSync(dirname(larBootstrapPath()), { recursive: true });
-    writeFileSync(larBootstrapPath(), JSON.stringify({ text: JSON.stringify({ tiddlers: { [DAEMON_BAG_ID]: { title: DAEMON_BAG_ID, text: daemon.url, kind: "registry" } } }) }), "utf8");
+    writeFileSync(larBootstrapPath(), encodeSocialBootstrap({ [DAEMON_BAG_ID]: { title: DAEMON_BAG_ID, text: daemon.url, kind: "registry" } } as never), "utf8");
   });
   const keys = [chairA, chairB];
   const hands = keys.map((signer, i) => ({ signer, sign: ed25519SignerFromSeed(chairSeed(i)) }));

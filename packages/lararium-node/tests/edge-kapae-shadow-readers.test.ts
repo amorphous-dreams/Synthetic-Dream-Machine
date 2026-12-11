@@ -36,6 +36,7 @@ import { seedFleet } from "./fleet-seed-fixture.js";
 import { scratchRoot as root, scratchHome, it } from "./support/scratch-fixture.js";
 import { keepHouse } from "./support/kept-house.js";
 import { seedFoundedDaemonDoc } from "./founded-daemon-fixture.js";
+import { encodeSocialBootstrap } from "../src/social-bootstrap.js";
 
 
 const REALM = "a".repeat(64);
@@ -54,7 +55,7 @@ async function standTheHouse(): Promise<void> {
     await repo.flush();
     mkdirSync(dirname(larBootstrapPath()), { recursive: true });
     const packed = { [DAEMON_BAG_ID]: { title: DAEMON_BAG_ID, text: handle.url, kind: "registry" } };
-    writeFileSync(larBootstrapPath(), JSON.stringify({ text: JSON.stringify({ tiddlers: packed }) }), "utf8");
+    writeFileSync(larBootstrapPath(), encodeSocialBootstrap(packed as never), "utf8");
   });
   // The realm stands under this vessel's own charter; each face's key there is its hand, and each act names the face it acts as.
   await seatOwnCharter([0]);

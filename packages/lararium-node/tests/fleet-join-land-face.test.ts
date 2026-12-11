@@ -77,8 +77,9 @@ vi.mock("@lararium/mesh/kapae-antigen", async (real) => { const all = await mesh
 vi.mock("@lararium/mesh/fleet-join", async (real) => { const all = await meshStubs(); return { ...(await real<Record<string, unknown>>()), ...Object.fromEntries(["readFleetJoinOffer","readFleetJoinRequest","readFleetJoinAnswer","FleetJoinRootRefused","fleetJoinHearthOf","composeFleetJoinOffer","composeFleetJoinAnswer"].map((key) => [key, all[key]])) }; });
 
 import { runFleetJoinLand } from "../src/commands/fleet-join.js";
+import { encodeSocialBootstrap } from "../src/social-bootstrap.js";
 
-const bootstrapNaming = (group: string | null) => writeFileSync(seam.bootstrapPath, JSON.stringify({ text: JSON.stringify({ tiddlers: group === null ? {} : { [membershipOf(group)]: { text: group } } }) }));
+const bootstrapNaming = (group: string | null) => writeFileSync(seam.bootstrapPath, encodeSocialBootstrap(group === null ? {} : { [membershipOf(group)]: { text: group } } as never));
 
 describe("a landing keeps the face a joined vessel wears", () => {
   beforeEach(() => {

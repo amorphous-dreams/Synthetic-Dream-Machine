@@ -34,6 +34,7 @@ import { storeDoorDirect } from "../src/store-door-verbs.js";
 import { seedFaceAtom } from "./atom-fixture.js";
 import { seedFleet } from "./fleet-seed-fixture.js";
 import { it } from "./support/scratch-fixture.js";
+import { encodeSocialBootstrap } from "../src/social-bootstrap.js";
 
 let daemonUrl: string;
 
@@ -62,7 +63,7 @@ async function setup(withFleet: boolean, plane: "bare" | "none" = "bare") {
       await repo.flush();
       packed[personaBagIdFor(group)] = { title: personaBagIdFor(group), text: bare.url };
     }
-    writeFileSync(larBootstrapPath(), JSON.stringify({ text: JSON.stringify({ tiddlers: packed }) }), "utf8");
+    writeFileSync(larBootstrapPath(), encodeSocialBootstrap(packed as never), "utf8");
   });
 }
 afterEach(async () => {
@@ -90,7 +91,7 @@ async function standFaceLog(): Promise<void> {
     await repo.flush();
     const packed = { [DAEMON_BAG_ID]: { title: DAEMON_BAG_ID, text: daemonUrl, kind: "registry" },
       [personaBagIdFor(group)]: { title: personaBagIdFor(group), text: plane.url } };
-    writeFileSync(larBootstrapPath(), JSON.stringify({ text: JSON.stringify({ tiddlers: packed }) }), "utf8");
+    writeFileSync(larBootstrapPath(), encodeSocialBootstrap(packed as never), "utf8");
   });
 }
 

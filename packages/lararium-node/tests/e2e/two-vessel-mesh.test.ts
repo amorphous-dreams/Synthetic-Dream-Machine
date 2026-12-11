@@ -61,6 +61,7 @@ import { standFacePlane } from "../face-plane-fixture.js";
 import { foundDirect, openTestCustody, sealTestCustody, seatSeedCharter } from "../found-route.js";
 import { plainEntries } from "@lararium/mesh/stored-value";
 import { tiddlerText } from "@lararium/mesh/base-doc";
+import { readSocialBootstrap } from "../../src/social-bootstrap.js";
 
 // ---------------------------------------------------------------------------
 // Test isolation directories
@@ -117,8 +118,7 @@ afterAll(() => {
 type BootstrapTiddlers = Record<string, { text?: string; title?: string; kind?: string }>;
 
 function readBootstrap(bootstrapPath: string): BootstrapTiddlers {
-  const raw = JSON.parse(readFileSync(bootstrapPath, "utf8")) as { text?: string };
-  return (JSON.parse(raw.text ?? "{}") as { tiddlers?: BootstrapTiddlers }).tiddlers ?? {};
+  return readSocialBootstrap(bootstrapPath);
 }
 
 // `withLarRoot` lives at `tests/harness/with-lar-root.ts` — the ONE sanctioned in-process

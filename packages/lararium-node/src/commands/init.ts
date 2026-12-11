@@ -20,7 +20,7 @@
 
 import { keepNodeVeilLift } from "../node-veil-lift.js";
 import { wardCredentialOfRoute, type WardCredential } from "../ward-credential.js";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
+import { existsSync, mkdirSync, writeFileSync } from "fs";
 import type { Repo } from "@automerge/automerge-repo";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { personaMembershipEntries, readPersonaPlanes } from "@lararium/mesh/persona-planes";
@@ -68,7 +68,7 @@ import {
   foundThePlace, foundTheFace, runApplyAdmitPayload, archiveIsOf,
   retireFaceCheckpoint, retireApplyCheckpoint, DEVICE_ADMIT_KIND,
 } from "@lararium/keyhive";
-import { SOCIAL_BOOTSTRAP_PLUGIN_TITLE } from "../open-node-vessel.js";
+import { encodeSocialBootstrap, readSocialBootstrap } from "../social-bootstrap.js";
 import { openVesselSecretHome, openVesselSecretHomeIfNamed, standVesselSecretHome } from "../secret-home-store.js";
 
 export interface InitOptions {
@@ -110,16 +110,6 @@ function defaultDirs(): { storageDir: string; genesisDir: string } {
 type PackedTiddler  = { title: string; text: string; kind: string };
 type PackedTiddlers = Record<string, PackedTiddler>;
 
-/** Wrap a packed tiddler map as the bootstrap plugin the vessel reads at boot. */
-function bootstrapPlugin(packedTiddlers: PackedTiddlers): object {
-  return {
-    title:         SOCIAL_BOOTSTRAP_PLUGIN_TITLE,
-    "plugin-type": "plugin",
-    type:          "application/json",
-    tags:          "lar:///ha.ka.ba/tags/lararium-bootstrap",
-    text:          JSON.stringify({ tiddlers: packedTiddlers }),
-  };
-}
 
 /** What a PLACE bootstrap carries: its sovereign island, and nothing of any person. */
 function placeTiddlers(daemonUrl: string): PackedTiddlers {
@@ -155,11 +145,9 @@ function facePlaneTiddlers(
   };
 }
 
-/** Read the packed tiddlers back out of a bootstrap already on disk. */
+/** Read the packed entries back out of a bootstrap already on disk, parsed once (`social-bootstrap`). */
 function readPackedTiddlers(path: string): PackedTiddlers {
-  const plugin = JSON.parse(readFileSync(path, "utf8")) as { text?: string };
-  const packed = JSON.parse(plugin.text ?? '{"tiddlers":{}}') as { tiddlers?: PackedTiddlers };
-  return packed.tiddlers ?? {};
+  return readSocialBootstrap(path);
 }
 
 /** The PersonaGroups whose plane entries stand in a packed bootstrap: every face this vessel holds, in one shape. */
@@ -310,7 +298,7 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
       : seedDaemonDoc(repo);
     if (!priorDaemonUrl) {
       await repo.flush();
-      writeFileSync(bootstrap, JSON.stringify(bootstrapPlugin(placeTiddlers(admitDaemon.url))), "utf8");
+      writeFileSync(bootstrap, encodeSocialBootstrap(placeTiddlers(admitDaemon.url)), "utf8");
     }
     // THE SECRET HOME STANDS BEFORE THE ADMISSION'S FIRST SECRET WRITE: the joinee's dyad, its group-secret seal and the
     // cap events it ingests rest in this vessel's own sealed home, enrolled on the holder's rest (custody stood above).
@@ -357,10 +345,10 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
         personaKelPrefix: payload.personaKelPrefix,
         deviceEdge,
       }, handleIndex);
-      writeFileSync(bootstrap, JSON.stringify(bootstrapPlugin({
+      writeFileSync(bootstrap, encodeSocialBootstrap({
         ...readPackedTiddlers(bootstrap),
         ...facePlaneTiddlers(identitiesUrl, circlesUrl, sessionsUrl, intentsUrl, personaUrl, payload.personaGroupId),
-      }), null, 2), "utf8");
+      }), "utf8");
       await retireApplyCheckpoint(secret.handle, admitSeed);
       await repo.flush();
       return { skipped: false, bootstrapPath: bootstrap, storageDir, genesisDir };
@@ -384,14 +372,14 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
       personaKelPrefix:        payload.personaKelPrefix,
       deviceEdge,
     }, handleIndex);
-    writeFileSync(bootstrap, JSON.stringify(bootstrapPlugin({
+    writeFileSync(bootstrap, encodeSocialBootstrap({
       ...placeTiddlers(daemonUrl),
       ...facePlaneTiddlers(identitiesUrl, circlesUrl, sessionsUrl, intentsUrl, personaUrl, payload.personaGroupId),
       ...hearthDialTiddlers(payload.syncUrl, payload.hearthGatePubKey, {
         kind:  payload.hearthIslandKind,
         scope: payload.hearthIslandScope,
       }, payload.hearthGatePin, payload.islandDocUrl),
-    }), null, 2), "utf8");
+    }), "utf8");
     await retireApplyCheckpoint(secret.handle, admitSeed);
     await repo.flush();
 
@@ -426,8 +414,7 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
   // a doc no later boot can find, and the next vessel would read its own daemon as absent.
   await repo.flush();
 
-  writeFileSync(bootstrap, JSON.stringify(
-    bootstrapPlugin(placeTiddlers(place.daemonUrl)), null, 2), "utf8");
+  writeFileSync(bootstrap, encodeSocialBootstrap(placeTiddlers(place.daemonUrl)), "utf8");
   // NO anchors land here. The veiled-Handle anchor set keys by handle-index and names a PERSONA's
   // planes — a place that holds no face holds no handle to anchor. `runFoundTheFace` writes the set.
 
@@ -771,7 +758,7 @@ export async function runFoundTheFace(opts: FoundFaceOptions): Promise<FoundFace
     foundingAskDigest:      foundingAskDigest(foundingAsk),
   };
   await persistIdentityAnchors(founderAnchors, handleIndex);
-  writeFileSync(bootstrap, JSON.stringify(bootstrapPlugin({ ...packed, ...faceEntry }), null, 2), "utf8");
+  writeFileSync(bootstrap, encodeSocialBootstrap({ ...packed, ...faceEntry }), "utf8");
   await retireFaceCheckpoint(secret.handle, atomSeed);
   await repo.flush();
 

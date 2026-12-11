@@ -163,6 +163,7 @@ vi.mock("../src/persona-act-store.js", () => ({ readFacePersonaRecords: async ()
 import { DeviceAdmitTagRefused, runDeviceAdmit } from "../src/commands/device-admit.js";
 import { actCid } from "@lararium/mesh/signed-act";
 import { testVesselTag } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
+import { encodeSocialBootstrap } from "../src/social-bootstrap.js";
 
 // The daemon doc names the vessel's control document, where the lease slots rest (a fence read refuses where it names none).
 const daemonDoc = { tiddlers: {} };
@@ -180,10 +181,10 @@ describe("runDeviceAdmit names the face whose root signs", () => {
   beforeEach(() => {
     seam.edge = null; seam.seeds = []; seam.anchorsAsked = []; seam.observed = 0; seam.anchorPrefix = "kel-zero"; seam.anchorLease = 0; seam.anchorSeq = -1; seam.projectedWith = null; seam.cids = []; seam.anchorCid = null; seam.vesselTags = []; seam.records = []; seam.admissions = []; seam.rootHalves = 0; seam.appended = [];
     seam.bootstrapPath = join(tmpdir(), `lar-device-admit-face-${process.pid}.json`);
-    writeFileSync(seam.bootstrapPath, JSON.stringify({ text: JSON.stringify({ tiddlers: {
+    writeFileSync(seam.bootstrapPath, encodeSocialBootstrap({
       [T.daemon]: { text: "automerge:daemon" },
       "plane:group-zero": { text: "automerge:plane-zero" }, "plane:group-two": { text: "automerge:plane-two" },
-    } }) }));
+    } as never));
   });
   afterAll(() => rmSync(seam.bootstrapPath, { force: true }));
 

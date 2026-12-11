@@ -99,6 +99,7 @@ vi.mock("@lararium/mesh/face-authority-door", async (real) => { const all = awai
 vi.mock("@lararium/mesh/crypto", async (real) => { const all = await meshStubs(); return { ...(await real<Record<string, unknown>>()), ...Object.fromEntries(["hex"].map((key) => [key, all[key]])) }; });
 
 import { FleetJoinRefused, runFleetJoinAnswer, runFleetJoinOffer } from "../src/commands/fleet-join.js";
+import { encodeSocialBootstrap } from "../src/social-bootstrap.js";
 
 const opts = { repo: {} as Parameters<typeof runFleetJoinAnswer>[0]["repo"], sealHome: "/test/seal", request: { nonce: "0".repeat(64) } };
 
@@ -108,7 +109,7 @@ describe("fleet join answer at a restored face", () => {
     seam.provisional = false;
     seam.noCharter = false;
     seam.bootstrapPath = join(tmpdir(), `lar-fleet-join-provisional-${process.pid}.json`);
-    writeFileSync(seam.bootstrapPath, JSON.stringify({ text: JSON.stringify({ tiddlers: {} }) }));
+    writeFileSync(seam.bootstrapPath, encodeSocialBootstrap({} as never));
   });
   afterAll(() => { rmSync(seam.bootstrapPath, { force: true }); rmSync(`${seam.bootstrapPath}.seal`, { recursive: true, force: true }); });
 

@@ -5,11 +5,12 @@
  * CONTROL: a bootstrap carrying no pin (a self-founded vessel) reads null; a torn pin (one half) reads null.
  */
 import { describe, test, expect } from "vitest";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { custodyRootDoor, deriveGateBundle, sovereignGateRoot, sovereignRoute, type GateBundlePin } from "@lararium/mesh/gate-bundle-door";
 import { HEARTH_DOC_URL_TIDDLER, HEARTH_GATE_PIN_TIDDLER, hearthDialTiddlers, readHearthDialPin } from "../src/hearth-dial-pin.js";
+import { encodeSocialBootstrap, readSocialBootstrap } from "../src/social-bootstrap.js";
 
 const pinAt = (nexus: string, tag = 4): GateBundlePin => {
   const bundle = deriveGateBundle(sovereignGateRoot(custodyRootDoor({ derive: () => new Uint8Array(32).fill(tag) })), new TextEncoder().encode(nexus), sovereignRoute("/ws"));
@@ -19,7 +20,7 @@ const pinAt = (nexus: string, tag = 4): GateBundlePin => {
 const bootstrapWith = (tiddlers: Record<string, unknown>): string => {
   const dir = mkdtempSync(join(tmpdir(), "lares-hearth-pin-"));
   const path = join(dir, "social-bootstrap.json");
-  writeFileSync(path, JSON.stringify({ title: "$:/plugins/lares/bootstrap", text: JSON.stringify({ tiddlers }) }));
+  writeFileSync(path, encodeSocialBootstrap(tiddlers as never));
   return path;
 };
 
@@ -35,9 +36,9 @@ describe("the pinned edge's hearth dial", () => {
     const none = bootstrapWith({ "lar:///ha.ka.ba/bags/daemon": { title: "x", text: "automerge:abc" } });
     expect(readHearthDialPin(none)).toBeNull();
     const torn = bootstrapWith({ ...hearthDialTiddlers("ws://127.0.0.1:4242/ws", "ab".repeat(32)) });
-    const t = JSON.parse(JSON.parse(readFileSync(torn, "utf8")).text) as { tiddlers: Record<string, unknown> };
-    delete t.tiddlers[Object.keys(t.tiddlers).find((k) => k.endsWith("gate-key"))!];
-    writeFileSync(torn, JSON.stringify({ text: JSON.stringify(t) }));
+    const t = readSocialBootstrap(torn);
+    delete t[Object.keys(t).find((k) => k.endsWith("gate-key"))!];
+    writeFileSync(torn, encodeSocialBootstrap(t));
     expect(readHearthDialPin(torn)).toBeNull();
     const bad = bootstrapWith({ ...hearthDialTiddlers("ws://127.0.0.1:4242/ws", "not-a-key") });
     expect(readHearthDialPin(bad)).toBeNull();

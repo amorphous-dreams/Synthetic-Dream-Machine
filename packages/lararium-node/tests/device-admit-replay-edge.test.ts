@@ -159,6 +159,7 @@ import { edgeBodyDigest } from "@lararium/mesh/face-anchor";
 import { VESSEL_STATE_HOME } from "@lararium/mesh/vessel-state";
 import { MemoryTiddlerStore } from "@lararium/tw5";
 import { testVesselTag } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
+import { encodeSocialBootstrap } from "../src/social-bootstrap.js";
 
 // The daemon doc names the vessel's control document, where the lease slots rest (a fence read refuses where it names none).
 const daemonDoc = { tiddlers: {} };
@@ -179,10 +180,10 @@ describe("a replayed answer carries the seated edge, never a re-minted one", () 
     seam.vesselTags = []; seam.records = []; seam.admissions = []; seam.appended = []; seam.store = new MemoryTiddlerStore("plane:group-zero");
     seam.control = {};
     seam.bootstrapPath = join(tmpdir(), `lar-device-admit-replay-${process.pid}.json`);
-    writeFileSync(seam.bootstrapPath, JSON.stringify({ text: JSON.stringify({ tiddlers: {
+    writeFileSync(seam.bootstrapPath, encodeSocialBootstrap({
       [T.daemon]: { text: "automerge:daemon" },
       "plane:group-zero": { text: "automerge:plane-zero" },
-    } }) }));
+    } as never));
   });
   afterAll(() => rmSync(seam.bootstrapPath, { force: true }));
 

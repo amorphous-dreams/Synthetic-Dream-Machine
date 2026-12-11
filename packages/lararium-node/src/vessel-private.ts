@@ -29,11 +29,12 @@
  *
  * Meme: lar:///ha.ka.ba/lares/docs/stable-founding-road#/P26
  */
-import { readFileSync, statSync } from "node:fs";
+import { statSync } from "node:fs";
 import { interpretAsDocumentId, type AutomergeUrl, type DocumentId, type PeerId } from "@automerge/automerge-repo";
 import { edgeLedgerDocUrl } from "@lararium/mesh/deterministic-doc";
 import { type FederationGate } from "@lararium/mesh/federation-gate";
 import { bootDaemonUrl, bootFacePlanes } from "./boot-face-planes.js";
+import { readSocialBootstrap } from "./social-bootstrap.js";
 
 type BootTiddlers = Readonly<Record<string, { text?: string }>>;
 
@@ -42,13 +43,9 @@ const idOfUrl = (url: string | null | undefined): string | null => {
   try { return String(interpretAsDocumentId(url as AutomergeUrl)); } catch { return null; }
 };
 
-/** The bootstrap file's tiddlers, both parses guarded: a torn or absent file reads `null` (the boot reads it as none). */
+/** The bootstrap file's entries, parsed once (`social-bootstrap`): a torn or absent file reads `null` (the boot reads it as none). */
 export function readBootTiddlers(bootstrapPath: string): Record<string, { text?: string }> | null {
-  try {
-    const plugin = JSON.parse(readFileSync(bootstrapPath, "utf8")) as Record<string, unknown>;
-    const packed = JSON.parse(String(plugin["text"] ?? "{}")) as { tiddlers?: Record<string, { text?: string }> };
-    return packed.tiddlers ?? {};
-  } catch { return null; }
+  try { return readSocialBootstrap(bootstrapPath); } catch { return null; }
 }
 
 /** The owner the daemon document and the catalog carry: the vessel itself, read as the face it wears. */

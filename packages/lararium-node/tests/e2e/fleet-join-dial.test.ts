@@ -76,6 +76,7 @@ import { withLarRoot } from "../../../../tests/harness/with-lar-root.js";
 import { direct } from "../direct-store.js";
 import { standFacePlane } from "../face-plane-fixture.js";
 import { foundDirect, openTestCustody, sealTestCustody, seatSeedCharter } from "../found-route.js";
+import { readSocialBootstrap } from "../../src/social-bootstrap.js";
 
 const TEST_ROOT = join(tmpdir(), `lar-fleet-join-dial-${Date.now()}`);
 const vessel = (name: string) => {
@@ -101,8 +102,7 @@ afterAll(async () => {
 });
 
 function bootstrapGroup(path: string): string {
-  const raw = JSON.parse(readFileSync(path, "utf8")) as { text?: string };
-  const tiddlers = (JSON.parse(raw.text ?? "{}") as { tiddlers?: Record<string, { text?: string }> }).tiddlers ?? {};
+  const tiddlers = readSocialBootstrap(path);
   return Object.entries(tiddlers).find(([title]) => title.startsWith(`${PERSONA_MEMBERSHIP_PREFIX}/`))?.[1].text ?? "";
 }
 

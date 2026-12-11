@@ -18,7 +18,7 @@
  * Meme: lar:///ha.ka.ba/lares/cli/vessel-door
  */
 
-import { readFileSync } from "node:fs";
+import { readSocialBootstrap } from "@lararium/node";
 
 /**
  * Whether a PersonaGroup stands in the bootstrap on disk — the same sentinel the daemon reads at boot.
@@ -29,9 +29,7 @@ import { readFileSync } from "node:fs";
  */
 export function faceStandsOnDisk(bootstrap: string): boolean {
   try {
-    const packed = JSON.parse(readFileSync(bootstrap, "utf8")) as { text?: string };
-    const inner = JSON.parse(packed.text ?? "{}") as { tiddlers?: Record<string, { text?: string }> };
-    const tiddlers = inner.tiddlers ?? (inner as unknown as Record<string, { text?: string }>);
+    const tiddlers = readSocialBootstrap(bootstrap);
     return Object.entries(tiddlers).some(([k, v]) => k.includes("persona-group/doc-id") && Boolean(v?.text));
   } catch { return false; }
 }

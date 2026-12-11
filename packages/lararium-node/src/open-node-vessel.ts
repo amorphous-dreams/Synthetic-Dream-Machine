@@ -556,8 +556,6 @@ export class ListeningWSServerAdapter extends NodeWSServerAdapter {
     this.resolveConnected();
   }
 }
-/** Title of the social bootstrap plugin tiddler baked by lararium:init. */
-export const SOCIAL_BOOTSTRAP_PLUGIN_TITLE = "lar:///ha.ka.ba/lararium/bootstrap/social";
 
 /** @see LarOpenPhase in @lararium/mesh */
 export type NodeOpenPhase = LarOpenPhase;
