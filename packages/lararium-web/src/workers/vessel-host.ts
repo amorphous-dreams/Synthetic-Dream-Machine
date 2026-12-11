@@ -118,6 +118,8 @@ export function standVesselHost(env: VesselHostEnv = {}) {
   waits.stand(teardownRoad(() => teardownWait));
   waits.stand(daemonIslandRoad(() => daemonIsland));
   waits.stand(() => litVessel?.pool.waitRoad() ?? []);
+  // A face plane no source has synced yet stands as `plane/<bag>` until a peer's sync lands it (`open-vessel-core` `mountUnsynced`).
+  waits.stand(() => [...(litVessel?.planeWaits() ?? [])]);
   waits.stand(seatGrantRoad(() => seatGrants));
   waits.stand(dialRoad(() => litVessel ? { connecting: litVessel.connectionState.getSnapshot().status === "connecting", redial: () => litVessel?.reconnect() } : null));
   waits.onMoved((standing) => { for (const conn of conns.values()) conn.post({ t: "waits", waits: standing }); });
@@ -346,7 +348,8 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     });
     litVessel = result;
     offPoolWaits?.();
-    offPoolWaits = result.pool.onWaitsMoved(() => waits.moved());
+    const offPool = result.pool.onWaitsMoved(() => waits.moved()), offPlanes = result.onPlaneWaitsMoved(() => waits.moved());
+    offPoolWaits = () => { offPool(); offPlanes(); };
     waits.moved();
     } catch (err) {
       if (lightNow === mine) retire();

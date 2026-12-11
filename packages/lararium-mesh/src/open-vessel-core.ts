@@ -38,6 +38,10 @@ import { floorCanonAddress } from "./house-canon-doc.js";
 import { isHouseCanonBag } from "./kahu-canon-reach.js";
 import { PLANE_LABELS } from "./plane-labels.js";
 import { ownEntry } from "./stored-value.js";
+import type { EndableWait } from "./nalu/waits.js";
+
+/** The race mark a plane's query reads while no source holds its bytes (`unsyncedOf`). */
+const UNSYNCED: unique symbol = Symbol("unsynced");
 
 /**
  * The doc URLs a vessel's bootstrap resolves.
@@ -175,6 +179,10 @@ export interface VesselCoreAssembly {
   /** Settles once every `sealed` plane's keyed load opened or refused. A load waiting on a session that never stands
    *  keeps it open; nothing in the boot awaits it. */
   sealedMounts: Promise<void>;
+  /** THE PLANES STANDING UNSYNCED (`mountUnsynced`), each a wait the person may end: the wait board's `plane/<bag>` road. */
+  planeWaits: () => readonly EndableWait[];
+  /** Hears each move of `planeWaits` (a plane's bytes land, or a wait ends); answers its unsubscribe. */
+  onPlaneWaitsMoved: (listener: () => void) => () => void;
 }
 
 /** Strip the `automerge:` scheme, leaving the documentId the storage path shards on. */
@@ -263,6 +271,10 @@ export async function assembleVessel(keel: VesselKeel): Promise<VesselCoreAssemb
   const entries: MountEntry[] = [];
   const manifest: { entries: MountEntry[]; degraded: boolean } = { entries, degraded: false };
   const sealedSettling: Promise<void>[] = [];
+  /** The planes standing unsynced, by bag (`mountUnsynced`): the wait board's `plane/<bag>` road. */
+  const planeWaiting = new Map<string, EndableWait>();
+  const planeWaitListeners = new Set<() => void>();
+  const planeWaitsMoved = (): void => { for (const listener of [...planeWaitListeners]) listener(); };
   /**
    * A SEALED PLANE WAITS FOR ITS KEY, NEVER FOR A WINDOW. The probe read sound envelopes and no inner byte, so nothing
    * vouches that the document opens. The plane mounts read-only over its own id (the handle the keyed load fills), never
@@ -363,13 +375,78 @@ export async function assembleVessel(keel: VesselKeel): Promise<VesselCoreAssemb
         return;
       }
     }
-    const handle = await resolve(url as AutomergeUrl, bagId);
-    composite.addLayer({ bagId, store: new AutomergeDocStore(handle, bagId, wearOf(repo)), writable: true, defaultWritable: false });
-    if (sealedUnopened(handle) === undefined) { entries.push({ bagId, documentId, status: "mounted" }); return; }
+    const resolving = resolve(url as AutomergeUrl, bagId);
+    const first = await Promise.race([resolving, unsyncedOf(url, resolving)]);
+    if (first === UNSYNCED) { mountUnsynced(bagId, documentId, url, resolving); return; }
+    mountResolved(bagId, documentId, url, first);
+  };
+  /**
+   * A PLANE NO SOURCE HOLDS YET NEVER HOLDS THE BOOT. A joined leaf names its face's shared planes off the admit before any
+   * byte of them rests here, and its own crossing opens them to the hearth only after the face proof, which runs after this
+   * assembly (an unsynced plane proves from the admit's acts). A boot that awaited the bytes here would wait on a fetch its
+   * own gate withholds until the boot passes. So the plane mounts read-only over its own id, its entry reads `pending`, and
+   * it stands on the wait board (`planeWaits`) until a peer's sync lands it; the landing re-mounts it writable over the same
+   * handle, in the same layer seat. The person's word ends the wait: the plane stays read-only and the next boot reads it again.
+   */
+  const unsyncedOf = (url: string, settled: Promise<unknown>): Promise<typeof UNSYNCED> => new Promise((heard) => {
+    const progress = repo.findWithProgress<LarDoc>(url as AutomergeUrl);
+    let off: () => void = () => {};
+    let done = false;
+    const read = (state: { state: string }): void => {
+      if (done || state.state !== "unavailable") return;
+      done = true; off(); heard(UNSYNCED);
+    };
+    off = progress.subscribe(read);
+    read(progress.peek());
+    if (done) off();
+    void settled.then(() => { done = true; off(); }, () => { done = true; off(); });
+  });
+  const mountUnsynced = (bagId: string, documentId: string, url: string, resolving: Promise<DocHandle<LarDoc>>): void => {
+    const own = (repo.handles as Record<DocumentId, DocHandle<LarDoc> | undefined>)[documentId as DocumentId];
+    const reading = own ?? standIn(repo);
+    markStandIn(reading);
+    const at = entries.push({ bagId, documentId, status: "pending", reason: "unsynced: no source holds it yet; it mounts writable once a peer's sync lands it" }) - 1;
+    const store = new AutomergeDocStore(reading, bagId, wearOf(repo));
+    composite.addLayer({ bagId, store, writable: false });
+    let ended = false;
+    planeWaiting.set(bagId, {
+      wait: `plane/${bagId}`,
+      waitsOn: `the ${bagId} plane's bytes (${documentId}), which no source has synced here yet`,
+      blocker: null,
+      ends: "the plane stays read-only for this boot and the next boot reads it again",
+      end: (why: string) => {
+        ended = true;
+        planeWaiting.delete(bagId);
+        entries[at] = { bagId, documentId, status: "pending", reason: `unsynced: the person ended its wait (${why}); it stays read-only, and the next boot reads it again` };
+        planeWaitsMoved();
+        return { plane: bagId, readOnly: true };
+      },
+    });
+    planeWaitsMoved();
+    void resolving.then((handle) => {
+      if (ended) return;
+      planeWaiting.delete(bagId);
+      if (handle === reading && sealedUnopened(handle) === undefined) releaseStandIn(handle);
+      const index = composite.layerIds.indexOf(bagId);
+      composite.removeLayer(bagId);
+      store.dispose();
+      mountResolved(bagId, documentId, url, handle, at, index);
+      planeWaitsMoved();
+    }, (error: unknown) => {
+      if (ended) return;
+      planeWaiting.delete(bagId);
+      entries[at] = { bagId, documentId, status: "pending", reason: `unsynced: its load failed (${error instanceof Error ? error.message : String(error)}); no bytes moved, the next boot reads it again` };
+      planeWaitsMoved();
+    });
+  };
+  const mountResolved = (bagId: string, documentId: string, url: string, handle: DocHandle<LarDoc>, seat?: number, index?: number): void => {
+    const put = (entry: MountEntry): number => { if (seat === undefined) return entries.push(entry) - 1; entries[seat] = entry; return seat; };
+    composite.addLayer({ bagId, store: new AutomergeDocStore(handle, bagId, wearOf(repo)), writable: true, defaultWritable: false }, index !== undefined && index >= 0 ? index : undefined);
+    if (sealedUnopened(handle) === undefined) { put({ bagId, documentId, status: "mounted" }); return; }
     // A SEALED PLANE STILL LOADING, WITH NO PROBE AHEAD OF IT: `waitHandle` held it read-only over its own id (a write
     // refuses by name until the keyed load opens it, and its door moves the bytes aside on integrity evidence). The entry
     // reads `sealed` and moves, in place, as the load ends.
-    const at = entries.push({ bagId, documentId, status: "sealed", reason: "sealed: read-only over its own id while its keyed load waits" }) - 1;
+    const at = put({ bagId, documentId, status: "sealed", reason: "sealed: read-only over its own id while its keyed load waits" });
     sealedSettling.push(sealedLoadEnding(repo.findWithProgress<LarDoc>(url as AutomergeUrl), documentId, keel.sealedRefusalOf).then((ending) => {
       if (ending.status === "opened") { entries[at] = { bagId, documentId, status: "mounted" }; return; }
       if (ending.status === "refused") {
@@ -408,7 +485,9 @@ export async function assembleVessel(keel: VesselKeel): Promise<VesselCoreAssemb
     emit("corpus-ready");
   }
 
-  return { repo, composite, catalogHandle, islandHandle, laresHandle, larariumHandle, coreHash, mountManifest, sealedMounts };
+  const planeWaits = (): readonly EndableWait[] => [...planeWaiting.values()];
+  const onPlaneWaitsMoved = (listener: () => void): (() => void) => { planeWaitListeners.add(listener); return () => { planeWaitListeners.delete(listener); }; };
+  return { repo, composite, catalogHandle, islandHandle, laresHandle, larariumHandle, coreHash, mountManifest, sealedMounts, planeWaits, onPlaneWaitsMoved };
 }
 
 /**

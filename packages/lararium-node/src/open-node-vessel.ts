@@ -5460,6 +5460,8 @@ async function prepareNodeBootOn(
     waits.stand(() => vmManager?.waitRoad() ?? []);
     waits.stand(mempalaceWaitRoad);
     waits.stand(holderJobWaitRoad);
+    // A face plane no source has synced yet (`plane/<bag>`, open-vessel-core `mountUnsynced`).
+    waits.stand(() => [...assembly.planeWaits()]);
     registry.register("vessel-end", async (args) => {
       const named = typeof args["wait"] === "string" ? args["wait"].trim() : "";
       if (named === "") return { verb: "vessel-end", waits: waits.standing() };

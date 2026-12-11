@@ -584,6 +584,10 @@ export interface BrowserVesselResult extends VesselResult<BrowserVesselIslandPoo
    * met with silence. Either way the vessel booted: standing at its own floor is a correct outcome.
    */
   crossed: () => boolean;
+  /** The face planes standing unsynced (`VesselCoreAssembly.planeWaits`): the wait board's `plane/<bag>` road. */
+  planeWaits: VesselCoreAssembly["planeWaits"];
+  /** Hears each move of `planeWaits`; answers its unsubscribe. */
+  onPlaneWaitsMoved: VesselCoreAssembly["onPlaneWaitsMoved"];
   reconnect: () => void;
   /** Reactive crossing snapshot for the served page; peer identity carries the pinned gate key. */
   connectionState: BrowserConnectionState;
@@ -2911,6 +2915,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     larariumDocUrl:   result.assembly.larariumHandle?.url ?? null,
     phase:            "live",
     crossed: () => relayAdapter?.session != null,
+    planeWaits: result.assembly.planeWaits,
+    onPlaneWaitsMoved: result.assembly.onPlaneWaitsMoved,
     reconnect: () => { if (relayAdapter) relayAdapter.represent(relayAdapter.presentation); },
     connectionState,
     siblingChannel: () => siblings?.status() ?? null,
