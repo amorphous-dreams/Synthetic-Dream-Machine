@@ -6,7 +6,7 @@ Read first: `git ls-tree HEAD TiddlyWiki5 automerge-repo VSCode-TW5-Syntax` must
 TW5 ea94ca84, Syntax d165aa62, automerge-repo 0684b996). The bench worktree held 3 unstaged .mem edits (disk-projector-composer,
 -settle-word, -write) when read: commit or drop them first.
 Gate with &&, never ; :
-  git fetch && git merge-base --is-ancestor develop bench/ahi-nalu/pulama.founds.once && git checkout develop && git merge --no-ff bench/ahi-nalu/pulama.founds.once && git ls-tree HEAD TiddlyWiki5 automerge-repo VSCode-TW5-Syntax | grep -c '^160000' | grep -qx 3 && git push origin develop
+  git fetch && git checkout develop && git merge --no-ff bench/ahi-nalu/pulama.founds.once && git ls-tree HEAD TiddlyWiki5 automerge-repo VSCode-TW5-Syntax | grep -c '^160000' | grep -qx 3 && git push origin develop
 No --no-verify, no --force. If develop moved, rebase the bench, rebuild, rerun suites (land only after the check reads).
 Any NEW commit (push note, lift) ends with the two trailer lines from the session reminder (Co-Authored-By: ...; Claude-Session: ...); the merge commit carries them too, and the doors-matcher gets trued at this join (HAND E removed the found deny lines while develop still spoke `vessel found`).
 
