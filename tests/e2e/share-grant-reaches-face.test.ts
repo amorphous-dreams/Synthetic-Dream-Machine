@@ -53,14 +53,14 @@ describe.skipIf(gaps.length > 0)("★ a landed grant reaches its face: a house c
     mkdirSync(process.env["HOME"], { recursive: true });
     // THE CANON SOURCE: the root's own bags/, holding the referee's wiki alone, so the vessel seats it as house canon.
     cpSync(join(REPO_ROOT, "bags", SLUG), join(root, "bags", SLUG), { recursive: true });
-    lar = await openStaged({ root, tag: "grant-reaches", found: async (cli, staged) => {
-      await foundStagedHearth(cli, staged, "steward");
-      for (const [n, name] of [[1, "engineer"], [2, "referee"]] as const) {
-        const p = await cli(["persona", "new", String(n), `name=${name}`, "json=true"]);
-        if (p.code !== 0) throw new Error(`persona ${n} failed (${p.code})\n${p.stdout.slice(-400)}\n${p.stderr.slice(-800)}`);
-      }
-    } });
+    // THE FACES FOUND IN THE ONE FOUNDING ACT (no client opens the vessel key): `persona new` then names and pours each on the
+    // standing vessel.
+    lar = await openStaged({ root, tag: "grant-reaches", found: (cli, staged) => foundStagedHearth(cli, staged, "steward", ["engineer", "referee"]) });
     if (!(await awaitRendezvous(lar))) throw new Error(`the staged daemon reached live but bound no rendezvous:\n${lar.bootLog().slice(-800)}`);
+    for (const [n, name] of [[1, "engineer"], [2, "referee"]] as const) {
+      const p = await lar.cli(["persona", "new", String(n), `name=${name}`, "json=true"]);
+      if (p.code !== 0) throw new Error(`persona ${n} failed (${p.code})\n${p.stdout.slice(-400)}\n${p.stderr.slice(-800)}`);
+    }
     door = await import(TEST_DOOR) as typeof door;
   }, 300_000);
 
