@@ -53,13 +53,60 @@ export async function writeBlobsToCasOpfs(
 }
 
 /**
+ * How many genesis CAS blobs one boot fetches, verifies and writes at once (clockless D: a count, never a clock). The first boot
+ * pulls ~9600 blobs; walked one at a time it spent ~55 s on round trips and per-file writer setup, and a count of this depth
+ * keeps the host's connection pool and the OPFS writer busy without opening every file at once.
+ */
+export const GENESIS_CAS_IN_FLIGHT = 32;
+
+/** Run `each` over `items` with at most `depth` in flight; the first refusal stops new starts and rejects once the flight lands. */
+async function drainCounted<T>(items: Iterable<T>, depth: number, each: (item: T) => Promise<void>): Promise<void> {
+  const it = items[Symbol.iterator]();
+  let failed: { readonly err: unknown } | null = null;
+  const lane = async (): Promise<void> => {
+    for (let next = it.next(); !next.done && failed === null; next = it.next()) {
+      try { await each(next.value); } catch (err) { failed ??= { err }; }
+    }
+  };
+  await Promise.all(Array.from({ length: depth }, lane));
+  if (failed !== null) throw (failed as { readonly err: unknown }).err;
+}
+
+type CasFileHandle = FileSystemFileHandle & {
+  createWritable(): Promise<FileSystemWritableFileStream>;
+  createSyncAccessHandle?(): Promise<{ truncate(n: number): void; write(b: ArrayBufferView, o?: { at?: number }): number; flush(): void; close(): void }>;
+};
+
+/** Write one blob's bytes: the worker's sync handle where it opens (no swap file per write), else the async writable. */
+async function writeCasFile(fileH: CasFileHandle, bytes: Uint8Array): Promise<void> {
+  await holdOpfs(async () => {
+    if (typeof fileH.createSyncAccessHandle === "function") {
+      const sync = await fileH.createSyncAccessHandle().catch(() => null);
+      if (sync) {
+        try {
+          if (opfsReleased()) throw new OpfsReleased();
+          sync.truncate(0);
+          let at = 0;
+          while (at < bytes.byteLength) { const n = sync.write(bytes.subarray(at), { at }); if (n <= 0) throw new Error("[browser-genesis] the OPFS sync handle wrote no bytes"); at += n; }
+          sync.flush();
+          return;
+        } finally { sync.close(); }
+      }
+    }
+    const w = await fileH.createWritable();
+    try { await w.write(bytes.slice()); } finally { await w.close(); }
+  });
+}
+
+/**
  * Fetch each CAS blob named by the seed-derived logical inventory over HTTP (`baseUrl`/cas/<cid>)
  * and write it to the OPFS CAS — the browser face of the byte SOURCE the genesis CRDT
  * does not carry (mirrors the node `mirrorGenesisCasFs`). The genesis static host
  * serves genesis/seed.json + genesis/cas/<cid>; the worker later resolves each by
  * the SAME cid via readCasBlobFromOpfs. Existing files are re-verified before reuse;
  * fetched bytes are verified before they enter OPFS. A missing, unavailable, or
- * tampered named byte rejects boot. Returns the count written.
+ * tampered named byte rejects boot. Returns the count written. Blobs drain
+ * `GENESIS_CAS_IN_FLIGHT` at a time.
  */
 export async function fetchGenesisCasToOpfs(
   manifest: GenesisCasManifest,
@@ -69,45 +116,28 @@ export async function fetchGenesisCasToOpfs(
   const base = baseUrl.replace(/\/$/, "");
   const root = await navigator.storage.getDirectory();
   const cas  = await root.getDirectoryHandle(OPFS_CAS_DIR, { create: true });
-  for (const { cid } of manifest.blobs) {
+  const ensure = async (cid: string, what: string): Promise<void> => {
     let existing: Uint8Array | null = null;
     try { existing = await readCasFileBytes(await cas.getFileHandle(cid)); } catch { /* absent → fetch below */ }
-    if (existing && sha256HexBytesSync(existing) === cid) continue;
+    if (existing && sha256HexBytesSync(existing) === cid) return;
     const res = await fetch(`${base}/cas/${cid}`);
-    if (!res.ok) throw new Error(`[browser-genesis] genesis CAS fetch ${cid} → HTTP ${res.status}`);
+    if (!res.ok) throw new Error(`[browser-genesis] genesis CAS fetch of ${what} ${cid} → HTTP ${res.status}`);
     const bytes = new Uint8Array(await res.arrayBuffer());
-    if (sha256HexBytesSync(bytes) !== cid) {
-      throw new Error(`[browser-genesis] genesis CAS fetch ${cid} failed content-address verification`);
-    }
-    const fileH = await cas.getFileHandle(cid, { create: true });
-    await holdOpfs(async () => {
-      const w = await (fileH as FileSystemFileHandle & { createWritable(): Promise<FileSystemWritableFileStream> }).createWritable();
-      try { await w.write(bytes.slice()); } finally { await w.close(); }
-    });
+    if (sha256HexBytesSync(bytes) !== cid) throw new Error(`[browser-genesis] genesis CAS fetch of ${what} ${cid} failed content-address verification`);
+    await writeCasFile(await cas.getFileHandle(cid, { create: true }) as CasFileHandle, bytes);
     written += 1;
-  }
+  };
+  await drainCounted(manifest.blobs.map((b) => b.cid), GENESIS_CAS_IN_FLIGHT, (cid) => ensure(cid, "the blob"));
   // THE FLOOR'S ENVELOPES REST WHERE ISLANDS READ THEM (floor-design §18 G3), as the node mirror copies them: each envelope a
   // genesis record index names, fetched by its own CID and re-hashed.
+  const envelopes = new Set<string>();
   for (const { cid, mimeType } of manifest.blobs) {
     if (mimeType !== FLOOR_INDEX_MIME) continue;
     const index = await readCasFileBytes(await cas.getFileHandle(cid));
     if (!index) throw new Error(`[browser-genesis] the genesis record index ${cid} rests in no OPFS CAS file`);
-    for (const envelope of floorIndexEnvelopeCids(index, cid)) {
-      let held: Uint8Array | null = null;
-      try { held = await readCasFileBytes(await cas.getFileHandle(envelope)); } catch { /* absent: fetch below */ }
-      if (held && sha256HexBytesSync(held) === envelope) continue;
-      const res = await fetch(`${base}/cas/${envelope}`);
-      if (!res.ok) throw new Error(`[browser-genesis] genesis CAS fetch of the floor envelope ${envelope} → HTTP ${res.status}`);
-      const bytes = new Uint8Array(await res.arrayBuffer());
-      if (sha256HexBytesSync(bytes) !== envelope) throw new Error(`[browser-genesis] genesis CAS fetch of the floor envelope ${envelope} failed content-address verification`);
-      const fileH = await cas.getFileHandle(envelope, { create: true });
-      await holdOpfs(async () => {
-        const w = await (fileH as FileSystemFileHandle & { createWritable(): Promise<FileSystemWritableFileStream> }).createWritable();
-        try { await w.write(bytes.slice()); } finally { await w.close(); }
-      });
-      written += 1;
-    }
+    for (const envelope of floorIndexEnvelopeCids(index, cid)) envelopes.add(envelope);
   }
+  await drainCounted(envelopes, GENESIS_CAS_IN_FLIGHT, (envelope) => ensure(envelope, "the floor envelope"));
   console.log(`[browser-genesis] OPFS CAS: fetched ${written} blob(s) by CID from ${base}/cas`);
   return written;
 }
