@@ -25,7 +25,7 @@ const HEARTH = "aid-of-one-hearth";
 async function place() {
   const repo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
   const placeSeed = new Uint8Array(32).fill(91);
-  const stood = withMemorySecretHome(await foundThePlace({ repo, vesselSeed: placeSeed }), repo);
+  const stood = withMemorySecretHome(await foundThePlace({ repo }), repo);
   const face = (n: number) => foundTheFace({
     vesselTag: testVesselTagDoor(n + 1), repo, daemonHandle: stood.daemonHandle, secretHandle: stood.secretHandle,
     secretRest: { assertSealed: async () => true }, placeVerifyingKey: key(placeSeed), vesselDisplayName: `face-${n}`,
