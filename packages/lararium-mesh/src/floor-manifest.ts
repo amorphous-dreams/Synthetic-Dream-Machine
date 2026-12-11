@@ -434,7 +434,7 @@ export function floorBlobCids(manifestCid: string, m: FloorManifest, offering?: 
 
 /**
  * THE BAGS ONE WIKI'S FLOOR LAYS, in the manifest's slug order: THE CANON FLOOR BY PLACE (`floorAdmits`, `wiki-recipe.ts`)
- * decides each system-canon bag (`lares` on every wiki, `lararium` on the herm/hearth wiki and its own quine wiki alone),
+ * decides each system-canon bag (`lares` on every wiki, `lararium` on the herm/hearth wiki alone),
  * and every other house-canon bag rides as the floor carries it. THE FLOOR STANDS BENEATH EVERY LIVE DOCUMENT
  * (floor-design §1): a bag the stack also composes live keeps its floor records beneath, so the live document carries only what
  * someone changed and a read falls through it to the floor. Both vessels' islands lay their oracle read-face through this one call.

@@ -82,7 +82,7 @@ describe("THE CANON FLOOR BY PLACE (ruling 2026-11-26-canon-floor-by-place)", ()
     expect(recipeFromRecord({ tiddler: { title: recipeUri("catalog", HEARTH_WIKI_SLUG), "bag-stack": `${FLOOR} ${TW5_DOCS}` } } as LarTiddlerRecord, HEARTH_WIKI_SLUG).libraryBags).toBeUndefined();
   });
 
-  test("the oracle read-face lays the bags the place admits: lararium under the hearth and its own quine wiki alone", () => {
+  test("the oracle read-face lays lararium only under the hearth", () => {
     const snap = (title: string) => ({ [title]: { tiddler: { title } } });
     const floor = {
       manifest: { format: "lararium-floor-manifest", engine: "e", plugins: "p", records: { lararium: "a".repeat(64), lares: "b".repeat(64), sdm: "c".repeat(64) } },
@@ -92,7 +92,7 @@ describe("THE CANON FLOOR BY PLACE (ruling 2026-11-26-canon-floor-by-place)", ()
     const titles = (slug: string) => floorBagsFor(floor, slug).flatMap((bag) => [...bag.titles()]).sort();
     expect(titles("plain")).toEqual(["ls", "sd"]);
     expect(titles(HEARTH_WIKI_SLUG)).toEqual(["ll", "ls", "sd"]);
-    expect(titles("lararium")).toEqual(["ll", "ls", "sd"]);
+    expect(titles("lararium")).toEqual(["ls", "sd"]);
     expect(titles("lares")).toEqual(["ls", "sd"]);
   });
 
