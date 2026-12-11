@@ -8,6 +8,9 @@
  *   T4  RED: the pin stands at ANOTHER Nexus: a read at a Nexus the index holds no pin for answers pin-absent, and an
  *       index that hands back a pin standing at another Nexus than the one asked answers pin-other-nexus; neither draws
  *       a dial socket
+ *   T5  RED: a gate that never answers holds the dial (mutual silence); the asker's withdrawal closes the socket and the
+ *       read answers withdrawn by name, never "the gate said nothing"; a frame the gate sends after lands nowhere
+ *       (lar:///waits.end-by-a-hand/dial-gate). CONTROL: nothing but the asker ends the wait.
  */
 import { describe, expect, test } from "vitest";
 import { hearthPinIndex } from "../src/admit-gate-pin.js";
@@ -61,3 +64,30 @@ describe("pullAndVerifyFlow never throws", () => {
     expect(drawn).toBe(0);
   });
 });
+
+test("T5 RED: a silent gate's dial ends by the asker's withdrawal, by name", async () => {
+  const opts = await base();
+  let endClosed = (): void => {};
+  let lateFrame = (_f: Uint8Array | null): void => {};
+  let closes = 0;
+  const silent = {
+    closed: new Promise<void>((r) => { endClosed = r; }),
+    open: () => {},
+    send: () => {},
+    recv: () => new Promise<Uint8Array | null>((r) => { lateFrame = r; }),
+    close: () => { closes += 1; endClosed(); },
+  };
+  const asker = new AbortController();
+  let settled = false;
+  const read = pullAndVerifyFlow("http://peer", { ...opts, dialSocket: () => silent, signal: asker.signal }).finally(() => { settled = true; });
+  for (let i = 0; i < 50; i++) await Promise.resolve();
+  expect(settled, "nothing but the asker ends a silent gate's dial").toBe(false);
+  asker.abort();
+  const res = await read;
+  expect(res).toMatchObject({ ok: false });
+  expect(res.reason).toMatch(/the asker withdrew the read/);
+  expect(closes).toBeGreaterThan(0);
+  lateFrame(new Uint8Array([1, 2, 3]));   // the gate's late verdict lands nowhere
+  for (let i = 0; i < 10; i++) await Promise.resolve();
+});
+
