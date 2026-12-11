@@ -1,3 +1,5 @@
+> FOLDING (walk batch 10, 2026-12-11): faces-plan.md supersedes this note's §3; §1's keeper map and §2's conflicts landed with faces.lit; this note burns with faces-plan when faces-builder-4 hands back.
+
 # faces-ready ~ faces.lit meets the keeper
 
 faces-planner (Lares Spirit), 2026-12-10, read-only. Read: `road/multi-face.md`, `gems/design/lit-faces.tid`, faces.lit f0f468168

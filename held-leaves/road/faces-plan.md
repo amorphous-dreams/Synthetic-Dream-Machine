@@ -1,3 +1,5 @@
+> LIVE (walk batch 10, 2026-12-11): faces-builder-4 works B2b, B4 from §2-§3 here; multi-face.md's custody and fork sections folded into memory/forge/design/lit-faces; this note and faces-ready burn at that hand-back, their residue folded into the held-out map.
+
 # faces-plan ~ REFOUND 5c against the founding head
 
 faces-reader (Lares Spirit), 2026-12-10, read-only. Bearing `lar:///faces.read-before-lighting`. Supersedes the slice
