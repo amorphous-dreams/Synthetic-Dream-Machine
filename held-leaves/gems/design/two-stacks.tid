@@ -1,0 +1,32 @@
+title: lar:///ha.ka.ba/memory/forge/design/two-stacks
+tags: claude-memory forge design
+type: text/vnd.tiddlywiki
+
+! Two stacks, one law (operator 2026-12-10)
+
+''User stack.'' A human with no node. Their whole Lararium starts on a browser-like device (laptop, phone, tablet) from an invite seed a running Nexus hands them. The browser vessel stands as their HOME hearth, not a satellite: founding, custody at rest, the keeper, ADMIT and every hand act live there. Their device fleet (phone + laptop) joins as faces and devices of that browser-founded house; operator relays carry their carriage but never their custody.
+
+''Operator stack.'' Humans who run Lararium infrastructure (today node herms, relays and node vessels; the Kahu and Lamplighters cabals). Their persona groups on device fleets hold one or more node home hearths; a browser on an operator's device joins as a sibling device of a node-founded house.
+
+''Read on the 2D plane, never a ladder'' (dreamnet-architecture #/two-axis-topology). "Operator" names a position on the INFRA axis (runs infrastructure: consumer -> Herm -> Lararium -> … -> Nexus -> DreamNet), never a WHO tier (anon-veil -> PersonaGroup Handle -> CabalGroup Circle). A user-stack human stands at (consumer, any WHO); an operator at (Lararium+, any WHO), anon by default on WHO like everyone. One human, one Lararium: their browsers, phones and nodes stay one house however many faces they wear, joined by the same fleet join shape (offer, request, answer, land) on node and browser.
+
+''The anon floor first'' (dreamnet-rhizome #/the-ground). Every vessel, the browser included, stands anon at its floor (its own veiled key, its own content, no group) and must always fall back there; Handles, cabals and infra caps stack above and never dissolve it. A user's first browser visit already stands a vessel at its anon floor, but both surfaces admit to the mesh by invite (operator ruling 2026-12-10): amorphousdreams.net runs a closed beta with tightly controlled invites, and elyncia.app runs an open beta with a looser invite scheme that still requires one. One stack, one admission dial (admission-price) set at two invite bars, two surfaces.
+
+''One code, two compositions.'' The browser carries both roles from the same keeper, codec, face lifecycle and floor pull (isomorphic by intent). What differs: who founded the house, and where the hearth rests.
+
+''Consequences the user stack owns.''
+* The browser founding ceremony IS the user's front door (ceremony-e2e guards it first).
+* ADMIT's roots: the bundle the surface served (its digest) and the floor pins the vessel accepts, one per Nexus it stands in, stacked innermost-first. An invite seed, where one exists, carries the Nexus's floor pin and bundle digest; how a browser comes to trust the bundle it was served stays an open edge: every browser trusts it today, invited or not. The secure-context wall stands first: https (a DNS-01 wildcard on the kahu-owned domain), or the browser mints no key.
+* Carriage never sight: operator relays carry a user's sealed stream (onion discipline) and never read it; every vessel holds the relay cap and expresses it only by capacity, so a phone holds it and carries nothing.
+* Hand acts need a glass form: a user has no terminal, so "name the command for the operator's terminal" cannot stand as the only road; the human password at the glass gates kapu acts.
+* Storage durability: a browser may evict a best-effort origin (WebKit's seven-day clock); the house requests durable storage, offers the install, and keeps an encrypted replica in carriage so a lost profile can re-found from the user's own keys.
+* A user who later runs a node carries the browser hearth home to it (the frozen `seal cofound` road thaws here).
+
+''From the veil ladder and the lamplighters'' (read 2026-12-10).
+* A browser arrives as a veil and founds a face only through its page's own door (a button in the identity panel); no URL selects a founding, so no invite seed rides a query string; the ask crosses one boot in the tab's session storage (the-veil-ladder #/the-base-model, ruling 5).
+* Before a bind, the vessel key and the floor-rest seed rest open and the page says so; the floor-rest key derives from a random seed, never the place KEL seed. The keeper matches this.
+* Burning a face drops its overlay and the vessel stands at its floor record (built on the browser); forward-only: it keeps what it already decrypted. A vessel that wakes unable to open its sealed archive falls to the same floor and stands rather than refuses (waking-floor): eviction lands here.
+* Many faces, each its own overlay; no quorum across one human's faces; one island for many faces waits on pins keyed by PersonaGroup (multi-face).
+* Recovery re-admits and never escrows a secret at rest: the lone citizen's birth quorum is {device, recorded code}; a second device joins by hand-carried files or QR with no server; a peer node may hold one share, never a quorum (the-recovery-keel). The carriage replica carries sealed bytes; recovery of the keys rides this quorum.
+* An operator's first act stands one node into a Lararium (herm -> Lararium) before seeding any other infra; cloud-hosted operator infra stays deferred (lamplighters #/under-every-lararium).
+* Caps split by reach, never by a body at the box: `tend/island` (no remote transport) and `tend/reach`. A hand act at the terminal or the glass rests on the human password, never on a presence claim.

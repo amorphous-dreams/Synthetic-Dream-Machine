@@ -1,0 +1,30 @@
+title: lar:///ha.ka.ba/memory/forge/design/lit-faces
+tags: forge-design pulama faces
+type: text/vnd.tiddlywiki
+caption: LIT faces, ADMIT images ~ the pūlama's two words (condensed 2026-12-10)
+
+! The rotating hearthfire
+The house holds many daemon faces of one human; the operator ''rotates'' the hearth by wearing a face, and what lies in easy reach (data shards, TW5 capability, AI and CI reachability) follows the worn and lit faces. Hospitality first, narrowing when needed, ocap style.
+
+! Two words, unblurred
+* ''LIT'' names the one reach state: lit means wearable means reachable by AI and CI. A dark face refuses `face-dark` by name.
+* ''ADMIT'' names image trust alone: which container image the keeper trusts (the founding's light, `light admit=true`, kūkulu's lei). `pulama unadmit <digest>` revokes.
+
+! The doors
+* The founding lights every face it founds.
+* `lares pulama light [faces…] [admit=true]`: the one operator door to light. The founding's light frame and wear's pūlama dial ride the same keeper op internally; rebuild, hoala, wear, up and `rite kukulu` name the door instead of asking for a route.
+* `lares pulama lock [faces…]`: darkens live; bare `lock` darkens all.
+* `lares wear N`: rotates among lit faces; on a locked vessel it dials the pūlama, no route asked.
+* `lares pulama status`: sealed · lit · worn per face, plus one image line.
+* An unlit pūlama answers a hello at once with `pending` and holds it; the vessel composes on that frame; the hand's light lets the held hello through. No clock waits (FIRST_DIAL_SILENCE_MS burned).
+
+! Burned words
+lend / lent / lent-faces (now lit / `litSet()` / lit-faces-*); the old internal `lit` for composed sibling actors (now `composed`); `vault unlock`; `--flags` on operator surfaces (`name=value`; the daemon's internal `--root`/`--port` stay).
+
+! Owed
+`unadmit` has no shim route or help row; rotation order lacks a named test; a vessel no pūlama keeps cannot open by product door (the test harness opens it over the owner socket); whether the image leg's no-pūlama `up` should refuse waits on the operator's live walk.
+
+!! A quiet tab
+A browser may throttle a background tab or close it without a word. A quiet tab holds its lit faces' keys in memory and its last synced state, and dials nothing on its own (no clock decides): the status reads `disconnected · re-dials on next use`, and the person's next act, or a real edge (the tab waking, the socket's name appearing), re-dials once. A tab close is a hum nobody announced: the keeper's custody survives a vessel-worker restart, never a closed tab, so the lit set ends there and the next open lights afresh.
+
+''Cross-face recall across lit faces'' (operator, 2026-12-10, named as the vota system; trued to the code the same day). A seat wearing face A reads a lit face B by `target=<B>` on the read verbs (`wiki-filter`, `wiki-render`, `wiki-status`, `meme-list`, `tiddler-get`: CROSS_FACE_READ_VERBS, lararium-mesh/src/cross-face-reach.ts:38); B's own engine answers (face-lane.ts), B's private bags refuse `cross-face-private`, writes refuse, and a face neither worn nor lit refuses `face-not-open`. A votum carries intents to a face (face-intent-plane: join, act, ward, put/delete), never matches: its receipt keeps counts, and no body rides an entry. So: frictionless rotation, plus consented recall over lit faces' non-private bags. Faces govern easy reach, never total access (operator 2026-12-10): the worn and locked face decides what a stream reaches by default, and the house carries no wall anxiety about disk.

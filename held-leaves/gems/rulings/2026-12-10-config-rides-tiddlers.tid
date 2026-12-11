@@ -1,0 +1,11 @@
+title: lar:///ha.ka.ba/memory/rulings/2026-12-10-config-rides-tiddlers
+tags: ruling config env
+type: text/vnd.tiddlywiki
+caption: Config rides tiddlers, never env vars
+
+Operator, 2026-12-10, verbatim: "Note as we use tw5 virtual machines (each wiki), env vars really don't serve things like configs that a tiddler & the bagstack & plug-in vs live shadowing may drive in more kupono fashion."
+
+Read as law:
+* A setting a wiki or the house reads lives as a config tiddler (`$:/config/lares/…`): its default ships as a plugin shadow in the bag that owns the feature; an operator or face overrides it live in the layer the bagstack resolves (house, face, wiki), and deleting the override lets the shadow answer again.
+* The bagstack carries scope (house-wide, per face, per wiki) that one process-wide env var cannot; a live override syncs, rides history, and projects like any record.
+* Env vars keep only what a process needs before any wiki stands: the house root (`LAR_ROOT`) and the sockets or paths a container hands its child. Everything else a reader turns becomes a config tiddler or burns.

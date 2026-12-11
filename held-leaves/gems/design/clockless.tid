@@ -1,0 +1,18 @@
+title: lar:///ha.ka.ba/memory/forge/design/clockless
+tags: claude-memory forge design
+type: text/vnd.tiddlywiki
+
+! Clockless ~ the six timing patterns (operator 2026-12-10: "delete all clocks/timers, find more pono ways to do timings"; landed by lanes F and S)
+
+An attacker owns every clock and no global now exists, so no clock decides. A record's own time field may stamp testimony (the evergreen witness counts what remains); nothing waits, retries, expires or tunes by elapsed time.
+
+* ''H ~ hold the handshake or receipt.'' Subscribe before send; pending/running holds; a correlated terminal answer settles; a socket close ends transport ownership and reads as outcome-unknown (read the receipt once, never dispatch again), never as a duration lapse.
+* ''E ~ let the owner or transport speak.'' Child exit, socket close, abort, wake, topology change, filesystem event. Subscribe first, then reread the authoritative state. A dropped remote peer stays disconnected until a real edge or the person's next act re-dials once; no reconnect verb, no retry ladder.
+* ''D ~ drain on arrival.'' The first item owes one host drain; take at most the count/byte depth, never splitting a family; land only on durable success; arrivals during the flight ride the next wave. A refusal holds on its cause or the person's retry (servo: the count law).
+* ''C ~ compare content or causal heads.'' Automerge heads, CIDs, request ids, realm rolls (causal ordinals, not seconds). Carriage pulls on a verified signed announcement of changed heads.
+* ''P ~ let the person or the owner end it.'' Signals, receipt withdrawal, drop, the browser's trusted act. Silence shows as a visible pending state; progress is evidence, never a lease.
+* ''S ~ let the substrate bound its own operation.'' An OS, git, SQLite, Docker or CI bound may report "did not complete"; it never reports absence, revokes a face, or turns silence into success.
+
+Tells: a test that fakes a clock to prove a timer; a hold with no end (a known gap declares itself and moves on); a settle window that was quietly absorbing duplicate notifies.
+
+''Instances from the keeper's landing (2026-12-10).'' Let the owner speak: a dying browser vessel worker held its OPFS files ~3 s past terminate, so a reset's removeEntry refused; the cure lets the worker close every handle and answer "released" while the tab holds a Web Lock until that answer, and the burn waits on the lock, naming the wait (47530f184). Bound by count: a boot scan that lazy-loaded every skinny floor header held ~7800 CAS reads in flight; the cure skips skinny records, caps the lazy drain at 16 and joins concurrent fetches (4638e0365); the genesis fetch drains 32 at a time (ef901c374). No clock decides in any of the three.

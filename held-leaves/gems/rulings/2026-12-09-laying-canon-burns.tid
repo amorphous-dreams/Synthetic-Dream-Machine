@@ -1,0 +1,20 @@
+description: Operator 2026-12-09: laying canon burns as stale crud; canon reaches every wiki lazily by CID (the floor) and CRDT holds only live edits ~ a DEEP YIN re-wire
+memory-kind: ruling
+ruled: 2026-12-09
+tags: stage/ruling
+title: lar:///ha.ka.ba/memory/rulings/2026-12-09-laying-canon-burns
+
+!! Laying canon burns; the floor carries canon (operator, 2026-12-09)
+
+The operator: "Stale crud from before the 'canon gets delivered lazily via CID, only live edits sit on top in CRDT space' 'wiki recipe floor' cut. Approved, with that lens (this needs DEEP re-wiring and burning old code and ideas about 'laying canon' anyway). DEEP YIN re-wiring, I expect a LOT of lines of code and tests cut."
+
+And: "We do want new git pulls with new canon loaded somehow" ~ for a house installed by cloning the repo, and for a later release-package path where the Kahu cabal cuts release CIDs.
+
+* Canon reaches every wiki lazily by content address from a manifest beneath (the floor); CRDT documents hold only live edits above it, each carrying `meta.floorBase`; a write equal to the floor clears its entry.
+* No lay step anywhere: no canon ingest wave, no settle on canon, no base pinning. `vessel lay`'s canon leg, top-level `ingest` and `vessel rite founding`'s lay step leave.
+* A checkout house rehashes `bags/` at boot and on change hints; pulled canon goes live on the next hint, `git pull` standing as the operator's act. Only the steward's `release cut` makes a floor that leaves the house.
+* The floor CID hashes the same canonical record envelope the census hashes (one function).
+
+''Supersedes'': kukulu-lay-asks's canon mirror leg wherever it lays canon; the runbook's `lares vessel lay canon=true` founding step; reorg lean 3 (cure (b) "as its own crest").
+
+''Canon home'': the floor carriers (lares/engine.floor.pins, lararium/mesh/island-protocol-floor-answer) and founding-runbook #/found (the lay line burns); design: held-leaves/reorg/floor-design.md §0, §14–17 until it burns.

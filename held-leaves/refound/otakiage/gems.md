@@ -1,0 +1,833 @@
+# Ash survey: lar:///ha.ka.ba/kahua/ (old era), read-only survey 2026-12-09
+
+Source: /home/joshu/.lares/projections/faces/joshua-fontany-engineer/wikis/daemon/ha.ka.ba/kahua/memory (4542 files incl .meta) plus one file each in faces joshua-fontany (wikis) and joshua-fontany-engineer (bags). Verdicts by family; every LIFT and HOLD is named by exact path below. burn-list.txt holds BURN paths plus their .meta siblings.
+
+Verdict key: LIFT-CANON (SDM bag), LIFT-STAGE (memory stage), BURN, HOLD (excluded from the burn list: cited by the tracked repo, owed intent with unverified landing, or flagged for a human read).
+
+## Family table
+
+| family | files | bytes | LIFT-CANON | LIFT-STAGE | HOLD | BURN |
+|---|---|---|---|---|---|---|
+| research | 141 | 1889646 | 0 | 9 | 33 | 99 |
+| claude/project | 214 | 1443811 | 0 | 119 | 0 | 95 |
+| work | 219 | 1099512 | 0 | 0 | 29 | 190 |
+| course | 444 | 862619 | 0 | 0 | 344 | 100 |
+| stream | 1899 | 781385 | 0 | 0 | 0 | 1899 |
+| claude/feedback | 165 | 415921 | 0 | 139 | 0 | 26 |
+| state | 39 | 382193 | 0 | 1 | 2 | 36 |
+| road | 428 | 347578 | 0 | 0 | 1 | 427 |
+| seat | 194 | 337028 | 0 | 0 | 0 | 194 |
+| plan | 16 | 287013 | 0 | 0 | 1 | 15 |
+| spirit | 234 | 205447 | 0 | 0 | 1 | 233 |
+| reference | 16 | 158699 | 5 | 5 | 3 | 3 |
+| wave | 25 | 157924 | 0 | 0 | 5 | 20 |
+| project | 19 | 156154 | 1 | 6 | 5 | 7 |
+| touch | 206 | 151665 | 0 | 0 | 0 | 206 |
+| mandate | 157 | 141367 | 0 | 0 | 0 | 157 |
+| sweep | 6 | 92817 | 0 | 0 | 0 | 6 |
+| claude/reference | 9 | 56193 | 0 | 3 | 0 | 6 |
+| offer | 6 | 36051 | 6 | 0 | 0 | 0 |
+| feedback | 20 | 25085 | 0 | 17 | 0 | 3 |
+| draft | 1 | 20079 | 0 | 0 | 1 | 0 |
+| presence | 48 | 9069 | 0 | 0 | 0 | 48 |
+| reflection | 1 | 8931 | 0 | 1 | 0 | 0 |
+| hooili | 1 | 6525 | 0 | 0 | 0 | 1 |
+| other-face | 2 | 6309 | 0 | 0 | 1 | 1 |
+| claude/user | 4 | 5455 | 0 | 4 | 0 | 0 |
+| art | 3 | 4622 | 3 | 0 | 0 | 0 |
+| template | 3 | 3856 | 2 | 0 | 0 | 1 |
+| summons | 4 | 3533 | 0 | 0 | 0 | 4 |
+| board.tid | 1 | 1968 | 0 | 0 | 0 | 1 |
+| story | 1 | 1526 | 0 | 1 | 0 | 0 |
+| affordance | 1 | 1186 | 0 | 0 | 1 | 0 |
+| lanes | 1 | 398 | 0 | 0 | 0 | 1 |
+| lift | 1 | 247 | 0 | 0 | 0 | 1 |
+| profile | 1 | 228 | 0 | 0 | 0 | 1 |
+
+Totals (files without .meta): HOLD 427, LIFT-CANON 17, BURN 3781, LIFT-STAGE 305
+
+## BURN families and why
+
+- stream (1899): stream-entry trails of spirits; intent landed as commits on develop (latest entry 2026-12-06). Rule: rulings/intent-burns-once-it-lands.
+- road (427): forwarders to course/ (description "Forwarder: moved to ...course/..."); duplicates.
+- touch (206), seat (194), presence (48), mandate (157), spirit (233 handbacks), summons (4), sweep (6): bench/seat/mandate/handback trails of landed lanes; sweeps record earlier burns.
+- work (190): lane work docs of landed lanes (29 cited by tracked code/canon are HOLD).
+- plan (15), wave (20), state (36 ash ledgers and trails): designs and ledgers whose waves landed.
+- research (99): findings landed in code and canon; the six distill-* sheets, rhymes-2026-11-26, cross-house-verbs, hihia-to-kala lift to the stage; 33 HOLD.
+- course set-down rows (100): decided aside 2026-11-21.
+- claude/project BURN (95): designs, handoffs, status and research already in code+canon; claude/feedback BURN (26): crew/model/pool traffic superseded, duplicates; claude/reference BURN (6): stale.
+
+## LIFT-CANON (17)
+
+- art/tree-octopus-plate.tid -> bags/lares/ha.ka.ba/lares/docs/art-sigils/tree-octopus-plate.mem
+- art/tree-octopus-seal.tid -> bags/lares/ha.ka.ba/lares/docs/art-sigils/tree-octopus-seal.mem
+- art/tree-octopus-shrine.tid -> bags/lares/ha.ka.ba/lares/docs/art-sigils/tree-octopus-shrine.mem
+- offer/catmas.mem -> bags/lares/ha.ka.ba/lares/api/pono/catmas.mem (draft offer; reference/discordian-catmas.mem rides as its C1-C8 table)
+- offer/domain-affordances.mem -> bags/lares/ha.ka.ba/lares/api/pono/domain-affordances.mem
+- offer/flowstate-api.tid -> bags/lares/ha.ka.ba/lares/api/pono/flowstate.mem
+- offer/flowstate-docs.tid -> bags/lares/ha.ka.ba/lares/docs/pono/flowstate.mem
+- offer/spirit-seasons.mem -> bags/lares/ha.ka.ba/lares/docs/pono/familiar-spirit.mem#/seasons
+- offer/spirits-speak.mem -> bags/lares/ha.ka.ba/lares/docs/pono/spirit-circle.mem#/speaking
+- project/house-laws.mem -> bags/lares/ha.ka.ba/lares/docs/pono/house-laws.mem (canon cites it 6x)
+- reference/discordian-catmas.mem -> bags/lares/ha.ka.ba/lares/api/pono/catmas.mem (source table; canon cites it 4x)
+- reference/mask-spirit.tid -> bags/lares/ha.ka.ba/lares/spirit/mask-spirit.mem
+- reference/pattern-integrities.mem -> MERGE into bags/lares/ha.ka.ba/lares/docs/pattern-integrities.mem (canon holds a 134-line doc; diff rows first)
+- reference/spirit-brief.mem -> bags/lares/ha.ka.ba/lares/docs/pono/spirit-brief.mem
+- reference/tasked-spirit.tid -> bags/lares/ha.ka.ba/lares/spirit/tasked-spirit.mem (beside iris-sprite.mem; canon cites it 12x)
+- template/mask-spirit.tid -> bags/lares/ha.ka.ba/lares/templates/mask-spirit-card.mem
+- template/tasked-spirit.tid -> bags/lares/ha.ka.ba/lares/templates/tasked-spirit-card.mem
+
+## LIFT-STAGE (305)
+
+Format: old path -> target under lar:///ha.ka.ba/ (claude-memory items keep type/slug; project rulings land under memory/rulings/).
+
+- claude/feedback/ai-peers-step-in-never-glue.tid -> memory/feedback/ai-peers-step-in-never-glue (MEMORY.md standing link)
+- claude/feedback/ais-enter-through-the-doors.tid -> memory/feedback/ais-enter-through-the-doors (MEMORY.md standing link)
+- claude/feedback/alive-plans-live-in-canon.tid -> memory/feedback/alive-plans-live-in-canon
+- claude/feedback/apply-patch-check-paths.tid -> memory/feedback/apply-patch-check-paths
+- claude/feedback/architecture-principles-web3-local-first-tw5-vm-law.tid -> memory/feedback/architecture-principles-web3-local-first-tw5-vm-law
+- claude/feedback/bags-docs-over-tids.tid -> memory/feedback/bags-docs-over-tids
+- claude/feedback/branch-delete-reachability.tid -> memory/feedback/branch-delete-reachability
+- claude/feedback/briefs-end-on-aftermath.tid -> memory/feedback/briefs-end-on-aftermath
+- claude/feedback/briefs-live-in-the-lararium.tid -> memory/feedback/briefs-live-in-the-lararium (MEMORY.md standing link)
+- claude/feedback/browser-is-one-entity-stack.tid -> memory/feedback/browser-is-one-entity-stack (MEMORY.md standing link)
+- claude/feedback/build-the-end-state.tid -> memory/feedback/build-the-end-state
+- claude/feedback/builders-commit-on-feature.tid -> memory/feedback/builders-commit-on-feature
+- claude/feedback/cap-native-parser-runs.tid -> memory/feedback/cap-native-parser-runs
+- claude/feedback/changelog-in-aftermath-sweep.tid -> memory/feedback/changelog-in-aftermath-sweep
+- claude/feedback/character-sweeps-hit-four-classes.tid -> memory/feedback/character-sweeps-hit-four-classes
+- claude/feedback/claude-projects-source-of-truth.tid -> memory/feedback/claude-projects-source-of-truth
+- claude/feedback/close-open-work-before-founding.tid -> memory/feedback/close-open-work-before-founding
+- claude/feedback/code-lives-in-the-wiki-vm.tid -> memory/feedback/code-lives-in-the-wiki-vm (MEMORY.md standing link)
+- claude/feedback/collide-the-instrument.tid -> memory/feedback/collide-the-instrument
+- claude/feedback/commit-isolation-parallel-codex.tid -> memory/feedback/commit-isolation-parallel-codex
+- claude/feedback/commit-lar-uri.tid -> memory/feedback/commit-lar-uri
+- claude/feedback/commit-message-backtick-hazard.tid -> memory/feedback/commit-message-backtick-hazard
+- claude/feedback/communication-rules-e-prime-ooda-ha.tid -> memory/feedback/communication-rules-e-prime-ooda-ha
+- claude/feedback/confidence-and-register-unpinned.tid -> memory/feedback/confidence-and-register-unpinned
+- claude/feedback/continuity-seat-greps.tid -> memory/feedback/continuity-seat-greps
+- claude/feedback/contract-bends-for-flow.tid -> memory/feedback/contract-bends-for-flow
+- claude/feedback/contract-change-sweeps-every-harness.tid -> memory/feedback/contract-change-sweeps-every-harness
+- claude/feedback/crosslink-in-aftermath-sweep.tid -> memory/feedback/crosslink-in-aftermath-sweep
+- claude/feedback/custody-reads-collide-opus-blind.tid -> memory/feedback/custody-reads-collide-opus-blind
+- claude/feedback/decide-dont-hold.tid -> memory/feedback/decide-dont-hold (MEMORY.md standing link)
+- claude/feedback/derive-dont-enumerate.tid -> memory/feedback/derive-dont-enumerate
+- claude/feedback/dist-is-shared-mutable.tid -> memory/feedback/dist-is-shared-mutable
+- claude/feedback/draft-layers-project.tid -> memory/feedback/draft-layers-project (MEMORY.md standing link)
+- claude/feedback/e2e-scratch-root-not-bags.tid -> memory/feedback/e2e-scratch-root-not-bags
+- claude/feedback/ejing-collapses-own-uncertainty.tid -> memory/feedback/ejing-collapses-own-uncertainty
+- claude/feedback/enact-now-not-tomorrow.tid -> memory/feedback/enact-now-not-tomorrow (MEMORY.md standing link)
+- claude/feedback/evergreen-no-archaeology.tid -> memory/feedback/evergreen-no-archaeology
+- claude/feedback/faces-are-one-human.tid -> memory/feedback/faces-are-one-human (MEMORY.md standing link)
+- claude/feedback/familiar-alone-runs-tests.tid -> memory/feedback/familiar-alone-runs-tests (MEMORY.md standing link)
+- claude/feedback/familiar-runs-kukulu.tid -> memory/feedback/familiar-runs-kukulu (MEMORY.md standing link)
+- claude/feedback/family-is-a-household-nexus.tid -> memory/feedback/family-is-a-household-nexus
+- claude/feedback/family-sunset-needs-care.tid -> memory/feedback/family-sunset-needs-care (MEMORY.md standing link)
+- claude/feedback/fixture-that-declares-is-a-carrier.tid -> memory/feedback/fixture-that-declares-is-a-carrier
+- claude/feedback/flowstate-dials-2026-12-02.tid -> memory/feedback/flowstate-dials-2026-12-02 (MEMORY.md standing link)
+- claude/feedback/flowstate-pattern-integrity.tid -> memory/feedback/flowstate-pattern-integrity (MEMORY.md standing link)
+- claude/feedback/full-lar-titles.tid -> memory/feedback/full-lar-titles
+- claude/feedback/full-suites-before-span-push.tid -> memory/feedback/full-suites-before-span-push
+- claude/feedback/grounds-before-wins.tid -> memory/feedback/grounds-before-wins
+- claude/feedback/half-build-instrument.tid -> memory/feedback/half-build-instrument
+- claude/feedback/hearth-names-ai-sessions.tid -> memory/feedback/hearth-names-ai-sessions
+- claude/feedback/hospitality-not-permission-anxiety.tid -> memory/feedback/hospitality-not-permission-anxiety (MEMORY.md standing link)
+- claude/feedback/house-manages-its-tools.tid -> memory/feedback/house-manages-its-tools (MEMORY.md standing link)
+- claude/feedback/kill-pattern-matches-self.tid -> memory/feedback/kill-pattern-matches-self
+- claude/feedback/land-only-after-the-check-reads.tid -> memory/feedback/land-only-after-the-check-reads (MEMORY.md standing link)
+- claude/feedback/lares-talk-out-before-surfacing.tid -> memory/feedback/lares-talk-out-before-surfacing
+- claude/feedback/lares-up-raises.tid -> memory/feedback/lares-up-raises
+- claude/feedback/lean-briefs-wiki-unfolds.tid -> memory/feedback/lean-briefs-wiki-unfolds (MEMORY.md standing link)
+- claude/feedback/lprime-code-comments.tid -> memory/feedback/lprime-code-comments (MEMORY.md standing link)
+- claude/feedback/main-session-watches-develop-ci.tid -> memory/feedback/main-session-watches-develop-ci
+- claude/feedback/measure-both-sides-of-a-boundary.tid -> memory/feedback/measure-both-sides-of-a-boundary
+- claude/feedback/meme-only-needs-no-ci.tid -> memory/feedback/meme-only-needs-no-ci
+- claude/feedback/meme-wikilink-convention.tid -> memory/feedback/meme-wikilink-convention
+- claude/feedback/mutability-at-the-root.tid -> memory/feedback/mutability-at-the-root
+- claude/feedback/never-kill-minus-one.tid -> memory/feedback/never-kill-minus-one
+- claude/feedback/never-no-verify.tid -> memory/feedback/never-no-verify (MEMORY.md standing link)
+- claude/feedback/never-stash-on-shared-tree.tid -> memory/feedback/never-stash-on-shared-tree
+- claude/feedback/never-stop-before-kukulu.tid -> memory/feedback/never-stop-before-kukulu (MEMORY.md standing link)
+- claude/feedback/no-admin-org-scope.tid -> memory/feedback/no-admin-org-scope
+- claude/feedback/no-crdt-doc-survives.tid -> memory/feedback/no-crdt-doc-survives
+- claude/feedback/no-edits-during-inplace-tools.tid -> memory/feedback/no-edits-during-inplace-tools
+- claude/feedback/no-has-lowered-for-architecture.tid -> memory/feedback/no-has-lowered-for-architecture
+- claude/feedback/no-holding-for-the-operator.tid -> memory/feedback/no-holding-for-the-operator (MEMORY.md standing link)
+- claude/feedback/no-new-shim-verbs.tid -> memory/feedback/no-new-shim-verbs (MEMORY.md standing link)
+- claude/feedback/no-open-slot-at-close.tid -> memory/feedback/no-open-slot-at-close
+- claude/feedback/no-post-yield-recap.tid -> memory/feedback/no-post-yield-recap
+- claude/feedback/no-standing-load-tests.tid -> memory/feedback/no-standing-load-tests
+- claude/feedback/nothing-preselected.tid -> memory/feedback/nothing-preselected
+- claude/feedback/one-mind-many-bodies.tid -> memory/feedback/one-mind-many-bodies (MEMORY.md standing link)
+- claude/feedback/oracle-every-five-turns.tid -> memory/feedback/oracle-every-five-turns
+- claude/feedback/otakiage-at-every-land.tid -> memory/feedback/otakiage-at-every-land
+- claude/feedback/otakiage-no-overburn.tid -> memory/feedback/otakiage-no-overburn
+- claude/feedback/outward-facing-register.tid -> memory/feedback/outward-facing-register
+- claude/feedback/pace-by-mana-ledger.tid -> memory/feedback/pace-by-mana-ledger (MEMORY.md standing link)
+- claude/feedback/patterns-need-three.tid -> memory/feedback/patterns-need-three (MEMORY.md standing link)
+- claude/feedback/pentabarf-v-collide-canon.tid -> memory/feedback/pentabarf-v-collide-canon
+- claude/feedback/phantom-harness-worktrees.tid -> memory/feedback/phantom-harness-worktrees (MEMORY.md standing link)
+- claude/feedback/pin-sonnet-on-readers.tid -> memory/feedback/pin-sonnet-on-readers
+- claude/feedback/pool-ruling-2026-11-29.tid -> memory/feedback/pool-ruling-2026-11-29 (MEMORY.md standing link)
+- claude/feedback/powers-is-operator-solo.tid -> memory/feedback/powers-is-operator-solo
+- claude/feedback/prefer-functor-terms.tid -> memory/feedback/prefer-functor-terms
+- claude/feedback/put-text-dash-is-literal.tid -> memory/feedback/put-text-dash-is-literal
+- claude/feedback/quiet-tick-one-sigil.tid -> memory/feedback/quiet-tick-one-sigil
+- claude/feedback/raise-each-landing.tid -> memory/feedback/raise-each-landing (MEMORY.md standing link)
+- claude/feedback/read-context-yourself.tid -> memory/feedback/read-context-yourself
+- claude/feedback/read-lares-freely-change-with-approval.tid -> memory/feedback/read-lares-freely-change-with-approval (MEMORY.md standing link)
+- claude/feedback/receipts-only-where-no-memory-reaches.tid -> memory/feedback/receipts-only-where-no-memory-reaches (MEMORY.md standing link)
+- claude/feedback/red-test-never-runs-a-real-gate.tid -> memory/feedback/red-test-never-runs-a-real-gate
+- claude/feedback/red-tests-first.tid -> memory/feedback/red-tests-first
+- claude/feedback/refusals-name-cures.tid -> memory/feedback/refusals-name-cures
+- claude/feedback/regenesis-commit-untracked-cas.tid -> memory/feedback/regenesis-commit-untracked-cas
+- claude/feedback/restand-first-at-pivots.tid -> memory/feedback/restand-first-at-pivots (MEMORY.md standing link)
+- claude/feedback/road-wording-is-not-a-ruling.tid -> memory/feedback/road-wording-is-not-a-ruling
+- claude/feedback/run-the-whole-e2e-set.tid -> memory/feedback/run-the-whole-e2e-set
+- claude/feedback/seed-is-the-param-spec.tid -> memory/feedback/seed-is-the-param-spec (MEMORY.md standing link)
+- claude/feedback/set-down-means-topic.tid -> memory/feedback/set-down-means-topic
+- claude/feedback/shard-code-with-heleuma-dam.tid -> memory/feedback/shard-code-with-heleuma-dam (MEMORY.md standing link)
+- claude/feedback/silent-zero-instruments.tid -> memory/feedback/silent-zero-instruments
+- claude/feedback/spirit-launch-invocation.tid -> memory/feedback/spirit-launch-invocation
+- claude/feedback/spirit-status-line.tid -> memory/feedback/spirit-status-line
+- claude/feedback/spirits-have-network.tid -> memory/feedback/spirits-have-network (MEMORY.md standing link)
+- claude/feedback/spirits-leave-no-watchers.tid -> memory/feedback/spirits-leave-no-watchers
+- claude/feedback/spirits-own-tests-live-house-qa.tid -> memory/feedback/spirits-own-tests-live-house-qa (MEMORY.md standing link)
+- claude/feedback/spirits-talk-through-msg.tid -> memory/feedback/spirits-talk-through-msg
+- claude/feedback/stability-first-no-security.tid -> memory/feedback/stability-first-no-security (MEMORY.md standing link)
+- claude/feedback/stale-dist-reads-as-no-test-files.tid -> memory/feedback/stale-dist-reads-as-no-test-files
+- claude/feedback/standing-orders-consume-the-course.tid -> memory/feedback/standing-orders-consume-the-course (MEMORY.md standing link)
+- claude/feedback/stop-overconstraining-spirits.tid -> memory/feedback/stop-overconstraining-spirits (MEMORY.md standing link)
+- claude/feedback/summon-attention-sigils.tid -> memory/feedback/summon-attention-sigils
+- claude/feedback/sweeps-never-regex-foreign-argv.tid -> memory/feedback/sweeps-never-regex-foreign-argv (MEMORY.md standing link)
+- claude/feedback/tamper-probes-move-decoded-bytes.tid -> memory/feedback/tamper-probes-move-decoded-bytes
+- claude/feedback/tiddler-put-fields-not-tid-file.tid -> memory/feedback/tiddler-put-fields-not-tid-file
+- claude/feedback/tiddlers-not-rows.tid -> memory/feedback/tiddlers-not-rows (MEMORY.md standing link)
+- claude/feedback/trust-the-spirits-in-alpha.tid -> memory/feedback/trust-the-spirits-in-alpha (MEMORY.md standing link)
+- claude/feedback/turn-frame-panel-carrier.tid -> memory/feedback/turn-frame-panel-carrier
+- claude/feedback/turns-land-as-stream-entries.tid -> memory/feedback/turns-land-as-stream-entries (MEMORY.md standing link)
+- claude/feedback/tw5-upstream-code-style.tid -> memory/feedback/tw5-upstream-code-style
+- claude/feedback/typecheck-reads-source-binary-reads-dist.tid -> memory/feedback/typecheck-reads-source-binary-reads-dist
+- claude/feedback/unblur-by-ownership.tid -> memory/feedback/unblur-by-ownership
+- claude/feedback/ux-prototypes-are-tw5-tiddlers.tid -> memory/feedback/ux-prototypes-are-tw5-tiddlers (MEMORY.md standing link)
+- claude/feedback/waiters-in-bash-scripts.tid -> memory/feedback/waiters-in-bash-scripts (MEMORY.md standing link)
+- claude/feedback/ward-regrammar-sword-close.tid -> memory/feedback/ward-regrammar-sword-close
+- claude/feedback/web3-only-lares-stack-kowloon-is-external.tid -> memory/feedback/web3-only-lares-stack-kowloon-is-external
+- claude/feedback/weld-test-before-rename.tid -> memory/feedback/weld-test-before-rename
+- claude/feedback/wiki-primary-over-markdown.tid -> memory/feedback/wiki-primary-over-markdown
+- claude/feedback/wikis-stand-lit.tid -> memory/feedback/wikis-stand-lit
+- claude/feedback/workspace-is-wider-than-packages.tid -> memory/feedback/workspace-is-wider-than-packages
+- claude/feedback/worktree-hook-git-env.tid -> memory/feedback/worktree-hook-git-env
+- claude/feedback/yield-sigil-last.tid -> memory/feedback/yield-sigil-last
+- claude/feedback/yin-yang-chao-permission.tid -> memory/feedback/yin-yang-chao-permission
+- claude/project/ahu-family-quoteblock-floor.tid -> memory/rulings/ahu-family-quoteblock-floor
+- claude/project/alpha-admits-everything.tid -> memory/rulings/alpha-admits-everything (MEMORY.md standing link)
+- claude/project/alpha-line-no-back-compass.tid -> memory/rulings/alpha-line-no-back-compass
+- claude/project/alpha-loss-accepted-toward-beta.tid -> memory/rulings/alpha-loss-accepted-toward-beta (MEMORY.md standing link)
+- claude/project/anon-floor-face-stage-zero.tid -> memory/rulings/anon-floor-face-stage-zero
+- claude/project/anon-veil-lift-on-join.tid -> memory/rulings/anon-veil-lift-on-join
+- claude/project/bag-is-user-space-and-meme-verbs.tid -> memory/rulings/bag-is-user-space-and-meme-verbs
+- claude/project/basket-one-rulings-2026-09-11.tid -> memory/rulings/basket-one-rulings-2026-09-11
+- claude/project/bridge-and-reach-plane.tid -> memory/rulings/bridge-and-reach-plane
+- claude/project/browser-persistence-leans.tid -> memory/rulings/browser-persistence-leans
+- claude/project/canon-anchor-gate.tid -> memory/rulings/canon-anchor-gate
+- claude/project/cap-tier-model.tid -> memory/rulings/cap-tier-model
+- claude/project/capture-era3-unretired.tid -> memory/rulings/capture-era3-unretired
+- claude/project/carrier-head-shore.tid -> memory/rulings/carrier-head-shore
+- claude/project/catfood-alpha.tid -> memory/rulings/catfood-alpha (MEMORY.md standing link)
+- claude/project/ci-reads-a-standalone-clone.tid -> memory/rulings/ci-reads-a-standalone-clone
+- claude/project/civic-scale-capability-models.tid -> memory/rulings/civic-scale-capability-models
+- claude/project/cleartext-only-on-disk-projection.tid -> memory/rulings/cleartext-only-on-disk-projection
+- claude/project/clockless-lease-model.tid -> memory/rulings/clockless-lease-model
+- claude/project/council-scout-rulings.tid -> memory/rulings/council-scout-rulings
+- claude/project/critical-procedures-confirm-gate.tid -> memory/rulings/critical-procedures-confirm-gate
+- claude/project/crypto-spine-and-safety-ledger.tid -> memory/rulings/crypto-spine-and-safety-ledger
+- claude/project/daemon-outlives-logout.tid -> memory/rulings/daemon-outlives-logout
+- claude/project/disk-as-replica-rulings.tid -> memory/rulings/disk-as-replica-rulings (MEMORY.md standing link)
+- claude/project/disk-projection-model.tid -> memory/rulings/disk-projection-model
+- claude/project/dogfood-harness-plaintext-survives.tid -> memory/rulings/dogfood-harness-plaintext-survives
+- claude/project/dogfood-keeper-split.tid -> memory/rulings/dogfood-keeper-split
+- claude/project/dreamdom-fork-ruling.tid -> memory/rulings/dreamdom-fork-ruling
+- claude/project/dreamnet-shadowland-frame.tid -> memory/rulings/dreamnet-shadowland-frame
+- claude/project/dueling-caps-design-thread.tid -> memory/rulings/dueling-caps-design-thread
+- claude/project/edit-is-not-publish.tid -> memory/rulings/edit-is-not-publish
+- claude/project/emote-stage-direction.tid -> memory/rulings/emote-stage-direction
+- claude/project/entrance-block-canon.tid -> memory/rulings/entrance-block-canon
+- claude/project/face-intent-plane.tid -> memory/rulings/face-intent-plane
+- claude/project/face-join-and-plane-law.tid -> memory/rulings/face-join-and-plane-law
+- claude/project/face-social-docs-follow-the-face.tid -> memory/rulings/face-social-docs-follow-the-face
+- claude/project/faces-private-cabal.tid -> memory/rulings/faces-private-cabal
+- claude/project/fields-merge-drafts-stand-apart.tid -> memory/rulings/fields-merge-drafts-stand-apart (MEMORY.md standing link)
+- claude/project/first-goalpost-2026-12-02.tid -> memory/rulings/first-goalpost-2026-12-02 (MEMORY.md standing link)
+- claude/project/floor-one-owner-per-registry.tid -> memory/rulings/floor-one-owner-per-registry
+- claude/project/fork-rulings-2026-09-18.tid -> memory/rulings/fork-rulings-2026-09-18
+- claude/project/founding-nexus-infra.tid -> memory/rulings/founding-nexus-infra
+- claude/project/friction-backlog-raise.tid -> memory/rulings/friction-backlog-raise (MEMORY.md standing link)
+- claude/project/full-glass-first.tid -> memory/rulings/full-glass-first (MEMORY.md standing link)
+- claude/project/gesture-places-the-body.tid -> memory/rulings/gesture-places-the-body (MEMORY.md standing link)
+- claude/project/graceful-parsing.tid -> memory/rulings/graceful-parsing
+- claude/project/grain-law.tid -> memory/rulings/grain-law
+- claude/project/grammar-as-tiddlers-rulings.tid -> memory/rulings/grammar-as-tiddlers-rulings
+- claude/project/handle-claim-structured.tid -> memory/rulings/handle-claim-structured
+- claude/project/hands-room-and-porch.tid -> memory/rulings/hands-room-and-porch
+- claude/project/hold-not-keep.tid -> memory/rulings/hold-not-keep (MEMORY.md standing link)
+- claude/project/hostful-names-content-not-residency.tid -> memory/rulings/hostful-names-content-not-residency
+- claude/project/island-capability-record.tid -> memory/rulings/island-capability-record
+- claude/project/isomorphic-by-intent.tid -> memory/rulings/isomorphic-by-intent
+- claude/project/keyhive-pull-in-stance.tid -> memory/rulings/keyhive-pull-in-stance
+- claude/project/lararium-node-milestone-state.tid -> memory/rulings/lararium-node-milestone-state
+- claude/project/lararium-writable-boot.tid -> memory/rulings/lararium-writable-boot
+- claude/project/law-of-fives-invariant-model.tid -> memory/rulings/law-of-fives-invariant-model
+- claude/project/libation-pool-operator-infra.tid -> memory/rulings/libation-pool-operator-infra
+- claude/project/living-grammar-palace.tid -> memory/rulings/living-grammar-palace
+- claude/project/locked-floor-rulings.tid -> memory/rulings/locked-floor-rulings
+- claude/project/mana-triad-retirement.tid -> memory/rulings/mana-triad-retirement
+- claude/project/memory-stage-goal.tid -> memory/rulings/memory-stage-goal
+- claude/project/memory-topology-canon.tid -> memory/rulings/memory-topology-canon
+- claude/project/nalu-as-above-so-below.tid -> memory/rulings/nalu-as-above-so-below (MEMORY.md standing link)
+- claude/project/nexus-gradient-stand-then-connect.tid -> memory/rulings/nexus-gradient-stand-then-connect
+- claude/project/nexus-identity-kahuli-onboarding.tid -> memory/rulings/nexus-identity-kahuli-onboarding
+- claude/project/no-global-now-attacker-clock.tid -> memory/rulings/no-global-now-attacker-clock (MEMORY.md standing link)
+- claude/project/no-global-now-timers.tid -> memory/rulings/no-global-now-timers
+- claude/project/no-vm-on-main-thread.tid -> memory/rulings/no-vm-on-main-thread
+- claude/project/noop-is-not-neutral.tid -> memory/rulings/noop-is-not-neutral
+- claude/project/noosphere-boot-rules-canon.tid -> memory/rulings/noosphere-boot-rules-canon (MEMORY.md standing link)
+- claude/project/null-as-default-inversion.tid -> memory/rulings/null-as-default-inversion
+- claude/project/one-kukulu-lei.tid -> memory/rulings/one-kukulu-lei
+- claude/project/one-name-one-relation.tid -> memory/rulings/one-name-one-relation
+- claude/project/open-phi-ledger.tid -> memory/rulings/open-phi-ledger
+- claude/project/operator-mind-originates.tid -> memory/rulings/operator-mind-originates
+- claude/project/oracle-plane-doc-registry-pattern.tid -> memory/rulings/oracle-plane-doc-registry-pattern
+- claude/project/origin-bag-forwarding-address.tid -> memory/rulings/origin-bag-forwarding-address
+- claude/project/pause-copies-2026-11-19.tid -> memory/rulings/pause-copies-2026-11-19
+- claude/project/persona-admission-lift-and-qr.tid -> memory/rulings/persona-admission-lift-and-qr
+- claude/project/phase3-isomorphic-collapse.tid -> memory/rulings/phase3-isomorphic-collapse
+- claude/project/plane-capacity-law.tid -> memory/rulings/plane-capacity-law
+- claude/project/prefounding-churn-ruling.tid -> memory/rulings/prefounding-churn-ruling
+- claude/project/primary-intent-align-by-capability.tid -> memory/rulings/primary-intent-align-by-capability (MEMORY.md standing link)
+- claude/project/projection-is-a-deliberate-act.tid -> memory/rulings/projection-is-a-deliberate-act
+- claude/project/protocol-alignment-brief.tid -> memory/rulings/protocol-alignment-brief
+- claude/project/radius-doors-reality-tunnel.tid -> memory/rulings/radius-doors-reality-tunnel
+- claude/project/realm-forks-ruled.tid -> memory/rulings/realm-forks-ruled
+- claude/project/recovery-contact-ruling.tid -> memory/rulings/recovery-contact-ruling
+- claude/project/recovery-ruling-layered.tid -> memory/rulings/recovery-ruling-layered
+- claude/project/refound-without-friction.tid -> memory/rulings/refound-without-friction (MEMORY.md standing link)
+- claude/project/registry-filter-law.tid -> memory/rulings/registry-filter-law
+- claude/project/relay-access-rings.tid -> memory/rulings/relay-access-rings
+- claude/project/residency-model-architecture.tid -> memory/rulings/residency-model-architecture
+- claude/project/road-memes-return.tid -> memory/rulings/road-memes-return
+- claude/project/scope-stack-cascade-law.tid -> memory/rulings/scope-stack-cascade-law
+- claude/project/second-operator-and-container-ruling.tid -> memory/rulings/second-operator-and-container-ruling
+- claude/project/sensorium-li-ki-canon.tid -> memory/rulings/sensorium-li-ki-canon
+- claude/project/session-arc-2026-07-11-to-08-01.tid -> memory/rulings/session-arc-2026-07-11-to-08-01
+- claude/project/session-wears-face-model.tid -> memory/rulings/session-wears-face-model
+- claude/project/sidecar-holder-leg-vocabulary.tid -> memory/rulings/sidecar-holder-leg-vocabulary
+- claude/project/single-owner-law.tid -> memory/rulings/single-owner-law
+- claude/project/spirit-as-tree-octopus.tid -> memory/rulings/spirit-as-tree-octopus (MEMORY.md standing link)
+- claude/project/stable-grammar-all-surfaces.tid -> memory/rulings/stable-grammar-all-surfaces (MEMORY.md standing link)
+- claude/project/substrate-not-sovereignty.tid -> memory/rulings/substrate-not-sovereignty
+- claude/project/survive-refound-leap.tid -> memory/rulings/survive-refound-leap
+- claude/project/swarm-controls-in-wiki.tid -> memory/rulings/swarm-controls-in-wiki
+- claude/project/talk-story-conflict-surfacing.tid -> memory/rulings/talk-story-conflict-surfacing
+- claude/project/talk-story-retirement-rite.tid -> memory/rulings/talk-story-retirement-rite
+- claude/project/telarus-origin-and-verbal-canon.tid -> memory/rulings/telarus-origin-and-verbal-canon
+- claude/project/train-q-kupono-grammar.tid -> memory/rulings/train-q-kupono-grammar
+- claude/project/unspoken-name-filter-law.tid -> memory/rulings/unspoken-name-filter-law
+- claude/project/veil-ruling-stage0.tid -> memory/rulings/veil-ruling-stage0
+- claude/project/verification-placement.tid -> memory/rulings/verification-placement
+- claude/project/vessel-door-evergreen.tid -> memory/rulings/vessel-door-evergreen
+- claude/project/wards-bind-daemon-and-kahua.tid -> memory/rulings/wards-bind-daemon-and-kahua
+- claude/project/workbench-follows-the-contract.tid -> memory/rulings/workbench-follows-the-contract
+- claude/project/wsl-vhd-disk-law.tid -> memory/rulings/wsl-vhd-disk-law
+- claude/reference/no-jq-on-host.tid -> memory/reference/no-jq-on-host
+- claude/reference/off-main-thread-engine-laws.tid -> memory/reference/off-main-thread-engine-laws
+- claude/reference/sdm-ftls-arcane-tech-bands.tid -> memory/reference/sdm-ftls-arcane-tech-bands
+- claude/user/house-speaks-creole.tid -> memory/user/house-speaks-creole (MEMORY.md standing link)
+- claude/user/kallisticon-founder.tid -> memory/user/kallisticon-founder
+- claude/user/memetic-wikitext-inspiration.tid -> memory/user/memetic-wikitext-inspiration
+- claude/user/operator-hawaii-roots.tid -> memory/user/operator-hawaii-roots
+- feedback/active-memory-at-the-root.tid -> memory/feedback/active-memory-at-the-root
+- feedback/briefs-as-work-docs.tid -> memory/feedback/briefs-as-work-docs
+- feedback/canon-names-only-live-doors.tid -> memory/feedback/canon-names-only-live-doors
+- feedback/deathless-backup.tid -> memory/feedback/deathless-backup
+- feedback/delete-plain-kapae-over-layers.mem -> memory/feedback/delete-plain-kapae-over-layers
+- feedback/i-launch-through-house-affordances.tid -> memory/feedback/i-launch-through-house-affordances
+- feedback/kairos-not-chronos.tid -> memory/feedback/kairos-not-chronos
+- feedback/kuleana-and-hospitality.tid -> memory/feedback/kuleana-and-hospitality
+- feedback/never-just-wait.tid -> memory/feedback/never-just-wait
+- feedback/no-choice-slot.mem -> memory/feedback/no-choice-slot
+- feedback/spirits-never-relink-the-main-tree.tid -> memory/feedback/spirits-never-relink-the-main-tree
+- feedback/the-door-is-the-pen.tid -> memory/feedback/the-door-is-the-pen
+- feedback/the-house-holds-the-infra.tid -> memory/feedback/the-house-holds-the-infra
+- feedback/uncertainty-lives-in-the-wiki.tid -> memory/feedback/uncertainty-lives-in-the-wiki
+- feedback/wikitext-not-markdown.tid -> memory/feedback/wikitext-not-markdown
+- feedback/work-rides-the-engineer-face.tid -> memory/feedback/work-rides-the-engineer-face
+- feedback/worktrees-live-outside-the-repo.tid -> memory/feedback/worktrees-live-outside-the-repo
+- project/beta-means-freyja-installs.tid -> memory/rulings/beta-means-freyja-installs
+- project/handles-are-entities.mem -> memory/rulings/handles-are-entities
+- project/projection-loom-paused.tid -> memory/rulings/projection-loom-paused
+- project/sigil-whence.mem -> memory/reference/sigil-whence (garden proposal)
+- project/workspaces-hold-capabilities.mem -> memory/rulings/workspaces-hold-capabilities
+- project/wsl-new-home.mem -> memory/forge/wsl-new-home (a LATER intent, unlanded)
+- reference/ash-through-the-tools.tid -> memory/reference/ash-through-the-tools (the o-takiage procedure itself)
+- reference/discordian-oracles.mem -> memory/reference/discordian-oracles
+- reference/freyja.mem -> memory/user/freyja
+- reference/roundtable-pitch-short.tid -> memory/reference/roundtable-pitch-short
+- reference/roundtable-pitch.tid -> memory/reference/roundtable-pitch
+- reflection/first-session-coffee-talk.mem -> memory/reference/first-session-coffee-talk
+- research/cross-house-verbs.tid -> memory/rulings/cross-house-verbs
+- research/distill-2026-11-25-old-tools.tid -> memory/reference/distills/distill-2026-11-25-old-tools
+- research/distill-2026-11-25-stage-2.tid -> memory/reference/distills/distill-2026-11-25-stage-2
+- research/distill-2026-11-25-stage-3.tid -> memory/reference/distills/distill-2026-11-25-stage-3
+- research/distill-2026-11-25-stage-4.tid -> memory/reference/distills/distill-2026-11-25-stage-4
+- research/distill-2026-11-25-stage.tid -> memory/reference/distills/distill-2026-11-25-stage
+- research/distill-2026-11-26.tid -> memory/reference/distills/distill-2026-11-26
+- research/hihia-to-kala.tid -> memory/rulings/hihia-to-kala
+- research/rhymes-2026-11-26.tid -> memory/reference/distills/rhymes-2026-11-26
+- state/operator-environment.tid -> memory/reference/operator-environment
+- story/first-write-friday-the-13th.tid -> memory/reference/first-write-friday-the-13th
+
+## HOLD (427)
+
+### unsigned alias awaits the operator (1)
+- affordance/alias-custody-epoch-fences.tid
+
+### course row state=?: owed intent, landing unverified (86)
+- course/abandon-follow-ups.tid
+- course/affordance-map-addresses.tid
+- course/ai-hosts-take-permissions.tid
+- course/ai-restand-spends-lei.tid
+- course/awakens-crucible.tid
+- course/boot-composer-splits.tid
+- course/bud-founds-beside-living.tid
+- course/canon-glean-settles.tid
+- course/census-presses-an-honest-house.tid
+- course/census-sweeps-inert-docs.tid
+- course/cli-words-plain.tid
+- course/code-lives-in-memes.tid
+- course/comms-ux-next.tid
+- course/course-questions-take-judgment.tid
+- course/drafts-shared-mark.tid
+- course/dreamnet-beyond-waits.tid
+- course/ember-folds-into-keeper-vest.tid
+- course/engine-bulkhead-holds.tid
+- course/epoch-sketch-waits-on-word.tid
+- course/face-island-separates.tid
+- course/face-visit-reads.tid
+- course/floor-release-flips.tid
+- course/hand-door-publish-follow-ups.tid
+- course/held-forks-told-as-stories.tid
+- course/held-saves-edges.tid
+- course/heleuma-every-unbound-file.tid
+- course/herm-startup-polishes.tid
+- course/house-oracle-casts-collide.tid
+- course/house-sweep-clears.tid
+- course/hub-names-catalog-rows.tid
+- course/install-path-stands.tid
+- course/island-reads-leave-ingest.tid
+- course/keep-census-settles.tid
+- course/keep-sealed-ships.tid
+- course/keeper-tails-land-round.tid
+- course/kukulu-lay-stands-off.tid
+- course/kumu-hears-the-names.tid
+- course/land-names-its-face.tid
+- course/lay-wait-reads-early.tid
+- course/lay-writes-canon-unsealed.tid
+- course/lei-raises-after-restart.tid
+- course/many-bodies-joints.tid
+- course/meme-door-patches.tid
+- course/mempalace-prewarm-off.tid
+- course/molt-census.tid
+- course/mu-the-test-corpus-and-ci.tid
+- course/nightly-held-out-reads-develop.tid
+- course/onea-lights-in-parallel.tid
+- course/oracle-practices-across-cultures.tid
+- course/outsider-door-reads-plain.tid
+- course/parity-reads-a-fresh-build.tid
+- course/pool-relation-keys.tid
+- course/pulama-hello-proves.tid
+- course/pulama-unblur.tid
+- course/realm-key-wraps.tid
+- course/realm-roll-recomputes-its-act.tid
+- course/recall-snake-case-refuses.tid
+- course/recard-at-pulama-reads-cold.tid
+- course/recard-ledger-trails-archive.tid
+- course/receipt-roads-hold-alike.tid
+- course/release-beta-walks.tid
+- course/render-trees-by-aperture.tid
+- course/renders-shelf-stands.tid
+- course/restand-rite-resumes.tid
+- course/sealed-heavy-doc-load.tid
+- course/sealed-lane-offer-fallback.tid
+- course/seat-instructions-reach.tid
+- course/seat-names-take-pet-names.tid
+- course/seat-save-lands-draft.tid
+- course/sibling-watcher-shows-standoffs.tid
+- course/sigil-calls-nest.tid
+- course/sigil-key-collisions.tid
+- course/spirit-code-mu-cut.tid
+- course/spirit-hooks-project-scope.tid
+- course/spirits-speak-in-wikis.tid
+- course/stage-memory-trims.tid
+- course/store-door-stall-burst.tid
+- course/swarm-titles-stay-unreachable.tid
+- course/sync-state-key-pin.tid
+- course/tag-add-keeps-one-list.tid
+- course/talk-out-before-the-swarm.tid
+- course/tests-prove-coverage.tid
+- course/wave-lists-read-titles.tid
+- course/workbench-rest-crosses-vessels.tid
+- course/worldline-tells-truly.tid
+- course/write-shows-its-hand.tid
+
+### course row state=open: owed intent, landing unverified (219)
+- course/affordance-seed-domains.tid
+- course/alpha-then-tails-close.tid
+- course/api-owed-rows.tid
+- course/api-survey-cures.tid
+- course/ari-cert-renewal-due.tid
+- course/backlogs-true-in-code.tid
+- course/bin-sync-retires-at-par.tid
+- course/boot-gate-keyhive-proves.tid
+- course/boot-god-method-cuts.tid
+- course/bridge-list-burns-after-refound.tid
+- course/bridges-burn-before-tag.tid
+- course/browser-join-panel-guides.tid
+- course/browser-keys-non-extractable.tid
+- course/browser-leaves-rejoin.tid
+- course/browser-tab-own-session.tid
+- course/browser-vessel-stands.tid
+- course/bundle-empty-wikis-travel.tid
+- course/canon-docs-law-lifts-rest.tid
+- course/canon-owner-table-writes.tid
+- course/canon-revision-stamps-seam.tid
+- course/canon-source-descent-reads.tid
+- course/canon-truing-pin-refusal.tid
+- course/catastrophe-rite-writes.tid
+- course/census-crud-lands-canon.tid
+- course/census-drill-restore-refuses.tid
+- course/checks-owed-small.tid
+- course/cited-sources-open-first.tid
+- course/claude-md-seed-seat-trues.tid
+- course/cleartext-tier-rests-keyed.tid
+- course/code-tiddlers-consumes-scratch.tid
+- course/compose-verdict-recomposes.tid
+- course/conflict-stands-by-name.tid
+- course/content-key-seat-per-face.tid
+- course/cross-face-talk-rules.tid
+- course/crossroads-wiki-inits.tid
+- course/custody-lands-cold-reads.tid
+- course/daemon-private-leaves-release.tid
+- course/dam-gather-never-authorizes.tid
+- course/dam-name-glosses.tid
+- course/dam-revocation-per-species.tid
+- course/dam-wildcard-narrows-positional.tid
+- course/delete-plain-owes-edges.tid
+- course/docs-library-tier-moves.tid
+- course/draft-mark-names-field.tid
+- course/draft-sibling-document.tid
+- course/draft-stale-reads.tid
+- course/drafts-land-stack-order.tid
+- course/drafts-shelf-commits.tid
+- course/edit-flows-back.tid
+- course/elyncia-referee-wiki-remints.tid
+- course/entity-cross-reads-link.tid
+- course/evaluators-rulings-wait.tid
+- course/evergreen-dated-meta-widens.tid
+- course/export-leftover-folders-names.tid
+- course/face-island-worker-splits.tid
+- course/face-light-records-slots.tid
+- course/faceless-defaults-census-doors.tid
+- course/flat-contradictions-rule.tid
+- course/flat-internal-trues.tid
+- course/flat-rulings-fold.tid
+- course/flat-stale-retires.tid
+- course/fleet-join-seat-carries.tid
+- course/floor-seed-reads-commit.tid
+- course/floor-tally-browser-binds.tid
+- course/forks-referee-engineer-rule.tid
+- course/gate-a-blind-spots.tid
+- course/genesis-intake-header-trues.tid
+- course/genesis-region-pins-island.tid
+- course/git-signing-face-attests.tid
+- course/glossary-plain-links.tid
+- course/grade-definition-lands.tid
+- course/grammar-oracle-rebakes.tid
+- course/grammar-weld-gates.tid
+- course/grounds-repoint-burned.tid
+- course/hand-gate-gesture-classes.tid
+- course/handle-code-reads-per-face.tid
+- course/hearth-import-route-once.tid
+- course/help-plain-leads.tid
+- course/host-reads-hearth-bases.tid
+- course/house-git-peer-promotes.tid
+- course/house-preflight-checks.tid
+- course/identity-aside-evidence-removes.tid
+- course/identity-instances-burn.tid
+- course/import-stood-off-names.tid
+- course/install-second-operator-stands.tid
+- course/install-source-splits-writeback.tid
+- course/island-settles-before-stop.tid
+- course/kapae-shadows-clear.tid
+- course/keep-git-requirement-splits.tid
+- course/keep-policy-tiddler-seats.tid
+- course/keep-recipient-rules.tid
+- course/keep-restore-drills.tid
+- course/keep-revision-owes-keep.tid
+- course/keep-sealed-default-ships.tid
+- course/keep-seals-before-write.tid
+- course/keep-second-remote-adds.tid
+- course/keep-unit-per-document.tid
+- course/keep-unit-seals.tid
+- course/keep-whole-before-l35.tid
+- course/landed-lane-tails-close.tid
+- course/lararium-stubs-describe.tid
+- course/law-canon-allow-list.tid
+- course/law-wake-walks.tid
+- course/lei-commit-linearizes.tid
+- course/lei-loom-fences-land.tid
+- course/loop-audit-surfaces-forks.tid
+- course/machinery-contracts-settle.tid
+- course/meme-get-json-exports-family.tid
+- course/memegraph-history-reviews.tid
+- course/memegraph-law-consolidates.tid
+- course/memegraph-links-repair.tid
+- course/merge-queue-returns.tid
+- course/mirror-guard-reds.tid
+- course/mirror-handoff-fails-gradient.tid
+- course/modularity-passes-lift.tid
+- course/mount-words-sweep-rests.tid
+- course/multics-wildcard-verifies.tid
+- course/nfc-records-confirm.tid
+- course/no-json-habit-trims.tid
+- course/node-owner-executes.tid
+- course/notes-pages-recover.tid
+- course/old-house-asks-before-burn.tid
+- course/old-house-sweep-burns.tid
+- course/operator-acts-rest-in-house.tid
+- course/paper-face-mints-standing.tid
+- course/paper-zsh-glob-escapes.tid
+- course/passphrase-reminder-calms.tid
+- course/patch-standard-form-accepts.tid
+- course/pins-budget-follows-wikis.tid
+- course/place-face-bags-seal.tid
+- course/pool-path-migrates.tid
+- course/porkbun-key-hygiene.tid
+- course/presence-cursors-broadcast.tid
+- course/projection-cold-layer-reaches.tid
+- course/promote-writeback-times.tid
+- course/prompt-plain-names-the-act.tid
+- course/pulama-closure-label-hello.tid
+- course/pulama-image-report-unforged.tid
+- course/pulama-session-ticket-binds.tid
+- course/realm-forks-rule.tid
+- course/realm-key-wraps-roster.tid
+- course/realm-operator-gathers.tid
+- course/recovery-door-rotates.tid
+- course/refound-new-handle-mints.tid
+- course/rehearsal-tails-cure.tid
+- course/rehive-seed-proves-identity.tid
+- course/remote-branches-stale-burn.tid
+- course/reseal-verb-calls.tid
+- course/reset-reload-flakes.tid
+- course/rewrite-whole-carrier-measures.tid
+- course/ring-own-hand-narrows.tid
+- course/rite-spend-samples.tid
+- course/road-ashes-otakiage-burns.tid
+- course/road-rank-12-family-door.tid
+- course/road-rank-13a-tools-tiddlers.tid
+- course/road-rank-27-legacy-pyre.tid
+- course/road-rank-2b-lent-reads.tid
+- course/road-rank-3a-full-keep.tid
+- course/road-rank-4f-heal-list.tid
+- course/road-rank-4i-words.tid
+- course/road-rank-4k-asked-write.tid
+- course/road-rank-8-ceremony-channel.tid
+- course/road-rank-9-reset-gate.tid
+- course/road-rank-9d-clock-loop.tid
+- course/road-renders-whole.tid
+- course/roundtable-refusals-rules.tid
+- course/rowkey-config-trues-up.tid
+- course/runbook-refound-block-leads-down.tid
+- course/rusuban-lei-binds.tid
+- course/sdm-citations-repoint.tid
+- course/sdm-clusters-condense.tid
+- course/sdm-memes-burn-fold.tid
+- course/sdm-memes-move.tid
+- course/sealed-store-steps-carry.tid
+- course/seat-title-ratchet-flows.tid
+- course/seat-worn-splits.tid
+- course/share-grant-minter-restart-red.tid
+- course/shelves-model-b-slices.tid
+- course/sibling-engine-forwards-verse.tid
+- course/sibling-restart-checks.tid
+- course/sibling-wiki-reaches-by-face.tid
+- course/slot-put-gate-witnesses.tid
+- course/soak-cadence-begins.tid
+- course/standing-grant-chore-runs.tid
+- course/steward-slot-appends-patch.tid
+- course/story-scratch-machine-walks.tid
+- course/summons-tombstone-verifies.tid
+- course/surface-editor-writes-in-wiki.tid
+- course/tests-holes-close.tid
+- course/tests-keephouse-rolls-out.tid
+- course/tests-mutation-floor-proves.tid
+- course/tests-ratio-reports.tid
+- course/tests-rehome-under-addresses.tid
+- course/tests-silence-never-passes.tid
+- course/tests-source-reading-convert.tid
+- course/text-door-co-types.tid
+- course/tw5-import-bridges.tid
+- course/tw5-upstream-docs-corrects.tid
+- course/unlock-gesture-rules.tid
+- course/up-stale-vessel-names.tid
+- course/veil-ladder-rulings-settle.tid
+- course/vessel-claim-filesystem-probes.tid
+- course/vessel-key-wording-trues-up.tid
+- course/vessel-seat-wears-none.tid
+- course/vessel-sweep-under-lei.tid
+- course/visits-review-tails.tid
+- course/wake-index-ages.tid
+- course/wake-names-stage-edits.tid
+- course/walls-session-kernel-walls.tid
+- course/wiki-plugins-own-offerings.tid
+- course/wiki-retire-follows-up.tid
+- course/wiki-surface-defaults-rule.tid
+- course/window-depth-lights-trees.tid
+- course/wire-legs-face-scope.tid
+- course/work-tiddlers-first-three.tid
+- course/worktrees-landed-sweep.tid
+- course/worn-house-joints-close.tid
+- course/ws-dial-race-audits.tid
+- course/y5b-wire-strings-rebake.tid
+
+### course .mem: open intent, unverified landing (31)
+- course/agent-roots-rewrite.mem
+- course/ai-founder-witness-reads.mem
+- course/ash-doors-carry-the-law.mem
+- course/attention-pattern-integrities-reads.mem
+- course/attention-shrine-attends.mem
+- course/first-votum-chooses.mem
+- course/flat-store-retires.mem
+- course/hand-wall-house-reads.mem
+- course/intent-model-chains-reads.mem
+- course/island-host-hardens.mem
+- course/lares-workbench-founds.json
+- course/mcp-pono-wave1-field-reads.mem
+- course/mcp-pono-wave1-house-reads.mem
+- course/mcp-pono-wave2-field-reads.mem
+- course/mcp-pono-wave2-house-reads.mem
+- course/nexus-first-step-asks.mem
+- course/nexus-release-joints-wait.mem
+- course/place-hello-rules.mem
+- course/pool-head-edges-hold.mem
+- course/presence-rites-sort.mem
+- course/pulama-close-call-off-asks.mem
+- course/referee-walk-frictions.mem
+- course/seat-drops-unknown-args.mem
+- course/seat-rotation-holds.mem
+- course/seed-yield-line-asks.mem
+- course/stage-rest-joins-course.mem
+- course/surface-shrinks-on-every-door.mem
+- course/wake-renders-as-tiddler.mem
+- course/walls-fork-provisional.mem
+- course/worktree-install-main-links-rewrites.mem
+- course/yin-laws-check.mem
+
+### cited by tracked repo (73)
+- course/codex-seats-reach-the-doors.tid
+- course/comms-ux-enacts.mem
+- draft/comms-ux.mem
+- plan/the-house-summons.tid
+- project/backlog-awakens.mem
+- project/browser-mu-from-scratch.mem
+- project/cap-map.mem
+- project/evergreen-keep.mem
+- project/place-and-face-islands.mem
+- reference/five-scales-of-vota.md
+- reference/practices.mem
+- reference/where-things-live.mem
+- research/affordance-map.tid
+- research/alana-reweave.tid
+- research/ci-throughput.tid
+- research/floor-mu.mem
+- research/forge-spaces.tid
+- research/glass-action-buttons.tid
+- research/into-the-vm.tid
+- research/keeper-tessera.tid
+- research/lares-tree-survey.mem
+- research/nexus-auto-update.tid
+- research/restand-log-read.tid
+- research/seat-lares.mem
+- research/spirit-lifecycle-code.mem
+- research/spirits-from-inside.mem
+- research/stable-house.mem
+- research/swarm-forge-design.tid
+- research/test-estate-astra.mem
+- research/the-door-gradient.mem
+- research/tw5-field-forms-crdt-bindings.tid
+- research/wanderjahr.tid
+- research/workbench-rest-gate.mem
+- research/workshop-home.tid
+- research/worldline-meets-the-swarm.mem
+- road/leap-ux-collapse.tid
+- spirit/first-summon-handback-fa4fe1506453.tid
+- state/open-ledger.mem
+- state/outside-pointers.tid
+- wave/first-release.mem
+- wave/kukulu-carries-canon.tid
+- wave/pono-guards-return.tid
+- wave/test-bloat-gate.mem
+- wave/three-skins-two-roads.tid
+- work/affords-surface.tid
+- work/aftermath-burn.tid
+- work/canon-flows.tid
+- work/claims-name-files.tid
+- work/close-folds.tid
+- work/crest-otakiage.tid
+- work/delete-native.tid
+- work/floor-in-the-wiki.tid
+- work/forge-survives-raise.tid
+- work/herm-eyes.tid
+- work/herm-working.tid
+- work/hold-not-keep.tid
+- work/hum-bare.tid
+- work/kukulu-seed.tid
+- work/lane-found.tid
+- work/last-close.tid
+- work/memory-stage.tid
+- work/one-kukulu-lei.tid
+- work/one-proof.tid
+- work/otakiage-lands.tid
+- work/residue-gauge.tid
+- work/residue-in-wiki.tid
+- work/residue-pass.tid
+- work/seat-by-intent.tid
+- work/seat-depth.tid
+- work/source-over-report.tid
+- work/waking-card.tid
+- work/work-door.tid
+- work/work-stamp.tid
+
+### course row state=building: owed intent, landing unverified (6)
+- course/custody-kernel-stands.tid
+- course/custody-misroute-closes.tid
+- course/floor-release-cuts.tid
+- course/pulama-hello-place-signs.tid
+- course/restand-human-survives.tid
+- course/tests-laws-fold.tid
+
+### REVIEW: design research, possible gem (10)
+- research/family-dreamnet.mem
+- research/many-hats-one-hand.mem
+- research/memex-lineage.mem
+- research/pono-hazards.tid
+- research/shore-principles.mem
+- research/spirit-lifecycle-wide.mem
+- research/spirits-from-inside-prior-art.mem
+- research/spirits-from-inside-strangeness.mem
+- research/the-house-molts.mem
+- research/vessel-homes-by-fate.tid
+
+### keeper lei pending (engineer bags face), unlanded intent (1)
+- /home/joshu/.lares/projections/faces/joshua-fontany-engineer/bags/daemon/ha.ka.ba/kahua/memory/research/keeper-lei-pending.tid

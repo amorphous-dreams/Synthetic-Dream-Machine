@@ -1,0 +1,419 @@
+file	answer	root	fate	evidence	gem
+admit-rides-light	build	admit.rides.light	unsure	bc57960bc (rehive.rides.the-pulama-hand/one-chain-with-light) names the neighbour; the row's own reasoning not matched	
+affordance-map-addresses	build	affordance.map.addresses	landed	bags/lares/ha.ka.ba/lares/api/pono/affordance.mem	
+affordance-seed-domains	build	affordance.seed.domains	landed	bags/lares/ha.ka.ba/lares/api/pono/affordance.mem (nine domains, positional law)	
+agent-worldline-launcher-shims	build	agent-worldline.launcher.shims	unsure	bags/lararium/ha.ka.ba/lararium/api/agent-worldline.mem names launcher shim; no code shim or injection history found	
+ai-hosts-take-permissions	build	ai-hosts.take.permissions	unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+alpha-then-tails-close	build	alpha-then.tails.close	landed	75bdb808e bake.adopts.per-ratchet/x0-trued	
+api-owed-rows	build	api.owed.rows	unsure	bags/lares/ha.ka.ba/lares/api/pono/wild-bytes.mem and field-collision.mem (recovery-quorum) stand; rust-toolchain loops unverified	
+api-survey-cures	build	api.survey.cures	landed	416c325ef + 615d9fdcd (concurrency sigils state standing); bags/lares/ha.ka.ba/lares/docs/pono/concurrency-sigils-record.mem	
+ari-cert-renewal-due	build	ari-cert.renewal.due	open	no expiry witness found; renewal date 2027-02-10 still ahead; 0a2595eb2 lands only the civic TLS ledger	renew ARI cert before 2027-02-10, expiry witness near 80 percent elapsed
+attribution-inspiration-holds	build	attribution.inspiration.holds	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+backlogs-true-in-code	build	backlogs.true.in-code	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+base-guard-inverts-control	build	base.guard.inverts-control	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+basket-loops-rule	decision	basket.loops.rule	in-rulings	rulings/2026-11-23-night-asks.tid + state/decisions.mem carry the held forks; b74938015 told the loops	
+beta-past-waits	build	beta.past.waits	unsure	dd402d510 cross-operator ring witness stands; sensorium return and rank 35 still held past beta	
+bin-sync-retires-at-par	build	bin-sync.retires.at-par	unsure	bin/ absent at HEAD but .github/workflows/ci.yml:640-642 still names bin/sync in the keep session parity step	
+boot-composer-splits	build	boot.composer.splits	open	packages/lararium-node/src/open-node-vessel.ts still 6180 lines; plan stands in bags/lares/ha.ka.ba/lares/docs/pono/vessel-regions.mem (1667cc57a)	boot composer splits along boot-order reds into seven regions
+boot-gate-keyhive-proves	build	boot-gate.keyhive.proves	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+boot-god-method-cuts	build	boot.god-method.cuts	open	open-node-vessel.ts still 6180 lines (HEAD); region plan 1667cc57a	
+bridge-list-burns-after-refound	build	bridge-list.burns.after-refound	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+bridges-burn-before-tag	build	bridges.burn.before-tag	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+browser-join-panel-guides	build	browser.join-panel.guides	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+browser-keys-non-extractable	build	browser.keys.non-extractable	landed	bags/lararium/ha.ka.ba/lararium/mesh/secure-context.mem (extractable: false) + bf9534155	
+browser-leaves-rejoin	build	browser.leaves.rejoin	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+browser-mu-from-scratch	build	browser.mu.from-scratch	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+browser-tab-own-session	build	browser.tab.own-session	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+browser-vessel-stands	build	browser.vessel.stands	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+bud-founds-beside-living	decision	bud.founds.beside-living	lift	no ruling found in memory/rulings or bags; no HEAD hit for bud founding split	founding a bud beside a living hearth splits from founding over one (hand alone)
+bundle-empty-wikis-travel	build	bundle.empty-wikis.travel	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+cadence-offer-caller-wires	build	cadence-offer.caller.wires	landed	packages/lararium-mesh/src/cadence-offer.ts (engineWindow) + 39409399c	
+canon-docs-law-lifts-rest	build	canon.docs-law.lifts-rest	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+canon-glean-settles	build	canon.glean.settles	unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+canon-owner-table-writes	build	canon.owner-table.writes	landed	bags/lararium/ha.ka.ba/lararium/api/disk-projection.mem (owner table; 5cd76ed96)	
+canon-revision-stamps-seam	build	canon.revision.stamps-seam	open	no HEAD hit for revision stamp	visible revision stamp in meta plus ruling pointer at joints where the why matters
+canon-source-descent-reads	build	canon-source.descent.reads	landed	3ce171dd9 workspace.takes.the-projection/read-back-follows-descent; packages/lararium-mesh/src/kahu-canon-reach.ts	
+canon-truing-pin-refusal	build	canon.truing.pin-refusal	landed	fca028bc8 seed.offers.never-refuses/pin-refusal-trued	
+capability-default-owed-trues	build	capability-default.owed.trues	open	no HEAD hit for port:open since; bags/lares/ha.ka.ba/lares/api/pono/dreamdom-port-contract.mem holds port:open only	
+carry-door-signs	build	carry.door.signs	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+catastrophe-rite-writes	build	catastrophe.rite.writes	landed	bags/lararium/ha.ka.ba/lararium/mesh/founding-runbook.mem (catastrophe rite) + 9ae8ee864	
+census-crud-lands-canon	build	census.crud.lands-canon	open	packages/lararium-mesh/src/doc-census.ts:22 still cites lar:///ha.ka.ba/kahua/memory/research/stable-house#/crud	repoint doc-census.ts:22 and doc-census-door.ts:13 to canon before the kahua burn
+census-drill-restore-refuses	build	census-drill.restore.refuses	landed	3e86f4269 drill.reads.one-revision/thirteen-b-trued; founding-runbook.mem flipped byte	
+census-presses-an-honest-house			landed	7de7871e4 census-honest (per memory/course/comms-ux-next ledger)	
+census-sweeps-inert-docs	build	census.sweeps.inert-docs	unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+checks-owed-small	build	checks.owed.small	landed	packages/lararium-keyhive/tests/share-remove-revokes.test.ts; packages/lararium-mesh/tests/iris.test.ts (seat-outlives-child)	
+ci-queue-depth-raises	bug	ci.queue-depth.raises	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+cited-sources-open-first	build	cited-sources.open.first	open	no HEAD hit for Gaius; sources unopened per row	
+claude-md-seed-seat-trues	build	claude-md.seed-seat.trues	open	CLAUDE.md:9 still names lar:///ha.ka.ba/lares/docs/pono/seed-seat (meme stands at both docs/pono and api/pono)	
+cleartext-tier-rests-keyed	build	cleartext.tier.rests-keyed	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+cli-whole-refactors	build	cli.whole.refactors	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+cli-words-plain	build	cli.words.plain	unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+code-lives-in-memes	build	code.lives-in-memes	superseded	rulings/2026-11-25-code-lives-in-the-wiki-vm.tid	
+code-tiddlers-consumes-scratch	build	code.tiddlers.consumes-scratch	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+codex-seats-reach-the-doors			unsure	packages/lares-cli cites kahua/memory/course/codex-seats-reach-the-doors (2 cites)	repoint the two code cites before the course burn
+commons-parked-rows	build	commons.parked.rows	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+comms-ux-next			landed	ledger rows 5eafa7d94 sigil-calls-nest, ba81f73cf sigil-key-collisions, 7de7871e4 census-honest; scan-table hoist 20a855fbf left open	
+compose-verdict-recomposes	build	compose.verdict.recomposes	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+conflict-stands-by-name	build	conflict.stands.by-name	superseded	take-disk absent from HEAD source (git grep 0 hits) though 32 commits name it; rulings/2026-11-22-conflicts-surface-as-drafts.tid	
+content-key-seat-per-face	build	content-key.seat.per-face	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+course-questions-take-judgment	build	course.questions.take-judgment	superseded	the course rows burn in this o-takiage walk; no wording pass wanted	
+cross-face-talk-rules	decision	cross-face.talk.rules	lift	no ruling hit for cross-face-origin or lei expiry	default lei expiry, spirit lending in cut 3, cross-face-origin mark placement, rite name
+crossroads-wiki-inits	build	crossroads.wiki.inits	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+custody-kernel-stands	build	custody.kernel.stands	unsure	tools/summon-launch.mjs holds a hand-act gate; no custody kernel module found	
+custody-lands-cold-reads	build	custody-lands.cold.reads	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+custody-misroute-closes	build	custody.misroute.closes	landed	ebf8300c3 rehive.holds.one-face; bags/lares/ha.ka.ba/lares/docs/pono/k15-custody-step-zero.mem	
+daemon-private-leaves-release	decision	daemon.private.leaves-release	lift	no hit	private face daemon wiki memes leave every main release; operator rules what stays canon
+dam-gather-never-authorizes	build	dam.gather.never-authorizes	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+dam-name-glosses	decision	dam.name.glosses	in-rulings	rulings/2026-11-26-affordance-names.tid; bags/lares/ha.ka.ba/lares/api/pono/affordance.mem	
+dam-revocation-per-species	build	dam.revocation.per-species	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+dam-wildcard-narrows-positional	build	dam.wildcard.narrows-positional	open	no HEAD hit for positional wildcard	wildcards in grants only at t2/t3 never t1, snapshotted at grant time
+delete-plain-owes-edges	build	delete.plain.owes-edges	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+dial-refresh-tells-truth	build	dial.refresh.tells-truth	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+docs-library-tier-moves	decision	docs.library-tier.moves	lift	no hit	
+draft-mark-names-field	build	draft.mark.names-field	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+draft-sibling-document	build	draft.sibling.document	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+draft-stale-reads	build	draft.stale.reads	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+drafts-land-stack-order	build	drafts.land.stack-order	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+drafts-parallel-door	build	drafts.parallel.door	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+drafts-shared-mark	build	drafts.shared.mark	unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+drafts-shelf-commits	build	drafts.shelf.commits	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+dreamdom-conformance-goldens	build	dreamdom.conformance.goldens	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+dreamdom-d1-pins	build	dreamdom.d1.pins	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+dreamnet-beyond-waits	build	dreamnet.beyond.waits	unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+dreamnet-offering-doors	build	dreamnet.offering.doors	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+edit-flows-back	build	edit.flows.back	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+elyncia-referee-wiki-remints	build	elyncia-referee.wiki.remints	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+ember-folds-into-keeper-vest	build	ember.folds.keeper-vest	landed	bags/lares/face.keeper.cosigns.mem; packages/lararium-mesh/src/domains.ts (keeper-vest) + a1853a54f	
+engine-bulkhead-holds	build	engine.bulkhead.holds	landed	packages/lararium-mesh/src/doc-load-probe-contract.ts (bulkhead) + 1c056bbfc	
+entity-cross-reads-link	build	entity.cross-reads.link	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+epics-set-down-wait	build	epics.set-down.wait	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+evaluators-rulings-wait	decision	evaluators.rulings.wait	lift	bags/lares/ha.ka.ba/lares/docs/pono/evaluators-one-or-many.mem still carries camera tolerance open	
+evergreen-dated-meta-widens	build	evergreen.dated-meta.widens	landed	bags/lares/ha.ka.ba/lares/api/pono/ever-speaking-present.mem; tools/evergreen-boundary.test.mjs; 6ec0ced2f	
+export-leftover-folders-names	build	export.leftover-folders.names	landed	packages/lares-cli/src/commands/house-bundle.ts (override-bases-unread) + c5fb9952a	
+face-island-browser-twins	build	face-island.browser.twins	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+face-island-separates	build	face.island.separates	unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+face-island-worker-splits	build	face-island.worker.splits	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+face-light-records-slots	build	face.light.records-slots	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+face-visit-reads	build	face.visit.reads	unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+faceless-defaults-census-doors	build	faceless-defaults.census.doors	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+family-s0-lan-glass	build	family.s0.lan-glass	unsure	no HEAD hit for household label	
+family-s1-second-hearth	build	family.s1.second-hearth	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+family-s2-household-nexus	build	family.s2.household-nexus	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+family-s3-own-glass	build	family.s3.own-glass	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+family-s4-walkers	build	family.s4.walkers	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+family-s5-beyond-lan	build	family.s5.beyond-lan	open	renewal date 2027-02-10 still ahead; no expiry witness found	
+flat-contradictions-rule	decision	flat.contradictions.rule	lift	no hit for flat-store contradictions in rulings	seven flat-store contradictions: worktrees vs direct commits, CHANGELOG cadence, .md vs .mem, wear on word
+flat-internal-trues	build	flat.internal.trues	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+flat-memory-burns	build	flat.memory.burns	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+flat-rulings-fold	build	flat.rulings.fold	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+flat-stale-retires	build	flat.stale.retires	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+fleet-join-seat-carries	build	fleet-join.seat.carries	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+floor-release-cuts	build	floor.release.cuts	unsure	state=building as gathered 2026-11-21; no landing located by concept grep	
+floor-release-flips	build	floor.release.flips	unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+floor-seed-reads-commit	build	floor.seed.reads-commit	open	no HEAD hit for vessel lay --at <commit>	
+floor-tally-browser-binds	build	floor.tally.browser-binds	open	no HEAD hit for OPFS floor tally	
+forks-referee-engineer-rule	decision	forks.referee-engineer.rule	in-rulings	rulings/2026-11-21.mem, rulings/2026-11-18.mem, state/decisions.mem match referee	
+found-up-opens-once	build	found.up.opens-once	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+founding-intent-resumes	build	founding.intent.resumes	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+freyja-install-walks	build	freyja.install.walks	unsure	ca024ddc5 road.defers.deeply/freyja-install-and-first-release	
+gate-a-blind-spots	build	gate-a.blind.spots	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+genesis-intake-header-trues	build	genesis-intake.header.trues	open	packages/lararium-mesh/src/genesis-intake.ts:14 names lar:///ha.ka.ba/lararium/mesh/genesis-intake; bags/lararium/.../mesh/genesis-intake.mem absent	
+genesis-region-pins-island	build	genesis.region.pins-island	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+git-signing-face-attests	build	git-signing.face.attests	open	no HEAD hit for git signing face attestation	
+glass-owed-closes	build	glass.owed.closes	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+glossary-plain-links	build	glossary.plain.links	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+grade-definition-lands	build	grade.definition.lands	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+grammar-oracle-rebakes	build	grammar.oracle.rebakes	unsure	ff64cd700 island.reads.its-own-name/floor-door-drops-the-old-wo; computePluginsCid still in genesis-doc.mem	
+grammar-weld-gates	build	grammar.weld.gates	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+grounds-repoint-burned	build	grounds.repoint.burned	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+hand-gate-gesture-classes	build	hand-gate.gesture.classes	open	no HEAD hit for gesture class	hand-gate as a gesture class the AI seats cannot produce, tiered TTL under a hard cap
+handle-accountability-charters	build	handle.accountability.charters	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+handle-code-reads-per-face	build	handle.code.reads-per-face	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+handle-entity-mints-lazily	build	handle.entity.mints-lazily	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+hearth-import-route-once	build	hearth.import.route-once	open	no HEAD hit	
+hearths-owed-forward	build	hearths.owed.forward	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+held-forks-told-as-stories	decision	held.forks.told	in-rulings	rulings/2026-11-23-night-asks.tid + state/decisions.mem match held forks	
+heleuma-every-unbound-file	build		unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+help-plain-leads	build	help.plain.leads	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+herm-floor-relays-witness	build	herm-floor.relays.witness	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+herm-startup-polishes	build	herm.startup.polishes	unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+host-reads-hearth-bases	build	host.reads.hearth-bases	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+house-git-peer-promotes	build	house.git-peer.promotes	open	no HEAD hit for refs/house	house as git peer: promotions by plumbing onto refs/house/<face>/canon with trailers
+house-oracle-casts-collide	research	oracle.research.reads	unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+house-preflight-checks	build	house.preflight.checks	open	no HEAD hit for house preflight	
+house-sweep-clears	build	house.sweep.clears	unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+hub-names-catalog-rows	build	hub.names.catalog-rows	unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+identity-aside-evidence-removes	decision	identity-aside.evidence.removes	lift	no hit	
+identity-instances-burn	build	identity.instances.burn	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+import-stood-off-names	build	import.stood-off.names	landed	bags/lararium/ha.ka.ba/lararium/mesh/founding-runbook.mem (stood off) + dea7e152a	
+install-path-stands	build	install.path.stands	unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+install-second-operator-stands	build	install.second-operator.stands	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+install-source-splits-writeback	build	install.source.splits-writeback	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+island-reads-leave-ingest	research	island-reads.leave-ingest	unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+island-settles-before-stop	build	island.settles.before-stop	open	no HEAD hit	
+kapae-shadows-clear	build	kapae.shadows.clear	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+keep-census-settles	build	keep.census.settles	unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+keep-git-requirement-splits	build	keep.git.requirement-splits	open	no HEAD hit	
+keep-passphrase-slot-exposes	build	keep.passphrase-slot.exposes	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+keep-peer-holds-sealed	build	keep.peer.holds-sealed	open	no HEAD hit	
+keep-policy-tiddler-seats	build	keep.policy.tiddler-seats	open	no HEAD hit for keep policy tiddler	
+keep-recipient-rules	decision	keep.recipient.rules	lift	no hit for recipient in rulings; bags/lararium/.../mesh/cap-tier.mem 2 hits only	
+keep-restore-drills	build	keep.restore.drills	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+keep-revision-owes-keep	build	keep.revision.owes-keep	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+keep-sealed-default-ships	build	keep.sealed.default-ships	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+keep-sealed-ships	build	keep.sealed.ships	unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+keep-seals-before-write	build	keep.seals.before-write	open	no HEAD hit for sealed-keep-bundle	
+keep-second-remote-adds	build	keep.second-remote.adds	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+keep-unit-per-document	build	keep.unit.per-document	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+keep-unit-seals	build	keep.unit.seals	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+keep-whole-before-l35	build	keep.whole.before-l35	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+keeper-tails-land-round	build	keeper-tails.land.round	unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+keyhive-port-holds	build	keyhive.port.holds	unsure	bags/lares/ha.ka.ba/lares/docs/pono/keyhive-zero-six-port.mem stands (27cb2b88d); port itself unverified	
+kukulu-lay-stands-off	build		unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+kumu-hears-the-names			unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+landed-lane-tails-close	build	landed-lane.tails.close	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+landmark-unsettled-checks	build	landmark.unsettled.checks	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+lararium-stubs-describe	build	lararium.stubs.describe	open	git grep TODO describe: 14 files incl bags/lararium/ha.ka.ba/lararium/mesh/lar-event-bus.mem	
+law-canon-allow-list	build	law.canon.allow-list	open	no HEAD hit	
+law-wake-walks	build	law.wake.walks	landed	packages/lares-cli/.claude-plugin/README.md (Lares law pinned first) + fdd57f04f	
+lay-wait-reads-early	bug	lay.wait.reads-early	unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+lay-writes-canon-unsealed	bug	lay.writes-canon	unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+lei-commit-linearizes	build	lei.commit.linearizes	open	no HEAD hit for linearization point	serialized commit boundary for unstring/claim/mutation with the linearization point in the contract
+lei-gloss-cultural-source	build	lei.gloss.cultural-source	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+lei-loom-fences-land	build	lei-loom.fences.land	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+lei-raises-after-restart			unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+lit-sibling-ledger-keeps	build	lit-sibling.ledger.keeps	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+loom-projection-refactors	build	loom.projection.refactors	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+loop-audit-surfaces-forks	build	loop-audit.surfaces.forks	open	no HEAD hit	an open diamond fork surfaces at the head of the next turn
+machinery-contracts-settle	build	machinery.contracts.settle	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+margins-flow-back	build	margins.flow.back	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+masks-seed-from-turns	build	masks.seed.from-turns	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+meme-door-patches	build	meme.door.patches	unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+meme-get-json-exports-family	build	meme-get.json.exports-family	open	no HEAD hit	
+memegraph-history-reviews	build	memegraph.history.reviews	superseded	the o-takiage walk itself (rulings/2026-11-22-ash-otakiage-folds.mem)	
+memegraph-homes-maps	build	memegraph.homes.maps	superseded	the o-takiage walk itself (rulings/2026-11-22-ash-otakiage-folds.mem)	
+memegraph-law-consolidates	build	memegraph.law.consolidates	superseded	the o-takiage walk itself (rulings/2026-11-22-ash-otakiage-folds.mem)	
+memegraph-links-repair	build	memegraph.links.repair	superseded	the o-takiage walk itself (rulings/2026-11-22-ash-otakiage-folds.mem)	
+mempalace-prewarm-off	build	mempalace.prewarm.off	unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+merge-queue-returns	build	merge.queue.returns	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+mesh-forks-open	build	mesh.forks.open	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+mirror-guard-reds	build	mirror.guard.reds	open	no HEAD hit for floor-release trailer	
+mirror-handoff-fails-gradient	bug	mirror.handoff.fails-gradient	open	no HEAD hit	mirror handoff on a large record fails by gradient with a named failure, never a silent stall
+modularity-passes-lift	build	modularity.passes.lift	open	open-node-vessel.ts 6180 lines	
+mount-words-sweep-rests	build	mount-words.sweep.rests	open	git grep 'worn face': 347 files at HEAD	
+multics-wildcard-verifies	build	multics.wildcard.verifies	open	no HEAD hit for Multics	
+nfc-records-confirm	build	nfc.records.confirm	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+no-json-habit-trims	build	no-json.habit.trims	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+node-anchor-falls-never	build	node-anchor.falls.never	landed	packages/lararium-keyhive/src/ceremony-core.ts (hearthAid)	
+node-owner-executes	build	node.owner.executes	open	no HEAD hit	
+notes-pages-recover	decision	notes.pages.recover	lift	no hit	
+old-house-asks-before-burn	decision	old-house.asks.before-burn	in-rulings	rulings/2026-11-21.mem + state/decisions.mem match old house	
+old-house-sweep-burns	decision	old-house.sweep.burns	in-rulings	rulings/2026-11-21.mem + state/decisions.mem match old house	
+operator-acts-rest-in-house	build	operator-acts.rest.in-house	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+oracle-practices-across-cultures	research	oracle.research.reads	unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+outsider-door-reads-plain			unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+paper-face-mints-standing	build	paper-face.mints.standing	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+paper-zsh-glob-escapes	build	paper.zsh-glob.escapes	open	no HEAD hit	
+passphrase-reminder-calms	build	passphrase.reminder.calms	open	no HEAD hit	
+patch-standard-form-accepts	build	patch.standard-form.accepts	open	no HEAD hit for JSON Patch or patch twin	
+pins-budget-follows-wikis	build	pins.budget.follows-wikis	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+place-face-bags-seal	build	place-face.bags.seal	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+pocket-custody-binds	build	pocket.custody.binds	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+pool-path-migrates	build	pool.path.migrates	open	no HEAD hit	
+pool-relation-keys	build	pool.relation.keys	unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+porkbun-key-hygiene	build	porkbun.key.hygiene	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+presence-cursors-broadcast	build	presence.cursors.broadcast	open	no presence cursor wiring found; handle.broadcast only in packages/.shelf/CURRENT-EPIC.md	
+projection-cold-layer-reaches	build	projection.cold-layer.reaches	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+promote-writeback-times	build	promote.writeback.times	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+prompt-plain-names-the-act	build	prompt.plain.names-the-act	open	no HEAD hit	
+pronaos-cuts-arrive	build	pronaos.cuts.arrive	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+pulama-closure-label-hello	build	pulama.closure-label.hello	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+pulama-hello-place-signs	build	pulama-hello.place.signs	unsure	state=building as gathered 2026-11-21; no landing located by concept grep	
+pulama-hello-proves	build	pulama.hello.proves	unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+pulama-image-report-unforged	build	pulama.image-report.unforged	open	no HEAD hit for digest report	
+pulama-proof-holds-gesture	build	pulama.proof.holds-gesture	open	no HEAD hit for light proof	
+pulama-session-ticket-binds	build	pulama.session-ticket.binds	open	no HEAD hit for session ticket	
+pulama-unblur	build	pulama.unblur	unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+realm-bag-relates	build	realm.bag.relates	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+realm-forks-rule	decision	realm.forks.rule	in-rulings	rulings/2026-11-19.mem (rewrap)	
+realm-key-wraps-roster	build	realm-key.wraps.roster	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+realm-key-wraps	build	realm.key.wraps	unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+realm-operator-gathers	decision	realm.operator.gathers	in-rulings	rulings/2026-11-19.mem (realm rename / operator realm)	
+realm-roll-recomputes-its-act	bug	realm.roll.recomputes-its-act	unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+recall-snake-case-refuses			landed	packages/lararium-tw5/src/verb-caps.ts (aperture_grain) + 043d2c089	
+recard-ledger-trails-archive	bug	recard.ledger.trails-archive	unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+receipt-roads-hold-alike	bug	receipt.roads.hold-alike	unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+recovery-door-rotates	build	recovery.door.rotates	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+refound-new-handle-mints	build	refound.new-handle.mints	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+rehearsal-tails-cure	build	rehearsal.tails.cure	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+rehive-seed-proves-identity	build	rehive.seed.proves-identity	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+release-beta-walks	build	release.beta.walks	unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+release-main-plans	build	release.main.plans	open	no HEAD hit for release plan	
+release-renderer-hash-records	build	release.renderer-hash.records	open	no HEAD hit for renderer hash	
+remote-branches-stale-burn	build	remote-branches.stale.burn	open	git branch -r still lists the instruments and symbol-anchor-truth branches	burn two stale remote branches
+render-trees-by-aperture			unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+reseal-verb-calls	build	reseal.verb.calls	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+reset-reload-flakes	bug	reset.reload.flakes	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+restand-human-survives	build	restand.human.survives	unsure	state=building as gathered 2026-11-21; no landing located by concept grep	
+restand-rite-resumes	build	restand.rite.resumes	unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+restart-cap-burns-on-use	build	restart.cap.burns-on-use	open	no HEAD hit for burn-on-use	
+restart-copy-machine-binds	build	restart.copy.machine-binds	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+rewrite-whole-carrier-measures	bug	rewrite.whole-carrier.measures	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+ring-own-hand-narrows	build	ring.own-hand.narrows	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+rite-spend-samples	build	rite.spend.samples	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+road-ashes-otakiage-burns	build	road-ashes.otakiage.burns	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+road-raises-operator-asks	decision	road.raises.operator-asks	lift	no hit	
+road-rank-12-family-door	build	road.rank-12.family-door	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+road-rank-13a-tools-tiddlers	build	road.rank-13a.tools-tiddlers	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+road-rank-14-live-land	build	road.rank-14.live-land	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+road-rank-17-delete-law	build	road.rank-17.delete-law	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+road-rank-18-epoch-burn	build	road.rank-18.epoch-burn	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+road-rank-19-provenance-timing	build	road.rank-19.provenance-timing	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+road-rank-20-existing-face	build	road.rank-20.existing-face	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+road-rank-21-seed-slot	build	road.rank-21.seed-slot	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+road-rank-22-kahu-workbench	build	road.rank-22.kahu-workbench	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+road-rank-23-second-device	build	road.rank-23.second-device	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+road-rank-25-recovery	build	road.rank-25.recovery	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+road-rank-26-many-floors	build	road.rank-26.many-floors	unsure		
+road-rank-27-legacy-pyre	build	road.rank-27.legacy-pyre	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+road-rank-28-canon-residue	build	road.rank-28.canon-residue	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+road-rank-29-small-doors	build	road.rank-29.small-doors	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+road-rank-2b-lent-reads	decision	road.rank-2b.lent-reads	lift	packages/lararium-mesh/src/lent-faces.ts stands; no ruling for one read per lent face found	
+road-rank-30-veil-tails	build	road.rank-30.veil-tails	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+road-rank-31-harness-moves	build	road.rank-31.harness-moves	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+road-rank-32-keeper-rite	build	road.rank-32.keeper-rite	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+road-rank-33-recut-wave0	build	road.rank-33.recut-wave0	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+road-rank-35-cross-operator	build	road.rank-35.cross-operator	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+road-rank-36-hosted-road	build	road.rank-36.hosted-road	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+road-rank-38-residue	build	road.rank-38.residue	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+road-rank-39-devices-bake	build	road.rank-39.devices-bake	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+road-rank-3a-full-keep	build	road.rank-3a.full-keep	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+road-rank-4f-heal-list	build	road.rank-4f.heal-list	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+road-rank-4i-words	build	road.rank-4i.words	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+road-rank-4k-asked-write	build	road.rank-4k.asked-write	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+road-rank-8-ceremony-channel	build	road.rank-8.ceremony-channel	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+road-rank-9-reset-gate	build	road.rank-9.reset-gate	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+road-rank-9d-clock-loop	build	road.rank-9d.clock-loop	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+roundtable-refusals-rules	decision	roundtable.refusals.rules	lift	no hit for roundtable in rulings	
+rowkey-config-trues-up	build	rowkey.config.trues-up	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+runbook-refound-block-leads-down	build	runbook.refound-block.leads-down	open	no HEAD hit for heal C3	
+rusuban-lei-binds	build	rusuban.lei.binds	superseded	rusuban absent at HEAD (0 hits); rulings/2026-11-24-the-lei-is-the-humans.tid (title only read)	
+scan-records-render-port	build	scan.records-render.port	open	no HEAD hit for records-render	
+scratch-agreement-mus	build	scratch.agreement.mus	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+sdm-citations-repoint	build	sdm.citations.repoint	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+sdm-clusters-condense	build	sdm.clusters.condense	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+sdm-memes-burn-fold	build	sdm.memes.burn-fold	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+sdm-memes-move	build	sdm.memes.move	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+sealed-heavy-doc-load			unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+sealed-store-steps-carry	build	sealed-store.steps.carry	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+seat-harness-owed-reads	build	seat-harness.owed.reads	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+seat-instructions-reach	research	seat.instructions.reach	unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+seat-landing-lift-stops	build	seat-landing.lift.stops	open	liftFloor still in packages/lararium-keyhive/src/operator-daemon-behavior.ts	
+seat-save-lands-draft	build	seat-save.lands-draft	unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+seat-title-ratchet-flows	build	seat.title-ratchet.flows	open	no HEAD hit for per-title ratchet	
+seat-worn-splits	build	seat.worn.splits	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+seat-zero-retire-anchors	build	seat-zero.retire.anchors	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+sensorium-kumulipo-scripts	build	sensorium.kumulipo.scripts	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+sensorium-returns-rank40	build	sensorium.returns.rank40	open	sensorium return held (rank 40); no vector search code seen	
+share-grant-minter-restart-red	build	share-grant.minter-restart.red	open	no HEAD hit for share minter	
+shelves-model-b-slices	build	shelves.model-b.slices	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+sibling-engine-forwards-verse	build	sibling.engine.forwards-verse	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+sibling-restart-checks	build	sibling.restart.checks	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+sibling-wiki-reaches-by-face	build	sibling.wiki.reaches-by-face	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+sigil-calls-nest			landed	5eafa7d94 (any TW5 call nests; per memory/course/comms-ux-next ledger)	
+sigil-key-collisions			landed	ba81f73cf + f6be09af6 (per memory/course/comms-ux-next ledger)	
+slot-put-gate-witnesses	build	slot-put.gate.witnesses	open	no HEAD hit	
+soak-cadence-begins	build	soak.cadence.begins	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+spirit-code-mu-cut			unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+stage-memory-trims	build	stage.memory.trims	unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+standing-grant-chore-runs	build	standing-grant.chore.runs	open	no HEAD hit for choreWithinGrant	
+steward-slot-appends-patch	build	steward.slot-appends.patch	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+store-door-stall-burst	build	store.door.stall-burst	unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+story-scratch-machine-walks	build	story.scratch-machine.walks	open	no HEAD hit	walk the beta story on a scratch machine then tag main
+summons-tombstone-verifies	build	summons.tombstone.verifies	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+surface-editor-writes-in-wiki	build	surface-editor.writes.in-wiki	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+surface-parity-sweeps	build	surface.parity.sweeps	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+surfaces-conformance-records	build	surfaces.conformance.records	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+swarm-owed-seats	build	swarm.owed.seats	open	bags/lares/ha.ka.ba/lares/docs/pono/mixed-model-swarm.mem still lists budget across lineages	
+syncer-seams-phases	build	syncer.seams.phases	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+talk-out-before-the-swarm	talk-story after settle		unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+tense-citations-reads	build	tense.citations.reads	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+tests-holes-close	build	tests.holes.close	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+tests-keephouse-rolls-out	build	tests.keephouse.rolls-out	landed	keepHouse in 19 files e.g. packages/lararium-node/tests/cabal-join.test.ts; 1a4745250	
+tests-laws-fold	build	tests.laws.fold	unsure	state=building as gathered 2026-11-21; no landing located by concept grep	
+tests-mutation-floor-proves	build	tests.mutation-floor.proves	landed	.github/workflows/mutation-nightly.yml (Stryker) + dbb8345d8	
+tests-prove-coverage	build	tests.prove.coverage	landed	tools/mutation-baseline.json + 0cb143c31	
+tests-ratio-reports	build	tests.ratio.reports	open	no HEAD hit for test-to-prod ratio	
+tests-rehome-under-addresses	build	tests.rehome.under-addresses	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+tests-silence-never-passes	build	tests.silence.never-passes	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+tests-source-reading-convert	build	tests.source-reading.convert	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+text-door-co-types	build	text.door.co-types	open	A.updateText only in packages/lararium-mesh/scripts/body-form-weight.mjs (a measurement)	
+tw5-import-bridges	build	tw5.import.bridges	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+tw5-native-uses-seed	build	tw5.native-uses.seed	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+tw5-upstream-docs-corrects	build	tw5.upstream.docs-corrects	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+unlock-gesture-rules	decision	unlock.gesture.rules	in-rulings	rulings/2026-11-16.mem + 2026-11-15.mem match unlock	
+up-stale-vessel-names	build	up.stale-vessel.names	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+vault-restore-keep-drills	build	vault-restore.keep.drills	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+veil-ladder-rulings-settle	decision	veil-ladder.rulings.settle	lift	no hit for veil-ladder in rulings	
+vessel-claim-filesystem-probes	build	vessel-claim.filesystem.probes	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+vessel-key-wording-trues-up	build	vessel-key.wording.trues-up	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+vessel-regions-lift	build	vessel.regions.lift	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+vessel-seat-wears-none	build	vessel-seat.wears.none	open	no HEAD hit	
+vessel-sweep-under-lei	build	vessel.sweep.under-lei	open	no HEAD hit for vessel sweep	
+visits-review-tails	build	visits.review.tails	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+wake-index-ages	build	wake.index.ages	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+wake-names-stage-edits	build	wake.names.stage-edits	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+walls-session-kernel-walls	build	walls.session.kernel-walls	open	Landlock only in bags/lares/ha.ka.ba/lares/docs/pono/seat-harness.mem (provisional walls)	
+wave-lists-read-titles	bug	wave-lists.read.titles	unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+wave-map-defaults-rule	build	wave-map.defaults.rule	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+wells-patterns-design	build	wells.patterns.design	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+whence-sigil-crosses-canon	build	whence.sigil.crosses-canon	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+wiki-actor-wakes	build	wiki.actor.wakes	open	worker-trust still in dreamdom-port-contract.mem	
+wiki-plugins-own-offerings	build	wiki.plugins.own-offerings	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+wiki-retire-follows-up	build	wiki.retire.follows-up	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+wiki-surface-defaults-rule	decision	wiki-surface.defaults.rule	in-rulings	rulings/2026-11-14.mem matches wiki-surface-scout	
+wikis-share-per-face	build	wikis.share.per-face	open	no hit	
+window-depth-lights-trees	build	window.depth.lights-trees	open	no HEAD hit for repositoryScanMaxDepth	
+wire-legs-face-scope	build	wire.legs.face-scope	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+work-tiddlers-first-three	build	work.tiddlers.first-three	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+workbench-rest-crosses-vessels	build	workbench.rest.crosses-vessels	unsure	state=n/a as gathered 2026-11-21; no landing located by concept grep	
+workspace-capability-grants	build	workspace.capability.grants	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+worktrees-landed-sweep	build	worktrees.landed.sweep	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+worn-house-joints-close	build	worn-house.joints.close	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+write-shows-its-hand	build	write.shows-its-hand	open	no HEAD hit	
+writer-provenance-signs	build	writer.provenance.signs	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+ws-dial-race-audits	build	ws-dial.race.audits	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+wsl-home-stands-new	build	wsl.home.stands-new	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+wsl-vhd-researches	build	wsl.vhd.researches	unsure	state=set-down as gathered 2026-11-21; no landing located by concept grep	
+y5b-wire-strings-rebake	build	y5b.wire-strings.rebake	unsure	state=open as gathered 2026-11-21; no landing located by concept grep	
+agent-roots-rewrite	decision	agent.roots.rewrite	lift	no ruling located	total rewrite of repo-root agent instructions
+ai-founder-witness-reads	research	ai-founder.witness.reads	unsure	not read against code	hoike law bars self-witness; AI founder needs outside witness
+ash-doors-carry-the-law	build	ash.doors.carry-the-law	unsure	not located	
+attention-pattern-integrities-reads	research	attention.pattern-integrities.reads	unsure	research row; no landing located	
+attention-shrine-attends	decision	attention.shrine.attends	lift	no ruling located	
+comms-ux-enacts	build	comms.ux.enacts	landed	cited 29 times by packages/lararium-tw5 and packages/lares-cli code; 24 landings per comms-ux-next	repoint the 29 code cites before the kahua burn
+first-votum-chooses	decision	first.votum.chooses	lift	no ruling located	
+flat-store-retires	decision	flat.store.retires	lift	no ruling located (rulings/2026-06-08.tid mentions flat store only)	
+hand-wall-house-reads	decision	hand-wall.house.reads	lift	no ruling located	
+intent-model-chains-reads	research	intent.model-chains.reads	unsure	research row	
+island-host-hardens	build	island.host.hardens	unsure	not located	
+mcp-pono-wave1-field-reads	research	mcp-pono.wave1-field.reads	unsure	research row	
+mcp-pono-wave1-house-reads	research	mcp-pono.wave1-house.reads	unsure	research row	
+mcp-pono-wave2-field-reads	research	mcp-pono.wave2-field.reads	unsure	research row	
+mcp-pono-wave2-house-reads	research	mcp-pono.wave2-house.reads	unsure	research row	
+nexus-first-step-asks	decision	nexus.first-step.asks	lift	no ruling located	
+nexus-release-joints-wait	decision	nexus-release.joints.wait	lift	no ruling located	
+place-hello-rules	decision	place.hello.rules	lift	no ruling located	
+pool-head-edges-hold	decision	pool-head.edges.hold	lift	no ruling located	
+presence-rites-sort	decision	presence.rites.sort	lift	no ruling located	
+pulama-close-call-off-asks	decision	pulama-close.call-off.asks	lift	no ruling located	
+referee-walk-frictions	build	referee.walk.frictions	unsure	not located	
+seat-drops-unknown-args	bug	seat.drops.unknown-args	unsure	not located	
+seat-rotation-holds	build	seat.rotation.holds	unsure	not located	
+seed-yield-line-asks	decision	seed.yield-line.asks	lift	no ruling located	
+stage-rest-joins-course	build	stage-rest.joins.course	superseded	the course rows burn in this o-takiage walk	
+surface-shrinks-on-every-door	build	surface.shrinks.on-every-door	unsure	not located	
+wake-renders-as-tiddler	build	wake.renders.as-tiddler	unsure	not located	
+walls-fork-provisional	decision	walls.fork.provisional	lift	walls provisional in seat-harness.mem; no ruling located	
+worktree-install-main-links-rewrites	bug	worktree-install.main-links.rewrites	unsure	not located	
+yin-laws-check	decision	yin.laws.check	lift	no ruling located	

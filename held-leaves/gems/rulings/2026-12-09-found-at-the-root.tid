@@ -1,0 +1,18 @@
+description: Operator 2026-12-09 (approved): found stands at the CLI root, one spelling everywhere; vessel found and rite founding burn fresh, never aliased; no --flags anywhere
+memory-kind: ruling
+ruled: 2026-12-09
+tags: stage/ruling
+title: lar:///ha.ka.ba/memory/rulings/2026-12-09-found-at-the-root
+
+!! `found` at the root, one spelling (operator approved, 2026-12-09)
+
+The familiar's `found` details, talked out and approved by the operator on 2026-12-09:
+
+* `found` takes the CLI top-level spelling, matching what the operator types through the shim (`lares found hearth=true name=<pet0> chair=<chair> faces=<pet1>,<pet2>`). One binary, two seats: the host shim runs `found` into the keeper container, and inside it the exec spells `found …` too.
+* `vessel found` and `vessel rite founding` burn, with their tests, matcher rows and detectors: written fresh, no alias, no back-compat. The roots stay net zero (`found` arrives as `vessel found` leaves).
+* The hand act stays a hand act: the found carrier refuses every seat by its own code at its new address; the deny list keeps `lares found` and drops the dead spellings, and `lares home tend` rewrites the operator's own settings from it.
+* No `--flags` (the operator: "We don't use --flags anymore"): every leftover dash spelling (`up --capture/--workspace`, `rebuild --at/--prior/--image`, `--lei`, `--admit`) trues to `name=value`.
+
+''Supersedes'': the `found | vessel found` row in cli/vessel-door and the `rite founding` composition (found · stand · lay).
+
+''Canon home'': lares/cli/vessel-door (the row moves to a root row with its refusal table), lares/cli/reality-tunnel (deny rows), founding-runbook #/found.

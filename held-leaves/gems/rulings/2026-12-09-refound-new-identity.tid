@@ -1,0 +1,18 @@
+description: Operator 2026-12-09: a re-founding assumes a new identity, so no held-over staged-to-disk CRDT docs survive; all fresh, keep-seat.json included
+memory-kind: ruling
+ruled: 2026-12-09
+tags: stage/ruling
+title: lar:///ha.ka.ba/memory/rulings/2026-12-09-refound-new-identity
+
+!! A re-founding assumes a new identity (operator, 2026-12-09)
+
+The operator: "a refounding assumes new identity, so NO held-over staged-to-disk CRDT docs; all fresh"
+
+* The founding mints identity, keys and every CRDT document fresh. The fresh-identity rm list clears `hearth/` whole (pūlama state now inside it), `run/`, `lock/`, the identity-bound config (`standing-report.*`, `last-worn-face`, `kukulu-permanent.json`, `keep-seat.json`), the old label shelves and `kahua-index.toml`, the empty `notes`/`works` realms, and old-run state inside the trees (herm's pid-keyed gauge records, `faces/*/recovery/`, the engineer face's `ash/`).
+* `config/keep-seat.json` holds the OLD keeper's seat; a new identity reads it as old-era state and removes it.
+* Authored content crosses as files under `faces/` and `realms/`, ingested by the new identity (2026-12-09-founding-ingests-idempotently); the dated prior copy holds every byte meanwhile.
+* Owed to the security wave (the house's own talk, not this ruling): a face plane sealed under the old identity cannot open after the hearth clears, so the wave designs a road across before it seals anything.
+
+''Supersedes'': founding-runbook's "keep-seat.json ... which a re-founding's reset never reaches" and reorg §2's "keep-seat.json survives every re-found".
+
+''Canon home'': founding-runbook #/fresh-state (strike the keep-seat survival line; name the rm list's classes) and #/carry-across-refound (the keep-seat sentence).

@@ -1,0 +1,22 @@
+description: Operator 2026-12-09 (talk story): created/creator/modified/modifier merge last-writer-wins and never draft; ingest compares non-stamp fields, never mints a stamp; view dates come from git
+memory-kind: ruling
+ruled: 2026-12-09
+tags: stage/ruling
+title: lar:///ha.ka.ba/memory/rulings/2026-12-09-stamps-merge-lww
+
+!! Stamps merge last-writer-wins; ingest mints none (operator, 2026-12-09, talk story)
+
+Ruled by the operator at the "what same means at ingest" talk story: the hot TW5 web2-era stamps (`STAMP_FIELDS` in field-form.ts: `created`, `creator`, `modified`, `modifier`) merge last-writer-wins, unlike every other field, and never spawn a `draft.of` conflict.
+
+Measured that night: 2,702 engineer daemon .tid records, 223 carrying created/modified, 2,479 carrying none.
+
+* The ingest compares parsed NON-stamp fields with what the house holds at that title, never bytes, and writes only on a difference; a stamp-only difference writes nothing. Automerge records a second change for an equal put, so the compare carries the idempotence.
+* When another field differs, the write carries the file's stamps (absent stays absent) and they merge LWW.
+* No stamp without an act: the ingest never mints `created` or `modified`. A person's live edit stamps `modified` and round-trips through the projection.
+* Dates for views come from git's last-commit time per file, read at display and never written into a record; file mtime never counts.
+* The projector writes a file only when a field changed and serializes stably (field order, tag order, trailing newline).
+* Open at DreamNet scope: two vessels founding from one tree mint different actors; whether their histories converge rides the export/import talk story.
+
+''Supersedes'': any ingest that minted now() stamps or drafted on a stamp-only difference.
+
+''Canon home'': lararium/mesh/disk-projector-core (the compare) and disk-projector-write (stable serialization).

@@ -1,0 +1,46 @@
+# step 8 seed ~ THE OPERATOR'S HANDS (scout-seven; read only, nothing run)
+
+## A. pulama-found-rehearse.sh (rehearsal/; BENCH default /home/joshu/sdm-benches/pulama.founds)
+Operator types, on a terminal with docker (no deny-list issue: the script calls the shim itself):
+  /home/joshu/sdm-benches/held-leaves/rehearsal/pulama-found-rehearse.sh preflight    (builds image + merged compose, founds nothing)
+  /home/joshu/sdm-benches/held-leaves/rehearsal/pulama-found-rehearse.sh              (full; exit code = FAIL count; transcript in scratch.*/transcript.log)
+Needs: docker + compose; python3 (pty-drive.py types at a pty, so no real TTY needed for the script itself); scratch image tag
+lares-pulama-rehearse:<12 hex of bench HEAD> (build-image.sh: git archive of bench HEAD + TW5 + mempalace from the checkout's mempalace/
++ tools/pulama-closure.mjs; minutes); bench committed at the landed head; ports 24321 28090 28443 20053 free; project pulama-rehearse,
+own HOME, env file (LARES_PULAMA=1), scratch house with .lar-test-scratch. Teardown: down -v on the scratch project only.
+P0 scratch project/image apart from live. P1 bare `found`, then `found hearth=true name=pet-zero chair=rehearse-chair`: completes in the
+read-only keeper, a face stands, outside hearth/ only config/face-labels written. P6 resumed founding asks no second route. P2 `up`
+composes with no prompt (NOT REFOUND's export/import P2). P3 `pulama rekey vessel`: old route refused, new opens, face 0 still opens.
+P4 `pulama rekey 0`: ward tree moves (`pulama backup 0` writes config/face-0.bundle). P5 `persona new 1 name=pet-one` founds a late face at the keeper.
+P7 `persona new 2 name=pet-one` refuses face-petname-collision, nothing minted. Last: bench bags/ wikis/ untouched.
+Likeliest first-run breaks (by reading):
+- keeper binds only hearth and config(ro) under /lar on a read-only root; the override's file bind /lar/.lar-test-scratch needs a mountpoint docker must create: compose up may refuse (read transcript.log).
+- the override binds $BENCH/tools over /app/tools: a bench ahead of the image's HEAD would mismatch (image is built from bench HEAD, so fine if committed).
+- P1 `ro=` reads `ps -q pulama` under profile pulama; blank id means a FAIL on a green founding.
+- faces_standing reads hearth/identity/face-index.json (fcid); a renamed index reads 0 and fails P1, P5, P7.
+- build-image.sh needs the checkout's mempalace to hold the pinned commit; docker build is the long wait; a dirty/detached bench archives HEAD only.
+- bench worktree currently carries 3 unstaged .mem edits: they do not enter the image (archive), but the bags/wikis status witness compares before/after only.
+
+## B. refound-disk.sh (road/; LARES_HOUSE or ~/.lares)
+Dry run: /home/joshu/sdm-benches/held-leaves/road/refound-disk.sh      Act: add --go (halts on first failure; set -e).
+Refuses (exit 1): a lares-surface-* container running; $H/projections absent; ~/.lares-prior-<date> already standing.
+--go: (1) commit every repo under projections/faces and realms; (2) mkdir prior, cp -a hearth pulama config sensoriums run lock, plus projections-index
+(face-labels realm-labels kahua-index.toml); (3) mv projections/faces -> faces, realms -> realms; (4) exclude /repos/ in the forge realm repo, move
+library/repos/*.git into realms/forge/repos, drop the library/.gitignore line + commit; (5) realms/notes and realms/works go to the prior; rm projections
+labels/index and the dir; rm -rf hearth pulama run lock sensoriums config (config and sensoriums remade empty); herm gauge rm; faces/*/recovery and ash rm, commits;
+rm -rf forge/benches/bench-* (the script says read their git status FIRST; nothing of them is kept); (6) workspaces/library/* flatten; (7) rm cache/build* cache/bench.
+Stale in its closing NEXT text: step 4 `vessel lay canon=true` (the floor burn kills lay), "UNMEASURED" marks, and "the shim names no `pulama rekey`" (shim has rekey, l.2738);
+true the block to REFOUND step 2 at the step-7 burn. The env file (~/.lares/lares-surface.env, LARES_PULAMA=1 present) stays outside every rm.
+
+## C. Founding road vs shim and CLI (pulama.founds)
+Match: `found hearth=true name=<pet0> chair=<chair> faces=<pet1>,<pet2>` (packages/lares-cli/src/commands/found.ts: hearth=true, name=, chair=, faces=;
+a late face founds as `face=N name=P`, reached through `persona new N name=`; names refuse by name when another face wears the folder). Shim `found`, `build`
+(refuses a dirty checkout, reads HEAD), `pulama rekey|backup|admit|lock|light|status` all stand; LARES_COMPOSE_FILE honored (l.130); LARES_PULAMA=1 read per house (l.162-173).
+Flags to watch: (a) REFOUND step 2 drops the runbook's `vessel lay canon=true`, `wear 0 pour=true` that refound-disk.sh still prints: follow REFOUND once the floor stands; (b) `--` spellings exist
+only on `up --capture/--workspace`, `build --at`, `rebuild --prior/--image`; the founding road itself takes none; the rehearsal's `preflight` is a bare word; (c) one terminal passphrase
+at found (two cold-key cards read back); every step from `up` is route-free so an AI peer may walk it.
+
+## D. Hand-only tests (the lei and wiki share refuse an AI seat)
+- P2 two houses export/import: two founded houses; `lares wiki share` / `lares nexus` export-import carriage (founding-runbook.mem ch. 9 "Carriage into one household's seed"; code stands untouched per the 2026-12-09 ruling).
+- keep rite: `lares rite keep` on the terminal (rite-keep.ts; reads its lei first, then `lei kui`); `down` runs `rite keep if-due=true` and logs run/keep-last.log; restore check ch. 11a.
+- W1, W2: no script found. Names ride "the Founding Walk of 2026-10-29, steps W2 and W4" (founding-runbook.mem cites) and the W1 budget red-mender fixed (c5d0b1d37). Walk founding-runbook.mem ch. 11b (three-face dogfood rite, ~l.467); ask the operator to name W1/W2 if ch. 11b does not.
