@@ -1,6 +1,3 @@
-title: lar:///ha.ka.ba/lararium/tw5/heleuma/relink
-type: text/memetic-wikitext+tiddlywiki
-
 <<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
 
 <<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/tw5/heleuma/relink`>>
@@ -15,7 +12,7 @@ source-file   = "packages/lararium-tw5/src/relink/relink-sigil.ts packages/larar
 title         = "lar:///ha.ka.ba/lararium/tw5/heleuma/relink"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/tw5/heleuma/relink"
-source-sha256 = "sha256:0fd1ae36abf81a215aac0441a454477796a8d5ca53fd922d2f3526b5ee494867"
+source-sha256 = "sha256:98a7aaa66ef4474890d7fead78f34ecdb8fa09cab05495c660ff23d998c1ff11"
 ```
 
 <<~ ahu slot=`#/contract`>>
@@ -63,6 +60,6 @@ Both stand inert where Relink stands absent: only Relink reads their module type
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;H0xuvT-QDm4-WDtUb0oFch0F2n8YYL4d5YlxVIasoHo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Y6idyJxmlIn5E_gRZRs58-bO831n-v0DN3ZAFSv-Pic`>>
 
 <<^ code=`&#x0004;` to=`?`>>

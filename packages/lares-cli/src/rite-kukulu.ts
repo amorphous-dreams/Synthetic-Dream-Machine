@@ -107,7 +107,7 @@ export interface StandReading {
   readonly vessel: "standing" | "down";
   /** A vessel already runs the image. */
   readonly current: boolean;
-  readonly pulama: "off" | "absent" | "level" | "closure-level" | "moved" | "unread";
+  readonly pulama: "absent" | "level" | "closure-level" | "moved" | "unread";
   /**
    * THE KUKULU LEI'S KEEPER HALF STANDS WITH A RETURN LEFT at the pūlama (one lei, operator ruling 2026-12-03 late: the sealed
    * restart slot strings and unstrings with the kukulu lei; the hoʻāla lei's own verbs stand burned) (the shim reads its status). The hand's stringing already authorized the
@@ -319,22 +319,15 @@ export const LIGHT_ACT = "lares pulama light";
 /**
  * THE ROAD THAT WORKS, where the standing read stops the rite before anything spends. A vessel that still composes may never
  * finish (a composition that waits on what never comes), and a vessel standing locked on another image than the head's waits on
- * an unlock or an admission: the rite never routes around either, so its refusal names the act that clears it. Under a pūlama
- * `lares rite hoala` lights, admits and raises; with none, a hand stops and raises (`lares down`, then `lares up`, whose unlock
- * asks the route) or unlocks the vessel standing. Null for any other code.
+ * an unlock or an admission: the rite never routes around either, so its refusal names the act that clears it: `lares rite hoala`
+ * lights, admits and raises under the pūlama. Null for any other code.
  */
-export function standingRoad(code: string, pulama: boolean, unadmitted = false): string | null {
+export function standingRoad(code: string, unadmitted = false): string | null {
   const hoala = "`lares rite hoala` lights the faces, admits the image and raises the vessel under the pūlama";
-  if (code === "vessel-composing") {
-    return pulama
-      ? `A composition that never finishes clears by a stop and a raise: ${hoala}; then run \`${HAND_ACT}\` again`
-      : `A composition that never finishes clears by a stop and a raise: \`lares down\`, then \`lares up\` (its unlock asks the route on a terminal); then run \`${HAND_ACT}\` again`;
-  }
+  if (code === "vessel-composing") return `A composition that never finishes clears by a stop and a raise: ${hoala}; then run \`${HAND_ACT}\` again`;
   if (code === "vessel-locked") {
-    if (pulama && unadmitted) return `The pūlama has not admitted the image: ${hoala}`;
-    return pulama
-      ? `The vessel stands locked on another image than the head's: ${hoala}; then run \`${HAND_ACT}\` again`
-      : `The vessel stands locked on another image than the head's: \`lares wear\` opens it (or \`lares down\`, then \`lares up\`); then run \`${HAND_ACT}\` again`;
+    if (unadmitted) return `The pūlama has not admitted the image: ${hoala}`;
+    return `The vessel stands locked on another image than the head's: ${hoala}; then run \`${HAND_ACT}\` again`;
   }
   return null;
 }
@@ -412,7 +405,6 @@ export function kukuluHand(f: HandFacts): string {
 }
 
 function handVerdict(f: HandFacts): string {
-  if (f.pulama === "off") return "runs alone";
   if (f.pulama === "unread" || (f.pulama !== "absent" && f.pulama !== "moved" && f.lit === null)) return "reads unknown: whether the pūlama stands lit, or what it runs (read it with `lares pulama status`)";
   const moved = f.pulama === "moved";
   const leiOk = f.lei === true;
@@ -578,8 +570,7 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
     landImage = ran;
   };
   const tty = ports.tty ? ports.tty() : true;
-  const pulama = r.pulama !== "off";
-  if (r.pulama === "unread" || (pulama && r.pulama !== "absent" && r.pulama !== "moved" && r.lit === null)) {
+  if (r.pulama === "unread" || (r.pulama !== "absent" && r.pulama !== "moved" && r.lit === null)) {
     ports.say("kūkulu: whether the pūlama stands lit, or what it runs, reads unknown; read it with `tools/lares-container.sh pulama status`; nothing spent, nothing moved");
     return { code: 1, data: { ...base, begun: false, stopped: "pulama", refusal: "kukulu-pulama-unread" } };
   }
@@ -770,8 +761,8 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
       // the stage and the raise) lands nothing; the half stays red (landed-absent) and the rite reports it unlanded below.
       if (landed.code === "rite-land-differs") { differs.push(f.face); continue; }
       if (landed.code === "vessel-locked") {
-        const road = standingRoad(landed.code, pulama, r.admitted === false);
-        const open = pulama && r.admitted === false ? road : "Open it with `lares wear`";
+        const road = standingRoad(landed.code, r.admitted === false);
+        const open = r.admitted === false ? road : "Open it with `lares wear`";
         ports.say(`kūkulu: the new vessel stands locked, so the host halves wait. ${open}, then land the rite: ${landCallOf(faces)}`);
         return { code: 0, data: { ...data, begun: true, landed: false, awaits: "unlock" } };
       }
@@ -836,7 +827,7 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
       readAfter = true;
       ports.say("kūkulu: the standing vessel stands locked at the floor, so its begun halves read nowhere yet; the restand opens it (its admit where owed), and the rite lands what it reads then");
     } else if (!read.ok) {
-      const road = standingRoad(read.code, pulama);
+      const road = standingRoad(read.code);
       ports.say(`kūkulu: the standing vessel reads no begun halves (${read.message}); nothing spent, nothing moved${road === null ? "" : `. ${road}`}`);
       return { code: 1, data: { ...base, begun: false, stopped: "standing", refusal: read.code } };
     } else {
@@ -934,13 +925,13 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
   // THE ADMIT GATE: a new vessel under a pūlama enters on an admission, a kukulu offer, or the hand's admit (a route).
   const raisesNew = !r.current || r.pulama === "absent" || r.pulama === "moved";
   // THE LEI'S KEEPER HALF LICENSES THE ADMIT TOO, on the same return: the raise admits the image under it, and no hand gets asked.
-  if (pulama && !light && raisesNew && !begun && r.admitted !== true && !r.offer && !tty && r.hoala !== true) {
+  if (!light && raisesNew && !begun && r.admitted !== true && !r.offer && !tty && r.hoala !== true) {
     return awaitsHand(`the pūlama has not admitted the image of ${short}, no kukulu lei carries it, and its admit reads your route on a terminal (or string a lei first: lares lei kui rite=kukulu branch=${branch} returns=<n> all=true)`, spent);
   }
   // THE ADMIT RIDES BEFORE THE RAISE, never after it: a new vessel on an image no admission and no offer carries, under a lit keeper
   // whose kukulu lei keeper half holds a return, takes that half's admit here (one return, no route). A refusal stops the rite before the down, so
   // no raise stands a vessel the keeper would hold locked.
-  if (pulama && !light && raisesNew && !begun && r.admitted !== true && !r.offer && !tty && r.hoala === true && ports.admitByLei) {
+  if (!light && raisesNew && !begun && r.admitted !== true && !r.offer && !tty && r.hoala === true && ports.admitByLei) {
     const admitted = await ports.admitByLei().catch(() => false);
     if (!admitted) {
       ports.say(`kūkulu: the kukulu lei's keeper half admitted nothing for the image of ${short} (the lines above name why), and a raise would stand the vessel locked; the house stands as it stood, the image waits built, and no kukulu lei spent; string the kukulu lei (lares lei kui rite=kukulu returns=<n> all=true) or admit the image by hand on a terminal (lares pulama admit), then run \`${HAND_ACT}\` again`);

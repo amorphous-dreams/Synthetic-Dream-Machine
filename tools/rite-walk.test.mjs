@@ -331,11 +331,9 @@ test("image-compose-copy-names-the-project: the live surface file rewrites its n
   assert.match(copy, /^ {4}context: \/abs\/checkout$/m);
   assert.equal(copy.split("\n").length, live.split("\n").length);
   refuses(() => imageLeg.composeCopy(live.replace(/^name: lares-surface$/m, "name: other"), { project: "p", context: "/c" }), /carries 0/);
-  assert.doesNotMatch(imageLeg.surfaceEnvText(imageLeg.assertImageScope(SCOPE), { uid: 1000, gid: 1000 }), /LARES_PULAMA/, "the vessel holds its own custody until the walk stands the pūlama");
-  const env = imageLeg.surfaceEnvText(imageLeg.assertImageScope(SCOPE), { uid: 1000, gid: 1000, pulama: true });
+  const env = imageLeg.surfaceEnvText(imageLeg.assertImageScope(SCOPE), { uid: 1000, gid: 1000 });
   assert.match(env, /^LARES_PORT=4377$/m);
   assert.match(env, /^COMPOSE_PROJECT_NAME=lares-image-walk$/m);
-  assert.match(env, /^LARES_PULAMA=1$/m);
 });
 
 test("image-docker-wrapper-holds-the-scope: every call logs, compose carries the project, the operator's names refuse", () => {
