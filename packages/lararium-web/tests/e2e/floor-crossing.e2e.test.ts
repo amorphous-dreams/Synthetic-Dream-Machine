@@ -21,7 +21,8 @@
  *        console never carries the password. CONTROL: a second `floor accept` with nothing newer moves no pin and admits nothing.
  *   F8 — TWO FACES LIGHT TOGETHER (faces-plan B2a, B3): the device joins the hearth's second face (h1, founded beside persona
  *        zero) through the same fleet-join door; the landing tab wears h1 and the vessel names both faces joined, and a second
- *        tab that selects h0 admits wearing it through the lit set. Neither tab names a face that did not light.
+ *        tab that selects h0 admits wearing it through the lit set. Neither tab names a face that did not light. B2b: h0, lit beside
+ *        the worn h1, seats its own place session in the lift's one book, and the vessel names it among its sibling seats.
  *
  * The node's own read decides each step through the page's DOM state; a timeout only bounds a wait.
  */
@@ -328,7 +329,7 @@ describe("a browser device at the floor, then under a joined face", () => {
     expect(at.standing, `${at.text}\n${tail(page)}`).toBe("connected");
     expect(darkFaceLines(page, from), tail(page)).toEqual([]);
 
-    type Read = { ok: boolean; data?: { vessel?: { session?: { admission?: string; face?: string | null } | null; faces?: { joined?: ReadonlyArray<{ personaGroup: string }>; worn?: string | null } } } };
+    type Read = { ok: boolean; data?: { vessel?: { session?: { admission?: string; face?: string | null } | null; faces?: { joined?: ReadonlyArray<{ personaGroup: string }>; worn?: string | null; siblings?: ReadonlyArray<{ group: string; relation: string | null; session: boolean }> } } } };
     const readOf = (p: Page): Promise<Read> => p.evaluate(() => (window as unknown as { lares: (...a: string[]) => Promise<Read> }).lares("vessel", "read"));
     const groupOf = (file: string): string => (JSON.parse(readFileSync(file, "utf8")) as { personaGroup?: string }).personaGroup ?? "";
     const h0 = groupOf(join(scratch, "offer.json")), h1 = groupOf(offerFile);
@@ -359,5 +360,12 @@ describe("a browser device at the floor, then under a joined face", () => {
     expect(seen.data?.vessel?.session, `${JSON.stringify(seen.data?.vessel)}\n${tail(second)}`).toMatchObject({ admission: "admitted", face: h0 });
     expect(darkFaceLines(second), tail(second)).toEqual([]);
     expect(darkFaceLines(page, from), tail(page)).toEqual([]);
+
+    // B2b ~ THE LIT SIBLING SEALS UNDER ITS OWN SESSION: h0, lit beside the worn h1, seats its own place session in the lift's one
+    // book, and the vessel names it among its sibling seats (h1, the worn face, never does).
+    const sealed = await readOf(page);
+    const siblings = sealed.data?.vessel?.faces?.siblings ?? [];
+    expect(siblings.map((f) => f.group), `${JSON.stringify(sealed.data?.vessel?.faces)}\n${tail(page)}`).toEqual([h0]);
+    expect(siblings[0]?.session, `h0's place session stands in the book\n${(consoles.get(page) ?? []).slice(from).filter((l) => /sealed-rest/.test(l)).join("\n")}`).toBe(true);
   });
 });

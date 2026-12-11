@@ -99,6 +99,7 @@ describe("slice 5b: the browser's island asks answer through its capability reco
   });
 
   it("B2b: a lit sibling's booked call reads the sibling's own chain through the one book, never the worn face's; a shut sibling reads none", async () => {
+    const scopeOf = (chain: unknown): unknown => (chain as { scope?: unknown }).scope;
     const wd = world();
     const worn = await vessel(wd, "browser");
     const sib = await vessel(wd, "browser-sibling");
@@ -106,7 +107,7 @@ describe("slice 5b: the browser's island asks answer through its capability reco
     const sibKey = "ab".repeat(32);
     let sibOpen = true;
     const sl = browserSessionLift({
-      signer: { dropped: false, certificate: worn.signer.certificate, sign: (purpose, payload) => worn.signer.sign(purpose, payload) } as never,
+      signer: { dropped: false, certificate: worn.signer.certificate, sign: (purpose: "act", payload: Uint8Array) => worn.signer.sign(purpose, payload) } as never,
       chain: { scope: worn.chain.scope, vesselFaceKey: worn.chain.certificate.vesselFaceKey },
     }, { siblingChain: (face) => (face === sibKey && sibOpen ? { scope: sib.chain.scope, vesselFaceKey: sib.chain.certificate.vesselFaceKey } : null) });
     const lifted = await composeVessel(islandLiftStack(floor, sl.lift));
@@ -118,13 +119,13 @@ describe("slice 5b: the browser's island asks answer through its capability reco
     sl.hold("call-worn", "sealed-seal");
     const wornRead = await proof.signer({ requestId: "call-worn", verb: "sealed-seal" });
     if ("refusal" in wornRead) throw new Error(wornRead.refusal);
-    expect(wornRead.chain.scope).toEqual(worn.chain.scope);
+    expect(scopeOf(wornRead.chain)).toEqual(worn.chain.scope);
 
     const release = sl.hold("call-sibling", "sealed-seal", sibling);
     const sibRead = await proof.signer({ requestId: "call-sibling", verb: "sealed-seal" });
     if ("refusal" in sibRead) throw new Error(sibRead.refusal);
-    expect(sibRead.chain.scope, "the sibling's call reads its own chain").toEqual(sib.chain.scope);
-    expect(sibRead.chain.scope).not.toEqual(worn.chain.scope);
+    expect(scopeOf(sibRead.chain), "the sibling's call reads its own chain").toEqual(sib.chain.scope);
+    expect(scopeOf(sibRead.chain)).not.toEqual(worn.chain.scope);
     release();
 
     // CONTROL: a sibling whose face stands shut reads no chain, so its booked call borrows nothing.

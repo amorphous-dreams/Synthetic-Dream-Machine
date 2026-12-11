@@ -42,6 +42,7 @@ function standHost() {
       pool: { waitRoad: () => [], onWaitsMoved: () => () => undefined },   // the wait board hears the lit vessel's island pool
       // The faces it serves lit (the worn one alone here) and the face planes standing unsynced (none).
       litFaces: () => (o.face ? [o.face] : []),
+      siblingSeals: () => [],
       planeWaits: () => [], onPlaneWaitsMoved: () => () => undefined,
       floorStatus: async () => ({ ok: false, refusal: "floor-no-nexus", detail: "no Nexus AID is known for this hearth" }),
       flush: async () => undefined, close: async () => undefined,

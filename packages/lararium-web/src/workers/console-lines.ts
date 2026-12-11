@@ -139,7 +139,7 @@ export function vesselConsoleLines(ctx: VesselConsoleCtx): ConsoleVerbLine[] {
           standing: house.floor(),
           place,
           session: session ? { admission: session.admission, admittedBy: session.admittedBy, face } : null,
-          faces: { named, joined, ...(admitted ? { worn: lit ? lit.face : null } : {}) },
+          faces: { named, joined, ...(admitted ? { worn: lit ? lit.face : null, ...(lit && worn ? { siblings: lit.siblingSeals() } : {}) } : {}) },
           relay: { dials: ctx.relayUrl(), connection: lit && worn ? lit.connectionState.getSnapshot() : null },
           floorPin,
           asks: ctx.asks(),

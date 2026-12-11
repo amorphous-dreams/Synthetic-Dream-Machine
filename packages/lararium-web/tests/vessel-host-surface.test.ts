@@ -127,6 +127,7 @@ function fakeVessel() {
       pool: { waitRoad: () => [], onWaitsMoved: () => () => undefined },   // the wait board hears the lit vessel's island pool
       // The faces it serves lit (the worn one alone here) and the face planes standing unsynced (none).
       litFaces: () => (o.face ? [o.face] : []),
+      siblingSeals: () => [],
       planeWaits: () => [], onPlaneWaitsMoved: () => () => undefined,
       ports: {
         place: (surface: string, binding: string) => { placed.push({ surface, binding }); return { ok: true as const }; },
