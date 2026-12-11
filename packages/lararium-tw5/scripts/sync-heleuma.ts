@@ -46,7 +46,7 @@ import { sha256HexSync } from "@lararium/mesh/crypto";
 import { frameCarrier, headUriOf } from "@lararium/memetic-frame";
 import { moduleBodyDigest, applySourceSha256Patch, sourceTiddlerMatches, stampSourceAnchor } from "./heleuma-digest.js";
 import { rootMetaFields } from "../src/root-meta.js";
-import { PLUGIN_SKINS, type PluginSkin } from "../plugin-build/skins.js";
+import { PLUGIN_SKINS } from "../plugin-build/skins.js";
 
 const root     = repoRoot;
 const pkgsRoot = resolve(root, "packages");
@@ -424,6 +424,9 @@ function runSyncModules(): { drift: number; missing: number; patched: number } {
     // report the tautology as health. The seat fills at promotion; until then there is nothing to diff.
     if (resolve(modPath) === resolve(mdPath)) { console.log(`[sync-modules] seat  ${moduleRef} (anchor IS the seat — fills at promotion)`); continue; }
 
+    // A MODULE THE SKIN PACKS, no carrier in the corpus: the skin-window sync reads its packed bytes.
+    if (!existsSync(modPath) && skinPackedDigest(moduleRef) !== null) continue;
+
     let modContent: string;
     try {
       modContent = readFileSync(modPath, "utf8");
@@ -511,66 +514,56 @@ function runNodeSourceSync(commit: boolean): { drift: number; missing: number; p
 }
 
 // ---------------------------------------------------------------------------
-// SKIN CODE-MEMES: a code-meme resting INSIDE a plugin skin, beside the module tiddler it windows.
-//   A skin's source island holds the meme as a `.tid` whose type names the carrier and whose body holds it; the pack
-//   ships meme and module together, so a wiki that loads the skin reads both. Its `module-ref` names a module the SAME
-//   skin packs, and its `source-sha256` names that module's packed bytes (the module manifest's own digest).
+// SKIN-WINDOW ANCHORS: a canon carrier whose `module-ref` names a module a plugin skin packs, with no module carrier in the
+//   corpus (the relink handlers, the meme fold). The carrier rests in the lararium bag and every wiki reads it through its
+//   floor; the module rides the skin. Its `source-sha256` names that module's packed bytes (the skin's module manifest digest).
 // ---------------------------------------------------------------------------
 
 const tw5Pkg = resolve(pkgsRoot, "lararium-tw5");
-const CARRIER_TID_TYPE = "type: text/memetic-wikitext+tiddlywiki";
 
-interface SkinCodeMeme { path: string; head: string; body: string; skin: PluginSkin }
-
-function skinCodeMemes(): SkinCodeMeme[] {
-  const found: SkinCodeMeme[] = [];
+/** The packed digest of a module some skin packs, from that skin's module manifest; null where no skin packs it (or none built). */
+function skinPackedDigest(moduleRef: string): string | null {
   for (const skin of PLUGIN_SKINS) {
-    const dir = resolve(tw5Pkg, skin.tiddlersDir);
-    if (!existsSync(dir)) continue;
-    for (const entry of readdirSync(dir).sort()) {
-      if (!entry.endsWith(".tid")) continue;
-      const path = resolve(dir, entry);
-      const tid = readFileSync(path, "utf8");
-      const split = tid.indexOf("\n\n");
-      if (split < 0) continue;
-      const head = tid.slice(0, split);
-      if (!head.split("\n").includes(CARRIER_TID_TYPE)) continue;
-      const body = tid.slice(split + 2);
-      const mode = rootMetaFields(body)["heleuma"];
-      if (mode === "ha" || mode === "ka" || mode === "ba") found.push({ path, head, body, skin });
-    }
+    let modules: Array<{ title: string; sha256: string }> = [];
+    try { modules = (JSON.parse(readFileSync(resolve(tw5Pkg, skin.moduleManifest), "utf8")) as { modules: typeof modules }).modules; }
+    catch { continue; }
+    const packed = modules.find((m) => m.title === moduleRef);
+    if (packed) return formatDigest("sha256", packed.sha256);
   }
-  return found;
+  return null;
 }
 
-function runSkinCodeMemeSync(commit: boolean): { drift: number; missing: number; patched: number } {
+/** The corpus carriers whose module-ref names no module carrier in the corpus: each windows a module a skin packs. */
+function skinWindowAnchors(): string[] {
+  return walkExt(tw5MemesRoot, ".mem").filter((path) => {
+    const toml = rootMetaFields(readFileSync(path, "utf8"));
+    const mode = toml["heleuma"];
+    if (mode !== "ha" && mode !== "ka" && mode !== "ba") return false;
+    const rest = asStr(toml["module-ref"]).replace(/^lar:\/\/\/ha\.ka\.ba\/lararium\/tw5\//, "");
+    return rest !== "" && !existsSync(resolve(tw5MemesRoot, `${rest}.mem`)) && !existsSync(resolve(tw5MemesRoot, `${rest}.md`));
+  });
+}
+
+function runSkinWindowSync(commit: boolean): { drift: number; missing: number; patched: number } {
   let drift = 0, missing = 0, patched = 0;
-  for (const meme of skinCodeMemes()) {
-    const toml = rootMetaFields(meme.body);
+  for (const path of skinWindowAnchors()) {
+    const content = readFileSync(path, "utf8");
+    const toml = rootMetaFields(content);
     const uri = asStr(toml["title"]);
     const moduleRef = asStr(toml["module-ref"]);
-    if (!meme.head.split("\n").includes(`title: ${uri}`)) {
-      console.warn(`[skin-memes] MISSING  ${relative(root, meme.path)}: the tiddler's title and the carrier's title name one address`);
+    const live = skinPackedDigest(moduleRef);
+    if (live === null) {
+      console.warn(`[skin-windows] MISSING  ${uri}: module-ref ${moduleRef} names no module a skin packs (build first: pnpm --filter @lararium/tw5 build:plugin)`);
       missing++;
       continue;
     }
-    let modules: Array<{ title: string; sha256: string }> = [];
-    try { modules = (JSON.parse(readFileSync(resolve(tw5Pkg, meme.skin.moduleManifest), "utf8")) as { modules: typeof modules }).modules; }
-    catch { /* no manifest yet: the module reads as missing below */ }
-    const packed = modules.find((m) => m.title === moduleRef);
-    if (!packed) {
-      console.warn(`[skin-memes] MISSING  ${uri}: module-ref ${moduleRef || "(none)"} names no module the ${meme.skin.stem} skin packs (build first: pnpm --filter @lararium/tw5 build:plugin)`);
-      missing++;
-      continue;
-    }
-    const live = formatDigest("sha256", packed.sha256);
-    if (digestsEqual(live, asStr(toml["source-sha256"]))) { console.log(`[skin-memes] ok   ${uri}`); continue; }
+    if (digestsEqual(live, asStr(toml["source-sha256"]))) { console.log(`[skin-windows] ok   ${uri}`); continue; }
     if (commit) {
-      writeFileSync(meme.path, `${meme.head}\n\n${applySourceSha256Patch(meme.body, live)}`, "utf8");
-      console.log(`[skin-memes] patched  ${uri}  source-sha256`);
+      writeFileSync(path, applySourceSha256Patch(content, live), "utf8");
+      console.log(`[skin-windows] patched  ${uri}  source-sha256`);
       patched++;
     } else {
-      console.warn(`[skin-memes] DRIFT  ${uri}: source-sha256 ${asStr(toml["source-sha256"]) || "(missing)"} · packed module ${live} (cure: pnpm --filter @lararium/tw5 build:heleuma:commit)`);
+      console.warn(`[skin-windows] DRIFT  ${uri}: source-sha256 ${asStr(toml["source-sha256"]) || "(missing)"} · packed module ${live} (cure: pnpm --filter @lararium/tw5 build:heleuma:commit)`);
       drift++;
     }
   }
@@ -787,7 +780,7 @@ if (SCAN_DECORATORS) {
 if (SYNC_MODULES) {
   console.log("[sync-modules] checking anchor source-sha256 against module tiddler bodies\n");
   const bags = runSyncModules();
-  const skins = runSkinCodeMemeSync(COMMIT);
+  const skins = runSkinWindowSync(COMMIT);
   runNodeSourceSync(COMMIT);
   const drift = bags.drift + skins.drift, missing = bags.missing + skins.missing, patched = bags.patched + skins.patched;
   if (COMMIT) {
@@ -807,9 +800,8 @@ if (COMMIT) {
   const scriptsDir = dirname(fileURLToPath(import.meta.url));
   console.log("[heleuma] --commit: building plugin CJS tiddlers and patching anchor hashes…\n");
   execSync(`tsx ${resolve(scriptsDir, "build-plugin-tiddler.ts")}`, { stdio: "inherit" });
-  // A skin code-meme names its module's packed bytes and rides the pack itself: a patched meme moves the plugin, never the
-  // module, so one more pack settles it.
-  if (runSkinCodeMemeSync(true).patched > 0) execSync(`tsx ${resolve(scriptsDir, "build-plugin-tiddler.ts")}`, { stdio: "inherit" });
+  // A skin-window anchor names its module's packed bytes, which the pack above just wrote.
+  runSkinWindowSync(true);
   const waveContent = readFileSync(meshWaveAnchor, "utf8");
   const waveSource = readFileSync(resolve(root, "packages/lararium-mesh/src/wave-crest.ts"), "utf8");
   const waveDigest = formatDigest("sha256", sha256HexSync(waveSource));
@@ -830,7 +822,6 @@ let totalPatched = 0;
 
 const windowed: Array<{ mdPath: string; content: string }> = [
   ...[...walkExt(tw5MemesRoot, ".mem"), meshWaveAnchor, ...nodeSourceAnchors()].map((mdPath) => ({ mdPath, content: readFileSync(mdPath, "utf8") })),
-  ...skinCodeMemes().map((meme) => ({ mdPath: meme.path, content: meme.body })),
 ];
 for (const { mdPath, content } of windowed) {
   const toml = rootMetaFields(content);
@@ -899,12 +890,12 @@ if (!COMMIT) {
   if (modResult.drift > 0 || modResult.missing > 0) {
     console.warn(`[sync-modules] run with --sync-modules --commit to update source-sha256 fields`);
   }
-  // A drifted code-meme restamps itself from its source bytes, then the build carries on.
-  let skinResult = runSkinCodeMemeSync(false);
+  // A drifted skin-window anchor restamps itself from the packed module's bytes, then the build carries on.
+  let skinResult = runSkinWindowSync(false);
   if (skinResult.drift > 0) {
-    console.log("[sync-modules] restamping the skin code-memes");
-    runSkinCodeMemeSync(true);
-    skinResult = runSkinCodeMemeSync(false);
+    console.log("[sync-modules] restamping the skin-window anchors");
+    runSkinWindowSync(true);
+    skinResult = runSkinWindowSync(false);
   }
   if (skinResult.drift > 0 || skinResult.missing > 0) process.exitCode = 1;
   const nodeResult = runNodeSourceSync(false);
