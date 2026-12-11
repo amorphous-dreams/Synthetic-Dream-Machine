@@ -338,3 +338,7 @@ Sort by cause (CI reds -> cause):
 - C5 A RECORD CALL NEVER REACHES THE SHIM (aa1baef86 one door): host-bridge-real-docker's walks ride `get` -> `no-house` (5).
 - HELD (faces-builder-3, F5 face-locked / bundle-closure): face-join, face-lit-stays-bootable (also C1a), session-wears-the-lit-face, share-grant-reaches-face, face-catalog-split.
 - SINGLETONS, unread to cause: smoke (catalog never names the lares realm registration in 55s), vessel-reboot (carriers MISSING after reboot+unlock), minted-canon-projection (reboot log never names `→ my-world`), arrival-surfaces (kindle: arrival members differ from the seed inventory), leaf-sibling-sync L4/L5 (fetch: other side closed), vessel-sealed (`persona new 0 split-root=true` needs an in-process key session the burn removed: no road left, wants a ruling).
+
+## floor.split (Sol 2), witnessed 2026-12-11
+- 3f4fb85c2 skin-carriers-follow-lares, b20e35d42 lararium-follows-herm-alone: rebuilt mesh + tw5 on the bench; derive-wiki-recipe 9/9, plugin-skins + sync-heleuma-mesh-commit 10/10. Merges into the founding bench once e2e-triage hands back (no merge under a working hand).
+- Held-out 48858401928 on the pushed head: 12 cells red (mesh-scenarios-*, herm-mesh, herm-mesh-roll, contract-witness); MANY-FACES/quorum/charter-roll likely the faces family; FoundingResumeRefused ×2, userinfo title accepted, veil-archive missing, a script printing node's version: handed to e2e-triage's sort.
