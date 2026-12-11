@@ -761,7 +761,7 @@ Format: old path -> target under lar:///ha.ka.ba/ (claude-memory items keep type
 - research/seat-lares.mem
 - research/spirit-lifecycle-code.mem
 - research/spirits-from-inside.mem
-- research/stable-house.mem
+- research/stable-house.mem ~ BURN (walk batch 15, 2026-12-11: its roads ran out (road (b) and the re-found superseded by the floor and the founding); the held-leaves copy burned with it)
 - research/swarm-forge-design.tid
 - research/test-estate-astra.mem
 - research/the-door-gradient.mem
