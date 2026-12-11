@@ -27,7 +27,7 @@
  * keeper names that one as holding the store, so a close waiting on the ended life clears.
  * Meme: lar:///ha.ka.ba/lararium/browser/browser-custody
  */
-import { PulamaRefused, keeperPortChannel, unpackRefusal, type KeeperChannel, type KeeperFrame, type KeeperPort, type PackedRefusal, type RefusalTable } from "@lararium/mesh/keeper-wire";
+import { KEEPER_PROTOCOL, PulamaRefused, keeperPortChannel, unpackRefusal, type KeeperChannel, type KeeperFrame, type KeeperPort, type PackedRefusal, type RefusalTable } from "@lararium/mesh/keeper-wire";
 import { WardRefused } from "@lararium/mesh/ward-slots";
 import { BrowserCustodyRefused, BrowserWardRefused, tellPlaceStanding, type BrowserCustodyRefusalReading } from "./browser-custody.js";
 import { FaceCustodyRefused, tellFaceSeats, type FaceCustodyRefusalReading } from "./browser-face-custody.js";
@@ -186,7 +186,7 @@ export function dialBrowserKeeper(a: { readonly idbName: string; readonly port: 
       first();
       moved();
     });
-    channel.send({ t: "hello", offer: {}, life: { id: life } });
+    channel.send({ t: "hello", protocol: KEEPER_PROTOCOL, offer: {}, life: { id: life } });
     return ready;
   };
 

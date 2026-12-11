@@ -23,8 +23,61 @@
  * ONE CODEC, MANY CHANNELS: a unix socket on a Node host (node `pulama-socket`), a pair in memory for a suite
  * (`keeperChannelPair`), a `MessagePort` between a browser's vessel worker and its keeper worker (`keeperPortChannel`). The
  * codec names no host, and every channel carries the same encoded lines.
+ * THE HELLO NAMES ITS PROTOCOL. The keeper wire outlives one build (a pūlama admits vessel images by digest), so the hello
+ * carries `protocol`: the content address of the frame table below (`KEEPER_PROTOCOL`), as the vessel's own hello carries
+ * `VESSEL_PROTOCOL`. A keeper that reads another name refuses the hello `protocol-skew`, naming both, so skew between a keeper
+ * and a vessel reads as a refusal, never as nothing.
+ *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/the-worn-house#/the-pulama
  */
+import { canonicalJsonBytes, sha256HexBytesSync } from "./crypto.js";
+
+/**
+ * THE FRAME TABLE the keeper wire speaks: each frame by its `t`, each field it carries (1 = always, 0 = where it applies), and
+ * the laws one shape cannot say. A change here moves `KEEPER_PROTOCOL`; the witness (`tests/keeper-protocol.test.ts`) goes red
+ * and prints the address to pin.
+ */
+export const KEEPER_PROTOCOL_TABLE = {
+  vesselToKeeper: {
+    hello: { protocol: 1, offer: 1, life: 0 },
+    req:   { id: 1, op: 1, a: 1 },
+  },
+  keeperToVessel: {
+    pending: { reading: 1, why: 0 },
+    session: { scope: 1, standing: 1, derived: 1 },
+    refused: { reading: 1, why: 0 },
+    res:     { id: 1, ok: 1, v: 0, err: 0 },
+    ev:      { standing: 1, derived: 1 },
+    closing: { fcid: 1, opening: 1 },
+  },
+  laws: [
+    "one frame per line, JSON; bytes ride as {$b: base64} wherever a value holds a Uint8Array",
+    "the hello comes first and once; it names its protocol, and a keeper reading another name refuses protocol-skew",
+    "a refusal rides a res frame by its class name and its own fields",
+    "no frame carries a key or a credential",
+  ],
+} as const;
+
+/** A table's content address: sha256 hex over its canonical bytes (`canonicalJson`, keys sorted at every depth). */
+export function keeperProtocolAddressOf(table: unknown): string {
+  return sha256HexBytesSync(canonicalJsonBytes(table));
+}
+
+/** THIS BUILD'S KEEPER PROTOCOL: `keeperProtocolAddressOf(KEEPER_PROTOCOL_TABLE)`, pinned. */
+export const KEEPER_PROTOCOL = "8dd6905800e462511e5815b5fffcb1aa247ddb4d7550ff4c8f0991c0b0cc5b58";
+
+/** The refusal a keeper gives a hello that names another protocol. */
+export const KEEPER_PROTOCOL_SKEW = "protocol-skew";
+
+/** Null where the hello's protocol names this build's, else the refusal with both names in its words. */
+export function keeperProtocolSkew(theirs: unknown, mine: string = KEEPER_PROTOCOL): { readonly reading: typeof KEEPER_PROTOCOL_SKEW; readonly why: string } | null {
+  if (theirs === mine) return null;
+  const named = typeof theirs === "string" && theirs.length > 0 ? `names ${theirs.slice(0, 12)}` : "names no protocol";
+  return {
+    reading: KEEPER_PROTOCOL_SKEW,
+    why: `the vessel and its pūlama come from two builds: the pūlama speaks ${mine.slice(0, 12)} and the vessel's hello ${named}. Run one build on both sides (restart the vessel and the pūlama from one image)`,
+  };
+}
 
 export type KeeperFrame = { readonly t: string } & Readonly<Record<string, unknown>>;
 

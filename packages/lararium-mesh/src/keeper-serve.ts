@@ -79,7 +79,7 @@ import { bundleMemoryKeypair, encodeFaceBundle, faceBundleBodyBytes, readFaceBun
 import { hex } from "./crypto.js";
 import type { SlotTree } from "./keyslot-door.js";
 import {
-  PulamaRefused, base64ToBytes, bytesToBase64, copyReading, packRefusal, readingOf, sameBytes, sameReading,
+  PulamaRefused, base64ToBytes, bytesToBase64, copyReading, keeperProtocolSkew, packRefusal, readingOf, sameBytes, sameReading,
   type KeeperChannel, type KeeperFrame, type RecordReading,
 } from "./keeper-wire.js";
 import { inLitSet, litFacesOf, litFacesWire, renderLitFaces, servedOf, type LitFaces } from "./lit-faces.js";
@@ -685,6 +685,9 @@ export function serveKeeper(a: {
           channel.send({ t: "refused", reading, ...(why ? { why } : {}) });
           channel.close();
         };
+        // THE HELLO NAMES ITS PROTOCOL: a vessel of another build refuses here, by both names, before the gate reads its offer.
+        const skew = keeperProtocolSkew(f["protocol"]);
+        if (skew) { refuse(skew.reading, skew.why); return; }
         const admit = (): void => { a.gate.admit(f["offer"]).then((admitted) => {
           if (!admitted.ok) { refuse(admitted.reading, admitted.why); return; }
           // NO SET NEVER MEANS EVERY FACE: a scope that names no lit set refuses by the set's own reading.

@@ -10,7 +10,7 @@ import { faceAtomGroupFile } from "../src/face-atom-store.js";
 import { faceProofKeyFile } from "../src/face-key-custody.js";
 import { personaGroupDigest } from "../src/persona-group-file.js";
 import { makePulamaHolder } from "../src/pulama-holder.js";
-import { PulamaRefused, pulamaChannelPair, unpackBytes, type PulamaChannel } from "../src/pulama-wire.js";
+import { KEEPER_PROTOCOL, PulamaRefused, pulamaChannelPair, unpackBytes, type PulamaChannel, type PulamaFrame } from "../src/pulama-wire.js";
 import { fixtureRoute, fixtureSlots, litSet, openGate, standPulama, type PulamaFixture } from "./pulama-fixture.js";
 
 vi.setConfig({ testTimeout: 180_000 });
@@ -166,6 +166,25 @@ describe("RED pulama-record-ops: both ends of the wire name a custody record's o
     expect((await ask(channel, ++id, "record.read", { home: "identity", file: HOT }))["ok"]).toBe(true);
     const moved = await ask(channel, ++id, "record.move", { home: "identity", source: HOT, destination: HOT, expected: Uint8Array.from([9]) });
     expect((moved["err"] as { reading?: string } | undefined)?.reading).not.toBe("needs-the-human");
+  });
+});
+
+describe("RED keeper-hello-protocol: the hello names the keeper protocol, and a keeper reading another name refuses protocol-skew", () => {
+  test("a hello naming another protocol, or none, refuses by both names before the gate reads; CONTROL: the vessel holder's own hello names KEEPER_PROTOCOL and stands", async () => {
+    let asked = 0;
+    fx = await standPulama("pulama-protocol", () => { const g = openGate({ faces: litSet(0), coldReads: [] }); return { admit: (offer: unknown) => { asked += 1; return g.admit(offer); } }; });
+    for (const protocol of ["f".repeat(64), undefined]) {
+      const pair = pulamaChannelPair();
+      const answered = new Promise<PulamaFrame>((resolve) => pair.vessel.onFrame(resolve));
+      fx.server.accept(pair.pulama);
+      pair.vessel.send({ t: "hello", ...(protocol !== undefined ? { protocol } : {}), offer: {} });
+      const frame = await answered;
+      expect(frame).toMatchObject({ t: "refused", reading: "protocol-skew" });
+      expect(String(frame["why"])).toContain(KEEPER_PROTOCOL.slice(0, 12));
+    }
+    expect(asked, "a skewed hello never reaches the gate").toBe(0);
+    expect((await fx.vessel().unlock([])).reading).toBe("opens");
+    expect(JSON.parse(fx.lines.fromVessel[0]!)).toMatchObject({ t: "hello", protocol: KEEPER_PROTOCOL });
   });
 });
 

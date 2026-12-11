@@ -46,7 +46,7 @@ import {
   CustodyLocked, CustodyRecordUnavailable, UNLOCK_ATTEMPTS_PER_BOOT,
   type CustodyHolder, type FaceRef, type FaceUnlock, type HolderUnlock, type RecordReading, type RecordUpdate,
 } from "./custody-holder.js";
-import { PulamaRefused, copyReading, readingOf, unpackRefusal, type PulamaChannel, type PulamaFrame } from "./pulama-wire.js";
+import { KEEPER_PROTOCOL, PulamaRefused, copyReading, readingOf, unpackRefusal, type PulamaChannel, type PulamaFrame } from "./pulama-wire.js";
 import type { CustodyHome, CustodyHomes } from "./vault-carriers.js";
 
 /** The holder's standing as a session carries it. */
@@ -220,7 +220,7 @@ export function makePulamaHolder(a: {
         }
         resolve(f);
       });
-      channel.send({ t: "hello", offer, ...(life !== undefined ? { life } : {}) });
+      channel.send({ t: "hello", protocol: KEEPER_PROTOCOL, offer, ...(life !== undefined ? { life } : {}) });
     }).finally(() => { heldReading = null; dialChannel = null; });
     if (answered === null) throw new PulamaRefused("pulama-unreachable", "the pūlama closed the channel before it answered the hello");
     if (answered.t !== "session") {

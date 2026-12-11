@@ -5,7 +5,7 @@
  * `face.closed` locks its key), and the whole lock drops the place unlock. Chromium (IndexedDB, Web Locks).
  */
 import { describe, expect, it } from "vitest";
-import { keeperChannelPair, type KeeperFrame } from "@lararium/mesh/keeper-wire";
+import { KEEPER_PROTOCOL, keeperChannelPair, type KeeperFrame } from "@lararium/mesh/keeper-wire";
 import { serveKeeper } from "@lararium/mesh/keeper-serve";
 import { litFacesOf, type LitFaces } from "@lararium/mesh/lit-faces";
 import { browserCustodyUnlocked, custodyRecordValue, lockBrowserCustody, openedCustodySlot, sealBrowserKeystore, unlockBrowserCustody, writeKeystoreRecord } from "../src/browser-custody.js";
@@ -56,7 +56,7 @@ describe("browser keeper holder: the one session server over the browser keystor
     const pair = keeperChannelPair();
     server.accept(pair.pulama);
     const v = vesselEnd(pair.vessel);
-    pair.vessel.send({ t: "hello", offer: {} });
+    pair.vessel.send({ t: "hello", protocol: KEEPER_PROTOCOL, offer: {} });
     const session = await v.next((f) => f.t === "session");
     expect((session["standing"] as { faces: string[] }).faces).toEqual([fcidA]);
 
@@ -107,7 +107,7 @@ describe("browser keeper holder: the one session server over the browser keystor
     const pair = keeperChannelPair();
     server.accept(pair.pulama);
     const v = vesselEnd(pair.vessel);
-    pair.vessel.send({ t: "hello", offer: {} });
+    pair.vessel.send({ t: "hello", protocol: KEEPER_PROTOCOL, offer: {} });
     expect((await v.next((f) => f.t === "pending"))["reading"]).toBe("pulama-locked");
     await unlockBrowserCustody(idb, [{ kind: "passphrase", passphrase: "browser fixture custody slot" }]);
     const session = await v.next((f) => f.t === "session");
@@ -126,7 +126,7 @@ describe("browser keeper holder: the one session server over the browser keystor
     const pair = keeperChannelPair();
     server.accept(pair.pulama);
     const v = vesselEnd(pair.vessel);
-    pair.vessel.send({ t: "hello", offer: {} });
+    pair.vessel.send({ t: "hello", protocol: KEEPER_PROTOCOL, offer: {} });
     expect((await v.next((f) => f.t === "pending"))["reading"]).toBe("pulama-locked");
     const sealed = await sealBrowserKeystore(idb, { kind: "passphrase", passphrase: "browser fixture custody slot" });
     expect(browserCustodyUnlocked(idb)).toBe(true);
@@ -150,7 +150,7 @@ describe("browser keeper holder: the one session server over the browser keystor
     const pair = keeperChannelPair();
     server.accept(pair.pulama);
     const v = vesselEnd(pair.vessel);
-    pair.vessel.send({ t: "hello", offer: {} });
+    pair.vessel.send({ t: "hello", protocol: KEEPER_PROTOCOL, offer: {} });
     const session = await v.next((f) => f.t === "session");
     expect(Object.keys(session["derived"] as object), "CONTROL: an open place derives its child").toEqual([FLOOR_REST_KEY_INFO]);
     expect(() => lockBrowserCustody(idb)).not.toThrow();

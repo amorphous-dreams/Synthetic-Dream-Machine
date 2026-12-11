@@ -14,7 +14,7 @@ import {
 import type { CustodyHome } from "./vault-carriers.js";
 
 export {
-  PulamaRefused, packBytes, unpackBytes, encodeFrame, decodeFrame, packRefusal, copyReading, sameBytes, sameReading, readingOf,
+  PulamaRefused, KEEPER_PROTOCOL, packBytes, unpackBytes, encodeFrame, decodeFrame, packRefusal, copyReading, sameBytes, sameReading, readingOf,
   KEEPER_MAX_LINE as PULAMA_MAX_LINE, keeperChannelPair as pulamaChannelPair, type PackedRefusal,
 } from "@lararium/mesh/keeper-wire";
 
