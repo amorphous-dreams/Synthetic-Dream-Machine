@@ -8,7 +8,7 @@
  * place with no charter each stand none.
  */
 import { afterAll, describe, expect, test, vi } from "vitest";
-import { cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { LARES_DOC_URI, LARARIUM_DOC_URI, PERSONA_MEMBERSHIP_PREFIX } from "@lararium/mesh/lar-uris";
@@ -23,6 +23,7 @@ import { ownedStore } from "../src/owned-store.js";
 import { larBootstrapPath, larDataDir, larSealHome } from "../src/vessel-paths.js";
 import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
 import { foundHearthDirect } from "./found-route.js";
+import { readSocialBootstrap } from "../src/social-bootstrap.js";
 
 vi.setConfig({ testTimeout: 240_000, hookTimeout: 240_000 });
 const GENESIS = join(import.meta.dirname, "..", "..", "..", "genesis");
@@ -35,7 +36,7 @@ function freshRoot(tag: string): string {
   roots.push(r);
   return r;
 }
-const groupPin = (): string => Object.entries((JSON.parse((JSON.parse(readFileSync(larBootstrapPath(), "utf8")) as { text: string }).text) as { tiddlers: Record<string, { text: string }> }).tiddlers).find(([title]) => title.startsWith(`${PERSONA_MEMBERSHIP_PREFIX}/`))![1].text!;
+const groupPin = (): string => Object.entries((({ tiddlers: readSocialBootstrap(larBootstrapPath()) }) as { tiddlers: Record<string, { text: string }> }).tiddlers).find(([title]) => title.startsWith(`${PERSONA_MEMBERSHIP_PREFIX}/`))![1].text!;
 
 describe("a vessel stands its system canon from the Kahu realm", () => {
   const r = freshRoot("a");

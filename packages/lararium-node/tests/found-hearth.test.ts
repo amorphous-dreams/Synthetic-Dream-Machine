@@ -62,6 +62,7 @@ import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
 import { direct } from "./direct-store.js";
 import { foundDirect, foundHearthDirect, seatSeedCharter } from "./found-route.js";
 import type { HearthCard } from "../src/commands/found-hearth.js";
+import { readSocialBootstrap, encodeSocialBootstrap } from "../src/social-bootstrap.js";
 
 vi.setConfig({ testTimeout: 240_000, hookTimeout: 240_000 });
 
@@ -88,7 +89,7 @@ afterAll(async () => {
 
 /** The bootstrap's packed tiddlers. */
 function packed(): Record<string, { text?: string }> {
-  return (JSON.parse((JSON.parse(readFileSync(larBootstrapPath(), "utf8")) as { text: string }).text) as { tiddlers: Record<string, { text?: string }> }).tiddlers;
+  return (({ tiddlers: readSocialBootstrap(larBootstrapPath()) }) as { tiddlers: Record<string, { text?: string }> }).tiddlers;
 }
 
 /** The groups whose plane entries stand in the bootstrap: every face, in one shape (no entry pins one face). */
@@ -208,10 +209,9 @@ describe("the Stable founding act", () => {
       await expect(armGenesis({})).rejects.toThrow(/hearth-bound|binds its Nexus AID/);
       // A re-seeded bootstrap names no face (`found force=true`), and the faces' own anchors still bind the AID.
       const bootstrap = readFileSync(larBootstrapPath(), "utf8");
-      const plugin = JSON.parse(bootstrap) as { text: string };
-      const packedTiddlers = JSON.parse(plugin.text) as { tiddlers: Record<string, unknown> };
+      const packedTiddlers = { tiddlers: readSocialBootstrap(larBootstrapPath()) as Record<string, unknown> };
       for (const title of Object.keys(packedTiddlers.tiddlers)) if (title.startsWith(`${PERSONA_MEMBERSHIP_PREFIX}/`)) delete packedTiddlers.tiddlers[title];
-      writeFileSync(larBootstrapPath(), JSON.stringify({ ...plugin, text: JSON.stringify(packedTiddlers) }), "utf8");
+      writeFileSync(larBootstrapPath(), encodeSocialBootstrap(packedTiddlers.tiddlers as never), "utf8");
       try {
         expect(faceGroups()).toEqual([]);                                                   // the tamper moved the face's entry
         await expect(armGenesis({})).rejects.toThrow(/hearth-bound|binds its Nexus AID/);

@@ -36,7 +36,7 @@ import { seatWardGatherer } from "../../src/ward-credential.js";
 seatWardGatherer(async () => ["test-founding-passphrase", "fixture-custody-passphrase"].map((passphrase) => ({ kind: "passphrase" as const, passphrase })));
 
 import { describe, test, expect, beforeAll, afterAll } from "vitest";
-import { mkdirSync, rmSync, existsSync, readFileSync, cpSync } from "fs";
+import { mkdirSync, rmSync, existsSync, cpSync } from "fs";
 import { join } from "path";
 import { tmpdir } from "os";
 import { Repo } from "@automerge/automerge-repo";

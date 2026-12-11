@@ -39,6 +39,7 @@ import { foundDirect, seatSeedCharter } from "./found-route.js";
 import { founderAndJoineeActs, frontierFromFoundingSeed } from "./admit-acts.js";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import { memorySecretHome } from "../../lararium-mesh/tests/secret-home-fixture.js";
+import { readSocialBootstrap } from "../src/social-bootstrap.js";
 
 const genesisSource = join(import.meta.dirname, "..", "..", "..", "genesis");
 const foundFace = direct(runFoundTheFace);
@@ -67,8 +68,7 @@ async function inScratchRoot(root: string, act: () => Promise<void>): Promise<vo
 }
 
 function packedBootstrap(): Record<string, { text: string }> {
-  const plugin = JSON.parse(readFileSync(larBootstrapPath(), "utf8")) as { text: string };
-  return (JSON.parse(plugin.text) as { tiddlers: Record<string, { text: string }> }).tiddlers;
+  return readSocialBootstrap(larBootstrapPath());
 }
 
 /** Every file under `dir`, recursively. */
