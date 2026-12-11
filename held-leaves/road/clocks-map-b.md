@@ -1,5 +1,7 @@
 # Clocks map B ~ browser · web · tw5 · sensorium · mempalace
 
+> ✅ LANDED (familiar 2026-12-11): browser/web/tw5/sensorium/mempalace clocks burned (lane F, glass-clocks 756c68858, wait board + board-gaps); B-H18's native-parse wedge stays named for after the founding. Burns with road/ at step 7.
+
 Gathered by clock-map-b (2026-12-10) on `/home/joshu/sdm-benches/pulama.founds` at `26a01d36d`, for a cold reader. Law:
 `held-leaves/gems/design/clockless.tid` (patterns H E D C P S), memory "no global now = attacker owns the clock", servo
 `bags/lares/ha.ka.ba/lares/api/pono/servo.mem`. Paths below sit under `packages/`. This map gathers and does not judge deeply.

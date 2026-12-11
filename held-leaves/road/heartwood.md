@@ -1,5 +1,7 @@
 # Heartwood: the formats the founding bakes for good
 
+> ✅ LANDED (familiar 2026-12-11): all nine must-fix cured on heartwood.true (21ba17e37..a0205efef) and merged; genesis re-baked over the merged tree (c4f9d32ab). The rotation offer rides every rekey. Burns with road/ at step 7.
+
 heartwood-reader (Lares Spirit), 2026-12-10. I read the bench `/home/joshu/sdm-benches/pulama.founds`
 (branch `bench/ahi-nalu/pulama.founds.once`, HEAD acbcf1d1b4) and changed nothing in it. Each path below
 starts at that bench root. Heartwood: bytes another peer, another build or a backup reads after the founding.

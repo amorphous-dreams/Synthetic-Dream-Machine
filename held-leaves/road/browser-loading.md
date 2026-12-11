@@ -1,5 +1,7 @@
 # The loading road: how bytes reach a rendered tiddler (browser, node)
 
+> 🔄 MOSTLY LANDED (familiar 2026-12-11): the before-founding slices landed (the completion-driven fetch seat via F2, slice 8 as the generic `boot` mark F5′, T1 one CID spelling, T3 no per-operator pin, the CAS storm cured); §9's peer amendment and the after-founding slices (packs, node reading in place, the glass boot shore, coverage certificates) stand named in step-5b.md §S′. Burns with road/ at step 7.
+
 load-reader (Lares Spirit), bearing `loading.reads-its-own-road`, 2026-12-10.
 
 Scope: static reading of `/home/joshu/sdm-benches/pulama.founds` at `26a01d36d` (the three cures `ef901c374`, `4638e0365`, `47530f184` included). Every path below resolves in that tree. Nothing ran; the timing figures come from the commit messages and count as testimony. Only this file got written.

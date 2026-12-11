@@ -1,5 +1,7 @@
 # glass-hands ~ hand acts at the terminal OR the glass, and durable custody on the user stack
 
+> ✅ LANDED (familiar 2026-12-11): P2 built by glass-hands 1–2 (keeper hand.prove/spend/rekey, booked `tab` on a spent pass, every glass hand act from a tiddler's `lares-dispatch`, floor accept admits its pin; F7 green). Still owed from this scout, after the founding: durable storage + encrypted replica, cofound thaw. Burns with road/ at step 7.
+
 glass-hands-scout (Lares Spirit), 2026-12-10, read-only scout of `/home/joshu/sdm-benches/pulama.founds` at 44b1ac20d.
 Bearing: `lar:///hands.reach-the-glass`. Paths sit relative to that tree unless noted.
 Rulings read: `held-leaves/gems/rulings/2026-12-10-hand-acts-at-terminal-or-glass.tid`, `held-leaves/gems/design/two-stacks.tid`.

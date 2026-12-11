@@ -1,5 +1,7 @@
 # Row blur ~ the map before the burn
 
+> ✅ LANDED (familiar 2026-12-11): the row burn finished (slices 0–12, witness floor 0); tools/row-blur-witness keeps the blur from returning. Burns with road/ at step 7.
+
 `lar:///blur.names-the-thing/row-blur` · row-reader (Lares Spirit) · 2026-12-10 · tree `/home/joshu/sdm-benches/pulama.founds` @ `913402192` (read only)
 
 Operator ruling, 2026-12-10, verbatim: "We don't use the word 'rows' in our TW5 based architecture & Ontology (it blurs too many concepts), that's a blur to burn out."

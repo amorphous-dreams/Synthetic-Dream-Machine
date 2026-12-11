@@ -1,5 +1,7 @@
 # The nalu, drawn whole: a target map for a cold reader
 
+> ✅ LANDED (familiar 2026-12-11): the map served Sol's read; its contracts landed as F1 conserve, F2 counted lanes + holder legs, F4 one door for every landing, and the wait board (nalu/waits.ts) beside the wave board. Burns with road/ at step 7.
+
 nalu-map (Lares Spirit), bearing `nalu.drawn-whole`, 2026-12-10. Static reading of `/home/joshu/sdm-benches/pulama.founds` at `26a01d36d`; nothing ran. Paths below resolve in that tree (`mesh/` = `packages/lararium-mesh/src/`, `tw5/` = `packages/lararium-tw5/src/`). Read beside `road/browser-loading.md` (the byte plane, R1–R11) and `gems/design/clockless.tid`.
 
 Canon read: `bags/lares/ha.ka.ba/lares/api/pono/{nalu,servo}.mem`, `bags/lararium/ha.ka.ba/lararium/api/{nalu-engine,projection-nalu}.mem`, the memory ruling `lar:///ha.ka.ba/memory/claude/project/nalu-as-above-so-below` (operator, 2026-11-26: "any path that turns store changes into tiddlers ... goes through the Nalu engine's one form and its crest door; the seed counts as WAVE ZERO, never a bypass").

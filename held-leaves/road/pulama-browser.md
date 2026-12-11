@@ -1,5 +1,7 @@
 # pulama-browser ~ does the browser's keeper need unblurring?
 
+> ✅ LANDED (familiar 2026-12-11): §J built (keeper.worker K1–K6, K4 face closes live, K5 ADMIT slice 1); the multi-face lit set rides faces-plan.md. Burns with road/ at step 7.
+
 pulama-scout (Lares Spirit), 2026-12-10, read-only scout of `/home/joshu/sdm-benches/pulama.founds` at 9a0923d2c.
 Bearing: `lar:///keeper.stands.apart`. Paths below sit relative to that tree unless noted.
 

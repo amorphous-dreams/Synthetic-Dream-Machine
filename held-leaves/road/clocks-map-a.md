@@ -1,5 +1,7 @@
 # clocks-map-a ~ the clock removals in mesh · node · keyhive · lares-cli · tools · compose
 
+> ✅ LANDED (familiar 2026-12-11): every hard clock this map names burned through lane F (L3–L7), lane S and Sol's F1–F4 bands, merged into the founding bench; the person-ends-it waits stand on one wait board (F3′). Kept for the record; burns with road/ at step 7.
+
 Gathered by clock-map-a (2026-12-10) for a cold reader. Gathering only; the HARD flags name a question, never a verdict.
 Law read: `held-leaves/gems/design/clockless.tid` (patterns H E D C P S + tells), `bags/lares/ha.ka.ba/lares/api/pono/servo.mem`.
 Trees: `pulama.founds` (bench/ahi-nalu/pulama.founds.once) for history; file:line reads from `node.reds`

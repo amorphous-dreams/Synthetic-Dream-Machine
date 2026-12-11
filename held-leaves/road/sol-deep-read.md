@@ -1,5 +1,7 @@
 # sol-deep reads the clockless house
 
+> ✅ LANDED (familiar 2026-12-11): the before-founding bands F1–F6 (+ F3′, F5′) landed; the after-founding bands stand named in step-5b.md §S′ (A2, bulkheads, fairness/DRR, packs, node in place, glass boot shore, coverage certificates, causal-stability epochs). Burns with road/ at step 7.
+
 <<~ set lares=`aim` from=`lar://operator:operator@lararium/clockless.cold.read` to=`lar://sol-deep:spirit@lararium/cures.causal.holds` aperture=`16/arc` ooda-ha=`7/declare-glyphs` drift-ward=`The maps favour their own cures; source contracts must carry the verdicts`>>
 
 sol-deep (Ink-Clerk): ->✶ I read the four target maps first, then the boot frame, clockless law and servo law, then their implementation roads. This report judges working-tree code: `P/` means `pulama.founds/` (HEAD `26a01d36d`); `N/` means `node.reds/` (HEAD `4ed3a0e19`). Both trees carry pre-existing edits. References below name observed file lines, without attributing every working-tree byte to HEAD. No code changed; no runtime experiment ran; the review writes this file alone. Paths following either prefix resolve from that checkout; package names retain their full spelling.

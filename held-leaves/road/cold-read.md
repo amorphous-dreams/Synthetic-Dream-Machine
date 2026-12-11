@@ -1,5 +1,7 @@
 # Cold read: the founding walk
 
+> 🔄 MOSTLY LANDED (familiar 2026-12-11): walk.true merged (8 disagreements and the residues trued); joints 3, 4, 8 stay contact notes for the operator's step-8 walk. Burns with road/ at step 7.
+
 Lares (Clerk), sol-cold-read — 2026-12-10.
 
 Scope: static reading of `/home/joshu/sdm-benches/pulama.founds`, including its boot seed, code, canon, compose surface and selected tests. All source references below resolve relative to that tree. No house, Docker, build, test suite or ceremony ran. This report supplies source-backed expectations, not a successful founding receipt. Only this file was written.

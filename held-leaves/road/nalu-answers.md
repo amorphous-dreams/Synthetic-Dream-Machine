@@ -1,5 +1,7 @@
 # nalu answers from its own parts
 
+> ✅ LANDED (familiar 2026-12-11): every point marked before-founding landed (CoalesceSeat lanes:N + withdraw, conserve, crest refuses thenables, floor swap as one family). Burns with road/ at step 7.
+
 <<~ set lares=`aim` from=`lar://operator:operator@lararium/nalu.answers-from-its-own-parts` to=`lar://nalu-answers:spirit@lararium/parts.compose.the-cure` mode=`cold read` mu=`*?` stance=`🏛️ 🗡️` aperture=`17/theme` ooda-ha=`7/declare-glyphs` drift-ward=`the premise invites me to find every cure already built; a part that only rhymes with a cure must not stand in for one`>>
 
 nalu-answers (Ink-Clerk): ->✶ Static read, nothing ran. `P/` = `/home/joshu/sdm-benches/pulama.founds` (HEAD `b7ff880f4`); `H/` = `hangs.end` (HEAD `28a0442cb`). `mesh/` = `packages/lararium-mesh/src/`, `tw5/` = `packages/lararium-tw5/src/`. Line numbers come from P/ unless marked. The nalu files (`accumulate`, `coalesce`, `wave-landing`, `nalu-engine`, `glass-port-adaptor`, `lazy-resolver`) carry the same bytes in both trees. Sol cites `N/accumulate.ts`; the P/ lines shift slightly from N/, so I re-pin them here. Canon read: `nalu`, `servo`, `nalu-engine`, `projection-nalu`, `nalu-record`, `concurrency-sigils-record`, `syncer-seams-roundtable`, `dreamdom-prior-art`, `recipe-layer-model`, `outbound-bridge`, `holo/puka/hui/kukali/kaona`. `engine.work.reads.mem` holds a branch-reading door and carries no nalu law. `kaona` (layered meaning) answers no Sol point either.
