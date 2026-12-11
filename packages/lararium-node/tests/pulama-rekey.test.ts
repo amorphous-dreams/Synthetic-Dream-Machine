@@ -175,7 +175,7 @@ describe("the pūlama's hand door rekeys one slot and no other", () => {
     expect(await p.opensWard(1, NEW)).toBe("no-slot-opens");
   });
 
-  test("K9 every rekey's answer carries the rotation offer; a copy taken before the rekey opens under the old route to the same key", async () => {
+  test("K9 every rekey's answer carries the rotation offer; a copy taken before the rekey opens under the route it carried to the same key", async () => {
     const p = await twoFaces();
     const path = faceTreePath(p.homes.identity, p.faces[1]!.custodyId);
     const before = new Uint8Array(readFileSync(path));

@@ -353,7 +353,7 @@ export function serveHostingCarry<S>(
       const key = carryRecordKey(seed, grant.nexusAid, grant.leaf);
       if (msg.kind === HOSTING_FETCH_SESSION_KIND) {
         // The hearth speaks for its own record: bytes, or `missing` when the record the asking leaf keys serves
-        // none (gone, or a record that no longer opens). That answer reads the same for a stranger's address, so it
+        // none (gone, or a record that fails to open). That answer reads the same for a stranger's address, so it
         // names no other record; the walker's hold ends on it and seals afresh. A LOCKED KEY ANSWERS `unavailable:
         // "locked"` (sol-deep A3), correlated to this fetch on the walker's own proven socket: locked never means
         // missing, so the walker ends its hold and seals nothing afresh, and fetches again once the hearth stands open.

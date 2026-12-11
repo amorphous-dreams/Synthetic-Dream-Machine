@@ -428,9 +428,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     pins.put("hearth-a", gatePinA!);
     const dial = new LarWSClientAdapter({
       url: `ws://127.0.0.1:${portAOuter}${gatePinA!.route}`, pins, hearth: "hearth-a", nexus: gatePinA!.nexus, audience: DAEMON_BAG_ID,
-      deadlines: { draw(lapse: () => void) { const t = setTimeout(lapse, 5_000); return { cancel: () => clearTimeout(t) }; } },
       presentation: { certificate: face.certificate, signer: face.signer, arm: face.arm, history: face.history },
-      retryInterval: 500,
     });
     const cRepo = new Repo({ network: [dial] });
     try {

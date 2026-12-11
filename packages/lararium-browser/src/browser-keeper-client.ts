@@ -223,7 +223,7 @@ export function dialBrowserKeeper(a: { readonly idbName: string; readonly port: 
     post({ t: "act", id, name, args });
   });
 
-  // A TICKET THIS THREAD NO LONGER REACHES drops its route at the keeper.
+  // A TICKET THIS THREAD CANNOT REACH drops its route at the keeper.
   const tickets = new FinalizationRegistry<string>((ticket) => { if (!disposed) post({ t: "drop", ticket }); });
   const route = (ask: unknown, ceremony: MessagePort): Promise<KeeperRoute | null> => new Promise<KeeperRoute | null>((resolve, reject) => {
     if (disposed) { ceremony.close(); reject(new PulamaRefused("pulama-keeper-left", "this vessel left its keeper")); return; }

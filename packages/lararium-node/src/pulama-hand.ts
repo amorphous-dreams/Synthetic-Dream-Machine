@@ -548,7 +548,7 @@ export function pulamaHandDoor(a: {
         // face's own tree (`slot: N`). Its current route proves through the lit holder's attempt budget, opens that one tree, binds
         // the new passphrase there and unbinds each single-pin slot the current route opened. The key itself stays: every other
         // tree, every carrier, and every lit key read as before. So every rekey's answer carries the rotation offer, as every unbind's
-        // does (`keyslot`): a copy taken before the rekey still opens under the old route, and only a rotation moves the lock.
+        // does (`keyslot`): a copy taken before the rekey still opens under the route it carried, and only a rotation moves the lock.
         if (passing) return passingRefusal("rekey");
         const which = f["slot"], next = f["next"];
         const credentials = credentialsOf(f["credentials"]);

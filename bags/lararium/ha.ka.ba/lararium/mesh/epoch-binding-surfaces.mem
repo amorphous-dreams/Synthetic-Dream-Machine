@@ -65,7 +65,7 @@ a wrong answer here reads identically to a right one until a founding breaks.
 | ''epoch'' (bare) | ''ours'' | the monotone fencing frontier — `epoch-lease`, bound by `boundEpoch` | RESERVED. Bare //epoch// names this and nothing else (the rule `epoch-handlers` already set) |
 | ''seal epoch'' | ''ours'', shape from KERI/TUF | the charter's hash-linked lineage, head = `sealEpochCid` | always QUALIFIED. Same law as the fence, at a grain where the writer-set itself rotates |
 | ''engine epoch'' / ''kāhuli epoch'' | ''ours'' | the `engineCid` roll — a hearth moving onto a new engine content-CID inside its Nexus's rolling window (the kāhuli motion); it moves no edge's `hearthTrueName` | always QUALIFIED. It names the PLACE half rolling forward, NEVER the bare //epoch// (the lease frontier); a grep for the fence reads past it |
-| ''grammar epoch'' | ''ours'', RETIRED | once the `grammarCid` roll under `nexus kahuli grammar` (ʻōlelo kāhuli, the overturned-grammar state) — a code surface, never a ratchet the grammar holds | RETIRED. The grammar holds no versions: it lives and drifts by use, and the corpus-kahu curate it (kahu#/contract). The seed bakes no grammar witness, the release record names no grammar, and `kahuli grammar` refuses as an unknown tier; the grammar fold survives only as the seed comparison's word (`genesis-compare`: `grammar same · moved`). It binds no membership: the Nexus's engine window decides who may talk. An operator's own `pluginsCid` collection names no epoch here at all |
+| ''grammar epoch'' | ''ours'', NONE STANDS | no `grammarCid` roll and no `nexus kahuli grammar` tier — never a ratchet the grammar holds | NONE. The grammar holds no versions: it lives and drifts by use, and the corpus-kahu curate it (kahu#/contract). The seed bakes no grammar witness, the release record names no grammar, and `kahuli grammar` refuses as an unknown tier; the grammar fold survives only as the seed comparison's word (`genesis-compare`: `grammar same · moved`). It binds no membership: the Nexus's engine window decides who may talk. An operator's own `pluginsCid` collection names no epoch here at all |
 | ''CGKA epoch'' | ''Keyhive / BeeKEM'', upstream MLS RFC 9420 | a group-key generation; concurrent rolls ''merge by BLANKING'' and hold NO root secret until a later non-concurrent commit | NEVER ours to rule. Keeps its upstream spelling, always qualified. A max-register picks a winner and this does not — carrying our fence onto it costs FORWARD SECRECY (cabal-realm#the-tie-break) |
 | ''compaction epoch'' | ''DXOS'', borrowed for `bag-compact` | a snapshot-restart that cuts history behind | always QUALIFIED. It bounds //state-history growth//, never //who may act// — a cut, not a fence |
 | ''epoch (ms)'' | ''POSIX'' | a time ORIGIN — 1970, and a wall-clock offset from it | NOT SPENT HERE. Our wall-clock fields read `POSIX ms`, because a reader meeting both spellings in one file has to guess which authority a number carries — and one of them names the global now this house refuses |
@@ -251,6 +251,6 @@ count as acts, never upgrades''.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;voM_ZWchVQ0uB1AisqbWtm2my9X8IxBZ1MN3yMsv9qw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;IoPmurL43xFMmZKw19oju87oN8IMJX0kxp77w8-GHl0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

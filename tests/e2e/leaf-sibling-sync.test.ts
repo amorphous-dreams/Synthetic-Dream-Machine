@@ -88,7 +88,6 @@ async function standLeaf(
     transports: [() => dialSiblingHerm({ address: relayUrl, deviceKey: key, sign })],
     drops: siblingKelDropsOf(drops.map((a) => httpPersonaKelDropHerm(a))),
     onRefusal: (r) => refusals.push(r),
-    retryInterval: 500,
   });
   const ring = makePersonaGroupIdentityRing({
     governs: (id) => planes.has(id), provenVesselKey: () => null, deviceAside: () => false,

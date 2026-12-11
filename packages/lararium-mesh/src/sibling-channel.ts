@@ -316,7 +316,6 @@ export interface SiblingNetworkAdapterOptions {
   readonly drops?: SiblingKelDrops;
   /** Hears every refusal, as `onRefused` listeners do. */
   readonly onRefusal?: (refusal: SiblingRefusal) => void;
-  /** Delay before re-dialing a dropped herm. Paces a socket; decides nothing. */
 }
 
 /** What a sibling channel stands as, read whole: a vessel's status shows it. */
@@ -1009,7 +1008,7 @@ export async function standSiblingChannel(opts: {
    *  then refuses `lease-unread`, and at a later act no edge licenses against a reading nobody made (an epoch of 0 would
    *  read every lapsed edge current). */
   readonly expectedEpoch: () => number | null;
-  /** Delay before re-dialing a dropped herm. Paces a socket; decides nothing. */
+  /** Hears every refusal, as `onRefused` listeners do. */
   readonly onRefusal?: (refusal: SiblingRefusal) => void;
 }): Promise<SiblingNetworkAdapter> {
   const deviceKey = opts.deviceKey.toLowerCase();

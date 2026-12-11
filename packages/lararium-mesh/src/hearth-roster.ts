@@ -13,8 +13,8 @@
  * signer's acts that none of its own later acts cite (its causal tips), never a time. The same house reads the same roster.
  *
  * LANES. The house records one claim a seat makes on work: an intent claim on the face intent plane (claim, takeover,
- * release). No store records a seat's claim on a leap or a road meme (the swarm's signed lane ledger burned with the old
- * spirit code), so the lanes read the plane's claims alone and the roster names that gap.
+ * release). No store records a seat's claim on a leap or a road meme (no signed lane ledger stands),
+ * so the lanes read the plane's claims alone and the roster names that gap.
  *
  * WHAT PRINTS. A verb prints only as a short token and an atom or a cid only as hex: a far device signs what it writes, and
  * the roster carries no free text from it into a reader's context.

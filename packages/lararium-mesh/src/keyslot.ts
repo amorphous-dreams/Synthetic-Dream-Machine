@@ -22,7 +22,7 @@
  *
  * EVERY UNBIND OFFERS THE ROTATION. A copy of the tree taken before an unbind still opens the tree key through the slot it
  * removed; only a tree key rotation (`sealed-writer.rotateTreeKey`) ends that route, so the offer rides every unbind's result.
- * A rekey (bind the new route, unbind the old) carries its own spelling of the same offer (`REKEY_ROTATION_OFFER`): the rekey
+ * A rekey (bind the new route, unbind the one it replaces) carries its own spelling of the same offer (`REKEY_ROTATION_OFFER`): the rekey
  * moves the route, the rotation moves the lock, and the key stays until an operator asks the rotation.
  *
  * THE KEYS. Each wrap derives its AEAD key by HKDF-SHA256 under `slot-wrap`, salted by the slot's random id: a
