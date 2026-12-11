@@ -7,6 +7,8 @@
  *   M2 RED  a withdrawn call ends by name and leaves `waits()`; the holder's late answer lands nowhere, and the next call
  *           still answers (CONTROL).
  *   M3 RED  a holder that exits while a descendant holds its stdout ends its calls at the exit, by name.
+ *   M4 RED  the holder's road stands its wedged call on the one wait board as `mempalace` (lar:///waits.stand-on-one-board);
+ *           the board's end door ends it with its named outcome, and the board clears as the holder settles.
  */
 import { describe, it, expect, afterEach } from "vitest";
 import { fileURLToPath } from "node:url";
@@ -14,6 +16,8 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { MempalaceClient } from "../src/mempalace-client.js";
+import { holderWaitRoad } from "../src/mempalace-pool.js";
+import { waitBoard } from "@lararium/mesh/nalu";
 
 const WEDGED = fileURLToPath(new URL("./fixtures/fake-holder-wedged.mjs", import.meta.url));
 const orphans: number[] = [];
@@ -66,4 +70,25 @@ describe("a mempalace holder that answers nothing ends by a hand", () => {
     expect(client.waits()).toBeNull();
     orphans.push(Number(readFileSync(pidFile, "utf8")));   // the descendant this witness's holder left: reap it
   }, 20_000);
+
+  it("M4 RED: the holder's wedged call stands on the wait board, and the board's end door ends it by name", async () => {
+    client = clientOf("wedge");
+    await client.start();
+    const held = client;
+    let standing: MempalaceClient | null = held;
+    const board = waitBoard();
+    const heard: number[] = [];
+    board.onMoved((now) => heard.push(now.length));
+    board.stand(holderWaitRoad(() => standing, (why) => { const waited = held.waits() !== null; held.end(why); standing = null; return waited; }));
+    held.onWaits(() => board.moved());
+    const call = held.listDrawers({ limit: 1 }).then(() => "answered", (e: unknown) => (e as Error).message);
+    await new Promise((r) => setImmediate(r));
+    expect(board.standing()).toHaveLength(1);
+    expect(board.standing()[0]).toMatchObject({ wait: "mempalace", waitsOn: expect.stringMatching(/1 call on the mempalace holder/) });
+    expect(board.end("mempalace", "a person ended mempalace at the board")?.outcome).toEqual({ waited: true });
+    expect(await call).toBe("a person ended mempalace at the board");
+    await new Promise((r) => setImmediate(r));
+    expect(board.standing()).toEqual([]);
+    expect(heard).toEqual([1, 0]);
+  });
 });
