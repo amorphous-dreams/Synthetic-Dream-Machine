@@ -1,14 +1,14 @@
 # step 7 seed ~ PUSH + lift + burn (scout-seven, read only; verify at the push)
 
 ## Push recipe (from the checkout, on develop, clean)
-Branch bench/ahi-nalu/pulama.founds.once stands 102 commits ahead of develop (`git log --oneline develop..bench/ahi-nalu/pulama.founds.once`).
+Branch bench/ahi-nalu/pulama.founds.once stands 441 commits ahead of develop (2026-12-11; recount at the push), and develop carries its own notes and HAND E b53b90af3 the bench lacks, so a fast-forward cannot reach (`git log --oneline develop..bench/ahi-nalu/pulama.founds.once`).
 Read first: `git ls-tree HEAD TiddlyWiki5 automerge-repo VSCode-TW5-Syntax` must show 160000 on all three (develop reads 160000 now:
 TW5 ea94ca84, Syntax d165aa62, automerge-repo 0684b996). The bench worktree held 3 unstaged .mem edits (disk-projector-composer,
 -settle-word, -write) when read: commit or drop them first.
 Gate with &&, never ; :
-  git fetch && git merge-base --is-ancestor develop bench/ahi-nalu/pulama.founds.once && git checkout develop && git merge --ff-only bench/ahi-nalu/pulama.founds.once && git ls-tree HEAD TiddlyWiki5 automerge-repo VSCode-TW5-Syntax | grep -c '^160000' | grep -qx 3 && git push origin develop
+  git fetch && git merge-base --is-ancestor develop bench/ahi-nalu/pulama.founds.once && git checkout develop && git merge --no-ff bench/ahi-nalu/pulama.founds.once && git ls-tree HEAD TiddlyWiki5 automerge-repo VSCode-TW5-Syntax | grep -c '^160000' | grep -qx 3 && git push origin develop
 No --no-verify, no --force. If develop moved, rebase the bench, rebuild, rerun suites (land only after the check reads).
-Any NEW commit (push note, lift) ends with the two trailer lines from the session reminder (Co-Authored-By: ...; Claude-Session: ...); ff-only adds none.
+Any NEW commit (push note, lift) ends with the two trailer lines from the session reminder (Co-Authored-By: ...; Claude-Session: ...); the merge commit carries them too, and the doors-matcher gets trued at this join (HAND E removed the found deny lines while develop still spoke `vessel found`).
 
 ## Push note (road/push-note.md) vs the branch
 The note reads STALE: it names refound.ready (strands wave seven, red-mender, house-cartographer, hearth-keeper, forge-keeper,
