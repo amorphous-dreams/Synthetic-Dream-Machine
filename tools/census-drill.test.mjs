@@ -359,8 +359,8 @@ test("P2 two real houses: export, import, par; then a deleted meme, a changed me
     old.must(["wiki", "share", "quiet", "read=engineer"]);
     // The rite holds each working layer before the export (a cold wiki reads `document-unavailable`), and the wiki carries a page,
     // so its working layer travels and the import re-stands it (an empty wiki carries its share entry alone).
-    old.must(["wiki", "keep", "notes"]);
-    old.must(["wiki", "keep", "quiet"]);
+    old.must(["wiki", "hold", "notes"]);
+    old.must(["wiki", "hold", "quiet"]);
     const page = join(scratch, "page.mem");
     writeFileSync(page, memeText(PAGE, "a page on the shared wiki", ""));
     old.must(["put", `title=${PAGE}`, "recipe=notes", `file=${page}`, "json=true"]);
