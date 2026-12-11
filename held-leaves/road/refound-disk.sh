@@ -48,6 +48,9 @@ for f in "$F"/*/; do p=$(basename "$f"); [[ -d "$f/recovery" ]] && run rm -rf "$
 for r in $(repos_under "$F" "$R"); do gitc "${r/$H\/projections/$H}" "lar:///house.disk.reorgs/old-runs-burn — gauges, recovery drafts, ash"; done
 for b in "$H"/forge/benches/bench-*/; do [[ -d "$b" ]] || continue; echo "# $b: old forge bench (its .git names container paths); the prior keeps nothing of it — read it now if it may hold work"; run rm -rf "$b"; done
 
+M="$H/realms/forge/repos"; (( GO )) || M="$H/library/repos"
+for g in "$M"/*.git; do [[ -d "$g" ]] && run git --git-dir="$g" worktree prune; done   # the burned benches leave no worktree entries behind
+
 # 6. workspaces flatten: one mirror root per workspace name
 if [[ -d "$H/workspaces/library" ]]; then for w in "$H"/workspaces/library/*/; do run mv -T "$w" "$H/workspaces/$(basename "$w")"; done; run rmdir "$H/workspaces/library"; fi
 

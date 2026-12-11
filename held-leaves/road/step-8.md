@@ -52,3 +52,21 @@ at found (two cold-key cards read back); every step from `up` is route-free so a
 - Keeper-container founding crosses an unrehearsed boundary (founding-runbook #171 marks it UNVERIFIED): the keeper's read-only root sees only the canon /workspace/bags shows. Keep the founding's exact keeper light/admit output, then compare the runtime house-canon holdings with the checkout's.
 - Image, baked engine and live checkout advance apart: the image archives committed code and genesis, the runtime reads working-tree carrier bytes. Read checkout status, image revision and the seed's engine/plugin witnesses as three facts; the release bake (step-7 7b(a)) lands before `build`.
 - Durable records outrun their plaintext or git custody: read every census category and shore reason, not only the exit code; compare one known memory carrier with its faces/<pet>/… location before burning any prior copy.
+
+
+## F. refound-disk.sh surveyed (familiar, 2026-12-11, dry run + reads; operator asked whether it over-automates)
+What each flow does, and what already keeps it reversible:
+| Flow | Acts on | Kept by | Hand? |
+|---|---|---|---|
+| 0 guard | surface containers, projections/, prior path | refuses | no |
+| 1 commit every owner repo (`git add -A`) | 9 repos; only herm reads dirty (floor/last/joshu.tid, one gauge tick) | git | glance at `git status` in herm, nothing more |
+| 2 dated prior | hearth 188M, pulama 5M, config, sensoriums, run, lock, the label index | ~/.lares-prior-<date>, SAME VHD | YES: the E: carry first (backup-to-e.sh set=now, your gpg), since a VHD crash takes the prior with the house |
+| 3 owner roots rise | projections/faces, realms -> faces/, realms/ (empty dirs wait there) | rename | no |
+| 4 forge mirror leaves library | library/repos/*.git (62 branches) -> realms/forge/repos; library .gitignore line; commit | rename + git | no; now prunes the burned benches' worktree entries |
+| 5a realms notes, works -> prior | two empty realm repos (only .git) | prior | no |
+| 5b rm hearth pulama run lock sensoriums config | the old identity, keys, vessel store | step 2's prior + the E: tars | covered by step 2's hand |
+| 5c rm herm gauge (587 files), recovery (6), ash (12: otakiage lane and residue JSON) | old run output | git history (all tracked; step 1 commits the one untracked tick) | no; the o-takiage reads ash from git if it wants it |
+| 5d rm forge/benches/bench-* (3, ~3.5G) | spirit/yin-collapse, island-hunt-19-text-body, map-fold | heads fe0f5bd62, c9675c434, a67ef2c9f all stand in the checkout; no dirty or untracked file (ignored build output alone) | no |
+| 6 workspaces flatten | 8 mirror roots under workspaces/library | rename | no |
+| 7 cache sweep | cache/build*, cache/bench | rebuilt | no |
+Verdict: the automation holds; the hand walks three gates around it: (1) backup-to-e.sh set=now and read its tar list; (2) the dry run (`refound-disk.sh`), read once; (3) after go=true, read the `stands:` line and open one memory carrier at faces/<pet>/… (§E check 3).
