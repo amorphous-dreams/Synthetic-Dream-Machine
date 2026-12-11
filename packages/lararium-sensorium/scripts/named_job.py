@@ -51,6 +51,19 @@ def end(name: str) -> bool:
     return True
 
 
+def interrupt() -> list[str]:
+    """The holder's interrupt: end the job standing running now, by its group alone, and answer the names it ended.
+
+    An interrupt that crosses a job's own exit finds none standing (or a child already exited): it answers `[]`, already
+    settled, and ends nothing, so the holder lives on."""
+    ended = []
+    for name, proc in list(_RUNNING.items()):
+        if proc.poll() is None:
+            end(name)
+            ended.append(name)
+    return ended
+
+
 def run(name: str, argv: list[str], *, input: str | None = None, check: bool = False) -> subprocess.CompletedProcess:
     """Run `argv` as the job `name` to its own exit, or to the person's end (`end`, or an interrupt reaching the holder)."""
     proc = subprocess.Popen(argv, stdin=subprocess.PIPE if input is not None else subprocess.DEVNULL,

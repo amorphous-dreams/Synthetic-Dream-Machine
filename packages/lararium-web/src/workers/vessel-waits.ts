@@ -2,7 +2,7 @@
  * vessel-waits — the roads the vessel worker seats on its one wait board (`@lararium/mesh/nalu` waits.ts). Each road reads one
  * kind of standing wait the person may end and keeps that kind's own end behind the board's door: a teardown step ends as one
  * that would not come down (the store lock stays held), the daemon island disposes (a standing teardown answers unacked, a
- * late answer lands nowhere), a seat grant answers `seat-grant-abandoned`. The wiki islands' road stands in the pool itself
+ * late answer lands nowhere), a seat grant answers `seat-grant-abandoned`, a hung dial cancels and dials once. The wiki islands' road stands in the pool itself
  * (`waitRoad`). The console's `vessel end <wait>` and the glass's waits list read the same board.
  */
 import type { EndableWait } from "@lararium/mesh/nalu";
@@ -52,4 +52,18 @@ export function seatGrantRoad(read: () => Iterable<readonly [string, AbortContro
     ends: "the grant answers seat-grant-abandoned by name",
     end: () => { abandon.abort(); return { answered: "seat-grant-abandoned" }; },
   }));
+}
+
+/** THE DIAL'S ROAD: a dial that hangs (the crossing reads connecting) stands as `dial`; its end cancels that dial and dials once. */
+export function dialRoad(read: () => { readonly connecting: boolean; readonly redial: () => void } | null): () => EndableWait[] {
+  return () => {
+    const dial = read();
+    return dial?.connecting ? [{
+      wait: "dial",
+      waitsOn: "the relay dial, connecting",
+      blocker: null,
+      ends: "that dial cancels and the vessel dials once more; no clock lapses it",
+      end: () => { dial.redial(); return { redialed: true }; },
+    }] : [];
+  };
 }

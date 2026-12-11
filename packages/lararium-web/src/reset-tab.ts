@@ -9,9 +9,6 @@
  *   `reset:burned`      the place burned. This tab removes its own session keys (the ceremony's window reaches no other
  *                       tab's sessionStorage) and boots afresh at the anon floor.
  *   `reset:declined`    the person declined. The ask's notice leaves the page; nothing else moves.
- *   `reset:end-holder`  the person ended the files' wait from the ceremony: a worker of this tab has not let go of its files
- *                       (wedged, or one of its islands never answered), so this tab ends it cold and frees the files' hold.
- *                       The person accepts the risk that the dying worker's handles still refuse the burn once.
  *
  * A TAB HONOURS THE CHANNEL ONLY FOR A STANDING ASK. Any script of the origin can say these words on the channel, so a tab
  * checks each against the ask record (`reset-core.ts`): it stands down only for an id the origin's record names raised or
@@ -32,8 +29,6 @@ export interface ResetTabEnv {
   readonly listen: (listener: (msg: unknown) => void) => void;
   /** Stand this tab's vessel worker down: terminate it and drop the page's road to it. */
   readonly standDown: () => void;
-  /** End a stood-down worker that has not let go of its files: terminate it cold and free the files' hold. */
-  readonly endHolder?: () => void;
   /** Boot the page afresh. */
   readonly reload: () => void;
   /** This tab's own sessionStorage, or null where the browser withholds it. */
@@ -50,7 +45,7 @@ export interface ResetTabEnv {
 
 const signalOf = (msg: unknown): ResetSignal | null => {
   const m = msg as { t?: unknown; askId?: unknown } | null;
-  return m !== null && typeof m === "object" && typeof m.askId === "string" && (m.t === "reset:stand-down" || m.t === "reset:burned" || m.t === "reset:declined" || m.t === "reset:end-holder")
+  return m !== null && typeof m === "object" && typeof m.askId === "string" && (m.t === "reset:stand-down" || m.t === "reset:burned" || m.t === "reset:declined")
     ? { t: m.t, askId: m.askId } : null;
 };
 
@@ -64,8 +59,6 @@ export function standResetTab(env: ResetTabEnv): { readonly stoodDown: () => boo
     const signal = signalOf(msg);
     if (!signal) return;
     if (signal.t === "reset:declined") { if (shows(signal.askId)) env.settle(signal.askId); return; }
-    // Only a tab that stood down for this very ask ends its holder: the word ends a wait the burn names, never a live vessel.
-    if (signal.t === "reset:end-holder") { if (stoodFor.has(signal.askId)) env.endHolder?.(); return; }
     if (signal.t === "reset:stand-down") {
       if (!resetAskStands(record, signal.askId) && !resetAskBurned(record, signal.askId)) return;
       stoodFor.add(signal.askId);

@@ -65,7 +65,7 @@ import { ceremonyPlaceCard, PlaceCardRefused } from "./place-card.js";
 import { ConsoleRefused, standConsoleVerbs } from "../console-verbs.js";
 import { vesselConsoleLines } from "./console-lines.js";
 import { waitBoard } from "@lararium/mesh/nalu";
-import { daemonIslandRoad, seatGrantRoad, teardownRoad, type DaemonIslandWaits, type TeardownWait } from "./vessel-waits.js";
+import { daemonIslandRoad, dialRoad, seatGrantRoad, teardownRoad, type DaemonIslandWaits, type TeardownWait } from "./vessel-waits.js";
 
 export interface VesselScope {
   postMessage(msg: VesselToPage, transfer?: Transferable[]): void;
@@ -118,6 +118,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
   waits.stand(daemonIslandRoad(() => daemonIsland));
   waits.stand(() => litVessel?.pool.waitRoad() ?? []);
   waits.stand(seatGrantRoad(() => seatGrants));
+  waits.stand(dialRoad(() => litVessel ? { connecting: litVessel.connectionState.getSnapshot().status === "connecting", redial: () => litVessel?.reconnect() } : null));
   waits.onMoved((standing) => { for (const conn of conns.values()) conn.post({ t: "waits", waits: standing }); });
   /** The lit vessel's pool, heard by the board while it stands. */
   let offPoolWaits: (() => void) | null = null;
@@ -255,7 +256,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
       throw err;
     } finally { lighting = null; }
     // The connection reads as surface traffic: the sessions wearing this light's face hear it, while this light stands.
-    const end = result.connectionState.subscribe(ofThisLight((connection) => { for (const c of conns.values()) if (wearsLitFace(c)) statusTo(c, { connection }); }));
+    const end = result.connectionState.subscribe(ofThisLight((connection) => { waits.moved(); for (const c of conns.values()) if (wearsLitFace(c)) statusTo(c, { connection }); }));
     if (lightNow === mine) endConnection = end;
     else end();
     // A landed fleet join leaves its pending line once the vessel stands on its admit.
