@@ -354,7 +354,7 @@ function validateProjection(projection: PronaosProjection): void {
 /** The exact paths this face claims: the receipt's own routes and the one well-known name. */
 function ownsPath(pathname: string): boolean {
   return pathname === INDEX_ROUTE || pathname === MANIFEST_ROUTE || pathname === SEED_ROUTE ||
-    pathname === CEREMONY_ROUTE || pathname === CEREMONY_BROKER_ROUTE ||
+    pathname === CEREMONY_ROUTE || pathname === CEREMONY_BROKER_ROUTE || pathname === BUNDLE_CLOSURE_ROUTE ||
     pathname === ARRIVAL_WELL_KNOWN_ROUTE || pathname.startsWith("/assets/") || pathname.startsWith("/genesis/cas/");
 }
 
