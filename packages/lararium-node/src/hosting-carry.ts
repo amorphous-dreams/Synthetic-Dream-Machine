@@ -8,7 +8,8 @@
  * hold the durable copy, and nothing here is backup.
  *
  *   walker → hearth  `hosting/carry {cid, ciphertext}` → `hosting/carried {cid, held}` or `{cid, refused}`
- *   walker → hearth  `hosting/fetch {cid}`             → `hosting/fetched {cid, ciphertext}` (its own bytes only)
+ *   walker → hearth  `hosting/fetch {cid}`             → `hosting/fetched {cid, ciphertext}` (its own bytes only),
+ *                                                         or `{cid, missing: true}` when its own record serves none
  *   hearth → walker  `hosting/notice {pending: true}`  on a contact while the walker's carriage stands marked
  *
  * ONE RECORD PER LEAF, REACHED ONLY BY A GRANT THAT PROVES THAT LEAF. The hearth keys each guest's carriage under
@@ -351,8 +352,13 @@ export function serveHostingCarry<S>(
       // The record the socket's proven leaf keys — the grant's leaf, which the sorter proved over this socket.
       const key = carryRecordKey(seed, grant.nexusAid, grant.leaf);
       if (msg.kind === HOSTING_FETCH_SESSION_KIND) {
-        const bytes = await fetchCarried(grant.nexusAid, key, body.cid);
-        if (bytes) gate.sendSession(socket, HOSTING_FETCHED_SESSION_KIND, { cid: body.cid, ciphertext: base64UrlEncode(bytes) });
+        // The hearth speaks for its own record: bytes, or `missing` when the record the asking leaf keys serves
+        // none (gone, or a row that no longer opens). That answer reads the same for a stranger's address, so it
+        // names no other record; the walker's hold ends on it and seals afresh. A locked key still answers nothing.
+        let bytes: Uint8Array | null;
+        try { bytes = await fetchCarried(grant.nexusAid, key, body.cid); }
+        catch (error) { if (!(error instanceof CustodyRecordUnavailable)) throw error; bytes = null; }
+        gate.sendSession(socket, HOSTING_FETCHED_SESSION_KIND, bytes ? { cid: body.cid, ciphertext: base64UrlEncode(bytes) } : { cid: body.cid, missing: true });
         return;
       }
       if (typeof body.ciphertext !== "string") return;

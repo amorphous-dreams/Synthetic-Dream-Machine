@@ -140,9 +140,10 @@ async function carryInTurn(opts: {
   const ref = sha256HexBytesSync(opts.plaintext);
   const standing = held.carried?.find((r) => r.ref === ref);
   if (standing) {
-    // Each seal draws fresh, so a second seal would deposit a second value. Ask the hearth for the first.
-    const back = await fetchDocument({ transport: opts.transport, store: opts.store, gatePubKey: gate, cid: standing.cid, ...(opts.signal ? { signal: opts.signal } : {}) });
-    return back !== null ? { cid: standing.cid, held: true } : null;
+    // Each seal draws fresh, so a second seal would deposit a second value. Ask the hearth for the first; only
+    // its word that the value went missing seals afresh, since a closed channel or a withdrawal says nothing of it.
+    const back = await fetchAnswer({ transport: opts.transport, store: opts.store, gatePubKey: gate, cid: standing.cid, ...(opts.signal ? { signal: opts.signal } : {}) });
+    if (back !== "missing") return back !== null ? { cid: standing.cid, held: true } : null;
   }
   const key = readContentKey(walkCarryDocumentKey(opts.leaf.seed, held.nexusAid, ref));
   if (key === null) return null;
@@ -190,14 +191,25 @@ export async function openCarried(store: WalkStore, gatePubKey: string, body: un
 }
 
 /**
- * Fetch and verify against the receipt; hold until verified bytes arrive, the channel closes, or the person withdraws.
+ * Fetch and verify against the receipt; hold until verified bytes arrive, the hearth says its record serves none,
+ * the channel closes, or the person withdraws.
  */
 export async function fetchDocument(opts: {
   readonly transport: CarryTransport; readonly store: WalkStore; readonly gatePubKey: string;
   readonly cid: string; readonly signal?: AbortSignal;
 }): Promise<Uint8Array | null> {
-  let opened: Uint8Array | null = null;
+  const back = await fetchAnswer(opts);
+  return back === "missing" ? null : back;
+}
+
+/** The fetch's answer as the hearth gave it: verified bytes, its word that it serves none, or null for no answer. */
+async function fetchAnswer(opts: {
+  readonly transport: CarryTransport; readonly store: WalkStore; readonly gatePubKey: string;
+  readonly cid: string; readonly signal?: AbortSignal;
+}): Promise<Uint8Array | "missing" | null> {
+  let opened: Uint8Array | "missing" | null = null;
   const answered = answerFor(opts.transport, HOSTING_FETCHED_SESSION_KIND, opts.cid, opts.signal, async (msg) => {
+    if ((msg.body as { missing?: unknown } | null)?.missing === true) { opened = "missing"; return true; }
     opened = await openCarried(opts.store, opts.gatePubKey, msg.body);
     return opened !== null;
   });
