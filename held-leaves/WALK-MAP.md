@@ -4,7 +4,7 @@ walk-scout (Lares Spirit), 2026-12-11, bearing `held-leaves.walk.maps`. Read-onl
 
 Every verdict below is the **scout's guess**, never a decision: KEEP (stays as live notes) · LIFT (into the new house's memory stage or canon after the re-founding; target named) · FOLD (merge into another note) · BURN (landed, superseded, or pure residue). Tokens ≈ bytes/4. Rulings honored: a closed edge leaves; intent burns once it lands, gems lifted from the fire; sketches are not residue; patterns need three.
 
-Ground read: `README.md`, `REFOUND.md`, `gems/INDEX.md`, `gems/rulings/INDEX.md`, `road/step-7.md`, the head and status banner of each road note, the title and opening of each gem, the family table of `refound/otakiage/gems.md`, the qa-rig manifest. "Bench" means `bench/ahi-nalu/pulama.founds.once` (389c8d3a7), which now stands **441 commits ahead of develop**: the step-7 push has not happened, so most "landed" intent lives on the bench, not on develop.
+Ground read: `README.md`, `REFOUND.md`, `gems/INDEX.md`, `road/step-7.md`, the head and status banner of each road note, the title and opening of each gem, the family table of `refound/otakiage/gems.md`, the qa-rig manifest. "Bench" means `bench/ahi-nalu/pulama.founds.once` (389c8d3a7), which now stands **441 commits ahead of develop**: the step-7 push has not happened, so most "landed" intent lives on the bench, not on develop.
 
 ---
 
@@ -247,7 +247,7 @@ Each batch ≈ ≤15k tokens of source, except where marked coarse (read an aggr
 
 **Ring B ~ the road, whose fate hangs on Ring A.**
 4. ✅ **DONE 2026-12-11** (step-5b marks trued; the 12-10 approval lifted as a ruling; its later bands folded into the held-out map; tidy ruled: #3 and §3.3-4 move before the re-pour, §5 approved, §2.3-4 deferred, #4 unfolding) · **SLOW** · `step-5b.md` + `tidy.md` (~11.5k). Lift-target for the owed list; 7b items 2–4.
-5. **FAST** · `clocks-map-a`, `clocks-map-b`, `nalu-map` (~15k). Banners ✅: confirm, lift residues, BURN.
+5. ✅ **DONE 2026-12-11** (banners confirmed against the founding bench; two witness gaps + the frozen-tab lock question folded into the held-out map; nalu-map's nine questions ride nalu-answers (batch 6) and ring two; BURNED) · **FAST** · `clocks-map-a`, `clocks-map-b`, `nalu-map` (~15k). Banners ✅: confirm, lift residues, BURN.
 6. **FAST** · `nalu-answers`, `heartwood`, `row-blur`, `pulama-browser` (~16k). Same.
 7. **FAST** · `sol-deep-read` (~13k). Check §S′ names each after-founding band; BURN.
 8. **FAST** · `browser-loading`, `glass-hands` (~14.5k). FOLD the owed tails; BURN.

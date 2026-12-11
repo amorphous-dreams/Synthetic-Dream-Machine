@@ -7,12 +7,8 @@ The house stands down now; each file here lands into the engineer face's memory 
 - design/lit-faces LANDED 2026-12-11 (walk batch 3)
 - catma/streams-and-benches LANDED 2026-12-11 (walk batch 2), minus the burned heavy-job law
 - the 2026-12-09 rulings, forge-shape and terra-builds-from-plans LANDED on the engineer stage 2026-12-11 (walk batch 1; each tiddler names its canon home for step 7's truing)
-- ../refound/otakiage/gems.md + course-fates.tsv: old-era gems and fates, for the deferred o-takiage
+- ../refound/otakiage/gems.md + course-fates.tsv: old-era gems and fates, for the o-takiage, which runs BEFORE the re-pour (operator 2026-12-11)
 - ../refound/backup/engineer-memory-before-burn.tgz: the memory stage before the burn (safety, never burn)
 - design/clockless LANDED 2026-12-11 (walk batch 3)
 - design/two-stacks LANDED 2026-12-11 (walk batch 3), trued to the root-split ruling
-- rulings/2026-12-10-hand-acts-at-terminal-or-glass.tid
-- rulings/2026-12-10-no-rows.tid
-- rulings/2026-12-10-collapse-talk-story.tid
-- rulings/2026-12-10-both-surfaces-invite.tid
-- rulings/2026-12-10-reach-dirty-myth.tid
+- rulings/2026-12-10-* LANDED 2026-12-11 (walk batch 2: eight rulings on memory/rulings/, dated titles)
