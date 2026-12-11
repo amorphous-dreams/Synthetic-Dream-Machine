@@ -1071,9 +1071,8 @@ function BuildImage([string]$at, [string[]]$more) {
   $short = $rev.Substring(0, 12)
   $left = @(& git -C $top status --porcelain 2>$null | Where-Object { $_ })
   if ($left.Count -gt 0) {
-    [Console]::Error.WriteLine("lares-container: build refuses: the checkout holds $($left.Count) uncommitted or untracked path(s); commit or clear them before building ${short}:")
-    foreach ($l in $left) { [Console]::Error.WriteLine("  $l") }
-    Die "dirty checkout; nothing built"
+    [Console]::Error.WriteLine("lares-container: the checkout holds $($left.Count) uncommitted or untracked path(s); the image builds from $short and leaves them out:")
+    foreach ($l in ($left | Select-Object -First 20)) { [Console]::Error.WriteLine("  $l") }
   }
   $cache = Join-Path $House 'cache'
   New-Item -ItemType Directory -Force -Path $cache | Out-Null

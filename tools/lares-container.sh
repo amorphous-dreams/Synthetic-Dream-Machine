@@ -1246,9 +1246,8 @@ build_image() { # $1 = the revision; the rest = compose-build args
   b_short=$(printf '%s' "$b_rev" | cut -c1-12)
   b_left=$(git -C "$b_top" status --porcelain 2>/dev/null) || b_left=""
   if [ -n "$b_left" ]; then
-    printf 'lares-container: build refuses: the checkout holds %s uncommitted or untracked path(s); commit or clear them before building %s:\n' "$(printf '%s\n' "$b_left" | wc -l | tr -d ' ')" "$b_short" >&2
-    printf '%s\n' "$b_left" | sed 's/^/  /' >&2
-    die "dirty checkout; nothing built"
+    printf 'lares-container: the checkout holds %s uncommitted or untracked path(s); the image builds from %s and leaves them out:\n' "$(printf '%s\n' "$b_left" | wc -l | tr -d ' ')" "$b_short" >&2
+    printf '%s\n' "$b_left" | head -n 20 | sed 's/^/  /' >&2
   fi
   mkdir -p -- "$HOUSE/cache" || die "cannot make $HOUSE/cache; nothing built"
   b_ctx=$(mktemp -d "$HOUSE/cache/build.XXXXXX") || die "cannot make a scratch folder under $HOUSE/cache; nothing built"
