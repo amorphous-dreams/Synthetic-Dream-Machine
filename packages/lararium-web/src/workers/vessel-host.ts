@@ -99,6 +99,9 @@ export function standVesselHost(env: VesselHostEnv = {}) {
   let firstBoot: VesselBoot | null = null;
   let idbName = "lares:vessel";
   let lighting: Conn | null = null;
+  /** THE TEARDOWN WAIT A PERSON MAY END: the step a failed boot's (or a closing vessel's) teardown waits on, named with its
+   *  blocker; the console door's `vessel end teardown` ends it. Null while no teardown waits. */
+  let teardownWait: { readonly what: string; readonly waitsOn: string | null; readonly end: () => void } | null = null;
   /** The session whose admission lit the vessel: it heard every frame live. A later session of the face missed them. */
   let litBy: string | null = null;
   const bindings = new Map<string, string>();
@@ -193,6 +196,10 @@ export function standVesselHost(env: VesselHostEnv = {}) {
       pageLife: (listener) => { lifeListeners.add(listener); return () => { lifeListeners.delete(listener); }; },
       onRest: ofThisLight((rest) => surfaceFanout({ t: "status", status: { rest } })),
       onPhase: ofThisLight((phase) => surfaceFanout({ t: "phase", phase })),
+      onTeardownWait: (wait) => {
+        teardownWait = wait;
+        if (wait && lightNow === mine) surfaceFanout({ t: "phase", phase: `the teardown waits on ${wait.what}${wait.waitsOn ? ` (${wait.waitsOn})` : ""}; the console door's \`vessel end teardown\` ends it` });
+      },
       onFrame: ofThisLight((frame) => { holdFrame(frame); surfaceFanout({ t: "frame", frame }); }),
       onControlResult: ofThisLight((surfaceId, result) => {
         const sender = controlSenders.get(result.eventId);
@@ -523,6 +530,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
                   wearsLit: () => wearsLitFace(conn),
                   asks: () => conn.door.pending(),
                   relayUrl: () => firstBoot?.relayUrl ?? null,
+                  teardown: () => teardownWait,
                   seedRest: (face) => seedRestOf(idbName, face),
                   readFace: typeof msg.readFace === "string" ? msg.readFace : "",
                 })).run(msg.argv);
