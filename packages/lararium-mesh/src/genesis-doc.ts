@@ -224,9 +224,9 @@ export interface GenesisInputs {
  * engineCid: content-CID of the engine region (TW5 core digest), the SLOW ratchet. A pure function of inputs, never of doc bytes.
  * grammarCid: content-CID of the grammar region — the REQUIRED memetic-wikitext grammar ALONE.
  *   kāhuli's FAST ratchet: an overturn the mesh takes together, leaving engineCid stable.
- * pluginsCid: content-CID of the plugins region (sorted plugin id/version/sha256) — THIS operator's
- *   own collection. A region, never a kāhuli tier: any operator offers their own on top of the
- *   required blobs, and plugin drift is not grammar drift.
+ * pluginsCid: content-CID of the plugins region (sorted plugin id/sha256). The shared seed bakes no optional plugin, so its pin
+ *   folds the empty region; an operator's own collection folds the same way inside its signed offering. A region, never a
+ *   kāhuli tier: plugin drift is not grammar drift.
  *
  * The three region CIDs are INPUTS (content functions), not derived from the saved
  * bytes — so the witness tiddlers carry them in a SINGLE write pass. No self-referential
@@ -780,7 +780,7 @@ export function buildGenesisSeed(inputs: GenesisInputs, coreSha256?: string): Ge
   tiddlers[GENESIS_CID_PLUGINS_TIDDLER] = {
     tiddler: {
       title: GENESIS_CID_PLUGINS_TIDDLER, text: "", cid: pluginsCid,
-      note:  "plugins content-CID — THIS operator's own collection, layered on the required base",
+      note:  "plugins content-CID — the shared seed's optional plugins, folded over none (each operator's own collection travels as a signed offering, never in the seed)",
       "$origin-bag": FLOOR_DOC_URI,
     },
     meta: { authority: "genesis" },
