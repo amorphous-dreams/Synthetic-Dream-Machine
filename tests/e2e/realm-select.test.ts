@@ -5,15 +5,17 @@
  * in a cabal realm R (a 64-hex name): it registers a bag there, sealed by the key its worn face presents to the
  * Nexus. The law (`cabal-realm#/many-realms`):
  *
- *   · a verb names its realm (`realm=<id>`), and with none named it routes to the charter-derived realm;
+ *   · a nexus verb names its realm (`realm=<id>`), and with none named it routes to the charter-derived realm;
  *   · a write to one realm never appears in another's plane;
  *   · an act stands the vessel in a realm, and a read never does;
- *   · a verb that names a realm reads that realm alone.
+ *   · a nexus verb that names a realm reads that realm alone.
  *
- * THE VECTOR: the bag registered in R lists under `realm-bags --realm R`; `get mu=!0
- * bag=lares realm=R` answers through R's registration. CONTROLS: the charter-derived and R listings each
- * hold their own record, while the unscoped listing names both stood realms; a
- * realm the vessel never entered reads empty, answers `not-found`, and stays unentered.
+ * A RECORD READ NAMES NO REALM (one shore per island, 7e3bb452b: the realm argument burned off the record verbs): `get` reads
+ * its container, a recipe with the bag as one layer, and the realm's grant decides reach.
+ *
+ * THE VECTOR: the bag registered in R lists under `realm-bags realm=R`, and `get … realm=R` refuses as a param the read takes
+ * nowhere. CONTROLS: the charter-derived and R listings each hold their own record, while the
+ * unscoped listing names both stood realms; a realm the vessel never entered reads empty and stays unentered.
  *
  * One vessel only: a cabal realm's documents cross between two operators once the realm's member consult
  * answers for a peer, which waits on the wire train (`cabal-realm#/many-realms`, OWED).
@@ -94,8 +96,6 @@ describe.skipIf(gaps.length > 0)("★ many realms under one Nexus — a verb nam
     expect(bagsOf(list)).toEqual([]);
     expect(dataOf(list)["realmDoc"]).toBeNull();
     expect(dataOf(list)["realms"]).toEqual([charterRealm]);
-    const got = await A!.cli(["get", `title=${URI}`, "bag=ford", `realm=${REALM_R}`, "mu=!0", "json=true"]);
-    expect(got.json?.["ok"], said(got)).toBe(false);
   }, 60_000);
 
   test("★ a bag registered in realm R lists in R and in no other realm ★", async () => {
@@ -117,22 +117,11 @@ describe.skipIf(gaps.length > 0)("★ many realms under one Nexus — a verb nam
     expect((dataOf(elsewhere)["realms"] as string[])).not.toContain(REALM_NEVER);      // a read never enters
   }, 120_000);
 
-  test("★ `get mu=!0 bag=lares realm=R` answers through R's registration, and no other realm's ★", async () => {
-    const until = Date.now() + 60_000;
-    let got = await A!.cli(["get", `title=${URI}`, "bag=ford", `realm=${REALM_R}`, "mu=!0", "json=true"]);
-    while (got.json?.["ok"] !== true && Date.now() < until) {
-      await new Promise((res) => setTimeout(res, 3_000));
-      got = await A!.cli(["get", `title=${URI}`, "bag=ford", `realm=${REALM_R}`, "mu=!0", "json=true"]);
-    }
-    expect(got.json?.["ok"], said(got)).toBe(true);
-    expect(String((dataOf(got)["meme"] as Record<string, unknown> | undefined)?.["text"] ?? "")).toContain("#/minutes");
-    const never = await A!.cli(["get", `title=${URI}`, "bag=ford", `realm=${REALM_NEVER}`, "mu=!0", "json=true"]);
-    expect(never.json?.["ok"], said(never)).toBe(false);
-    // `realm=` names a bag's realm, never a wiki's: naming both containers refuses.
-    const both = await A!.cli(["get", `title=${URI}`, "recipe=lares", `realm=${REALM_R}`, "mu=!0", "json=true"]);
-    expect(both.json?.["ok"], said(both)).toBe(false);
-    expect(said(both)).toContain("no-container");
-  }, 120_000);
+  test("★ a record read names no realm: `get … realm=R` refuses as a param the read takes nowhere ★", async () => {
+    const named = await A!.cli(["get", `title=${URI}`, "bag=ford", `realm=${REALM_R}`, "mu=!0", "json=true"]);
+    expect(named.code, said(named)).not.toBe(0);
+    expect(said(named)).toContain("param-unknown");
+  }, 60_000);
 
   test("③ CONTROL: with no realm named, a verb routes to the charter-derived realm, and each realm keeps its own record", async () => {
     const reg = await A!.cli(["nexus", "realm-bag", "ford", "face=0", "json=true"]);
@@ -161,12 +150,9 @@ describe.skipIf(gaps.length > 0)("★ many realms under one Nexus — a verb nam
     const fed = await A!.cli(["cabal", "feed", `realm=${REALM_R}`, "face=0", "json=true"]);
     console.error(`realm-select MEASURE feed: ${said(fed).trim().slice(0, 300)}`);
     expect(fed.json?.["ok"], said(fed)).toBe(true);
-    // The store rests once the vessel stops. The census reads EVERY document the store rests: the verb outcome ledger
-    // lands in the daemon wiki's working slot (the daemon composite's default writable, at the face's derived address the
-    // face fleet syncs), never in the daemon document, so a census of one named document reads nothing.
+    // The store rests once the vessel stops. The census reads EVERY document the store rests, the way the vessel opens it
+    // (sealed-store; tools/opened-store.mjs, in a child process), so no outcome could hide in a sealed one.
     await A!.stopDaemonOnly();
-    // The ledger rests SEALED under the face (sealed-store): a plain Repo over the raw rest reads a sealed pointer and no
-    // entry, so the census reads every document the way the vessel opens it (tools/opened-store.mjs, in a child process).
     const opened = await openedStoredApart(A!.root);
     expect(opened.docs.length, "the store rests documents").toBeGreaterThan(0);
     let ledgerDocs = 0;
@@ -181,9 +167,10 @@ describe.skipIf(gaps.length > 0)("★ many realms under one Nexus — a verb nam
     const census = censusOutcomeLinkage(tiddlers, { socketOnly: STORE_DOOR_FACE_VERBS, keys: [leaf] });
     const verbs = Object.entries(tiddlers).filter(([t]) => t.startsWith(OUTCOME_URI_PREFIX)).map(([, r]) => String(plainValue(((r as { tiddler?: Record<string, unknown> }).tiddler ?? {})["verb"])));
     console.error(`realm-select MEASURE census: ${census.outcomes} outcomes (${[...new Set(verbs)].join(",")}), linked ${JSON.stringify(census.linked)}`);
-    expect(census.outcomes, "the census read the vessel's outcomes").toBeGreaterThan(0);
-    // The record the story turns on stands among them: the feed's own island verb, which lands beside its leaf's slot.
-    expect(verbs, "the census read the realm feed's outcome").toContain("realm-feed");
+    // AN ANSWER NEVER RESTS (answer-home, a442dbaf8: a verb's outcome waits in the vessel's memory and nowhere else), so the
+    // stopped store holds no outcome to pair the face with its key: the census reads none, and links none.
+    expect(census.outcomes, `the store rests no outcome (verbs: ${[...new Set(verbs)].join(",")})`).toBe(0);
+    expect(ledgerDocs).toBe(0);
     expect(census.linked).toEqual([]);
     // KNOWN POSITIVE: the same census over the same record set, with one outcome pairing a requester and the leaf.
     const planted = `${OUTCOME_URI_PREFIX}k20-planted`;
