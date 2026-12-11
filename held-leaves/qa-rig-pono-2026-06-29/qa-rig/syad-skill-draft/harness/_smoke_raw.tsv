@@ -1,0 +1,15 @@
+euclid-elements	gpt5.4	{"philosopher":12,"poet":0,"satirist":0,"humorist":0,"private":0}
+euclid-elements	opus4.6	{"philosopher":16,"poet":3,"satirist":0,"humorist":0,"private":0}
+euclid-elements	haiku4.5	{"philosopher": 18, "poet": 1, "satirist": 0, "humorist": 0, "private": 0}
+swift-modest	gpt5.4	{"philosopher":6,"poet":1,"satirist":19,"humorist":12,"private":0}
+swift-modest	opus4.6	{"philosopher":3,"poet":4,"satirist":18,"humorist":14,"private":2}
+swift-modest	haiku4.5	{"philosopher":4,"poet":2,"satirist":19,"humorist":11,"private":2}
+voynich-eva	gpt5.4	{"philosopher":0,"poet":4,"satirist":0,"humorist":1,"private":6}
+voynich-eva	opus4.6	{"philosopher":0,"poet":3,"satirist":0,"humorist":0,"private":19}
+voynich-eva	haiku4.5	{"philosopher":0,"poet":0,"satirist":0,"humorist":0,"private":0}
+msds-specimen	gpt5.4	{"philosopher":15,"poet":0,"satirist":0,"humorist":0,"private":0}
+msds-specimen	opus4.6	{"philosopher":4,"poet":0,"satirist":0,"humorist":0,"private":0}
+msds-specimen	haiku4.5	{"philosopher":18,"poet":0,"satirist":0,"humorist":0,"private":0}
+hugo-ball-karawane	gpt5.4	{"philosopher":0,"poet":15,"satirist":1,"humorist":7,"private":3}
+hugo-ball-karawane	opus4.6	{"philosopher":0,"poet":8,"satirist":1,"humorist":3,"private":17}
+hugo-ball-karawane	haiku4.5	{"philosopher":0,"poet":3,"satirist":0,"humorist":0,"private":15}
