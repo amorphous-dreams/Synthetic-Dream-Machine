@@ -205,6 +205,20 @@ test("RED: a daemon island that waits stands on the wait board, and `vessel end 
   expect((refused as ConsoleRefused).refusal).toBe("verb-not-held");
 }, 60_000);
 
+test("RED: a dial that hangs stands on the wait board, and `vessel end dial` cancels it and dials once; a crossing that stands leaves no wait (lar:///board.holds-every-wait/dial)", async () => {
+  const { dialRoad } = await import("../src/workers/vessel-waits.js");
+  let connecting = true;
+  let redialed = 0;
+  const { board, table } = await boardLines((b) => b.stand(dialRoad(() => ({ connecting, redial: () => { redialed++; connecting = false; } }))));
+  expect((await table.help()).entries.find((e) => e.verb === "vessel end dial")?.summary).toContain("relay dial");
+  expect(await table.run(["vessel", "end", "dial"])).toMatchObject({ ended: "dial", outcome: { redialed: true } });
+  expect(redialed).toBe(1);
+  expect(board.standing()).toEqual([]);
+  // CONTROL: a crossing that settled stands no dial.
+  const refused = await table.run(["vessel", "end", "dial"]).catch((e: unknown) => e);
+  expect((refused as ConsoleRefused).refusal).toBe("verb-not-held");
+}, 60_000);
+
 test("RED: a wiki island that waits stands on the wait board through the pool's road, and `vessel end wiki <wiki>` ends its wait (lar:///waits.end-by-a-hand/pool-island)", async () => {
   const ended: string[] = [];
   let waits = [{ wait: "wiki/notes", waitsOn: "its wake (ready, then ea)", blocker: null, ends: "its wait ends by name", end: (why: string) => { ended.push(`notes: ${why}`); waits = []; return { stood: true }; } }];
