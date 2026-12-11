@@ -694,7 +694,7 @@ describe("lares rite plans one store entry per vessel sub-verb", () => {
 
   it("RED: the abandon reads its own branch through the one hand gate before any entry: an AI harness refuses `hand-act-only`, an unread chain `hand-unattested`, each naming the line the operator runs; CONTROL: a hand reads no refusal", () => {
     const line = `lares rite land abandon=true tessera=${TESSERA} face=1`;
-    expect(abandonHandRefusal({ tessera: TESSERA, face: 1 }, () => ({ refusal: "hand-act-only" }))).toMatchObject({ code: "hand-act-only", message: expect.stringContaining(`Ask the operator to run \`${line}\``) });
+    expect(abandonHandRefusal({ tessera: TESSERA, face: 1 }, () => ({ refusal: "hand-act-only" }))).toMatchObject({ code: "hand-act-only", message: expect.stringContaining(`Ask the person to run \`${line}\``) });
     expect(abandonHandRefusal({ tessera: TESSERA, face: 1 }, () => ({ refusal: "hand-unattested" }))).toMatchObject({ code: "hand-unattested", message: expect.stringContaining(line) });
     expect(abandonHandRefusal({ tessera: TESSERA }, () => ({ admit: "hand" }))).toBeNull();
   });
