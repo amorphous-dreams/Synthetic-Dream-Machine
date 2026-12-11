@@ -197,7 +197,7 @@ The short version: you can make Fan Works (house rules, supplements, fiction, AI
 
 ### When Time Fades Third Party License
 
-The When Time Fades (WTF) rules ecosystem (Ultraviolet Grasslands, Vastlands Guidebook, Our Golden Age) by Luka Rejec is used under the **[When Time Fades Third Party License](wtf/When-Time-Fades-3rd-Party-License.md)**, which carries forward the [Synthetic Dream Machine Third Party License 2.0](sdm/Synthetic_Dream_Machine/Synthetic-Dream-Machine-3rd-Party-License.md) under the engine's new name. Luka Rejec granted this project the SDM namespace for its GitHub and wiki work, and *Flying Triremes and Laser Swords* recasts as an extension of When Time Fades.
+The When Time Fades (WTF) rules ecosystem (Ultraviolet Grasslands, Vastlands Guidebook, Our Golden Age) by Luka Rejec is used under the **[When Time Fades Third Party License](wtf/When-Time-Fades-3rd-Party-License.md)**, which carries forward the [Synthetic Dream Machine Third Party License](sdm/Synthetic_Dream_Machine/Synthetic-Dream-Machine-3rd-Party-License.md) under the engine's new name. Luka Rejec granted this project the SDM namespace for its GitHub and wiki work, and *Flying Triremes and Laser Swords* recasts as an extension of When Time Fades.
 
 > *Flying Triremes and Laser Swords* is an independent production by Amorphous Dreams Cabal and is not affiliated with Luka Rejec or WTF Studio. It is published under the When Time Fades Third Party License.
 >

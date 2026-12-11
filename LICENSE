@@ -5,7 +5,6 @@ published: true
 ---
 # FTLS Fan Content & Remix License
 
-**Version 1.2 — December 2026**
 *Flying Triremes and Laser Swords · Elyncia · Lares*
 *© Amorphous Dreams Cabal (Joshua Fontany & Freyja Fontany, Founders)*
 
@@ -41,7 +40,7 @@ Make it weird, wonderful, and wild.
 
 **"Elyncia Platform"** — the publishing and community platform operated by the Licensor at [elyncia.app](https://elyncia.app).
 
-**"WTF 3rd Party License"** — the When Time Fades Third Party License by Luka Rejec (formerly the Synthetic Dream Machine Third Party License 2.0), which governs use of the WTF rules ecosystem (Ultraviolet Grasslands, Vastlands Guidebook, Our Golden Age). Available in `wtf/When-Time-Fades-3rd-Party-License.md` in this repository; the prior SDM 2.0 text stays as history in `sdm/Synthetic_Dream_Machine/Synthetic-Dream-Machine-3rd-Party-License.md`.
+**"WTF 3rd Party License"** — the When Time Fades Third Party License by Luka Rejec (formerly the Synthetic Dream Machine Third Party License), which governs use of the WTF rules ecosystem (Ultraviolet Grasslands, Vastlands Guidebook, Our Golden Age). Available in `wtf/When-Time-Fades-3rd-Party-License.md` in this repository; the prior SDM text stays as history in `sdm/Synthetic_Dream_Machine/Synthetic-Dream-Machine-3rd-Party-License.md`.
 
 **"Commercial Entity"** — any corporation, limited liability company, partnership, joint venture, trust, or other for-profit legal entity; any nonprofit that operates a revenue-generating commercial line of business in connection with which the Licensed Material would be used; and any individual acting in their capacity as employee, contractor, or authorized agent of such an entity. A sole proprietor operating a revenue-generating business is a Commercial Entity for purposes of this license.
 
