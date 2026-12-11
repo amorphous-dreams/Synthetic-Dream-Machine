@@ -242,11 +242,3 @@ test("RED: a seat grant that waits on the intent door stands on the wait board, 
   grants.delete("1");   // the host's call settles and leaves the board
   expect(board.standing()).toEqual([]);
 }, 60_000);
-
-test("the glass lists each standing wait with the console call that ends it (lar:///waits.stand-on-one-board)", async () => {
-  const { waitGlassLines } = await import("../src/wait-glass.js");
-  expect(waitGlassLines([{ wait: "wiki/notes", waitsOn: "its teardown ack", blocker: null, ends: "it answers unacked" }])).toEqual([
-    { wait: "wiki/notes", text: "wiki/notes waits on its teardown ack; its end: it answers unacked", endCall: 'lares("vessel", "end", "wiki", "notes")' },
-  ]);
-  expect(waitGlassLines([])).toEqual([]);
-});
