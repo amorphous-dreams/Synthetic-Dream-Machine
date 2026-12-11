@@ -46,7 +46,7 @@ vi.mock("../src/face-anchor-store.js", () => ({
   loadFaceAnchorOfGroup: async (group: string) => ({ personaGroup: group, personaKelPrefix: group === "group-two" ? "kel-two" : seam.anchorPrefix, frontier: { leaseEpoch: seam.anchorLease, actSeq: seam.anchorSeq, actCid: seam.anchorCid } }),
 }));
 vi.mock("../src/face-atom-store.js", () => ({ loadFaceAtomOfGroup: async () => new Uint8Array(32).fill(9) }));
-// The face's sealed catalog has no row here, so the admit reads the plane the bootstrap names.
+// The face's sealed catalog has no tiddler here, so the admit reads the plane the bootstrap names.
 vi.mock("@lararium/tw5", async (real) => ({ ...(await real<Record<string, unknown>>()), makeCatalogAccessor: () => ({ urlOf: async () => null }) }));
 vi.mock("../src/edge-board.js", () => ({ readVesselEdgeBoard: async () => ({ readings: new Map() }) }));
 vi.mock("../src/nexus-standing.js", () => ({
@@ -224,23 +224,23 @@ describe("a replayed answer carries the seated edge, never a re-minted one", () 
     expect(seam.appended, "a refused replay appends nothing").toEqual([]);
   });
 
-  // THE HEARTH'S DAEMON WORKING DOCUMENT RIDES THE SIGNED EDGE ACT (road row `L4f`): the door reads the working slot its own
+  // THE HEARTH'S DAEMON WORKING DOCUMENT RIDES THE SIGNED EDGE ACT (road tiddler `L4f`): the door reads the working slot its own
   // control document names for the face, and the root signs it into the joinee's `device-edge` act.
-  const WORKING_ROW = `${VESSEL_STATE_HOME}/daemon-slot/working/${encodeURIComponent("group-zero")}`;
-  /** A control row in the stored record's own shape (the door reads its text through the mesh's reader). */
-  const row = (text: string) => ({ text, tiddler: { text } });
+  const WORKING_TIDDLER = `${VESSEL_STATE_HOME}/daemon-slot/working/${encodeURIComponent("group-zero")}`;
+  /** A control tiddler in the stored record's own shape (the door reads its text through the mesh's reader). */
+  const tid = (text: string) => ({ text, tiddler: { text } });
   const edgeActs = (acts: readonly Act[]) => acts.filter((a) => a.body["act"] === "device-edge");
 
   test("RED (L4f): the hearth's working slot stands, and the seated device's edge act names it under the root's signature", async () => {
-    seam.control = { [WORKING_ROW]: row("automerge:hearth-working") };
+    seam.control = { [WORKING_TIDDLER]: tid("automerge:hearth-working") };
     const { acts } = await seatFirst();
     expect(edgeActs(acts).map((a) => a.body["hearthDaemon"])).toEqual(["automerge:hearth-working"]);
   });
 
   test("CONTROL (L4f): a hearth that stands no working slot for the face, only a draft slot or another face's, names none", async () => {
     seam.control = {
-      [`${VESSEL_STATE_HOME}/daemon-slot/draft/${encodeURIComponent("group-zero")}`]: row("automerge:draft"),
-      [`${VESSEL_STATE_HOME}/daemon-slot/working/${encodeURIComponent("group-two")}`]: row("automerge:other-working"),
+      [`${VESSEL_STATE_HOME}/daemon-slot/draft/${encodeURIComponent("group-zero")}`]: tid("automerge:draft"),
+      [`${VESSEL_STATE_HOME}/daemon-slot/working/${encodeURIComponent("group-two")}`]: tid("automerge:other-working"),
     };
     const { acts } = await seatFirst();
     expect(edgeActs(acts).map((a) => "hearthDaemon" in a.body)).toEqual([false]);
@@ -248,7 +248,7 @@ describe("a replayed answer carries the seated edge, never a re-minted one", () 
 
   test("RED (L4f): a device seated before the hearth's working slot stood takes the name at its next answer: one edge act, the seated digest, no second admission", async () => {
     const { acts } = await seatFirst();
-    seam.control = { [WORKING_ROW]: row("automerge:hearth-working") };
+    seam.control = { [WORKING_TIDDLER]: tid("automerge:hearth-working") };
     const replay = await answer("nonce-2");
     const appended = seam.appended as Act[];
     expect(appended.map((a) => a.body["act"])).toEqual(["device-edge"]);
@@ -258,7 +258,7 @@ describe("a replayed answer carries the seated edge, never a re-minted one", () 
   });
 
   test("CONTROL (L4f): a seated device whose edge act already names the hearth's working slot takes no act at a replay, and a renewal keeps the name where the door reads none", async () => {
-    seam.control = { [WORKING_ROW]: row("automerge:hearth-working") };
+    seam.control = { [WORKING_TIDDLER]: tid("automerge:hearth-working") };
     await seatFirst();
     await answer("nonce-2");
     expect(seam.appended).toEqual([]);

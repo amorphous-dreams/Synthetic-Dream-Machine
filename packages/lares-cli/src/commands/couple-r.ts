@@ -6,7 +6,7 @@
  * PLANE is the py/R plane). Compare the two to catch a ki↔R mismatch: the day the vessel's Gaussian-CMI and
  * the R effective-TE disagree on whether two streams couple, that is a real bug this pair surfaces.
  *
- * The signal rides `signal=<path>` — an NDJSON matrix, one JSON array per line (entries=time, cols=signals);
+ * The signal rides `signal=<path>` — an NDJSON matrix, one JSON array per line (samples=time, cols=signals);
  * `names=a,b,c` labels the columns. Graceful `coupling-skipped` when R / RTransferEntropy is absent.
  *
  *   lares sense analyze lens=lead signal=flow.ndjson names=who,authority,flow
@@ -21,26 +21,26 @@ import { summaryOutput } from "../verb-result.js";
 import { emit, exitFor } from "../render.js";
 import type { ParsedArgs } from "../parse-args.js";
 
-/** Read an NDJSON signal matrix — one JSON array per non-blank line (entries=time, cols=signals). */
+/** Read an NDJSON signal matrix — one JSON array per non-blank line (samples=time, cols=signals). */
 function readSignalMatrix(path: string): number[][] {
-  const entries: number[][] = [];
+  const samples: number[][] = [];
   for (const line of readFileSync(path, "utf8").split("\n")) {
     const t = line.trim();
     if (t.length === 0) continue;
     const entry = JSON.parse(t);
-    if (Array.isArray(entry)) entries.push(entry.map((x) => Number(x)));
+    if (Array.isArray(entry)) samples.push(entry.map((x) => Number(x)));
   }
-  return entries;
+  return samples;
 }
 
 export async function cmdCoupleR(args: ParsedArgs): Promise<number> {
   const signal = args.options["signal"];
   if (typeof signal !== "string" || signal.length === 0) {
-    emit(args, { ok: false, error: { code: "usage", message: "lens=lead needs signal=<ndjson> (entries=time, cols=signals)" },
-                 human: () => console.error("lares sense analyze lens=lead: needs signal=<ndjson> (entries=time, cols=signals)") });
+    emit(args, { ok: false, error: { code: "usage", message: "lens=lead needs signal=<ndjson> (samples=time, cols=signals)" },
+                 human: () => console.error("lares sense analyze lens=lead: needs signal=<ndjson> (samples=time, cols=signals)") });
     return exitFor("usage");
   }
-  const entries = readSignalMatrix(signal);
+  const samples = readSignalMatrix(signal);
   const namesOpt = args.options["names"];
   const names = typeof namesOpt === "string" && namesOpt.length > 0 ? namesOpt.split(",") : undefined;
 
@@ -53,7 +53,7 @@ export async function cmdCoupleR(args: ParsedArgs): Promise<number> {
     return exitFor("not-found");
   }
 
-  const verbArgs: Record<string, unknown> = { entries, ...(names ? { names } : {}) };
+  const verbArgs: Record<string, unknown> = { samples, ...(names ? { names } : {}) };
   let failCode: ReturnType<typeof verbFailure>["code"] | null = null;
   const submit = await runVerb("couple-r", verbArgs, did).catch((err: unknown) => {
     // M3: told apart by the error's own TYPE, never folded into `daemon-unreachable` wholesale.
@@ -81,7 +81,7 @@ export async function cmdCoupleR(args: ParsedArgs): Promise<number> {
     data: { lens: "lead", ...result },
     human: () => {
       console.log(`lares sense analyze lens=lead — the R effective-TE coupling reference`);
-      console.log(`  signals:      ${entries[0]?.length ?? 0} · samples: ${entries.length}`);
+      console.log(`  signals:      ${samples[0]?.length ?? 0} · samples: ${samples.length}`);
       console.log(`  R available:  ${result["r_available"] === false ? "no — coupling-skipped" : "yes"}`);
       if (result["note"]) console.log(`  note:         ${String(result["note"])}`);
       const edges = result["edges"];

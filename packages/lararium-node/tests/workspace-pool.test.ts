@@ -1,6 +1,6 @@
 /**
  * workspace-pool — A SHARED WIKI'S WORKSPACE SERVES AS A POOL (face-pools; cabal-realm#/the-working-layer). A wiki's workspace
- * mirror rests in ONE folder whichever face wears: `<root>/realms/<realm pet name>/wikis/<slug>/`, or the workspace its share row names
+ * mirror rests in ONE folder whichever face wears: `<root>/realms/<realm pet name>/wikis/<slug>/`, or the workspace its share tiddler names
  * (`lares wiki share <wiki> workspace=<name>`, bound at `<root>/workspaces/<name>`). The watch core, the unattended flow-back
  * and the commit seam serve that copy as they serve the worn face's own pool.
  *
@@ -294,8 +294,8 @@ describe("WP3 — the workspace's ports: an unattended wave in the wiki's own is
 });
 
 describe("WP4 — the witness on a scratch house: a user wiki bound to a workspace flows back and commits at lock", () => {
-  test("the share row binds notes to its workspace; a disk edit lands by itself; the lock commits it", async () => {
-    const bound = workspaceRootsOf({ rows: [{ slug: "notes", kind: "wiki", workspace: "notes" }], workspacesHome: join(house, "workspaces"), hearth: join(house, "hearth"), sourcedSlugs: [] });
+  test("the share tiddler binds notes to its workspace; a disk edit lands by itself; the lock commits it", async () => {
+    const bound = workspaceRootsOf({ entries: [{ slug: "notes", kind: "wiki", workspace: "notes" }], workspacesHome: join(house, "workspaces"), hearth: join(house, "hearth"), sourcedSlugs: [] });
     expect(Object.keys(bound.roots)).toEqual(["notes"]);
     const dir = bound.roots["notes"]!;
     stubTree(dir);
@@ -327,7 +327,7 @@ describe("WP5 — the workspace folders: each bound workspace, then each wiki a 
     nameRealm(projections, "Garden");
     for (const slug of ["notes", "works", "elyncia"]) placeInRealm(projections, "Garden", { slug, id: null });
     for (const slug of ["notes", "works", "elyncia"]) mkdirSync(join(realmRoot(projections, "Garden"), "wikis", slug), { recursive: true });
-    const bound = workspaceRootsOf({ rows: [{ slug: "notes", kind: "wiki", workspace: "notes" }, { slug: "works", kind: "wiki" }], workspacesHome: join(house, "workspaces"), hearth: join(house, "hearth"), sourcedSlugs: [] });
+    const bound = workspaceRootsOf({ entries: [{ slug: "notes", kind: "wiki", workspace: "notes" }, { slug: "works", kind: "wiki" }], workspacesHome: join(house, "workspaces"), hearth: join(house, "hearth"), sourcedSlugs: [] });
     const folders = workspaceFolders({ projectionRoot: projections, workspaces: bound, sourcedSlugs: ["lares"], realms: realmPlacement(projections).realms() });
     expect(folders).toEqual([
       { slug: "notes", dir: bound.roots["notes"], name: "notes", tree: bound.roots["notes"] },

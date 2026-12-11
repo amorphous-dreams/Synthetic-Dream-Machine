@@ -25,7 +25,7 @@ export {
   sha256Hex, bundleIdOf, zeroCounts, unsafeRelPath, walkBundle, bundleBytes, verifyBundle, relUnder, openBundle, rosterView, sealRedeclare, redeclareBytes, readBundleSeat, keepManifestDigest, KEEP_SEAT_FILE,
 } from "./bundle-manifest.js";
 export type {
-  BundleLayer, BundleFile, BundleRow, BundleFace, BundleOmission, BundleManifest, BundleRedeclareFace, BundleShareEntry, BundleRedeclare,
+  BundleLayer, BundleFile, BundleEntry, BundleFace, BundleOmission, BundleManifest, BundleRedeclareFace, BundleShareEntry, BundleRedeclare,
   BundleKahuaHead, VerifiedBundle, SealedBundle, BundleDiskManifest, BundleFaceKey,
 } from "./bundle-manifest.js";
 export { fileJournal } from "./vessel-journal-file.js";
@@ -81,7 +81,7 @@ export {
   readSensoriumAliases, resolveSensoriumTarget, DEFAULT_HARDENING_HALFLIFE,
 } from "./sensorium-lifecycle-verbs.js";
 export type {
-  LifecycleRow, ReconcileResult, BuildResult, PromoteResult, RetireResult, UnRetireResult, PurgeResult,
+  LifecycleEntry, ReconcileResult, BuildResult, PromoteResult, RetireResult, UnRetireResult, PurgeResult,
 } from "./sensorium-lifecycle-verbs.js";
 // THE HAND BEHIND A COMMAND WITH NO SOCKET: the sense lifecycle's hand verbs read the process that runs them (hitl-reads-a-hand).
 export { readOwnHand, ownPeerKind, askerRefusal, handRefusalOf, handCodeOf, HAND_ADMITS, type HandReading, type HandReads, type HandRefusal, type HandRefusalCode } from "./hand-act-gate.js";
@@ -238,7 +238,7 @@ export {
   carrierCasFlagged, declaredType, inlineStage, ridesInline, ingestWaveArgs, ingestWaveVerb, islandIngestSubmit, poolIngestPorts, workspaceIngestPorts,
   foldWaveRefusal, mirrorFiles, siteWaveFile, liveLay,
   type IngestWaveRecord, type IngestCrest,
-  type ScanStatus, type PendingDeletion, type ArmedDeletion, type ScanRow, type ScanSkip, type ScanResult, type FileToUriFn, type MirrorDirs,
+  type ScanStatus, type PendingDeletion, type ArmedDeletion, type ScanEntry, type ScanSkip, type ScanResult, type FileToUriFn, type MirrorDirs,
   type CarrierAnswer, type AskingCarrier, type IngestSettlement, type IngestVerdict, type StandingAsks, type SubmitIngestOpts,
   type IngestSubmitResult, type IngestSubmit, type StagedCarrier, type CarrierStage, type IslandVerbAsk, type MirrorWave, type MirrorLaid,
   type LayPorts, type PoolPlaneBags, type PoolIngestOptions, type WorkspaceIngestOptions, type BaseAsk, type BaseAnswer, type BaseDoor, type BaseRoad,
@@ -407,8 +407,8 @@ export {
 export type { NexusCharterShape } from "./nexus-doc.js";
 export { loadLeafIdentity } from "./leaf-identity.js";
 export type { LeafIdentity } from "./leaf-identity.js";
-// A seat's own key: one cold sealed row per key, minted at random, apart from every persona root and every leaf.
-// The seal rite arms its heads from these rows and the quorum doors sign with them.
+// A seat's own key: one cold sealed record per key, minted at random, apart from every persona root and every leaf.
+// The seal rite arms its heads from these records and the quorum doors sign with them.
 export {
   SEAT_KEY_FILE, heldSeatKey, listSeatKeys, mintSeatKey, retireSeatKey, seatKeyFile, seatKeyName, seatKeysOfFace, signAsSeat, storeSeatKey,
 } from "./seat-key-store.js";
@@ -417,7 +417,7 @@ export { heldSeatSigners, selectHeldQuorumSigners } from "./held-quorum.js";
 export type { HeldQuorumSigner } from "./held-quorum.js";
 export type { ArmedGenesis, ArmedRoll, SeatKept } from "./seal-ceremony.js";
 // The crossing record's own library (its bytes, its cid, its mint and its verdict): a pure module the seal
-// ceremony's rows call, and the one a reader of a carried record verifies it with.
+// ceremony's records call, and the one a reader of a carried record verifies it with.
 export {
   reserveTransitionBytes, witnessSignBytes, reserveTransitionCidOf, mintReserveTransition, transitionSignerFromSeed, verifyReserveTransition,
 } from "./reserve-transition.js";
@@ -604,6 +604,6 @@ export { nodePromoteStores, nodePromoteCas, promotedFile, kapaeFile, PROMOTED_FI
 export { seatReadBackStandIn, readBackStandInSeated } from "./seal-ceremony.js";
 export { diskCapture, captureWikiOf, captureDraftTitle, readCarrierAt, pointerBodyAt, movedFields, type DiskCaptureDeps, type CaptureWiki } from "./disk-capture.js";
 
-export { FLOOR_WORDS, FLOOR_GRAINS, readFloorDrifts, rowInGrain, floorRowLine, floorCardFor, floorCardTitle, type FloorWord, type FloorGrain, type FloorDriftRow, type FloorCard, type FloorLagInput } from "./floor-card.js";
+export { FLOOR_WORDS, FLOOR_GRAINS, readFloorDrifts, entryInGrain, floorEntryLine, floorCardFor, floorCardTitle, type FloorWord, type FloorGrain, type FloorDriftEntry, type FloorCard, type FloorLagInput } from "./floor-card.js";
 export { VESSEL_LIVE_LOG, SHORE_ASH_DIR, openVesselLogSink, otakiageLiveLog, tapProcessStreams, mintBootId, type VesselLogSink, type VesselLogSinkOptions } from "./vessel-log-sink.js";
 export { askPulamaHand, pulamaHandPath } from "./pulama-hand-client.js";

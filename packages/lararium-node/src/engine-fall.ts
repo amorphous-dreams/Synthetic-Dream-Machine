@@ -7,13 +7,13 @@
  * `engine-terminated`, the log line), asks every island that mounts a disk shore to flush (`flushEveryShore`), and exits
  * `ENGINE_FALL_EXIT`. The compose service's `restart: unless-stopped` raises it; the pūlama still holds the key and the worn
  * face, so the new life re-wears with no re-unlock. The verb door's ask book begins empty in the new life (`vessel-life`):
- * a request the fallen life left running reads `unknown`, and an effect key dedups its re-ask at the island's effect row.
+ * a request the fallen life left running reads `unknown`, and an effect key dedups its re-ask at the island's effect record.
  *
  * THE RESTART COUNT, NEVER A CLOCK. The house bounds a restart storm by a COUNT (the island pool's mount-failure count,
  * `vessel-island-pool-core`). A process forgets its memory at exit, so the count rests beside the life id, at
- * `<storageDir>/.engine-falls`, one row per fall. A fall that finds `ENGINE_RESTART_CAP` falls already resting from earlier
+ * `<storageDir>/.engine-falls`, one record per fall. A fall that finds `ENGINE_RESTART_CAP` falls already resting from earlier
  * lives stays down: it flushes and names the hand act, and does not exit, so `unless-stopped` has nothing to restart (Docker
- * restarts on exit, never on an unhealthy answer). A fall whose row cannot rest (a full or refusing disk) stays down too, so
+ * restarts on exit, never on an unhealthy answer). A fall whose record cannot rest (a full or refusing disk) stays down too, so
  * no count it cannot keep feeds a loop.
  *
  * THE HOLD RIDES THE COUNT. The held set derives from the resting falls (`heldInFlight`), so whatever clears the count frees
@@ -93,7 +93,7 @@ const isRestingFall = (v: unknown): v is RestingFall => {
   return r !== null && typeof r === "object" && typeof r["cause"] === "string" && typeof r["path"] === "string"
     && typeof r["since"] === "string" && (r["life"] === null || typeof r["life"] === "string")
     && (r["inFlight"] === null || typeof r["inFlight"] === "string")
-    // A row rested before falls named their pid carries no `pid` key: it reads whole, its pid null, so the hold it names
+    // A record rested before falls named their pid carries no `pid` key: it reads whole, its pid null, so the hold it names
     // stands across the upgrade. A pid of any other kind reads the file torn.
     && (r["pid"] === undefined || r["pid"] === null || (typeof r["pid"] === "number" && Number.isSafeInteger(r["pid"]) && r["pid"] > 0));
 };

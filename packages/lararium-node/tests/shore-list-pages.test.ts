@@ -1,14 +1,14 @@
 /**
- * THE SHORE'S LIST PAGES UNDER THE OUTCOME'S ROW CAP.
+ * THE SHORE'S LIST PAGES UNDER THE OUTCOME'S ENTRY CAP.
  *
- * A verb's outcome carries at most 32 rows of any array and turns a longer one into a count and a sample
+ * A verb's outcome carries at most 32 entries of any array and turns a longer one into a count and a sample
  * (`boundOutcomeOutput`). A mass vanish of 50 files stood as 50 pending removals, and one `list` answer
- * carried them past the cap: the rows stayed behind and a person read a count. `list` answers a page at a
+ * carried them past the cap: the entries stayed behind and a person read a count. `list` answers a page at a
  * time and names the cursor of the page behind (`next`).
  *
  * The real projector runs over a scratch mirror; each page passes through the real outcome cap.
  * Controls: a shore under the cap answers one page with no cursor; `sense` and an answer over many removals
- * name their counts, whatever the rows.
+ * name their counts, whatever the entries.
  */
 import { describe, test, expect, afterEach } from "vitest";
 import { mkdtempSync, rmSync, unlinkSync, existsSync } from "node:fs";
@@ -54,7 +54,7 @@ async function stand(n: number, gone: number): Promise<LarDiskProjector> {
 const capped = (answer: Record<string, unknown>): Record<string, unknown> => boundOutcomeOutput(answer);
 
 describe("a mass vanish lists whole, a page at a time", () => {
-  test("50 vanished files: two pages under the cap name all 50, each row once, and the count names 50 on each page", async () => {
+  test("50 vanished files: two pages under the cap name all 50, each entry once, and the count names 50 on each page", async () => {
     const projector = await stand(50, 50);
     const first = capped(await answerShore(projector, { op: "list" }));
     expect(first).toMatchObject({ ok: true, op: "list", pendingCount: 50 });
@@ -69,7 +69,7 @@ describe("a mass vanish lists whole, a page at a time", () => {
     expect([...named].sort()).toEqual(Array.from({ length: 50 }, (_, i) => uriOf(i)));
   });
 
-  test("a page past the cap names its rows in cursor order, and no row repeats across pages", () => {
+  test("a page past the cap names its entries in cursor order, and no entry repeats across pages", () => {
     // A stand-in projector answers the one read the listing makes.
     const pending = Array.from({ length: 40 }, (_, i) => ({ bagId: BAG, uri: uriOf(i), path: `/p/${i}` }));
     const projector = { pendingRemovals: () => pending } as unknown as LarDiskProjector;
@@ -83,7 +83,7 @@ describe("a mass vanish lists whole, a page at a time", () => {
     expect(a.next! < shoreList(projector, null, null, { after: a.next, limit: 1 }).next!).toBe(true);
   });
 
-  test("names that hold a NUL or a quote never share a cursor, and every row lists once across pages", () => {
+  test("names that hold a NUL or a quote never share a cursor, and every entry lists once across pages", () => {
     expect(shoreCursorOf({ bagId: "a\u0000b", uri: "c" })).not.toBe(shoreCursorOf({ bagId: "a", uri: "b\u0000c" }));
     const names = ["a", "a\u0000", "a\u0000b", "a\"", "a\\", "b"];
     const pending = names.flatMap((bagId) => names.map((uri) => ({ bagId, uri, path: `/p/${bagId}/${uri}` })));
@@ -99,13 +99,13 @@ describe("a mass vanish lists whole, a page at a time", () => {
     expect(new Set(read).size).toBe(pending.length);
   });
 
-  test("the mark moves where a row swaps for another and the counts hold, and stands still where nothing moved", () => {
-    const rows = (first: number) => Array.from({ length: 3 }, (_, i) => ({ bagId: BAG, uri: uriOf(i === 0 ? first : i), path: `/p/${i}` }));
-    let pending = rows(0);
+  test("the mark moves where an entry swaps for another and the counts hold, and stands still where nothing moved", () => {
+    const entries = (first: number) => Array.from({ length: 3 }, (_, i) => ({ bagId: BAG, uri: uriOf(i === 0 ? first : i), path: `/p/${i}` }));
+    let pending = entries(0);
     const projector = { pendingRemovals: () => pending } as unknown as LarDiskProjector;
     const before = shoreList(projector).mark;
     expect(shoreList(projector, null, null, { after: shoreList(projector, null, null, { limit: 1 }).next }).mark).toBe(before);
-    pending = rows(77);
+    pending = entries(77);
     expect(shoreList(projector).pendingCount).toBe(3);
     expect(shoreList(projector).mark).not.toBe(before);
   });
@@ -125,7 +125,7 @@ describe("a mass vanish lists whole, a page at a time", () => {
     expect(shoreList(projector).mark).toBe(before);
   });
 
-  test("a restore over all 50 names the counts it reached, and the rows stay readable beside the cap", async () => {
+  test("a restore over all 50 names the counts it reached, and the entries stay readable beside the cap", async () => {
     const projector = await stand(50, 50);
     await answerShore(projector, { op: "list" });
     const answer = capped(await answerShore(projector, { op: "restore", all: true, count: 50 }));
@@ -133,7 +133,7 @@ describe("a mass vanish lists whole, a page at a time", () => {
     for (let i = 0; i < 50; i++) expect(existsSync(fileOf(uriOf(i)))).toBe(true);
   });
 
-  test("CONTROL: a shore under the cap names every row in one answer, and `sense` names its counts", async () => {
+  test("CONTROL: a shore under the cap names every entry in one answer, and `sense` names its counts", async () => {
     const projector = await stand(5, 3);
     const one = capped(await answerShore(projector, { op: "list" }));
     expect(one).toMatchObject({ ok: true, pendingCount: 3 });
@@ -141,7 +141,7 @@ describe("a mass vanish lists whole, a page at a time", () => {
     expect(await answerShore(projector, { op: "sense" })).toMatchObject({ ok: true, op: "sense", pendingCount: 3 });
   });
 
-  test("a shore under the cap names no cursor, and `sense` answers its counts alone (the rows ride `list`)", async () => {
+  test("a shore under the cap names no cursor, and `sense` answers its counts alone (the entries ride `list`)", async () => {
     const projector = await stand(5, 3);
     expect(await answerShore(projector, { op: "list" })).toMatchObject({ next: null });
     expect(await answerShore(projector, { op: "sense" })).toEqual({ ok: true, op: "sense", pendingCount: 3 });

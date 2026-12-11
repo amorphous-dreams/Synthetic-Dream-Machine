@@ -53,33 +53,33 @@ export type OrderParameter<Corpus> = (corpus: Corpus, alpha: number) => number;
 
 /** A named trace pairs a scalar column-name with the measure that fills it. */
 export interface NamedTrace<Corpus> {
-  /** the column name the scalar lands under in each swept row. */
+  /** the column name the scalar lands under in each swept line. */
   readonly name: string;
   /** the measure the trace reads at each swept α. */
   readonly measure: OrderParameter<Corpus>;
 }
 
-// ── the sweep: turn a ladder of ARL₀ into rows of scalars ──────────────────────────────────────────
+// ── the sweep: turn a ladder of ARL₀ into lines of scalars ──────────────────────────────────────────
 
-/** One swept row — `arl0` and `alpha` name the dial rung; each trace adds its own scalar column. */
-export type SweepRow = Record<string, number>;
+/** One swept line — `arl0` and `alpha` name the dial rung; each trace adds its own scalar column. */
+export type SweepLine = Record<string, number>;
 
 /**
  * Sweep the ARL₀ dial across `arl0s`, reading every trace at each rung's derived α. Each rung rides the
  * BUILT {@link makeArlDial} (α = 1/ARL₀), so the bench consumes the same dial every gate reads rather than
- * re-deriving α. Returns one {@link SweepRow} per rung, carrying `arl0`, `alpha`, and a column per trace.
+ * re-deriving α. Returns one {@link SweepLine} per rung, carrying `arl0`, `alpha`, and a column per trace.
  */
 export function sweepArl<Corpus>(
   corpus: Corpus,
   traces: readonly NamedTrace<Corpus>[],
   arl0s: readonly number[],
   dialOpts: ArlDialOpts = {},
-): SweepRow[] {
+): SweepLine[] {
   return arl0s.map((arl0) => {
     const dial = makeArlDial(arl0, dialOpts);
-    const row: SweepRow = { arl0: dial.arl0, alpha: dial.alpha };
-    for (const trace of traces) row[trace.name] = trace.measure(corpus, dial.alpha);
-    return row;
+    const line: SweepLine = { arl0: dial.arl0, alpha: dial.alpha };
+    for (const trace of traces) line[trace.name] = trace.measure(corpus, dial.alpha);
+    return line;
   });
 }
 
@@ -599,25 +599,25 @@ interface SigOpts {
 }
 
 /**
- * Attach a surrogate-null significance band to EVERY row: for each (trace, rung), recompute the trace's band
+ * Attach a surrogate-null significance band to EVERY line: for each (trace, rung), recompute the trace's band
  * statistic over `trials` structural-null surrogate corpora at that rung's α, read the (1 − α_sig) quantile as
  * the band, and mark the observed value SIGNIFICANT where it exceeds the band. Each trace rides ITS OWN
  * structural null (jitter for H¹, iid-shuffle for ΔF/complexity — see {@link TraceSurrogate}). Rides the BUILT
  * {@link surrogateNull}; a per-rung seed offset keeps it deterministic. Adds `<trace>_band/_p/_sig` columns.
  */
 function attachSignificanceBands(
-  rows: SweepRow[], corpus: BenchCorpus, surrogates: readonly TraceSurrogate[], opts: SigOpts,
+  lines: SweepLine[], corpus: BenchCorpus, surrogates: readonly TraceSurrogate[], opts: SigOpts,
 ): void {
-  rows.forEach((row, r) => {
-    const alpha = row.alpha!;
+  lines.forEach((line, r) => {
+    const alpha = line.alpha!;
     for (const s of surrogates) {
       const stat = (slice: readonly number[]): number => s.bandStatistic(s.rebuild(corpus, slice), alpha);
       const v = surrogateNull(s.series(corpus), stat, s.surrogate, {
         alpha: opts.alphaSig, trials: opts.trials, seed: opts.seed + r,
       });
-      row[`${s.name}_band`] = v.threshold;
-      row[`${s.name}_p`] = v.pValue;
-      row[`${s.name}_sig`] = v.exceeds ? 1 : 0;
+      line[`${s.name}_band`] = v.threshold;
+      line[`${s.name}_p`] = v.pValue;
+      line[`${s.name}_sig`] = v.exceeds ? 1 : 0;
     }
   });
 }
@@ -633,10 +633,10 @@ interface AaftVerdict {
   readonly survivesAaft: boolean;
 }
 
-/** Peak rung of a trace across the swept rows — where |observed| stands strongest (its signal peak). */
-function peakRung(rows: readonly SweepRow[], name: string): number {
+/** Peak rung of a trace across the swept lines — where |observed| stands strongest (its signal peak). */
+function peakRung(lines: readonly SweepLine[], name: string): number {
   let peak = 0, best = -Infinity;
-  rows.forEach((row, r) => { const v = Math.abs(row[name] ?? 0); if (v > best) { best = v; peak = r; } });
+  lines.forEach((line, r) => { const v = Math.abs(line[name] ?? 0); if (v > best) { best = v; peak = r; } });
   return peak;
 }
 
@@ -669,14 +669,14 @@ function aaftControlPair(opts: SigOpts): { nonlinear: AaftVerdict; linear: AaftV
  * heterogeneous family unchanged.
  */
 function familyWiseMaxT(
-  corpus: BenchCorpus, surrogates: readonly TraceSurrogate[], rows: readonly SweepRow[], opts: SigOpts,
+  corpus: BenchCorpus, surrogates: readonly TraceSurrogate[], lines: readonly SweepLine[], opts: SigOpts,
 ): MaxTVerdict {
   const peakAlpha: number[] = [];
   const nullMean: number[] = [];
   const nullStd: number[] = [];
   const zObserved: number[] = [];
   surrogates.forEach((s, i) => {
-    const alpha = rows[peakRung(rows, s.name)]!.alpha!;
+    const alpha = lines[peakRung(lines, s.name)]!.alpha!;
     peakAlpha[i] = alpha;
     const base = s.series(corpus);
     const observed = s.bandStatistic(s.rebuild(corpus, base), alpha);
@@ -711,14 +711,14 @@ function destructureSheaf(corpus: BenchCorpus, seed: number): BenchCorpus {
 
 // ── data-out (numbers only; NO plotting) ────────────────────────────────────────────────────────────
 
-/** Render the swept rows as CSV — a stable column order (`arl0`, `alpha`, then the trace columns). */
-export function toCsv(rows: readonly SweepRow[]): string {
-  if (rows.length === 0) return "";
+/** Render the swept lines as CSV — a stable column order (`arl0`, `alpha`, then the trace columns). */
+export function toCsv(lines: readonly SweepLine[]): string {
+  if (lines.length === 0) return "";
   const lead = ["arl0", "alpha"];
-  const rest = Object.keys(rows[0]!).filter((k) => !lead.includes(k)).sort();
+  const rest = Object.keys(lines[0]!).filter((k) => !lead.includes(k)).sort();
   const cols = [...lead, ...rest];
   const head = cols.join(",");
-  const body = rows.map((r) => cols.map((c) => String(r[c] ?? "")).join(","));
+  const body = lines.map((r) => cols.map((c) => String(r[c] ?? "")).join(","));
   return [head, ...body].join("\n");
 }
 
@@ -740,21 +740,21 @@ function main(): void {
   // strict → loose: ARL₀ 200 (α≈0.005, below every gap) down to 1.6 (α≈0.625, above every gap).
   const arl0s = geomArl0Range(200, 1.6, 28);
   const traces = [h1BenchTrace, deltaFTrace, complexityEntropyTrace, efeGateTrace];
-  const rows = sweepArl(corpus, traces, arl0s);
-  const h1 = rows.map((r) => r.h1_dimH1!);
-  const dF = rows.map((r) => r.deltaF!);
-  const cE = rows.map((r) => r.complexity!);
-  const efeGateRegime = rows.map((r) => r.efe_gate!);
+  const lines = sweepArl(corpus, traces, arl0s);
+  const h1 = lines.map((r) => r.h1_dimH1!);
+  const dF = lines.map((r) => r.deltaF!);
+  const cE = lines.map((r) => r.complexity!);
+  const efeGateRegime = lines.map((r) => r.efe_gate!);
 
-  // ── STAGE 1 — the rows come out well-formed (three finite columns) ──────────────
-  const wellFormed = rows.every(
+  // ── STAGE 1 — the lines come out well-formed (three finite columns) ──────────────
+  const wellFormed = lines.every(
     (r) => Number.isFinite(r.arl0) && Number.isFinite(r.alpha) && Number.isInteger(r.h1_dimH1)
       && Number.isFinite(r.deltaF) && Number.isFinite(r.complexity)
       && (r.efe_gate === 0 || r.efe_gate === 1)
       && Math.abs(r.alpha! - 1 / r.arl0!) < 1e-12,
   );
-  stage("1 WELL-FORMED — every row carries finite arl0, α=1/ARL₀, integer dim H¹, finite ΔF + excess-E, binary EFE-gate",
-    wellFormed && rows.length === 28, `rows=${String(rows.length)}`);
+  stage("1 WELL-FORMED — every line carries finite arl0, α=1/ARL₀, integer dim H¹, finite ΔF + excess-E, binary EFE-gate",
+    wellFormed && lines.length === 28, `lines=${String(lines.length)}`);
 
   // ── STAGE 2 — the H¹ order parameter MOVES with α (a non-flat curve) ────────────
   const distinctH1 = new Set(h1).size;
@@ -770,8 +770,8 @@ function main(): void {
     `trace=[${h1.join(",")}]`);
 
   // ── STAGE 4 — the same seed regenerates the same three-column sweep ─────────────
-  const rowsB = sweepArl(buildBenchCorpus({ triangles, seed: 0x5eed }), traces, arl0s);
-  const deterministic = toCsv(rows) === toCsv(rowsB);
+  const linesB = sweepArl(buildBenchCorpus({ triangles, seed: 0x5eed }), traces, arl0s);
+  const deterministic = toCsv(lines) === toCsv(linesB);
   stage("4 DETERMINISTIC — the seeded corpus regenerates the identical three-column sweep", deterministic);
 
   // ── STAGE 5 — ΔF MOVES with α (the model-comparison trace is non-flat) ──────────
@@ -795,9 +795,9 @@ function main(): void {
 
   // ── STAGE 8 — SPECIFICITY: a structureless corpus collapses BOTH order parameters ─
   const nullCorpus = buildBenchCorpus({ triangles, seed: 0x5eed, structure: 0 });
-  const nullRows = sweepArl(nullCorpus, [deltaFTrace, complexityEntropyTrace], arl0s);
-  const dFnull = nullRows.map((r) => r.deltaF!);
-  const cEnull = nullRows.map((r) => r.complexity!);
+  const nullLines = sweepArl(nullCorpus, [deltaFTrace, complexityEntropyTrace], arl0s);
+  const dFnull = nullLines.map((r) => r.deltaF!);
+  const cEnull = nullLines.map((r) => r.complexity!);
   const dFnullMaxAbs = Math.max(...dFnull.map(Math.abs));
   const cEnullMax = Math.max(...cEnull);
   // complete separation: the WORST structured rung still reads higher ΔF than the BEST structureless rung,
@@ -811,23 +811,23 @@ function main(): void {
   const sigOpts: SigOpts = { trials: 60, alphaSig: 0.05, seed: 0x51611 };
   const names = ["h1_dimH1", "deltaF", "complexity"] as const;
 
-  // attach the per-(trace,rung) surrogate-null bands onto the STRUCTURED rows (adds *_band/*_p/*_sig columns).
-  attachSignificanceBands(rows, corpus, traceSurrogates, sigOpts);
+  // attach the per-(trace,rung) surrogate-null bands onto the STRUCTURED lines (adds *_band/*_p/*_sig columns).
+  attachSignificanceBands(lines, corpus, traceSurrogates, sigOpts);
   const sigCount: Record<string, number> = {};
-  for (const n of names) sigCount[n] = rows.reduce((a, row) => a + (row[`${n}_sig`] === 1 ? 1 : 0), 0);
+  for (const n of names) sigCount[n] = lines.reduce((a, line) => a + (line[`${n}_sig`] === 1 ? 1 : 0), 0);
 
   // the full-null CONTROL: structure:0 AND a jitter-destructured sheaf, so ALL three traces read structureless.
   const fullNull = destructureSheaf(buildBenchCorpus({ triangles, seed: 0x5eed, structure: 0 }), 0xc0117401);
   const nullSweep = sweepArl(fullNull, traces, arl0s);
   attachSignificanceBands(nullSweep, fullNull, traceSurrogates, sigOpts);
   const nullSigCount: Record<string, number> = {};
-  for (const n of names) nullSigCount[n] = nullSweep.reduce((a, row) => a + (row[`${n}_sig`] === 1 ? 1 : 0), 0);
+  for (const n of names) nullSigCount[n] = nullSweep.reduce((a, line) => a + (line[`${n}_sig`] === 1 ? 1 : 0), 0);
 
   // ── STAGE 9 — SIGNIFICANCE: every structured trace jumps SIGNIFICANT above its surrogate-null band ──
   const allSignificant = names.every((n) => (sigCount[n] ?? 0) > 0);
   stage("9 SIGNIFICANT-ABOVE-NULL — each structured trace clears its surrogate-null band at ≥1 rung",
     allSignificant,
-    names.map((n) => `${n}:${String(sigCount[n])}/${String(rows.length)}`).join(" "));
+    names.map((n) => `${n}:${String(sigCount[n])}/${String(lines.length)}`).join(" "));
 
   // ── STAGE 10 — the structureless CONTROL sits INSIDE its bands (the machinery discriminates) ─────────
   //    expect ≤ ⌈α_sig · rungs⌉ false positives per trace (α_sig=0.05, 28 rungs ⇒ ≤ 2).
@@ -851,7 +851,7 @@ function main(): void {
       + ` LN:${ctrl.linear.survivesAaft ? "survives" : "spectral"}(obs=${ctrl.linear.observed.toFixed(2)} band=${ctrl.linear.aaftBand.toFixed(2)})`);
 
   // ── STAGE 12 — the family-wise (maxT) band across the three traces (studentized Westfall–Young) ──────
-  const fam = familyWiseMaxT(corpus, traceSurrogates, rows, { ...sigOpts, trials: 200 });
+  const fam = familyWiseMaxT(corpus, traceSurrogates, lines, { ...sigOpts, trials: 200 });
   const nullFam = familyWiseMaxT(fullNull, traceSurrogates, nullSweep, { ...sigOpts, trials: 200 });
   const famAll = fam.exceeds.every((e) => e);
   const nullFamNone = nullFam.exceeds.every((e) => !e);
@@ -872,7 +872,7 @@ function main(): void {
     && efeGateRegime.every((v, i) => v === (h1[i]! > 0 ? 1 : 0));
   stage("13 EFE-GATE FLIP — the gate regime flips 0→1 co-incident with H¹ crossing 0→nonzero",
     gateBinary && gateCoincident,
-    `H¹-leaves-0@rung=${String(firstH1Nonzero)} (α=${rows[firstH1Nonzero]?.alpha?.toFixed(4) ?? "—"}) · gate-flip@rung=${String(firstGateFlip)} · regime=[${efeGateRegime.join("")}]`);
+    `H¹-leaves-0@rung=${String(firstH1Nonzero)} (α=${lines[firstH1Nonzero]?.alpha?.toFixed(4) ?? "—"}) · gate-flip@rung=${String(firstGateFlip)} · regime=[${efeGateRegime.join("")}]`);
 
   // ── STAGE 14 — efeSelect picks the min-EFE verb; the irreversible verb is penalized (derived, not vetoed) ─
   //    Score the four bench verbs over the corpus planes. `align` (steer to the C set-point, options intact)
@@ -909,10 +909,10 @@ function main(): void {
   console.log(JSON.stringify({ control: [ctrl.nonlinear, ctrl.linear] }, null, 0));
   console.log("[bifurcation-bench] --- family-wise maxT (nodes = the three traces; studentized band statistic) ---");
   console.log(JSON.stringify({ threshold: fam.threshold, traces: names, studentizedObserved: fam.observed, exceeds: fam.exceeds, pValues: fam.pValues }, null, 0));
-  console.log("[bifurcation-bench] --- data-out (JSON rows: arl0, alpha, h1_dimH1, deltaF, complexity, *_band, *_p, *_sig) ---");
-  console.log(JSON.stringify(rows, null, 0));
+  console.log("[bifurcation-bench] --- data-out (JSON lines: arl0, alpha, h1_dimH1, deltaF, complexity, *_band, *_p, *_sig) ---");
+  console.log(JSON.stringify(lines, null, 0));
   console.log("[bifurcation-bench] --- data-out (CSV) ---");
-  console.log(toCsv(rows));
+  console.log(toCsv(lines));
 
   console.log("[bifurcation-bench] =========================================================");
   if (failures === 0) {

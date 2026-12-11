@@ -3,7 +3,7 @@
  * verdict (road `P26`; controller design ruling 2026-10-31 after Sol's revision read).
  *
  * Classification rode present standing or a title, never the document's identity, so two lanes crossed past the live reach:
- *   (A) a catalog ALIAS: while admitted, a same-face session lands a catalog row pointing at the live canon; after a counted
+ *   (A) a catalog ALIAS: while admitted, a same-face session lands a catalog entry pointing at the live canon; after a counted
  *       removal the bridge (`bridgeBooks`) still names that document by the alias's title, and the same-operator lane
  *       returns before the realm gate;
  *   (B) REMOVAL THEN REBOOT: the keel stands no canon for a removed group, the realm gate's consult names none, and the

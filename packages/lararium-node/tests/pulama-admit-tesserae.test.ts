@@ -1,7 +1,7 @@
 /**
  * pulama-admit-tesserae — an admission names every lit face's tessera: a rite admits on each face's own rite tessera (its
  * guest and host halves), and the admission's own tessera names that set; a hand admits every face under its one tessera. A
- * signed row whose tesserae miss a face, add one, or name another set refuses `admission-tesserae-mismatch` by name.
+ * signed record whose tesserae miss a face, add one, or name another set refuses `admission-tesserae-mismatch` by name.
  */
 import { describe, expect, test } from "vitest";
 import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
@@ -12,18 +12,18 @@ import { pulamaAdmissions, pulamaAdmittedTitle, type SignedPulamaAdmit } from ".
 const T0 = "0a".repeat(32), T2 = "2b".repeat(32);
 
 async function stand() {
-  const rows = new Map<string, string>();
+  const recs = new Map<string, string>();
   const records: SwarmWikiPort = {
-    read: async (k) => rows.get(k) ?? null, write: async (k, v) => { rows.set(k, v); },
-    writeNew: async (k, v) => { if (rows.has(k)) return false; rows.set(k, v); return true; }, list: async (p) => [...rows.keys()].filter((k) => k.startsWith(p)),
+    read: async (k) => recs.get(k) ?? null, write: async (k, v) => { recs.set(k, v); },
+    writeNew: async (k, v) => { if (recs.has(k)) return false; recs.set(k, v); return true; }, list: async (p) => [...recs.keys()].filter((k) => k.startsWith(p)),
   };
   const seed = new Uint8Array(32).fill(11);
   const by = { key: await ed25519VerifyingKeyFromSeed(seed), sign: ed25519SignerFromSeed(seed) };
-  /** Re-sign the image's row with `body` changed, under the pūlama's own key, so only the shape decides. */
+  /** Re-sign the image's record with `body` changed, under the pūlama's own key, so only the shape decides. */
   const resign = async (image: string, change: (body: Record<string, unknown>) => Record<string, unknown>): Promise<void> => {
-    const row = JSON.parse(rows.get(pulamaAdmittedTitle(image))!) as SignedPulamaAdmit;
-    const body = change({ ...row.body });
-    rows.set(pulamaAdmittedTitle(image), JSON.stringify({ body, signer: by.key.toLowerCase(), sig: await by.sign(canonicalJsonBytes(body)) }));
+    const rec = JSON.parse(recs.get(pulamaAdmittedTitle(image))!) as SignedPulamaAdmit;
+    const body = change({ ...rec.body });
+    recs.set(pulamaAdmittedTitle(image), JSON.stringify({ body, signer: by.key.toLowerCase(), sig: await by.sign(canonicalJsonBytes(body)) }));
   };
   return { admissions: pulamaAdmissions(records), by, resign };
 }
@@ -44,7 +44,7 @@ describe("RED pulama-admission-names-every-tessera", () => {
     expect(await s.admissions.admitted("image", s.by)).toMatchObject({ by: "hand", tessera, tesserae: [{ ordinal: 0, tessera }, { ordinal: 2, tessera }] });
   });
 
-  test("CONTROL: a signed rite row whose tesserae miss a face, add one, repeat one, name another set or name none refuses `admission-tesserae-mismatch`; a rite naming no tessera refuses", async () => {
+  test("CONTROL: a signed rite record whose tesserae miss a face, add one, repeat one, name another set or name none refuses `admission-tesserae-mismatch`; a rite naming no tessera refuses", async () => {
     const s = await stand();
     const rites = [{ fcid: "zero", ordinal: 0, tessera: T0 }, { fcid: "two", ordinal: 2, tessera: T2 }];
     for (const change of [

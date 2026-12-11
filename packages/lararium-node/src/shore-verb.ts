@@ -19,8 +19,8 @@
  *                  holds the title, a kāpae (asked under `kapae: true`) where one does
  *   census         name every carrier the projector has not settled: each its queue still owes (`pending`) and
  *                  each whose latest reconcile threw (`failed`), after a bounded wait for the queue to drain
- *                  (`lares vessel census`, read before a stop: a `pending` row rests in the store and names a write
- *                  still owed, a `failed` row names a file the failure left); its first page also names, by path, each
+ *                  (`lares vessel census`, read before a stop: a `pending` entry rests in the store and names a write
+ *                  still owed, a `failed` entry names a file the failure left); its first page also names, by path, each
  *                  file a mirror's checkout never tracked (`untracked`, an owed commit) and each checkout git could not
  *                  read (`untrackedUnread`)
  *   flush          write what this island holds in memory to its mirrors now: retry each carrier whose reconcile threw,
@@ -45,7 +45,7 @@
  * sibling (`mountLitFaceProjection`), each over its own root. An act that names `face` (a handle index) answers at that
  * face's projector (`answerShoreSeats`): the worn face's own, or a lit sibling's, so a sibling's pending removals read and
  * answer without wearing it. A face that stands no projection here refuses `face-unprojected` by name. A flush that names no
- * face reaches the worn projector and every lit sibling's, each unwritten row naming its face.
+ * face reaches the worn projector and every lit sibling's, each unwritten entry naming its face.
  *
  * A REMOVAL'S ANSWER STAYS A HAND ACT. The socket refuses `restore`, `remove` and `settle-removal` from a seat and from an unread peer
  * (`shoreHandCode`, read per op), each refusal naming the command the operator runs at their own terminal.
@@ -73,57 +73,57 @@ export const SHORE_OPS = ["list", "sense", "settle", "settle-removal", "restore"
 export type ShoreOp = (typeof SHORE_OPS)[number];
 
 /**
- * THE PAGE A LISTING ANSWERS. A verb's outcome carries at most 32 rows of any array and turns a longer one
- * into a count and a sample (`AUDIT_ARRAY_CAP`, `@lararium/tw5` `verb-vm.ts`). A list that named every row in
- * one answer would lose its rows past that cap, so `list` answers a page at a time: at most this many pending
+ * THE PAGE A LISTING ANSWERS. A verb's outcome carries at most 32 entries of any array and turns a longer one
+ * into a count and a sample (`AUDIT_ARRAY_CAP`, `@lararium/tw5` `verb-vm.ts`). A list that named every entry in
+ * one answer would lose its entries past that cap, so `list` answers a page at a time: at most this many pending
  * removals, and `next`, the cursor of the page behind it.
  */
 export const SHORE_LIST_PAGE = 32;
 
 const text = (v: unknown): string | null => (typeof v === "string" && v !== "" ? v : null);
 
-type PendingRow = ReturnType<LarDiskProjector["pendingRemovals"]>[number];
+type PendingEntry = ReturnType<LarDiskProjector["pendingRemovals"]>[number];
 
 /**
- * The cursor of one listed row: its bag and its carrier, spelled as one JSON array, so no two rows share a cursor
- * whatever their names hold. A (bag, carrier) stands in at most one pending removal, so the cursor names one row, and
- * the listing orders rows by it, code unit by code unit, so a caller reads a cursor that moves forward page after page.
+ * The cursor of one listed entry: its bag and its carrier, spelled as one JSON array, so no two entries share a cursor
+ * whatever their names hold. A (bag, carrier) stands in at most one pending removal, so the cursor names one entry, and
+ * the listing orders entries by it, code unit by code unit, so a caller reads a cursor that moves forward page after page.
  */
-export function shoreCursorOf(row: { readonly bagId: string; readonly uri: string }): string {
-  return JSON.stringify([row.bagId, row.uri]);
+export function shoreCursorOf(entry: { readonly bagId: string; readonly uri: string }): string {
+  return JSON.stringify([entry.bagId, entry.uri]);
 }
 
 const byCode = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 /**
  * What pends for a hand at this island's shore, optionally within one bag and optionally for named carriers alone, one
- * page at a time. The count names every row that pends, on every page, so a reader knows how many rows its pages owe it.
- * `mark` folds every row's cursor, path and live agreement/observation, so evidence that moves between pages changes
+ * page at a time. The count names every entry that pends, on every page, so a reader knows how many entries its pages owe it.
+ * `mark` folds every entry's cursor, path and live agreement/observation, so evidence that moves between pages changes
  * the mark even where membership and paths hold. This mark witnesses a read, never locks a removal.
  */
 export function shoreList(
   projector: LarDiskProjector, bag: string | null = null, uris: readonly string[] | null = null,
   page: { readonly after?: string | null; readonly limit?: number } = {},
-): { pending: PendingRow[]; pendingCount: number; mark: string; next: string | null } {
+): { pending: PendingEntry[]; pendingCount: number; mark: string; next: string | null } {
   const named = (uri: string): boolean => uris === null || uris.includes(uri);
   const pendingAll = projector.pendingRemovals().filter((p) => (bag === null || p.bagId === bag) && named(p.uri));
   return pagePending(pendingAll, page);
 }
 
 /** Page the complete read, including lower facts when supplied. The mark grants no execution authority. */
-function pagePending<Row extends PendingRow & { readonly beneath?: readonly string[] }>(
-  pendingAll: readonly Row[], page: { readonly after?: string | null; readonly limit?: number },
-): { pending: Row[]; pendingCount: number; mark: string; next: string | null } {
-  const rows = pendingAll.map((row) => ({ cursor: shoreCursorOf(row), pending: row })).sort((a, b) => byCode(a.cursor, b.cursor));
-  const mark = sha256HexBytesSync(new TextEncoder().encode(JSON.stringify(rows.map(({ cursor, pending }) => {
+function pagePending<Entry extends PendingEntry & { readonly beneath?: readonly string[] }>(
+  pendingAll: readonly Entry[], page: { readonly after?: string | null; readonly limit?: number },
+): { pending: Entry[]; pendingCount: number; mark: string; next: string | null } {
+  const entries = pendingAll.map((entry) => ({ cursor: shoreCursorOf(entry), pending: entry })).sort((a, b) => byCode(a.cursor, b.cursor));
+  const mark = sha256HexBytesSync(new TextEncoder().encode(JSON.stringify(entries.map(({ cursor, pending }) => {
     const base = pending.base;
     return [cursor, pending.path, base === null || base === undefined ? null
       : [base.path, base.disk, base.records, base.observed ?? null, base.doc ?? null, [...(base.heads ?? [])].sort()],
-      [...(pending.beneath ?? [])].sort(), (pending as Row & { settlement?: unknown }).settlement ?? null];
+      [...(pending.beneath ?? [])].sort(), (pending as Entry & { settlement?: unknown }).settlement ?? null];
   })))).slice(0, 24);
   const after = page.after ?? null;
   const limit = Math.max(1, Math.min(page.limit ?? SHORE_LIST_PAGE, SHORE_LIST_PAGE));
-  const behind = after === null ? rows : rows.filter((r) => r.cursor > after);
+  const behind = after === null ? entries : entries.filter((r) => r.cursor > after);
   const taken = behind.slice(0, limit);
   const next = behind.length > taken.length ? taken[taken.length - 1]!.cursor : null;
   return { pending: taken.map((r) => r.pending), pendingCount: pendingAll.length, mark, next };
@@ -142,7 +142,7 @@ export function pinsWaiting(projector: LarDiskProjector): PinsWaiting {
   return { pendingPinCount: pins.length, pendingPinUnreadCount: pins.filter((p) => p.why === PENDING_UNREAD).length, waitingBaseCount: projector.waitingBases() };
 }
 
-/** The count alone: what an act that names no rows answers, whatever the shore holds. */
+/** The count alone: what an act that names no entries answers, whatever the shore holds. */
 function shoreCounts(projector: LarDiskProjector, bag: string | null): { pendingCount: number } {
   return { pendingCount: shoreList(projector, bag, null, { limit: 1 }).pendingCount };
 }
@@ -159,7 +159,7 @@ export interface CensusUntracked { readonly path: string; readonly bagId: string
 /**
  * THE CENSUS: what this island's projector has not settled, a page at a time. The first page (no `after`) waits up
  * for the queue to drain, or until the caller cancels; a page past it reads the state that stands.
- * `drained` says whether the wait saw the queue drain. Rows order by state, then title, code unit by code unit.
+ * `drained` says whether the wait saw the queue drain. Entries order by state, then title, code unit by code unit.
  */
 export async function shoreCensus(
   projector: LarDiskProjector, after: string | null = null, signal?: AbortSignal,
@@ -179,18 +179,18 @@ export async function shoreCensus(
   }
   const { pending, failed } = projector.unsettled();
   const failedUris = new Set(failed.map((f) => f.uri));
-  const rows = [
+  const entries = [
     ...failed.map((f) => ({ state: "failed" as const, ...f })),
     // A carrier whose reconcile threw and waits again reads once, as failed.
     ...pending.filter((p) => !failedUris.has(p.uri)).map((p) => ({ state: "pending" as const, ...p })),
-  ].map((row) => ({ cursor: JSON.stringify([row.state, row.uri]), row })).sort((a, b) => byCode(a.cursor, b.cursor));
-  const behind = after === null ? rows : rows.filter((r) => r.cursor > after);
+  ].map((entry) => ({ cursor: JSON.stringify([entry.state, entry.uri]), entry })).sort((a, b) => byCode(a.cursor, b.cursor));
+  const behind = after === null ? entries : entries.filter((r) => r.cursor > after);
   const taken = behind.slice(0, SHORE_LIST_PAGE);
   const next = behind.length > taken.length ? taken[taken.length - 1]!.cursor : null;
   // THE OWED COMMITS ride the first page alone, whole: a file the checkout never tracked, by path.
   const owed = after === null ? projector.untrackedCarriers() : { files: [], unread: [] };
   return {
-    carriers: taken.map((r) => r.row), carrierCount: rows.length, drained, next,
+    carriers: taken.map((r) => r.entry), carrierCount: entries.length, drained, next,
     ...(owed.files.length > 0 ? { untracked: owed.files } : {}),
     ...(owed.unread.length > 0 ? { untrackedUnread: owed.unread } : {}),
   };
@@ -221,8 +221,8 @@ export interface ShoreFlush {
  * retry); the wait rests on the drain's BREATH: each reconcile that ends wakes it (no timer). It ends when the queue
  * drains or when the caller's `signal` tells it to end; then the
  * answer reads the projector as it stands. A carrier owed before the flush that now neither waits nor fails reads `written`;
- * each still owed reads `unwritten`, with why. Rows ride at most a page each (the outcome's row cap), and the counts name
- * every row.
+ * each still owed reads `unwritten`, with why. Entries ride at most a page each (the outcome's entry cap), and the counts name
+ * every entry.
  */
 export async function shoreFlush(projector: LarDiskProjector, opts: { readonly signal?: AbortSignal } = {}): Promise<ShoreFlush> {
   const { signal } = opts;
@@ -349,15 +349,15 @@ export function shoreFlushStandDown(flush: () => Promise<ShoreFlushReading>, opt
 }
 
 /**
- * The faces whose carriers a flush left unwritten, in order: a row that names its face (a lit sibling's) reads that face, and
- * every other unwritten row reads the worn face (`worn`, the daemon's own projector and each resident wiki ride it).
+ * The faces whose carriers a flush left unwritten, in order: an entry that names its face (a lit sibling's) reads that face, and
+ * every other unwritten entry reads the worn face (`worn`, the daemon's own projector and each resident wiki ride it).
  */
 export function shoreStuckFaces(reading: ShoreFlushReading, worn: number | null): number[] {
   const faces = new Set<number>();
   for (const part of reading.islands) {
     if (!part.answered) continue;
-    for (const row of part.unwritten) {
-      const face = (row as { face?: unknown }).face;
+    for (const entry of part.unwritten) {
+      const face = (entry as { face?: unknown }).face;
       if (typeof face === "number") faces.add(face);
       else if (worn !== null) faces.add(worn);
     }
@@ -377,7 +377,7 @@ export function shoreFlushLines(reading: ShoreFlushReading): string[] {
 }
 
 /**
- * THE SHORE'S REMOVAL ANSWERS, A PERSON'S HAND ALONE: `restore` and `remove` (the one hand table's shore rows). The socket
+ * THE SHORE'S REMOVAL ANSWERS, A PERSON'S HAND ALONE: `restore` and `remove` (the one hand table's shore entries). The socket
  * refuses each from a seat (`shoreHandCode`, read per op), on a session and on a one-shot line alike, whether it rides the
  * `shore` verb itself or `wiki-act` into the active wiki. A seat lists, senses, reads the census and flushes.
  */
@@ -387,7 +387,7 @@ export const SHORE_HAND_OPS: ReadonlySet<string> = new Set([...handCodesOf("shor
  * unread peer's refuse at the socket by the same code and sentence. `base` stands open: the island reads every agreement itself.
  */
 export const SHORE_SOCKET_HAND_OPS: ReadonlySet<string> = new Set([...SHORE_HAND_OPS, "settle-removal"]);
-/** The refusal a seat's hand act at the shore reads: the siblings' code, as every hand act answers an AI seat (the one hand table's shore rows). */
+/** The refusal a seat's hand act at the shore reads: the siblings' code, as every hand act answers an AI seat (the one hand table's shore entries). */
 export const SHORE_HAND_CODE = handCodesOf("shore").get("shore restore")!;
 
 /** The hand code a call's shore op reads, or null where the op stands open to a seat: per op, never per verb. */
@@ -436,7 +436,7 @@ export interface ShoreSeats {
 /**
  * THE DAEMON ISLAND'S SHORE, FACE BY FACE. An act naming `face` answers at that face's projector, the worn one's or a lit
  * sibling's, and its answer names the face; one naming no face answers at the worn projector, except a flush, which reaches
- * the worn projector and every lit sibling's alike and answers as one, each unwritten row naming its face.
+ * the worn projector and every lit sibling's alike and answers as one, each unwritten entry naming its face.
  */
 export async function answerShoreSeats(seats: ShoreSeats, args: Readonly<Record<string, unknown>>, asker?: Hand): Promise<Record<string, unknown>> {
   const op = text(args["op"]) ?? "list";
@@ -468,7 +468,7 @@ export async function answerShoreSeats(seats: ShoreSeats, args: Readonly<Record<
   }
   const parts = await Promise.all(asked.map(async ({ face, projector }) => ({ face, flushed: await shoreFlush(projector) })));
   if (parts.length === 0) return noShore;
-  const tagged = <T extends object>(face: number | null, rows: readonly T[]): T[] => face === null || face === seats.worn ? [...rows] : rows.map((r) => ({ ...r, face }));
+  const tagged = <T extends object>(face: number | null, entries: readonly T[]): T[] => face === null || face === seats.worn ? [...entries] : entries.map((r) => ({ ...r, face }));
   const written = parts.flatMap((p) => tagged(p.face, p.flushed.written));
   const unwritten = parts.flatMap((p) => tagged(p.face, p.flushed.unwritten));
   return {
@@ -476,7 +476,7 @@ export async function answerShoreSeats(seats: ShoreSeats, args: Readonly<Record<
     written: written.slice(0, SHORE_LIST_PAGE), writtenCount: parts.reduce((n, p) => n + p.flushed.writtenCount, 0),
     unwritten: unwritten.slice(0, SHORE_LIST_PAGE), unwrittenCount: parts.reduce((n, p) => n + p.flushed.unwrittenCount, 0),
     fileWrites: parts.reduce((n, p) => n + p.flushed.fileWrites, 0), drained: parts.every((p) => p.flushed.drained),
-    // NO BASE WAITS SILENT: each face's pins that still wait ride the one answer, each sibling's row naming its face.
+    // NO BASE WAITS SILENT: each face's pins that still wait ride the one answer, each sibling's entry naming its face.
     pendingPins: parts.flatMap((p) => tagged(p.face, p.flushed.pendingPins ?? [])).slice(0, SHORE_LIST_PAGE),
     pendingPinCount: parts.reduce((n, p) => n + (p.flushed.pendingPinCount ?? 0), 0),
     pendingPinUnreadCount: parts.reduce((n, p) => n + (p.flushed.pendingPinUnreadCount ?? 0), 0),
@@ -490,7 +490,7 @@ export async function answerShoreSeats(seats: ShoreSeats, args: Readonly<Record<
  * a stable name; an act that ran comes back `{ ok: true, ... }`.
  */
 export async function answerShore(projector: LarDiskProjector, args: Readonly<Record<string, unknown>>, asker?: Hand, signal?: AbortSignal, ports: {
-  readonly deleted?: (rows: ReadonlyArray<{ readonly uri: string; readonly path: string }>) => ReadonlyMap<string, string>;
+  readonly deleted?: (entries: ReadonlyArray<{ readonly uri: string; readonly path: string }>) => ReadonlyMap<string, string>;
 } = {}): Promise<Record<string, unknown>> {
   const op = text(args["op"]) ?? "list";
   const bag = text(args["bag"]);
@@ -508,30 +508,30 @@ export async function answerShore(projector: LarDiskProjector, args: Readonly<Re
     if (after === null) {
       await projector.sense([...new Set([...projector.pendingRemovals().map((p) => p.uri), ...projector.vanished(), ...(only ?? [])])]);
     }
-    // Read lower facts for the entire selection on every page: a changed first-page row must move the last
+    // Read lower facts for the entire selection on every page: a changed first-page entry must move the last
     // page's mark too. Unknown lower reads remain named. Evidence moving during these awaits refuses the read.
-    const selected = () => projector.pendingRemovals().filter((row) => (bag === null || row.bagId === bag) && (only === null || only.includes(row.uri)));
+    const selected = () => projector.pendingRemovals().filter((entry) => (bag === null || entry.bagId === bag) && (only === null || only.includes(entry.uri)));
     const before = selected();
     const mark = pagePending(before, {}).mark;
-    const pending = await Promise.all(before.map(async (row) => {
+    const pending = await Promise.all(before.map(async (entry) => {
       let beneath: readonly string[];
-      try { beneath = await projector.beneathOf(row.bagId, row.uri); }
+      try { beneath = await projector.beneathOf(entry.bagId, entry.uri); }
       catch { beneath = [UNREAD_LAYER]; }
-      return { ...row, ...(beneath.length > 0 ? { beneath } : {}), settlement: { action: "pending", reason: await projector.settlementReason(row, beneath) } };
+      return { ...entry, ...(beneath.length > 0 ? { beneath } : {}), settlement: { action: "pending", reason: await projector.settlementReason(entry, beneath) } };
     }));
     if (pagePending(selected(), {}).mark !== mark) return { ok: false, op, refusal: "shore-list-moved", why: "pending membership or evidence moved while reading lower layers; read the shore again" };
     return { ok: true, op, ...pagePending(pending, { after }) };
   }
   if (op === "settle-removal") {
     if (asker === "seat") return { ok: false, op, refusal: "hand-act-only", why: "settlement waits on the keeper's own hand" };
-    const row = args["row"] as PendingRow | undefined;
-    if (!bag || !row || row.bagId !== bag || typeof row.uri !== "string" || typeof row.path !== "string" || !row.base) {
-      return { ok: false, op, refusal: "shore-answer-incomplete", why: "settlement names its bag and the whole approved row" };
+    const entry = args["entry"] as PendingEntry | undefined;
+    if (!bag || !entry || entry.bagId !== bag || typeof entry.uri !== "string" || typeof entry.path !== "string" || !entry.base) {
+      return { ok: false, op, refusal: "shore-answer-incomplete", why: "settlement names its bag and the whole approved entry" };
     }
-    return { op, bag, ...(await projector.settleRemoval(row, args["unobserved"] === true)) };
+    return { op, bag, ...(await projector.settleRemoval(entry, args["unobserved"] === true)) };
   }
   if (op === "sense") {
-    // No carrier named = every carrier this island mirrors. The answer counts what stands; the rows ride
+    // No carrier named = every carrier this island mirrors. The answer counts what stands; the entries ride
     // `list`, a page at a time.
     const uris = args["uris"] === undefined ? undefined : uriList(args["uris"]);
     if (uris === null) return { ok: false, op, refusal: "shore-answer-incomplete", why: "sense names carriers as a list of addresses (`uris`), or none for every mirrored carrier" };
@@ -552,9 +552,9 @@ export async function answerShore(projector: LarDiskProjector, args: Readonly<Re
     if (bag === null || carriers === null) return { ok: false, op, refusal: "shore-answer-incomplete", why: "settle names the bag the records landed in (`bag`) and each carrier with the hash its records render (`carriers`: `{ uri, records, heads? }`, `heads` a list of head hashes)" };
     const answer = await projector.settled(bag, carriers);
     if (!answer.mirrored) return { ok: true, op, bag, mirrored: false, settledCount: 0, elsewhereCount: 0, supersededCount: 0 };
-    // Counts ride every answer; the rows of what never settled ride too (the outcome caps them past 32). A
+    // Counts ride every answer; the entries of what never settled ride too (the outcome caps them past 32). A
     // carrier a later word took answers too: this word ends, naming it, and claims no projection for it.
-    // The rows ride every answer too: the CLI asks in pages under the outcome's row cap and reads each carrier
+    // The entries ride every answer too: the CLI asks in pages under the outcome's entry cap and reads each carrier
     // once across islands (`askShore`, lares-cli shore-core.ts).
     const counts = { settledCount: answer.settled.length, elsewhereCount: answer.elsewhere.length, supersededCount: answer.superseded.length, settled: answer.settled, elsewhere: answer.elsewhere, superseded: answer.superseded };
     if (answer.failed.length > 0) {
@@ -587,12 +587,12 @@ export async function answerShore(projector: LarDiskProjector, args: Readonly<Re
         : { ok: false, op, refusal: "shore-answer-incomplete", why: `pending removals stand in ${bags.length} bags (${bags.join(", ")}); name one with \`bag\`` };
     }
     // A REMOVE INTO HOUSE CANON NAMES ITS BAG: the record leaves that bag's own layer, and the routed gate reads the Kahu
-    // hand only for a bag the envelope names (`gateRoutedVerb`). The CLI names it from the rows it read.
+    // hand only for a bag the envelope names (`gateRoutedVerb`). The CLI names it from the entries it read.
     if (op === "remove" && bag === null && isHouseCanonBag(target)) {
       return { ok: false, op, refusal: "remove-names-its-bag", why: `${target} holds house canon, and a removal from it names that bag so the Kahu gate reads it: \`lares shore remove ${all ? "all=true count=<n>" : uris.join(" ")} bag=${target}\`` };
     }
     const answer = await projector.answerRemovals(op, target, { ...(all ? { all: true } : { uris }), ...(count !== undefined ? { count } : {}), ...(args["kapae"] === true ? { kapae: true } : {}) });
-    // The counts ride beside the rows: past the outcome's row cap the rows stay behind, and the counts still
+    // The counts ride beside the entries: past the outcome's entry cap the entries stay behind, and the counts still
     // say how many carriers the answer reached and how many it left pending.
     // A carrier another bag answers now left this bag's pending set, and the meme still stands: it rides apart.
     return answer.ok
@@ -600,25 +600,25 @@ export async function answerShore(projector: LarDiskProjector, args: Readonly<Re
       : { ok: false, op, bag: target, refusal: answer.refusal, why: answer.why, ...(answer.count !== undefined ? { count: answer.count } : {}), ...(answer.raising !== undefined ? { raising: answer.raising } : {}) };
   }
   if (op === "tombstone") {
-    // A SEAT'S TOMBSTONE FOLLOWS CANON'S OWN HISTORY: each named row whose source file develop deleted leaves its bag through the
-    // remove door; any other row stays pending and names the hand's line. The caller names the lei that licensed the act (`lei`).
+    // A SEAT'S TOMBSTONE FOLLOWS CANON'S OWN HISTORY: each named entry whose source file develop deleted leaves its bag through the
+    // remove door; any other entry stays pending and names the hand's line. The caller names the lei that licensed the act (`lei`).
     const lei = text(args["lei"]);
     if (bag === null || lei === null) return { ok: false, op, refusal: "shore-answer-incomplete", why: "tombstone names its bag (`bag`) and the branch whose standing kukulu lei licenses it (`lei`)" };
     const uris = args["uris"] === undefined ? [] : uriList(args["uris"]);
     const all = args["all"] === true;
     if (uris === null || (all && uris.length > 0) || (!all && uris.length === 0)) return { ok: false, op, refusal: "shore-answer-incomplete", why: "tombstone names carriers (`uris`) or `all`, never both and never neither" };
-    const rows = projector.pendingRemovals().filter((p) => p.bagId === bag && (all || uris.includes(p.uri)));
-    if (rows.length === 0) return { ok: false, op, refusal: "not-pending", why: "no named carrier stands pending in this bag at this island's shore", count: 0 };
+    const entries = projector.pendingRemovals().filter((p) => p.bagId === bag && (all || uris.includes(p.uri)));
+    if (entries.length === 0) return { ok: false, op, refusal: "not-pending", why: "no named carrier stands pending in this bag at this island's shore", count: 0 };
     const count = typeof args["count"] === "number" && Number.isInteger(args["count"]) ? args["count"] : undefined;
-    if (all && count !== undefined && count !== rows.length) return { ok: false, op, refusal: "count-mismatch", why: `${rows.length} stand pending in ${bag}, and the act named ${count}; read \`lares shore\` again`, count: rows.length };
-    const deleted = (ports.deleted ?? deletedOnDevelop)(rows.map((r) => ({ uri: r.uri, path: r.path })));
-    const licensed = rows.filter((r) => deleted.has(r.path)).map((r) => r.uri);
-    const needHand = rows.filter((r) => !deleted.has(r.path)).map((r) => r.uri);
+    if (all && count !== undefined && count !== entries.length) return { ok: false, op, refusal: "count-mismatch", why: `${entries.length} stand pending in ${bag}, and the act named ${count}; read \`lares shore\` again`, count: entries.length };
+    const deleted = (ports.deleted ?? deletedOnDevelop)(entries.map((r) => ({ uri: r.uri, path: r.path })));
+    const licensed = entries.filter((r) => deleted.has(r.path)).map((r) => r.uri);
+    const needHand = entries.filter((r) => !deleted.has(r.path)).map((r) => r.uri);
     const line = `lares shore remove ${needHand.join(" ")} bag=${bag}`;
     if (licensed.length === 0) return { ok: false, op, bag, refusal: TOMBSTONE_NEEDS_HAND, why: `no commit on develop deleted the file of ${needHand.join(", ")}; a hand runs \`${line}\``, needHand, needHandCount: needHand.length };
     // The remove door's count reads the bag's whole pending set, so the answer names the count it stands at now.
     const removed = await answerShore(projector, { op: "remove", bag, uris: licensed, count: projector.pendingRemovals().filter((p) => p.bagId === bag).length }, undefined, signal);
-    if (removed["ok"] !== true || needHand.length === 0) return { ...removed, op, tombstone: { lei, licensed, deletedBy: licensed.map((u) => deleted.get(rows.find((r) => r.uri === u)!.path)) } };
+    if (removed["ok"] !== true || needHand.length === 0) return { ...removed, op, tombstone: { lei, licensed, deletedBy: licensed.map((u) => deleted.get(entries.find((r) => r.uri === u)!.path)) } };
     return { ...removed, ok: false, op, refusal: TOMBSTONE_NEEDS_HAND, why: `${needHand.length} carrier(s) stay pending, since no commit on develop deleted their files; a hand runs \`${line}\``, needHand, needHandCount: needHand.length };
   }
   if (op === "census") {

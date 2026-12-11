@@ -41,10 +41,10 @@ export interface MultiGraphOptions {
 /** One ranked item in a graph leg: its cross-graph join key + the sha to report + the native hit. */
 export interface GraphItem {
   /** the join key — the verbatim sha when known (the SHARED join codomain), else a TYPED-GAP sentinel
-   *  OUTSIDE the 64-hex sha space (so an unjoinable item rides the fusion as its own isolated row and
+   *  OUTSIDE the 64-hex sha space (so an unjoinable item rides the fusion as its own isolated entry and
    *  can never falsely fuse with a real sha or another gap). */
   readonly key: string;
-  /** the verbatim sha256 to report on the fused row, or "" when this item carried none to join on. */
+  /** the verbatim sha256 to report on the fused entry, or "" when this item carried none to join on. */
   readonly sha: string;
   /** the graph's native hit payload (a SearchHit, a FormMatch, …) — surfaced under the graph name. */
   readonly payload: unknown;
@@ -52,7 +52,7 @@ export interface GraphItem {
 
 /** The join codomain (the product-presheaf pullback): a validated verbatim sha256, or a TYPED GAP when
  *  a leg's hit carries none. Legs join ONLY on `{ sha }`; a `{ gap: true }` never joins (it rides the
- *  fusion as its own isolated row). */
+ *  fusion as its own isolated entry). */
 export type ShaOrGap = { readonly sha: string } | { readonly gap: true };
 
 /** A real verbatim sha is exactly 64 lowercase hex chars (sha256 hex). The validator gate — anything
@@ -73,7 +73,7 @@ export function verbatimShaOf(candidate: unknown): ShaOrGap {
 
 /** Map a {@link ShaOrGap} to a {@link GraphItem}'s `{ key, sha }`. A real sha keys into the shared join
  *  codomain (`key === sha`); a GAP keys to a per-leg, per-index sentinel prefixed with NUL — OUTSIDE
- *  the 64-hex sha space — so it rides as its own row and can never falsely fuse. */
+ *  the 64-hex sha space — so it rides as its own entry and can never falsely fuse. */
 function joinKeyFor(s: ShaOrGap, legName: string, index: number): { key: string; sha: string } {
   if ("sha" in s) return { key: s.sha, sha: s.sha };
   return { key: `\u0000gap:${legName}:${index}`, sha: "" };
@@ -87,7 +87,7 @@ export interface GraphLeg {
   readonly items: readonly GraphItem[];
 }
 
-/** One fused row of the multi-graph ranking — the per-graph RRF contributions, ranks, and native
+/** One fused entry of the multi-graph ranking — the per-graph RRF contributions, ranks, and native
  *  payloads, keyed by graph name, plus the fused total and the set of graphs it joined across. A
  *  graph name is ABSENT from `scores`/`ranks`/`payloads` where the drawer did not ride that graph. */
 export interface MultiGraphHit {
@@ -99,14 +99,14 @@ export interface MultiGraphHit {
   readonly scores: Readonly<Record<string, number>>;
   /** per-graph 1-based rank, keyed by graph name (absent graphs omitted). */
   readonly ranks: Readonly<Record<string, number>>;
-  /** the graph names this row appeared in, in leg order (the cross-confirmed set; ≥2 = corroborated). */
+  /** the graph names this entry appeared in, in leg order (the cross-confirmed set; ≥2 = corroborated). */
   readonly presentIn: readonly string[];
   /** the native hit payload per graph, keyed by graph name (absent graphs omitted). */
   readonly payloads: Readonly<Record<string, unknown>>;
 }
 
 /** Mutable accumulator while folding the legs; frozen into {@link MultiGraphHit} on emit. */
-interface Row {
+interface Entry {
   verbatimSha: string;
   scores: Record<string, number>;
   ranks: Record<string, number>;
@@ -116,7 +116,7 @@ interface Row {
 /** The join `{ key, sha }` for a content hit — route its `lar_verbatim_sha` through the {@link
  *  verbatimShaOf} morphism: a validated sha keys into the shared join codomain; anything else is a
  *  TYPED GAP keyed to a per-index sentinel outside the sha space (the content drawer with no form
- *  partner rides the fusion as its own isolated row, never a colliding key in a different keyspace). */
+ *  partner rides the fusion as its own isolated entry, never a colliding key in a different keyspace). */
 export function contentKeyOf(hit: SearchHit, index: number): { key: string; sha: string } {
   return joinKeyFor(verbatimShaOf(hit["lar_verbatim_sha"]), "content", index);
 }
@@ -136,7 +136,7 @@ export function contentLeg(name: string, hits: readonly SearchHit[], weight?: nu
 
 /** Build a FORM graph leg from form-similarity matches — each match's `key` VALIDATED through {@link
  *  verbatimShaOf} as the verbatim_sha (NOT assumed-a-sha): a real sha joins its content twin; a non-sha
- *  key is a typed gap that rides as its own row, never a false join into a different keyspace. */
+ *  key is a typed gap that rides as its own entry, never a false join into a different keyspace. */
 export function formLeg(name: string, matches: readonly FormMatch[], weight?: number): GraphLeg {
   return {
     name,
@@ -148,11 +148,11 @@ export function formLeg(name: string, matches: readonly FormMatch[], weight?: nu
   };
 }
 
-function newRow(verbatimSha: string): Row {
+function newEntry(verbatimSha: string): Entry {
   return { verbatimSha, scores: {}, ranks: {}, payloads: {} };
 }
 
-/** The best (smallest) per-graph rank a row holds — the fusion tiebreak. */
+/** The best (smallest) per-graph rank an entry holds — the fusion tiebreak. */
 function bestRank(h: MultiGraphHit): number {
   let m = Infinity;
   for (const r of Object.values(h.ranks)) if (r < m) m = r;
@@ -176,7 +176,7 @@ function compareHits(a: MultiGraphHit, b: MultiGraphHit): number {
  *
  * The shared join key (a real verbatim_sha, or a leg's synthetic single-leg key) keys the legs
  * together: a drawer present in MORE legs sums more contributions → it outranks a same-rank single-
- * leg drawer. Returns rows sorted by fused score descending (ties broken by the best single rank,
+ * leg drawer. Returns entries sorted by fused score descending (ties broken by the best single rank,
  * then by sha for determinism). Two legs reproduce the former dual-graph fusion exactly.
  */
 export function fuseMultiGraph(
@@ -184,36 +184,36 @@ export function fuseMultiGraph(
   opts: MultiGraphOptions = {},
 ): MultiGraphHit[] {
   const k = opts.k ?? DEFAULT_RRF_K;
-  const rows = new Map<string, Row>();
+  const entries = new Map<string, Entry>();
   const order = legs.map((l) => l.name);
 
   for (const leg of legs) {
     const weight = leg.weight ?? 1;
     leg.items.forEach((item, i) => {
       const rank = i + 1;
-      const row = rows.get(item.key) ?? newRow(item.sha);
+      const entry = entries.get(item.key) ?? newEntry(item.sha);
       // Keep the best-known sha: a later leg may carry the real sha where an earlier synthetic key
       // did not (legs join on the same key, so a real sha overwrites an empty one).
-      if (!row.verbatimSha && item.sha) row.verbatimSha = item.sha;
-      row.scores[leg.name] = weight / (k + rank);
-      row.ranks[leg.name] = rank;
-      row.payloads[leg.name] = item.payload;
-      rows.set(item.key, row);
+      if (!entry.verbatimSha && item.sha) entry.verbatimSha = item.sha;
+      entry.scores[leg.name] = weight / (k + rank);
+      entry.ranks[leg.name] = rank;
+      entry.payloads[leg.name] = item.payload;
+      entries.set(item.key, entry);
     });
   }
 
   const out: MultiGraphHit[] = [];
-  for (const row of rows.values()) {
+  for (const entry of entries.values()) {
     let fusedScore = 0;
-    for (const s of Object.values(row.scores)) fusedScore += s;
-    const presentIn = order.filter((n) => n in row.scores);
+    for (const s of Object.values(entry.scores)) fusedScore += s;
+    const presentIn = order.filter((n) => n in entry.scores);
     out.push({
-      verbatimSha: row.verbatimSha,
+      verbatimSha: entry.verbatimSha,
       fusedScore,
-      scores: row.scores,
-      ranks: row.ranks,
+      scores: entry.scores,
+      ranks: entry.ranks,
       presentIn,
-      payloads: row.payloads,
+      payloads: entry.payloads,
     });
   }
 
@@ -255,12 +255,12 @@ export interface FormSearchConfig {
 }
 
 /**
- * Build the injected `formSearch` leg. PLACEHOLDER SHIM (operator ruling 2026-10-31, Train Q, row Q6 —
+ * Build the injected `formSearch` leg. PLACEHOLDER SHIM (operator ruling 2026-10-31, Train Q, entry Q6 —
  * the one ruled exception to the no-shims law): no bearing parser or move-skeleton derive stands for
  * this leg to route through (the bearing recall and the markers recall), so the leg
  * keeps its export shape and answers `[]` for every query; {@link multiGraphRecall} then fuses
  * content-only. The sensorium arc returns the real form leg; that arc waits on the founded-Lararium
- * proof, and a road row tracks this shim until it retires.
+ * proof, and a road entry tracks this shim until it retires.
  */
 export function makeFormSearch(
   _cfg: FormSearchConfig,
@@ -366,7 +366,7 @@ export function apertureWeight(grain: number | null | undefined, opts: ApertureW
   return floor + (peak - floor) * t;
 }
 
-/** Read a fused row's declared aperture grain — the form drawer's `aperture` facet first (stamped at
+/** Read a fused entry's declared aperture grain — the form drawer's `aperture` facet first (stamped at
  *  capture, node-capture-engine#makeFormSplitFlush), else the content hit's `lar_aperture`, else null
  *  (unknown grain → neutral weight). Reads the conventional "form"/"content" leg names; tolerates a
  *  number or a numeric string. */
@@ -383,18 +383,18 @@ function hitApertureGrain(hit: MultiGraphHit): number | null {
 }
 
 /**
- * Re-weight a fused ranking by a paragraph-grain aperture (P6) — multiply each row's fused score by
+ * Re-weight a fused ranking by a paragraph-grain aperture (P6) — multiply each entry's fused score by
  * {@link apertureWeight} over its declared grain, then re-sort (the same tiebreak as {@link
  * fuseMultiGraph}). PURE; leaves {@link fuseMultiGraph}'s RRF math untouched (this rides on top). The
- * fused score is scaled in place on the returned rows; the per-graph contributions stay as-fused.
+ * fused score is scaled in place on the returned entries; the per-graph contributions stay as-fused.
  */
 export function weightByAperture(
-  rows: readonly MultiGraphHit[],
+  entries: readonly MultiGraphHit[],
   target: number,
   opts: ApertureWeightOptions = {},
 ): MultiGraphHit[] {
   const o: ApertureWeightOptions = { ...opts, center: opts.center ?? target };
-  const out = rows.map((r) => ({ ...r, fusedScore: r.fusedScore * apertureWeight(hitApertureGrain(r), o) }));
+  const out = entries.map((r) => ({ ...r, fusedScore: r.fusedScore * apertureWeight(hitApertureGrain(r), o) }));
   out.sort(compareHits);
   return out;
 }

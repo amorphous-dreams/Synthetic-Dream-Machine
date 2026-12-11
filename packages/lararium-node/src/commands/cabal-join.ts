@@ -286,7 +286,7 @@ export async function runCabalJoin(
       // A realm whose charter this vessel cannot verify reads no fence: a refusal still narrows, and only an admission waits on it (below).
       epochUnreadable = lineage === null && opts.epoch === undefined;
       // THE LEASE SLOTS REST IN THE VESSEL'S FIXED-TITLE STATE (its secret home), read through the vessel's own custody (the
-      // row first, the key stood before a byte reads). M16 holds there too: a state that will not open never prices at genesis.
+      // record first, the key stood before a byte reads). M16 holds there too: a state that will not open never prices at genesis.
       let control: LarDoc | undefined;
       try { control = (await openVesselSecretHome(repo)).handle.doc(); }
       catch (e) {

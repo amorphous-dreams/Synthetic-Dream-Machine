@@ -105,7 +105,7 @@ export async function settleShadow(core: ProjectorCore, mirror: BagMirrorConfig,
 }
 
 /** A shadow standing at `path` leaves, and the house's memory of it with it: its title surfaced again, or fell through to
- *  absent. The caller holds the write mark. A shadow the disk would not give up keeps its row. */
+ *  absent. The caller holds the write mark. A shadow the disk would not give up keeps its tiddler. */
 export function lowerShadowAt(core: ProjectorCore, bagId: string, title: string, path: string): void {
   const shadows = core.syncedTree.shadows(), key = syncedTreeKey(bagId, title);
   let stood = false;

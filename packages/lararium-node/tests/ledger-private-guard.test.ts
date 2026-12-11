@@ -1,7 +1,7 @@
 /**
  * ledger-private-guard — A VESSEL'S EDGE LEDGER CROSSES TO NO WIRE PEER (road `T33`, the class half).
  *
- * The ledger (`edgeLedgerDocUrl(atom key)`) keeps this vessel's roll marks, its frontier pins and its `seen` rows. Its
+ * The ledger (`edgeLedgerDocUrl(atom key)`) keeps this vessel's roll marks, its frontier pins and its `seen` records. Its
  * id derives from the atom key, which stands public on the fleet board, and no class guarded it: it fell through to the
  * ordinary lanes. A hand that reaches it writes `rolled/<raise>` and the raise reads answered.
  *

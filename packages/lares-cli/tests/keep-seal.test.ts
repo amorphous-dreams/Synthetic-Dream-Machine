@@ -85,9 +85,9 @@ describe("the keep bundle seals its roster", () => {
       const text = bundleBytes(out, p).toString("latin1");
       for (const name of ROSTER) expect(text.includes(name), `${p} carries "${name}" in clear`).toBe(false);
     }
-    const manifest = JSON.parse(readFileSync(join(out, MANIFEST_FILE), "utf8")) as { faces: Array<Record<string, unknown>>; rows: Array<{ face: string | null }> };
+    const manifest = JSON.parse(readFileSync(join(out, MANIFEST_FILE), "utf8")) as { faces: Array<Record<string, unknown>>; entries: Array<{ face: string | null }> };
     expect(manifest.faces).toEqual([{ key: "f0" }, { key: "f1" }]);
-    expect(new Set(manifest.rows.map((r) => r.face))).toEqual(new Set(["f0", "f1", null]));
+    expect(new Set(manifest.entries.map((e) => e.face))).toEqual(new Set(["f0", "f1", null]));
     expect(existsSync(join(out, "re-declare.json")), "the re-declare list rests sealed, never as plain JSON").toBe(false);
     // CONTROL: the content a person wrote travels as a plain file a person reads.
     expect(paths.some((p) => bundleBytes(out, p).toString("utf8").includes("the pond at dusk"))).toBe(true);
@@ -144,6 +144,6 @@ describe("the keep bundle seals its roster", () => {
     // CONTROL: the omissions still name their kinds and counts, and the canon entry travels under its face key.
     expect(manifest.omissions.map((o) => o.kind)).toEqual(expect.arrayContaining(["held-saves", "unsettled-carriers", "census-unanswered", "face-unread"]));
     expect(manifest.omissions.find((o) => o.kind === "held-saves")?.count).toBe(1);
-    expect(manifest.rows.some((r) => r.layer === "daemon-canon" && r.face === "f0")).toBe(true);
+    expect(manifest.entries.some((r) => r.layer === "daemon-canon" && r.face === "f0")).toBe(true);
   });
 });

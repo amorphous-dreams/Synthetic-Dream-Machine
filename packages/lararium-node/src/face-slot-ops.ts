@@ -35,7 +35,7 @@ export async function bindFaceSlot(args: {
 
 /**
  * Remove one route of the face (never the last). With `rotate`, the removal and an FCK rotation land as ONE act: `rotate`
- * names every route that stays, the face's rows re-seal under a fresh FCK and those routes bind over it.
+ * names every route that stays, the face's records re-seal under a fresh FCK and those routes bind over it.
  */
 export async function unbindFaceSlot(args: {
   readonly io: CustodyIo; readonly homes: CustodyHomes; readonly fcid: string; readonly fck: FaceCustodyKey; readonly slotId: string;

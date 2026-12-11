@@ -89,7 +89,7 @@ export async function standRootIsland(args: { repo: Repo; handleIndex: number; b
   const store = new AutomergeDocStore(daemonHandle, DAEMON_BAG_ID);
   composite.addLayer({ bagId: DAEMON_BAG_ID, store, writable: true });
   store.markSyncComplete();
-  // THE VESSEL'S SECRET HOME, opened on this root's own store holder from its custody row, as the vessel opens it.
+  // THE VESSEL'S SECRET HOME, opened on this root's own store holder from its custody record, as the vessel opens it.
   const secret = await openVesselSecretHome(repo);
   const ctx = {
     wikiUri: "lar:///ha.ka.ba/wikis/daemon", composite, tw5: {} as never,

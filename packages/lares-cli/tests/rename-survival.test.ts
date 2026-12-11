@@ -38,7 +38,7 @@ function seed(name: string, body: string): { src: string; bagDir: string; tree: 
   // first scan → the carrier is new; record the landed observation as the projector would
   const scan = scanSource(root, src, TO_BAG, tree)!;
   const stem = name.replace(/\.[^.]+$/, "");
-  const entry = scan.rows.find((r) => r.uri === uriOf(stem))!;
+  const entry = scan.entries.find((r) => r.uri === uriOf(stem))!;
   expect(entry.status).toBe("new");
   tree.set(syncedTreeKey(TO_BAG, uriOf(stem)), entry.file, entry.diskHash);
   return { src, bagDir, tree, landedHash: entry.diskHash };
@@ -55,26 +55,26 @@ describe("rename-survival — the observation moves with the carrier (R2)", () =
 
     // scan → RENAME recognized, never a fresh "new"
     const scan2 = scanSource(root, src, TO_BAG, tree)!;
-    const entry2 = scan2.rows.find((r) => r.uri === uriOf("new"))!;
+    const entry2 = scan2.entries.find((r) => r.uri === uriOf("new"))!;
     expect(entry2.status).toBe("renamed");
     expect(entry2.renameFrom).toBe(uriOf("old"));
     // the gone source rides the wave as a rename-deletion (so the island re-links records)
     expect(scan2.renameDeletions).toEqual([{ uri: uriOf("old"), syncedHash: landedHash }]);
     // and it rides as a candidate (an ADD) — the island returns `rename-target`, never a re-land
-    expect(candidatesOf(scan2.rows).map((c) => c.uri)).toContain(uriOf("new"));
+    expect(candidatesOf(scan2.entries).map((c) => c.uri)).toContain(uriOf("new"));
 
     // the island confirms the rename → the CLI moves the observation to the new location
-    const moved = applyConfirmedRenames(tree, TO_BAG, candidatesOf(scan2.rows), {
+    const moved = applyConfirmedRenames(tree, TO_BAG, candidatesOf(scan2.entries), {
       renames: [{ fromUri: uriOf("old"), toUri: uriOf("new") }],
     });
     expect(moved).toBe(1);
 
     // NEXT scan → the moved carrier reads UNCHANGED (echo-noop); nothing to submit
     const scan3 = scanSource(root, src, TO_BAG, tree)!;
-    const entry3 = scan3.rows.find((r) => r.uri === uriOf("new"))!;
+    const entry3 = scan3.entries.find((r) => r.uri === uriOf("new"))!;
     expect(entry3.status).toBe("unchanged");
     expect(scan3.renameDeletions).toBeUndefined();
-    expect(candidatesOf(scan3.rows)).toEqual([]);
+    expect(candidatesOf(scan3.entries)).toEqual([]);
     // the stale source observation is gone; the new one carries the (identical) hash
     expect(tree.get(syncedTreeKey(TO_BAG, uriOf("old")))).toBeNull();
     expect(tree.get(syncedTreeKey(TO_BAG, uriOf("new")))).toBe(landedHash);
@@ -94,8 +94,8 @@ describe("rename-survival — the observation moves with the carrier (R2)", () =
     rmSync(join(bagDir, "old.md"));
     writeFileSync(join(bagDir, "new.md"), body);
     const scan2 = scanSource(root, src, TO_BAG, tree)!;
-    expect(scan2.rows.find((r) => r.uri === uriOf("new"))!.status).toBe("renamed");
-    expect(applyConfirmedRenames(tree, TO_BAG, candidatesOf(scan2.rows), { renames: [{ fromUri: uriOf("old"), toUri: uriOf("new") }] })).toBe(1);
+    expect(scan2.entries.find((r) => r.uri === uriOf("new"))!.status).toBe("renamed");
+    expect(applyConfirmedRenames(tree, TO_BAG, candidatesOf(scan2.entries), { renames: [{ fromUri: uriOf("old"), toUri: uriOf("new") }] })).toBe(1);
 
     for (const t of [tree, new SyncedTree(join(root, "synced.json"))]) {
       expect(t.baseAt(oldKey, join(bagDir, "old.md"))).toBeNull();                 // the file left: its base left with it
@@ -110,7 +110,7 @@ describe("rename-survival — the observation moves with the carrier (R2)", () =
     writeFileSync(join(bagDir, "newer.md"), body);
     tree.set(syncedTreeKey(TO_BAG, uriOf("new")), holding, landedHash);
     const scan3 = scanSource(root, src, TO_BAG, tree)!;
-    expect(applyConfirmedRenames(tree, TO_BAG, candidatesOf(scan3.rows), { renames: [{ fromUri: uriOf("new"), toUri: uriOf("newer") }] })).toBe(1);
+    expect(applyConfirmedRenames(tree, TO_BAG, candidatesOf(scan3.entries), { renames: [{ fromUri: uriOf("new"), toUri: uriOf("newer") }] })).toBe(1);
     expect(tree.bases(syncedTreeKey(TO_BAG, uriOf("new")))).toEqual([]);
   });
 
@@ -121,7 +121,7 @@ describe("rename-survival — the observation moves with the carrier (R2)", () =
     writeFileSync(join(bagDir, "new.md"), body);
     const scan2 = scanSource(root, src, TO_BAG, tree)!;
     // the island re-linked nothing → the observation must NOT move
-    const moved = applyConfirmedRenames(tree, TO_BAG, candidatesOf(scan2.rows), { renames: [], absent: [], declined: [uriOf("old")] });
+    const moved = applyConfirmedRenames(tree, TO_BAG, candidatesOf(scan2.entries), { renames: [], absent: [], declined: [uriOf("old")] });
     expect(moved).toBe(0);
     expect(tree.get(syncedTreeKey(TO_BAG, uriOf("old")))).not.toBeNull();
   });
@@ -131,11 +131,11 @@ describe("rename-survival — the observation moves with the carrier (R2)", () =
     const { src, bagDir, tree } = seed("note.md", "# v1\n\nfirst body\n");
     writeFileSync(join(bagDir, "note.md"), "# v2\n\nedited body\n");   // same location, new content
     const scan = scanSource(root, src, TO_BAG, tree)!;
-    const entry = scan.rows.find((r) => r.uri === uriOf("note"))!;
+    const entry = scan.entries.find((r) => r.uri === uriOf("note"))!;
     expect(entry.status).toBe("changed");
     expect(entry.renameFrom).toBeUndefined();
     expect(scan.renameDeletions).toBeUndefined();
-    expect(candidatesOf(scan.rows).map((c) => c.uri)).toContain(uriOf("note"));
+    expect(candidatesOf(scan.entries).map((c) => c.uri)).toContain(uriOf("note"));
   });
 
 

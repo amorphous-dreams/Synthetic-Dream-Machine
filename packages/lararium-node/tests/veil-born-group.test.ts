@@ -63,7 +63,7 @@ describe("the atom-born group", () => {
     const vesselId = await vesselKh.vesselIdentifierHex();
 
     // MEASURED SEMANTICS: `cgkaMembers` enumerates the doc's own agent plus EXPLICITLY seated
-    // members — a creator never appears as a row; its hold is OPERATIONAL AUTHORITY. So the vector
+    // members — a creator never appears as a vector; its hold is OPERATIONAL AUTHORITY. So the vector
     // asserts both halves as they actually exist: the raw key sits on no roster, and the re-stood
     // veil identity can EXERCISE the creator's authority (seat a member) — which is what "boot
     // stands the veil" must mean.

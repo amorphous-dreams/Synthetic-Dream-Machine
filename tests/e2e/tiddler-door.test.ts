@@ -238,7 +238,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     expect(pages.map((p) => (p.ok ? p.data["next"] : "refused"))).toEqual([cursors[0], cursors[1], null]);
     const rows = payload(said.results[3]);
     say("MCP get filter= rows with named fields", rows);
-    expect(rows.ok && (rows.data["rows"] as Array<{ title: string; fields: Record<string, string> }>)[0]).toEqual({ title: uriOf(2), fields: { status: "open", tags: "memory project" } });
+    expect(rows.ok && (rows.data["entries"] as Array<{ title: string; fields: Record<string, string> }>)[0]).toEqual({ title: uriOf(2), fields: { status: "open", tags: "memory project" } });
     // CONTROL: a malformed filter refuses by name on both skins.
     const bad = payload(said.results[4]);
     say("MCP get filter= malformed", bad);
@@ -298,7 +298,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     say("CLI get filter= mu=many-relate", dataOf(cli));
     expect(cli.code, cli.stderr).toBe(0);
     // `mu=many-relate` reads the card depth: each row carries the has line a get answers, never the collapse lens's bytes and slots.
-    const rows = dataOf(cli)["rows"] as Array<{ title: string; has: string; bytes?: number; slots?: unknown }>;
+    const rows = dataOf(cli)["entries"] as Array<{ title: string; has: string; bytes?: number; slots?: unknown }>;
     expect(rows.map((r) => r.title)).toEqual([uriOf(3), `${uriOf(3)}#/why`]);
     for (const row of rows) {
       expect(row.has).toMatch(/^<<~ has name=`/);

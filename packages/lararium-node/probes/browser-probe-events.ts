@@ -2,7 +2,7 @@
  * browser-probe-events — the browser vessel probe's wait for an island that publishes the meme face, ended by the
  * page's own events alone.
  *
- * The page paints its verdict: its vessel row reads live once the daemon island answered its `ea`, or its status row
+ * The page paints its verdict: its vessel entry reads live once the daemon island answered its `ea`, or its status entry
  * names a boot failure. That painted word ends the wait, and so does the page crashing or closing. No deadline stands:
  * an island that boots slowly in a cold container still arrives, and a page that never says leaves the wait pending
  * until the harness owner cancels the run.

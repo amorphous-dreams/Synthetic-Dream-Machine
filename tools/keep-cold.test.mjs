@@ -96,9 +96,9 @@ test("W1 the keep wakes each cold wiki before it cuts, so a page put into a cold
     const kept = h.answer(h.must(["rite", "keep-cut", "workspace=backup", "json=true"])).data;
     assert.equal(kept.kept, true, JSON.stringify(kept));
     const manifest = JSON.parse(readFileSync(join(kept.dest, "manifest.json"), "utf8"));
-    const carried = (slug) => manifest.rows.filter((r) => r.layer === "wiki-working" && r.title === pageUri(slug)).map((r) => r.path);
+    const carried = (slug) => manifest.entries.filter((r) => r.layer === "wiki-working" && r.title === pageUri(slug)).map((r) => r.path);
     for (const slug of SLUGS) {
-      assert.equal(carried(slug).length, 1, `the page put into ${slug} rides the keep: ${JSON.stringify(manifest.rows.map((r) => r.title))}`);
+      assert.equal(carried(slug).length, 1, `the page put into ${slug} rides the keep: ${JSON.stringify(manifest.entries.map((r) => r.title))}`);
       assert.match(readFileSync(join(kept.dest, ...carried(slug)[0].split("/")), "utf8"), new RegExp(`a page in ${slug}`));
     }
     const cold = manifest.omissions.find((o) => o.kind === "cold-wikis");

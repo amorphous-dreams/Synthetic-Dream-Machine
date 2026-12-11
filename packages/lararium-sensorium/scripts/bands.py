@@ -422,7 +422,7 @@ def _couple_ete_R(matrix: np.ndarray, lx: int = 1, ly: int = 1, shuffles: int = 
                   nboot: int = 100, seed: int = 1, names: list[str] | None = None,
                   q: float = 0.1, quantiles: tuple[int, int] = (5, 95)) -> dict | None:
     """Invoke the thin R leg (coupling.R) → `RTransferEntropy::calc_ete` over the N-signal
-    matrix (entries=time, cols=signals) → the pairwise DIRECTIONAL effective-transfer-entropy
+    matrix (samples=time, cols=signals) → the pairwise DIRECTIONAL effective-transfer-entropy
     matrix (ete[i][j] = flow i→j) + a source-permutation bootstrap p-value matrix. Returns the
     parsed verdict dict, or None when R / the leg / RTransferEntropy is unavailable (⇒ the
     caller degrades to a graceful skip — coupling has NO python fallback, TE is the R plane).
@@ -1503,7 +1503,7 @@ def cmd_analyze(args) -> None:
 
 
 def cmd_couple(args) -> None:
-    """Run the cross-stream COUPLING plane over an N-signal matrix (NDJSON, entries=time,
+    """Run the cross-stream COUPLING plane over an N-signal matrix (NDJSON, samples=time,
     cols=signals) → one JSON verdict on stdout: the directional ete/p matrices + the
     who-leads-whom edge list. The R-plane VERIFY face (RTransferEntropy::calc_ete); a
     graceful `coupling-skipped` note when R is absent (TE has no python fallback)."""
@@ -1621,7 +1621,7 @@ def main() -> None:
     a.set_defaults(fn=cmd_analyze)
 
     c = sub.add_parser("couple", help="N-signal matrix (NDJSON) → directional transfer-entropy lead-lag + p-values")
-    c.add_argument("--signal", required=True, help="NDJSON N-signal matrix (entries=time, cols=signals), or - for stdin")
+    c.add_argument("--signal", required=True, help="NDJSON N-signal matrix (samples=time, cols=signals), or - for stdin")
     c.add_argument("--lx", type=int, default=1, help="source (x) Markov order")
     c.add_argument("--ly", type=int, default=1, help="target (y) Markov order")
     c.add_argument("--shuffles", type=int, default=100, help="calc_ete bias-correction shuffles")
@@ -1632,7 +1632,7 @@ def main() -> None:
     c.set_defaults(fn=cmd_couple)
 
     f = sub.add_parser("forecast", help="early-warning signals → forecast an approaching bifurcation (critical slowing down)")
-    f.add_argument("--signal", required=True, help="NDJSON signal (entries=time), or - for stdin")
+    f.add_argument("--signal", required=True, help="NDJSON signal (samples=time), or - for stdin")
     f.add_argument("--window", type=int, default=50, help="rolling-indicator window")
     f.add_argument("--nsurr", type=int, default=200, help="AR(1)-surrogate ensemble size")
     f.add_argument("--alpha", type=float, default=0.05, help="surrogate-significance gate")
@@ -1641,14 +1641,14 @@ def main() -> None:
     f.set_defaults(fn=cmd_forecast)
 
     cr = sub.add_parser("criticality", help="two-point-MI criticality signature (power-law=critical vs exponential=markov, NOT Zipf)")
-    cr.add_argument("--signal", required=True, help="NDJSON signal (entries=time), or - for stdin")
+    cr.add_argument("--signal", required=True, help="NDJSON signal (samples=time), or - for stdin")
     cr.add_argument("--bins", type=int, default=4, help="symbolization quantile-bin count")
     cr.add_argument("--shuffle", type=int, default=20, help="shuffle-null replicate count (the MI floor)")
     cr.add_argument("--seed", type=int, default=1)
     cr.set_defaults(fn=cmd_criticality)
 
     sl = sub.add_parser("slaving", help="order-parameter / slaving leg — top-down band-pair prediction (Haken)")
-    sl.add_argument("--signal", required=True, help="NDJSON signal (entries=time), or - for stdin")
+    sl.add_argument("--signal", required=True, help="NDJSON signal (samples=time), or - for stdin")
     sl.set_defaults(fn=cmd_slaving)
 
     s = sub.add_parser("selftest", help="synthetic multi-scale self-check (no chroma)")

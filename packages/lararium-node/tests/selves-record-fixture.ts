@@ -1,6 +1,6 @@
 /**
  * selves-record-fixture — one face's vessels over the sealed crossing fixture, each carrying the face's persona plane (a
- * clear document holding a signed public row) and its selves record (persona-selves-sealed#/design), the selves plane
+ * clear document holding a signed public record) and its selves record (persona-selves-sealed#/design), the selves plane
  * composed as the node composes it: the record's rest read off the vessel's own bag map.
  */
 import type { Repo } from "@automerge/automerge-repo";

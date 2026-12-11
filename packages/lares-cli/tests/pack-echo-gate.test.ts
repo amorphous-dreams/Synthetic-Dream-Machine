@@ -31,7 +31,7 @@ describe("pack echo-gate — a landed bundle's synced hash rides the gesture", (
     const { root: r, treePath } = seedBundle();
     const tree = new SyncedTree(treePath);
     const files = listCarriers(join(r, "bags", "@x"))!;
-    const { rows: entries } = scanFiles(r, files, BAG, tree, bagsFileToUri);
+    const { entries: entries } = scanFiles(r, files, BAG, tree, bagsFileToUri);
     const candidates = candidatesOf(entries);
     const uri = candidates[0]!.uri;                              // lar:///ha.ka.ba/lares/api/bundle
     expect(candidates[0]!.status).toBe("new");                  // never seen → a candidate
@@ -44,7 +44,7 @@ describe("pack echo-gate — a landed bundle's synced hash rides the gesture", (
     expect(tree.get(syncedTreeKey(BAG, uri))).toBe(candidates[0]!.diskHash);
 
     // a fresh scan (same tree) now reads the UNCHANGED pack → NOT a candidate
-    const { rows: entries2 } = scanFiles(r, files, BAG, tree, bagsFileToUri);
+    const { entries: entries2 } = scanFiles(r, files, BAG, tree, bagsFileToUri);
     expect(entries2[0]!.status).toBe("unchanged");
     expect(candidatesOf(entries2)).toEqual([]);
   });
@@ -53,14 +53,14 @@ describe("pack echo-gate — a landed bundle's synced hash rides the gesture", (
     const { root: r, treePath } = seedBundle();
     const tree = new SyncedTree(treePath);
     const files = listCarriers(join(r, "bags", "@x"))!;
-    const { rows: entries } = scanFiles(r, files, BAG, tree, bagsFileToUri);
+    const { entries: entries } = scanFiles(r, files, BAG, tree, bagsFileToUri);
     const candidates = candidatesOf(entries);
     const uri = candidates[0]!.uri;
     // a single carrier (no `pack` field) landed: the gesture records it
     const resultCarriers = [{ uri, decision: "ingest" }];
     expect(recordLandedCarriers(tree, BAG, candidates, resultCarriers)).toBe(1);
     expect(tree.get(syncedTreeKey(BAG, uri))).toBe(candidates[0]!.diskHash);
-    const { rows: entries2 } = scanFiles(r, files, BAG, tree, bagsFileToUri);
+    const { entries: entries2 } = scanFiles(r, files, BAG, tree, bagsFileToUri);
     expect(entries2[0]!.status).toBe("unchanged");
   });
 });

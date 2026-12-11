@@ -48,7 +48,7 @@ export async function sealTestCustody(): Promise<void> {
   const homes = { identity: larIdentityDir(), storage: larDataDir(), seal: larSealHome() };
   const io = new FsCustodyIo(homes);
   const founded = await foundCustody({ io, homes, slots: TEST_CUSTODY.slots });
-  // The founding that follows writes rows sealed under this key, so the suite seats the holder that keeps it.
+  // The founding that follows writes records sealed under this key, so the suite seats the holder that keeps it.
   const holder = makeCustodyHolder({ io, homes });
   await holder.adopt(founded.treeKey);
   seatCustody(holder);
@@ -56,7 +56,7 @@ export async function sealTestCustody(): Promise<void> {
 
 /**
  * Seat an unlocked holder over the custody ALREADY standing at the current `LAR_ROOT`, by the test route: for a
- * suite that returns to a root some earlier act founded and reads or writes its sealed rows.
+ * suite that returns to a root some earlier act founded and reads or writes its sealed records.
  */
 export async function openTestCustody(): Promise<void> {
   const homes = { identity: larIdentityDir(), storage: larDataDir(), seal: larSealHome() };

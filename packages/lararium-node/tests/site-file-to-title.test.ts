@@ -94,7 +94,7 @@ describe("siteFileToTitle — every mirror file reads back under the title it wa
   });
 });
 
-describe("SyncedTree.uriAt — the reverse lookup a base row gives", () => {
+describe("SyncedTree.uriAt — the reverse lookup a base entry gives", () => {
   test("names the one carrier whose base stands at a path, scoped by bag where asked; several carriers there name none", () => {
     const tree = new SyncedTree(null);
     tree.set(syncedTreeKey("bag-a", "One"), "/m/one.tid", "sha256:" + "1".repeat(64));

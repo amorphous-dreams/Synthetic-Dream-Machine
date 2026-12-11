@@ -1,8 +1,8 @@
 /**
  * vessel-only-class — the share verdict's vessel-only class reads BY BAG, so the boot window holds.
  *
- * Before the vessel first reads its control document (and while its custody row cannot read), the control document's names
- * stand empty. A device-private document any boot-time source files (a held home, an announced device slot, a catalog row
+ * Before the vessel first reads its control document (and while its custody record cannot read), the control document's names
+ * stand empty. A device-private document any boot-time source files (a held home, an announced device slot, a catalog record
  * whose bag classifies device-private) still stays on this vessel: a wire peer, sibling or other device reads none of it.
  */
 import { describe, expect, test } from "vitest";

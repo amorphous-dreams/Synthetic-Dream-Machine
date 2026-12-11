@@ -27,7 +27,7 @@ import { readManifest, resolveCapDir } from "./sensorium.js";
 import type { SensoriumChild, SensoriumManifest } from "./sensorium.js";
 import type { ChildSignalMV } from "@lararium/mesh/mesh-coupling-mv";
 
-/** The per-child SIGNAL sidecar filename — a time-series the re-pour lands per child (rows=time, cols=dims). */
+/** The per-child SIGNAL sidecar filename — a time-series the re-pour lands per child (samples=time, cols=dims). */
 export const CHILD_SIGNAL_SIDECAR = "signal.json";
 
 /** the coupling instruments need at least this many time samples to read a directed flow (TE needs a lag). */
@@ -44,25 +44,25 @@ export type ChildSignalReader = (args: {
   readonly manifest: SensoriumManifest | null;
 }) => ChildSignalMV | null;
 
-/** Coerce a parsed JSON value into a rows=time × cols=dims matrix — accept `number[][]`, a bare `number[]`
+/** Coerce a parsed JSON value into a samples=time × cols=dims matrix — accept `number[][]`, a bare `number[]`
  *  (one univariate column), or `{ signal: number[][] | number[] }`. Anything else ⇒ null (drops). */
 function coerceSeries(raw: unknown): number[][] | null {
   const body = raw && typeof raw === "object" && !Array.isArray(raw) && "signal" in (raw as object)
     ? (raw as { signal: unknown }).signal
     : raw;
   if (!Array.isArray(body) || body.length === 0) return null;
-  // a bare number[] reads as one univariate column (each sample a scalar → a 1-dim row).
+  // a bare number[] reads as one univariate column (each sample a scalar → a 1-dim sample).
   if (typeof body[0] === "number") {
     const col = body as unknown[];
     if (!col.every((x) => typeof x === "number" && Number.isFinite(x))) return null;
     return col.map((x) => [x as number]);
   }
-  // a number[][] reads rows=time, cols=dims — every row same width, all finite.
-  const rows = body as unknown[];
-  const width = Array.isArray(rows[0]) ? (rows[0] as unknown[]).length : -1;
+  // a number[][] reads samples=time, cols=dims — every sample same width, all finite.
+  const samples = body as unknown[];
+  const width = Array.isArray(samples[0]) ? (samples[0] as unknown[]).length : -1;
   if (width < 1) return null;
   const out: number[][] = [];
-  for (const r of rows) {
+  for (const r of samples) {
     if (!Array.isArray(r) || r.length !== width) return null;
     if (!r.every((x) => typeof x === "number" && Number.isFinite(x))) return null;
     out.push(r as number[]);
@@ -91,11 +91,11 @@ export interface SignalExtraction {
   readonly sensorium: string;
   /** every readable child's full multivariate series (the sheaf-parallel shape; `[]` when none read). */
   readonly children: readonly ChildSignalMV[];
-  /** the ready-to-couple matrix — rows=time, cols=one univariate column per readable child (its 1st dim),
+  /** the ready-to-couple matrix — samples=time, cols=one univariate column per readable child (its 1st dim),
    *  aligned to the shortest child series. `[]` when fewer than two children read a signal of ≥2 samples
    *  (the honest floor — the coupling instruments never run over an empty/insufficient matrix). */
-  readonly rows: number[][];
-  /** the column labels for `rows` — the readable children's roles, in order. */
+  readonly samples: number[][];
+  /** the column labels for `samples` — the readable children's roles, in order. */
   readonly names: string[];
   /** how many children yielded a readable signal (the column count before the <2 floor). */
   readonly readable: number;
@@ -117,7 +117,7 @@ export interface ExtractSignalOptions {
 export function extractSignalFromTarget(sensoriumDir: string, opts: ExtractSignalOptions = {}): SignalExtraction {
   const manifest = readManifest(sensoriumDir);
   if (manifest === null) {
-    return { sensorium: "(no-manifest)", children: [], rows: [], names: [], readable: 0,
+    return { sensorium: "(no-manifest)", children: [], samples: [], names: [], readable: 0,
              note: `no sensorium manifest at ${sensoriumDir}` };
   }
   const reader = opts.childSignalReader ?? defaultChildSignalReader;
@@ -134,21 +134,21 @@ export function extractSignalFromTarget(sensoriumDir: string, opts: ExtractSigna
     const note = declared === 0
       ? "no coupling children — a single-stream sensorium hosts nothing to couple (pass an explicit signal=)"
       : `insufficient child signals (${children.length}/${declared} lands a signal.json) — the calibration awaits the re-pour that lands child streams`;
-    return { sensorium: manifest.sensorium, children, rows: [], names: [], readable: children.length, note };
+    return { sensorium: manifest.sensorium, children, samples: [], names: [], readable: children.length, note };
   }
 
   // align to the shortest readable child series (the shared time axis) — each column the child's first dim.
   const length = Math.min(...children.map((c) => c.signal.length));
   if (length < MIN_SAMPLES) {
-    return { sensorium: manifest.sensorium, children, rows: [], names: [], readable: children.length,
+    return { sensorium: manifest.sensorium, children, samples: [], names: [], readable: children.length,
              note: `child signals too short (min ${length} samples, need ${MIN_SAMPLES}) — the coupling read needs a lag` };
   }
   const names = children.map((c) => c.name);
-  const rows: number[][] = [];
-  for (let t = 0; t < length; t++) rows.push(children.map((c) => c.signal[t]![0]!));
+  const samples: number[][] = [];
+  for (let t = 0; t < length; t++) samples.push(children.map((c) => c.signal[t]![0]!));
 
   return {
-    sensorium: manifest.sensorium, children, rows, names, readable: children.length,
+    sensorium: manifest.sensorium, children, samples, names, readable: children.length,
     note: `projected ${children.length} child signal(s) → a ${length}×${children.length} coupling matrix`,
   };
 }

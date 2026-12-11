@@ -1,13 +1,13 @@
 /**
- * kahua — the store holder's rows for a face's kahua stage (`lares kahua propose|staged|lift|withdraw|carry|list|get`).
+ * kahua — the store holder's tiddlers for a face's kahua stage (`lares kahua propose|staged|lift|withdraw|carry|list|get`).
  *
- * Each row names its face per invocation (`face`), proves it through the intent door's face load (anchor, verified KEL,
+ * Each tiddler names its face per invocation (`face`), proves it through the intent door's face load (anchor, verified KEL,
  * the signed log naming the intents plane), and runs `kahuaDoor` over that face. The lōkahi cap reads off the standing
  * vessel's daemon island (`kahua-cap`); a direct act stands no island, so its lift and withdraw refuse
  * `lokahi-cap-unread`. The operator's grant reads out of sealed custody (the face's persona root), and the door checks it
  * against the lineage's current roster.
  *
- * A lift names a STAGED row of the face's local canon `bags/daemon-<F>` by title and digest (`kahua-door.ts`); the wiki's put
+ * A lift names a STAGED tiddler of the face's local canon `bags/daemon-<F>` by title and digest (`kahua-door.ts`); the wiki's put
  * writes one there (local, unsigned) and `staged` reads one back for the preview the person reads before a lift.
  * The local canon opens through the standing vessel (`faceCanon`); a direct act holds none, and its lift refuses
  * `kahua-lift-unstaged`.
@@ -61,7 +61,7 @@ export interface KahuaCommandOptions {
   readonly face?: number;
   readonly action: KahuaAction;
   readonly title?: string;
-  /** The staged row's content digest a lift names (`kahuaMemeDigest`). */
+  /** The staged tiddler's content digest a lift names (`kahuaMemeDigest`). */
   readonly digest?: string;
   readonly taint?: readonly string[];
   readonly sources?: readonly KahuaSource[];
@@ -79,7 +79,7 @@ export interface KahuaCommandOptions {
   /** The face's local canon `bags/daemon-<F>` by relation, as the standing vessel opens it; absent on a direct act. */
   readonly faceCanon?: (relation: string) => Promise<DocHandle<LarDoc> | null>;
   /**
-   * The daemon mount, the one face the standing vessel carries (`mountFace`); absent on a direct act. A row that writes a
+   * The daemon mount, the one face the standing vessel carries (`mountFace`); absent on a direct act. A tiddler that writes a
    * face's canon or signs as it meets the chore check against it (`chore-face-not-mounted`, `face-dark`).
    */
   readonly mount?: () => number | null | undefined;
@@ -88,7 +88,7 @@ export interface KahuaCommandOptions {
 }
 
 /**
- * The face's local canon `bags/daemon-<F>` through a vessel's fixed-title state (its secret home): the row `daemon-canon/<F>`
+ * The face's local canon `bags/daemon-<F>` through a vessel's fixed-title state (its secret home): the tiddler `daemon-canon/<F>`
  * names its document (`standFaceDaemonCanon`), and the Repo opens it (the sealed rest unseals it while the face stands lit).
  * Null where the state names none.
  */
@@ -119,14 +119,14 @@ export async function runKahuaCommand(opts: KahuaCommandOptions): Promise<Record
     atom: signer, intents: plane as DocHandle<LarDoc>,
     // The root signs ONE act here, opening fresh under the act's ward route and zeroing after it (seat-harness#/the-ward).
     rootSigner: () => wardRootSigner(index, opts.ward, "a kahua hand act"),
-    // The root's PUBLIC key off its roster row (no route opens): the key a hand act's terms name as their signer.
+    // The root's PUBLIC key off its roster tiddler (no route opens): the key a hand act's terms name as their signer.
     rootKey: () => loadPersonaGroupRootVerifyingKey(index),
     cap: opts.cap ?? null,
     session: () => session,
     // A SESSION THE CALLER NAMED binds a hand land to it; a fresh CLI land takes the session its terms read and names it.
     ...(opts.session !== undefined ? { sessionBound: true } : {}),
     ...(opts.faceCanon ? { faceCanon: opts.faceCanon } : {}),
-    // THE CHORE CHECK: the face this row names against the lit set and the daemon mount; a row for a lit face the vessel does
+    // THE CHORE CHECK: the face this tiddler names against the lit set and the daemon mount; a tiddler for a lit face the vessel does
     // not mount refuses before a document opens. The operator's hand asks it here; a session's or a seat's door judged it first.
     ...(opts.mount ? { chore: { face: index, mount: opts.mount, lit: opts.lit ?? (async () => null), asker: { hand: "cli" as const, session: opts.session ?? null, generation: null } } } : {}),
   };
@@ -144,17 +144,17 @@ export async function runKahuaCommand(opts: KahuaCommandOptions): Promise<Record
       return { ...(await door.propose({ proposals: proposals as never, ...(opts.session ? { session: opts.session } : {}) })) };
     }
     case "staged": {
-      // THE PREVIEW: the staged row beside the item's standing heads, so the person reads what a lift would carry.
+      // THE PREVIEW: the staged tiddler beside the item's standing heads, so the person reads what a lift would carry.
       const title = need(opts.title, "a title");
-      const row = await door.staged(title);
+      const tiddler = await door.staged(title);
       const item = await door.get(title).catch(() => null);
-      const heads = (item?.heads ?? []).map((h) => ({ cid: h.cid, carries: h.text === row.text && JSON.stringify(Object.entries(h.fields).sort()) === JSON.stringify(Object.entries(row.fields).sort()) }));
-      return { title, digest: row.digest, relation: row.relation, text: row.text, fields: row.fields, heads };
+      const heads = (item?.heads ?? []).map((h) => ({ cid: h.cid, carries: h.text === tiddler.text && JSON.stringify(Object.entries(h.fields).sort()) === JSON.stringify(Object.entries(tiddler.fields).sort()) }));
+      return { title, digest: tiddler.digest, relation: tiddler.relation, text: tiddler.text, fields: tiddler.fields, heads };
     }
     case "lift": {
       if (opts.taint === undefined) throw new KahuaRefused("kahua-act-refused: taint: name taint= (`none` when every input came from inside the face)");
       const input = {
-        title: need(opts.title, "a title"), digest: need(opts.digest, "the staged row's digest"), taint: opts.taint,
+        title: need(opts.title, "a title"), digest: need(opts.digest, "the staged tiddler's digest"), taint: opts.taint,
         ...(opts.sources ? { sources: opts.sources } : {}),
         ...(opts.parent !== undefined ? { parent: opts.parent } : {}), ...(opts.proposal ? { proposal: opts.proposal } : {}),
       };

@@ -44,7 +44,7 @@
  *   image    THE HOST'S REPORT of the image digest it raises (the kūkulu gate's input port), with an optional seed line: the
  *            seed that image offers beside the founding record, ratchet by ratchet, as the host read it (D1). The pūlama
  *            opens no document, so it names the line and never computes it; `status` and `admit` repeat it, and no admitted
- *            row carries it: admission moves nothing.
+ *            record carries it: admission moves nothing.
  *   tessera  the tessera halves the pūlama witnessed, as they rest: `rite-begun` for each kūkulu it served, `rite-landed`
  *            for each that composed; and, while lit, the admitted images with each one's count of re-services.
  *   lei      THE HAND STRINGS, RESTRINGS OR UNSTRINGS A LEI (`act`: `kui` · `restring` · `unstring`), SIGN-ONLY. The vessel under
@@ -184,7 +184,7 @@ function credentialsOf(v: unknown): readonly Credential[] | null {
 
 /** The face root the hand's `lei` act signs under, read in the pūlama, where the root rests. */
 export interface PulamaLeiHand {
-  /** The PersonaGroup the face at this ordinal names (its anchors row); null where none reads. */
+  /** The PersonaGroup the face at this ordinal names (its anchors record); null where none reads. */
   group(ordinal: number): Promise<string | null>;
   /** The face root's signer for ONE act, opened fresh under the operator's route (a ward act); a route that opens no slot of the
    *  face's ward throws the ward's refusal by its reading. */
@@ -193,7 +193,7 @@ export interface PulamaLeiHand {
 
 /** The face root the hand's `publish` act signs one offering under, read in the pūlama, where the root rests. */
 export interface PulamaPublishHand {
-  /** The face root's PUBLIC key at this ordinal (its roster row; no route opens for it); absent where none reads. */
+  /** The face root's PUBLIC key at this ordinal (its roster record; no route opens for it); absent where none reads. */
   key(ordinal: number): Promise<string | null | undefined>;
   /** The face root's signer for ONE offering, opened fresh under the operator's route (a ward act); a route that opens no slot
    *  of the face's ward throws the ward's refusal by its reading. */
@@ -204,9 +204,9 @@ export { offeringTermsOf, type PulamaOfferingTerms } from "./pulama-offering.js"
 
 /** The face root the hand's `sign` act signs ONE record under (every registered kind), read in the pūlama, where the root rests. */
 export interface PulamaSignHand {
-  /** The face root's PUBLIC key at this ordinal (its roster row; no route opens for it); absent where none reads. */
+  /** The face root's PUBLIC key at this ordinal (its roster record; no route opens for it); absent where none reads. */
   key(ordinal: number): Promise<string | null | undefined>;
-  /** The PersonaGroup the face at this ordinal names (its anchors row); null where none reads. */
+  /** The PersonaGroup the face at this ordinal names (its anchors record); null where none reads. */
   group(ordinal: number): Promise<string | null>;
   /** The face root's signer for ONE record, opened fresh under the operator's route (a ward act). */
   signer(ordinal: number, credentials: readonly Credential[]): Promise<{ readonly key: string; sign(bytes: Uint8Array): Promise<string> }>;
@@ -365,7 +365,7 @@ export function pulamaHandDoor(a: {
     const kind = pulamaSignKind(kindName);
     if (kind === null) return { op, reading: "sign-kind-unknown", face, detail: `the hand signs ${Object.keys(PULAMA_SIGN_KINDS).join(", ")} alone, never ${JSON.stringify(kindName)}` };
     const key = await port.key(face);
-    if (typeof key !== "string" || key === "") return { op, reading: "face-root-unread", face, detail: `face h${face} names no root key on its roster row, so nothing signs for it` };
+    if (typeof key !== "string" || key === "") return { op, reading: "face-root-unread", face, detail: `face h${face} names no root key on its roster record, so nothing signs for it` };
     const ctx: PulamaSignContext = { key: key.toLowerCase(), group: await port.group(face).catch(() => null) };
     // THE CLOSED RECORD READS BEFORE THE ROUTE: the root signs a registered kind's preimage, never bytes a frame names.
     const read = await kind.termsOf(raw, ctx);
@@ -376,7 +376,7 @@ export function pulamaHandDoor(a: {
     let signed: { readonly record: unknown; readonly cid: string };
     try {
       const signer = await port.signer(face, credentials);
-      if (signer.key.toLowerCase() !== ctx.key) return { op, reading: "sign-key-mismatch", face, detail: `h${face}'s root signer names another key than its roster row` };
+      if (signer.key.toLowerCase() !== ctx.key) return { op, reading: "sign-key-mismatch", face, detail: `h${face}'s root signer names another key than its roster record` };
       signed = await kind.sign(read.terms, signer);
     } catch (err) {
       const e = err as { reading?: unknown; code?: unknown; message?: unknown };
@@ -461,8 +461,8 @@ export function pulamaHandDoor(a: {
         const ended = await a.admissions.unadmit(image, await pulamaSignerOf(holder));
         if (ended === null) return { op: "unadmit", reading: "image-not-admitted", digest: image, ...status() };
         if ("occupied" in ended) {
-          log("unadmit: the tombstone slot holds a row the pūlama never signed; the admission still stands");
-          return { op: "unadmit", reading: "unadmit-slot-occupied", digest: image, slot: ended.occupied, detail: `the tombstone slot ${ended.occupied} holds a row the pūlama's key never signed, so no tombstone rests and the admission still stands; clear that row from the pūlama's state dir, then unadmit again`, ...status() };
+          log("unadmit: the tombstone slot holds a record the pūlama never signed; the admission still stands");
+          return { op: "unadmit", reading: "unadmit-slot-occupied", digest: image, slot: ended.occupied, detail: `the tombstone slot ${ended.occupied} holds a record the pūlama's key never signed, so no tombstone rests and the admission still stands; clear that record from the pūlama's state dir, then unadmit again`, ...status() };
         }
         if (ended.already === true) return { op: "unadmit", reading: "unadmitted", already: true, digest: image, ends: ended.ends, ...status() };
         log("unadmitted by hand: an image's admission rests ended under a tombstone");
@@ -888,7 +888,7 @@ export function pulamaHandDoor(a: {
       }
       case "tessera": {
         const halves: unknown[] = [];
-        for (const title of await a.records.list(swarmTesseraPrefix())) { const text = await a.records.read(title); if (text !== null) { try { halves.push(JSON.parse(text)); } catch { /* a row that forms no record lists as nothing */ } } }
+        for (const title of await a.records.list(swarmTesseraPrefix())) { const text = await a.records.read(title); if (text !== null) { try { halves.push(JSON.parse(text)); } catch { /* a record that forms no record lists as nothing */ } } }
         // The admitted set reads only under the pūlama's key, so an unlit pūlama lists none.
         const admitted = a.admissions && holder.isUnlocked() ? await a.admissions.list(await pulamaSignerOf(holder)) : [];
         return { op: "tessera", halves, admitted };

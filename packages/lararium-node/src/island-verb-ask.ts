@@ -5,7 +5,7 @@
  * answer the island hands the vessel's answer ring (`answer-home` `answerRingOf`). The main thread itself sometimes owes
  * the island a question that no person typed: the settle a fold sets off asks `seat-duties`, where a face's group keys
  * live. This module holds that one road: hand the invocation to the island over its direct channel, then read the
- * whole answer off the ring when it stands. The answer store holds the verdict row alone, so an id whose answer
+ * whole answer off the ring when it stands. The answer store holds the verdict entry alone, so an id whose answer
  * left the ring (a restart, the ring's bound) answers its verdict with an empty output, and a caller that needs the
  * body asks again under a fresh id.
  *
@@ -13,7 +13,7 @@
  * tears down). Nothing here measures a wait or decides by one.
  *
  * WHAT MAY RIDE THIS ROAD. A verb's arguments cross to the island and its answer waits in the vessel's memory; its
- * verdict row waits in the vessel's answer store, memory alone. Nothing a sealed row holds rides here: a sealed row's
+ * verdict entry waits in the vessel's answer store, memory alone. Nothing a sealed entry holds rides here: a sealed entry's
  * act rides the custody door (`sealed-acts`).
  */
 import { addCallTouches, currentCall, markCallUntracked, readCallTouches, type CallTouches } from "@lararium/mesh/call-touches";
@@ -48,8 +48,8 @@ export interface IslandAsk {
 
 /**
  * The terminal outcome of one request, or null while none stands: the whole answer where the store's answer ring holds
- * it, else the row the answer store holds. `placed` names an ask this call handed the island itself: the island lands
- * the verdict row a beat before the answer, so such an ask reads past a bare verdict and settles on the answer.
+ * it, else the entry the answer store holds. `placed` names an ask this call handed the island itself: the island lands
+ * the verdict entry a beat before the answer, so such an ask reads past a bare verdict and settles on the answer.
  */
 async function outcomeOf(store: Pick<CompositeStore, "get">, requestId: string, placed: boolean): Promise<{ readonly status: "done" | "error"; readonly output: Record<string, unknown>; readonly errorMessage?: string; readonly refusal?: string; readonly touched: CallTouches | null } | null> {
   const held = answerRingOf(store).get(requestId);
@@ -121,7 +121,7 @@ export function askIslandVerb(opts: {
     const fault = (err: unknown): void => settle(() => reject(err instanceof Error ? err : new Error(String(err))));
     const title = `${OUTCOME_URI_PREFIX}${opts.requestId}`;
     const unsubscribe = opts.answers.subscribe((change) => { if (change.title === title) void check().catch(fault); });
-    // THE ANSWER STANDS IN THE RING: the ask hears it there, whether or not a verdict row lands beside it (a read lands none).
+    // THE ANSWER STANDS IN THE RING: the ask hears it there, whether or not a verdict entry lands beside it (a read lands none).
     const unsubscribeRing = answerRingOf(opts.answers).subscribe((answered) => { if (answered === opts.requestId) void check().catch(fault); });
     abandon = () => settle(() => reject(new IslandAskAbandoned(opts.verb)));
     // An outcome that already stands answers with no placement; otherwise the verb goes to the island once.
@@ -138,7 +138,7 @@ export function askIslandVerb(opts: {
  * ASK THE ISLAND'S `seat-duties` VERB AS THE VESSEL. The verb answers its own vessel's main thread alone
  * (kapae#/what-the-code-holds): each ask carries the vessel key's signature over its own request id and the facts
  * it hands in, and this function holds the one place that signature gets made. Its two callers stand on the main
- * thread: the settle a fold sets off, and the store door's row for `lares edge settle`.
+ * thread: the settle a fold sets off, and the store door's entry for `lares edge settle`.
  */
 export function askSeatDuties(opts: {
   readonly answers:      Pick<CompositeStore, "get" | "subscribe">;

@@ -121,7 +121,7 @@ describe("fleet join names its face", () => {
   });
   afterAll(() => { rmSync(seam.bootstrapPath, { force: true }); rmSync(`${seam.bootstrapPath}.seal`, { recursive: true, force: true }); });
 
-  test("CONTROL: no face named answers for the founding face, off its own anchors (no bootstrap row pins it)", async () => {
+  test("CONTROL: no face named answers for the founding face, off its own anchors (no bootstrap entry pins it)", async () => {
     const offer = await runFleetJoinOffer({ sealHome: "/test/seal" }) as unknown as { personaGroup: string; rootKey: string };
     expect(offer.personaGroup).toBe(FOUNDING_GROUP);
     expect(offer.rootKey).toBe(ROOT(0));

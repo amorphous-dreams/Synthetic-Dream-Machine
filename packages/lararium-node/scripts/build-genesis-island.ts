@@ -17,8 +17,8 @@
  *     reads the checkout's tracked carriers (`bags/lares` and `bags/lararium` always; every other holding but the public board
  *     `crossroads`, and only where the bag's own `meta.mem` declares `cap-tier = "public"`).
  *
- * The LIVE house-canon documents stay outside both: they rest in the Kahu realm, a founding mints them, and no seed row or
- * catalog row names one. (lar:///ha.ka.ba/lararium/node/genesis-island#/the-floor-rides-releases)
+ * The LIVE house-canon documents stay outside both: they rest in the Kahu realm, a founding mints them, and no seed entry or
+ * catalog entry names one. (lar:///ha.ka.ba/lararium/node/genesis-island#/the-floor-rides-releases)
  *
  * Determinism invariant:
  *   The KUPONO law (`genesis-actor-seed`): actorSeed folds ONLY what every Lararium shares and boots
@@ -330,7 +330,7 @@ async function main(): Promise<void> {
   const unbaked = join(genesisDir, "unbaked.json");
   if (existsSync(unbaked)) { rmSync(unbaked); console.log("[genesis] ✓ genesis/unbaked.json retired: the floor door bakes genesis as a build write"); }
 
-  console.log(`[genesis] ✓ floor (${release ? "cut" : "carried"})  ${floor.manifestCid}  ${Object.keys(floor.bags).sort().map((slug) => `${slug}=${floor.bags[slug]!.index.cid} (${floor.rows[slug]} rows)`).join("  ")}`);
+  console.log(`[genesis] ✓ floor (${release ? "cut" : "carried"})  ${floor.manifestCid}  ${Object.keys(floor.bags).sort().map((slug) => `${slug}=${floor.bags[slug]!.index.cid} (${floor.entries[slug]} entries)`).join("  ")}`);
   console.log(`[genesis] ✓ genesis/cas  ${artifact.casEntries.length} blob file(s) by CID (${casWrote} newly written)`);
   console.log(`[genesis] ✓ seed.json  PLAIN-DATA floor seed (the boot artifact)  tiddlers=${Object.keys(artifact.seed.tiddlers).length}  blobs=${Object.keys(artifact.seed.blobs).length}`);
   console.log(`[genesis] ✓ blobs(meta)=${counts.blobCount}  tiddlers=${counts.tiddlerCount}`);

@@ -1,12 +1,12 @@
 /**
  * store-door-live — every store writer, routed through the door a standing vessel serves, lands on the replica
- * its peers sync; with no vessel standing, the same row lands the identical act through the direct holder.
+ * its peers sync; with no vessel standing, the same record lands the identical act through the direct holder.
  *
  * Proven, per writer (`nexus-kapae` · `edge-kapae` · `cabal-vouch` · `nexus-publish`):
- *   · RED: the row runs inside a "running vessel" — a Repo on the store that already holds the board in its
+ *   · RED: the record runs inside a "running vessel" — a Repo on the store that already holds the board in its
  *     replica, with a live peer joined by a MessageChannel and syncing that board — and the act reaches that
  *     peer with no refresh and no restart (a second opener's disk write never reaches a replica already held);
- *   · CONTROL: a copy of the same root, with no vessel standing, runs the same row through `storeDoorDirect`
+ *   · CONTROL: a copy of the same root, with no vessel standing, runs the same record through `storeDoorDirect`
  *     and lands the IDENTICAL act (same content id) on disk, where a later opener reads it;
  *   · a direct holder refuses while a vessel stands on the store.
  */
@@ -116,7 +116,7 @@ async function seatVessel(root: string): Promise<void> {
   // §2.1 — `cabal-vouch`'s `resolveBoundEpoch` reads the social bootstrap for a daemon doc URL
   // (`daemonDocUrlFromBootstrap`) and refuses fail-closed when it finds none. Seed a REAL daemon doc +
   // the bootstrap pointer in the EXACT shape `runInit` writes (flat `tiddlers[DAEMON_BAG_ID].text`), so
-  // `cabal-vouch`'s writer-test row reads a genesis (empty) fence off the control document the founding names, rather
+  // `cabal-vouch`'s writer-test record reads a genesis (empty) fence off the control document the founding names, rather
   // than refusing "unreadable" — this fixture exercises the LIVE-PEER proof, not the fence-unreadable path.
   await ownedStore(larDataDir(), async (repo) => {
     const handle = await seedFoundedDaemonDoc(repo);
@@ -164,7 +164,7 @@ interface Writer {
   /** The board the act lands on: keyed on the island, or (the fleet's edge board) on the vessel's first held root. */
   readonly board: (island: string, fleetRoot: string) => string;
   readonly label: string;
-  /** The act's content id as the row reports it. */
+  /** The act's content id as the record reports it. */
   readonly id: (out: Record<string, unknown>) => string;
   /** Whether a board doc carries the act named `id`. */
   readonly carries: (doc: LarDoc, id: string) => boolean | Promise<boolean>;
@@ -228,7 +228,7 @@ describe("the store door — a writer reaches the standing vessel's live peers",
         await materializeSharedLarDoc(live, boardUrl as AutomergeUrl, w.label);
         await materializeSharedLarDoc(peer, boardUrl as AutomergeUrl, w.label);
         const doors = storeDoorReactors({ storageDir: larDataDir(), sealHome: sealHome(), repo: live });
-        // A face row rides a session of its face: this vessel's one face, h0.
+        // A face record rides a session of its face: this vessel's one face, h0.
         liveOut = await doors[w.verb](args, { worn: { ordinal: 0, presenter: `0x${"00".repeat(32)}` } } as never);
         expect(liveOut["refused"], String(liveOut["refused"])).toBeUndefined();
         const url = String(liveOut["boardUrl"]);
@@ -241,7 +241,7 @@ describe("the store door — a writer reaches the standing vessel's live peers",
         port1.close(); port2.close();
       }
 
-      // ── the original stands none: the direct holder runs the same row ──
+      // ── the original stands none: the direct holder runs the same record ──
       at(original);
       const directOut = await storeDoorDirect(w.verb, args, { sealHome: sealHome() });
       expect(directOut["refused"], String(directOut["refused"])).toBeUndefined();
@@ -255,7 +255,7 @@ describe("the store door — a writer reaches the standing vessel's live peers",
     }, 60_000);
   }
 
-  it("RED: a direct holder refuses while a vessel stands on the store, and its row never runs", async () => {
+  it("RED: a direct holder refuses while a vessel stands on the store, and its record never runs", async () => {
     const root = join(base, "standing");
     await seatVessel(root);
     // The vessel's own claim, exactly as `prepareNodeBoot` takes it before its Repo opens (the boot itself is proven
@@ -265,7 +265,7 @@ describe("the store door — a writer reaches the standing vessel's live peers",
       await expect(storeDoorDirect("nexus-kapae", { action: "kapae", nym: "d".repeat(64) }, { sealHome: sealHome() }))
         .rejects.toBeInstanceOf(StoreHeld);
     } finally { await standing.release(); }
-    // CONTROL: the vessel gone, the same row lands.
+    // CONTROL: the vessel gone, the same record lands.
     const out = await storeDoorDirect("nexus-kapae", { action: "kapae", nym: "d".repeat(64) }, { sealHome: sealHome() });
     expect(out["refused"]).toBeUndefined();
     expect(String(out["actCid"])).toMatch(/./);

@@ -68,7 +68,7 @@ async function restart(): Promise<void> {
 }
 const list = async (): Promise<Record<string, any>> => { const r = await hearth!.cli(["trust", "list"]); expect(r.code, said(r)).toBe(0); return answer(r); };
 const digestOf = (listing: Record<string, any>, title: string): string => {
-  const hit = [...(listing["rows"] ?? []), ...(listing["waiting"] ?? [])].find((r: { title: string }) => r.title === title);
+  const hit = [...(listing["entries"] ?? []), ...(listing["waiting"] ?? [])].find((r: { title: string }) => r.title === title);
   if (!hit) throw new Error(`no ${title} in ${JSON.stringify(listing).slice(0, 800)}`);
   return hit.digest as string;
 };
@@ -122,7 +122,7 @@ describe.skipIf(!stagedTarget || !built)("promote, live", () => {
         expect(JSON.stringify(refused), verb).toMatch(/promote-needs-hand|kapae-needs-hand|answers-on-the-socket/);
       }
     } finally { await seat.close(); }
-    expect(((await list())["rows"] as Array<{ title: string }>).map((r) => r.title), "only the observer stands promoted").toEqual(["rites/probe-observer"]);
+    expect(((await list())["entries"] as Array<{ title: string }>).map((r) => r.title), "only the observer stands promoted").toEqual(["rites/probe-observer"]);
     expect(ranFiles()).toEqual([]);
   }, 300_000);
 
@@ -180,7 +180,7 @@ describe.skipIf(!stagedTarget || !built)("promote, live", () => {
     const relift = await stageThenLift("rites/probe-module", `${MODULE}/*v2*/`, JSON.stringify({ "module-type": "startup", type: "application/javascript" }), [`parent=${head}`]);
     expect(relift.code, said(relift)).toBe(0);
     const listing = await list();
-    expect((listing["rows"] as Array<{ digest: string; state: string }>).find((r) => r.digest === digest)?.state).toBe("update-waits");
+    expect((listing["entries"] as Array<{ digest: string; state: string }>).find((r) => r.digest === digest)?.state).toBe("update-waits");
     await restart();
     expect((await settle(ranFiles, (f) => f.length >= 1, 60_000)).length).toBe(1);
   }, 600_000);

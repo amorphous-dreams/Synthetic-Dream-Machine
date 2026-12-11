@@ -32,7 +32,7 @@ import { LANDING_FILTER, crestLanes, inScope, landingOf, parseScope, scopeWord, 
 import { ASH_READY } from "@lararium/tw5/stream-entries";
 import { findingsOf, foldedIds, laneFold, liftsOf, workFindingsOf, type FoldWorld, type Lift } from "@lararium/tw5/memory-close-fold";
 import { stringifyDate } from "@lararium/mesh/field-form";
-import { SpiritRefusal, fieldsAndHashOf, rowsOf, titlesOf } from "@lararium/mesh/spirit-shrine";
+import { SpiritRefusal, fieldsAndHashOf, tiddlersOf, titlesOf } from "@lararium/mesh/spirit-shrine";
 import { RESIDUE_RECIPE, crestGaugeOf, isGaugeTitle, residueRecordFields, recordTitleOf, tallyTitleOf, type BurnFacts, type Gem } from "@lararium/tw5/residue-math";
 
 /** One door call, as the spirit door carries it. */
@@ -143,7 +143,7 @@ export async function otakiageScoped(realDoor: OtakiageDoor, ask: OtakiageAsk): 
   let lanes: string[] = scope.kind === "lane" ? [scope.lane] : [];
   let landings: Landing[] = [];
   if (scope.kind === "crest") {
-    const listed = rowsOf(await door("wiki-filter", { recipe: R, filter: LANDING_FILTER, fields: ["title", "note", "text"] }));
+    const listed = tiddlersOf(await door("wiki-filter", { recipe: R, filter: LANDING_FILTER, fields: ["title", "note", "text"] }));
     const read = crestLanes(listed.map((r) => landingOf(r.title, r.fields)).filter((l): l is Landing => l !== null), scope.sha, scope.since);
     lanes = read.lanes; landings = read.landings;
     if (lanes.length === 0) {
@@ -164,7 +164,7 @@ export async function otakiageScoped(realDoor: OtakiageDoor, ask: OtakiageAsk): 
   // THE CANDIDATES: the ash-ready entries the scope holds, each read whole (its fields and its base).
   const named = new Set(scope.kind === "pet" ? ask.titles ?? [] : []);
   const holds = (title: string, fields: Readonly<Record<string, unknown>>): boolean => scope.kind === "pet" ? named.has(title) : inScope(scope, lanes, title, fields);
-  const marked = scope.kind === "pet" ? [...named].map((title) => ({ title, fields: {} as Record<string, unknown> })) : rowsOf(await door("wiki-filter", { recipe: R, filter: `[tag[${ASH_READY}]]`, fields: ["title", "stream", "folded"] }));
+  const marked = scope.kind === "pet" ? [...named].map((title) => ({ title, fields: {} as Record<string, unknown> })) : tiddlersOf(await door("wiki-filter", { recipe: R, filter: `[tag[${ASH_READY}]]`, fields: ["title", "stream", "folded"] }));
   const titles = marked.filter((r) => holds(r.title, r.fields)).map((r) => r.title).sort();
   if (titles.length === 0) {
     const cure = scope.kind === "pet" ? `read the residue: \`lares spirit otakiage ${scope.pet}\`` : scope.kind === "family" ? `hum marks what folds: \`lares spirit hum <pet>\`; read the family: \`lares get filter='[prefix[${scope.prefix}]]'\`` : lanes.map((l) => `\`lares spirit hum ${l}\``).join(" · ") + (lanes.length > 0 ? " (a lane whose writers only beat through lares msg founds its record at hum)" : "");
@@ -321,7 +321,7 @@ async function partialAsh(door: OtakiageDoor, R: string, pool: string, scope: Ot
   // back never reads as partial.
   let tags = "";
   try { tags = execFileSync("git", ["-C", pool, "tag", "-l", `ash/otakiage-${scope.kind}-*`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }); } catch { return null; }
-  const ledgers = rowsOf(await door("wiki-filter", { recipe: R, filter: `[prefix[${M}state/ashes-]]`, fields: ["title", "text"] }));
+  const ledgers = tiddlersOf(await door("wiki-filter", { recipe: R, filter: `[prefix[${M}state/ashes-]]`, fields: ["title", "text"] }));
   const slugs = tags.split("\n").map((t) => t.trim().replace(/^ash\//, "")).filter((slug) => slug !== "" && !ledgers.some((l) => String(l.fields["text"] ?? "").includes(`ash ${slug} at `))).sort();
   for (const slug of slugs) {
     const read = readAsh(pool, slug);
@@ -491,7 +491,7 @@ async function crestGauge(door: OtakiageDoor, R: string, a: { lane: string; sha:
   try {
     const tally = await door("tiddler-get", { recipe: RESIDUE_RECIPE, title: tallyTitleOf(a.lane) });
     const open = tally["tiddler"] ? Number(stringy(fieldsAndHashOf(tally).fields)["written-bytes"] ?? 0) || 0 : null;
-    const hums = rowsOf(await door("wiki-filter", { recipe: RESIDUE_RECIPE, filter: `[prefix[${recordTitleOf(a.lane, "")}]]`, fields: ["title", "lane", "crest", "written-bytes", "standing-bytes", "claimed-by"] }));
+    const hums = tiddlersOf(await door("wiki-filter", { recipe: RESIDUE_RECIPE, filter: `[prefix[${recordTitleOf(a.lane, "")}]]`, fields: ["title", "lane", "crest", "written-bytes", "standing-bytes", "claimed-by"] }));
     let standingNow = 0;
     for (const title of a.touched) {
       const got = await door("tiddler-get", { recipe: R, title });
@@ -631,7 +631,7 @@ export async function shedLanded(realDoor: OtakiageDoor, ask: ShedAsk): Promise<
   const proving = ask.dry ? provingDryDoor(realDoor) : null;
   const door: OtakiageDoor = pagedDoor(proving === null ? realDoor : proving.door);
   const R = ask.recipe;
-  const listed = rowsOf(await door("wiki-filter", { recipe: R, filter: LANE_FAMILIES.map((f) => `[prefix[${M}${f}]]`).join(" "), fields: ["title", "about"] }));
+  const listed = tiddlersOf(await door("wiki-filter", { recipe: R, filter: LANE_FAMILIES.map((f) => `[prefix[${M}${f}]]`).join(" "), fields: ["title", "about"] }));
   const slugs = new Set<string>();
   const about = new Map<string, string>();
   for (const r of listed) {
@@ -648,7 +648,7 @@ export async function shedLanded(realDoor: OtakiageDoor, ask: ShedAsk): Promise<
   const skipped: ShedAnswer["skipped"] = [];
   for (const lane of [...slugs].sort()) {
     if (!landed.has(lane)) continue;
-    const found = rowsOf(await door("wiki-filter", { recipe: R, filter: [`[prefix[${M}stream/${lane}-]]`, ...SHED_FAMILIES.map((f) => `[prefix[${M}${f}${lane}]]`)].join(" "), fields: [...LANE_FIELDS, "modified", "created"] }));
+    const found = tiddlersOf(await door("wiki-filter", { recipe: R, filter: [`[prefix[${M}stream/${lane}-]]`, ...SHED_FAMILIES.map((f) => `[prefix[${M}${f}${lane}]]`)].join(" "), fields: [...LANE_FIELDS, "modified", "created"] }));
     const held = new Map<string, Record<string, string>>(found.map((entry) => [entry.title, stringy(entry.fields)]));
     const world: FoldWorld = { get: (t) => held.get(t), titles: (prefix) => [...held.keys()].filter((t) => t.startsWith(prefix)).sort() };
     // The fold's day names its in-memory ask record and rides the newest stamp the lane's own entries carry, never the clock; a lane whose entries carry none reads "undated".

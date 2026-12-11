@@ -10,7 +10,7 @@ import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
 
 const fault = vi.hoisted(() => ({ throwAfterGroup: false, group: "", throwAtTagSettle: false, tags: [] as string[] }));
 // THE TAG SEAM: the founding's tag door records every tag it presents, and the settle can die once at its entry, after the
-// atom moved onto the group's row and before the ask's tag secret moves onto the group's.
+// atom moved onto the group's entry and before the ask's tag secret moves onto the group's.
 vi.mock("../src/vessel-face-tag-store.js", async (importActual) => {
   const actual = await importActual<typeof import("../src/vessel-face-tag-store.js")>();
   return {
@@ -40,7 +40,7 @@ vi.mock("../src/veil-island-rest.js", async (importActual) => {
       if (fault.throwAfterGroup) {
         fault.group = args[0];
         fault.throwAfterGroup = false;
-        throw new Error("planted after the group row");
+        throw new Error("planted after the group entry");
       }
       return actual.landCeremonyVeil(...args);
     },
@@ -60,7 +60,7 @@ import { foundDirect, seatSeedCharter } from "./found-route.js";
 const foundFace = direct(runFoundTheFace);
 const roots: string[] = [];
 const genesisSource = join(import.meta.dirname, "..", "..", "..", "genesis");
-const liveRows = (ask: FoundingAtomAsk, group: string) => {
+const liveEntries = (ask: FoundingAtomAsk, group: string) => {
   const files = new Set(faceRecordNames());
   return Number(files.has(pendingFoundingFile(ask))) + Number(files.has(faceAtomGroupFile(group)));
 };
@@ -94,22 +94,22 @@ describe("the founding seed moves in one act", () => {
     const { root, genesisDir, ask } = await rig();
     await withLarRoot(root, async () => {
       fault.throwAfterGroup = true;
-      await expect(foundFace({ storageDir: larDataDir(), genesisDir })).rejects.toThrow("planted after the group row");
-      const groupRows = faceRecordNames().filter((f) => /^face-atom-g[0-9a-f]{64}\.bin$/.test(f));
-      expect(groupRows).toHaveLength(1);
-      const askRow = faceRecordNames().filter((f) => f === pendingFoundingFile(ask));
+      await expect(foundFace({ storageDir: larDataDir(), genesisDir })).rejects.toThrow("planted after the group entry");
+      const groupEntries = faceRecordNames().filter((f) => /^face-atom-g[0-9a-f]{64}\.bin$/.test(f));
+      expect(groupEntries).toHaveLength(1);
+      const askEntry = faceRecordNames().filter((f) => f === pendingFoundingFile(ask));
       const stoppedSeed = await loadFaceAtomOfGroup(fault.group);
       expect(stoppedSeed).toHaveLength(32);
       expect(await loadPendingFoundingSeed(ask)).toBeNull();
-      expect(groupRows.length + askRow.length, "one row holds the seed after the interrupted handoff").toBe(1);
+      expect(groupEntries.length + askEntry.length, "one entry holds the seed after the interrupted handoff").toBe(1);
       const resumed = await foundFace({ storageDir: larDataDir(), genesisDir });
       expect(resumed.alreadyStood).toBe(false);
       expect(await loadFaceAtomOfGroup(resumed.personaGroupId)).toEqual(stoppedSeed);
-      expect(liveRows(ask, resumed.personaGroupId)).toBe(1);
+      expect(liveEntries(ask, resumed.personaGroupId)).toBe(1);
     });
   }, 180_000);
 
-  test("a crash between the tag's mint in the ask row and its settle onto the group row resumes on the SAME tag and settles one group row", async () => {
+  test("a crash between the tag's mint in the ask entry and its settle onto the group entry resumes on the SAME tag and settles one group entry", async () => {
     const { root, genesisDir } = await rig();
     await withLarRoot(root, async () => {
       fault.tags = [];
@@ -119,21 +119,21 @@ describe("the founding seed moves in one act", () => {
       expect(stopped.length, "the stopped founding presented a tag").toBeGreaterThan(0);
       expect(new Set(stopped).size).toBe(1);
       expect(faceRecordNames().filter((f) => VESSEL_FACE_TAG_ASK_FILE.test(f)), "the stopped founding left its tag under the ask").toHaveLength(1);
-      expect(faceRecordNames().filter((f) => VESSEL_FACE_TAG_FILE.test(f)), "and none on a group row yet").toEqual([]);
+      expect(faceRecordNames().filter((f) => VESSEL_FACE_TAG_FILE.test(f)), "and none on a group entry yet").toEqual([]);
       fault.tags = [];
       const resumed = await foundFace({ storageDir: larDataDir(), genesisDir });
       expect(fault.tags.length, "the resumed founding presented a tag").toBeGreaterThan(0);
       expect(new Set(fault.tags), "the resumed founding presents the stopped one's tag").toEqual(new Set(stopped));
-      expect(faceRecordNames().filter((f) => VESSEL_FACE_TAG_FILE.test(f)), "one group row holds the tag").toEqual([vesselFaceTagFile(resumed.personaGroupId)]);
-      expect(faceRecordNames().filter((f) => VESSEL_FACE_TAG_ASK_FILE.test(f)), "no ask row outlives the settle").toEqual([]);
+      expect(faceRecordNames().filter((f) => VESSEL_FACE_TAG_FILE.test(f)), "one group entry holds the tag").toEqual([vesselFaceTagFile(resumed.personaGroupId)]);
+      expect(faceRecordNames().filter((f) => VESSEL_FACE_TAG_ASK_FILE.test(f)), "no ask entry outlives the settle").toEqual([]);
     });
   }, 180_000);
 
-  test("control: an uninterrupted founding leaves only its group row", async () => {
+  test("control: an uninterrupted founding leaves only its group entry", async () => {
     const { root, genesisDir, ask } = await rig();
     await withLarRoot(root, async () => {
       const face = await foundFace({ storageDir: larDataDir(), genesisDir });
-      expect(liveRows(ask, face.personaGroupId)).toBe(1);
+      expect(liveEntries(ask, face.personaGroupId)).toBe(1);
       expect(faceRecordNames()).toContain(faceAtomGroupFile(face.personaGroupId));
     });
   }, 180_000);

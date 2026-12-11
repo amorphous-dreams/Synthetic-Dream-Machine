@@ -798,7 +798,7 @@ describe("RED the keeper lei's cold read (F1, F3, F5, F6): a licensed commit ves
     expect(past).toMatchObject({ next: D2, supersedes: expect.stringMatching(/^[0-9a-f]{64}$/) });
   });
 
-  test("keeperSuccessorStale reads closures and rows alone: self-successor, keeper-moved, arrival, unreported", () => {
+  test("keeperSuccessorStale reads closures and entries alone: self-successor, keeper-moved, arrival, unreported", () => {
     const at = (closure: string, next: string) => ({ tessera: "t", v: 1, next, begun: "c", devices: 1, body: { closure, next } as never });
     expect(keeperSuccessorStale(null, D)).toBeNull();
     expect(keeperSuccessorStale(at(D, D), D)).toBe("self-successor");

@@ -70,7 +70,7 @@ import { makeCatalogAccessor } from "@lararium/tw5";
 // alias (src); none of them spawn a worker off their own `import.meta.url`.
 //
 // ONE MODULE INSTANCE HOLDS THE CUSTODY SEAT. A founding seats the holder that keeps the vessel key in its own
-// module's seat (`custody-seat.ts`), and every sealed row reads through that seat. `dist/` and `src/` each carry
+// module's seat (`custody-seat.ts`), and every sealed record reads through that seat. `dist/` and `src/` each carry
 // their own copy of the seat, so the founding runs from `dist/` too: a place founded through the `src/` `runInit`
 // seats a key the `dist/` face founding, anchor read and boot below can never reach, and each refuses
 // `CustodyLocked`.

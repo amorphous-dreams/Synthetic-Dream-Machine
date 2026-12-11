@@ -4,7 +4,7 @@
  * the OPENED roster's seats sign it, one in each vault. Each vault reads both rosters off its own verified lineage,
  * never off the file: the head opens, the epoch before it closes.
  *
- * This fixture rolls the 2-of-2 charter by hand, with chair keys each vault holds as its own seat rows, and writes the
+ * This fixture rolls the 2-of-2 charter by hand, with chair keys each vault holds as its own seat records, and writes the
  * same rolled doc on both: it pins the anchor door alone. The roll through the two-vault ceremony itself, followed by
  * this door, reads in `roll-circle-ceremony.test.ts` (W1). The admit that should carry lands first through the
  * two-vault contract door.
@@ -14,17 +14,17 @@
  *   R2  RED: an open at a head that never rolled finds no closed roster; an anchor that names fewer board heads than
  *       the cosigner's board holds reads `stale`; one that names a head the cosigner cannot count reads
  *       `unavailable`; a partial its own vault cannot advance waits. No seat signs on any of them.
- *   R3  The store door's rows carry the same act, say the realm edge anchors stay owed, and a refusal answers under
- *       the row's own name; an open over a board that holds the counted anchor refuses before any seat signs.
+ *   R3  The store door's records carry the same act, say the realm edge anchors stay owed, and a refusal answers under
+ *       the record's own name; an open over a board that holds the counted anchor refuses before any seat signs.
  *   R5  RED: a roll waits on its prior anchor (operator ruling 2026-10-15): the check refuses by name while the head's
  *       own roll stands with no counted anchor on the board, passes at a genesis and once the anchor lands, and its
- *       store row answers under the row's own name; the custody door's two roll opens refuse the same way against
+ *       store record answers under the record's own name; the custody door's two roll opens refuse the same way against
  *       the store their door lends, and a door that lends none leaves the ask to the command; no seat signs on any
  *       refusal.
  *   R6  The realm edge anchors cross as their own partials, one per realm (kapae#/rolls): the opener signs each realm
  *       board it keeps a quorum act for; a vault that holds no board for the realm reads `unavailable` and signs
  *       nothing; a board whose heads moved reads `stale`; the cosigner lands the anchor and the first vault lands the
- *       completed partial; the store rows answer per realm where they said the edge anchors stayed owed.
+ *       completed partial; the store records answer per realm where they said the edge anchors stayed owed.
  *   R4  RED: the same anchor again (`replay`), a partial under another Nexus, a torn file and a kapae partial sign
  *       and land nothing.
  */
@@ -59,7 +59,7 @@ import { mintNexusLeaf } from "../src/nexus-leaf.js";
 import { nodeNexusIsland } from "../src/nexus-standing.js";
 import { storeDoorReactors } from "../src/store-door-verbs.js";
 
-/** A face row rides a session of its face: each vault's one face, h0, as main books it. */
+/** A face record rides a session of its face: each vault's one face, h0, as main books it. */
 const WORN0 = { worn: { ordinal: 0, presenter: `0x${"00".repeat(32)}` } } as never;
 import { runSealedAct, SealedActRefused, type SealedActContext } from "../src/sealed-acts.js";
 import { heldSeatKey } from "../src/seat-key-store.js";
@@ -228,25 +228,25 @@ describe("a two-founder Nexus anchors its roll across its two vaults", () => {
     expect((await boardHere(B, "ab".repeat(32))).anchors.length).toBe(1);
   });
 
-  test("R3 — the store door's rows open, cosign and land the anchor, and a refusal answers by the row's name", async () => {
+  test("R3 — the store door's records open, cosign and land the anchor, and a refusal answers by the record's name", async () => {
     const A = await vault("anc-da"), B = await vault("anc-db");
     const { roll } = await twoVaultCharter(A, B);
     roll();
-    const rows = (v: Vault) => { at(v); return storeDoorReactors({ storageDir: larDataDir(), sealHome: larSealHome(), repo: v.repo }); };
-    const opened = await rows(A)["nexus-roll-anchor-open"]({}, {} as never);
+    const recs = (v: Vault) => { at(v); return storeDoorReactors({ storageDir: larDataDir(), sealHome: larSealHome(), repo: v.repo }); };
+    const opened = await recs(A)["nexus-roll-anchor-open"]({}, {} as never);
     expect(opened["verdict"]).toBe("ready");
-    const cosigned = await rows(B)["nexus-roll-anchor-partial"]({ partial: courier(opened["partial"]) }, {} as never);
+    const cosigned = await recs(B)["nexus-roll-anchor-partial"]({ partial: courier(opened["partial"]) }, {} as never);
     expect(cosigned["verdict"]).toBe("complete");
-    const again = await rows(B)["nexus-roll-anchor-partial"]({ partial: courier(opened["partial"]) }, {} as never);
+    const again = await recs(B)["nexus-roll-anchor-partial"]({ partial: courier(opened["partial"]) }, {} as never);
     expect(again["refusal"]).toBe("nexus-roll-anchor-partial-refused");
     expect(String(again["refused"])).toMatch(/reads replay/);
     // No realm edge board holds a quorum act here, so no edge anchor stands owed.
-    expect((await rows(B)["nexus-roll-anchor-edge-standing"]({}, WORN0))["edgeAnchors"]).toEqual([]);
-    const landed = await rows(A)["nexus-roll-anchor-partial"]({ partial: courier(cosigned["partial"]) }, {} as never);
+    expect((await recs(B)["nexus-roll-anchor-edge-standing"]({}, WORN0))["edgeAnchors"]).toEqual([]);
+    const landed = await recs(A)["nexus-roll-anchor-partial"]({ partial: courier(cosigned["partial"]) }, {} as never);
     expect(landed["verdict"]).toBe("complete");
     // A board that holds the counted anchor opens no second one, and no seat signs.
     const before = signing.calls;
-    const twice = await rows(A)["nexus-roll-anchor-open"]({}, {} as never);
+    const twice = await recs(A)["nexus-roll-anchor-open"]({}, {} as never);
     expect(String(twice["refused"])).toMatch(/already holds a counted anchor for this roll/);
     expect(signing.calls).toBe(before);
   });
@@ -264,11 +264,11 @@ describe("a two-founder Nexus anchors its roll across its two vaults", () => {
       expect(await refusal(check(v))).toMatch(/prior-roll-unanchored.*no counted anchor/);
     }
     expect(signing.calls).toBe(before);
-    // The store row answers under its own name.
+    // The store record answers under its own name.
     at(A);
-    const row = await storeDoorReactors({ storageDir: larDataDir(), sealHome: larSealHome(), repo: A.repo })["nexus-roll-prior-anchor"]({ aid }, {} as never);
-    expect(row["refusal"]).toBe("nexus-roll-prior-anchor-refused");
-    expect(String(row["refused"])).toMatch(/prior-roll-unanchored/);
+    const rec = await storeDoorReactors({ storageDir: larDataDir(), sealHome: larSealHome(), repo: A.repo })["nexus-roll-prior-anchor"]({ aid }, {} as never);
+    expect(rec["refusal"]).toBe("nexus-roll-prior-anchor-refused");
+    expect(String(rec["refused"])).toMatch(/prior-roll-unanchored/);
     // The custody door's roll opens ask the same check against the store their door lends, before any card reads.
     const lent: SealedActContext = {
       kelHead: null, personaSelves: null, walk: null, backup: null, hosting: { withRepo: (act) => act(A.repo), rolled: async () => {} },
@@ -397,30 +397,30 @@ describe("a two-founder Nexus anchors its roll across its two vaults", () => {
     expect(await refusal(runEdgeRollAnchorPartial({ partial: courier(cosigned.partial), sealHome: larSealHome(), repo: A.repo }))).toMatch(/replay/);
   });
 
-  test("R7 — the store rows open the edge partials as a list and take each family at its own row: the carriage partial as the place, the edge partial as a face; the answers name each realm", async () => {
+  test("R7 — the store records open the edge partials as a list and take each family at its own record: the carriage partial as the place, the edge partial as a face; the answers name each realm", async () => {
     const A = await vault("anc-fa"), B = await vault("anc-fb");
     const { aid, roll } = await twoVaultCharter(A, B);
     const first = await raiseAt([A, B], aid, 7);
     roll();
-    const rows = (v: Vault) => { at(v); return storeDoorReactors({ storageDir: larDataDir(), sealHome: larSealHome(), repo: v.repo }); };
-    const carriage = await rows(A)["nexus-roll-anchor-open"]({}, {} as never);
+    const recs = (v: Vault) => { at(v); return storeDoorReactors({ storageDir: larDataDir(), sealHome: larSealHome(), repo: v.repo }); };
+    const carriage = await recs(A)["nexus-roll-anchor-open"]({}, {} as never);
     // The carriage partial answers as it stood, and says which realms still owe an anchor.
     expect(carriage["verdict"]).toBe("ready");
-    const edge = await rows(A)["nexus-roll-anchor-edge-open"]({}, WORN0) as { partials: Array<{ realm: string; verdict: string }> };
+    const edge = await recs(A)["nexus-roll-anchor-edge-open"]({}, WORN0) as { partials: Array<{ realm: string; verdict: string }> };
     expect(edge.partials.map((p) => [p.realm, p.verdict])).toEqual([[REALM, "ready"]]);
-    // Each row takes its own family alone, and refuses the other by name with nothing landed.
-    expect(await rows(B)["nexus-roll-anchor-partial"]({ partial: courier((edge.partials[0] as any).partial) }, {} as never)).toMatchObject({ refusal: "nexus-roll-anchor-partial-refused" });
-    expect(await rows(B)["nexus-roll-anchor-edge-partial"]({ partial: courier(carriage["partial"]) }, WORN0)).toMatchObject({ refusal: "nexus-roll-anchor-edge-partial-refused" });
-    const step = await rows(B)["nexus-roll-anchor-edge-partial"]({ partial: courier((edge.partials[0] as any).partial) }, WORN0);
+    // Each record takes its own family alone, and refuses the other by name with nothing landed.
+    expect(await recs(B)["nexus-roll-anchor-partial"]({ partial: courier((edge.partials[0] as any).partial) }, {} as never)).toMatchObject({ refusal: "nexus-roll-anchor-partial-refused" });
+    expect(await recs(B)["nexus-roll-anchor-edge-partial"]({ partial: courier(carriage["partial"]) }, WORN0)).toMatchObject({ refusal: "nexus-roll-anchor-edge-partial-refused" });
+    const step = await recs(B)["nexus-roll-anchor-edge-partial"]({ partial: courier((edge.partials[0] as any).partial) }, WORN0);
     expect(step["verdict"]).toBe("complete");
     expect(step["edgeAnchors"]).toEqual([{ realm: REALM, state: "anchored", anchorCid: (step["landed"] as any).anchorCid }]);
     // The carriage step on B reports the realm as anchored there, and A's own standing still owes it.
-    const cosigned = await rows(B)["nexus-roll-anchor-partial"]({ partial: courier(carriage["partial"]) }, {} as never);
-    expect(cosigned["edgeAnchors"]).toBeUndefined();                       // the place's row reads no face's ledger
-    expect((await rows(B)["nexus-roll-anchor-edge-standing"]({}, WORN0))["edgeAnchors"])
+    const cosigned = await recs(B)["nexus-roll-anchor-partial"]({ partial: courier(carriage["partial"]) }, {} as never);
+    expect(cosigned["edgeAnchors"]).toBeUndefined();                       // the place's record reads no face's ledger
+    expect((await recs(B)["nexus-roll-anchor-edge-standing"]({}, WORN0))["edgeAnchors"])
       .toEqual([{ realm: REALM, state: "anchored", anchorCid: (step["landed"] as any).anchorCid }]);
-    await rows(A)["nexus-roll-anchor-partial"]({ partial: courier(cosigned["partial"]) }, {} as never);
-    expect((await rows(A)["nexus-roll-anchor-edge-standing"]({}, WORN0))["edgeAnchors"]).toEqual([{ realm: REALM, state: "owed" }]);
+    await recs(A)["nexus-roll-anchor-partial"]({ partial: courier(cosigned["partial"]) }, {} as never);
+    expect((await recs(A)["nexus-roll-anchor-edge-standing"]({}, WORN0))["edgeAnchors"]).toEqual([{ realm: REALM, state: "owed" }]);
     expect(first).toHaveLength(64);
   });
 });

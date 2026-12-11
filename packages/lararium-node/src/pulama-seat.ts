@@ -17,7 +17,7 @@ import { basename, dirname } from "node:path";
  *
  * THE DIAL COMES BEFORE ANY COMPOSITION (`standFirstByPulama`). The floor's claim on the store and the custody door stand
  * first; then the vessel dials the pūlama, and what the dial answers decides what composes FIRST. A session names the faces the
- * pūlama lights this vessel, and the vessel composes ONCE, with the sovereign rows over them: the composition names its own
+ * pūlama lights this vessel, and the vessel composes ONCE, with the sovereign records over them: the composition names its own
  * daemon mount among the faces served (`daemonMountOrdinal`) and lights the rest beside it, and no session sets a vessel-wide
  * face. No floor composition stands first only to tear down: the Repo, the catalog, the Nexus island and the genesis open one
  * time. A dial that serves no session names its refusal once and the vessel composes at the floor; a composition the vessel
@@ -101,7 +101,7 @@ export interface PulamaStandingBy {
  */
 export function pulamaStandBy(a: {
   readonly holder: PulamaHolder;
-  /** Compose again: with the sovereign rows, or at the floor. */
+  /** Compose again: with the sovereign records, or at the floor. */
   readonly recompose: (sovereign: boolean) => Promise<{ readonly standing: string; readonly refused?: string }>;
   readonly onLog: (line: string) => void;
   /** Remove the offer this vessel just spent; answers whether a file went. Absent, the offer stays where it rests. */

@@ -31,7 +31,7 @@ export function layersBeneathOf(composite: CompositeStore): (bagId: string, uri:
   return async (bagId, uri) => {
     const at = composite.layerIndexOf(bagId);
     if (at < 0) return null;
-    const holding = (await composite.resolveAll(uri)).filter((row) => composite.layerIndexOf(row.bagId) < at).map((row) => row.bagId);
+    const holding = (await composite.resolveAll(uri)).filter((entry) => composite.layerIndexOf(entry.bagId) < at).map((entry) => entry.bagId);
     return composite.unknownBeneath(bagId) ? [...holding, UNREAD_LAYER] : holding;
   };
 }
@@ -53,7 +53,7 @@ export function removeInOwnLayer(composite: CompositeStore, origin: ChangeOrigin
     if (await storeIsRetired(store, bagId)) throw new VerbRefusal("bag-retired", `bag-retired: ${bagId} stands retired (DROP); a retired bag takes no landing, and ${uri} stays as it stands`);
     const at = composite.layerIndexOf(bagId);
     const beneath = async (title: string): Promise<boolean> =>
-      composite.unknownBeneath(bagId) || (await composite.resolveAll(title)).some((row) => composite.layerIndexOf(row.bagId) < at);
+      composite.unknownBeneath(bagId) || (await composite.resolveAll(title)).some((entry) => composite.layerIndexOf(entry.bagId) < at);
     await removeMeme({ uri }, storeMemeSink(store, bagId, origin, undefined, beneath));
   };
 }

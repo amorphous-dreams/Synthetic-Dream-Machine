@@ -167,7 +167,7 @@ export async function openDaemonVm(opts: DaemonVmOptions): Promise<DaemonVmCore>
   // edit/action split, wiki-layer-ontology#write-law). The daemon's own composite
   // stays its recipe alone — it mounts no standing write facet.
   // The recipe designates the daemon wiki's temp layer for mirroring; the mirror stands only where the operator's consent
-  // row names the `daemon` slug (`projection.temp.daemon`).
+  // entry names the `daemon` slug (`projection.temp.daemon`).
   // THE DAEMON WIKI'S CANON FOLLOWS THE WORN FACE: `bags/daemon-<F>`, the document the face's catalog names (`grants.canonUrl`).
   // At the floor, or before the face proves, the daemon wiki reads no canon, and the daemon document keeps no canon role.
   const canonBag = faceRelation && grants.canonUrl ? daemonFaceCanonBag(faceRelation) : undefined;

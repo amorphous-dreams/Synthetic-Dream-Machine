@@ -24,7 +24,7 @@
  *       bootstrap, or one torn from the first read, tears nothing.
  *   V6  RED (Sonnet cold read, Q3): every growth of the book fires `onGrow`; CONTROL: no growth fires nothing.
  *   V7  RED (the train's Sol read, MEASURED HIGH): with two bootstrap faces, face A's session reads face B's circles plane
- *       once an ordinary catalog row points at it (the worn face's bridge admits the alias). OWNERSHIP decides first: a
+ *       once an ordinary catalog entry points at it (the worn face's bridge admits the alias). OWNERSHIP decides first: a
  *       vessel-private id carries its owning face (the vessel's own for the daemon doc and catalog, read as the worn face),
  *       and crosses only to a peer proven as that face. CONTROL: face B's own session still reads its circles; face A still
  *       reads its own planes, the daemon doc and the catalog.

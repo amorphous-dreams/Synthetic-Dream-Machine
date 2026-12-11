@@ -67,7 +67,7 @@ describe("no silent skips", () => {
     const source = P(`faces/hearth-one/wikis/daemon`);
     const files = mirrorFiles(source, ["temp"]).map((r) => join(source, ...r.split("/")));
     const scan = scanFiles(source, files, WORKING, new SyncedTree(null), fileToUriForSource(root, source, { bags: join(root, "bags"), wikis: join(root, "wikis"), projections: P("") }));
-    expect(scan.skipped.length + scan.rows.length).toBe(files.length);
+    expect(scan.skipped.length + scan.entries.length).toBe(files.length);
     expect(scan.skipped.map((s) => s.file).sort()).toEqual([join(source, "$__state_fold.tid"), join(source, "README")]);
     for (const s of scan.skipped) expect(s.why.length).toBeGreaterThan(0);
     expect(skipLines(scan.skipped)).toEqual(scan.skipped.map((s) => expect.stringContaining(s.file)));

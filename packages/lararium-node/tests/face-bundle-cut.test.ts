@@ -1,14 +1,14 @@
 /**
- * face-bundle-cut — the cut builds ONE face's bundle body off a vessel's real sealed rows, and refuses by name.
+ * face-bundle-cut — the cut builds ONE face's bundle body off a vessel's real sealed records, and refuses by name.
  *
  *   C1  a cut carries the face's root, roster line, two anchor names, key history, names, proof keys, its own
  *       handle-book records and the memory section; the body opens under the bundle key alone.
  *   C2  the body holds NOTHING of another face, and nothing that names this vessel's seat: no atom seed, no device
- *       edge, no key group id, no seat claim, no chair label, no vessel-face key.   control: the rows do hold them
- *   C3  the table's bundle column and the cut's extractors name the same rows; a row the column names with no
+ *       edge, no key group id, no seat claim, no chair label, no vessel-face key.   control: the records do hold them
+ *   C3  the table's bundle column and the cut's extractors name the same records; a record the column names with no
  *       extractor refuses the cut.
  *   C4  each refusal, by name: face-not-held, face-not-worn (another face mounted; no face mounted; no composition),
- *       own-edge-shadowed (read at the entry: no row opens, no island ask leaves), key-history-unread (none; a
+ *       own-edge-shadowed (read at the entry: no record opens, no island ask leaves), key-history-unread (none; a
  *       history that fails to verify; a history under another prefix), memory-unavailable (no island; an island
  *       that refuses), and the island's own shadow refusal.
  *   C5  the memory section seals to the pair the bundle key derives: the island gets a public key and nothing else.
@@ -219,10 +219,10 @@ describe("a cut carries one face's standing section and its memory section", () 
   });
 });
 
-describe("the table picks the rows a bundle carries", () => {
-  test("C3 — the bundle column and the cut's extractors name the same rows", () => {
+describe("the table picks the records a bundle carries", () => {
+  test("C3 — the bundle column and the cut's extractors name the same records", () => {
     expect([...BUNDLE_EXTRACTOR_CARRIERS].sort()).toEqual(carriers.bundleCarriers().map((r) => r.record).sort());
-    // The law's table (custody#/the-table): five rows ride whole, four ride as one face's lines, the rest stay.
+    // The law's table (custody#/the-table): five records ride whole, four ride as one face's lines, the rest stay.
     const by = (t: string): string[] => carriers.bundleCarriers().filter((r) => r.bundle === t).map((r) => r.record).sort();
     expect(by("whole")).toEqual(["face-address-secret", "face-proof-key", "handle-book", "persona-root", "recovery-contact-set"]);
     expect(by("lines")).toEqual(["anchors", "persona-declarations", "persona-petnames", "persona-roster"]);
@@ -231,7 +231,7 @@ describe("the table picks the rows a bundle carries", () => {
     }
   });
 
-  test("C3 — a row the column names with no extractor refuses the cut, and nothing gets sealed", async () => {
+  test("C3 — a record the column names with no extractor refuses the cut, and nothing gets sealed", async () => {
     const real = carriers.bundleCarriers();
     const spy = vi.spyOn(carriers, "bundleCarriers").mockReturnValue([...real, { record: "gate-memory", bundle: "whole" }]);
     try {
@@ -267,7 +267,7 @@ describe("a cut refuses by name, and a refused cut seals nothing", () => {
     expect(await refusalOf(cutFaceBundle({ face: 0, bundleKey: mintBundleKey(), door: door().door }))).toBe("ANSWERED");
   });
 
-  test("C4 — under its own shadow the cut refuses `own-edge-shadowed`: the shadow reads once, no island ask leaves and no root row opens", async () => {
+  test("C4 — under its own shadow the cut refuses `own-edge-shadowed`: the shadow reads once, no island ask leaves and no root record opens", async () => {
     let reads = 0;
     const lend = door({ ownEdgeShadowed: async () => { reads++; return true; } });
     const holder = await openedCustody();
@@ -277,11 +277,11 @@ describe("a cut refuses by name, and a refused cut seals nothing", () => {
     expect(reads).toBe(1);
     expect(lend.asked).toEqual([]);
     expect(openCold).not.toHaveBeenCalled();
-    expect(readHot, "no row opens under the shadow: not the roster, not a name").not.toHaveBeenCalled();
-    // A shadowed vessel asked for a face it does not hold answers the shadow, and still opens no row.
+    expect(readHot, "no record opens under the shadow: not the roster, not a name").not.toHaveBeenCalled();
+    // A shadowed vessel asked for a face it does not hold answers the shadow, and still opens no record.
     expect(await refusalOf(cutFaceBundle({ face: 7, bundleKey: mintBundleKey(), door: lend.door }))).toBe("own-edge-shadowed");
     expect(readHot).not.toHaveBeenCalled();
-    // CONTROL: the clear cut reads the shadow once too, and does open the root row.
+    // CONTROL: the clear cut reads the shadow once too, and does open the root record.
     let clearReads = 0;
     await cutFaceBundle({ face: 0, bundleKey: mintBundleKey(), door: door({ ownEdgeShadowed: async () => { clearReads++; return false; } }).door });
     expect(clearReads).toBe(1);

@@ -1,7 +1,7 @@
 /**
  * THE DOOR'S RECEIPTS: what a receipt read, a cancel and a session receipt answer for a request id. A READ, never a
  * dispatch, and no write: the answer comes from what the vessel holds for the id in this life (the answer ring, a write's
- * verdict row, the ask book), and an id none of them names answers `unknown`, the honest "no idea".
+ * verdict entry, the ask book), and an id none of them names answers `unknown`, the honest "no idea".
  * Heleuma ha: see lararium/mesh/uds-channel-receipts.
  */
 
@@ -72,10 +72,10 @@ export function makeDoorReceipts(a: {
       const scoped = faceScopedId(face, requestId);
       let fields: Record<string, unknown> | null = reads.heldFieldsOf(scoped);
       if (fields === null) {
-        try { fields = await reads.rowFieldsOf(scoped); }
+        try { fields = await reads.entryFieldsOf(scoped); }
         catch (error) { a.log(`session receipt failed to read request ${requestId}: ${error instanceof Error ? error.message : String(error)}`); }
       }
-      // The ring's whole answer and the row both name their face; an outcome of another face answers nothing here.
+      // The ring's whole answer and the entry both name their face; an outcome of another face answers nothing here.
       const ours = fields !== null && fields["face"] === face ? fields : null;
       const outcome = ours !== null ? withheldVisit(toldOutcome(ours, scoped)) : null;
       const entry = book.get(scoped);

@@ -1,7 +1,7 @@
 /**
  * kahu-canon-stand — W26 slice 3: a vessel holds the live `lares` and `lararium` documents only where the Kahu cabal
  * admitted its group. The registrations rest on the hearth's realm doc (landed at the founding); the vessel NAMES them at
- * boot from the realm, folded and seal-verified, and from no catalog row.
+ * boot from the realm, folded and seal-verified, and from no catalog record.
  *
  * Proven on a REAL one-seat founding: the founded face's group stands its canon (the two documents the realm
  * registered); CONTROLS: a place with no face, a group the cabal never admitted, a group the cabal removed and a bare

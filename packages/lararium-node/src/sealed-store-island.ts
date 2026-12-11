@@ -5,7 +5,7 @@
  * node injects three rests, each beneath the island's rest grant (`IslandRestGrant`, the vessel's storage root), which
  * the vessel grants apart from every document (custody follows the keys):
  *
- *   sealed/   lockboxes, signed records and index rows (`sealed-store-fs`), and under `keyhive-chunks/` the
+ *   sealed/   lockboxes, signed records and index records (`sealed-store-fs`), and under `keyhive-chunks/` the
  *             Keyhive ciphertext each identity tracks per bag. No secret, no name, no key.
  *   cad/      the sealed values themselves, by `blake3:` address: the same tier the vessel registers and a
  *             relay serves. A value reads back only where its bytes still recompute to its address.

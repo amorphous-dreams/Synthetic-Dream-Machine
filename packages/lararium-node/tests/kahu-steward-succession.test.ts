@@ -3,13 +3,13 @@
  *
  * Canon (kahu.mem, the gate's shape): "the face's lineage re-issues that key by a hand-over the standing key and its
  * successor both sign … a gate stands a presenter under the HEAD of that key's line alone and reads a line that forks
- * as denied". The hearth's Kahu steward is persona zero's per-Nexus key, and the canon counted only rows sealed by
- * exactly the key the row holds now: after `lares persona reissue` the steward read the successor, no row and no kept
+ * as denied". The hearth's Kahu steward is persona zero's per-Nexus key, and the canon counted only records sealed by
+ * exactly the key the record holds now: after `lares persona reissue` the steward read the successor, no record and no kept
  * file matched it, and `standKahuCanon` stood none.
  *
  *   C0  CONTROL: before any re-issue the founding stands both documents.
  *   R1  RED: after a real re-issue of persona zero's key at the hearth's Nexus, the canon stands the same documents.
- *   R2  RED: the head re-seals the steward's registrations: the realm row under the head stands, the predecessor's row
+ *   R2  RED: the head re-seals the steward's registrations: the realm record under the head stands, the predecessor's record
  *       retires, and the kept file names the head.
  *   R3  RED: a line that forks (a second hand-over from the admitted key) stands none, and names no rogue document.
  */
@@ -81,7 +81,7 @@ describe("the Kahu steward reads as its key line", () => {
     });
   });
 
-  test("R2 — the head re-seals: its row stands, the predecessor's row retires, the kept file names the head", async () => {
+  test("R2 — the head re-seals: its record stands, the predecessor's record retires, the kept file names the head", async () => {
     await onHearth(async ({ repo, aid, sealHome, stand }) => {
       await stand();
       const head = nexusKeyPublicOf((await readNexusKey(0, aid))!);
@@ -89,8 +89,8 @@ describe("the Kahu steward reads as its key line", () => {
       expect(head).not.toBe(before);
       const realm = await materializeSharedLarDoc(repo, realmDocUrl(aid), "realm");
       for (const bag of [LARES_DOC_URI, LARARIUM_DOC_URI]) {
-        expect(realm.doc()?.tiddlers?.[realmBagKey(bag, head)], `${bag}: the head's row`).toBeDefined();
-        expect(realm.doc()?.tiddlers?.[realmBagKey(bag, before)], `${bag}: the predecessor's row`).toBeUndefined();
+        expect(realm.doc()?.tiddlers?.[realmBagKey(bag, head)], `${bag}: the head's record`).toBeDefined();
+        expect(realm.doc()?.tiddlers?.[realmBagKey(bag, before)], `${bag}: the predecessor's record`).toBeUndefined();
         expect(keptOf(sealHome, aid, bag).keptBy).toEqual([head]);
       }
     });

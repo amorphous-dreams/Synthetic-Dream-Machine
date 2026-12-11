@@ -67,7 +67,7 @@ async function pourIntoFreshRoot(exported: { root: string; mirrorRoot: string },
   const shadows = withShadows ? scan.shadows ?? [] : [];
   const args: Record<string, unknown> = {
     "source-uri": `file://${exported.mirrorRoot}`, "to-bag": bag, "change-id": "chg-repour",
-    carriers: candidatesOf(scan.rows).map((r) => ({ uri: r.uri, file: r.file, text: r.text, diskHash: r.diskHash, syncedHash: r.syncedHash, ext: r.ext })),
+    carriers: candidatesOf(scan.entries).map((r) => ({ uri: r.uri, file: r.file, text: r.text, diskHash: r.diskHash, syncedHash: r.syncedHash, ext: r.ext })),
     ...(shadows.length > 0 ? { kapae: shadows } : {}),
   };
   const invocation: Verb = {

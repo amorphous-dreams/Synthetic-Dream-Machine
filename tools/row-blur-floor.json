@@ -1,30 +1,27 @@
 {
   "note": "Per-area floors of the word row (tools/row-blur-witness.mjs; operator ruling 2026-12-10, a blur to burn out). `floors` holds each area's token count, `persisted` every name (a fault code, field, CSS class, lar: fragment or tracked path) still carrying the word. Both only fall; a count under its floor reads red until the floor lowers to it (`node tools/row-blur-witness.mjs lower=true`). The end state reads every floor 0 and the list empty.",
-  "total": 12293,
+  "total": 2109,
   "floors": {
     ".": 2,
     ".github": 5,
     "bags/crossroads": 1,
-    "bags/lararium": 14,
-    "bags/lares": 73,
+    "bags/lararium": 13,
+    "bags/lares": 69,
     "packages": 1,
     "packages/.shelf": 6,
-    "packages/lararium-browser": 1526,
-    "packages/lararium-keyhive": 17,
+    "packages/lararium-browser": 16,
+    "packages/lararium-keyhive": 1,
     "packages/lararium-mempalace": 15,
-    "packages/lararium-mesh": 3559,
-    "packages/lararium-node": 4769,
-    "packages/lararium-sensorium": 36,
-    "packages/lararium-tw5": 88,
-    "packages/lararium-web": 340,
-    "packages/lares-cli": 225,
+    "packages/lararium-sensorium": 18,
+    "packages/lararium-tw5": 3,
+    "packages/lararium-web": 307,
+    "packages/lares-cli": 56,
     "packages/tree-sitter-memetic-wikitext": 23,
-    "tests": 185,
-    "tools": 1390,
+    "tests": 176,
+    "tools": 1379,
     "wikis": 18
   },
   "persisted": [
-    "row-bound",
-    "row-major"
+    "row-bound"
   ]
 }

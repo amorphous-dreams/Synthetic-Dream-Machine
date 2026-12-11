@@ -13,12 +13,12 @@
  *
  *   { "schema": "lar-realm-label", "petName": "<pet>", "realms": [{ "slug": "<wiki>", "id": "<realm id>" | null }], "bags": ["<slug>"] }
  *
- * Each `realms` row names a canon realm the label holds: the wiki's slug and the realm id the vessel's working layer ledger binds
+ * Each `realms` entry names a canon realm the label holds: the wiki's slug and the realm id the vessel's working layer ledger binds
  * for it (`privateCabalRealmId` for a cabal of one), null until a door reads it. The label mints no realm identity of its own:
  * one pet-name folder may hold several canon realms' wikis. A vessel's ledger binds one slug to one realm, so placement reads
  * by slug. `bags` names the domain bags the realm's folder holds; a wiki placed in a realm brings its own canon bag.
  *
- * LOCAL ALONE. The label rests beside the face labels in `config/`, outside every mirror, and never rides a share row or any replicated
+ * LOCAL ALONE. The label rests beside the face labels in `config/`, outside every mirror, and never rides a share entry or any replicated
  * document, since a realm's pet name labels it for its human alone; which wikis a
  * realm groups reads as local too. No projector, census, ingest or export walks it as a carrier.
  *
@@ -83,8 +83,8 @@ function parseRealmLabel(bytes: string): RealmLabel | null {
   if (r === null || typeof r !== "object" || r["schema"] !== REALM_LABEL_SCHEMA || typeof r["petName"] !== "string" || r["petName"] === "") return null;
   if (!Array.isArray(r["realms"]) || !Array.isArray(r["bags"])) return null;
   const realms: RealmLabelRealm[] = [];
-  for (const row of r["realms"] as unknown[]) {
-    const x = row as { slug?: unknown; id?: unknown } | null;
+  for (const entry of r["realms"] as unknown[]) {
+    const x = entry as { slug?: unknown; id?: unknown } | null;
     if (x === null || typeof x !== "object" || typeof x.slug !== "string" || !SLUG.test(x.slug)) return null;
     realms.push({ slug: x.slug, id: typeof x.id === "string" && REALM_ID.test(x.id) ? x.id : null });
   }
@@ -237,7 +237,7 @@ export function ensureRealmLabel(projections: string, slug: string, id: string |
   const labels = readRealmLabels(projections);
   const holder = labels.find((l) => l.realms.some((r) => r.slug === slug) || l.bags.includes(slug));
   if (holder !== undefined) {
-    // A row a retire released (`releaseRealmId`) reads null: the mint that follows records the realm that stands now.
+    // An entry a retire released (`releaseRealmId`) reads null: the mint that follows records the realm that stands now.
     const fill = id !== null && REALM_ID.test(id) && holder.realms.some((r) => r.slug === slug && r.id === null);
     if (!fill) return { label: holder, minted: false };
     const filled: RealmLabel = { ...holder, realms: holder.realms.map((r) => (r.slug === slug ? { slug, id } : r)) };

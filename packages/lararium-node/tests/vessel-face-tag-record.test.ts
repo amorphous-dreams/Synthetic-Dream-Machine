@@ -1,13 +1,13 @@
 /**
- * vessel-face-tag-record — a vessel's per-face tag secret rests as a random D row in that face's own custody, never as a
+ * vessel-face-tag-record — a vessel's per-face tag secret rests as a random D record in that face's own custody, never as a
  * child of any seed: a stolen place seed computes no face's tag, so it links none of the vessel's faces.
  *
  * Reds (each read on the lane head that derived the tag secret from the place seed):
  *   T1  the tag a join carries, and the tag a founding rests, match no HKDF child of the place seed; the floor door
  *       derives no tag child under the tag secret's old name.
- *   T2  the carrier table sorts the tag rows D, `face-hot`, device-minted, and `bundle: "stays"`.
- *   T3  a re-join on the same face presents the tag its face row keeps; control: another face presents an unrelated tag
- *       from its own row.
+ *   T2  the carrier table sorts the tag records D, `face-hot`, device-minted, and `bundle: "stays"`.
+ *   T3  a re-join on the same face presents the tag its face record keeps; control: another face presents an unrelated tag
+ *       from its own record.
  *   T4  control kept: the re-join's tag equals the first join's, so a face's fold refuses the second admission
  *       (`vessel-already-admitted`).
  */
@@ -46,7 +46,7 @@ const GROUP_B = "0x" + "b2".repeat(16);
 const OLD_TAG_SECRET_NAME = `${DOMAIN_ROOT}/vessel-face-tag-secret`;
 const tagRecordOf = (group: string): string => `vessel-face-tag-g${personaGroupDigest(group)}.bin`;
 const roots: string[] = [];
-const scratch = (label: string): string => { const r = mkdtempSync(join(tmpdir(), `lar-tag-row-${label}-`)); roots.push(r); return r; };
+const scratch = (label: string): string => { const r = mkdtempSync(join(tmpdir(), `lar-tag-record-${label}-`)); roots.push(r); return r; };
 
 function offerFor(personaGroup: string) {
   const rootSeed = mintFaceAtomSeed();
@@ -77,20 +77,20 @@ afterAll(async () => {
 });
 
 describe("the vessel tag secret rests per face", () => {
-  test("T2 RED: the carrier table sorts each tag row D, face-hot, device-minted, and it stays on its vessel", () => {
-    const rows = carrierTable().filter((r) => r.record === "vessel-face-tag" || r.record === "vessel-face-tag-ask");
-    expect(rows.map((r) => r.record).sort()).toEqual(["vessel-face-tag", "vessel-face-tag-ask"]);
-    for (const row of rows) {
-      expect(row.custody).toBe("face-hot");
-      expect(row.keyClass).toBe("device-minted");
-      expect(row.target.classes).toEqual(["D"]);
-      expect(row.bundle).toBe("stays");
+  test("T2 RED: the carrier table sorts each tag record D, face-hot, device-minted, and it stays on its vessel", () => {
+    const recs = carrierTable().filter((r) => r.record === "vessel-face-tag" || r.record === "vessel-face-tag-ask");
+    expect(recs.map((r) => r.record).sort()).toEqual(["vessel-face-tag", "vessel-face-tag-ask"]);
+    for (const rec of recs) {
+      expect(rec.custody).toBe("face-hot");
+      expect(rec.keyClass).toBe("device-minted");
+      expect(rec.target.classes).toEqual(["D"]);
+      expect(rec.bundle).toBe("stays");
     }
-    // CONTROL: the table still names the bundle-carried face row it always did, so the filter reads a live table.
+    // CONTROL: the table still names the bundle-carried face record it always did, so the filter reads a live table.
     expect(carrierTable().find((r) => r.record === "face-address-secret")?.bundle).toBe("whole");
   });
 
-  test("T1/T3/T4 RED: a join's tag rests in its face's row, re-presents on a re-join, and no place-seed child computes it", async () => {
+  test("T1/T3/T4 RED: a join's tag rests in its face's record, re-presents on a re-join, and no place-seed child computes it", async () => {
     await withLarRoot(scratch("join"), async () => {
       await sealTestCustody();
       await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
@@ -100,7 +100,7 @@ describe("the vessel tag secret rests per face", () => {
       expect(first.vesselTag).not.toBe(await tagFromPlaceSeed(GROUP_A, first.atomKey));
       // T1: the floor door derives no child under the tag secret's old name.
       await expect((async () => (await vesselFloorKeyDoor()).derive(OLD_TAG_SECRET_NAME))()).rejects.toThrow(/refused domain/);
-      // T3: the secret rests in the face's own row, a random 32 bytes.
+      // T3: the secret rests in the face's own record, a random 32 bytes.
       const record = await readCustodyRecord("identity", tagRecordOf(GROUP_A));
       expect(record?.length).toBe(32);
       expect(existsSync(groupRecordPath(GROUP_A, tagRecordOf(GROUP_A)))).toBe(true);
@@ -114,7 +114,7 @@ describe("the vessel tag secret rests per face", () => {
       expect(again.vesselTag).toBe(first.vesselTag);
       expect(await runFleetJoinAbandon()).toBe(true);
 
-      // CONTROL: another face presents an unrelated tag from its own row.
+      // CONTROL: another face presents an unrelated tag from its own record.
       const other = await runFleetJoinRequest({ offer: offerFor(GROUP_B) });
       expect(other.vesselTag).not.toBe(first.vesselTag);
       expect(other.vesselTag).not.toBe(await tagFromPlaceSeed(GROUP_B, other.atomKey));
@@ -123,7 +123,7 @@ describe("the vessel tag secret rests per face", () => {
     });
   }, 180_000);
 
-  test("T1 RED: a founding rests its face's tag secret in the group's own row, moved off its ask, and no place-seed child computes it", async () => {
+  test("T1 RED: a founding rests its face's tag secret in the group's own record, moved off its ask, and no place-seed child computes it", async () => {
     const root = scratch("found");
     await withLarRoot(root, async () => {
       const genesisDir = join(root, "genesis");

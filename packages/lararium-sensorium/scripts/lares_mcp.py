@@ -97,7 +97,7 @@ from sensorium import sensorium_paths, read_stream_manifest, sensorium_dir, deri
 # (`bulk`, the sweep spine) and `analyze` carries every read instrument as a lens (ANALYZE_LENSES).
 
 # THE LENSES `analyze` READS THROUGH — the CLI's `lares sense analyze --lens <lens>`, one door for every read
-# instrument: five read the poured sensorium, and lead · forecast · mismatch read the `entries` matrix a caller hands in. The lens CHOOSES which instrument runs; nothing merges their computations:
+# instrument: five read the poured sensorium, and lead · forecast · mismatch read the `samples` matrix a caller hands in. The lens CHOOSES which instrument runs; nothing merges their computations:
 # each lens keeps its own coordinator method and its own @daemon wire verb (the value here, in the coordinator's
 # python spelling). Plain-English names spell the lens; a house name answers only where canon pins it
 # (li-ki-integrities names the postures `li` and `ki`). `fixtures/cli-verbs.json` carries the CLI's own table
@@ -108,13 +108,13 @@ ANALYZE_LENSES = {
     "couple": "ki",           # do the sensorium's coupled peers reconcile (the H¹ coupling gate, TS hull)
     "cohere": "li",           # do the sensorium's planes glue (li-radius + the H¹ gate, TS hull)
     "square": "jing",         # do a child-host's lobes round-trip to one self (bare: the mesh)
-    "lead": "couple_r",       # who leads whom across `entries` (the R transfer-entropy reference)
-    "forecast": "forecast",   # does a regime shift approach over `entries` (the R early-warning read)
-    "mismatch": "mismatch",   # do `couple` and `lead` agree over the same `entries`
+    "lead": "couple_r",       # who leads whom across `samples` (the R transfer-entropy reference)
+    "forecast": "forecast",   # does a regime shift approach over `samples` (the R early-warning read)
+    "mismatch": "mismatch",   # do `couple` and `lead` agree over the same `samples`
 }
 ANALYZE_LENS_ALIASES = {"ki": "couple", "li": "cohere"}
 # What each lens READS, spelled as the CLI spells its flags (the fixture carries the CLI's own lists as
-# `analyze_lens_reads`, and the seat's test welds this table to it). The tool's `rows` spells the CLI's `--signal`.
+# `analyze_lens_reads`, and the seat's test welds this table to it). The tool's `samples` spells the CLI's `--signal`.
 # An argument a lens does not read refuses by name, on both skins.
 ANALYZE_LENS_READS = {
     "changes": ("spectral", "halves", "span"),
@@ -869,7 +869,7 @@ class LaresCoordinator:
         raise SeatVerbOwed("jing: the coherence verdict is TS-native (the li∘ki square rides @lararium/mesh) — "
                            "reach it via the @daemon (`lares sense analyze --lens square`), not the standalone python coordinator")
 
-    def couple_r(self, *, entries=None, names=None, shuffles: int = 100, nboot: int = 100,
+    def couple_r(self, *, samples=None, names=None, shuffles: int = 100, nboot: int = 100,
                  seed: int = 1, alpha: float = 0.05, **_) -> dict:
         """The R effective-transfer-entropy coupling reference (coupling.R RTransferEntropy::calc_ete) over an
         N-signal matrix — the py/R twin of the TS-hull `ki`. UNLIKE ki/li/jing (TS cohomology, routed to the
@@ -878,17 +878,17 @@ class LaresCoordinator:
         R / RTransferEntropy is absent."""
         import numpy as np
         from bands import couple_streams
-        M = np.asarray(entries or [], dtype=float)
+        M = np.asarray(samples or [], dtype=float)
         return couple_streams(M, names=list(names) if names else None,
                               shuffles=shuffles, nboot=nboot, seed=seed, alpha=alpha)
 
-    def forecast(self, *, entries=None, window: int = 50, nsurr: int = 200, alpha: float = 0.05,
+    def forecast(self, *, samples=None, window: int = 50, nsurr: int = 200, alpha: float = 0.05,
                  minbands: int = 2, seed: int = 1, **_) -> dict:
         """The R early-warning plane (ews.R critical-slowing-down forecast) over an N-signal matrix — like
         couple_r, this COMPUTES py-side (the predictive plane is the R plane). Stateless matrix→verdict."""
         import numpy as np
         from bands import forecast_ews
-        M = np.asarray(entries or [], dtype=float)
+        M = np.asarray(samples or [], dtype=float)
         return forecast_ews(M, window=window, n_surr=nsurr, alpha=alpha, min_bands=minbands, seed=seed)
 
     def mismatch(self, **_) -> dict:
@@ -1206,11 +1206,11 @@ def build_mcp(coordinator: LaresCoordinator):
         return _call("un_kapae", sensorium, branch, tick)
 
     def analyze(lens: "str | None" = None, spectral: bool = False, halves: "str | None" = None, span: "int | None" = None,
-                repour: bool = False, channel: "str | None" = None, rows: "list | None" = None,
+                repour: bool = False, channel: "str | None" = None, samples: "list | None" = None,
                 names: "list | None" = None, sensorium: "str | None" = None) -> dict:
         """Run one analysis lens, optionally refreshing the rhythm plane.
         Mirrors `lares sense analyze --lens <lens>`. Five lenses read the poured sensorium;
-        `lead`, `forecast` and `mismatch` read the `rows` matrix the caller hands in and touch no plane. The lens chooses
+        `lead`, `forecast` and `mismatch` read the `samples` matrix the caller hands in and touch no plane. The lens chooses
         the instrument; each keeps its own read path and @daemon verb, and the answer names the lens it applied
         (`lens`). A missing or unknown lens refuses, naming every lens:
         `changes` — where the content changes hands (detect-only change-points; `spectral`, `halves` e.g. `4,8,16`,
@@ -1218,20 +1218,20 @@ def build_mcp(coordinator: LaresCoordinator):
         `couple` — do the sensorium's coupled peers reconcile (the H¹ gate; house name `ki`) · `cohere` — do its
         planes glue into one section (li-radius + H¹; house name `li`; the default cover reads as a nested-cover
         plumbing witness) · `square` — do a child-host's lobes round-trip to one self (bare: the mesh) · `lead` — who
-        leads whom across a `rows` matrix (lines=time, cols=signals; `names` labels them; the R transfer-entropy
-        reference) · `forecast` — does a regime shift approach over `rows` (the R early-warning read) · `mismatch` —
-        do `couple` and `lead` agree over the same `rows`. `sensorium` names the sensorium (absent → memory). An
+        leads whom across a `samples` matrix (samples=time, cols=signals; `names` labels them; the R transfer-entropy
+        reference) · `forecast` — does a regime shift approach over `samples` (the R early-warning read) · `mismatch` —
+        do `couple` and `lead` agree over the same `samples`. `sensorium` names the sensorium (absent → memory). An
         argument the lens does not read refuses by name (ANALYZE_LENS_READS, the CLI's own table)."""
         resolved = lens if lens in ANALYZE_LENSES else ANALYZE_LENS_ALIASES.get(lens or "")
         if resolved is None:
             asked = "name a lens" if not lens else f"no lens named {lens!r}"
             raise SeatArgumentRefused(f"analyze: {asked}; the lenses: {' · '.join(ANALYZE_LENSES)}")
         given = {"spectral": spectral, "halves": halves, "span": span, "repour": repour, "channel": channel,
-                 "signal": rows, "names": names}
+                 "signal": samples, "names": names}
         stray = [n for n, v in given.items() if v not in (None, False) and n not in ANALYZE_LENS_READS[resolved]]
         if stray:
-            spelled = ", ".join("`rows`" if n == "signal" else f"`{n}`" for n in stray)
-            reads = ", ".join("`rows`" if n == "signal" else f"`{n}`" for n in ANALYZE_LENS_READS[resolved]) or "nothing beyond `lens`"
+            spelled = ", ".join("`samples`" if n == "signal" else f"`{n}`" for n in stray)
+            reads = ", ".join("`samples`" if n == "signal" else f"`{n}`" for n in ANALYZE_LENS_READS[resolved]) or "nothing beyond `lens`"
             raise SeatArgumentRefused(f"analyze: lens `{resolved}` reads no {spelled} (it reads {reads})")
         verb = ANALYZE_LENSES[resolved]
         if verb == "analyze":
@@ -1239,9 +1239,9 @@ def build_mcp(coordinator: LaresCoordinator):
         elif verb == "rejim":
             out = _call("rejim", sensorium, repour=repour, channel=channel or "content")
         elif verb in ("couple_r", "mismatch"):
-            out = _call(verb, None, entries=rows, names=names)
+            out = _call(verb, None, samples=samples, names=names)
         elif verb == "forecast":
-            out = _call("forecast", None, entries=rows)
+            out = _call("forecast", None, samples=samples)
         else:
             out = _call(verb, sensorium)
         return {"lens": resolved, **out} if isinstance(out, dict) else {"lens": resolved, "result": out}
@@ -1251,7 +1251,7 @@ def build_mcp(coordinator: LaresCoordinator):
              sensorium: "str | None" = None) -> dict:
         # THE SEAT'S OWN ACT FOR lar:///sense.record.flows: the vessel binds its args against the carrier and answers handler/seat;
         # this function keeps behaviour alone, and the carrier holds its words.
-        return _call("flow", sensorium, petname=petname, targets=target, entries=signal, names=names)
+        return _call("flow", sensorium, petname=petname, targets=target, samples=signal, names=names)
 
     def plane_record(cid: str, sensorium: "str | None" = None) -> dict:
         """Read a record across the sensorium planes.
@@ -2235,31 +2235,31 @@ class DaemonCoordinator:
             args["sensoriumRoot"] = sensorium_root
         return uds.output("jing", args)
 
-    def couple_r(self, *, entries=None, names=None, **kw) -> dict:
+    def couple_r(self, *, samples=None, names=None, **kw) -> dict:
         # Route the R coupling reference to the @daemon `couple-r` verb (registry.register("couple-r") → the
         # capture_session couple_r serve-op → couple_streams → coupling.R). Stateless matrix→verdict.
-        args: dict = {"rows": entries or [], **({"names": list(names)} if names else {})}
+        args: dict = {"samples": samples or [], **({"names": list(names)} if names else {})}
         for k in ("shuffles", "nboot", "seed", "alpha"):
             if k in kw and kw[k] is not None:
                 args[k] = kw[k]
         return uds.output("couple-r", args)
 
-    def forecast(self, *, entries=None, **kw) -> dict:
+    def forecast(self, *, samples=None, **kw) -> dict:
         # Route the R early-warning forecast to the @daemon `forecast` verb (→ capture_session forecast
         # serve-op → forecast_ews → ews.R). Stateless matrix→verdict.
-        args: dict = {"rows": entries or []}
+        args: dict = {"samples": samples or []}
         for k in ("window", "nsurr", "alpha", "minbands", "seed"):
             if k in kw and kw[k] is not None:
                 args[k] = kw[k]
         return uds.output("forecast", args)
 
-    def mismatch(self, *, entries=None, names=None, **_) -> dict:
+    def mismatch(self, *, samples=None, names=None, **_) -> dict:
         # Route the ki↔R comparator to the @daemon `mismatch` verb — the daemon runs the TS-hull coupling
         # (coupleMesh) beside the R couple_r serve-op and diffs. Only the daemon reaches BOTH hulls.
-        args: dict = {"rows": entries or [], **({"names": list(names)} if names else {})}
+        args: dict = {"samples": samples or [], **({"names": list(names)} if names else {})}
         return uds.output("mismatch", args)
 
-    def flow(self, *, petname=None, targets=None, entries=None, names=None,
+    def flow(self, *, petname=None, targets=None, samples=None, names=None,
              sensorium_root: "str | None" = None, **_) -> dict:
         # Route the composed-flow runner to the @daemon `flow` verb — the daemon looks the pet-named cap-stack
         # up (flowSeedByPetname) and runs each step routed by hull. Bare (no petname) lists the flow-set. Only
@@ -2270,8 +2270,8 @@ class DaemonCoordinator:
             args["petname"] = petname
         if targets:
             args["targets"] = list(targets)
-        if entries:
-            args["rows"] = entries
+        if samples:
+            args["samples"] = samples
         if names:
             args["names"] = list(names)
         if sensorium_root:

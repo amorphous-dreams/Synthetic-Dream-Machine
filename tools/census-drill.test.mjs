@@ -148,7 +148,7 @@ test("P1 RED: the census reads the face row the vessel answers `mounted`, and a 
       "else if (s.startsWith('kahua get')) out({ [process.env.FAKE_FACE_WORD]: true, relation: 'rel-1', items: [] });",
       "else if (s.startsWith('wiki status')) out({ ok: true, data: { catalog: { wikis: [] } } });",
       "else if (s.startsWith('get meme=true')) out({ ok: true, data: { roots: [{ uri: 'lar:///ha.ka.ba/kahua/memory/state/heron', canonicalHash: 'sha256:aa' }] } });",
-      "else if (s.startsWith('get filter=')) out({ ok: true, data: { rows: [] } });",
+      "else if (s.startsWith('get filter=')) out({ ok: true, data: { entries: [] } });",
       "else { console.error('unread door: ' + s); process.exit(9); }",
     ].join("\n"));
     const root = join(dir, "root");

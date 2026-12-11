@@ -3,7 +3,7 @@
  *
  * Projection follows placement: a record reaches plaintext only through a resting layer with a mirror. A wiki's working slot
  * rests in its realm workspace and projects to `<root>/realms/<realm pet name>/wikis/<slug>` (the realm label that holds
- * it), or to the operator workspace its share row names
+ * it), or to the operator workspace its share record names
  * (`<root>/workspaces/<name>`, the host shim's `/lar/workspaces/<name>` bind); a face's personal layer carries its private
  * personal layer over the workspace and projects in the face's root to `<root>/faces/<pet name>/personal/<slug>` (operator rulings
  * 2026-11-11, 2026-11-18).
@@ -50,7 +50,7 @@ describe("M1 — a workspace binds in the working surface and never rests inside
     symlinkSync(join(h.hearth, "inner"), join(h.workspaces, "in-hearth"));
     mkdirSync(join(h.workspaces, "sdm-notes"));
     const read = workspaceRootsOf({
-      rows: [
+      entries: [
         { slug: "notes", kind: "wiki", workspace: "field-notes" },
         { slug: "tree", kind: "wiki", workspace: "in-tree" },
         { slug: "deep", kind: "wiki", workspace: "in-hearth" },
@@ -73,7 +73,7 @@ describe("M1 — a workspace binds in the working surface and never rests inside
   test("a workspace naming the hearth root itself refuses", () => {
     const h = house();
     symlinkSync(h.hearth, join(h.workspaces, "the-hearth"));
-    const read = workspaceRootsOf({ rows: [{ slug: "hot", kind: "wiki", workspace: "the-hearth" }], workspacesHome: h.workspaces, hearth: h.hearth, sourcedSlugs: [] });
+    const read = workspaceRootsOf({ entries: [{ slug: "hot", kind: "wiki", workspace: "the-hearth" }], workspacesHome: h.workspaces, hearth: h.hearth, sourcedSlugs: [] });
     expect(read.roots).toEqual({});
     expect(read.refused.join("\n")).toMatch(/hot: workspace "the-hearth" resolves inside the hearth/);
     expect(read.closed).toEqual(["hot"]);
@@ -82,7 +82,7 @@ describe("M1 — a workspace binds in the working surface and never rests inside
     const h = house();
     for (const state of ["config", "sensoriums"]) { mkdirSync(join(h.root, state, "inner"), { recursive: true }); symlinkSync(join(h.root, state, "inner"), join(h.workspaces, state)); }
     mkdirSync(join(h.workspaces, "field-notes"));
-    const read = workspaceRootsOf({ rows: [
+    const read = workspaceRootsOf({ entries: [
       { slug: "conf", kind: "wiki", workspace: "config" }, { slug: "sense", kind: "wiki", workspace: "sensoriums" },
       { slug: "later", kind: "wiki", workspace: "not-bound" }, { slug: "notes", kind: "wiki", workspace: "field-notes" },
     ], workspacesHome: h.workspaces, hearth: h.hearth, sourcedSlugs: [] });

@@ -6,7 +6,7 @@
  *
  *   F1 · the founding lands the bundle's face as persona zero under its own fixed prefix and pet-name, seats a FRESH
  *        seed charter with a fresh chair that face holds, and lights the face bound to the new AID; the face stands
- *        provisional, and no restore row stays pending.
+ *        provisional, and no restore entry stays pending.
  *   F2 · a founding that stops at its card resumes only its own root: a bare founding refuses while the restore
  *        stands pending, another face's bundle refuses `restore-pending`, and the same bundle completes; run again,
  *        it moves nothing.
@@ -117,7 +117,7 @@ describe("a restore as persona zero, through the founding act", () => {
     expect(heldSeatKey(founded.seatKey)?.handleIndex).toBe(0);
     expect(await aFaceBinds(founded.nexusAid)).toBe(true);
     expect(founded.face.alreadyStood).toBe(true);
-    // THE FACE STANDS PROVISIONAL, and the restore's commit row left.
+    // THE FACE STANDS PROVISIONAL, and the restore's commit entry left.
     expect(await readProvisionalMark(0)).toMatchObject({ prefix: a.prefix, head: { seq: 0 }, from: "bundle" });
     expect(pendingStands()).toBe(false);
   });
@@ -129,7 +129,7 @@ describe("a restore as persona zero, through the founding act", () => {
     const restore = { sealedBody: a.sealedBody, bundleKey: a.bundleKey };
 
     expect(await refusalOf(found(root, { name: "", restore, readBack: stopAtCard }))).toBe("threw: the card did not read back");
-    expect(pendingStands(), "the restore's commit row holds the founding's own root").toBe(true);
+    expect(pendingStands(), "the restore's commit entry holds the founding's own root").toBe(true);
     expect((await listPersonaRosterLines()).map((l) => l.verifyingKey)).toEqual([a.rootKey]);
     expect(readNexusDoc(larSealHome())).toBeNull();
 
@@ -139,7 +139,7 @@ describe("a restore as persona zero, through the founding act", () => {
     expect((await listPersonaRosterLines()).map((l) => l.verifyingKey)).toEqual([a.rootKey]);
     expect(readNexusDoc(larSealHome())).toBeNull();
 
-    // THE SAME BUNDLE completes, from the commit row.
+    // THE SAME BUNDLE completes, from the commit entry.
     const done = await found(root, { name: "", restore });
     expect(done.restored).toMatchObject({ face: { handleIndex: 0, verifyingKey: a.rootKey }, resumed: true });
     expect(done.charterSeated).toBe(true);

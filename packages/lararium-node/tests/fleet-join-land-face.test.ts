@@ -6,7 +6,7 @@ import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
-/** A face standing in the bootstrap reads as its plane-entry membership row; no row pins one face as worn. */
+/** A face standing in the bootstrap reads as its plane-entry membership entry; no entry pins one face as worn. */
 const membershipOf = (group: string): string => `lar:///ha.ka.ba/bags/persona/membership/${group}`;
 const seam = vi.hoisted(() => ({ bootstrapPath: "", writes: [] as string[], gateless: false }));
 

@@ -43,7 +43,7 @@ vi.mock("../src/node-vessel-identity.js", async () => {
 });
 vi.mock("../src/face-anchor-store.js", () => ({ loadFaceAnchorOfGroup: async () => seam.anchor }));
 vi.mock("../src/face-atom-store.js", () => ({ loadFaceAtomOfGroup: async () => seam.issuerAtom }));
-// The face's sealed catalog has no row here, so the admit reads the plane the bootstrap names.
+// The face's sealed catalog has no record here, so the admit reads the plane the bootstrap names.
 vi.mock("@lararium/tw5", async (real) => ({ ...(await real<Record<string, unknown>>()), makeCatalogAccessor: () => ({ urlOf: async () => null }) }));
 // The fleet board's fold has its reds in kapae and fleet-frontier suites; here it answers the dyad r2 names, set aside.
 vi.mock("../src/edge-board.js", () => ({

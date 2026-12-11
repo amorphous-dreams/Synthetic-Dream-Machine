@@ -34,7 +34,7 @@ async function rig() {
 }
 
 describe("the founding seed sweep", () => {
-  test("equal seed bytes in another group's row do not retire an unrelated ask digest", async () => {
+  test("equal seed bytes in another group's record do not retire an unrelated ask digest", async () => {
     const { root, genesisDir, ask } = await rig();
     await withLarRoot(root, async () => {
       const face = await foundFace({ storageDir: larDataDir(), genesisDir });
@@ -62,7 +62,7 @@ describe("the founding seed sweep", () => {
       finally { fault.mockRestore(); }
       expect(crashed, "the fault struck the ask removal after the group write").toBe(true);
       const names = () => faceRecordNames().filter((name) => name === pendingFoundingFile(ask) || /^face-atom-g[0-9a-f]{64}\.bin$/.test(name)).sort();
-      expect(names(), "the interrupted move exposes both sealed rows").toHaveLength(2);
+      expect(names(), "the interrupted move exposes both sealed records").toHaveLength(2);
       const [groupFile] = names().filter((name) => name.startsWith("face-atom-g"));
       expect(await readCustodyRecord("identity", groupFile!)).toEqual(await loadPendingFoundingSeed(ask));
       await sweepFoundingSeeds();
@@ -73,7 +73,7 @@ describe("the founding seed sweep", () => {
       await ensureFaceCustodyOfAsk(foundingAskDigest(ask), "residue");
       await writeCustodyRecord("identity", pendingFoundingFile(ask), (await readCustodyRecord("identity", groupFile!))!);
       await sweepFoundingSeeds();
-      expect(names(), "one group row keeps the seed").toEqual([groupFile]);
+      expect(names(), "one group record keeps the seed").toEqual([groupFile]);
       const bytes = readFileSync(groupRecordPath(face.personaGroupId, groupFile!));
       await sweepFoundingSeeds();
       expect(names()).toEqual([groupFile]);

@@ -33,7 +33,7 @@ function stand(text = DISK): { tree: SyncedTree; file: string; dir: string } {
 }
 /** The one file every vector here scans: a base stands at a path. */
 const FILE = (): string => join(root, "bags", "@x", "ha.ka.ba", "lares", "api", "note.mem");
-const scan = (tree: SyncedTree) => scanFiles(root, listCarriers(join(root, "bags", "@x"))!, BAG, tree, bagsFileToUri).rows;
+const scan = (tree: SyncedTree) => scanFiles(root, listCarriers(join(root, "bags", "@x"))!, BAG, tree, bagsFileToUri).entries;
 
 describe("the gesture pins a two-sided base", () => {
   test("an ingest entry's canonicalHash lands as the records side, the scanned bytes as the disk side", () => {
@@ -119,11 +119,11 @@ describe("a confirmed rename moves the whole base", () => {
     renameSync(file, join(dir, "moved.mem"));
     const moved = "lar:///ha.ka.ba/lares/api/moved";
     const full = scanSource(root, join(root, "bags", "@x"), BAG, tree, bagsFileToUri)!;
-    const renamed = full.rows.find((r) => r.uri === moved)!;
+    const renamed = full.entries.find((r) => r.uri === moved)!;
     expect(renamed.status).toBe("renamed");
     expect(renamed.renameFrom).toBe(URI);
     expect(full.renameDeletions).toEqual([{ uri: URI, syncedHash: carrierHash(DISK) }]);
-    const count = applyConfirmedRenames(tree, BAG, candidatesOf(full.rows), { renames: [{ fromUri: URI, toUri: moved }] });
+    const count = applyConfirmedRenames(tree, BAG, candidatesOf(full.entries), { renames: [{ fromUri: URI, toUri: moved }] });
     expect(count).toBe(1);
     expect(tree.base(syncedTreeKey(BAG, URI))).toBeNull();
     expect(tree.base(syncedTreeKey(BAG, moved))).toEqual({ path: join(dir, "moved.mem"), disk: carrierHash(DISK), records: RENDER });
@@ -142,8 +142,8 @@ describe("a base stands at one path", () => {
     const gone = join(root, "bags", "@x", "ha.ka.ba", "lares", "api", "gone.mem");
     const goneUri = "lar:///ha.ka.ba/lares/api/gone";
     tree.set(syncedTreeKey(BAG, goneUri), join(root, "bags", "@x", "ruled", "gone.mem"), carrierHash("gone"));
-    expect(scanFiles(root, [gone], BAG, tree, bagsFileToUri)).toMatchObject({ rows: [], skipped: [{ file: gone, why: expect.any(String) }] });
+    expect(scanFiles(root, [gone], BAG, tree, bagsFileToUri)).toMatchObject({ entries: [], skipped: [{ file: gone, why: expect.any(String) }] });
     tree.set(syncedTreeKey(BAG, goneUri), gone, carrierHash("gone"));
-    expect(scanFiles(root, [gone], BAG, tree, bagsFileToUri).rows.map((r) => r.status)).toEqual(["deleted"]);
+    expect(scanFiles(root, [gone], BAG, tree, bagsFileToUri).entries.map((r) => r.status)).toEqual(["deleted"]);
   });
 });

@@ -216,8 +216,8 @@ export async function runNexusKapae(opts: NexusKapaeOptions): Promise<NexusKapae
   try {
     const { boardUrl, handle } = await antigenBoardFor(repo, carriedHome(opts.sealHome, home));
     const parents = await antigenFrontier(antigenEntriesFromBoard(handle.doc()), nym, roster);
-    // Sign with the held seats' own keys: each hand opens its one cold row for its one signature (mesh holds
-    // no key). A vessel that holds no seat row never reaches this branch.
+    // Sign with the held seats' own keys: each hand opens its one cold record for its one signature (mesh holds
+    // no key). A vessel that holds no seat record never reaches this branch.
     const entry: KapaeAntigenEntry = await signAntigenEntry(
       { nym, action: opts.action, parents, sealEpochCid: roster.sealEpochCid },
       selected.map((s) => ({ signer: s.verifyingKey, sign: s.sign })),

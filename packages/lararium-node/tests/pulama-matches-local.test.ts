@@ -1,6 +1,6 @@
 /**
  * pulama-matches-local — a vessel that seats a `PulamaHolder` reads the same answers the in-process holder gives over the same
- * store, across the surface a session serves: hot rows, face rows, the two claims, the read of a cold row the scope names,
+ * store, across the surface a session serves: hot records, face records, the two claims, the read of a cold record the scope names,
  * derivations and a face's standing.
  */
 import { afterEach, describe, expect, test, vi } from "vitest";
@@ -45,7 +45,7 @@ async function stand() {
 }
 
 describe("RED remote-holder-matches-local: the vessel's side of a pūlama answers as the in-process holder does", () => {
-  test("hot rows read, write, update, move and remove alike, and each sees the other's writes", async () => {
+  test("hot records read, write, update, move and remove alike, and each sees the other's writes", async () => {
     const { both, fx: f, remote } = await stand();
     expect(await both((h) => h.readRecord("identity", HOT))).toEqual({ value: { reading: "absent" } });
     await remote.writeRecord("identity", HOT, bytes(1, 2, 3));
@@ -53,22 +53,22 @@ describe("RED remote-holder-matches-local: the vessel's side of a pūlama answer
     // A decision runs on the caller's side and its write lands under the holder's claim.
     expect(await both((h) => h.updateRecord("identity", HOT, (r) => ({ plaintext: r.reading === "opens" ? Uint8Array.from([...r.plaintext, 9]) : null, value: r.reading })))).toEqual({ value: "opens" });
     expect(await f.local.readRecord("identity", HOT)).toEqual({ reading: "opens", plaintext: bytes(1, 2, 3, 9, 9) });
-    // A decision that writes nothing leaves the row, and one that throws lands nothing.
+    // A decision that writes nothing leaves the record, and one that throws lands nothing.
     expect(await both((h) => h.updateRecord("identity", HOT, () => ({ plaintext: null, value: "left" })))).toEqual({ value: "left" });
     expect(await both((h) => h.updateRecord("identity", HOT, () => { throw new Error("the decision refused"); }))).toEqual({ refused: "Error", message: "the decision refused" });
-    // A removal's predicate reads the standing bytes; a row it declines stays.
+    // A removal's predicate reads the standing bytes; a record it declines stays.
     expect(await both((h) => h.removeRecord("identity", HOT, (p) => p.length === 1))).toEqual({ value: false });
     expect(await both((h) => h.removeRecord("identity", ".persona-grant-pending.json"))).toEqual({ value: false });
-    // A predicate over a row nothing stands at removes nothing, and never runs.
+    // A predicate over a record nothing stands at removes nothing, and never runs.
     expect(await both((h) => h.removeRecord("identity", ".persona-grant-pending.json", () => true))).toEqual({ value: false });
     expect(await remote.removeRecord("identity", HOT, (p) => p.length === 5)).toBe(true);
     expect(await both((h) => h.readRecord("identity", HOT))).toEqual({ value: { reading: "absent" } });
-    // A row no carrier names, and a cold row at a hot door, refuse by the holder's own name on both sides.
+    // A record no carrier names, and a cold record at a hot door, refuse by the holder's own name on both sides.
     expect((await both((h) => h.readRecord("identity", "no-such-record.bin")) as { refused: string }).refused).toBe(new CustodyRecordUnknown("identity", "x").name);
     expect((await both((h) => h.readRecord("identity", "intent-relay-key.bin")) as { refused: string }).refused).toBe("CustodyRecordUnknown");
   });
 
-  test("face rows, a row move and the rows claim answer alike", async () => {
+  test("face records, a record move and the records claim answer alike", async () => {
     const { both, fx: f, remote } = await stand();
     const atom = faceAtomGroupFile(GROUP);
     await remote.writeRecord("identity", atom, bytes(7, 7));
@@ -97,21 +97,21 @@ describe("RED remote-holder-matches-local: the vessel's side of a pūlama answer
     for (const domain of [FLOOR_REST_KEY_INFO, GATE_BUNDLE_INFO]) expect(((await both((h) => h.derive(domain))) as { value: Uint8Array }).value).toHaveLength(32);
     // A domain outside the session derives nothing on the vessel's side.
     expect(() => remote.derive(PERSONA_SCOPE_INFO)).toThrow(PulamaRefused);
-    // The per-Nexus key a boot reads unattended: a cold row the scope names reads through, and both sides read the same bytes.
+    // The per-Nexus key a boot reads unattended: a cold record the scope names reads through, and both sides read the same bytes.
     const proof = faceProofKeyFile(0, NEXUS);
     await f.local.updateColdRecord("identity", proof, () => ({ plaintext: new Uint8Array(32).fill(5), value: null }));
     expect(await both((h) => h.updateColdRecord("identity", proof, (r) => ({ plaintext: null, value: r.reading === "opens" ? [...r.plaintext] : r.reading })))).toEqual({ value: new Array(32).fill(5) });
     expect(await both((h) => h.openColdRecord("identity", proof, (p) => [...p]))).toEqual({ value: new Array(32).fill(5) });
   });
 
-  test("a locked pūlama answers the vessel as a locked holder answers: rows refuse CustodyLocked, a locked face FaceLocked", async () => {
+  test("a locked pūlama answers the vessel as a locked holder answers: records refuse CustodyLocked, a locked face FaceLocked", async () => {
     const { fx: f, face, remote } = await stand();
     await f.kept.lockFace(face.fcid);
     await expect(remote.writeRecord("identity", faceAtomGroupFile(GROUP), bytes(1))).rejects.toBeInstanceOf(FaceLocked);
     expect(await remote.readRecord("identity", faceAtomGroupFile(GROUP))).toEqual({ reading: "locked", fcid: face.fcid });
     await f.local.writeRecord("identity", HOT, bytes(1));
     await f.local.updateRecord("identity", HOT, () => ({ plaintext: bytes(0xff), value: null }));
-    // A row that stands and does not open names what stands, across the channel, as the same class.
+    // A record that stands and does not open names what stands, across the channel, as the same class.
     const torn = remote.updateRecord("identity", HOT, (r) => { if (r.reading === "unavailable") throw new CustodyRecordUnavailable("identity", HOT, r.why); return { plaintext: null, value: r.reading }; });
     await expect(torn).resolves.toBe("opens");
     await f.server.lock();

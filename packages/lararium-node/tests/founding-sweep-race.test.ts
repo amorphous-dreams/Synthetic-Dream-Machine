@@ -35,7 +35,7 @@ async function rig() {
 }
 
 describe("the founding sweep and a live handoff", () => {
-  test("a sweep requested during a held founding leaves one group row and a standing face", async () => {
+  test("a sweep requested during a held founding leaves one group record and a standing face", async () => {
     const { root, genesisDir, ask } = await rig();
     await withLarRoot(root, async () => {
       const reachedRemoval = deferred(), releaseRemoval = deferred();
@@ -50,16 +50,16 @@ describe("the founding sweep and a live handoff", () => {
       try {
         const founding = foundFace({ storageDir: larDataDir(), genesisDir });
         await reachedRemoval.promise;
-        // The group row has landed, but founding still owns the claim and its ask row.
+        // The group record has landed, but founding still owns the claim and its ask record.
         const before = faceRecordNames();
-        expect(before.filter((file) => file === pendingFoundingFile(ask) || /^face-atom-g[0-9a-f]{64}\.bin$/.test(file)), "the pause exposes both rows").toHaveLength(2);
+        expect(before.filter((file) => file === pendingFoundingFile(ask) || /^face-atom-g[0-9a-f]{64}\.bin$/.test(file)), "the pause exposes both records").toHaveLength(2);
         const sweep = sweepFoundingSeeds();
         releaseRemoval.resolve();
         const [face] = await Promise.all([founding, sweep]);
         // This control observes the settled state after both operations; it does not instrument claim-queue entry.
-        const rows = faceRecordNames().filter((file) => file === pendingFoundingFile(ask) || file === faceAtomGroupFile(face.personaGroupId));
-        expect(rows, "exactly one row holds the live founding seed").toEqual([faceAtomGroupFile(face.personaGroupId)]);
-        expect(await readCustodyRecord("identity", rows[0]!), "the surviving group row holds the seed").toHaveLength(32);
+        const records = faceRecordNames().filter((file) => file === pendingFoundingFile(ask) || file === faceAtomGroupFile(face.personaGroupId));
+        expect(records, "exactly one record holds the live founding seed").toEqual([faceAtomGroupFile(face.personaGroupId)]);
+        expect(await readCustodyRecord("identity", records[0]!), "the surviving group record holds the seed").toHaveLength(32);
         expect(await loadIdentityAnchors(0), "the face stands after the race").toMatchObject({ personaGroupId: face.personaGroupId });
       } finally { releaseRemoval.resolve(); spy.mockRestore(); }
     });

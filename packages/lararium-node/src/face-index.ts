@@ -1,5 +1,5 @@
 /**
- * face-index — THE FLOOR INDEX OF FACES: the one F row that names the faces a node can unlock before any face opens.
+ * face-index — THE FLOOR INDEX OF FACES: the one F entry that names the faces a node can unlock before any face opens.
  *
  * It rests in the identity home in the clear, in local face order. Each entry is a face (`fcid`, the PersonaGroup's
  * digest or null while a founding stands, the founding ask's digest or null once the group stands) or a tombstone, so a
@@ -11,7 +11,7 @@
  * name. The reader refuses any other field, so no name, handle, prefix, label or key byte can ride the index.
  *
  * ── THE INDEX ROUTES AND NEVER DECIDES ──────────────────────────────────────────────────────────
- * It is unauthenticated. After a face unlocks, the face's own D `face-owner` row names its fcid and group; the holder
+ * It is unauthenticated. After a face unlocks, the face's own D `face-owner` entry names its fcid and group; the holder
  * compares both with the index entry and refuses by name on a mismatch before it seats anything (`custody-holder`).
  *
  * Contract: lar:///ha.ka.ba/lares/docs/pono/k15-custody-step-zero#/the-floor-index
@@ -127,7 +127,7 @@ export async function appendFaceEntry(
   return { ordinal: at, fcid };
 }
 
-/** Bind the group digest to a face the index names by fcid. The founding ask stays on the entry until `retireFaceAsk`, so the ask row can still be addressed while it moves. */
+/** Bind the group digest to a face the index names by fcid. The founding ask stays on the entry until `retireFaceAsk`, so the ask entry can still be addressed while it moves. */
 export async function bindFaceGroup(
   io: Pick<CustodyIo, "read" | "write">, identityDir: string, fcid: string, groupDigest: string,
 ): Promise<void> {
@@ -142,7 +142,7 @@ export async function bindFaceGroup(
   await io.write(faceIndexPath(identityDir), encodeFaceIndex({ faces }));
 }
 
-/** A reserved face (no group, no ask) takes the founding ask whose digest could not stand before its first row. */
+/** A reserved face (no group, no ask) takes the founding ask whose digest could not stand before its first entry. */
 export async function bindFaceAsk(
   io: Pick<CustodyIo, "read" | "write">, identityDir: string, fcid: string, askDigest: string,
 ): Promise<void> {
@@ -158,7 +158,7 @@ export async function bindFaceAsk(
   await io.write(faceIndexPath(identityDir), encodeFaceIndex({ faces }));
 }
 
-/** The founding ask retires from a face's entry once the rows it addressed have moved under the group. */
+/** The founding ask retires from a face's entry once the entries it addressed have moved under the group. */
 export async function retireFaceAsk(io: Pick<CustodyIo, "read" | "write">, identityDir: string, fcid: string): Promise<void> {
   const index = await readFaceIndex(io, identityDir);
   const at = index.faces.findIndex((f) => "fcid" in f && f.fcid === fcid);

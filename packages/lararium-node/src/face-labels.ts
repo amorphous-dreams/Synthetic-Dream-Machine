@@ -4,7 +4,7 @@
  * re-minted face's copies keep the base they forked from, from disk alone.
  *
  * A face's private mirrors key by its PET NAME (`faces/<pet name>/`, `bag-paths.ts`), so a re-found finds them where they stand.
- * A re-founding clears the hearth (the sealed rows that held the pet-name) and keeps `faces/` and `config/`, so the label names
+ * A re-founding clears the hearth (the sealed records that held the pet-name) and keeps `faces/` and `config/`, so the label names
  * which relation wore which pet name (and the face-segment rule reads every other face's name off it):
  * `<root>/config/face-labels/<F>.json` holds `{ relation, petname, handleIndex }`. A base rides a record's meta envelope and
  * never projects, so the sidecar carries it: `<root>/config/face-labels/<F>.bases.json` maps each working title to the carrier

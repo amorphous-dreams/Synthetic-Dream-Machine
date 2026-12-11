@@ -3,7 +3,7 @@
  *
  * A node derives its floor's rest key through its custody root (`custodyFloorKeyDoor`, one child under the floor's own
  * registered domain). The custody root mints once, at the custody's founding, so the key holds across every face that
- * lands; a locked hearth derives none, and a herm, which never unlocks, derives none and so registers no floor row.
+ * lands; a locked hearth derives none, and a herm, which never unlocks, derives none and so registers no floor record.
  * The rotation leg (a new S key re-seals the same root) reads in `custody-session.test.ts`.
  */
 import { afterEach, describe, expect, test } from "vitest";

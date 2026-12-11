@@ -146,9 +146,9 @@ describe("the Herm folds its shore off the @crossroads announces, holding no cha
     const bookDoc = (title: string): LarDoc =>
       ({ tiddlers: { [title]: { tiddler: { title, textCid: "cid-1" } } } }) as unknown as LarDoc;
 
-    async function boardWith(rows: ReadonlyArray<{ bagUri: string; docUrl: string; readTier: CapTier }>): Promise<LarDoc> {
+    async function boardWith(items: ReadonlyArray<{ bagUri: string; docUrl: string; readTier: CapTier }>): Promise<LarDoc> {
       const cross = emptyDoc();
-      for (const r of rows) {
+      for (const r of items) {
         writeRealmBagAnnounce(cross, await signRealmBagRegistration({ realmId: "r", ...r }, [await steward()]));
       }
       return cross;

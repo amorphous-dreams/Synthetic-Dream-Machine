@@ -16,7 +16,7 @@ uri-path  = "sense.rhythm.analyzes"
 
 ! sense.rhythm.analyzes ~ run one analysis lens
 
-`lens` chooses the instrument: changes, rhythm, couple (house name ki), cohere (house name li), square, lead, forecast, mismatch. The first five read the poured sensorium; lead, forecast and mismatch read the `rows` matrix the caller hands in (`names` labels its columns) and touch no plane. A missing or unknown lens refuses naming every lens, and an argument the lens reads none of refuses by name.
+`lens` chooses the instrument: changes, rhythm, couple (house name ki), cohere (house name li), square, lead, forecast, mismatch. The first five read the poured sensorium; lead, forecast and mismatch read the `samples` matrix the caller hands in (`names` labels its columns) and touch no plane. A missing or unknown lens refuses naming every lens, and an argument the lens reads none of refuses by name.
 
 On the terminal the matrix rides `signal=<ndjson>`; each lens reads its own params:
 
@@ -42,7 +42,7 @@ The address stands ''candidate'' until the operator reads the landing's list. Th
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ lens · spectral · halves · span · repour · channel · rows · signal · names · sensorium
+!! takes ~ lens · spectral · halves · span · repour · channel · samples · signal · names · sensorium
 
 ```memetic-wikitext
 <<has entity=`arg` name=`lens` params=`takes/word ~ the plane or instrument`>>
@@ -51,7 +51,7 @@ The address stands ''candidate'' until the operator reads the landing's list. Th
 <<has entity=`arg` name=`span` params=`takes/count ~ the change-point span`>>
 <<has entity=`arg` name=`repour` params=`kind/switch ~ re-derive the rhythm plane first`>>
 <<has entity=`arg` name=`channel` params=`takes/word ~ one channel stratum (speech, thought, tool)`>>
-<<has entity=`arg` name=`rows` params=`takes/json skins/mcp ~ the signal matrix, rows as time and columns as signals`>>
+<<has entity=`arg` name=`samples` params=`takes/json skins/mcp ~ the signal matrix, samples as time and columns as signals`>>
 <<has entity=`arg` name=`names` params=`takes/json ~ the column labels`>>
 <<has entity=`arg` name=`sensorium` params=`takes/word skins/mcp ~ the sensorium by name; absent, memory (the terminal names it before the verb: lares sense <sensorium> <verb>)`>>
 <<has entity=`arg` name=`signal` params=`takes/host-path skins/cli ~ the signal matrix as ndjson (lead, forecast, mismatch)`>>
@@ -106,6 +106,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;gvGZIQaO8EQBl3017_Jr-Hw-f5FGQVTJ0uBwTtwQFew`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;2FTYngyPGTpiUAFREBH1CktCti5B_xl5penPg3hDDx8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

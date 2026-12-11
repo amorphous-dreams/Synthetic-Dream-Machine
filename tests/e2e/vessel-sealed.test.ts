@@ -219,7 +219,7 @@ describe.skipIf(gaps.length > 0)("★ a vessel sealed under its vessel key stand
     const status = await cli(PLAIN, ["vault", "status", "json=true"]);
     expect(status.json?.["ok"], said(status)).toBe(true);
     const custody = dataOf(status)["custody"] as {
-      rows: { row: string; home: string; file: string; custody: string; reading: string; bare: string | null; fault: boolean }[];
+      entries: { record: string; home: string; file: string; custody: string; reading: string; bare: string | null; fault: boolean }[];
       outside: { file: string; why: string }[];
     };
     expect(custody.outside, "a private file no row of the carrier table names").toEqual([]);

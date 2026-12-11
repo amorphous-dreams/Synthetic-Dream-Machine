@@ -320,7 +320,7 @@ describe("the lay lays every mirror back into its one layer", () => {
     const oldBase = old.layer(WORKING).get(POND)!.base;
     expect(oldBase).toBe(carrierOf(POND_CANON));
     const { manifest } = await houseExport(out, { acceptOmissions: false, doors: old.bundleDoors() });
-    expect(manifest.rows.find((r) => r.layer === "working" && r.title === POND)?.overrideBase).toBe(oldBase);
+    expect(manifest.entries.find((r) => r.layer === "working" && r.title === POND)?.overrideBase).toBe(oldBase);
 
     const after = refound();
     const first = await seedMirrors({ apply: true, doors: after.mirrorDoors() });
@@ -531,7 +531,7 @@ describe("the lay lays every mirror back into its one layer", () => {
     writeFaceBases(F1, { [POND]: B1 }, root);
     writeFaceBases(F3, { [POND]: B3 }, root);
     const { manifest } = await houseExport(out, { acceptOmissions: false, doors: { ...two.bundleDoors(), overrideBases: async () => ({ [POND]: `sha256:${"9".repeat(64)}` }) } });
-    const entryOf = (pet: string) => manifest.rows.find((r) => r.layer === "working" && r.face === pet && r.title === POND);
+    const entryOf = (pet: string) => manifest.entries.find((r) => r.layer === "working" && r.face === pet && r.title === POND);
     expect(entryOf("hearth-one")?.overrideBase).toBe(B1);
     expect(entryOf("two")?.overrideBase).toBe(B3);
   });
@@ -542,7 +542,7 @@ describe("the lay lays every mirror back into its one layer", () => {
     // The face's bases sidecar names the root, one fragment of its family, and another carrier's fragment.
     writeFaceBases(F1, { [POND]: B0, [`${POND}#/part`]: BP, [`${HERON}#/part`]: BX }, root);
     const { manifest } = await houseExport(out, { acceptOmissions: false, doors: old.bundleDoors() });
-    const entry = manifest.rows.find((r) => r.layer === "working" && r.title === POND);
+    const entry = manifest.entries.find((r) => r.layer === "working" && r.title === POND);
     expect(entry?.overrideBase).toBe(B0);
     expect(entry?.familyBases).toEqual({ [`${POND}#/part`]: BP });
     clearFace();
@@ -883,8 +883,8 @@ describe("the lay lays every mirror back into its one layer", () => {
     old.shareRows = [{ slug: "notes", kind: "wiki", read: "", write: "engineer", owner: "steward" }];
     const { manifest } = await houseExport(out, { acceptOmissions: false, doors: old.bundleDoors() });
     expect(manifest.counts["wiki-working"], "each working layer travels as its one entry set: notes, and the sourced lares").toBe(2);
-    expect(manifest.rows.filter((r) => r.layer === "wiki-working").map((r) => [r.title, r.face]).sort()).toEqual([[SOURCED, null], [DRAFTED, null]].sort());
-    expect(manifest.rows.filter((r) => r.layer === "personal").map((r) => [r.title, r.face, r.bag])).toEqual([[OWN_PAGE, "engineer", "lar:///ha.ka.ba/wikis/lares/personal"]]);
+    expect(manifest.entries.filter((r) => r.layer === "wiki-working").map((r) => [r.title, r.face]).sort()).toEqual([[SOURCED, null], [DRAFTED, null]].sort());
+    expect(manifest.entries.filter((r) => r.layer === "personal").map((r) => [r.title, r.face, r.bag])).toEqual([[OWN_PAGE, "engineer", "lar:///ha.ka.ba/wikis/lares/personal"]]);
     expect(manifest.files.some((f) => f.path.includes("$__")), "a view-state carrier never travels").toBe(false);
     // The re-declare list rests sealed to the keep pair; the steward's route opens the seat the bundle carries, then the roster.
     const verified = verifyBundle(out);
@@ -1379,7 +1379,7 @@ describe("P1 — the face root, keyed by pet name", () => {
     old.held.add("notes");
     await seedMirrors({ apply: true, doors: old.mirrorDoors() });
     const { manifest } = await houseExport(out, { acceptOmissions: false, doors: old.bundleDoors() });
-    const entryOf = (layer: string, title: string | null) => manifest.rows.find((r) => r.layer === layer && (title === null || r.title === title));
+    const entryOf = (layer: string, title: string | null) => manifest.entries.find((r) => r.layer === layer && (title === null || r.title === title));
     expect(entryOf("working", POND)).toMatchObject({ face: FACE });
     expect(entryOf("daemon-canon", POND)).toMatchObject({ face: FACE });
     expect(entryOf("personal", "Aside")).toMatchObject({ face: FACE });

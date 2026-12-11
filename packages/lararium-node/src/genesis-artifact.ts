@@ -7,7 +7,7 @@
  *   - the fs byte source (genesis/seed.json + cas/)
  *
  * The live `lares` and `lararium` documents mint in the Kahu realm at the founding (`kahu-realm`), never here: no
- * genesis office mints a system document, and no catalog row names one.
+ * genesis office mints a system document, and no catalog entry names one.
  */
 
 import { daemonGenesisDir } from "./lares-config.js";

@@ -155,7 +155,7 @@ describe("the checkout floor cut", () => {
     writeFileSync(join(root, fixtureFiles[0]!), "no frame here\n");
     expect(() => cutCheckoutFloor({ repoRoot, floorDir, ...code, known: first.paths })).toThrow(/no longer declares/);
     expect(readCheckoutFloorPointer(floorDir)).toBe(first.manifestCid);
-    // Gone from disk and from the tracked walk: the rows withdraw and the floor moves.
+    // Gone from disk and from the tracked walk: the entries withdraw and the floor moves.
     const [gone, kept] = fixtureFiles as [string, string];
     rmSync(join(root, gone));
     fixtureFiles = [kept];

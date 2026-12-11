@@ -4,26 +4,26 @@
  * name"; the one-owner-per-registry law).
  *
  * `foldRealmBags` verifies each self-named steward's seal and never that the steward holds the hearth's Kahu canon, so
- * a peer with sync-write on the realm registry could sign its own registration for `@lares`: beside the genuine row it
- * made the bag equivocal (two docs under one name → absent), and in place of the genuine row it made its chosen document
+ * a peer with sync-write on the realm registry could sign its own registration for `@lares`: beside the genuine record it
+ * made the bag equivocal (two docs under one name → absent), and in place of the genuine record it made its chosen document
  * stand; the seats then signed poisoned canon into every admit. The cure: the hearth's canon reads only registrations
  * kept by exactly its Kahu steward (persona zero's per-Nexus leaf at the hearth's Nexus), and the hearth keeps the
- * registrations it sealed and restores a row a hostile hand deleted.
+ * registrations it sealed and restores a record a hostile hand deleted.
  *
  *   S1  RED: a sibling-signed registration for `@lares` beside the genuine one leaves the canon the charter's own.
- *   S2  RED: the genuine row deleted and the sibling's in its place: the canon still reads the charter's own, and the
- *       realm doc holds the genuine row again (the steward restores its own seal).
+ *   S2  RED: the genuine record deleted and the sibling's in its place: the canon still reads the charter's own, and the
+ *       realm doc holds the genuine record again (the steward restores its own seal).
  *   S3  CONTROL: untouched, `@lararium` reads the registered document; a bag the steward never sealed stands none.
- *   S4  RED: the steward's OWN seal over another document replayed into its row: the kept registration pins the canon,
- *       and the registry row reads the kept one again (a valid signature carries no freshness).
+ *   S4  RED: the steward's OWN seal over another document replayed into its record: the kept registration pins the canon,
+ *       and the registry record reads the kept one again (a valid signature carries no freshness).
  *   S5  RED: a registration that stood before the hearth kept it is kept at the next standing read, so a later
- *       deletion of its row restores it.
+ *       deletion of its record restores it.
  *   S6  RED: a kept file that does not verify (another document under the steward's name, or torn bytes) never lands
  *       on the registry and never throws the read.
  *   S7  RED: the founding MINTS each Kahu bag's document at the steward's own derivation (`kahuBagDocUrl`), and a reader
  *       resolves the steward's sealed registration and kept copy as sealed, never recomputing that derivation (a reader
  *       needs no steward secret beyond the seal it checks).
- *   S9  RED: a founding retry over the steward's own rows naming two documents (no kept copy) refuses by name and
+ *   S9  RED: a founding retry over the steward's own records naming two documents (no kept copy) refuses by name and
  *       registers nothing: an equivocal registry is no absence to mint a replacement canon over.
  *   S8  RED: no peer can compute that document before the steward publishes it: a document pre-seeded at the address a
  *       peer CAN compute from the Nexus and the bag never becomes the canon a founding retry registers.
@@ -83,7 +83,7 @@ describe("the Kahu canon reads only its charter's steward", () => {
     realm: Awaited<ReturnType<typeof materializeSharedLarDoc>>;
     genuine: RealmBagRegistration; lararium: RealmBagRegistration;
     stand: () => ReturnType<typeof standKahuCanon>;
-    rowOf: (bag: string, steward: string) => { docUrl?: string } | undefined;
+    recordOf: (bag: string, steward: string) => { docUrl?: string } | undefined;
     keptPath: (bag: string) => string;
   };
   /** One real founding for the file; each case opens the hearth's store on it and reads the genuine registrations off the kept files. */
@@ -102,11 +102,11 @@ describe("the Kahu canon reads only its charter's steward", () => {
         const founding = (bag: string): RealmBagRegistration =>
           existsSync(keptPath(bag)) ? JSON.parse(readFileSync(keptPath(bag), "utf8")) as RealmBagRegistration : folded.get(bag)!;
         const genuine = founding(LARES_DOC_URI), lararium = founding(LARARIUM_DOC_URI);
-        const rowOf = (bag: string, steward: string) => {
-          const row = realm.doc()?.tiddlers?.[realmBagKey(bag, steward)] as { text?: string; tiddler?: { text?: string } } | undefined;
-          return row ? JSON.parse(row.text ?? row.tiddler?.text ?? "{}") as { docUrl?: string } : undefined;
+        const recordOf = (bag: string, steward: string) => {
+          const record = realm.doc()?.tiddlers?.[realmBagKey(bag, steward)] as { text?: string; tiddler?: { text?: string } } | undefined;
+          return record ? JSON.parse(record.text ?? record.tiddler?.text ?? "{}") as { docUrl?: string } : undefined;
         };
-        await fn({ repo, aid, sealHome, realm, genuine, lararium, rowOf, keptPath,
+        await fn({ repo, aid, sealHome, realm, genuine, lararium, recordOf, keptPath,
           stand: () => standKahuCanon({ repo, sealHome, vesselKey, personaGroupId: groupPin() }) });
       });
     });
@@ -134,48 +134,48 @@ describe("the Kahu canon reads only its charter's steward", () => {
     });
   });
 
-  test("S2 — the genuine row deleted and a sibling's in its place: the canon reads the charter's own and the row stands again", async () => {
-    await scene(async ({ repo, aid, realm, genuine, stand, rowOf }) => {
+  test("S2 — the genuine record deleted and a sibling's in its place: the canon reads the charter's own and the record stands again", async () => {
+    await scene(async ({ repo, aid, realm, genuine, stand, recordOf }) => {
       const hand = await sibling(79);
       const rec = await signRealmBagRegistration({ realmId: aid, bagUri: LARES_DOC_URI, docUrl: await freshDoc(repo), readTier: "contract" }, [hand]);
       realm.change((d) => { writeRealmBagRegistration(d, rec, hand.signer, true); delete d.tiddlers[realmBagKey(LARES_DOC_URI, genuine.keptBy[0]!)]; });
       expect((await stand()).lares, "the canon still reads the charter's own").toBe(genuine.docUrl);
-      expect(rowOf(LARES_DOC_URI, genuine.keptBy[0]!), "the steward restored its own row").toMatchObject({ docUrl: genuine.docUrl });
+      expect(recordOf(LARES_DOC_URI, genuine.keptBy[0]!), "the steward restored its own record").toMatchObject({ docUrl: genuine.docUrl });
     });
   });
 
-  test("S4 — the steward's own seal over another document, replayed into its row, never moves the canon", async () => {
-    await scene(async ({ repo, aid, realm, genuine, stand, rowOf }) => {
+  test("S4 — the steward's own seal over another document, replayed into its record, never moves the canon", async () => {
+    await scene(async ({ repo, aid, realm, genuine, stand, recordOf }) => {
       const leaf = await mintNexusLeaf(0, aid);
       const steward: StewardSigner = { signer: leaf.verifyingKey.toLowerCase(), sign: ed25519SignerFromSeed(leaf.seed) };
       expect(steward.signer).toBe(genuine.keptBy[0]!.toLowerCase());
       const older = await signRealmBagRegistration({ realmId: aid, bagUri: LARES_DOC_URI, docUrl: await freshDoc(repo), readTier: "contract" }, [steward]);
       realm.change((d) => writeRealmBagRegistration(d, older, steward.signer, true));
       expect((await stand()).lares, "the kept registration pins the canon").toBe(genuine.docUrl);
-      expect(rowOf(LARES_DOC_URI, steward.signer), "the registry row reads the kept registration again").toMatchObject({ docUrl: genuine.docUrl });
+      expect(recordOf(LARES_DOC_URI, steward.signer), "the registry record reads the kept registration again").toMatchObject({ docUrl: genuine.docUrl });
     });
   });
 
-  test("S5 — a registration that stood before the hearth kept it is kept at the next read, so a deleted row restores", async () => {
-    await scene(async ({ realm, lararium, stand, rowOf, keptPath }) => {
+  test("S5 — a registration that stood before the hearth kept it is kept at the next read, so a deleted record restores", async () => {
+    await scene(async ({ realm, lararium, stand, recordOf, keptPath }) => {
       rmSync(keptPath(LARARIUM_DOC_URI));
       expect((await stand()).lararium).toBe(lararium.docUrl);
       expect(existsSync(keptPath(LARARIUM_DOC_URI)), "the standing read keeps the steward's registration").toBe(true);
       realm.change((d) => { delete d.tiddlers[realmBagKey(LARARIUM_DOC_URI, lararium.keptBy[0]!)]; });
-      expect((await stand()).lararium, "the deleted row restores from the kept registration").toBe(lararium.docUrl);
-      expect(rowOf(LARARIUM_DOC_URI, lararium.keptBy[0]!)).toMatchObject({ docUrl: lararium.docUrl });
+      expect((await stand()).lararium, "the deleted record restores from the kept registration").toBe(lararium.docUrl);
+      expect(recordOf(LARARIUM_DOC_URI, lararium.keptBy[0]!)).toMatchObject({ docUrl: lararium.docUrl });
     });
   });
 
   test("S6 — a kept file that does not verify never lands on the registry, and torn bytes never throw the read", async () => {
-    await scene(async ({ repo, realm, genuine, stand, rowOf, keptPath }) => {
+    await scene(async ({ repo, realm, genuine, stand, recordOf, keptPath }) => {
       const kept = readFileSync(keptPath(LARES_DOC_URI), "utf8");
       const forged = await freshDoc(repo);
       try {
         writeFileSync(keptPath(LARES_DOC_URI), JSON.stringify({ ...genuine, docUrl: forged }));
         realm.change((d) => { delete d.tiddlers[realmBagKey(LARES_DOC_URI, genuine.keptBy[0]!)]; });
         expect((await stand()).lares, "no forged document stands").toBeUndefined();
-        expect(rowOf(LARES_DOC_URI, genuine.keptBy[0]!)?.docUrl, "the forged registration never reaches the registry").not.toBe(forged);
+        expect(recordOf(LARES_DOC_URI, genuine.keptBy[0]!)?.docUrl, "the forged registration never reaches the registry").not.toBe(forged);
         writeFileSync(keptPath(LARES_DOC_URI), "{ torn");
         await expect(stand(), "torn kept bytes read as no kept registration").resolves.toBeDefined();
       } finally {
@@ -186,7 +186,7 @@ describe("the Kahu canon reads only its charter's steward", () => {
   });
 
   test("S7 — a reader resolves the steward's registration and kept copy as sealed, never recomputing the founding's derivation", async () => {
-    await scene(async ({ repo, aid, realm, genuine, stand, keptPath, rowOf }) => {
+    await scene(async ({ repo, aid, realm, genuine, stand, keptPath, recordOf }) => {
       expect(genuine.docUrl, "the founding minted at the steward's derivation").toBe(await kahuBagDocUrl(aid, LARES_DOC_URI));
       const leaf = await mintNexusLeaf(0, aid);
       const steward: StewardSigner = { signer: leaf.verifyingKey.toLowerCase(), sign: ed25519SignerFromSeed(leaf.seed) };
@@ -203,11 +203,11 @@ describe("the Kahu canon reads only its charter's steward", () => {
         realm.change((d) => writeRealmBagRegistration(d, genuine, steward.signer, true));
       }
       expect((await stand()).lares).toBe(genuine.docUrl);
-      expect(rowOf(LARES_DOC_URI, steward.signer)).toMatchObject({ docUrl: genuine.docUrl });
+      expect(recordOf(LARES_DOC_URI, steward.signer)).toMatchObject({ docUrl: genuine.docUrl });
     });
   });
 
-  test("S9 — a founding retry over the steward's own rows naming two documents refuses and mints nothing", async () => {
+  test("S9 — a founding retry over the steward's own records naming two documents refuses and mints nothing", async () => {
     await scene(async ({ repo, aid, sealHome, realm, genuine, keptPath }) => {
       const leaf = await mintNexusLeaf(0, aid);
       const steward: StewardSigner = { signer: leaf.verifyingKey.toLowerCase(), sign: ed25519SignerFromSeed(leaf.seed) };
@@ -216,7 +216,7 @@ describe("the Kahu canon reads only its charter's steward", () => {
       const before = Object.keys(realm.doc()?.tiddlers ?? {}).length;
       try {
         rmSync(keptPath(LARES_DOC_URI));
-        // The genuine seal stands beside the steward's other one (under the proposal key; no row key binds a payload).
+        // The genuine seal stands beside the steward's other one (under the proposal key; no record key binds a payload).
         realm.change((d) => {
           writeRealmBagRegistration(d, other, steward.signer, true);
           d.tiddlers[realmBagProposalKey(LARES_DOC_URI, steward.signer)] = { tiddler: { title: realmBagProposalKey(LARES_DOC_URI, steward.signer), text: JSON.stringify(genuine) } } as never;

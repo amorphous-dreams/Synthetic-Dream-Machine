@@ -61,7 +61,7 @@ describe("RED pulama-session-drops-with-socket", () => {
     expect(vessel.isUnlocked()).toBe(false);
     await expect(vessel.writeRecord("identity", HOT, Uint8Array.from([6]))).rejects.toBeInstanceOf(CustodyLocked);
     expect(await vessel.readRecord("identity", HOT)).toEqual({ reading: "locked" });
-    // The pūlama stays lit through the drop, and the row the session wrote stands.
+    // The pūlama stays lit through the drop, and the record the session wrote stands.
     expect(fx.kept.isUnlocked()).toBe(true);
     expect(await fx.kept.readRecord("identity", HOT)).toEqual({ reading: "opens", plaintext: Uint8Array.from([5]) });
 

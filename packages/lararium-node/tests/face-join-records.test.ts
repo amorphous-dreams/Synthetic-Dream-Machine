@@ -16,7 +16,7 @@ const A = "aa".repeat(16), B = "bb".repeat(16);
 let seat: SeatedScratchCustody | null = null;
 afterEach(async () => { await seat?.drop(); seat = null; });
 
-describe("a face's join rows rest in that face", () => {
+describe("a face's join entries rest in that face", () => {
   test("RED: B's address secret refuses to open or mint while B rests locked; CONTROL: A's own opens and rests in A's directory", async () => {
     seat = await seatScratchCustody("join-records");
     const a = await ensureFaceCustodyOfGroup(A);

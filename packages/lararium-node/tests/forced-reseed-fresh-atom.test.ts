@@ -21,7 +21,7 @@ vi.mock("../src/veil-island-rest.js", async (importActual) => {
       if (fault.afterGroup) {
         fault.afterGroup = false;
         fault.group = args[0];
-        throw new Error("planted after the group row");
+        throw new Error("planted after the group entry");
       }
       return actual.landCeremonyVeil(...args);
     },
@@ -31,7 +31,7 @@ vi.mock("../src/identity-anchors.js", async (importActual) => {
   const actual = await importActual<typeof import("../src/identity-anchors.js")>();
   return {
     ...actual,
-    // A STOP AFTER THE ANCHORS LAND: the row rests, and the founding stops before its bootstrap entry commits.
+    // A STOP AFTER THE ANCHORS LAND: the entry rests, and the founding stops before its bootstrap entry commits.
     persistIdentityAnchors: async (...args: Parameters<typeof actual.persistIdentityAnchors>) => {
       await actual.persistIdentityAnchors(...args);
       if (fault.afterAnchors) {
@@ -92,7 +92,7 @@ function removePlaneEntry(group: string): void {
   writeFileSync(larBootstrapPath(), JSON.stringify({ ...plugin, text: JSON.stringify(packed) }, null, 2));
 }
 
-async function groupRows(): Promise<Array<{ file: string; seed: Uint8Array }>> {
+async function groupEntries(): Promise<Array<{ file: string; seed: Uint8Array }>> {
   const files = faceRecordNames().filter((name) => /^face-atom-g[0-9a-f]{64}\.bin$/.test(name));
   return Promise.all(files.map(async (file) => {
     const seed = await readCustodyRecord("identity", file);
@@ -121,9 +121,9 @@ describe("a forced re-seed mints a fresh atom", () => {
       const archiveBytes = Buffer.from((await islandVeilRest().get("own", veilRestName(orphan)))!);
       removePlaneEntry(orphan);
 
-      // EACH ANCHORS ROW NAMES ITS FACE: handle 1 still stands under the orphan's PersonaGroup, so a re-seed that mints a new group
-      // there refuses (`anchors-face-mismatch`) before it writes any row of that group.
-      // NOTHING MOVES ON THE REFUSAL: every file under the root (custody rows, the store's plane documents and secret home with its
+      // EACH ANCHORS ENTRY NAMES ITS FACE: handle 1 still stands under the orphan's PersonaGroup, so a re-seed that mints a new group
+      // there refuses (`anchors-face-mismatch`) before it writes any entry of that group.
+      // NOTHING MOVES ON THE REFUSAL: every file under the root (custody entries, the store's plane documents and secret home with its
       // checkpoints, genesis, the bootstrap) reads byte for byte as it stood before the founding asked.
       const before = treeDigests(root);
       const refusal = await foundFace({ genesisDir, handleIndex: 1 }).catch((e: unknown) => e);
@@ -132,13 +132,13 @@ describe("a forced re-seed mints a fresh atom", () => {
       const moved = [...new Set([...before.keys(), ...after.keys()])].filter((f) => before.get(f) !== after.get(f));
       expect(moved, "the refused founding wrote nothing").toEqual([]);
       expect((await loadIdentityAnchors(1))?.personaGroupId, "handle 1 keeps the orphan's own anchors").toBe(orphan);
-      expect(readFileSync(groupRecordPath(orphan, faceAtomGroupFile(orphan))).equals(atomBytes), "the orphan's group atom row keeps its bytes").toBe(true);
+      expect(readFileSync(groupRecordPath(orphan, faceAtomGroupFile(orphan))).equals(atomBytes), "the orphan's group atom entry keeps its bytes").toBe(true);
       expect(Buffer.from((await islandVeilRest().get("own", veilRestName(orphan)))!).equals(archiveBytes), "the orphan's archive keeps its bytes at its island's rest").toBe(true);
-      // NEVER HALF-WRITTEN: the refusal reads before the new group's first row, so no group atom and no veil archive of another
+      // NEVER HALF-WRITTEN: the refusal reads before the new group's first entry, so no group atom and no veil archive of another
       // group stands beside the orphan's.
-      const rows = await groupRows();
+      const entries = await groupEntries();
       const zero = (await loadIdentityAnchors(0))!.personaGroupId;
-      expect(rows.map(({ file }) => file).sort(), "only persona zero's and the orphan's group atoms stand").toEqual([faceAtomGroupFile(zero), faceAtomGroupFile(orphan)].sort());
+      expect(entries.map(({ file }) => file).sort(), "only persona zero's and the orphan's group atoms stand").toEqual([faceAtomGroupFile(zero), faceAtomGroupFile(orphan)].sort());
       // The vessel's face records hold no veil archive at all: each rests at its island's rest, and the new group's never landed.
       expect(faceRecordNames().filter((name) => name.startsWith("veil-archive")), "no veil archive rests with the vessel").toEqual([]);
       expect(await islandVeilRest().get("own", veilRestName(zero)), "persona zero's archive rests at its island").not.toBeNull();
@@ -153,11 +153,11 @@ describe("a forced re-seed mints a fresh atom", () => {
     });
   }, 180_000);
 
-  test("control: re-entering a founding stopped after the group row keeps its seed", async () => {
+  test("control: re-entering a founding stopped after the group entry keeps its seed", async () => {
     const { root, genesisDir } = await rig();
     await withLarRoot(root, async () => {
       fault.afterGroup = true;
-      await expect(foundFace({ genesisDir, handleIndex: 1 })).rejects.toThrow("planted after the group row");
+      await expect(foundFace({ genesisDir, handleIndex: 1 })).rejects.toThrow("planted after the group entry");
       const stoppedGroup = fault.group;
       const stoppedSeed = (await loadFaceAtomOfGroup(stoppedGroup))!;
       expect(stoppedSeed).toHaveLength(32);
@@ -165,8 +165,8 @@ describe("a forced re-seed mints a fresh atom", () => {
       expect(resumed.alreadyStood).toBe(false);
       expect(resumed.personaGroupId, "the checkpoint re-lands the same group").toBe(stoppedGroup);
       expect(hex((await loadFaceAtomOfGroup(resumed.personaGroupId))!), "the checkpoint keeps the same seed").toBe(hex(stoppedSeed));
-      const rows = await groupRows();
-      expect(rows.filter(({ seed }) => hex(seed) === hex(stoppedSeed)), "exactly one row holds the stopped seed").toHaveLength(1);
+      const entries = await groupEntries();
+      expect(entries.filter(({ seed }) => hex(seed) === hex(stoppedSeed)), "exactly one entry holds the stopped seed").toHaveLength(1);
     });
   }, 180_000);
 

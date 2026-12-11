@@ -713,7 +713,7 @@ export const HAND_SEAM = "by-hand";
 export function surfaceCommit(root: string, tree: SyncedTree, seam: string = HAND_SEAM, spell: (file: string) => string = resolve, pending: ReadonlySet<string> = new Set()): SurfaceCommitResult {
   if (!SEAM.test(seam)) throw new SurfaceRefused("surface-seam-malformed", `a seam names one slug (a-z, 0-9, -), never ${JSON.stringify(seam)}`);
   if (!existsSync(join(root, ".git"))) throw new SurfaceRefused("surface-no-pool", `no pool stands at ${root}: run \`lares surface init\` (\`realm=<realm pet name>\` for a realm's wikis)`);
-  const bases = basesByPath(tree.rows()), shadows = basesByPath(tree.shadows().rows());
+  const bases = basesByPath(tree.entries()), shadows = basesByPath(tree.shadows().entries());
   const staged: string[] = [], apart: SurfaceApart[] = [], removed: string[] = [];
   const carriers = new Set<string>(), kapae = new Set<string>();
   const fileOf = (rel: string): string => join(root, ...rel.split("/"));
@@ -839,7 +839,7 @@ async function cmdCommit(args: ParsedArgs, doors: SurfaceDoors): Promise<number>
     : [faceRoot(doors.projections(), face!.petname)];
   for (const root of roots) if (!existsSync(join(root, ".git"))) throw new SurfaceRefused("surface-no-pool", `no pool stands at ${root}: run \`lares surface init\` (\`realm=<realm pet name>\` for a realm's wikis)`);
   const tree = doors.tree();
-  const bases = basesByPath(tree.rows());
+  const bases = basesByPath(tree.entries());
   const needsShore = roots.some((root) => changedPaths(root).some((rel) => {
     const content = rel.endsWith(".meta") ? rel.slice(0, -5) : rel;
     const file = join(root, ...content.split("/"));

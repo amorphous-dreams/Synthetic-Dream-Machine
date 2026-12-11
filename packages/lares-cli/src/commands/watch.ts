@@ -131,7 +131,7 @@ export async function cmdWatch(args: ParsedArgs): Promise<number> {
     for (const v of vanished.values()) files.add(v.file);
 
     const tree = openSyncedTree();     // fresh read — the projection moves under us
-    const { rows: entries, skipped } = scanFiles(root, [...files], toBag, tree, fileToUriForSource(root, source, { bags: larBagsDir(), wikis: larWikisDir(), ...projectionsDirs() }, tree));
+    const { entries: entries, skipped } = scanFiles(root, [...files], toBag, tree, fileToUriForSource(root, source, { bags: larBagsDir(), wikis: larWikisDir(), ...projectionsDirs() }, tree));
     const candidates = candidatesOf(entries);
 
     // A vanished address whose path scans present again has RETURNED (a checkout that re-creates the

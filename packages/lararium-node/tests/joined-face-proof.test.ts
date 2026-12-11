@@ -4,13 +4,13 @@
  * The node reads the proof from its join record and custody; the mesh's `openJoinedFaceSession` opens on it, over
  * the mesh's own session table, as the dial will.
  *
- *   J1  the face's join record and this vessel's custody row open a live session whose signer's certificate
- *       names the custody row's key, and that certificate verifies under it; the face's planes match the planes
+ *   J1  the face's join record and this vessel's custody record open a live session whose signer's certificate
+ *       names the custody record's key, and that certificate verifies under it; the face's planes match the planes
  *       the founding seeded under the group's `0x` id
- *   J2  a record carrying a sibling vessel's certificate (same face, same Nexus) opens nothing: the custody row
+ *   J2  a record carrying a sibling vessel's certificate (same face, same Nexus) opens nothing: the custody record
  *       names another key, so `chain-other-vessel`, and the table stays empty
  *   J3  a grant the root never signed reads as no grant (`grant-absent`); a scope the record never names reads
- *       `certificate-absent`; no join reads `join-absent`; a missing custody row reads `vessel-face-key-absent`
+ *       `certificate-absent`; no join reads `join-absent`; a missing custody record reads `vessel-face-key-absent`
  */
 import { createPrivateKey, createPublicKey, sign, verify } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
@@ -67,7 +67,7 @@ const openAt = async (table: SessionTable, at: FaceScope = scope) => {
 };
 
 describe("a joined vessel's session", () => {
-  test("J1 — the join record and the custody row open a session signed under this vessel's own key", async () => {
+  test("J1 — the join record and the custody record open a session signed under this vessel's own key", async () => {
     const face = await ensureFaceCustodyOfGroup(GROUP);
     await storeVesselFaceKey(face.ordinal, scope, VESSEL);
     await keepFaceJoinRecord({ personaGroup: GROUP, rootKey: publicOf(ROOT), certificates: [certificateOver(VESSEL)], grants: [grantBy(ROOT)] });

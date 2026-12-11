@@ -21,7 +21,7 @@ import { carrierHash } from "@lararium/mesh/crypto";
 import { INGEST_WAVE_LIMITS } from "@lararium/mesh/ingest-wave-budget";
 import { SyncedTree, syncedTreeKey, bagsFileToUri } from "@lararium/node";
 import { canonicalizeCarrierText } from "@lararium/tw5/carrier-canonical";
-import { INGEST_PAGE, scanFiles, candidatesOf, listCarriers, readCarrierAnswer, settleIngest, ingestVerdict, standingAfterWave, standingAfterFault, standsClean, NO_STANDING_ASKS, type StandingAsks, type ScanRow, type SubmitIngestOpts, submitIngest, type IngestDoors } from "../src/ingest-core.js";
+import { INGEST_PAGE, scanFiles, candidatesOf, listCarriers, readCarrierAnswer, settleIngest, ingestVerdict, standingAfterWave, standingAfterFault, standsClean, NO_STANDING_ASKS, type StandingAsks, type ScanEntry, type SubmitIngestOpts, submitIngest, type IngestDoors } from "../src/ingest-core.js";
 import type { SubmitResult } from "../src/verb-result.js";
 import { OutcomeUnknown } from "../src/local-connector.js";
 
@@ -43,7 +43,7 @@ const framed = (i: number): string =>
   `body ${i}\n\n<<^ code=\`&#x0003;\`>>\n\n<<^ code=\`&#x0004;\` to=\`?\`>>\n`;
 
 /** `n` carriers: a framed meme each, but every `plainEvery`-th one a frameless note the pure door cannot read. */
-function seed(n: number, plainEvery = 0): { tree: SyncedTree; candidates: ScanRow[] } {
+function seed(n: number, plainEvery = 0): { tree: SyncedTree; candidates: ScanEntry[] } {
   root = mkdtempSync(join(tmpdir(), "settles-every-entry-"));
   const dir = join(root, "bags", "@x", "ha.ka.ba", "lares", "api");
   mkdirSync(dir, { recursive: true });
@@ -52,15 +52,15 @@ function seed(n: number, plainEvery = 0): { tree: SyncedTree; candidates: ScanRo
     writeFileSync(join(dir, `note-${String(i).padStart(3, "0")}.mem`), plain ? `a frameless note ${i}\n` : framed(i));
   }
   const tree = new SyncedTree(join(root, "synced.json"));
-  const { rows: entries } = scanFiles(root, listCarriers(join(root, "bags", "@x"))!, BAG, tree, bagsFileToUri);
+  const { entries: entries } = scanFiles(root, listCarriers(join(root, "bags", "@x"))!, BAG, tree, bagsFileToUri);
   return { tree, candidates: candidatesOf(entries) };
 }
 
 /** The render the island's records hold for a carrier, as the fake island answers it. */
-const islandRender = (c: ScanRow): string => `sha256:${"0".repeat(56)}${c.uri.slice(-3)}render`.slice(0, 71);
+const islandRender = (c: ScanEntry): string => `sha256:${"0".repeat(56)}${c.uri.slice(-3)}render`.slice(0, 71);
 
 /** An island: decides each carrier of a wave, bounds its answer as the daemon's outcome does, and logs the wave. */
-function island(decide: (c: ScanRow, wave: number) => Record<string, unknown>) {
+function island(decide: (c: ScanEntry, wave: number) => Record<string, unknown>) {
   const waves: SubmitIngestOpts[] = [];
   const submit = async (opts: SubmitIngestOpts): Promise<SubmitResult> => {
     const wave = waves.push(opts);
@@ -70,15 +70,15 @@ function island(decide: (c: ScanRow, wave: number) => Record<string, unknown>) {
   };
   return { waves, submit };
 }
-const opts = (candidates: ScanRow[]): SubmitIngestOpts => ({ source: "file:///scratch", toBag: BAG, candidates, did: "did:test" });
+const opts = (candidates: ScanEntry[]): SubmitIngestOpts => ({ source: "file:///scratch", toBag: BAG, candidates, did: "did:test" });
 /**
  * ONE WAVE PAST THE AUDIT CAP. The settle crests its first pass under the per-document wave budget (`ingest-wave-pages`
  * proves that); these vectors prove what ONE wave's answer reads past the outcome's entry cap, so they lend the settle a
  * budget wide enough to keep every carrier in the one wave they name.
  */
 const ONE_WAVE = { limits: { count: 100_000, bytes: 2 ** 40, ops: 2 ** 40 } } as const;
-const refusal = (c: ScanRow) => ({ decision: "refuse", grade: "error", warnings: [`${c.uri}: torn frame refused`] });
-const landed = (c: ScanRow) => ({ decision: "ingest", grade: "clean", landed: 1, canonicalHash: islandRender(c) });
+const refusal = (c: ScanEntry) => ({ decision: "refuse", grade: "error", warnings: [`${c.uri}: torn frame refused`] });
+const landed = (c: ScanEntry) => ({ decision: "ingest", grade: "clean", landed: 1, canonicalHash: islandRender(c) });
 
 describe("the weld: a page rides under the outcome's entry cap", () => {
   test("INGEST_PAGE never exceeds AUDIT_ARRAY_CAP, and a full page answers with every entry whole", () => {
@@ -274,7 +274,7 @@ describe("past the cap every landed carrier still pins both sides of its base", 
     const dir = join(root, "bags", "@x", "ha.ka.ba", "lares", "api");
     writeFileSync(join(dir, "note-900.md"), framed(900));
     writeFileSync(join(dir, "note-900.md.meta"), `title: ${uriOf(900)}\ntype: text/markdown\n`);
-    const { rows: entries } = scanFiles(root, listCarriers(join(root, "bags", "@x"))!, BAG, tree, bagsFileToUri);
+    const { entries: entries } = scanFiles(root, listCarriers(join(root, "bags", "@x"))!, BAG, tree, bagsFileToUri);
     const candidates = candidatesOf(entries);
     expect(candidates.length).toBe(memes.length + 1);
     const beside = candidates.find((c) => c.uri === uriOf(900))!;
@@ -370,7 +370,7 @@ describe("a refusal never reads as applied", () => {
 describe("a watcher reads what it still owes at its stop, by address", () => {
   const gone = (uri: string) => ({ uri, syncedHash: "sha256:aa" });
   /** An island that applies the wave's deletions and names each as a tombstone. */
-  const applying = (decide: (c: ScanRow, wave: number) => Record<string, unknown>) => island(decide);
+  const applying = (decide: (c: ScanEntry, wave: number) => Record<string, unknown>) => island(decide);
 
   test("a refused carrier stays owed until a wave lands THAT carrier", async () => {
     const { tree, candidates } = seed(8);

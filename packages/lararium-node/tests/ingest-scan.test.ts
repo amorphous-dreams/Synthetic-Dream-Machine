@@ -14,8 +14,8 @@
  *   I6 the island submit maps the daemon island's answer onto the settle's result: done carries the summary, a refusal errors
  *   I7 the port's INGEST args: source under the plane, the bag, unattended, each carrier inline with its hashes
  *   I8 no cycle: the node never imports the CLI, and the vessel's after-live arms the watch with the ingest ports
- *   I9 a `derived` row (a render the island answered on its gradient) fails no wave: it reads accounted for, pins no base, and
- *      a row that warns gets named with its words
+ *   I9 a `derived` entry (a render the island answered on its gradient) fails no wave: it reads accounted for, pins no base, and
+ *      an entry that warns gets named with its words
  *   I10 ONE OWNER OF PENDING STATE: a wave lands its bases through the island that PROJECTS their bag (`islandBaseDoor`, the
  *      shore's `base` act), in that island's own tree, and sends carriers and files alone: the island reads every hash, its
  *      document and its heads itself. THE WATCH ECHO: the projector's own write echoes as a pool wave over a fresh tree; the
@@ -187,24 +187,24 @@ describe("I6 — the island submit answers the settle's result shape", () => {
   test("a done answer carries the summary; a refusal reads as an error with the island's words", async () => {
     const asked: Array<{ verb: string; args: Record<string, unknown> }> = [];
     const ok = is.islandIngestSubmit(async (verb, args) => { asked.push({ verb, args }); return { carriers: [] }; });
-    const row = { file: join(pool, "wikis", "daemon", "A.tid"), uri: "A", text: tid("A"), diskHash: carrierHash(tid("A")), syncedHash: null, status: "new" as const, ext: ".tid" };
-    const done = await ok({ source: join(pool, "wikis", "daemon"), toBag: WORKING, candidates: [row], did: "did:vessel", unattended: true });
+    const entry = { file: join(pool, "wikis", "daemon", "A.tid"), uri: "A", text: tid("A"), diskHash: carrierHash(tid("A")), syncedHash: null, status: "new" as const, ext: ".tid" };
+    const done = await ok({ source: join(pool, "wikis", "daemon"), toBag: WORKING, candidates: [entry], did: "did:vessel", unattended: true });
     expect(done.status).toBe("done");
     expect(done.results?.[VERB_RESULT_KEY]?.output).toEqual({ carriers: [] });
     expect(asked[0]!.verb).toBe("INGEST");
     const refused = is.islandIngestSubmit(async () => { throw new IslandVerbRefused("INGEST", "disk-wave-placement: no mirror"); });
-    const err = await refused({ source: join(pool, "wikis", "daemon"), toBag: WORKING, candidates: [row], did: "did:vessel" });
+    const err = await refused({ source: join(pool, "wikis", "daemon"), toBag: WORKING, candidates: [entry], did: "did:vessel" });
     expect(err.status).toBe("error");
     expect(err.errorMessage).toMatch(/disk-wave-placement/);
   });
 });
 
 describe("I9 — a derived render fails no wave", () => {
-  test("a `derived` row reads accounted for: the verdict holds, nothing stays owed, no base pins, and a row that warns gets named with its words", async () => {
+  test("a `derived` entry reads accounted for: the verdict holds, nothing stays owed, no base pins, and an entry that warns gets named with its words", async () => {
     const render = put("wikis/daemon/road.html", "<p>hand edit</p>");
     const quiet = put("wikis/daemon/echo.html", "<p>noted</p>");
     const warning = "\"road.html\" stands as the render of \"Road\"; this file's edit lands nothing: edit \"Road\"; this render follows";
-    const rows = [render, quiet].map((file) => ({ file, uri: file.endsWith("road.html") ? "road.html" : "echo.html", text: readFileSync(file, "utf8"), diskHash: carrierHash(readFileSync(file, "utf8")), syncedHash: null, status: "new" as const, ext: ".html" }));
+    const entries = [render, quiet].map((file) => ({ file, uri: file.endsWith("road.html") ? "road.html" : "echo.html", text: readFileSync(file, "utf8"), diskHash: carrierHash(readFileSync(file, "utf8")), syncedHash: null, status: "new" as const, ext: ".html" }));
     const submit = async () => ({
       status: "done" as const, requestId: "r1",
       results: { [VERB_RESULT_KEY]: { ok: true, output: { carriers: [
@@ -212,7 +212,7 @@ describe("I9 — a derived render fails no wave", () => {
         { uri: "echo.html", decision: "derived", rung: "source-stands", source: "Road" },
       ] } } },
     });
-    const settled = await is.settleIngest({ source: join(pool, "wikis", "daemon"), toBag: WORKING, candidates: rows, did: "did:vessel" }, tree, submit);
+    const settled = await is.settleIngest({ source: join(pool, "wikis", "daemon"), toBag: WORKING, candidates: entries, did: "did:vessel" }, tree, submit);
     expect(is.ingestVerdict(settled)).toEqual({ failed: false, message: null });
     expect(settled.unanswered).toEqual([]);
     expect([...settled.landed].sort()).toEqual(["echo.html", "road.html"]);
@@ -227,13 +227,13 @@ describe("I9 — a derived render fails no wave", () => {
 
 describe("I7 — the INGEST args the port sends", () => {
   test("source, bag, change id, unattended, and each carrier inline with its hashes", () => {
-    const row = { file: join(pool, "wikis", "daemon", "A.tid"), uri: "A", text: tid("A"), diskHash: carrierHash(tid("A")), syncedHash: null, status: "new" as const, ext: ".tid" };
-    const args = is.ingestWaveArgs({ source: join(pool, "wikis", "daemon"), toBag: WORKING, candidates: [row], did: "did:vessel", unattended: true, changeId: "c1" });
+    const entry = { file: join(pool, "wikis", "daemon", "A.tid"), uri: "A", text: tid("A"), diskHash: carrierHash(tid("A")), syncedHash: null, status: "new" as const, ext: ".tid" };
+    const args = is.ingestWaveArgs({ source: join(pool, "wikis", "daemon"), toBag: WORKING, candidates: [entry], did: "did:vessel", unattended: true, changeId: "c1" });
     expect(args["source-uri"]).toBe(join(pool, "wikis", "daemon"));
     expect(args["to-bag"]).toBe(WORKING);
     expect(args["change-id"]).toBe("c1");
     expect(args["unattended"]).toBe(true);
-    expect(args["carriers"]).toEqual([{ uri: "A", file: row.file, size: Buffer.byteLength(row.text), diskHash: row.diskHash, syncedHash: null, ext: ".tid", text: row.text }]);
+    expect(args["carriers"]).toEqual([{ uri: "A", file: entry.file, size: Buffer.byteLength(entry.text), diskHash: entry.diskHash, syncedHash: null, ext: ".tid", text: entry.text }]);
   });
 });
 
@@ -307,7 +307,7 @@ describe("I10 — one owner of pending state: a wave's bases land in the tree of
     expect(waves).toHaveLength(1);
     // THE CALLER SENDS THE PATH SET ALONE: no hash, no heads, no document crosses the door.
     expect(owner.acts).toEqual([{ op: "base", bag: WORKING, bases: [{ uri: "My Notes", file }] }]);
-    expect(new SyncedTree(dir).baseAt(key, file), "no headless row lands over the pending pin").toBeNull();
+    expect(new SyncedTree(dir).baseAt(key, file), "no headless entry lands over the pending pin").toBeNull();
     expect(projectorTree.waitingBases, "the pin counts the base that waits with it").toBe(1);
     expect(lines.some((l) => /1 base\(s\) .* wait on the island's pending pin/.test(l)), "the wave names what waits").toBe(true);
     // The seal arrives: the projector's pin lands, with its heads.
@@ -338,7 +338,7 @@ describe("I10 — one owner of pending state: a wave's bases land in the tree of
     expect(again.waves).toHaveLength(0);
   });
 
-  test("THE ISLAND NAMES ITS OWN DOCUMENT AND HEADS: whatever heads the wave's answer carried, the row holds the island's, and waits on their seal", async () => {
+  test("THE ISLAND NAMES ITS OWN DOCUMENT AND HEADS: whatever heads the wave's answer carried, the entry holds the island's, and waits on their seal", async () => {
     const dir = join(house, "tree");
     const file = put("wikis/daemon/My Notes.tid", tid("My Notes", "a hand's new words"));
     const key = syncedTreeKey(WORKING, "My Notes");
@@ -351,7 +351,7 @@ describe("I10 — one owner of pending state: a wave's bases land in the tree of
     const { sense } = shore();
     await is.poolIngestPorts({ pool, bags: { wiki: WORKING }, submit, sense, did: "did:vessel", tree: () => new SyncedTree(dir), base: islandShore(owner, { doc: "doc-working", heads: ["i1"] }).door, log: () => {} }).wave([file]);
     expect(owner.baseAt(key, file)).toMatchObject({ doc: "doc-working", heads: ["i1"] });
-    expect(new SyncedTree(dir).baseAt(key, file), "the row waits on its seal").toBeNull();
+    expect(new SyncedTree(dir).baseAt(key, file), "the entry waits on its seal").toBeNull();
     sealed.rested = true;
     await owner.settle();
     expect(new SyncedTree(dir).baseAt(key, file)).toMatchObject({ doc: "doc-working", heads: ["i1"] });
@@ -378,7 +378,7 @@ describe("I10 — one owner of pending state: a wave's bases land in the tree of
     expect(new SyncedTree(dir).size).toBe(0);
   });
 
-  test("A CROSS-ISLAND WAVE ROUTES TO THE ISLAND THAT PROJECTS THE BAG: the island that took the INGEST holds no mirror of it and pins nothing; the projecting island's row lands sealed, with its document", async () => {
+  test("A CROSS-ISLAND WAVE ROUTES TO THE ISLAND THAT PROJECTS THE BAG: the island that took the INGEST holds no mirror of it and pins nothing; the projecting island's entry lands sealed, with its document", async () => {
     const dir = join(house, "tree");
     const text = tid("My Notes", "a hand's new words");
     const file = put("wikis/daemon/My Notes.tid", text);
@@ -398,7 +398,7 @@ describe("I10 — one owner of pending state: a wave's bases land in the tree of
     expect(new SyncedTree(dir).baseAt(key, file)).toEqual({ path: file, disk: carrierHash(text), records: carrierHash(text), doc: "doc-wiki", heads: ["k1"] });
   });
 
-  test("A DOOR WITH NO OWNER BEHIND IT LANDS NOTHING: a fallen road, an island with no shore and a bag no island projects each count the bases owed, by name, and no row lands by the wave's own hand", async () => {
+  test("A DOOR WITH NO OWNER BEHIND IT LANDS NOTHING: a fallen road, an island with no shore and a bag no island projects each count the bases owed, by name, and no entry lands by the wave's own hand", async () => {
     const dir = join(house, "tree");
     const file = put("wikis/daemon/My Notes.tid", tid("My Notes", "a hand's new words"));
     const key = syncedTreeKey(WORKING, "My Notes");
@@ -410,7 +410,7 @@ describe("I10 — one owner of pending state: a wave's bases land in the tree of
     expect(new SyncedTree(dir).baseAt(key, file)).toBeNull();
     expect(lines.some((l) => /1 base\(s\) .* reached no owner \(the island fell\)/.test(l))).toBe(true);
     await wave([async () => ({ ok: false, refusal: "no-disk-shore", why: "this island mounts no disk projection" }), async () => ({ ok: false, refusal: "bag-unprojected", why: "no mirror of the bag" })]);
-    expect(new SyncedTree(dir).baseAt(key, file), "no doc-less row lands where no island projects the bag").toBeNull();
+    expect(new SyncedTree(dir).baseAt(key, file), "no doc-less entry lands where no island projects the bag").toBeNull();
     expect(lines.some((l) => /1 base\(s\) .* reached no owner \(no island projects /.test(l))).toBe(true);
     // A seat's line refuses at the door by name, and that too lands nothing.
     await wave([async () => ({ ok: false, refusal: "shore-answer-incomplete", why: "the island read the base ask as incomplete" })]);
@@ -430,14 +430,14 @@ describe("I10 — one owner of pending state: a wave's bases land in the tree of
     const hash = carrierHash(text), rendered = carrierHash("the records' render");
     const owner = new SyncedTree(dir);
     owner.set(syncedTreeKey(WORKING, "Old Name"), gone, hash, rendered, "doc-working", ["h1"]);
-    const row = { file: moved, uri: "New Name", text, diskHash: hash, syncedHash: null, status: "new" as const, ext: ".tid" };
-    expect(is.applyConfirmedRenames(owner, WORKING, [row], { renames: [{ fromUri: "Old Name", toUri: "New Name" }] })).toBe(1);
+    const entry = { file: moved, uri: "New Name", text, diskHash: hash, syncedHash: null, status: "new" as const, ext: ".tid" };
+    expect(is.applyConfirmedRenames(owner, WORKING, [entry], { renames: [{ fromUri: "Old Name", toUri: "New Name" }] })).toBe(1);
     const fresh = new SyncedTree(dir);
     expect(fresh.baseAt(syncedTreeKey(WORKING, "New Name"), moved)).toEqual({ path: moved, disk: hash, records: rendered, doc: "doc-working", heads: ["h1"] });
     expect(fresh.bases(syncedTreeKey(WORKING, "Old Name")), "the source's base left with its file").toEqual([]);
   });
 
-  test("A RENAME IN A TREE ITS CALLER OWNS: over a pin of the same agreement it waits with the pin, and lands no row of its own", async () => {
+  test("A RENAME IN A TREE ITS CALLER OWNS: over a pin of the same agreement it waits with the pin, and lands no entry of its own", async () => {
     const dir = join(house, "tree");
     const text = tid("New Name", "the same words");
     const moved = put("wikis/daemon/New Name.tid", text);
@@ -446,8 +446,8 @@ describe("I10 — one owner of pending state: a wave's bases land in the tree of
     // The island's projector already pinned the re-homed carrier at its new file, and that pin waits.
     owner.set(syncedTreeKey(WORKING, "New Name"), moved, hash, hash, "doc-working", ["h2"]);
     await owner.settle();
-    const row = { file: moved, uri: "New Name", text, diskHash: hash, syncedHash: null, status: "new" as const, ext: ".tid" };
-    const answer = is.landBases(owner, WORKING, is.renameBaseAsksOf([row], { renames: [{ fromUri: "Old Name", toUri: "New Name" }] }), "doc-working");
+    const entry = { file: moved, uri: "New Name", text, diskHash: hash, syncedHash: null, status: "new" as const, ext: ".tid" };
+    const answer = is.landBases(owner, WORKING, is.renameBaseAsksOf([entry], { renames: [{ fromUri: "Old Name", toUri: "New Name" }] }), "doc-working");
     expect(answer).toMatchObject({ recorded: 0, waiting: 1 });
     expect(owner.baseAt(syncedTreeKey(WORKING, "New Name"), moved)?.heads).toEqual(["h2"]);
     expect(new SyncedTree(dir).baseAt(syncedTreeKey(WORKING, "New Name"), moved)).toBeNull();

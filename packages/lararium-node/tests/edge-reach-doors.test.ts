@@ -247,7 +247,7 @@ describe("two faces open and none named: no door picks a face", () => {
     });
     expect(other).toEqual({ anchors: [], kept: [] });                       // the face that did not act keeps its ledger as it stood
   });
-  it("RED — the seal roll anchors by authority: the carriage anchor is the place's row and lands with no face; the edge row resolves its face before any write, two open and none named refuse, and named, the face's realm anchor lands", async () => {
+  it("RED — the seal roll anchors by authority: the carriage anchor is the place's record and lands with no face; the edge record resolves its face before any write, two open and none named refuse, and named, the face's realm anchor lands", async () => {
     const { opened, openedEpoch } = await seatCharter();
     const closing = foundingRoster(readNexusDoc(larSealHome()));
     await direct(runCabalVouch)({ face: 0, joiner: await nymOf(13), realm: REALM });

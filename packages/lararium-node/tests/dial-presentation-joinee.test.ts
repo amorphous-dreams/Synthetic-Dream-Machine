@@ -141,7 +141,7 @@ const compose = (j: Joinee, over: Partial<Parameters<typeof composeDialPresentat
 async function standHearth(j: Joinee) {
   const record = (await readFaceJoinRecord(GROUP))!;
   await noteIssuedFaceKeys({ personaGroup: GROUP, rootKey: record.rootKey, device: JOINEE_DEVICE, certificates: record.certificates as never });
-  // ONE PROCESS HOLDS BOTH ENDS, so the joinee's record and the hearth's share one custody row. The hearth's own record
+  // ONE PROCESS HOLDS BOTH ENDS, so the joinee's record and the hearth's share one custody record. The hearth's own record
   // holds ITS certificates, never the joinee's: the joinee's key reaches the hearth's book through the issued note alone.
   const book = faceDeviceBook({ records: async () => [{ ...(await readFaceJoinRecord(GROUP))!, certificates: [] }], ownVesselKey: async () => FOUNDER_DEVICE });
   await book.refresh();

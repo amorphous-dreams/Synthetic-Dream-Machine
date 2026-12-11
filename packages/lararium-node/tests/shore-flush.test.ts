@@ -11,7 +11,7 @@
  *       shore carriers' addresses (lar:///carriage.disk.reads, lar:///carriage.disk.flushes).
  *   S5  a lit sibling's shore answers by its face (`answerShoreSeats`): an act naming `face` reaches that face's projector (the
  *       worn one's or a sibling's) and names the face; a face with no projector refuses `face-unprojected`; a flush naming no
- *       face reaches the worn projector and every lit sibling's, each sibling row naming its face.
+ *       face reaches the worn projector and every lit sibling's, each sibling tiddler naming its face.
  *   S7  the `base` act pins only an agreement the island reads itself (one owner of pending state): a caller names a carrier
  *       and a file, and no hash, heads or document it sends lands; a file the island cannot read and a file whose words differ
  *       pin nothing; a bag the projector holds no mirror of refuses `bag-unprojected`; a seat lands none (the socket's gate and
@@ -233,14 +233,14 @@ describe("the shore's flush", () => {
     // The rest answers: each pin lands with the island's document and heads, never the caller's, and the counts read zero.
     rest.reading = "rested";
     expect(await shoreFlush(projector)).toMatchObject({ pendingPinCount: 0, pendingPinUnreadCount: 0, waitingBaseCount: 0 });
-    const rows = new SyncedTree(dir).rows().map((r) => r.base);
-    expect(rows.map((r) => r.path).sort()).toEqual([copy, file].sort());
-    for (const row of rows) expect(row).toMatchObject({ doc: "doc-lares", heads: ["h1"] });
-    expect(rows.some((r) => r.disk === made.disk || r.records === made.records)).toBe(false);
+    const tiddlers = new SyncedTree(dir).entries().map((r) => r.base);
+    expect(tiddlers.map((r) => r.path).sort()).toEqual([copy, file].sort());
+    for (const tiddler of tiddlers) expect(tiddler).toMatchObject({ doc: "doc-lares", heads: ["h1"] });
+    expect(tiddlers.some((r) => r.disk === made.disk || r.records === made.records)).toBe(false);
     await projector.stop();
   });
 
-  test("RED S6 — the shore's removal answers read hand-only per op, on the shore verb and through wiki-act; the stuck faces read off the rows", () => {
+  test("RED S6 — the shore's removal answers read hand-only per op, on the shore verb and through wiki-act; the stuck faces read off the tiddlers", () => {
     for (const op of ["restore", "remove"]) {
       expect(shoreHandCode("shore", { op })).toBe(SHORE_HAND_CODE);
       expect(shoreHandCode("wiki-act", { verb: "shore", args: { op } })).toBe(SHORE_HAND_CODE);

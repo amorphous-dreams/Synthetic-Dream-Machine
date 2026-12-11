@@ -429,7 +429,7 @@ export async function standVessel() {
       const env = envelopeOf(done.stdout);
       if (env?.ok !== true) throw new Error(`get refused (exit ${done.status}): ${JSON.stringify(env?.error ?? String(done.stderr ?? "").slice(-300))}`);
       const records = {};
-      for (const row of env.data?.rows ?? []) records[row.title] = String(row.fields?.text ?? "");
+      for (const row of env.data?.entries ?? []) records[row.title] = String(row.fields?.text ?? "");
       const carriers = {};
       for (const title of Object.keys(records)) if (/^lar:\/\/\/[^/#.]+\.[^/#.]+\.[^/#]+$/.test(title)) carriers[title] = {};
       return { carriers, records };

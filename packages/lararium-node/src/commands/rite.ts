@@ -1,5 +1,5 @@
 /**
- * rite — the store holder runs a rite's rows against the daemon wiki: `begin`, `land`, `abandon`, `receipts`.
+ * rite — the store holder runs a rite's entries against the daemon wiki: `begin`, `land`, `abandon`, `receipts`.
  *
  * A rite that takes the vessel down keeps a tessera (a kūkulu keeps one per lit face and begins every face or none, `beginLitFaces`): `begin` derives the head's tree (out of the checkout's object store, `gitTreeOf`, no git binary; a `keep` derives its bundle id from the staged bundle itself, `riteTreeOf`), returns the
  * rite's lei at that head (the count and the reach judged in the mesh core; the signed lei, with a `push` lei's ward co-sign, stands as the consent) and rests the guest half BEFORE the caller takes the vessel down; `land` rests the
@@ -9,7 +9,7 @@
  * kūkulu carries to the pūlama (the line's lei and this vessel's vouch over the image the host built) and rests it in the
  * house's config home for the next vessel (`kukulu-offer`).
  *
- * THE LEI CARRIES THE GRANT. No spending row here reads hand-only: the hand strung the lei under the ward, and any seat holding
+ * THE LEI CARRIES THE GRANT. No spending entry here reads hand-only: the hand strung the lei under the ward, and any seat holding
  * the line may spend it.
  *
  * A KŪKULU SUPERSEDES A STALE BEGIN: a kukulu `begin` naming `supersedes` sets those halves down first (`supersedeBegins`), as the
@@ -17,14 +17,14 @@
  *
  * A BEGUN RITE SETS DOWN BY THE HAND. `abandon` sets one stale begun half down (`abandonRite`, a kāpae over it): the mark rests
  * beside the half naming the hand, no return spends, no host half rests, and the line frees for a fresh begin. It stays the
- * hand's act: the socket's one hand gate refuses a seat `hand-act-only` (`STORE_DOOR_HAND_CODES`) before this row runs, and the
+ * hand's act: the socket's one hand gate refuses a seat `hand-act-only` (`STORE_DOOR_HAND_CODES`) before this entry runs, and the
  * CLI reads its own branch the same way (`lares rite land abandon=true`). So a stale half (a tag-moved one) never clears by a hand
  * landing that records par over an image the vessel never ran.
  *
  * THE VESSEL SIGNS AS THIS DEVICE'S ATOM IN THE FACE. A return and each tessera half rest as the vessel's
  * witness, and a swarm record stays device-local, so the trust names this device's own atom as the vessel and no other key.
  *
- * With no standing daemon wiki every row refuses by name before a face loads.
+ * With no standing daemon wiki every entry refuses by name before a face loads.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness
  */
 import type { Repo } from "@automerge/automerge-repo";
@@ -143,7 +143,7 @@ export async function beginLitFaces<C>(
     catch (e) {
       if (!(e instanceof SwarmRefused)) throw e;
       // ONE LINE, EVERY LIT FACE'S LEI: each face's kukulu lei rests under the branch's one line on the shared wiki, so a face
-      // whose hand strung none there reads the other faces' rows as another group's. That face has no lei here, and waits.
+      // whose hand strung none there reads the other faces' entries as another group's. That face has no lei here, and waits.
       if (e.code === "swarm-lei-absent" || e.code === "swarm-lei-group") { waits.push(`h${ordinal}`); continue; }
       throw new SwarmRefused(e.code, `the lit face h${ordinal} refuses, so no face's return is claimed: ${e.message}`);
     }
@@ -242,7 +242,7 @@ export async function setHalfDown(
 /**
  * THE LANDING NAMES ITS FACE (course land-names-its-face). A landing or an abandon acts as one face, and a begun half another face
  * rested (a keep acts as the keep's face) verifies as no record under it: `rite-begun-absent … (group)`, with no cure. This reads the
- * raw guest row's group and names the face that carries it with the `face=` cure, or, where no lit face carries it (shut or
+ * raw guest entry's group and names the face that carries it with the `face=` cure, or, where no lit face carries it (shut or
  * rehived), its group and the wear that lights it. Any other refusal, or a half that stands nowhere, passes as it came.
  */
 export async function tesseraFaceRefusal(e: unknown, wiki: SwarmWikiPort, tessera: string, faceOf: ReadonlyMap<string, string>, act: "land" | "abandon"): Promise<unknown> {
@@ -281,7 +281,7 @@ export function offerVouchesOf(text: string | null, faceOfGroup: ReadonlyMap<str
   return out;
 }
 
-/** One lit face as a kūkulu row reads it: the offer's parts beside the device atom that signs its rite's halves. */
+/** One lit face as a kūkulu entry reads it: the offer's parts beside the device atom that signs its rite's halves. */
 type RiteFace = KukuluOfferFace & { readonly vessel: SwarmSignerPort };
 
 /**
@@ -340,7 +340,7 @@ export async function runRiteVerb(opts: {
     const face = await riteFaceOf(opts.repo, opts.catalogUrl, ordinal);
     return (await conferre(wiki, face.trust, face.group)).red;
   };
-  /** Each lit face's group, named by its face, so a raw row (a pending half, a vouch) names the face that carries it. */
+  /** Each lit face's group, named by its face, so a raw entry (a pending half, a vouch) names the face that carries it. */
   const facesOfGroups = async (lit: readonly number[]): Promise<Map<string, string>> => {
     const out = new Map<string, string>();
     for (const ordinal of lit) out.set((await riteFaceOf(opts.repo, opts.catalogUrl, ordinal)).group, `h${ordinal}`);

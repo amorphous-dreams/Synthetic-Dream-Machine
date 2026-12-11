@@ -158,7 +158,7 @@ describe.skipIf(coreBlobSkip)(
     // whole-file echo, so the PER-MEMBER echo is what noops each one)
     const carrier = await runIngest(composite, engine, jsonArgs([{ title: "Alpha", text: "a" }, { title: "Beta", text: "b" }]));
     expect(memberDecisions(carrier)).toEqual({ Alpha: "noop", Beta: "noop" });
-    expect(carrier["decision"]).toBe("noop");     // no member moved, none dropped: the whole file reads noop, and a noop row pins its base too
+    expect(carrier["decision"]).toBe("noop");     // no member moved, none dropped: the whole file reads noop, and a noop record pins its base too
     expect(carrier["landed"]).toBe(0);
   });
 

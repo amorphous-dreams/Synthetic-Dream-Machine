@@ -81,7 +81,7 @@ export async function standFoundedIsland(teardown: Array<() => void>, opts: { co
     secretStore: new AutomergeDocStore(secret.secretHandle, SECRET_HOME_ID), secretRest: secret.secretRest,
     // The island's answer store (`answer-home`): memory alone.
     answers: answerStore(),
-    // The vessel's fixed-title state (its secret home): the lease slots, the device pointers and the share rows rest here.
+    // The vessel's fixed-title state (its secret home): the lease slots, the device pointers and the share records rest here.
     vesselState: vesselStateStoreOf(secret.secretHandle),
   } as never;
   const atom = faceAtomKeyFromSeed(cer.atomSeed, cer.personaGroupId);

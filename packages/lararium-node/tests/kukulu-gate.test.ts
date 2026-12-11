@@ -53,7 +53,7 @@ async function stand(more: { halfRests?: (records: SwarmWikiPort, kept: CustodyH
   const records: SwarmWikiPort = pulamaRecords(dir);
   let raised: string | null = IMAGE;
   fx = await standPulama("kukulu-gate", (kept: CustodyHolder) => kukuluGate({
-    // The product's own reading of the hand: the face's root key, off its roster row, through the seated holder.
+    // The product's own reading of the hand: the face's root key, off its roster record, through the seated holder.
     holder: kept, hand: (ordinal) => loadPersonaGroupRootVerifyingKey(ordinal), rite: kukuluRiteOver(records), image: () => raised,
     ...(more.halfRests ? { halfRests: more.halfRests(records, kept) } : {}),
   }));
@@ -171,13 +171,13 @@ describe("RED the orphan offer reads as no offer (Kubernetes ownerReferences)", 
 });
 
 describe("RED pulama-refuses-an-unvouched-kukulu", () => {
-  test("no vouch, a lone lei, unstrung row or vouch outside an array, a forged vouch, a vouch another key signed, a lei a stranger strung and a lei for another branch each open no session and claim no return", async () => {
+  test("no vouch, a lone lei, unstrung record or vouch outside an array, a forged vouch, a vouch another key signed, a lei a stranger strung and a lei for another branch each open no session and claim no return", async () => {
     const s = await stand();
     const lei = await s.string({ reach: "wide", returns: 3 });
     const v = await s.vouch();
     expect(await s.hello({})).toBe("pulama-image-unadmitted");
     expect(await s.hello({ lei: [lei] })).toBe("kukulu-unvouched");
-    // The offer's lei and unstrung rows ride arrays: a lone row outside one refuses by the offer's shape.
+    // The offer's lei and unstrung records ride arrays: a lone record outside one refuses by the offer's shape.
     expect(await s.hello({ lei, vouch: [v] })).toBe("kukulu-lei-shape");
     expect(await s.hello({ lei: null, vouch: [v] })).toBe("kukulu-lei-shape");
     expect(await s.hello({ lei: [lei], unstrung: lei, vouch: [v] })).toBe("kukulu-unstrung-shape");
@@ -317,9 +317,9 @@ describe("RED the lit set draws one kūkulu lei per lit face", () => {
     const halves = await s.records.list(swarmTesseraPrefix());
     const tesserae = [...new Set(halves.map((t) => t.slice(swarmTesseraPrefix().length).split("/")[0]!))].sort();
     expect(tesserae).toHaveLength(2);
-    const row = JSON.parse((await s.records.read(pulamaAdmittedTitle(IMAGE)))!) as SignedPulamaAdmit;
-    expect(row.body).toMatchObject({ act: "image-admitted", by: "rite", faces: [{ ordinal: 0 }, { ordinal: 2 }] });
-    const named = (row.body as { tesserae?: ReadonlyArray<{ ordinal: number; tessera: string }> }).tesserae ?? [];
+    const record = JSON.parse((await s.records.read(pulamaAdmittedTitle(IMAGE)))!) as SignedPulamaAdmit;
+    expect(record.body).toMatchObject({ act: "image-admitted", by: "rite", faces: [{ ordinal: 0 }, { ordinal: 2 }] });
+    const named = (record.body as { tesserae?: ReadonlyArray<{ ordinal: number; tessera: string }> }).tesserae ?? [];
     expect(named.map((t) => t.ordinal)).toEqual([0, 2]);
     expect(named.map((t) => t.tessera).sort()).toEqual(tesserae);
     await vessel.lock();
@@ -363,7 +363,7 @@ describe("RED the lit set draws one kūkulu lei per lit face", () => {
 });
 
 describe("RED the admitted image serves every face founded, the lit ones (L4)", () => {
-  /** An admitted set stub: the row names `faces`, as the admission records carry a lit set. */
+  /** An admitted set stub: the record names `faces`, as the admission records carry a lit set. */
   const admittedSet = (faces: () => ReadonlyArray<{ fcid: string; ordinal: number }>) => {
     const reserved: unknown[] = [];
     const admissions = {
@@ -381,7 +381,7 @@ describe("RED the admitted image serves every face founded, the lit ones (L4)", 
     lent = [{ fcid: s.faces[0]!.fcid, ordinal: 0 }, { fcid: s.faces[2]!.fcid, ordinal: 2 }];
     const vessel = s.fx.vessel({});
     expect((await vessel.unlock([])).reading).toBe("opens");
-    // THE ADMISSION'S FACES NAME ITS PROOF, NEVER THE REACH: h1, lit and outside the row, serves too.
+    // THE ADMISSION'S FACES NAME ITS PROOF, NEVER THE REACH: h1, lit and outside the record, serves too.
     expect(vessel.litSet()).toEqual([0, 1, 2]);
     expect(vessel.waiting()).toEqual([]);
     expect(await vessel.readRecord("identity", faceAtomGroupFile(GROUPS[1]))).toMatchObject({ reading: expect.any(String) });
@@ -419,7 +419,7 @@ describe("RED the admitted image serves every face founded, the lit ones (L4)", 
     expect(await bare.hello({ lei: [await bare.string(0)], vouch: [await signKukuluVouch({ group: GROUPS[0]!, branch: BRANCH, head: HEAD, tree: TREE, image: "sha256:" + "a0".repeat(32) }, await vouchSignerOf(bare.fx.local))] })).toBe("pulama-image-unadmitted");
   });
 
-  test("an admission row whose faces read no lit set refuses the hello by the set's own reading and rests no re-service", async () => {
+  test("an admission record whose faces read no lit set refuses the hello by the set's own reading and rests no re-service", async () => {
     const reserved: unknown[] = [];
     const admissions = {
       admitted: async () => ({ refusal: "lit-faces-empty", message: "lit-faces-empty: a lit set names at least one face" }),

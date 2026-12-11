@@ -10,7 +10,7 @@
  * ── WHAT RESTS, AND WHERE ───────────────────────────────────────────────────────────────────────
  *   hoala/lei/<cid>           `hoala-strung`: the lei itself, under the pūlama's key (its returns, the closure it licenses, the
  *                               image and the faces lit at the stringing). The cid names the lei everywhere below.
- *   hoala/slot                `hoala-slot`: ONE row, the sealed keys for the return that comes next. It carries what a keeper
+ *   hoala/slot                `hoala-slot`: ONE record, the sealed keys for the return that comes next. It carries what a keeper
  *                               vest carries (the node key and each lit face's custody key, `keeperPayloadPack`), sealed to one
  *                               X25519 key (`sealed-box`), bound by the seal's salt to the lei, the closure and the count `n` of
  *                               returns spent so far, and signed under the pūlama's key. It rests in the pūlama's STATE directory
@@ -54,7 +54,7 @@
  * a RESTARTED keeper alone.
  *
  * ── UNSTRING: REVOKE WINS ───────────────────────────────────────────────────────────────────────
- * `hoalaUnstring` asks no route and no light: it destroys the device key (overwritten, then unlinked), clears the slot row and
+ * `hoalaUnstring` asks no route and no light: it destroys the device key (overwritten, then unlinked), clears the slot record and
  * rests the unstring's word. Destroying lowers power alone, so a locked keeper unstrings as a lit one does.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/the-worn-house#/the-restart-lei
  */
@@ -168,7 +168,7 @@ export function hoalaDevice(dir: string): HoalaDevice {
 
 type SignedSlot = SignedPulamaAdmit & { readonly body: HoalaSlotBody };
 
-/** The slot row's shape, read before any key stands (an unlit keeper verifies no signature): null where none rests or it reads no slot. */
+/** The slot record's shape, read before any key stands (an unlit keeper verifies no signature): null where none rests or it reads no slot. */
 export async function hoalaSlotRead(records: SwarmWikiPort): Promise<{ readonly slot: SignedSlot; readonly text: string } | null> {
   const text = await records.read(hoalaSlotTitle());
   if (text === null || text === "") return null;
@@ -192,7 +192,7 @@ export async function hoalaStanding(records: SwarmWikiPort): Promise<{ readonly 
   return { lei: b.lei, returns: b.returns, left: Math.max(0, b.returns - b.n), closure: b.closure, ...(typeof b.prior === "string" ? { prior: b.prior } : {}), faces: b.faces.flatMap((f) => (Number.isSafeInteger(f?.ordinal) ? [f.ordinal] : [])).sort((x, y) => x - y) };
 }
 
-/** Seal one payload for return `n` to a FRESH device key: the key rests first, the slot row switches, the keys before it die. */
+/** Seal one payload for return `n` to a FRESH device key: the key rests first, the slot record switches, the keys before it die. */
 async function sealSlot(records: SwarmWikiPort, by: KukuluSigner, device: HoalaDevice, at: { readonly lei: string; readonly returns: number; readonly n: number; readonly closure: string; readonly prior?: string | null; readonly payload: VestPayload }): Promise<SignedSlot> {
   const minted = mintSealedBoxRecipient();
   const to = hex(minted.pub);
@@ -207,14 +207,14 @@ async function sealSlot(records: SwarmWikiPort, by: KukuluSigner, device: HoalaD
   } finally { plain.fill(0); minted.secret.fill(0); }
 }
 
-/** Why a lei ended, as the slot's row names it once nothing rests: the next waking reads its refusal off this word. */
+/** Why a lei ended, as the slot's record names it once nothing rests: the next waking reads its refusal off this word. */
 type HoalaEnded = "returns-spent" | "unstrung" | "refused" | "superseded";
-/** Clear what rests: every device key dies, and the slot's row turns to the bare word of how the lei ended (no key, no box). */
+/** Clear what rests: every device key dies, and the slot's record turns to the bare word of how the lei ended (no key, no box). */
 async function destroy(records: SwarmWikiPort, device: HoalaDevice, ended: HoalaEnded, lei: string | null): Promise<void> {
   device.drop();
   if (lei !== null || (await records.read(hoalaSlotTitle())) !== null) await records.write(hoalaSlotTitle(), JSON.stringify({ ended, lei }));
 }
-/** How the last lei ended, off the slot's row: null where no row rests or it names no ending. */
+/** How the last lei ended, off the slot's record: null where no record rests or it names no ending. */
 async function endedOf(records: SwarmWikiPort): Promise<{ readonly ended: string; readonly lei: string | null } | "malformed" | null> {
   const text = await records.read(hoalaSlotTitle());
   if (text === null || text === "") return null;
@@ -270,7 +270,7 @@ export async function hoalaOpen(records: SwarmWikiPort, device: HoalaDevice, at:
 async function standingSlot(records: SwarmWikiPort, device: HoalaDevice, at: { readonly closure: string | null }): Promise<{ readonly slot: SignedSlot; readonly text: string } | HoalaRefusal> {
   const read = await hoalaSlotRead(records);
   if (read === null) {
-    // NOTHING RESTS: the row names how the last lei ended (its returns spent, a hand's unstring), or no lei ever stood.
+    // NOTHING RESTS: the record names how the last lei ended (its returns spent, a hand's unstring), or no lei ever stood.
     const ended = await endedOf(records);
     if (ended === null) return refuse("hoala-lei-absent", `no hoʻāla lei stands at this keeper; ${HOALA_HAND_CURE}`);
     if (ended === "malformed") return refuse("hoala-slot-malformed", `the hoʻāla lei's slot reads as no slot; ${HOALA_HAND_CURE}`);

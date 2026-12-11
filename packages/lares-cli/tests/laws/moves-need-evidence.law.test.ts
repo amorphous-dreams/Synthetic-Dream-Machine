@@ -19,7 +19,7 @@ import { join } from "node:path";
 import { SyncedTree, syncedTreeKey } from "@lararium/node";
 import { carrierHash } from "@lararium/mesh/crypto";
 import { pairedDeletions } from "../../src/commands/watch.js";
-import { resolveRenames, scanSource, type ScanRow } from "../../src/ingest-core.js";
+import { resolveRenames, scanSource, type ScanEntry } from "../../src/ingest-core.js";
 
 type Cand = { diskHash: string; status: string };
 const hashes = fc.constantFrom("h0", "h1", "h2", "h3");
@@ -86,8 +86,8 @@ describe("L11 · resolveRenames pairs a tree source with an entry only on unique
   const TO = "lar:///ha.ka.ba/bags/x/notes";
   const srcUri = (i: number) => `lar:///ha.ka.ba/lares/api/gone${i}`;
   const entryUri = (i: number) => `lar:///ha.ka.ba/lares/api/arr${i}`;
-  const entry = (i: number, diskHash: string, status: ScanRow["status"]): ScanRow =>
-    ({ uri: entryUri(i), file: `/disk/arr${i}.md`, diskHash, status } as ScanRow);
+  const entry = (i: number, diskHash: string, status: ScanEntry["status"]): ScanEntry =>
+    ({ uri: entryUri(i), file: `/disk/arr${i}.md`, diskHash, status } as ScanEntry);
 
   /** The tree speaks real `sha256:` digests, so a generated label maps to the hash of a body that carries it. */
   const real = (label: string) => carrierHash(`# ${label}\n\nbody ${label}\n`);
@@ -97,7 +97,7 @@ describe("L11 · resolveRenames pairs a tree source with an entry only on unique
       const tree = new SyncedTree(join(dir, "synced.json"));
       const src = order === 0 ? sources.map((h, i) => [i, h] as const) : shuffle(sources.map((h, i) => [i, h] as const), order);
       for (const [i, h] of src) tree.set(syncedTreeKey(TO, srcUri(i)), `/disk/gone${i}.md`, real(h));
-      const entries = arrivals.map((c, i) => entry(i, real(c.diskHash), c.status as ScanRow["status"]));
+      const entries = arrivals.map((c, i) => entry(i, real(c.diskHash), c.status as ScanEntry["status"]));
       const out = resolveRenames(order === 0 ? entries : shuffle(entries, order + 7), TO, tree);
       return { entries: out.entries.map((r) => [r.uri, r.status, r.renameFrom ?? null] as const).sort(), dels: out.renameDeletions.map((d) => d.uri).sort() };
     } finally { rmSync(dir, { recursive: true, force: true }); }
@@ -150,7 +150,7 @@ describe("L11 · scanSource reports each real carrier as read", () => {
       const src = join(root, "bags", "@x");
       const tree = new SyncedTree(join(root, "synced.json"));
       olds.forEach((o, i) => writeFileSync(join(dir, `old${i}.md`), body(o.c)));
-      for (const r of scanSource(root, src, TO, tree)!.rows) tree.set(syncedTreeKey(TO, r.uri), r.file, r.diskHash);
+      for (const r of scanSource(root, src, TO, tree)!.entries) tree.set(syncedTreeKey(TO, r.uri), r.file, r.diskHash);
       olds.forEach((o, i) => {
         if (o.fate === "vanish") rmSync(join(dir, `old${i}.md`));
         else if (typeof o.fate === "number") writeFileSync(join(dir, `old${i}.md`), body(o.fate));
@@ -164,7 +164,7 @@ describe("L11 · scanSource reports each real carrier as read", () => {
       expect(observed(), "the scan leaves every landed observation where it stood").toEqual(before);
       expect("renameDeletions" in scan, "renameDeletions rides only when a pair holds").toBe((scan.renameDeletions ?? []).length > 0);
       return {
-        entries: scan.rows.map((r) => [r.uri, r.status, r.renameFrom ?? null] as const).sort(),
+        entries: scan.entries.map((r) => [r.uri, r.status, r.renameFrom ?? null] as const).sort(),
         dels: (scan.renameDeletions ?? []).map((d) => d.uri).sort(),
       };
     } finally { rmSync(root, { recursive: true, force: true }); }

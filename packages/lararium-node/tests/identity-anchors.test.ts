@@ -1,14 +1,14 @@
 /**
  * identity-anchors — the identity home's sealed family: each face's anchors, the anchor roster and the vessel's keyhive
- * archive. Every row rests sealed under the vessel key and reads through the custody seat. No face's veil archive rests
+ * archive. Every record rests sealed under the vessel key and reads through the custody seat. No face's veil archive rests
  * here: the island keeps it (`veil-island-rest`).
  *
- *   A1  an anchors row seals at rest and reads back whole.              control: before the write it reads null
+ *   A1  an anchors record seals at rest and reads back whole.              control: before the write it reads null
  *   A2  the mount material round-trips at an index above zero, and the roster records each index once.
- *   A3  a row that opens and holds another shape refuses by name.        control: the well-shaped row reads
- *   A4  a torn row refuses `torn`; a BARE row (plain bytes at the path) refuses `bare`. Neither reads null.
+ *   A3  a record that opens and holds another shape refuses by name.        control: the well-shaped record reads
+ *   A4  a torn record refuses `torn`; a BARE record (plain bytes at the path) refuses `bare`. Neither reads null.
  *   A5  at the floor (the holder locked) every reader and writer refuses `CustodyLocked`, and no file moves.
- *   A6  THE TAMPER PROBE: a stranger face key's write to an anchors row refuses (`TreeKeyRefusal`), and the standing bytes
+ *   A6  THE TAMPER PROBE: a stranger face key's write to an anchors record refuses (`TreeKeyRefusal`), and the standing bytes
  *       never move.
  */
 import { ensureFaceCustodyOfGroup } from "../src/face-route.js";
@@ -47,7 +47,7 @@ beforeEach(async () => { c = await seatScratchCustody("anchors"); });
 afterEach(async () => { await c.drop(); });
 
 describe("the identity home's sealed family", () => {
-  test("A1 an anchors row seals at rest and reads back whole", async () => {
+  test("A1 an anchors record seals at rest and reads back whole", async () => {
     expect(await loadIdentityAnchors()).toBeNull();
     await persistIdentityAnchors(anchors, 0);
     expect(readFckCarrier(readFileSync(at("anchors-h0.json")))).toBe("sealed");
@@ -63,12 +63,12 @@ describe("the identity home's sealed family", () => {
     await persistIdentityAnchors(withMount, 2);
     expect(await loadIdentityAnchors(2)).toEqual(withMount);
     expect(await listAnchoredPersonas()).toEqual([0, 2]);
-    // no shared roster names the faces: each anchors row rests in its own face, sealed under that face's key
+    // no shared roster names the faces: each anchors record rests in its own face, sealed under that face's key
     expect(readFckCarrier(readFileSync(handleRecordPathIn(c.homes.identity, "anchors-h2.json")))).toBe("sealed");
     expect(existsSync(at("anchor-roster.json"))).toBe(false);
   });
 
-  test("A3 a row that opens and holds another shape refuses by name", async () => {
+  test("A3 a record that opens and holds another shape refuses by name", async () => {
     await c.holder.writeRecord("identity", "anchors-h0.json", new TextEncoder().encode(JSON.stringify({ personaGroupId: "aa11" })));
     await expect(loadIdentityAnchors()).rejects.toThrow(CustodyRecordUnavailable);
     await expect(loadIdentityAnchors()).rejects.toThrow(/anchors-h0\.json reads malformed/);
@@ -79,7 +79,7 @@ describe("the identity home's sealed family", () => {
     expect(await loadIdentityAnchors(3)).toEqual(anchors);
   });
 
-  test("A4 a torn row and a bare row each refuse by name; neither reads null", async () => {
+  test("A4 a torn record and a bare record each refuse by name; neither reads null", async () => {
     await persistIdentityAnchors(anchors, 0);
     const sealed = readFileSync(at("anchors-h0.json"));
     writeFileSync(at("anchors-h0.json"), sealed.subarray(0, sealed.length - 9));
@@ -108,23 +108,23 @@ describe("the identity home's sealed family", () => {
     // Key B: a stranger vessel key the slot tree never committed to, held by a holder over the SAME homes. The
     // holder's own door refuses a key the custody root does not open under, so B writes through the sealed writer
     // directly, exactly as a holder that kept a retired key would.
-    // A stranger face key cannot replace either face row under its own face tree.
-    for (const [file, path, rowName] of [
+    // A stranger face key cannot replace either face record under its own face tree.
+    for (const [file, path, recordName] of [
       ["anchors-h0.json", at("anchors-h0.json"), "anchors"],
     ] as const) {
       const fcid = basename(dirname(path));
-      const row = carrierTable().find((r) => r.record === rowName)!;
+      const record = carrierTable().find((r) => r.record === recordName)!;
       await expect(writeFaceCarrier({
         io: c.io, key: mintFck(), treePath: faceTreePath(c.homes.identity, fcid),
-        carrier: faceCarrierFor(c.homes, fcid, file, row), plaintext: bytesOf("under-B"),
+        carrier: faceCarrierFor(c.homes, fcid, file, record), plaintext: bytesOf("under-B"),
       })).rejects.toThrow(TreeKeyRefusal);
     }
-    expect(readFileSync(at("anchors-h0.json")).equals(anchorStanding), "the face row never moved").toBe(true);
+    expect(readFileSync(at("anchors-h0.json")).equals(anchorStanding), "the face record never moved").toBe(true);
     expect(readFckCarrier(anchorStanding)).toBe("sealed");
     expect(await loadIdentityAnchors()).toEqual(anchors);
   });
 
-  test("A13 an anchors row lands only in the face it names: another face's group at this handle refuses, and nothing writes", async () => {
+  test("A13 an anchors record lands only in the face it names: another face's group at this handle refuses, and nothing writes", async () => {
     await ensureFaceCustodyOfGroup("group-h0");
     await ensureFaceCustodyOfGroup("group-h1");
     const ofH1: IdentityAnchors = { personaGroupId: "group-h1", meshCabalDocIdHex: "bb22" };

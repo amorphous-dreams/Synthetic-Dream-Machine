@@ -1,8 +1,8 @@
 /**
  * Red-first receiver boundary: inspect one exact offering, with local bytes only, through the store's one holder.
  *
- * The inspection reads the board off the holder's Repo and never shuts that Repo down: run as a door row inside a
- * standing vessel, the Repo it reads IS the vessel's own, and its peers keep syncing after the row answers.
+ * The inspection reads the board off the holder's Repo and never shuts that Repo down: run as a door entry inside a
+ * standing vessel, the Repo it reads IS the vessel's own, and its peers keep syncing after the entry answers.
  */
 import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 // This suite stands as the person at the terminal: its root acts carry no ward route, and the suite's person answers (seat-harness#/the-ward).
@@ -177,7 +177,7 @@ describe("runNexusInspectOffering — bounded local receiver", () => {
       .rejects.toThrow(/not present on the local publication board/);
   });
 
-  it("RED: as a door row over a standing vessel's own Repo, it inspects and leaves that Repo syncing its peers", async () => {
+  it("RED: as a door entry over a standing vessel's own Repo, it inspects and leaves that Repo syncing its peers", async () => {
     const { dir } = seedOfferingSource();
     await stand();
     const { port1, port2 } = new MessageChannel();
@@ -186,17 +186,17 @@ describe("runNexusInspectOffering — bounded local receiver", () => {
     try {
       const offered = await runNexusPublishPlugins({ source: dir, storageDir: larDataDir(), repo: live });
       const doors = storeDoorReactors({ storageDir: larDataDir(), sealHome: join(root, "state", "nexus"), repo: live });
-      const row = doors["nexus-offering-inspect"];
-      const out = await row({ offeringCid: offered.offeringCid }, {} as never);
+      const entry = doors["nexus-offering-inspect"];
+      const out = await entry({ offeringCid: offered.offeringCid }, {} as never);
       expect(out["refused"]).toBeUndefined();
       expect((out["verification"] as { ok: boolean }).ok).toBe(true);
-      // The vessel's Repo still serves: a change it makes after the row reaches its live peer.
+      // The vessel's Repo still serves: a change it makes after the entry reaches its live peer.
       const after = live.create<{ n: number }>({ n: 1 });
       after.change((d) => { d.n = 2; });
       const seen = await peer.find<{ n: number }>(after.url as AutomergeUrl);
       expect(seen.doc()!.n).toBe(2);
-      // A refusal answers as `{ refused }`, the way every row names one.
-      const unknown = await row({ offeringCid: `sha256:${"f".repeat(64)}` }, {} as never);
+      // A refusal answers as `{ refused }`, the way every entry names one.
+      const unknown = await entry({ offeringCid: `sha256:${"f".repeat(64)}` }, {} as never);
       expect(String(unknown["refused"])).toMatch(/not present on the local publication board/);
     } finally {
       await peer.shutdown();

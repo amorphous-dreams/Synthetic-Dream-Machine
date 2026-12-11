@@ -70,7 +70,7 @@ describe("the node's charter doors meet a joint genesis", () => {
     expect(parseNexusDoc(body)?.sealLineage?.[0]?.inception).toEqual(genesis.inception);
     expect(foundingRoster(parseNexusDoc(body)).keys).toHaveLength(2);
     expect(importCarriedCharter(sealHome(), body).aid).toBe(genesis.epochCid);
-    // Import files the public charter; only the founding custody act owns face-local cofound and cadence rows.
+    // Import files the public charter; only the founding custody act owns face-local cofound and cadence records.
     expect(existsSync(join(root, "state", "identity", "faces"))).toBe(false);
   });
 

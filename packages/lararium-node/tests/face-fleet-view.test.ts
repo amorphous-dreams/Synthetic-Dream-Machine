@@ -125,7 +125,7 @@ describe("the worn face's books: the bridge until O1 (an allow-list the catalog 
     expect(await views.gateFor("worn-device")!.mayFederate(idOf(ONE.circles))).toBe(true);
   });
 
-  test("RED: another face's plane that no catalog row, no bootstrap entry and no list names reads NOTHING across the bridge (read 6: an omission never lets a document in); CONTROL: the catalog's non-face books are allowed", async () => {
+  test("RED: another face's plane that no catalog entry, no bootstrap entry and no list names reads NOTHING across the bridge (read 6: an omission never lets a document in); CONTROL: the catalog's non-face books are allowed", async () => {
     const STRAYED = generateAutomergeUrl();                              // a foreign face's plane document with every name removed
     const sib = personaSiblingBagIds(personaBagIdFor(G2));
     const catalog = { tiddlers: {
@@ -141,14 +141,14 @@ describe("the worn face's books: the bridge until O1 (an allow-list the catalog 
     const REALM = generateAutomergeUrl();
     const withRealm = { tiddlers: { ...(catalog as { tiddlers: object }).tiddlers, "lar:///ha.ka.ba/lares/api/realm/doc/nexus-x": { tiddler: { title: "lar:///ha.ka.ba/lares/api/realm/doc/nexus-x", text: REALM } } } } as never;
     expect(bridgeBooks(withRealm).has(String(idOf(REALM))), "a realm's doc pointer").toBe(true);
-    expect(bridgeBooks(withRealm).has(String(idOf(TWO.persona))), "CONTROL: a face-scoped row stays out").toBe(false);
-    for (const face of [TWO.persona, TWO.circles, TWO.intents, ONE.persona]) expect(allowed.has(String(idOf(face))), "face-scoped rows are never books").toBe(false);
+    expect(bridgeBooks(withRealm).has(String(idOf(TWO.persona))), "CONTROL: a face-scoped entry stays out").toBe(false);
+    for (const face of [TWO.persona, TWO.circles, TWO.intents, ONE.persona]) expect(allowed.has(String(idOf(face))), "face-scoped entries are never books").toBe(false);
     const onlyWorn = { ...bootstrap(ONE) };    // the bootstrap forgets face two
     const views = faceFleetViews(() => onlyWorn, () => G1, () => allowed);
     views.seat("worn", grant(G1));
     const gate = views.gateFor("worn")!;
     expect(await gate.mayFederate(idOf(STRAYED)), "the document no list names").toBe(false);
-    expect(await gate.mayFederate(idOf(TWO.circles)), "a catalog row for face two is not a book").toBe(false);
+    expect(await gate.mayFederate(idOf(TWO.circles)), "a catalog entry for face two is not a book").toBe(false);
     expect(await gate.mayFederate(idOf(WIKI))).toBe(true);
     expect(await gate.mayFederate(idOf(ONE.circles))).toBe(true);
   });

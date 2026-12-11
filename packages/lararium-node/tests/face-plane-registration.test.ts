@@ -38,7 +38,7 @@ test("RED: a relay ring that cannot be read leaves registration off and boot sta
   const proof = { circles: "c", identities: "i", sessions: "s", intents: "n" };
   const register = vi.fn();
   const prove = vi.fn(async () => proof);
-  expect(await registerFacePlanesForRelay({ group, relayEnabled: async () => { throw new Error("ring row malformed"); }, prove, register })).toEqual([]);
+  expect(await registerFacePlanesForRelay({ group, relayEnabled: async () => { throw new Error("ring entry malformed"); }, prove, register })).toEqual([]);
   expect(register).not.toHaveBeenCalled();
   expect(prove).not.toHaveBeenCalled();
   expect((await registerFacePlanesForRelay({ group, relayEnabled: async () => true, prove, register })).length).toBe(4);

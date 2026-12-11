@@ -6,11 +6,11 @@
  *
  * THE DISK DECLARES (operator ruling 2026-12-09, by the disk-as-replica ruling): a leaf whose slug names no wiki on this house
  * mints it at the pour, by the one road `wiki init` walks, so a founding runs no `wiki init` by hand. Every face of the one
- * human seats in every household realm by default; a share row in `config/share.tid` narrows that, and only a row does.
+ * human seats in every household realm by default; a share entry in `config/share.tid` narrows that, and only an entry does.
  *
  * A leaf reads one of four ways: POURED (its catch-up ran; the reading counts what landed, what the island refused and what
  * stood off), FAILED (the catch-up faulted, the leaf could not take a watch, or its folder names no wiki slug, so no mint
- * reaches it), UNHELD (the island still finds no wiki for its slug after the mint), or OUTSIDE (a share row narrows that
+ * reaches it), UNHELD (the island still finds no wiki for its slug after the mint), or OUTSIDE (a share entry narrows that
  * realm's wiki and names the worn face nowhere, or the island refused the wave by its cap: the leaf belongs to another
  * face's pour).
  */
@@ -52,18 +52,18 @@ export function leafPourOf(leaf: string, slug: string | undefined, caught: Catch
 }
 
 /**
- * WHETHER A SHARE ROW NARROWS A REALM LEAF AWAY FROM THE WORN FACE (household scope by default, operator ruling 2026-12-09):
- * with no row for the slug, every face of the one human seats in the realm and the leaf pours (null). A row stands only as an
- * exception: the leaf reads OUTSIDE where the row names the worn face nowhere (neither reader nor writer) and the worn face
+ * WHETHER A SHARE ENTRY NARROWS A REALM LEAF AWAY FROM THE WORN FACE (household scope by default, operator ruling 2026-12-09):
+ * with no entry for the slug, every face of the one human seats in the realm and the leaf pours (null). An entry stands only as an
+ * exception: the leaf reads OUTSIDE where the entry names the worn face nowhere (neither reader nor writer) and the worn face
  * owns no part of the wiki (`owns`: its own realm binds the slug). The leaf then takes no watch and counts apart, never torn.
  */
-export function realmLeafOutside(leaf: string, slug: string, row: ShareEntry | undefined, face: ShareFace, owns: boolean): LeafPour | null {
-  if (row === undefined || owns) return null;
-  if (resolveShare({ bag: shareEntryBag(row), rows: [row], faces: [face] }).read.includes(face.handleIndex)) return null;
-  return { leaf, slug, outside: `the share row for "${slug}" (config/share.tid) narrows it and names this face nowhere` };
+export function realmLeafOutside(leaf: string, slug: string, entry: ShareEntry | undefined, face: ShareFace, owns: boolean): LeafPour | null {
+  if (entry === undefined || owns) return null;
+  if (resolveShare({ bag: shareEntryBag(entry), entries: [entry], faces: [face] }).read.includes(face.handleIndex)) return null;
+  return { leaf, slug, outside: `the share entry for "${slug}" (config/share.tid) narrows it and names this face nowhere` };
 }
 
-/** What the pour reads of a leaf before it mints one: its catalog row, its ledger binding, and its realm label. */
+/** What the pour reads of a leaf before it mints one: its catalog entry, its ledger binding, and its realm label. */
 export interface DeclaredLeaf {
   readonly owner: "face" | "realm";
   readonly pet: string;
@@ -124,7 +124,7 @@ export function pourVerdict(outcome: PourOutcome): PourVerdict {
 /**
  * WHETHER A POUR OWES THE HOUSEHOLD SEATS (household scope by default, operator ruling 2026-12-09): a leaf the cap kept out
  * (outside) or one the island finds no wiki for under this face (unheld: a sibling minted it, and this face's catalog names it
- * nowhere until the household landing hands its rows over). Such a pour lands the household seats, then pours again.
+ * nowhere until the household landing hands its entries over). Such a pour lands the household seats, then pours again.
  */
 export function pourOwesSeats(outcome: PourOutcome): boolean {
   return outcome.leaves.some((l) => l.outside !== undefined || l.unheld !== undefined);

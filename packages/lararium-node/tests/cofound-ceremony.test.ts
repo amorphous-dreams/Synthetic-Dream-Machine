@@ -1,5 +1,5 @@
 /**
- * cofound-ceremony — two vaults found one Nexus at two of two through the custody door's own rows, carrying files
+ * cofound-ceremony — two vaults found one Nexus at two of two through the custody door's own records, carrying files
  * alone. Each vault stands under its own scratch root and custody; the test switches `LAR_ROOT` between them, and
  * every file crosses as JSON text.
  *
@@ -129,16 +129,16 @@ describe("two vaults found one Nexus through the custody door", () => {
     const joined = await act("cofound.join", { face: 0, offer, heard: seatFingerprint(aSeat), next: await nextDigest() }) as { join: Record<string, unknown> };
     const bSeat = joined.join["seat"] as string;
     const image = (await readCofoundRecord(offerFingerprint(offer as unknown as CofoundOffer)))!.image!;
-    // CONTROL: B's door signs the image its row holds as judged, as B's seat.
+    // CONTROL: B's door signs the image its record holds as judged, as B's seat.
     expect((await signLicensedInception(bSeat, charterInceptionBytes(image))).signer).toBe(bSeat);
-    // RED: A holds the offer's row with NO judged image yet, so A's door refuses the same image.
+    // RED: A holds the offer's record with NO judged image yet, so A's door refuses the same image.
     at(A);
     await expect(signLicensedInception(aSeat, charterInceptionBytes(image))).rejects.toMatchObject({ code: "cofound-offer-unrecorded" });
-    // RED: an image the row never judged refuses at B, whatever its shape.
+    // RED: an image the record never judged refuses at B, whatever its shape.
     at(B);
     const other = { ...image, founding: { ...image.founding!, cadence: "ab".repeat(32) } };
     await expect(signLicensedInception(bSeat, charterInceptionBytes(other))).rejects.toMatchObject({ code: "cofound-offer-unrecorded" });
-    // RED: a seat B holds for ANOTHER founding signs no part of this one, though B holds both rows.
+    // RED: a seat B holds for ANOTHER founding signs no part of this one, though B holds both records.
     const second = await opened(A);
     at(B);
     const joined2 = await act("cofound.join", { face: 0, offer: second.offer, heard: seatFingerprint(second.seat), next: await nextDigest() }) as { join: Record<string, unknown> };
@@ -160,7 +160,7 @@ describe("two vaults found one Nexus through the custody door", () => {
     const seedDigest = readNexusDoc(larSealHome())!.sealLineage![0]!.nextKeyDigests[0]!;
     expect(await why(act("cofound.join", { face: 0, offer, heard: seatFingerprint(aSeat), next: seedDigest }))).toMatch(/successor commitment already stands/);
     expect(listSeatKeys().length).toBe(before);
-    // An OFFER whose own successor this vault already committed refuses too, before any key mints or row records.
+    // An OFFER whose own successor this vault already committed refuses too, before any key mints or record records.
     at(A);
     const reused = await act("cofound.open", { face: 0, next: seedDigest, charterLaw: LAW, manifest: MANIFEST }) as { offer: CofoundOffer };
     at(B);

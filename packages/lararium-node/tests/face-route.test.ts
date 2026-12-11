@@ -1,6 +1,6 @@
 /**
- * The seam a new face asks its own route through, and the founding order it serves: custody before the first row, the
- * ask's rows moving under the group, the ask retiring from the floor index.
+ * The seam a new face asks its own route through, and the founding order it serves: custody before the first record, the
+ * ask's records moving under the group, the ask retiring from the floor index.
  */
 import { readFileSync, existsSync } from "node:fs";
 import { afterEach, describe, expect, test } from "vitest";
@@ -16,7 +16,7 @@ let seat: SeatedScratchCustody | null = null;
 afterEach(async () => { await seat?.drop(); seat = null; seatFaceRoute(null); });
 
 describe("a face founds under the route it asks for", () => {
-  test("persona-new binds the integer the store row forwards, defaulting rejected values to h0", () => {
+  test("persona-new binds the integer the store record forwards, defaulting rejected values to h0", () => {
     const zero = faceRouteBindDigest("persona-new", { handleIndex: 0 });
     for (const handleIndex of [undefined, null, "1", true, 1.5, NaN, Infinity]) {
       expect(faceRouteBindDigest("persona-new", { handleIndex })).toBe(zero);
@@ -26,7 +26,7 @@ describe("a face founds under the route it asks for", () => {
     expect(faceRouteBindDigest("persona-new", { handleIndex: -1 })).not.toBe(zero);
   });
 
-  test("RED: with no route seated a founding refuses by name and writes no index, no tree, no row", async () => {
+  test("RED: with no route seated a founding refuses by name and writes no index, no tree, no record", async () => {
     seat = await seatScratchCustody("face-route");
     seatFaceRoute(null);
     await expect(standPendingFoundingSeed(ask)).rejects.toBeInstanceOf(FaceRouteAbsent);

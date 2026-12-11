@@ -41,7 +41,7 @@
  * reaches it afterwards is `onOpen(channel, session)`: a sealed channel and the class, face, profile and standing the
  * gate proved. No vessel key, no card and no proof frame crosses here.
  *
- * Canon: lar:///ha.ka.ba/lares/api/pono/face-proof#/the-gate-exchange; train-w-launch#/slices (row C).
+ * Canon: lar:///ha.ka.ba/lares/api/pono/face-proof#/the-gate-exchange; train-w-launch#/slices (entry C).
  */
 import { armKeepAlive } from "./node-dial-socket.js";
 import type { IncomingMessage } from "node:http";

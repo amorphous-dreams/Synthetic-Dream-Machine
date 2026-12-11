@@ -32,7 +32,7 @@ import { exportCarrierFile } from "../../lararium-tw5/src/meme-write.js";
 import { canonicalizeCarrierText } from "../../lararium-tw5/src/carrier-canonical.js";
 import { canonicalizeNativeCarrierText } from "../../lararium-tw5/src/native-canonical.js";
 import { TW5_CORE_DIR, TW5_CORE_SCRIPT_FILENAME } from "../../lararium-tw5/src/generated-tw5-version.js";
-import { candidatesOf, scanSource, settleIngest, type IngestSettlement, type ScanRow, type SubmitIngestOpts } from "../../lares-cli/src/ingest-core.js";
+import { candidatesOf, scanSource, settleIngest, type IngestSettlement, type ScanEntry, type SubmitIngestOpts } from "../../lares-cli/src/ingest-core.js";
 import type { SubmitResult } from "../../lares-cli/src/verb-result.js";
 import { boundOutcomeOutput } from "../../lararium-tw5/src/verb-vm.js";
 import { LarDiskProjector, type LarDiskProjectorOptions } from "../src/disk-projector.js";
@@ -138,7 +138,7 @@ export class ShoreRig {
 
   /**
    * ONE WAVE AGAINST THE ISLAND'S INGEST REACTOR, as the daemon answers it: the args the gesture sends, the
-   * reactor's own decision per carrier, and the outcome's row cap over the answer. The wave rides the operator's own line
+   * reactor's own decision per carrier, and the outcome's record cap over the answer. The wave rides the operator's own line
    * (`cli`) unless a vector names another asker (a seat, or none a door read).
    */
   readonly submitWave = async (o: SubmitIngestOpts, asker: VerbContext["asker"] | null = "cli"): Promise<SubmitResult> => {
@@ -167,16 +167,16 @@ export class ShoreRig {
    * THE INGEST GESTURE over the whole mirror (or one file), against the island's reactor; then the wave
    * lands in the wiki. `unattended` sends it as a watcher's wave: no person stands behind it.
    */
-  async ingest(source: string = this.bagDir, opts: { readonly unattended?: boolean } = {}): Promise<IngestSettlement & { scanned: ScanRow[] }> {
+  async ingest(source: string = this.bagDir, opts: { readonly unattended?: boolean } = {}): Promise<IngestSettlement & { scanned: ScanEntry[] }> {
     const scan = scanSource(this.scratch, source, RIG_BAG, this.tree)!;
-    const candidates = candidatesOf(scan.rows);
+    const candidates = candidatesOf(scan.entries);
     const settled = await settleIngest({
       source, toBag: RIG_BAG, candidates, did: "did:test",
       ...(scan.renameDeletions && scan.renameDeletions.length > 0 ? { deletions: scan.renameDeletions } : {}),
       ...(opts.unattended === true ? { unattended: true } : {}),
     }, this.tree, this.submitWave);
     await this.land();
-    return { ...settled, scanned: scan.rows };
+    return { ...settled, scanned: scan.entries };
   }
 
   /**

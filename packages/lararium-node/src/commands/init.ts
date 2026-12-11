@@ -131,7 +131,7 @@ function placeTiddlers(daemonUrl: string): PackedTiddlers {
 /**
  * A FACE'S REGISTER-MANY PLANE ENTRY — the five social planes, all named off the one tag this PersonaGroup's
  * doc id yields, plus the membership that names the group. The boot's `readPersonaPlanes` reads it to hold a
- * face in the family, and every face writes this one shape, the founding face among them: no bootstrap row
+ * face in the family, and every face writes this one shape, the founding face among them: no bootstrap record
  * names one face over another, and the face's mount material rests in its own anchors (`readFaceMount`).
  * A vessel-wide circles plane would name one shelf where a multitude needs one per face.
  */
@@ -235,12 +235,12 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
   // (`OccupiedStoreRefusal`) with the identity home untouched. A tree already standing means a re-seed over a
   // sealed custody: the S key stays, and nothing here re-mints it.
   //
-  // THE FOUNDING HOLDS THE KEY IT MINTED. Every identity row this act writes rests sealed under the vessel key,
+  // THE FOUNDING HOLDS THE KEY IT MINTED. Every identity record this act writes rests sealed under the vessel key,
   // so the founding seats a fresh holder over the key `foundCustody` hands back and asks nobody for it. Over a
   // tree that already stands, the caller's seat opens it (a human route on a terminal); with no seat, the first
   // sealed write below refuses `CustodyLocked` and nothing private lands.
   if (custodyStands) {
-    // THE KEY COMES FIRST: this act seals rows under the standing key, so it opens the seat before it mints or
+    // THE KEY COMES FIRST: this act seals records under the standing key, so it opens the seat before it mints or
     // writes anything. A vessel whose key stays shut refuses here, by name, with the identity home untouched.
     await openedCustody();
     console.log("[lares found] custody already sealed (s-slots.bin stands) — the S key and its slots stay as they are.");
@@ -282,7 +282,7 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
     }
     // The ceremony mints the selected face's card from its atom; the public place key remains an equality guard.
     // A FACE ALREADY STANDING HERE makes this admit land beside it: its anchors and plane entry join the family, and the place
-    // and its dial rows stay as they stand.
+    // and its dial records stay as they stand.
     const landsBeside = existsSync(bootstrap) && standingFaceGroups(readPackedTiddlers(bootstrap)).some((g) => g !== payload.personaGroupId);
     const anchored = landsBeside ? await listAnchoredPersonas() : [];
     const stoodIndex = landsBeside ? (await Promise.all(anchored.map(async (index) => ({ index, anchors: await loadIdentityAnchors(index) }))))
@@ -292,7 +292,7 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
     const handleIndex = standingFace?.ordinal ?? stoodIndex ?? (landsBeside ? Math.max(0, ...anchored) + 1 : 0);
     const admitSeed = await loadFaceAtomOfGroup(payload.personaGroupId);
     if (!admitSeed) throw new Error("this face holds no atom; re-found or re-admit it");
-    // The admit's anchors land in the face it names, read before any row of the admit moves.
+    // The admit's anchors land in the face it names, read before any record of the admit moves.
     requireAnchorsLand(payload.personaGroupId, handleIndex);
     if (stoodIndex !== undefined) {
       await retireApplyCheckpoint((await openVesselSecretHome(repo)).handle, admitSeed);
@@ -416,7 +416,7 @@ async function runInitAct(opts: InitOptions): Promise<InitResult> {
   // never types the second at all.
   // THE PLACE MINTS NO SECRET HOME (operator ruling 2026-11-09): it mints with the FACE, where its founding or its
   // admission lands (`runFoundTheFace`, the fleet-join land above). The place writes nothing secret; a herm that never
-  // lights a face holds none, and its custody row names none.
+  // lights a face holds none, and its custody record names none.
   const place = await foundThePlace({ repo });
 
   // THE FLUSH COMES FIRST, and the catalog pointer already carries the reason: a pointer written
@@ -467,7 +467,7 @@ export interface FoundFaceOptions {
 
 /**
  * Settle a face's address secret at its founding: mint where none stands, or land the bytes a restore carried, or
- * (null) leave the row as it stands. A restore never mints.
+ * (null) leave the record as it stands. A restore never mints.
  */
 async function settleAddressSecret(personaGroup: string, carried: Uint8Array | null | undefined): Promise<void> {
   if (carried === undefined) { (await mintFaceAddressSecret(personaGroup)).fill(0); return; }
@@ -482,7 +482,7 @@ export function faceStands(): boolean {
 }
 
 /**
- * Whether the face of `personaGroupId` STANDS: its plane entry rests in the bootstrap, the last row its founding or admission
+ * Whether the face of `personaGroupId` STANDS: its plane entry rests in the bootstrap, the last record its founding or admission
  * writes. Anchors with no entry mark a founding that stopped midway (`runFoundTheFace` completes it). Opens nothing sealed.
  */
 export function compartmentStands(personaGroupId: string): boolean {
@@ -518,7 +518,7 @@ export interface RecoveryArmed {
  * standing vessel's outcome record. Absent by choice and absent by omission read identical from outside;
  * only the mint at founding tells them apart. The root at
  * `handleIndex` splits 2-of-3 {device, recorded-code, escrow-peer} ONCE: the device share seals into the
- * identity home as a cold row under the vessel key (`recovery-share-store`), and the two off-device shares
+ * identity home as a cold record under the vessel key (`recovery-share-store`), and the two off-device shares
  * return for the operator to place by hand. SHARES ARE KEYS: the recorded code and the escrow carrier together reconstruct the root.
  *
  * `handOut` receives the two off-device shares before the device share seals, so the caller shows them to the
@@ -594,8 +594,8 @@ export async function runFoundTheFace(opts: FoundFaceOptions): Promise<FoundFace
   }
   const packed = readPackedTiddlers(bootstrap);
 
-  // THE KEY COMES FIRST. This act mints a root and seals rows under the vessel key, so it reads its own anchors
-  // row before it mints anything: a vessel holding no key refuses here, by name, with nothing landed.
+  // THE KEY COMES FIRST. This act mints a root and seals records under the vessel key, so it reads its own anchors
+  // record before it mints anything: a vessel holding no key refuses here, by name, with nothing landed.
   const priorAnchors = await loadIdentityAnchors(handleIndex);
 
   // IDEMPOTENCE, PER INDEX: A FACE STANDS WHEN ITS PLANE ENTRY STANDS beside its anchors. The bootstrap entry lands last
@@ -650,24 +650,24 @@ export async function runFoundTheFace(opts: FoundFaceOptions): Promise<FoundFace
   // The persona ROOT for THIS face — the human's side. It only ever SIGNS; the per-vessel key stays the
   // Individual. Each compartment carries its OWN sovereign signing key at its handle-index; the founding
   // face seats at h0.
-  // The pending row keeps an interrupted ask. A completed group's atom stays with that group; only an
-  // authenticated checkpoint can recover a seed after the ask row moves into a group row.
+  // The pending record keeps an interrupted ask. A completed group's atom stays with that group; only an
+  // authenticated checkpoint can recover a seed after the ask record moves into a group record.
   const foundingAsk: FoundingAtomAsk = {
     hearthTrueName, bindingMode: "self-stood", personaKelPrefix: null, handleIndex,
   };
-  // THE FACE'S CUSTODY STANDS BEFORE ITS ROOT: the root, like every private row of this face, rests under the face's own key,
+  // THE FACE'S CUSTODY STANDS BEFORE ITS ROOT: the root, like every private record of this face, rests under the face's own key,
   // at the ordinal that is its handle index. The face asks the route it binds (never the vessel's).
   // ONE PROMPT, ONE ACT: the route the face's custody was born under (or the one the caller carried) opens the face's ward for this
   // founding's root acts; nothing holds it once the founding settles.
   // A HANDLE ANOTHER GROUP HOLDS TAKES NO NEW GROUP, read before this founding touches anything (its custody, root, secret home,
-  // ask row, plane documents, genesis or checkpoint): only the interrupted founding of that same group resumes there. A re-found
+  // ask record, plane documents, genesis or checkpoint): only the interrupted founding of that same group resumes there. A re-found
   // takes a handle of its own.
   // The founding this ask stopped after its anchors landed (their ask digest names this ask; no bootstrap entry commits it yet).
   // Its anchors name this ask, and its checkpoint (opened under that group's own seed) still stands: a completed founding retires
   // its checkpoint with its bootstrap entry, so an orphan whose entry left reads as no resume.
   const anchoredResume = await anchoredFoundingResume(foundingAsk, priorAnchors, repo);
   await refuseFreshGroupAtHeldHandle(handleIndex, foundingAsk, repo, anchoredResume);
-  // THE SEED SWEEP RUNS PAST THE GUARD: a refused founding retires no pending row.
+  // THE SEED SWEEP RUNS PAST THE GUARD: a refused founding retires no pending record.
   await sweepFoundingSeeds();
   let born: WardCredential | null = null;
   await ensureFaceCustodyOfAsk(foundingAskDigest(foundingAsk), `h${handleIndex}`, handleIndex, (slots) => { born = wardCredentialOfRoute(slots); });
@@ -682,7 +682,7 @@ export async function runFoundTheFace(opts: FoundFaceOptions): Promise<FoundFace
   const signerSeed = await loadPersonaGroupRootSeed(handleIndex, ward);
   // THE ROOT SEED LIVES FOR THIS ONE ACT: it zero-fills when the act settles, whatever it answered (seat-harness#/the-ward).
   try {
-  // The ask's first row founds the face's own custody (never the vessel's route), keyed by this ask until its group exists;
+  // The ask's first record founds the face's own custody (never the vessel's route), keyed by this ask until its group exists;
   // an interrupted founding re-enters the face it already holds.
   const askDigest = foundingAskDigest(foundingAsk);
   // THE SECRET HOME STANDS BEFORE THE FACE'S FIRST SEAL, DYAD OR CAP EVENT, minted here with the face (or opened where an
@@ -705,7 +705,7 @@ export async function runFoundTheFace(opts: FoundFaceOptions): Promise<FoundFace
     vesselDisplayName:  vesselIdentity.displayName ?? "operator",
     binding: { mode: "self-stood", signerSeed },
     hearthTrueName,
-    // The face's tag secret mints at random in its own row under the ask, and the settle below moves it onto the group's; the
+    // The face's tag secret mints at random in its own record under the ask, and the settle below moves it onto the group's; the
     // founding's own route opens the ward for the ward key's pop.
     vesselTag: foundingVesselFaceTagDoor(askDigest, ward),
     // THE ISLAND, resolved by the SAME mesh ruling the boot composes — the charter this vessel holds, then
@@ -728,7 +728,7 @@ export async function runFoundTheFace(opts: FoundFaceOptions): Promise<FoundFace
       }));
     })(),
   });
-  // THE ANCHORS MUST LAND WHERE THIS FOUNDING NAMES THEM, read before the first row of the new group moves: a handle the floor
+  // THE ANCHORS MUST LAND WHERE THIS FOUNDING NAMES THEM, read before the first record of the new group moves: a handle the floor
   // index binds to another group refuses here, whole, and never after the archive is written.
   requireAnchorsLand(face.personaGroupId, handleIndex);
   await settleFaceCustody(askDigest, face.personaGroupId, async () => {
@@ -750,14 +750,14 @@ export async function runFoundTheFace(opts: FoundFaceOptions): Promise<FoundFace
   // Every face writes one shape: its register-many plane entry, merged beside the entries already standing.
   const faceEntry = facePlaneTiddlers(face.identitiesUrl, face.circlesUrl, face.sessionsUrl, face.intentsUrl, face.personaUrl,
                                       face.personaGroupId);
-  // THREE WRITES, ONE COMMIT POINT. The atom's archive rests first, under this face's own row; the anchors and
+  // THREE WRITES, ONE COMMIT POINT. The atom's archive rests first, under this face's own record; the anchors and
   // their roster line follow; the bootstrap entry lands LAST and commits the face. Every "already stood" reading
   // above reads that entry, so a founding that stops anywhere before it runs again whole. An entry never stands
   // over a missing archive or missing anchors.
   //
   // WHAT AN UNCOMMITTED FOUNDING LEFT BELONGS TO NO FACE. Only the bootstrap entry written here makes a group a
-  // face. The checkpoint and group row let the same ask re-enter with its seed, group, cabal, and archive.
-  // Another ask mints its own PersonaGroup and keeps its archive in another group row.
+  // face. The checkpoint and group record let the same ask re-enter with its seed, group, cabal, and archive.
+  // Another ask mints its own PersonaGroup and keeps its archive in another group record.
   await landCeremonyVeil(face.personaGroupId, face.atomSeed, face.veilArchive, defaults.storageDir);
   const founderAnchors: IdentityAnchors = {
     meshCabalDocIdHex:      face.meshCabalDocIdHex,

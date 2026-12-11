@@ -4,7 +4,7 @@
  * authority. A session wearing another lit face that asks one refuses `chore-face-not-mounted`, naming both faces, and
  * nothing places; the AI seat naming another lit face on the maintenance frame refuses the same way. A chore asked under
  * the mount places and its answer carries the receipt mark (`ChoreReceiptMark`: the acting face, the asker's hand, its session).
- * Reads keep their path, and a place row acts as the place.
+ * Reads keep their path, and a place tiddler acts as the place.
  */
 import { CHORE_FREE_VERBS } from "../src/chore-face.js";
 import { afterEach, expect, test, vi } from "vitest";
@@ -149,7 +149,7 @@ test("RED RT1: the AI seat naming lent h1 on the maintenance frame for a tiddler
   expect(v.placed).toEqual([]);
 });
 
-test("RED (yin-collapse#17, the kahua stage by put): the put that stages a row into a face's local canon (bag daemon-<F>, because canon-copy-up) for a face the vessel does not mount refuses chore-face-not-mounted, from a session and from the seat; CONTROL: from the mount it places", async () => {
+test("RED (yin-collapse#17, the kahua stage by put): the put that stages a tiddler into a face's local canon (bag daemon-<F>, because canon-copy-up) for a face the vessel does not mount refuses chore-face-not-mounted, from a session and from the seat; CONTROL: from the mount it places", async () => {
   const v = await stand();
   const STAGE = { bag: "daemon-6f1c2b9e-4d3a-4e5f-8a7b-0c1d2e3f4a5b", because: "canon-copy-up", title: "memo", text: "body" };
   const env = await v.open("h1");
@@ -179,7 +179,7 @@ test("CONTROL: the AI seat's tiddler write naming no face, or naming the mount, 
   expect(v.placed.map((p) => p.verb)).toEqual(["tiddler-put", "tiddler-put"]);
 });
 
-test("CONTROL: reads keep their path from the h1 session (a meme read, a recall), and a place row acts as the place", async () => {
+test("CONTROL: reads keep their path from the h1 session (a meme read, a recall), and a place tiddler acts as the place", async () => {
   const v = await stand();
   const env = await v.open("h1");
   for (const verb of ["tiddler-get", "recall", "floor-status"]) {

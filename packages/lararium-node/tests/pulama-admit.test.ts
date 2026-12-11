@@ -77,7 +77,7 @@ async function stand() {
 }
 
 describe("RED pulama-reserves-an-admitted-image", () => {
-  test("a kūkulu that lands par admits the image its vouch walked; a later hello with no offer wakes served, spends no lei and rests a re-service row", async () => {
+  test("a kūkulu that lands par admits the image its vouch walked; a later hello with no offer wakes served, spends no lei and rests a re-service record", async () => {
     const s = await stand();
     s.image.report(IMAGE);
     // Before any kūkulu: nothing stands admitted.
@@ -90,10 +90,10 @@ describe("RED pulama-reserves-an-admitted-image", () => {
     expect(await vessel.landRite()).toEqual({ par: true });
 
     // THE ADMISSION rests under the pūlama's own key, naming the image, the face and the rite's tessera.
-    const row = JSON.parse((await s.records.read(pulamaAdmittedTitle(IMAGE)))!) as SignedPulamaAdmit;
-    expect(row.signer).toBe(s.pulamaKey);
-    expect(row.body).toMatchObject({ kind: PULAMA_TESSERA_DOMAIN, act: "image-admitted", image: IMAGE, faces: [{ fcid: s.face.fcid, ordinal: 0 }], by: "rite" });
-    expect(verifyEd25519(row.sig, canonicalJsonBytes(row.body), row.signer)).toBe(true);
+    const record = JSON.parse((await s.records.read(pulamaAdmittedTitle(IMAGE)))!) as SignedPulamaAdmit;
+    expect(record.signer).toBe(s.pulamaKey);
+    expect(record.body).toMatchObject({ kind: PULAMA_TESSERA_DOMAIN, act: "image-admitted", image: IMAGE, faces: [{ fcid: s.face.fcid, ordinal: 0 }], by: "rite" });
+    expect(verifyEd25519(record.sig, canonicalJsonBytes(record.body), record.signer)).toBe(true);
 
     // A RESTART WITH NO REBUILD: the vessel carries no offer, the host reports the same image, and the pūlama serves it again.
     const again = s.fx.vessel({});
@@ -108,17 +108,17 @@ describe("RED pulama-reserves-an-admitted-image", () => {
     expect(audit.body).toMatchObject({ act: "image-reserved", image: IMAGE, faces: [{ fcid: s.face.fcid, ordinal: 0 }], n: 1 });
     // A session served on the admitted image began under no rite, so it lands no tessera.
     await expect(again.landRite()).rejects.toMatchObject({ reading: "rite-not-begun" });
-    // Each further wake rests its own row, and still spends nothing.
+    // Each further wake rests its own record, and still spends nothing.
     expect(await s.hello({})).toBe("opens");
     expect(await s.reserved(IMAGE)).toBe(2);
     expect(await s.returns()).toBe(1);
     // The pūlama relit after a host reboot reads the same admission: it rests on disk, signed, and no key rests with it.
-    expect((await s.door({ op: "tessera" }))["admitted"]).toEqual([{ image: IMAGE, faces: [{ fcid: s.face.fcid, ordinal: 0 }], by: "rite", tessera: row.body.act === "image-admitted" ? row.body.tessera : "", tesserae: row.body.act === "image-admitted" ? row.body.tesserae : [], reserved: 2 }]);
+    expect((await s.door({ op: "tessera" }))["admitted"]).toEqual([{ image: IMAGE, faces: [{ fcid: s.face.fcid, ordinal: 0 }], by: "rite", tessera: record.body.act === "image-admitted" ? record.body.tessera : "", tesserae: record.body.act === "image-admitted" ? record.body.tesserae : [], reserved: 2 }]);
   });
 });
 
 describe("RED pulama-keeps-an-unadmitted-image-at-the-floor", () => {
-  test("another image, no image report, a forged admission row and a locked face each keep an offerless vessel at the floor; the refusal names both cures", async () => {
+  test("another image, no image report, a forged admission record and a locked face each keep an offerless vessel at the floor; the refusal names both cures", async () => {
     const s = await stand();
     s.image.report(IMAGE);
     const vessel = s.fx.vessel({ lei: [s.lei], vouch: [await s.vouch()] });
@@ -132,7 +132,7 @@ describe("RED pulama-keeps-an-unadmitted-image-at-the-floor", () => {
     expect((refused as { message: string }).message).toMatch(/pulama admit/);
     expect((refused as { message: string }).message).toMatch(/lares rite kukulu/);
     expect(await s.reserved(OTHER)).toBe(0);
-    // A row planted in the state directory under a key the custody root never yielded admits nothing.
+    // A record planted in the state directory under a key the custody root never yielded admits nothing.
     const seed = new Uint8Array(32).fill(5);
     const body = { kind: PULAMA_TESSERA_DOMAIN, act: "image-admitted", image: OTHER, fcid: s.face.fcid, ordinal: 0, by: "hand", tessera: "0".repeat(64) };
     await s.records.write(pulamaAdmittedTitle(OTHER), JSON.stringify({ body, signer: await ed25519VerifyingKeyFromSeed(seed), sig: await ed25519SignerFromSeed(seed)(canonicalJsonBytes(body)) }));
@@ -335,7 +335,7 @@ describe("RED pulama-unadmit-ends-an-admission by a signed tombstone", () => {
     const tomb = JSON.parse((await s.records.read(pulamaUnadmittedTitle(IMAGE, tessera)))!) as SignedPulamaAdmit;
     expect(tomb.signer).toBe(s.pulamaKey);
     expect(tomb.body).toMatchObject({ kind: PULAMA_TESSERA_DOMAIN, act: "image-unadmitted", image: IMAGE, ends: tessera });
-    // THE ADMISSION ROW STAYS (a keep copy carries it the same): it reads ended while a tombstone names its tessera.
+    // THE ADMISSION RECORD STAYS (a keep copy carries it the same): it reads ended while a tombstone names its tessera.
     expect(await s.records.read(pulamaAdmittedTitle(IMAGE))).not.toBeNull();
     expect(await s.admissions.admitted(IMAGE, await pulamaSignerOf(s.fx.kept))).toBeNull();
     expect(await s.hello({})).toBe("pulama-image-unadmitted");
@@ -369,7 +369,7 @@ describe("RED pulama-unadmit-ends-an-admission by a signed tombstone", () => {
     });
     expect(frames.map((f) => f["op"])).toEqual(["status", "unadmit"]);
     expect(asked[0]).toContain(IMAGE);
-    // The forged row holds the slot, so no signed tombstone can rest there: the answer names it and the admission still stands.
+    // The forged record holds the slot, so no signed tombstone can rest there: the answer names it and the admission still stands.
     expect(answer).toMatchObject({ reading: "unadmit-slot-occupied", slot: pulamaUnadmittedTitle(IMAGE, tessera) });
     expect(await s.hello({})).toBe("opens");
     await expect(runHandVerb("unadmit", undefined, { ask: (f) => s.door(f), route: async () => FIXTURE_PASSPHRASE })).rejects.toBeInstanceOf(PulamaVerbUsage);
@@ -389,12 +389,12 @@ describe("RED pulama-unadmit-ends-an-admission by a signed tombstone", () => {
 });
 
 describe("RED unadmit-never-answers-unadmitted-with-no-tombstone-resting", () => {
-  test("a junk row planted at `unadmitted/<image>/<tessera>` refuses `unadmit-slot-occupied`, naming the slot and that the admission still stands; the image keeps serving", async () => {
+  test("a junk record planted at `unadmitted/<image>/<tessera>` refuses `unadmit-slot-occupied`, naming the slot and that the admission still stands; the image keeps serving", async () => {
     const s = await stand();
     s.image.report(IMAGE);
     const first = await s.door({ op: "admit", credentials: fixtureRoute });
     const tessera = String(first["tessera"]);
-    await s.records.write(pulamaUnadmittedTitle(IMAGE, tessera), "not a signed row");
+    await s.records.write(pulamaUnadmittedTitle(IMAGE, tessera), "not a signed record");
     const a = await s.door({ op: "unadmit", image: IMAGE, credentials: fixtureRoute });
     expect(a).toMatchObject({ op: "unadmit", reading: "unadmit-slot-occupied", digest: IMAGE, slot: pulamaUnadmittedTitle(IMAGE, tessera) });
     expect(String(a["detail"])).toMatch(/still stands/);
@@ -417,7 +417,7 @@ describe("RED unadmit-never-answers-unadmitted-with-no-tombstone-resting", () =>
 describe("RED pulama-admit-names-the-seed-the-image-offers (D1)", () => {
   const SEED = "seed (offered) " + "5".repeat(64) + ": a newer seed waits: engine same · grammar moved · lararium same · plugins same · floor same";
 
-  test("the host's report carries the seed line beside the image; status and the admission answer name it before and after the route; the admitted row carries none of it", async () => {
+  test("the host's report carries the seed line beside the image; status and the admission answer name it before and after the route; the admitted record carries none of it", async () => {
     const s = await stand();
     expect(await s.door({ op: "image", digest: IMAGE, seed: SEED })).toMatchObject({ reading: "reported", image: IMAGE, seed: SEED });
     expect(await s.door({ op: "status" })).toMatchObject({ image: IMAGE, seed: SEED });
@@ -427,9 +427,9 @@ describe("RED pulama-admit-names-the-seed-the-image-offers (D1)", () => {
     expect(asked[0]).toContain(IMAGE);
     expect(asked[0]).toContain(SEED);
     expect(answer).toMatchObject({ op: "admit", reading: "admitted", admitted: IMAGE, seed: SEED });
-    // ADMISSION MOVES NOTHING: the admitted row and both tessera halves carry no seed field.
-    const row = JSON.parse((await s.records.read(pulamaAdmittedTitle(IMAGE)))!) as SignedPulamaAdmit;
-    expect(JSON.stringify(row)).not.toContain("seed");
+    // ADMISSION MOVES NOTHING: the admitted record and both tessera halves carry no seed field.
+    const record = JSON.parse((await s.records.read(pulamaAdmittedTitle(IMAGE)))!) as SignedPulamaAdmit;
+    expect(JSON.stringify(record)).not.toContain("seed");
     const tessera = String(answer["tessera"]);
     for (const half of ["guest", "host"] as const) expect(await s.records.read(pulamaAdmitTesseraTitle(tessera, half))).not.toContain("seed");
     // The verb line: the seed rides a structured frame `{ digest, seed }`, never trailing words; a bare digest stays valid.

@@ -22,16 +22,16 @@ import { summaryOutput } from "../verb-result.js";
 import { emit, exitFor } from "../render.js";
 import type { ParsedArgs } from "../parse-args.js";
 
-/** Read an NDJSON signal matrix — one JSON array per non-blank line (entries=time, cols=signals). */
+/** Read an NDJSON signal matrix — one JSON array per non-blank line (samples=time, cols=signals). */
 function readSignalMatrix(path: string): number[][] {
-  const entries: number[][] = [];
+  const samples: number[][] = [];
   for (const line of readFileSync(path, "utf8").split("\n")) {
     const t = line.trim();
     if (t.length === 0) continue;
     const entry = JSON.parse(t);
-    if (Array.isArray(entry)) entries.push(entry.map((x) => Number(x)));
+    if (Array.isArray(entry)) samples.push(entry.map((x) => Number(x)));
   }
-  return entries;
+  return samples;
 }
 
 /** The compact cap-stack render — `instrument:hull → …` — the flow's composed pipeline at a glance. */
@@ -65,7 +65,7 @@ export async function cmdFlowRun(args: ParsedArgs): Promise<number> {
 
   // Run mode — the signal rides `signal=`; auto-extraction from a poured target stands OWED.
   const signal = args.options["signal"];
-  const entries = typeof signal === "string" && signal.length > 0 ? readSignalMatrix(signal) : [];
+  const samples = typeof signal === "string" && signal.length > 0 ? readSignalMatrix(signal) : [];
   const namesOpt = args.options["names"];
   const names = typeof namesOpt === "string" && namesOpt.length > 0 ? namesOpt.split(",") : undefined;
   const targetOpt = args.options["target"];
@@ -82,7 +82,7 @@ export async function cmdFlowRun(args: ParsedArgs): Promise<number> {
 
   const verbArgs: Record<string, unknown> = {
     petname,
-    ...(entries.length ? { entries } : {}),
+    ...(samples.length ? { samples } : {}),
     ...(names ? { names } : {}),
     ...(targets ? { targets } : {}),
   };

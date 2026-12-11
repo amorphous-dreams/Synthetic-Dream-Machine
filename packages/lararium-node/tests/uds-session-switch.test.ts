@@ -68,7 +68,7 @@ async function stand(label: string, opts: {
   hold?: { hint: string; until: Promise<void> };
   /** Fail the Repo's flush while this reads true. */
   failFlush?: () => boolean;
-  /** The door throws for this hint, as a torn row would. */
+  /** The door throws for this hint, as a torn record would. */
   throwOn?: string;
   /** The Nexus each hint's proof stands at; every proof stands at one Nexus where unnamed. */
   nexusOf?: (faceRef: string) => string;
@@ -76,7 +76,7 @@ async function stand(label: string, opts: {
   anchor?: () => SessionAnchor;
   /** A sealed act runs only once this lets go. */
   actHold?: Promise<void>;
-  /** A sealed act throws once running, as a torn custody row would. */
+  /** A sealed act throws once running, as a torn custody record would. */
   actThrows?: boolean;
 } = {}) {
   const standing = (): SessionAnchor => opts.anchor?.() ?? { kind: "nexus", aid: "nexus-one.synthetic" };
@@ -118,7 +118,7 @@ async function stand(label: string, opts: {
     ran.push({ act, args });
     ranStarted();
     if (opts.actHold) await opts.actHold;
-    if (opts.actThrows) throw new Error("the custody row at /secret/row reads torn");
+    if (opts.actThrows) throw new Error("the custody record at /secret/record reads torn");
     return { op: "act", act, result: { epoch: "e".repeat(64) } };
   } };
   // The front and its seat stand apart, so a test can unseat the seat and read what it waits out.
@@ -348,7 +348,7 @@ describe("UDS session switch", () => {
     } finally { await v.done(); }
   });
 
-  test("RED: a row that acts as a face never rides the maintenance frame; CONTROL: it rides a session, and a row of the place rides the frame", async () => {
+  test("RED: a record that acts as a face never rides the maintenance frame; CONTROL: it rides a session, and a record of the place rides the frame", async () => {
     const v = await stand("face-record");
     try {
       const frame = await v.connect();
@@ -360,25 +360,25 @@ describe("UDS session switch", () => {
       const a = await v.connect();
       const envA = envOf(await a.ask({ op: "session:open", requestId: "open-a", faceRef: "hint-a", hand: "seat" }));
       expect(await a.ask({ op: "session:act", ...envA, requestId: "on-session", act: "face-record", args: {} })).toMatchObject({ kind: "session:act-result" });
-      expect(v.placed.map((p) => (p as { verb: string }).verb)).toEqual(["load"]);      // the face row placed nothing
+      expect(v.placed.map((p) => (p as { verb: string }).verb)).toEqual(["load"]);      // the face record placed nothing
       expect(v.ran.map((r) => r.act)).toEqual(["face-record"]);
     } finally { await v.done(); }
   });
-  test("RED: a session's face binds the face row it carries: a row naming another face, or face and handleIndex disagreeing, refuses face-record-other-face and nothing runs", async () => {
+  test("RED: a session's face binds the face record it carries: a record naming another face, or face and handleIndex disagreeing, refuses face-record-other-face and nothing runs", async () => {
     const v = await stand("face-bound");
     try {
       const a = await v.connect();
       const envA = envOf(await a.ask({ op: "session:open", requestId: "open-a", faceRef: "hint-a", hand: "seat" }));   // the face h0
-      const row = (requestId: string, args: Record<string, unknown>) => a.ask({ op: "session:act", ...envA, requestId, act: "face-record", args });
+      const record = (requestId: string, args: Record<string, unknown>) => a.ask({ op: "session:act", ...envA, requestId, act: "face-record", args });
       for (const [id, args] of [["other-face", { face: 1 }], ["other-handle", { handleIndex: 1 }], ["split", { face: 0, handleIndex: 1 }]] as const) {
-        expect(await row(id, args)).toEqual({ kind: "session:refused", requestId: id, refusal: "face-record-other-face" });
+        expect(await record(id, args)).toEqual({ kind: "session:refused", requestId: id, refusal: "face-record-other-face" });
       }
       expect(v.ran).toEqual([]);                                                // nothing ran
-      // CONTROL: a row naming the session's face, or none, acts as that face.
-      expect(await row("named", { face: 0 })).toMatchObject({ kind: "session:act-result" });
-      expect(await row("unnamed", { glamour: "x" })).toMatchObject({ kind: "session:act-result" });
+      // CONTROL: a record naming the session's face, or none, acts as that face.
+      expect(await record("named", { face: 0 })).toMatchObject({ kind: "session:act-result" });
+      expect(await record("unnamed", { glamour: "x" })).toMatchObject({ kind: "session:act-result" });
       expect(v.ran.map((r) => r.args)).toEqual([{ face: 0 }, { glamour: "x", face: 0 }]);
-      // A row of the place carries its arguments as they came, and a face row never rides a call.
+      // A record of the place carries its arguments as they came, and a face record never rides a call.
       expect(await a.ask({ op: "session:call", ...envA, requestId: "place-record", verb: "load", args: { face: 1 } })).toMatchObject({ kind: "session:result" });
       expect((v.placed[0] as { args?: unknown }).args).toEqual({ face: 1 });
       expect(await a.ask({ op: "session:call", ...envA, requestId: "face-call", verb: "face-record", args: {} }))

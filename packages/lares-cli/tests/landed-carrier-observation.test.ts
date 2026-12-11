@@ -24,7 +24,7 @@ function seed() {
   writeFileSync(file, "! note\n\nbody\n");
   const tree = new SyncedTree(join(root, "synced.json"));
   const files = listCarriers(join(root, "bags", "@x"))!;
-  const { rows: entries } = scanFiles(root, files, BAG, tree, bagsFileToUri);
+  const { entries: entries } = scanFiles(root, files, BAG, tree, bagsFileToUri);
   return { file, tree, files, candidates: candidatesOf(entries) };
 }
 
@@ -34,7 +34,7 @@ describe("a landed carrier records its observation", () => {
     const uri = candidates[0]!.uri;
     expect(recordLandedCarriers(tree, BAG, candidates, [{ uri, decision: "ingest" }])).toBe(1);
     unlinkSync(file);
-    const { rows: entries } = scanFiles(root, [file], BAG, tree, bagsFileToUri);
+    const { entries: entries } = scanFiles(root, [file], BAG, tree, bagsFileToUri);
     expect(files.length).toBe(1);
     expect(entries[0]!.status).toBe("deleted");
   });

@@ -1,12 +1,12 @@
 /**
- * floor-mount-swaps-live-island — the floor row crosses the worker port to a LIVE island (U1's owed edge).
+ * floor-mount-swaps-live-island — the floor tiddler crosses the worker port to a LIVE island (U1's owed edge).
  *
  * The compiled wiki island (`dist/src/node-wiki-island.js`: the sovereign kernel and a full TW5 engine) boots on its genesis
- * floor through the vessel's island pool. The vessel then writes this recipe's row in the floor document (`publishFloorMounts`)
+ * floor through the vessel's island pool. The vessel then writes this recipe's tiddler in the floor document (`publishFloorMounts`)
  * naming a second floor that keeps the genesis code and carries one record the genesis floor never held. No verb crosses: the
- * island hears the row on its own replica's change event (`followFloorMount`), resolves the floor by CID from the vessel's CAS,
+ * island hears the tiddler on its own replica's change event (`followFloorMount`), resolves the floor by CID from the vessel's CAS,
  * and swaps its `@floor` read-face, so a COPY out of the floor face finds the record it refused before, and the island's effect
- * ledger row for that copy reaches the owner. The browser island
+ * ledger tiddler for that copy reaches the owner. The browser island
  * runs the same kernel and the same `followFloorMount`.
  */
 import { describe, test, expect } from "vitest";
@@ -37,8 +37,8 @@ const skipReason =
   !existsSync(fileURLToPath(ISLAND_JS)) ? "dist/src/node-wiki-island.js absent — run: pnpm --filter @lararium/node build" :
   false;
 
-describe.skipIf(skipReason)(`a live island follows its floor row${skipReason ? ` [SKIPPED: ${skipReason}]` : ""}`, () => {
-  test("the vessel moves the row and the island swaps its floor face on the document's change; CONTROL: another slug's row moves nothing", async () => {
+describe.skipIf(skipReason)(`a live island follows its floor tiddler${skipReason ? ` [SKIPPED: ${skipReason}]` : ""}`, () => {
+  test("the vessel moves the tiddler and the island swaps its floor face on the document's change; CONTROL: another slug's tiddler moves nothing", async () => {
     const genesisBytes = loadGenesisBytes();
     const genesisDoc = automergeLoad<LarDoc>(genesisBytes);
     const coreHash = genesisDoc.blobs?.[ENGINE_CORE_ID]?.sha256 as string;
@@ -73,11 +73,11 @@ describe.skipIf(skipReason)(`a live island follows its floor row${skipReason ? `
       // The island stands on the genesis floor: its floor face holds no witness.
       await expect(copyOut(0)).rejects.toThrow(/does not hold/);
 
-      // CONTROL: another recipe's row moves; this island keeps its floor.
+      // CONTROL: another recipe's tiddler moves; this island keeps its floor.
       await publishFloorMounts(floorDoc, ["another-recipe"], () => moved.manifestCid);
       await expect(copyOut(1)).rejects.toThrow(/does not hold/);
 
-      // The vessel writes this recipe's row; the island swaps on the change event its replica raises.
+      // The vessel writes this recipe's tiddler; the island swaps on the change event its replica raises.
       expect(await publishFloorMounts(floorDoc, [SLUG], () => moved.manifestCid)).toEqual([{ slug: SLUG, from: null, to: moved.manifestCid }]);
       expect(floorMountOf(floorDoc.doc(), SLUG)).toBe(moved.manifestCid);
       let landed = false;
@@ -86,7 +86,7 @@ describe.skipIf(skipReason)(`a live island follows its floor row${skipReason ? `
         if (!landed) await new Promise((r) => setTimeout(r, 25));
       }
       expect(landed).toBe(true);
-      // The island's effect ledger names the copy out of the floor face, and that row reaches the owner through the island's leg
+      // The island's effect ledger names the copy out of the floor face, and that tiddler reaches the owner through the island's leg
       // (the floor stands beneath the canon too, so the canon's live document carries no copy of an unchanged floor record).
       const ledgered = () => Object.values(canon.doc()?.tiddlers ?? {})
         .map((r) => (r as { tiddler?: Record<string, unknown> }).tiddler ?? {})

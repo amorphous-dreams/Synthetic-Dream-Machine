@@ -1,5 +1,5 @@
 /**
- * temp-layer — the USER temp layer on disk: a consented row lands, an unconsented one never does, and the house's internal state never does; read-back restores a carrier before the projector's first pass;
+ * temp-layer — the USER temp layer on disk: a consented tiddler lands, an unconsented one never does, and the house's internal state never does; read-back restores a carrier before the projector's first pass;
  * housekeeping removes an orphan temp and a settled obsolete carrier and spares an edited, a pending and a sole-copy
  * file; a settled carrier leaves by fate alone, never by age; the audit holds one content-free line per act.
  *
@@ -117,7 +117,7 @@ describe("the consent grant", () => {
     expect(resolveDiskMirrors(grant, [], SLUG)).toEqual([]);
   });
 
-  test("the consent rows read by slug from the config; a malformed row throws", () => {
+  test("the consent tiddlers read by slug from the config; a malformed tiddler throws", () => {
     const cfg = { projection: { temp: { notes: true, other: false } } };
     expect(tempConsentedSlugs(cfg)).toEqual(["notes"]);
     expect(tempProjectionConsented(cfg, "other")).toBe(false);
@@ -136,12 +136,12 @@ describe("the consent grant", () => {
 });
 
 describe("projection", () => {
-  test("a consented temp row lands on disk under wikis/<slug>/temp", async () => {
+  test("a consented temp tiddler lands on disk under wikis/<slug>/temp", async () => {
     const r = rig();
     await r.store.put({ tiddler: { title: "Shopping", text: "eggs" } }, ORIGIN);
     await r.reconcile("Shopping");
     const file = fileOf(r, "Shopping");
-    expect(file, "the row lands").toBeDefined();
+    expect(file, "the tiddler lands").toBeDefined();
     expect(readFileSync(file!, "utf8")).toContain("eggs");
   });
 
@@ -314,7 +314,7 @@ describe("no age decides", () => {
 });
 
 describe("the mount", () => {
-  test("a consented temp mirror reads its carriers back before the first pass, projects new user rows, and bars internal state", async () => {
+  test("a consented temp mirror reads its carriers back before the first pass, projects new user tiddlers, and bars internal state", async () => {
     const { CompositeStore } = await import("@lararium/mesh/composite-store");
     const { TW5Engine } = await import("../../lararium-tw5/src/tw5-vm.js");
     const { mountDiskProjection, mountedDiskProjector } = await import("../src/island-behaviors.js");

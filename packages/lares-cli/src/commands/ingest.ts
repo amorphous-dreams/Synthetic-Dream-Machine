@@ -125,7 +125,7 @@ export async function cmdIngest(args: ParsedArgs): Promise<number> {
     emit(args, { ok: false, error: { code: "usage", message: `source "${source}" does not resolve` }, human: () => console.error(`lares ingest: source "${source}" does not resolve`) });
     return exitFor("usage");
   }
-  const { rows: entries, skipped } = scan;
+  const { entries: entries, skipped } = scan;
   // A scan that skipped every carrier is no success: say which mirror directories it derived against.
   if (entries.length === 0 && skipped.length > 0) {
     const message = `scanned 0 carriers; ${skipped.length} skipped. Derived against bags dir ${dirs.bags} and wikis dir ${dirs.wikis}; first skipped: ${skipped[0]!.file} (${skipped[0]!.why})`;

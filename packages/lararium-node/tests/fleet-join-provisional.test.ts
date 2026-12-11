@@ -13,7 +13,7 @@ const seam = vi.hoisted(() => ({
 
 const HOUSEHOLD = vi.hoisted(() => ({ aid: "nexus-a", admit: { nym: "d" }, lineage: [], opening: { carriage: { gatePin: "pin", canon: {} }, salt: "s" } }));
 // Which face an unnamed run resolves has its reds in face-selector.test.ts; this suite reads the provisional guard.
-// Every face reads its group off its own anchors (its mount entry); no bootstrap row pins the founding face.
+// Every face reads its group off its own anchors (its mount entry); no bootstrap entry pins the founding face.
 vi.mock("../src/identity-anchors.js", () => ({ loadIdentityAnchors: async (face: number) => (face === 0 ? { personaGroupId: "group", meshCabalDocIdHex: "cabal" } : null) }));
 vi.mock("../src/face-selector.js", () => ({ resolveFace: async (named?: number) => named ?? 0, FaceNotNamed: class extends Error {} }));
 vi.mock("../src/face-household-admit.js", () => {

@@ -247,10 +247,10 @@ describe("fileJournal", () => {
     const lines = readFileSync(journalPath, "utf-8").trim().split("\n").map((l) => JSON.parse(l) as JournalEntry);
     expect(lines.map((e) => (e.data as { bagId: string }).bagId)).toEqual(["b1", "b2"]);
   });
-  test("RED: a damaged row between whole ones refuses by name, and the journal opens over the rows around it", () => {
+  test("RED: a damaged entry between whole ones refuses by name, and the journal opens over the entries around it", () => {
     const j1 = fileJournal(journalPath, "boot-1", "node-daemon");
     j1.append("bag-projected", { bagId: "b1", path: "/mirrors/b1" });
-    writeFileSync(journalPath, readFileSync(journalPath, "utf-8") + "not a row\n");
+    writeFileSync(journalPath, readFileSync(journalPath, "utf-8") + "not an entry\n");
     j1.append("bag-projected", { bagId: "b2", path: "/mirrors/b2" });
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {

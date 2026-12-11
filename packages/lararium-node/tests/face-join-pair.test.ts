@@ -254,7 +254,7 @@ describe("face-join — the granting half, proven end to end", () => {
 });
 
 describe("the hearth's door — carried in the admit's result, never pinned", () => {
-  test("an applied admit returns the door, and pins no singular door row on the joinee's daemon doc", async () => {
+  test("an applied admit returns the door, and pins no singular door entry on the joinee's daemon doc", async () => {
     // The REAL path (no hand-shaped inception): a founder founds the place and the face, issues the admit through `runDeviceAdmitEdge`,
     // and the joinee applies it. The apply refuses a bundle whose KEL carries no verified lineage or whose log is unfounded.
     const { Repo } = await import("@automerge/automerge-repo");
@@ -291,7 +291,7 @@ describe("the hearth's door — carried in the admit's result, never pinned", ()
     // The RESULT carries it into this boot's bootstrap …
     expect(applied.hearthDaemonUrl).toBe(HEARTH_DOOR);
 
-    // … and the joinee's daemon doc pins no singular door row (pin step 6 burned the unread write).
+    // … and the joinee's daemon doc pins no singular door entry (pin step 6 burned the unread write).
     const { DocHandle } = await import("@automerge/automerge-repo");
     void DocHandle;
     const daemon = await repo.find(applied.daemonUrl as never);

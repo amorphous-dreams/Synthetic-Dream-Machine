@@ -1,6 +1,6 @@
 /**
  * pulama-hand — the pūlama's hand door, its state, and the vessel's seat: only the hand door's `light` opens a key, the host
- * reports the image there, the record store claims a row once, and a vessel names its pūlama by one environment name.
+ * reports the image there, the record store claims a record once, and a vessel names its pūlama by one environment name.
  */
 import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -26,8 +26,8 @@ const dirs: string[] = [];
 const scratch = (): string => { const d = mkdtempSync(join(tmpdir(), "lar-pulama-state-")); dirs.push(d); return d; };
 afterEach(async () => { await fx?.drop(); fx = null; for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
 
-describe("the pūlama's state holds signed rows and a public digest", () => {
-  test("a row claims once, lists under its prefix, and the image report reads back only as a digest", async () => {
+describe("the pūlama's state holds signed records and a public digest", () => {
+  test("a record claims once, lists under its prefix, and the image report reads back only as a digest", async () => {
     const dir = scratch();
     const records = pulamaRecords(dir), image = pulamaImage(dir), guest = swarmTesseraTitle("ab".repeat(32), "guest");
     expect(await records.writeNew(guest, "half-1")).toBe(true);

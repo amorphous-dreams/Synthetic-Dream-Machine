@@ -36,7 +36,7 @@ import { findTopLevelAhuBlocks } from "@lararium/tw5/meme-ast";
 import { metaFenceAt } from "@lararium/tw5";
 import { carrierCasFlagged, declaredType } from "./cas-stage.js";
 
-/** The minimal carrier view the writer reads — a subset of `ScanRow`. */
+/** The minimal carrier view the writer reads — a subset of `ScanEntry`. */
 export interface TagCarrier {
   readonly file:    string;
   readonly text:    string;

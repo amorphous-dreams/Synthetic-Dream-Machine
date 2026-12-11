@@ -890,13 +890,13 @@ export function _liveContentHolderCount(): number {
 /**
  * formpalace — the FORM store's surface, held as a PLACEHOLDER that stores nothing and answers empty.
  *
- * PLACEHOLDER SHIM (operator ruling 2026-10-31, Train Q, row Q6 — the one ruled exception to the
+ * PLACEHOLDER SHIM (operator ruling 2026-10-31, Train Q, record Q6 — the one ruled exception to the
  * no-shims law). No move-skeleton emitter or Python form encoder fills
  * this store, so the form plane has no producer. The surface keeps its export shape for its
  * callers (the recall fuse's form leg, the worldline form pre-fetch, `lares-query`): `encodeStore`
  * records nothing and reports a zero-dimension result, `query` and `filter` answer `[]`, `get` answers
  * `null`, and no holder process spawns. The sensorium arc returns the real store; that arc waits on the
- * founded-Lararium proof, and a road row tracks this shim until it retires.
+ * founded-Lararium proof, and a road record tracks this shim until it retires.
  *
  * Meme: lar:///ha.ka.ba/lararium/api/living-grammar-palace#/two-planes
  */

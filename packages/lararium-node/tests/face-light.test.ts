@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import { faceLives, type FaceLifeEffects } from "../src/face-lifecycle.js";
-import { adoptFirstLit, composeRefusalHearing, faceLight, openingNewer, refusedHoldRows, settleFaceSaves, type FaceLightPorts } from "../src/face-light.js";
+import { adoptFirstLit, composeRefusalHearing, faceLight, openingNewer, refusedHoldEntries, settleFaceSaves, type FaceLightPorts } from "../src/face-light.js";
 
 const settle = async (): Promise<void> => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
 
@@ -101,7 +101,7 @@ describe("the refused faces that hold saves, as every gate reads them", () => {
   test("F2 KEYED ON THE SAVES ALONE: a face whose refusal's cause has cleared (a relight began, or one was cut short) still reads while a save waits, under a fallback cause; one whose saves sealed reads nowhere", () => {
     const held = new Map([[1, 0], [2, 1], [3, 2]]);
     const causes = new Map<number, string | null>([[2, null], [3, "FaceHoldsNoPrekeySecret: stale"]]);
-    expect(refusedHoldRows([3, 1, 2], (o) => held.get(o) ?? 0, (o) => causes.get(o) ?? null)).toEqual([
+    expect(refusedHoldEntries([3, 1, 2], (o) => held.get(o) ?? 0, (o) => causes.get(o) ?? null)).toEqual([
       { ordinal: 2, cause: "its light refused", saves: 1 },
       { ordinal: 3, cause: "FaceHoldsNoPrekeySecret: stale", saves: 2 },
     ]);

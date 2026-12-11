@@ -27,7 +27,7 @@ function capture(): { out: string[]; err: string[] } {
 const base = { clearChunks: 1, sealedChunks: 0, syncStates: 0, temps: 0, read: "clear" as const };
 const reading = (unreadSealed = 0, unreadSealedCopies: DocCensusReading["unreadSealedCopies"] = {}): DocCensusReading => ({
   stores: [{ name: "(root)", documents: 3, bytes: 3_400 }, { name: "notes", documents: 1, bytes: 1_000 }],
-  rows: [
+  entries: [
     { ...base, id: "docCatalog", store: "(root)", bytes: 2_000, class: "current", names: [{ kind: "catalog", by: "the catalog pointer" }] },
     { ...base, id: "docMap", store: "(root)", bytes: 600, class: "orphan", names: [], why: "unnamed" },
     { ...base, id: "docChain", store: "(root)", bytes: 800, class: "orphan", names: [{ kind: "doc", by: "z", from: "docMap" }], why: "named only by documents no live name reaches" },
@@ -64,7 +64,7 @@ describe("the document census", () => {
     const sealedRecord = { clearChunks: 0, sealedChunks: 1, syncStates: 0, temps: 0, read: "sealed-unread" as const, bytes: 100, names: [] };
     const census: DocCensusReading = {
       stores: [{ name: "(root)", documents: 2, bytes: 200 }, { name: "notes", documents: 2, bytes: 200 }],
-      rows: [
+      entries: [
         { ...sealedRecord, id: "docShared", store: "(root)", class: "sealed-unread" },
         { ...sealedRecord, id: "docShared", store: "notes", class: "duplicate" },
         { ...sealedRecord, id: "docIsland", store: "notes", class: "sealed-unread" },
@@ -86,7 +86,7 @@ describe("the document census", () => {
     expect(code).toBe(0);
     const payload = JSON.parse(c.out.join("")) as { ok: boolean; data: { docCensus: DocCensusReading } };
     expect(payload.ok).toBe(true);
-    expect(payload.data.docCensus.rows).toHaveLength(4);
+    expect(payload.data.docCensus.entries).toHaveLength(4);
   });
 
   test("C4 — no vessel, or a refusal, exits 2 by name", async () => {

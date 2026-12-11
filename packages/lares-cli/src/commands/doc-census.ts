@@ -39,12 +39,12 @@ export function sizeOf(bytes: number): string {
 /** The census as prose lines: the stores, a summary per class, then each orphan by id, store, bytes and why. */
 export function docCensusLines(c: DocCensusReading): string[] {
   const out: string[] = [];
-  out.push(`doc census: ${c.rows.length} document(s) in ${c.stores.length} store(s): ${c.stores.map((s) => `${s.name} ${s.documents} (${sizeOf(s.bytes)})`).join(" · ")}`);
+  out.push(`doc census: ${c.entries.length} document(s) in ${c.stores.length} store(s): ${c.stores.map((s) => `${s.name} ${s.documents} (${sizeOf(s.bytes)})`).join(" · ")}`);
   for (const cls of CLASS_ORDER) {
-    const entries = c.rows.filter((r) => r.class === cls);
+    const entries = c.entries.filter((r) => r.class === cls);
     out.push(`  ${cls.padEnd(13)} ${String(entries.length).padStart(5)}  ${sizeOf(entries.reduce((s, r) => s + r.bytes, 0))}`);
   }
-  const unnamed = c.rows.filter((r) => r.class === "orphan");
+  const unnamed = c.entries.filter((r) => r.class === "orphan");
   if (unnamed.length > 0) {
     out.push(`unnamed (${unnamed.length}): no live name reaches these`);
     for (const r of unnamed) out.push(`  ${r.id}  ${r.store}  ${sizeOf(r.bytes)}  ${r.why ?? "unnamed"}`);

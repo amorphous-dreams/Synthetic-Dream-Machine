@@ -148,9 +148,9 @@ describe("a pointer carrier meets the unattended rule at its own grain", () => {
     const other = cidOf("other bytes a watcher heard");
     const args = wave(other, true);
     const result = await table.get("INGEST")!(args, ctx(composite, args)) as Record<string, unknown>;
-    const row = (result["carriers"] as Array<Record<string, unknown>>)[0]!;
-    expect(row["decision"], "an unattended wave replaced a standing handle over no base").toBe("conflict");
-    expect(row["reason"]).toBe("no-base");
+    const record = (result["carriers"] as Array<Record<string, unknown>>)[0]!;
+    expect(record["decision"], "an unattended wave replaced a standing handle over no base").toBe("conflict");
+    expect(record["reason"]).toBe("no-base");
     expect(await cidHeld(composite)).toBe(cidOf("the bytes the records name"));
   });
 

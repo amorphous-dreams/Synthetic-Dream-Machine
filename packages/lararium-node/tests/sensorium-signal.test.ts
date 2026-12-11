@@ -43,9 +43,9 @@ describe("extractSignalFromTarget — the auto-extraction projector", () => {
     const ex = extractSignalFromTarget(root);
     expect(ex.readable).toBe(2);
     expect(ex.names).toEqual(["who", "flow"]);
-    expect(ex.rows.length).toBe(6);                 // aligned to the shared time axis
-    expect(ex.rows[0]).toEqual([1, 2]);             // each column a child's univariate series
-    expect(ex.rows[5]).toEqual([6, 7]);
+    expect(ex.samples.length).toBe(6);                 // aligned to the shared time axis
+    expect(ex.samples[0]).toEqual([1, 2]);             // each column a child's univariate series
+    expect(ex.samples[5]).toEqual([6, 7]);
     expect(ex.note).toContain("6×2");
   });
 
@@ -55,8 +55,8 @@ describe("extractSignalFromTarget — the auto-extraction projector", () => {
       { name: "b", signal: [9, 8, 7] },             // shorter → the matrix truncates to 3
     ]);
     const ex = extractSignalFromTarget(root);
-    expect(ex.rows.length).toBe(3);
-    expect(ex.rows[2]).toEqual([3, 7]);
+    expect(ex.samples.length).toBe(3);
+    expect(ex.samples[2]).toEqual([3, 7]);
   });
 
   it("reads a number[][] multivariate signal, projecting the first dim as the column", () => {
@@ -65,14 +65,14 @@ describe("extractSignalFromTarget — the auto-extraction projector", () => {
       { name: "b", signal: [[4, 40], [5, 50], [6, 60]] },
     ]);
     const ex = extractSignalFromTarget(root);
-    expect(ex.rows[0]).toEqual([1, 4]);             // first dim rides the coupling column
+    expect(ex.samples[0]).toEqual([1, 4]);             // first dim rides the coupling column
     expect(ex.children[0]!.signal[0]).toEqual([1, 10]);  // the full MV series stays available
   });
 
   it("GATE — a single-stream target (no children) reads an empty matrix, honest", () => {
     const root = standTarget([]);
     const ex = extractSignalFromTarget(root);
-    expect(ex.rows).toEqual([]);
+    expect(ex.samples).toEqual([]);
     expect(ex.readable).toBe(0);
     expect(ex.note).toContain("no coupling children");
   });
@@ -83,7 +83,7 @@ describe("extractSignalFromTarget — the auto-extraction projector", () => {
       { name: "flow", signal: null },
     ]);
     const ex = extractSignalFromTarget(root);
-    expect(ex.rows).toEqual([]);
+    expect(ex.samples).toEqual([]);
     expect(ex.readable).toBe(0);
     expect(ex.note).toContain("re-pour");
   });
@@ -94,7 +94,7 @@ describe("extractSignalFromTarget — the auto-extraction projector", () => {
       { name: "flow", signal: null },
     ]);
     const ex = extractSignalFromTarget(root);
-    expect(ex.rows).toEqual([]);
+    expect(ex.samples).toEqual([]);
     expect(ex.readable).toBe(1);
     expect(ex.note).toContain("insufficient");
   });
@@ -106,7 +106,7 @@ describe("extractSignalFromTarget — the auto-extraction projector", () => {
     ]);
     const ex = extractSignalFromTarget(root);
     expect(ex.readable).toBe(1);
-    expect(ex.rows).toEqual([]);
+    expect(ex.samples).toEqual([]);
   });
 
   it("honest note when the target dir carries no manifest", () => {
@@ -114,6 +114,6 @@ describe("extractSignalFromTarget — the auto-extraction projector", () => {
     cleanups.push(empty);
     const ex = extractSignalFromTarget(empty);
     expect(ex.sensorium).toBe("(no-manifest)");
-    expect(ex.rows).toEqual([]);
+    expect(ex.samples).toEqual([]);
   });
 });

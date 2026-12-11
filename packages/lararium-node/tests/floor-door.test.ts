@@ -1,7 +1,7 @@
 /**
  * floor-door — the node binds the vessel's floor pin to the store door (w26-floor-lane#/the-vessel-pin).
  *
- *   · both rows stand on the door, as rows of the PLACE: the pin keys on (vessel, Nexus), so no face row carries it and a
+ *   · both tiddlers stand on the door, as tiddlers of the PLACE: the pin keys on (vessel, Nexus), so no face tiddler carries it and a
  *     face switch reaches no pin;
  *   · the accept rides a person's hand alone (`floor-needs-hand`): a seat session reads the status and never moves the floor;
  *   · the node's binding answers the mesh's own decision: its module calls `acceptFloorRelease` and `readFloorStatus`, and
@@ -10,12 +10,12 @@
  *     the social planes that names no catalog and no oracle), the status answers the genesis pin, reading the oracle island at
  *     its deterministic address, and the cut refuses: canon rests in no CRDT document to cut from (floor-design §14 T1), and
  *     only the steward's checkout cut makes a floor that leaves the house (§14 Q8, §18 G1). CONTROLS: a bare place in no charter, and a founded store that
- *     holds no oracle island, each refuse by their own name (the row carries the refusal's own name, never the verb's);
+ *     holds no oracle island, each refuse by their own name (the tiddler carries the refusal's own name, never the verb's);
  *   · THE STATUS NAMES BOTH TRUTHS CHARTER-FREE (D1, shore recommendation 8): the founding record beside the seed (offered)
  *     and the floor pin, ratchet by ratchet. A place in no Nexus charter whose store holds the island answers that part and
  *     refuses only the Nexus part, by name.
- *   · THE STATUS NAMES EACH DRIFT BY ITS OWN WORD (`drifts`): on a founded hearth the shadow tally reads as its own row, a
- *     corrupt tally file by name; an unread row says so, never a silent zero.
+ *   · THE STATUS NAMES EACH DRIFT BY ITS OWN WORD (`drifts`): on a founded hearth the shadow tally reads as its own tiddler, a
+ *     corrupt tally file by name; an unread tiddler says so, never a silent zero.
  */
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -48,14 +48,14 @@ import { foundHearthDirect } from "./found-route.js";
 import { heldAsk } from "../src/uds-channel.js";
 
 
-describe("the floor rows on the node's store door", () => {
-  test("both rows stand, as rows of the place: no face row carries the pin", () => {
+describe("the floor tiddlers on the node's store door", () => {
+  test("both tiddlers stand, as tiddlers of the place: no face tiddler carries the pin", () => {
     expect(STORE_DOOR_VERBS).toEqual(expect.arrayContaining(["floor-status", "floor-accept"]));
     expect(STORE_DOOR_FACE_VERBS.has("floor-status")).toBe(false);
     expect(STORE_DOOR_FACE_VERBS.has("floor-accept")).toBe(false);
   });
 
-  test("RED: the settle door stands as a place row open to a seat, holds as a held ask, and a direct act refuses floor-settle-unheld", async () => {
+  test("RED: the settle door stands as a place tiddler open to a seat, holds as a held ask, and a direct act refuses floor-settle-unheld", async () => {
     expect(STORE_DOOR_VERBS).toEqual(expect.arrayContaining(["floor-settle"]));
     expect(STORE_DOOR_FACE_VERBS.has("floor-settle")).toBe(false);
     expect(STORE_DOOR_HAND_ONLY_ACTS.has("floor-settle")).toBe(false);
@@ -113,7 +113,7 @@ describe("the floor doors cross a founded hearth's own bootstrap", () => {
   /**
    * What the vessel's first boot stands beside a founding, each by its own producer: the oracle island under its deterministic
    * address (`loadOrMaterializeFloor`), the genesis CAS mirrored into the runtime CAS, and the catalog the pointer file names,
-   * carrying the realm's pointer rows and the standing verdict its plane folds off the founding's registrations.
+   * carrying the realm's pointer tiddlers and the standing verdict its plane folds off the founding's registrations.
    */
   async function standTheBootsDocuments(root: string): Promise<{ readonly genesisFloor: string }> {
     const genesisDir = join(root, "genesis");
@@ -177,12 +177,12 @@ describe("the floor doors cross a founded hearth's own bootstrap", () => {
     });
   });
 
-  test("RED: the status reads the shadow tally as its own row; a corrupt tally file says so by name", async () => {
+  test("RED: the status reads the shadow tally as its own tiddler; a corrupt tally file says so by name", async () => {
     const drifted = freshRoot("drift");
     await withLarRoot(drifted, () => foundHearthDirect({ storageDir: join(drifted, "hearth", "vessel"), genesisDir: join(drifted, "genesis") }));
     await withLarRoot(drifted, async () => {
       const { genesisFloor } = await standTheBootsDocuments(drifted);
-      // A shadow tally with a mismatch reads as its own row.
+      // A shadow tally with a mismatch reads as its own tiddler.
       writeFileSync(join(larDataDir(), "floor-shadow.json"), JSON.stringify({ current: { floor: genesisFloor, cleanBoots: 1, mismatchBoots: 2, unreadBoots: 0, firstMismatch: { manifest: genesisFloor, moved: [{ field: "engine", floor: "a", island: "b" }] } }, prior: [] }));
       const shadowed = await storeDoorDirect("floor-status", {}, { sealHome: larSealHome() });
       writeFileSync(join(larDataDir(), "floor-shadow.json"), "{ not json");
@@ -205,11 +205,11 @@ describe("the floor doors cross a founded hearth's own bootstrap", () => {
       expect(line).toContain(": same on every ratchet");
       expect(line).toContain("floor pin: none — this vessel stands in no Nexus charter");
       // THE FOUR DRIFTS, each by its own word: the seed offer reads level and names its next line, the unread ones say so, never a zero.
-      const rows = out["drifts"] as Array<{ word: string; state: string; next: string; detail: string }>;
-      expect(rows.map((x) => x.word)).toEqual(["disk lag", "working ahead", "seed offer", "shadow tally"]);
-      expect(rows.find((x) => x.word === "seed offer")).toMatchObject({ state: "level", next: "lares vessel floor seed" });
-      expect(rows.find((x) => x.word === "shadow tally")).toMatchObject({ state: "unread" });
-      expect(rows.some((x) => /floor moved/.test(x.detail))).toBe(false);
+      const tiddlers = out["drifts"] as Array<{ word: string; state: string; next: string; detail: string }>;
+      expect(tiddlers.map((x) => x.word)).toEqual(["disk lag", "working ahead", "seed offer", "shadow tally"]);
+      expect(tiddlers.find((x) => x.word === "seed offer")).toMatchObject({ state: "level", next: "lares vessel floor seed" });
+      expect(tiddlers.find((x) => x.word === "shadow tally")).toMatchObject({ state: "unread" });
+      expect(tiddlers.some((x) => /floor moved/.test(x.detail))).toBe(false);
     });
   });
 

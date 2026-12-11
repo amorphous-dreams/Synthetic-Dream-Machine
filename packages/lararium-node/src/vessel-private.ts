@@ -10,7 +10,7 @@
  * OWNERSHIP DECIDES FIRST (the train's Sol read, controller ruling): each id carries its owning face, the PersonaGroup
  * whose plane it holds, or `vessel` for the daemon document and the catalog (the vessel mounts one face, so `vessel` reads
  * as the daemon mount). A classed document crosses only to a peer proven as its owner. No catalog pointer, alias or bridge
- * widens that: the daemon mount's bridge admits whatever a catalog row names, so it never decides a vessel-private id alone.
+ * widens that: the daemon mount's bridge admits whatever a catalog entry names, so it never decides a vessel-private id alone.
  *
  * WHO READS ONE: a peer proven as its owner whose relation also opens it (`vesselPrivateRelationOpens`), measured from the
  * lanes that serve these documents today:

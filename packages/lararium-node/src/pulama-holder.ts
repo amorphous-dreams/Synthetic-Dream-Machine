@@ -9,7 +9,7 @@
  * ── THE SESSION STANDS IN FOR THE KEY ───────────────────────────────────────────────────────────
  * `isUnlocked` reads true while a session stands. `unlock` dials the pūlama and offers what this kūkulu wears (its lei and
  * its vouch); it sends no credential, and the credentials handed to it reach no frame. A hello the pūlama refuses raises
- * `PulamaRefused` by its reading. The session drops with the channel: every row then refuses `CustodyLocked`, and the
+ * `PulamaRefused` by its reading. The session drops with the channel: every record then refuses `CustodyLocked`, and the
  * listeners `onClosed` seats hear it, so the vessel stands back at the floor.
  *
  * ── ONLY THE OPERATOR'S HAND LIGHTS THE PŪLAMA ──────────────────────────────────────────────────
@@ -18,8 +18,8 @@
  * pūlama's own hand door. `lock` leaves the session and never dims the pūlama.
  *
  * ── A DECISION RUNS HERE, THE WRITE LANDS THERE ─────────────────────────────────────────────────
- * `updateRecord` reads the row's standing, decides on this side, and asks the pūlama to write only where the row still
- * stands as decided over; a row that moved meanwhile decides again. So no writer lands between the reading a decision
+ * `updateRecord` reads the record's standing, decides on this side, and asks the pūlama to write only where the record still
+ * stands as decided over; a record that moved meanwhile decides again. So no writer lands between the reading a decision
  * saw and its write, as one holder's claim gives the in-process holder. `withRecords` and `exclusive` hold the pūlama's
  * claim across the act and release it when the act settles or the channel drops.
  *
@@ -31,7 +31,7 @@
  *
  * ── THE PŪLAMA REMEMBERS THE WORN FACE ──────────────────────────────────────────────────────────
  * `tellWorn` sends the pūlama the one ordinal the wear door just wore (`face.worn`), and `worn` reads back the ordinal the
- * session's standing carried at the hello. Nothing else rides that op: no route, no key, no row.
+ * session's standing carried at the hello. Nothing else rides that op: no route, no key, no record.
  *
  * ── A RECARD SPENDS THE PŪLAMA'S GRANT ──────────────────────────────────────────────────────────
  * `takeRecard` asks the pūlama for the one recard grant its hand door rested for a lit face (`face.recard`), by ordinal and
@@ -162,7 +162,7 @@ export function makePulamaHolder(a: {
   const drop = (s: Session): void => {
     if (session !== s) return;
     session = null;
-    for (const p of s.pending.values()) p.reject(new CustodyLocked("the pūlama session dropped, so this vessel's sealed rows stay shut"));
+    for (const p of s.pending.values()) p.reject(new CustodyLocked("the pūlama session dropped, so this vessel's sealed records stay shut"));
     s.pending.clear();
     for (const child of Object.values(s.derived)) child.fill(0);
     fire(closedListeners);
@@ -249,11 +249,11 @@ export function makePulamaHolder(a: {
 
   const reading = async (op: string, args: Readonly<Record<string, unknown>>): Promise<RecordReading> => {
     const r = readingOf(await call(op, args));
-    if (r === null) throw new PulamaRefused("pulama-frame-malformed", "the pūlama answered no row reading");
+    if (r === null) throw new PulamaRefused("pulama-frame-malformed", "the pūlama answered no record reading");
     return r;
   };
 
-  /** Read, decide here, write there only where the row still stands as decided over. */
+  /** Read, decide here, write there only where the record still stands as decided over. */
   const update = async <T>(home: CustodyHome, file: string, cold: boolean, decide: (standing: RecordReading) => RecordUpdate<T>): Promise<T> => {
     for (;;) {
       const standing = await reading("record.standing", { home, file, cold });

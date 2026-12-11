@@ -53,7 +53,7 @@ import { mountWikiSlot } from "@lararium/mesh/open-vessel-core";
 import { nameDocumentFor, seatSealedRest, waitHandle, type SealedSettlement } from "@lararium/mesh/wait-handle-door";
 import { receiptInStore } from "@lararium/mesh/receipt-with-heads";
 import { sealedAddressOf } from "@lararium/mesh/sealed-chunk-door";
-import { SealedDocumentStore, type SealedBagRow } from "@lararium/mesh/sealed-doc-store";
+import { SealedDocumentStore, type SealedBagRecord } from "@lararium/mesh/sealed-doc-store";
 import { type ChangeOrigin, type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { MemoryTiddlerStore } from "../../lararium-tw5/src/memory-store.js";
 import { docStorePath } from "../src/store-integrity.js";
@@ -85,7 +85,7 @@ let faceUp = true;
 let faceLit = true;
 
 /** The sealed store: `mapped()` names the documents the bag map names (every one while it answers null); a document a caller
- *  names for the draft bag (`nameDocument`) maps by the bag's own row. */
+ *  names for the draft bag (`nameDocument`) maps by the bag's own tiddler. */
 function sealedStore(storageDir: string, mapped: () => readonly string[] | null, hydrates = true, roster?: (documentId: string) => boolean | Promise<boolean>): SealedDocumentStore {
   const inner: StorageAdapterInterface = new NodeFSStorageAdapter(join(storageDir, "replica"));
   return new SealedDocumentStore({
@@ -93,7 +93,7 @@ function sealedStore(storageDir: string, mapped: () => readonly string[] | null,
     // THE CLEAR-NAME ROSTER: present, it turns the store fail-closed for a document neither mapped nor named.
     ...(roster ? { namesClear: roster } : {}),
     bagOf: (documentId) => { const ids = mapped(); return ids === null || ids.includes(documentId) ? { bagId: SLOT.draftBagId, face: FACE } : null; },
-    bagRow: (bagId): SealedBagRow | null => (bagId === SLOT.draftBagId ? { bagId, face: faceLit ? FACE : null } : null),
+    bagRecord: (bagId): SealedBagRecord | null => (bagId === SLOT.draftBagId ? { bagId, face: faceLit ? FACE : null } : null),
     sessionFace: () => (faceUp ? FACE : null),
     sessionOf: () => (faceUp ? { id: "handles-session", subject: FACE } : null),
     seal: async ({ values }) => ({

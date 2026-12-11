@@ -234,7 +234,7 @@ describe("the herm relay and carriage peering, gate-native, at one explicit Nexu
     expect(forced.pointer).toBeUndefined();
   }, 30_000);
 
-  /** relay two's pin as the last hop's index filed it off the board: the claims through the one fold, with the board's KEL rows and counted carriers. */
+  /** relay two's pin as the last hop's index filed it off the board: the claims through the one fold, with the board's KEL records and counted carriers. */
   function lastHopPin() {
     const pins = hearthPinIndex();
     const carriers = new Set(acts.map((act) => act.nym));

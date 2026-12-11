@@ -54,7 +54,7 @@ export async function armTestCustody(target: BrowserContext | Page, label: strin
     loopbackOrRefuse(ceremony.url());
     const form = ceremony.locator("#ceremony-form");
     await form.waitFor({ state: "visible", timeout: 0 });
-    // A CARD ASK (a founding's place card): the harness copies the card's three code rows back, as a person types them off
+    // A CARD ASK (a founding's place card): the harness copies the card's three code entries back, as a person types them off
     // the paper they wrote; every other ask takes the published test passphrase.
     const typed = (await form.getAttribute("data-kind")) === "card"
       ? (await ceremony.locator("#ceremony-card").innerText()).split("\n").map((l) => l.trim()).filter((l) => /^[0-9a-f]{4}(?:-[0-9a-f]{4}){5}$/.test(l)).join("-")

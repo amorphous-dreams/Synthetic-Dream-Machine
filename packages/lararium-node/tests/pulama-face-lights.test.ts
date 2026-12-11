@@ -117,8 +117,8 @@ test("F5 a late face serves once lit, with no admission widened: the session spa
   expect(again.litSet()).toEqual([0, 1]);
   await s.verb("light", ["1"]);
   await vi.waitFor(() => expect(again.unlockedFaces()).toContain(late.fcid));
-  // The admission row stays as it rested: admission reaches no face.
-  const row = await s.admissions.list(await pulamaSignerOf(s.fx.kept));
-  expect(row.map((r) => r.faces.map((f) => f.ordinal))).toEqual([[0]]);
+  // The admission record stays as it rested: admission reaches no face.
+  const record = await s.admissions.list(await pulamaSignerOf(s.fx.kept));
+  expect(record.map((r) => r.faces.map((f) => f.ordinal))).toEqual([[0]]);
   expect(vessel.isUnlocked()).toBe(true);
 });

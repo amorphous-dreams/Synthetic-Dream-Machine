@@ -12,7 +12,7 @@
  *   3. Vessel A: cap events parse cleanly as Keyhive event records — the founder MINTS the
  *      capability history, so the event records rest in A's secret home
  *   4. Vessel A: its fleet-join answer signs an edge over the key B already holds
- *   5. Vessel B: admission lands the face's plane entry and pins NO singular row (its mount entry rests in its
+ *   5. Vessel B: admission lands the face's plane entry and pins NO singular entry (its mount entry rests in its
  *      own anchors), and copies NO cap events
  *
  * The two vessels therefore hold different shapes on purpose: continuity anchors on the KEL prefix,
@@ -256,7 +256,7 @@ describe("Vessel A — founding ceremony", () => {
     expect(groups[0]).toMatch(HEX_RE);
   });
 
-  test("the daemon doc pins no singular face row", () => {
+  test("the daemon doc pins no singular face entry", () => {
     for (const title of BURNED_PINS) expect(daemonTiddlerText(vesselADaemonTiddlers, title), title).toBeNull();
   });
 
@@ -350,7 +350,7 @@ describe("Vessel B — admitted vessel", () => {
     }
   });
 
-  test("Vessel B pins no singular row for its admitted face, and holds no cap-event bundle", () => {
+  test("Vessel B pins no singular entry for its admitted face, and holds no cap-event bundle", () => {
     // Admission rests the lineage binding (the KEL prefix, the signer, the edge naming the hearth) in the face's own
     // anchors, its mount entry; the daemon doc pins none of it (pin step 6).
     for (const title of BURNED_PINS) expect(daemonTiddlerText(vesselBDaemonTiddlers, title), title).toBeNull();

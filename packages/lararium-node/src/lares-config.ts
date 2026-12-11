@@ -76,7 +76,7 @@ function projectionMap(cfg: LaresConfig, key: "temp"): Readonly<Record<string, u
 }
 
 /** The wiki slugs whose user temp layer the operator consents to project: each `projection.temp.<slug>` set true.
- *  A non-boolean row throws. */
+ *  A non-boolean entry throws. */
 export function tempConsentedSlugs(cfg: LaresConfig): string[] {
   const out: string[] = [];
   for (const [slug, value] of Object.entries(projectionMap(cfg, "temp"))) {

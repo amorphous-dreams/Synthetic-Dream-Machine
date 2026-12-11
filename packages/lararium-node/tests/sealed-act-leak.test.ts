@@ -2,7 +2,7 @@
  * sealed-act-leak — NOTHING AN ACT CARRIES OR ANSWERS REACHES THE DAEMON'S DOCUMENT.
  *
  * A store verb's output rests in the daemon's document as an outcome (`bags/daemon/outcomes/<id>`), in the clear,
- * and the digest of its arguments rests beside it (`input-digest`). A sealed row's act rides the custody door instead. This
+ * and the digest of its arguments rests beside it (`input-digest`). A sealed record's act rides the custody door instead. This
  * suite stands a real verb socket (the front, the verb seat, a daemon document and a working layer) with the
  * custody door ahead of the seat, exactly as the vessel's main thread composes them, and reads every tiddler of
  * both documents after the acts ran.
@@ -13,7 +13,7 @@
  *       the arguments, and the search finds both.
  *   L2  RED: a real act over a founded scratch custody (a pet-name set, then read) answers its caller with the
  *       pet-name and leaves it in neither document nor in the door's log.
- *       CONTROL: the row's own reader holds the pet-name, and the same pet-name sent as a verb argument leaves
+ *       CONTROL: the record's own reader holds the pet-name, and the same pet-name sent as a verb argument leaves
  *       its digest behind.
  *   L3  RED: THE FLEET MIRROR. A pet-name and a declared Handle, each sealed by its act and then carried to the
  *       face's own persona plane (`selves.carry`), reach that plane's document and nothing else: no outcome, no
@@ -23,14 +23,14 @@
  *       CONTROL: the face's plane holds both names (the mirror kept its destination), `selves.read` answers
  *       them to the caller alone, and the SAME pet-name carried as a `persona-label` verb leaves an outcome that
  *       holds it and a receipt that holds the digest of its arguments.
- *   L4  THE MIRROR MOVES A PLANE NO FURTHER THAN THE SEALED ROW SAYS. A carry of a name the row does not hold
+ *   L4  THE MIRROR MOVES A PLANE NO FURTHER THAN THE SEALED RECORD SAYS. A carry of a name the record does not hold
  *       refuses and leaves the plane's copy standing (a fleet-mate's name survives a vessel that never held it);
- *       a clear refuses while the row still holds the name; a clear after the row's own clear clears the plane;
+ *       a clear refuses while the record still holds the name; a clear after the record's own clear clears the plane;
  *       an index this vessel holds no root for refuses both; `fill` never replaces a name the plane holds; a
- *       vessel with no plane refuses before any row opens, and the sealed row keeps the name. L3 and L4 run over
+ *       vessel with no plane refuses before any record opens, and the sealed record keeps the name. L3 and L4 run over
  *       a plane whose rest seals, the composition the sealed store's step three stands.
  *   L5  RED: A RECORD WHOSE REST STANDS CLEAR TAKES NO NAME. A carry refuses by the rest's own name, the record's
- *       own write refuses too, the record's document holds neither name, and the sealed rows keep both.
+ *       own write refuses too, the record's document holds neither name, and the sealed records keep both.
  *       CONTROL: a clear still runs there, and removes a name an older vessel of the face left in the record.
  */
 import { seatSuiteWard } from "./support/scratch-custody-setup.js";
@@ -202,7 +202,7 @@ describe("an act frame and the daemon's document", () => {
     });
     const v = await stand(door, "clear");
     drops.push(() => v.down());
-    // Every line the process prints while the acts run: a row's own node function must print no sealed content.
+    // Every line the process prints while the acts run: a record's own node function must print no sealed content.
     const printed: string[] = [];
     for (const stream of ["log", "error", "warn", "info"] as const) vi.spyOn(console, stream).mockImplementation((...a: unknown[]) => { printed.push(a.map(String).join(" ")); });
     const PETNAME = `the-quiet-compartment-${Math.random().toString(36).slice(2)}`;
@@ -215,7 +215,7 @@ describe("an act frame and the daemon's document", () => {
     expect(logs).toEqual(["act petname.set: done", "act petname.entries: done"]);
     expect(printed.join("\n").includes(PETNAME)).toBe(false);
     vi.restoreAllMocks();
-    // CONTROL: the sealed row holds the pet-name, and the same pet-name as a verb argument leaves its digest.
+    // CONTROL: the sealed record holds the pet-name, and the same pet-name as a verb argument leaves its digest.
     expect(await (await makeNodePersonaPetnameStore()).get(0)).toBe(PETNAME);
     await sendLine(v.socketPath, { verb: "petname-as-a-verb", args: { petname: PETNAME }, requestedBy: "did:key:leak-test", requestId: "leak-control-2" });
     await new Promise((r) => setTimeout(r, 150));
@@ -277,7 +277,7 @@ describe("an act frame and the daemon's document", () => {
     expect(v.text().includes(await digestOf("persona-label", verbArgs))).toBe(true);
   });
 
-  test("L4 — the mirror moves a plane no further than the sealed row says", async () => {
+  test("L4 — the mirror moves a plane no further than the sealed record says", async () => {
     const c: SeatedScratchCustody = await seatScratchCustody("act-leak-clear");
     drops.push(() => c.drop());
     await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
@@ -291,12 +291,12 @@ describe("an act frame and the daemon's document", () => {
     });
     v = await stand(door, "sealed");
     drops.push(() => v.down());
-    // The carry acts as the face, so it runs on the door's chain as a session's seat runs it; the place's rows ride the frame.
+    // The carry acts as the face, so it runs on the door's chain as a session's seat runs it; the place's records ride the frame.
     const act = (name: string, args: Record<string, unknown>) => (SESSION_ACTS.has(name) ? door.act(name, args) : sendLine(v.socketPath, { op: "act", act: name, args }));
     const reason = (a: Record<string, unknown>): string => `${(a["refusal"] as { reason?: string } | undefined)?.reason}: ${String(a["errorMessage"])}`;
 
     // A FLEET-MATE'S NAME SURVIVES A VESSEL THAT NEVER HELD IT. Another vessel of face 1 named it on the plane; this
-    // vessel's row holds no pet-name for h1, so its carry refuses and the plane's copy stands.
+    // vessel's record holds no pet-name for h1, so its carry refuses and the plane's copy stands.
     await v.plane.write(1, "petname", "a-fleet-mates-name");
     expect(reason(await act("selves.carry", { handleIndex: 1, name: "petname" }))).toMatch(/^act-refused: the sealed record holds no petname for h1/);
     expect(await v.plane.read()).toEqual([{ handleIndex: 1, petname: "a-fleet-mates-name" }]);
@@ -306,7 +306,7 @@ describe("an act frame and the daemon's document", () => {
     expect(await v.plane.read()).toEqual([{ handleIndex: 1, petname: "a-fleet-mates-name" }]);
     expect(await act("selves.carry", { handleIndex: 1, name: "petname" })).toEqual({ op: "act", act: "selves.carry", result: { carried: true } });   // control
     expect(await v.plane.read()).toEqual([{ handleIndex: 1, petname: "an-old-local-name" }]);
-    // A CLEAR FOLLOWS THE ROW'S OWN CLEAR, never the other way round.
+    // A CLEAR FOLLOWS THE RECORD'S OWN CLEAR, never the other way round.
     expect(reason(await act("selves.clear", { handleIndex: 1, name: "petname" }))).toMatch(/^act-refused: the sealed record still holds a petname for h1/);
     expect(await v.plane.read()).toEqual([{ handleIndex: 1, petname: "an-old-local-name" }]);
     await act("petname.clear", { handleIndex: 1 });
@@ -317,7 +317,7 @@ describe("an act frame and the daemon's document", () => {
     expect(reason(await act("selves.clear", { handleIndex: 5, name: "petname" }))).toMatch(/^act-refused: this vessel holds no persona root at h5/);
     // A name outside the two that ride refuses as a bad argument: the seat claim has no carry.
     expect(reason(await act("selves.carry", { handleIndex: 0, name: "seat" }))).toMatch(/^bad-args/);
-    // NO PLANE: the carry refuses by name before any row opens, and the sealed row keeps the name.
+    // NO PLANE: the carry refuses by name before any record opens, and the sealed record keeps the name.
     await act("petname.set", { handleIndex: 0, petname: "the-name-that-stays" });
     lend = false;
     expect(reason(await act("selves.carry", { handleIndex: 0, name: "petname" }))).toMatch(/^act-refused: no persona plane stands here/);
@@ -338,7 +338,7 @@ describe("an act frame and the daemon's document", () => {
     });
     v = await stand(door, "clear");
     drops.push(() => v.down());
-    // The carry acts as the face, so it runs on the door's chain as a session's seat runs it; the place's rows ride the frame.
+    // The carry acts as the face, so it runs on the door's chain as a session's seat runs it; the place's records ride the frame.
     const act = (name: string, args: Record<string, unknown>) => (SESSION_ACTS.has(name) ? door.act(name, args) : sendLine(v.socketPath, { op: "act", act: name, args }));
     const reason = (a: Record<string, unknown>): string => `${(a["refusal"] as { reason?: string } | undefined)?.reason}: ${String(a["errorMessage"])}`;
     const PETNAME = `a-relit-label-${Math.random().toString(36).slice(2)}`;
@@ -352,12 +352,12 @@ describe("an act frame and the daemon's document", () => {
     // The plane's own write refuses a name too, whoever calls it: the rest decides, never the door alone.
     await expect(v.plane.write(0, "petname", PETNAME)).rejects.toThrow(/rests in the clear/);
     expect(v.planeText().includes(PETNAME)).toBe(false);
-    // The sealed rows keep both names, and the read answers what the plane holds: nothing.
+    // The sealed records keep both names, and the read answers what the plane holds: nothing.
     expect(await (await makeNodePersonaPetnameStore()).get(0)).toBe(PETNAME);
     expect(await act("selves.read", {})).toEqual({ op: "act", act: "selves.read", result: { selves: [], rest: "clear" } });
     // CONTROL: a clear still runs at a clear rest, since it moves no name onto it. A name an older vessel of the
     // face left on the record answers nobody there (a clear record vouches for nothing), and leaves it once the
-    // row's own clear landed.
+    // record's own clear landed.
     await writePersonaSelfName(v.planeStore(), 0, "petname", "a-name-an-older-vessel-left", "t1");
     expect(await v.plane.read()).toEqual([]);
     expect(v.planeText().includes("a-name-an-older-vessel-left")).toBe(true);

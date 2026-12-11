@@ -1,6 +1,6 @@
 /**
- * K15 Wave D, slice 2: the roster family and the recognition book rest one row per face. A locked face lists by its public
- * index alone; a command names the face it acts as and no choice rests on disk; each face's handle-book sits in its own row.
+ * K15 Wave D, slice 2: the roster family and the recognition book rest one entry per face. A locked face lists by its public
+ * index alone; a command names the face it acts as and no choice rests on disk; each face's handle-book sits in its own entry.
  */
 import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 // This suite stands as the person at the terminal: its root acts carry no ward route, and the suite's person answers (seat-harness#/the-ward).
@@ -30,7 +30,7 @@ async function twoFaces() {
   return { seat, petnames, second: index.fcid };
 }
 
-describe("the roster family rests one row per face", () => {
+describe("the roster family rests one entry per face", () => {
   test("RED: a locked face lists by its public index alone, and its name stays shut; CONTROL: unlocked, both show", async () => {
     const { seat: s, petnames, second } = await twoFaces();
     expect(listFaceOrdinals()).toEqual([0, 1]);
@@ -63,7 +63,7 @@ describe("the acting face is named per command", () => {
 });
 
 describe("each face keeps its own recognition book", () => {
-  test("a book saved for face 0 reads in face 0 and is absent in face 1; its row rests in face 0's directory", async () => {
+  test("a book saved for face 0 reads in face 0 and is absent in face 1; its entry rests in face 0's directory", async () => {
     const { seat: s } = await twoFaces();
     const book = new HandleBook();
     await saveNodeHandleBook(0, book);

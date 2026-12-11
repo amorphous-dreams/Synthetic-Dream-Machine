@@ -36,7 +36,7 @@ export interface FloorCutResult {
   readonly moved:       readonly string[];
   /** Slugs the prior floor named that the checkout cut leaves out. */
   readonly dropped:     readonly string[];
-  /** Per moved slug, each title added, changed and removed since the prior floor, with the hand its floor row names. */
+  /** Per moved slug, each title added, changed and removed since the prior floor, with the hand its floor entry names. */
   readonly diff:        readonly FloorCutDiff[];
   readonly out:         string;
 }
@@ -107,9 +107,9 @@ export async function runFloorCut(opts: {
       return read && "manifest" in read ? read.manifest.engine : null;
     },
     prior: async () => {
-      const standing = await foldFloorReleases({ rows: floorReleaseEntriesFromBoard(board.doc()), nexus: pinPorts.nexus, manifestBytesOf: casRead });
+      const standing = await foldFloorReleases({ entries: floorReleaseEntriesFromBoard(board.doc()), nexus: pinPorts.nexus, manifestBytesOf: casRead });
       if (standing.standing === "unsettled") throw new FloorRefused("floor-fork-unsettled", `the release chain has ${standing.heads.length} heads`);
-      if (standing.refused.length) throw new FloorRefused("floor-cut-refused", `the release chain refuses rows: ${standing.refused.map((r) => `${r.keyCid}: ${r.reason}`).join(", ")}`);
+      if (standing.refused.length) throw new FloorRefused("floor-cut-refused", `the release chain refuses entries: ${standing.refused.map((r) => `${r.keyCid}: ${r.reason}`).join(", ")}`);
       return standing.standing === "released" ? standing.head.body.manifest : floorPinBase(floorPinOf(pinPorts.home.doc(), pinPorts.nexus, pinPorts.genesisManifest).pin);
     },
   });

@@ -41,7 +41,7 @@ describe("ingest-core READ shore — filetype-native listing + ext carry", () =>
     const { root: r } = seed();
     const files = listCarriers(join(r, "bags", "@x"))!;
     const tree  = new SyncedTree(join(r, "synced.json"));
-    const { rows: entries, skipped } = scanFiles(r, files, "lar:///bag", tree, bagsFileToUri);
+    const { entries: entries, skipped } = scanFiles(r, files, "lar:///bag", tree, bagsFileToUri);
     expect(skipped).toEqual([]);
     // every entry carries its own extension, matching the file it read
     for (const entry of entries) expect(entry.ext).toBe(extname(entry.file));

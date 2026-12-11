@@ -1,24 +1,24 @@
 /**
- * node-circle-store — the recogniser's handle-book, one row per face sealed under its face key and read through the
- * custody seat. The follow graph holds ONE home, the persona-scoped circles plane, and no row of this module.
+ * node-circle-store — the recogniser's handle-book, one record per face sealed under its face key and read through the
+ * custody seat. The follow graph holds ONE home, the persona-scoped circles plane, and no record of this module.
  *
  *   C1  a saved handle-book seals at rest and restores whole; the file carries its face key's seal and none of
  *       the nym.                                              control: before the save it reads as an empty book
  *   C2  a record whose own causal closure does not verify drops at the restore boundary, and the rest of the book
  *       stands.                                               control: the untouched record still recognises
- *   C3  a handle-book row that stands and does not open refuses by name: one frame byte moved, a truncated row, a
- *       BARE row (clear JSON at the path). None reads as an empty book, and a save over it refuses and moves no byte.
- *                                                             control: the intact row restores
- *   C4  a handle-book row that opens to another shape (not JSON, another era, no record list, a record that lost
+ *   C3  a handle-book record that stands and does not open refuses by name: one frame byte moved, a truncated record, a
+ *       BARE record (clear JSON at the path). None reads as an empty book, and a save over it refuses and moves no byte.
+ *                                                             control: the intact record restores
+ *   C4  a handle-book record that opens to another shape (not JSON, another era, no record list, a record that lost
  *       its shape) refuses `malformed` at the load AND at a save, which moves no byte over it.
  *                                                             control: this era's empty snapshot restores empty,
  *                                                             and a save lands over it
  *   C7  at the floor both doors refuse `CustodyLocked` and no file moves.
- *   C8  A vessel-key rotation leaves this face row byte-identical and readable under its face key. A fresh
+ *   C8  A vessel-key rotation leaves this face record byte-identical and readable under its face key. A fresh
  *       holder that opens the face reads the book and saves over it.
- *   C10 THE FOLLOW GRAPH HOLDS ONE HOME. The carrier table names no `circles` row, the node barrel and this module
+ *   C10 THE FOLLOW GRAPH HOLDS ONE HOME. The carrier table names no `circles` record, the node barrel and this module
  *       export no circle store, and a file spelled `.circles-follow.json` in the identity home enters no census and
- *       no custody door.                                      control: the handle-book row stands in all three
+ *       no custody door.                                      control: the handle-book record stands in all three
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -69,7 +69,7 @@ const at = (file: string): string => HANDLE_BOOK_FILE.test(file) ? handleRecordP
 beforeEach(async () => { c = await seatScratchCustody("circles"); });
 afterEach(async () => { await c.drop(); });
 
-describe("the handle-book row", () => {
+describe("the handle-book record", () => {
   test("C1 a saved book seals at rest and restores whole", async () => {
     expect((await loadNodeHandleBook(0)).nyms()).toEqual([]);
     expect(existsSync(at(FILE))).toBe(false);
@@ -93,7 +93,7 @@ describe("the handle-book row", () => {
     expect(restored.isRecognized(nyms[1]!)).toBe(true);   // control
   });
 
-  test("C3 a row that stands and does not open refuses by name; a save moves no byte over it", async () => {
+  test("C3 a record that stands and does not open refuses by name; a save moves no byte over it", async () => {
     const { book, nyms } = await bookOf(1);
     await saveNodeHandleBook(0, book);
     const intact = readFileSync(at(FILE));
@@ -114,7 +114,7 @@ describe("the handle-book row", () => {
     expect((await loadNodeHandleBook(0)).nyms()).toEqual(nyms);   // control
   });
 
-  test("C4 a row that opens to another shape refuses malformed", async () => {
+  test("C4 a record that opens to another shape refuses malformed", async () => {
     for (const shape of ["not json", JSON.stringify({ era: "scalar-handle-book-0", records: [] }), JSON.stringify({ era: HANDLE_BOOK_SNAPSHOT_ERA }), "[]", "null"]) {
       await c.holder.writeRecord("identity", FILE, new TextEncoder().encode(shape));
       await expect(loadNodeHandleBook(0), shape).rejects.toThrow(/\.handle-book-h0\.json reads malformed/);
@@ -131,7 +131,7 @@ describe("the handle-book row", () => {
       await c.holder.writeRecord("identity", FILE, enc(snapshot));
       const standing = readFileSync(at(FILE));
       await expect(loadNodeHandleBook(0)).rejects.toThrow(/\.handle-book-h0\.json reads malformed/);
-      // A SAVE NEVER LANDS OVER A ROW THAT TURNED UNREADABLE since its caller loaded the book
+      // A SAVE NEVER LANDS OVER A RECORD THAT TURNED UNREADABLE since its caller loaded the book
       await expect(saveNodeHandleBook(0, book)).rejects.toThrow(/\.handle-book-h0\.json reads malformed/);
       expect(readFileSync(at(FILE)).equals(standing)).toBe(true);
     }
@@ -173,9 +173,9 @@ describe("the key and the floor", () => {
 });
 
 describe("the follow graph holds one home", () => {
-  test("C10 no carrier row, no export and no custody door names a follow-graph file", async () => {
+  test("C10 no carrier record, no export and no custody door names a follow-graph file", async () => {
     const FOLLOW = ".circles-follow.json";
-    // control: the handle-book stands as a row, as an export and behind the custody door
+    // control: the handle-book stands as a record, as an export and behind the custody door
     expect(carrierTable().filter((r) => r.writer === "node-circle-store").map((r) => r.record)).toEqual(["handle-book"]);
     expect(typeof nodeBarrel.loadNodeHandleBook).toBe("function");
     await c.holder.writeRecord("identity", FILE, enc({ era: HANDLE_BOOK_SNAPSHOT_ERA, records: [] }));

@@ -58,12 +58,12 @@ async function compose(owesRaise: boolean): Promise<{ root: string; vessel: Node
   return { root, vessel };
 }
 
-/** Read terminal seat-duties rows from the vessel's answer store. */
+/** Read terminal seat-duties tiddlers from the vessel's answer store. */
 async function seatDutiesOutcomes(vessel: NodeVesselResult): Promise<string[]> {
   const answers = vessel.daemon.answers;
   const titles = (await answers.listVisible()).filter((title) => title.startsWith(OUTCOME_URI_PREFIX));
-  const rows = await Promise.all(titles.map(async (title) => ({ title, row: await answers.get(title) })));
-  return rows.filter(({ row }) => row?.tiddler.verb === "seat-duties" && (row.tiddler.status === "done" || row.tiddler.status === "error")).map(({ title }) => title);
+  const tiddlers = await Promise.all(titles.map(async (title) => ({ title, tiddler: await answers.get(title) })));
+  return tiddlers.filter(({ tiddler }) => tiddler?.tiddler.verb === "seat-duties" && (tiddler.tiddler.status === "done" || tiddler.tiddler.status === "error")).map(({ title }) => title);
 }
 
 function edgeSeatsLines(): { lines: string[]; first: Promise<string> } {

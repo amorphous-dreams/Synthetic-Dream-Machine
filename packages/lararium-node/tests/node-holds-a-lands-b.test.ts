@@ -115,7 +115,7 @@ async function inScratchRoot(root: string, act: () => Promise<void>): Promise<vo
 }
 
 describe("a node holds A while B lands", () => {
-  test("an admit stands B at h1 beside A and preserves every A row; neither seats a singular pin", async () => {
+  test("an admit stands B at h1 beside A and preserves every An entry; neither seats a singular pin", async () => {
     const { root, genesisDir } = scratchRoot();
     await inScratchRoot(root, async () => {
       await foundDirect({ storageDir: larDataDir(), genesisDir });

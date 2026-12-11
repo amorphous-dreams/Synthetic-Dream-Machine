@@ -14,7 +14,7 @@
  * half), a malformed key, an unreadable bootstrap → no pin → no dial (byte-identical to a vessel never admitted).
  *
  * THE ISLAND RESTS APART FROM THE DIAL. The admit also names the island its hearth resolved (the gate key, kind, scope), and
- * the landing seats the joinee's persona-KEL chain on that island's board. Those rows pack whether or not the answer named a
+ * the landing seats the joinee's persona-KEL chain on that island's board. Those tiddlers pack whether or not the answer named a
  * sync url, and the boot's island reads them through `readHearthIslandPin`; `readHearthDialPin` still answers a dial only
  * where a sync url and a gate key both rest.
  *
@@ -61,7 +61,7 @@ export interface HearthDialPin {
  *
  *   · THE ISLAND (the gate key, and the founder's resolved kind + scope) packs whenever the payload carried it. The landing
  *     seats the joinee's persona-KEL chain on `admittedJoineeIsland(payload)`, and every later boot resolves its island off
- *     these rows (`readHearthIslandPin`), so they rest whether or not the answer named a sync url: a restart reads
+ *     these tiddlers (`readHearthIslandPin`), so they rest whether or not the answer named a sync url: a restart reads
  *     the board the landing seeded.
  *   · THE DIAL (the sync url, the full pin, the doc url) packs only where the payload named a sync url and a gate key.
  *
@@ -75,15 +75,15 @@ export function hearthDialTiddlers(
   gatePin?: GateBundlePin | null,
   docUrl?: string | null,
 ): Record<string, { title: string; text: string; kind: string }> {
-  const row = (title: string, text: string) => ({ [title]: { title, text, kind: "hearth-door" } });
+  const tiddler = (title: string, text: string) => ({ [title]: { title, text, kind: "hearth-door" } });
   return {
     ...(syncUrl && gatePubKey ? {
-      ...(gatePin ? row(HEARTH_GATE_PIN_TIDDLER, JSON.stringify(gatePin)) : {}),
-      ...(docUrl ? row(HEARTH_DOC_URL_TIDDLER, docUrl) : {}),
-      ...row(HEARTH_SYNC_URL_TIDDLER, syncUrl),
+      ...(gatePin ? tiddler(HEARTH_GATE_PIN_TIDDLER, JSON.stringify(gatePin)) : {}),
+      ...(docUrl ? tiddler(HEARTH_DOC_URL_TIDDLER, docUrl) : {}),
+      ...tiddler(HEARTH_SYNC_URL_TIDDLER, syncUrl),
     } : {}),
-    ...(gatePubKey ? row(HEARTH_GATE_KEY_TIDDLER, gatePubKey.toLowerCase()) : {}),
-    ...(island?.kind && island?.scope ? { ...row(HEARTH_ISLAND_KIND_TIDDLER, island.kind), ...row(HEARTH_ISLAND_SCOPE_TIDDLER, island.scope) } : {}),
+    ...(gatePubKey ? tiddler(HEARTH_GATE_KEY_TIDDLER, gatePubKey.toLowerCase()) : {}),
+    ...(island?.kind && island?.scope ? { ...tiddler(HEARTH_ISLAND_KIND_TIDDLER, island.kind), ...tiddler(HEARTH_ISLAND_SCOPE_TIDDLER, island.scope) } : {}),
   };
 }
 
@@ -100,7 +100,7 @@ const packedOf = (bootstrapPath: string): PackedTiddlers => {
   return (JSON.parse(plugin.text ?? "{}") as { tiddlers?: Record<string, { text?: unknown }> }).tiddlers;
 };
 
-/** The island half off packed tiddlers: `undefined` where a row reads torn (one island half, a malformed key), `null` where none rests. */
+/** The island half off packed tiddlers: `undefined` where a tiddler reads torn (one island half, a malformed key), `null` where none rests. */
 function islandOf(tiddlers: PackedTiddlers): HearthIslandPin | null | undefined {
   const gate = ownEntry(tiddlers, HEARTH_GATE_KEY_TIDDLER)?.text;
   if (gate !== undefined && (typeof gate !== "string" || !KEY_RE.test(gate.trim().toLowerCase()))) return undefined;

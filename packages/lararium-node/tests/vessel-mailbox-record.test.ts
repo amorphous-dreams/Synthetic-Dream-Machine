@@ -1,6 +1,6 @@
 /**
- * vessel-mailbox-record.test — the durable mailbox rests in ONE sealed custody row on this vessel, never in a document: a parked
- * verb survives the mailbox (a fresh one, as a restart builds) and reads back sealed; a drain delivers it and the row lets it
+ * vessel-mailbox-record.test — the durable mailbox rests in ONE sealed custody record on this vessel, never in a document: a parked
+ * verb survives the mailbox (a fresh one, as a restart builds) and reads back sealed; a drain delivers it and the record lets it
  * go; a failed delivery keeps it parked. Nothing parks while custody stays locked.
  */
 import { existsSync, readFileSync } from "node:fs";
@@ -18,13 +18,13 @@ afterEach(async () => { await c.drop(); });
 
 const alert: MailboxVerb = { verb: "alert", args: { text: "the-parked-secret" }, requestedBy: "vessel" };
 
-describe("the mailbox row", () => {
-  test("RED: a parked verb survives a fresh mailbox, rests sealed, and leaves the row once delivered", async () => {
+describe("the mailbox record", () => {
+  test("RED: a parked verb survives a fresh mailbox, rests sealed, and leaves the record once delivered", async () => {
     await makeDurableMailbox(async () => { throw new Error("cold"); }).park("w1", alert);
     const onDisk = readFileSync(join(larIdentityDir(), MAILBOX_FILE), "utf8");
     expect(onDisk).not.toContain("the-parked-secret");   // sealed: no parked byte reads on disk
 
-    // A restart builds a fresh mailbox over the same row.
+    // A restart builds a fresh mailbox over the same record.
     const delivered: Array<[string, MailboxVerb]> = [];
     const after = makeDurableMailbox(async (wikiId, v) => { delivered.push([wikiId, v]); });
     expect((await after.parked()).map((p) => [p.wikiId, p.verb])).toEqual([["w1", "alert"]]);
@@ -32,7 +32,7 @@ describe("the mailbox row", () => {
     expect(delivered).toEqual([]);                       // another island's breath delivers nothing of w1's
     await after.drain("w1");
     expect(delivered).toEqual([["w1", alert]]);
-    expect(await after.parked()).toEqual([]);            // the delivered verb left the row
+    expect(await after.parked()).toEqual([]);            // the delivered verb left the record
   });
 
   test("a failed delivery keeps the verb parked for the next breath", async () => {
@@ -42,7 +42,7 @@ describe("the mailbox row", () => {
     expect((await box.parked()).length).toBe(1);
   });
 
-  test("CONTROL: nothing rests in a control document — the row is a custody file", async () => {
+  test("CONTROL: nothing rests in a control document — the record is a custody file", async () => {
     await makeDurableMailbox(async () => {}).park("w1", alert);
     expect(existsSync(join(larIdentityDir(), MAILBOX_FILE))).toBe(true);
   });

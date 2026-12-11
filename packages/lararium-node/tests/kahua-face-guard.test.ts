@@ -1,6 +1,6 @@
 /**
  * kahua-face-guard — the stage stays its own face's: a vessel that switches faces never hands face A's stage to face B's
- * sessions through the bridge (the catalog row `bags/kahua` locates a doc and scopes nothing), and the organs stay apart:
+ * sessions through the bridge (the catalog entry `bags/kahua` locates a doc and scopes nothing), and the organs stay apart:
  * the stage and the daemon ride as two documents, the daemon stays sovereign, and no path hands the sensorium to a facet.
  *
  * Each red stands beside a CONTROL. Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
@@ -23,16 +23,16 @@ function vessel() {
   const stage = generateAutomergeUrl(), daemon = generateAutomergeUrl(), wiki = generateAutomergeUrl();
   const boot: Record<string, { text?: string }> = { [DAEMON_BAG_ID]: { text: daemon } };
   for (const group of [groupA, groupB]) for (const e of personaMembershipEntries({ personaGroupId: group, url: generateAutomergeUrl() })) boot[e.title] = { text: e.text ?? undefined };
-  // The catalog the vessel holds while it wears face A: A's stage row beside an ordinary book.
+  // The catalog the vessel holds while it wears face A: A's stage entry beside an ordinary book.
   const catalog = { tiddlers: {
     [KAHUA_BAG]: storedLarRecord(KAHUA_BAG, { text: stage }, "pin"),
-    "lar:///ha.ka.ba/bags/notes": storedLarRecord("lar:///ha.ka.ba/bags/notes", { text: wiki }, "row"),
+    "lar:///ha.ka.ba/bags/notes": storedLarRecord("lar:///ha.ka.ba/bags/notes", { text: wiki }, "entry"),
   } } as unknown as LarDoc;
   return { stage, daemon, wiki, boot, catalog, id: (url: string) => String(interpretAsDocumentId(url as AutomergeUrl)) };
 }
 
 describe("the stage never crosses a face switch", () => {
-  test("RED: worn face B's session reads no stage of face A through the bridge the catalog row names; CONTROL: an ordinary book still crosses", () => {
+  test("RED: worn face B's session reads no stage of face A through the bridge the catalog entry names; CONTROL: an ordinary book still crosses", () => {
     const v = vessel();
     expect(bridgeBooks(v.catalog).has(v.id(v.stage))).toBe(false);
     expect(bridgeBooks(v.catalog).has(v.id(v.wiki))).toBe(true);

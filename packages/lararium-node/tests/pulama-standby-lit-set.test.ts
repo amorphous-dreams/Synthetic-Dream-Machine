@@ -1,7 +1,7 @@
 /**
  * pulama-standby-lit-set — a vessel standing by a pūlama that lends it several faces: the stand-by sets no vessel-wide face,
  * the composition names its own daemon mount (the steward's face 0 where it serves, else the lowest face it serves), several
- * served faces never trap the vessel at the floor, and every face-scoped reader the composition runs asks no row of a face
+ * served faces never trap the vessel at the floor, and every face-scoped reader the composition runs asks no record of a face
  * outside the lit set.
  */
 import { randomBytes } from "node:crypto";
@@ -36,7 +36,7 @@ afterEach(async () => {
   await fx?.drop(); fx = null;
 });
 
-/** Three faces lit at the pūlama, each with its atom row; a vessel seated over a session that lends `lent`. */
+/** Three faces lit at the pūlama, each with its atom record; a vessel seated over a session that lends `lent`. */
 async function standThree(lent: number[], dark: number[] = []) {
   fx = await standPulama("pulama-standby-lends", () => ({ admit: async () => ({ ok: true, scope: { faces: litSet(...lent), coldReads: [] } }) }));
   const faces = [];
@@ -49,7 +49,7 @@ async function standThree(lent: number[], dark: number[] = []) {
   return { faces, vessel };
 }
 
-/** Every refusal the pūlama sent back for a row outside the lit set. */
+/** Every refusal the pūlama sent back for a record outside the lit set. */
 const outsideTheLend = (): string[] => fx!.lines.fromPulama.filter((l) => l.includes("outside-the-lei"));
 
 describe("RED the stand-by sets no vessel-wide face; the composition names its daemon mount", () => {
@@ -81,7 +81,7 @@ describe("RED the stand-by sets no vessel-wide face; the composition names its d
 });
 
 describe("RED composition-readers-ask-only-the-lit-set: every face-scoped reader the composition runs stays inside a partial light", () => {
-  test("under a lit set of {h0, h2}, the walkers and the other-face proof's gate ask no row of h1, and the pūlama refuses nothing", async () => {
+  test("under a lit set of {h0, h2}, the walkers and the other-face proof's gate ask no record of h1, and the pūlama refuses nothing", async () => {
     await standThree([0, 2]);
     await seated!.unlock([]);
     await sweepFoundingSeeds();
@@ -93,7 +93,7 @@ describe("RED composition-readers-ask-only-the-lit-set: every face-scoped reader
     expect(outsideTheLend()).toEqual([]);
   });
 
-  test("RED the face-file walkers outside the composition read rows of served faces alone: under {h0, h2}, h1's seat, cadence, cofound, face-key, pending-join and founding-seed rows read as none, and the pūlama refuses nothing; CONTROL: the names-only listers still name h1's rows", async () => {
+  test("RED the face-file walkers outside the composition read records of served faces alone: under {h0, h2}, h1's seat, cadence, cofound, face-key, pending-join and founding-seed records read as none, and the pūlama refuses nothing; CONTROL: the names-only listers still name h1's records", async () => {
     await standThree([0, 2]);
     await seated!.unlock([]);
     const SEAT = "5".repeat(64), CADENCE = "6".repeat(64), OFFER = "7".repeat(64), NEXUS = "nexus-aid-one", FACE_KEY = "8".repeat(64);
@@ -117,7 +117,7 @@ describe("RED composition-readers-ask-only-the-lit-set: every face-scoped reader
     const ask = { hearthTrueName: "hearth", bindingMode: "self-stood" as const, personaKelPrefix: null, handleIndex: 1 };
     expect(await recoverFoundingSeedFromGroup(ask, { "lar:///ha.ka.ba/dreamnet/face-founding-checkpoint/one": { fields: { text: "sealed" } } })).toBeNull();
     expect(outsideTheLend()).toEqual([]);
-    // CONTROL: the names-only listers name every face's row and open none.
+    // CONTROL: the names-only listers name every face's record and open none.
     expect(heldSeatKey(SEAT)?.handleIndex).toBe(1);
     expect(heldCadenceKey(CADENCE)).toBe(true);
     expect(cofoundRecordFingerprints()).toEqual([OFFER]);

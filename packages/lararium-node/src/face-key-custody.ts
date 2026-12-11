@@ -1,17 +1,17 @@
 /**
- * face-key-custody — THE FACE PROOF'S TWO CUSTODY ROWS and the two signing doors on the custody seat.
+ * face-key-custody — THE FACE PROOF'S TWO CUSTODY RECORDS and the two signing doors on the custody seat.
  *
- * The face proof's library (`@lararium/mesh` `face-authority`) holds no secret at rest and writes no row: it mints a
- * key as bytes the caller hands straight to its custody row, and every signature comes back through a door the
+ * The face proof's library (`@lararium/mesh` `face-authority`) holds no secret at rest and writes no record: it mints a
+ * key as bytes the caller hands straight to its custody record, and every signature comes back through a door the
  * caller supplies. This module stands as that caller's shore on a node vessel. `FACE_PROOF_CUSTODY_RECORDS` names the
- * two rows, and the carrier table (`vault-carriers`) carries them under the same names:
+ * two records, and the carrier table (`vault-carriers`) carries them under the same names:
  *
  *   face-proof-key    COLD. One face's key at one Nexus, its PER-NEXUS KEY: 32 secret bytes minted at random,
  *                     never derived from a seed. The ROOT-HOLDING vessel alone holds it. Its file names the face
- *                     (`-h<N>-`) and a digest of the Nexus, so one face holds one row per Nexus and a backup
+ *                     (`-h<N>-`) and a digest of the Nexus, so one face holds one record per Nexus and a backup
  *                     bundle of that one face carries it and no other face's. It opens for one act (a signature
  *                     at a walk, a contract or a hosting act; a certificate; a withdrawal; a hand-over) and closes.
- *                     While a RE-ISSUE stands half done, the row holds 64 bytes: the standing key, then its
+ *                     While a RE-ISSUE stands half done, the record holds 64 bytes: the standing key, then its
  *                     successor, and the standing key still signs until the hand-over lands.
  *   vessel-face-key   HOT. This vessel's own face-scoped key under one face at one Nexus: 32 secret bytes minted
  *                     at random ON this vessel. It signs at a session open or a dial. It names no face index and
@@ -24,8 +24,8 @@
  * ── THE DOORS SIGN AND RETURN ───────────────────────────────────────────────────────────────────
  * `signAsFace` and `signAsVesselFace` sign exactly the image handed in and hand back the 64 signature bytes. No door
  * hands out a secret, and the library verifies each signature before it releases anything. A door asked for a scope
- * no row holds refuses `absent`; a row whose key answers another public key than the one asked for refuses
- * `names-another-key`; a row that stands and does not open, or opens to another length, refuses by name. At the
+ * no record holds refuses `absent`; a record whose key answers another public key than the one asked for refuses
+ * `names-another-key`; a record that stands and does not open, or opens to another length, refuses by name. At the
  * floor every door and every store refuses `CustodyLocked`.
  *
  * ── A STORE NEVER LANDS OVER ANOTHER KEY ────────────────────────────────────────────────────────
@@ -56,11 +56,11 @@ export const VESSEL_FACE_KEY_FILE = /^vessel-face-key-h(0|[1-9]\d*)-([0-9a-f]{32
 const utf8 = new TextEncoder();
 const PKCS8_ED25519 = Buffer.from("302e020100300506032b657004220420", "hex");
 
-/** The name a vessel's face-scoped key gives its row: a digest of the face key and the Nexus. */
+/** The name a vessel's face-scoped key gives its record: a digest of the face key and the Nexus. */
 function scopeName(scope: FaceKeyScope): string {
   return sha256HexBytesSync(utf8.encode(`${scope.faceKey.toLowerCase()}\n${scope.nexus}`)).slice(0, 32);
 }
-/** The name a face's per-Nexus key gives its row: a digest of the Nexus alone, so a face finds its key at a Nexus
+/** The name a face's per-Nexus key gives its record: a digest of the Nexus alone, so a face finds its key at a Nexus
  *  by the Nexus, and a listing names no Nexus. */
 export function nexusKeyRecordName(nexus: string): string {
   const aid = nexus.trim().toLowerCase();
@@ -68,7 +68,7 @@ export function nexusKeyRecordName(nexus: string): string {
   return sha256HexBytesSync(utf8.encode(`face-proof-key\n${aid}`)).slice(0, 32);
 }
 
-/** Face `handleIndex`'s per-Nexus key row at `nexus`. */
+/** Face `handleIndex`'s per-Nexus key record at `nexus`. */
 export function faceProofKeyFile(handleIndex: number, nexus: string): string {
   if (!Number.isSafeInteger(handleIndex) || handleIndex < 0) throw new RangeError(`face-key-custody: handle-index out of range: ${handleIndex}`);
   return `face-proof-key-h${handleIndex}-${nexusKeyRecordName(nexus)}.bin`;
@@ -78,7 +78,7 @@ export function vesselFaceKeyFile(handleIndex: number, scope: FaceKeyScope): str
   return `vessel-face-key-h${handleIndex}-${scopeName(scope)}.bin`;
 }
 /**
- * The row this vessel holds for `scope`, in whichever face holds it: the file name carries the handle index of the face whose
+ * The record this vessel holds for `scope`, in whichever face holds it: the file name carries the handle index of the face whose
  * proof key the scope names (the owner binding rests in that face's own subtree), and a scan of names alone finds it. Null where none stands.
  */
 function heldVesselFaceKeyFile(scope: FaceKeyScope, names: readonly string[] = faceFileNames(larIdentityDir())): string | null {
@@ -90,8 +90,8 @@ function heldVesselFaceKeyFile(scope: FaceKeyScope, names: readonly string[] = f
   return null;
 }
 /**
- * The row a door opens for `scope`, among the faces this seat serves (`openFaceFileNames`): a face resting locked, or
- * outside the lit set, holds its rows shut, so its row reads as none. A locked seat refuses `CustodyLocked` here.
+ * The record a door opens for `scope`, among the faces this seat serves (`openFaceFileNames`): a face resting locked, or
+ * outside the lit set, holds its records shut, so its record reads as none. A locked seat refuses `CustodyLocked` here.
  */
 async function servedVesselFaceKeyFile(scope: FaceKeyScope): Promise<string | null> {
   return heldVesselFaceKeyFile(scope, await openFaceFileNames());
@@ -104,7 +104,7 @@ function publicOf(secret: Uint8Array): string {
 }
 export { publicOf as nexusKeyPublicOf };
 
-/** Sign `image` under the row's secret, once that secret answers the public key the caller named. */
+/** Sign `image` under the record's secret, once that secret answers the public key the caller named. */
 function signUnder(file: string, secret: Uint8Array, answersTo: string, image: Uint8Array): Uint8Array {
   if (secret.length !== 32) throw new CustodyRecordUnavailable("identity", file, "malformed");
   if (publicOf(secret) !== answersTo.toLowerCase()) throw new CustodyRecordUnavailable("identity", file, "names-another-key");
@@ -112,17 +112,17 @@ function signUnder(file: string, secret: Uint8Array, answersTo: string, image: U
 }
 
 function assertSecret(secret: Uint8Array): void {
-  if (!(secret instanceof Uint8Array) || secret.length !== 32) throw new RangeError("face-key-custody: a key row holds exactly 32 secret bytes");
+  if (!(secret instanceof Uint8Array) || secret.length !== 32) throw new RangeError("face-key-custody: a key record holds exactly 32 secret bytes");
 }
 
-/** The standing key of a per-Nexus row's plaintext: its first 32 bytes, whole or mid re-issue; null for any other
+/** The standing key of a per-Nexus record's plaintext: its first 32 bytes, whole or mid re-issue; null for any other
  *  length. */
 function standingOf(bytes: Uint8Array): Uint8Array | null {
   return bytes.length === 32 || bytes.length === 64 ? bytes.subarray(0, 32) : null;
 }
 
-/** Every served face's per-Nexus row at `nexus` (`openFaceFileNames`): a face outside the lit set holds its rows shut. */
-async function rowsAtNexus(nexus: string): Promise<string[]> {
+/** Every served face's per-Nexus record at `nexus` (`openFaceFileNames`): a face outside the lit set holds its records shut. */
+async function recordsAtNexus(nexus: string): Promise<string[]> {
   const name = nexusKeyRecordName(nexus);
   return (await openFaceFileNames()).filter((n) => FACE_PROOF_KEY_FILE.exec(n)?.[2] === name).sort();
 }
@@ -133,7 +133,7 @@ async function rowsAtNexus(nexus: string): Promise<string[]> {
  * Every key face `handleIndex` may present at `nexus` (32 secret bytes each, the caller's to zero-fill): none, the
  * standing key alone, or, while a re-issue stands half done, the standing key and then its successor. A read never
  * mints. A presenter offers the one that heads the line its reader holds, so a crash between the hand-over's
- * landing and the row's close strands no presentation.
+ * landing and the record's close strands no presentation.
  */
 export async function readNexusKeys(handleIndex: number, nexus: string): Promise<Uint8Array[]> {
   const file = faceProofKeyFile(handleIndex, nexus);
@@ -149,8 +149,8 @@ export async function readNexusKeys(handleIndex: number, nexus: string): Promise
  *  stands. A read never mints. Mid re-issue it answers the STANDING key; `readNexusKeys` offers both. */
 export async function readNexusKey(handleIndex: number, nexus: string): Promise<Uint8Array | null> {
   const file = faceProofKeyFile(handleIndex, nexus);
-  // One custody holder reads the row and writes nothing: a locked vessel refuses `CustodyLocked` before it says
-  // what it holds, and an absent row answers null.
+  // One custody holder reads the record and writes nothing: a locked vessel refuses `CustodyLocked` before it says
+  // what it holds, and an absent record answers null.
   return updateColdCustodyRecord("identity", file, (bytes) => {
     if (bytes === null) return { plaintext: null, value: null };
     const standing = standingOf(bytes);
@@ -182,7 +182,7 @@ export interface NexusKeyReissue {
 }
 
 /**
- * Open a re-issue of face `handleIndex`'s key at `nexus`: the row takes the standing key and a successor minted at
+ * Open a re-issue of face `handleIndex`'s key at `nexus`: the record takes the standing key and a successor minted at
  * random, in one sealed write, so a crash before the hand-over lands loses neither. A re-issue already half done
  * answers its own two keys again, so the act resumes where it stopped. Refuses where no key stands.
  */
@@ -200,8 +200,8 @@ export async function beginNexusKeyReissue(handleIndex: number, nexus: string): 
 }
 
 /**
- * Close a re-issue once its hand-over landed: the row keeps the successor alone, and the standing key leaves this
- * vessel. Refuses unless the row stands half done with exactly `to` as its successor.
+ * Close a re-issue once its hand-over landed: the record keeps the successor alone, and the standing key leaves this
+ * vessel. Refuses unless the record stands half done with exactly `to` as its successor.
  */
 export async function finishNexusKeyReissue(handleIndex: number, nexus: string, to: Uint8Array): Promise<void> {
   assertSecret(to);
@@ -213,7 +213,7 @@ export async function finishNexusKeyReissue(handleIndex: number, nexus: string, 
   });
 }
 
-/** Drop a half-done re-issue's successor `to`: the row keeps its standing key alone. Refuses unless the row stands
+/** Drop a half-done re-issue's successor `to`: the record keeps its standing key alone. Refuses unless the record stands
  *  half done with exactly `to` as its successor. */
 export async function abandonNexusKeyReissue(handleIndex: number, nexus: string, to: Uint8Array): Promise<void> {
   assertSecret(to);
@@ -228,8 +228,8 @@ export async function abandonNexusKeyReissue(handleIndex: number, nexus: string,
 // ── The face proof's library: store, list, land, sign ───────────────────────────────────────────
 
 /**
- * Seal a face's key for `scope` as face `handleIndex`'s row at `scope.nexus`. The secret answers the scope's own
- * face key, or nothing lands; a row standing under other bytes refuses untouched.
+ * Seal a face's key for `scope` as face `handleIndex`'s record at `scope.nexus`. The secret answers the scope's own
+ * face key, or nothing lands; a record standing under other bytes refuses untouched.
  */
 export async function storeFaceProofKey(scope: FaceKeyScope, secret: Uint8Array, handleIndex: number): Promise<void> {
   assertSecret(secret);
@@ -258,7 +258,7 @@ export async function storeVesselFaceKey(handleIndex: number, scope: FaceKeyScop
   });
 }
 
-/** The public half of this vessel's face-scoped key for `scope`, or null where no row stands. The secret opens for
+/** The public half of this vessel's face-scoped key for `scope`, or null where no record stands. The secret opens for
  *  this one read and leaves zero-filled; a session names its own key from here, never from a certificate. */
 export async function readVesselFaceKeyPublic(scope: FaceKeyScope): Promise<string | null> {
   const file = await servedVesselFaceKeyFile(scope);
@@ -272,12 +272,12 @@ export async function readVesselFaceKeyPublic(scope: FaceKeyScope): Promise<stri
 }
 
 /**
- * Every per-Nexus key this vessel holds for face `handleIndex`, each beside its row's own name, for that face's
- * backup bundle. Each cold row opens for the length of this one read; the caller owns the bytes and zero-fills
- * them. A row whose re-issue stands half done refuses the read by name: a bundle carries one key per Nexus.
+ * Every per-Nexus key this vessel holds for face `handleIndex`, each beside its record's own name, for that face's
+ * backup bundle. Each cold record opens for the length of this one read; the caller owns the bytes and zero-fills
+ * them. A record whose re-issue stands half done refuses the read by name: a bundle carries one key per Nexus.
  */
 export async function listFaceProofKeys(handleIndex: number): Promise<Array<{ readonly scope: string; readonly secret: Uint8Array }>> {
-  // The rows of the faces this seat serves alone: a face outside the lit set holds its rows shut and lists none here.
+  // The records of the faces this seat serves alone: a face outside the lit set holds its records shut and lists none here.
   const names = await openFaceFileNames();
   const out: Array<{ scope: string; secret: Uint8Array }> = [];
   for (const file of names.sort()) {
@@ -292,11 +292,11 @@ export async function listFaceProofKeys(handleIndex: number): Promise<Array<{ re
   return out;
 }
 
-/** What stands for one carried face proof key at `handleIndex`: nothing, the same bytes, or a conflict. Opens the row and writes nothing. */
+/** What stands for one carried face proof key at `handleIndex`: nothing, the same bytes, or a conflict. Opens the record and writes nothing. */
 export async function faceProofKeyStanding(scope: string, secret: Uint8Array, handleIndex: number): Promise<"absent" | "same" | "conflict"> {
   assertSecret(secret);
   if (!/^[0-9a-f]{32}$/.test(scope)) throw new RangeError("face-key-custody: a scope's name reads as 32 lower hex");
-  // NAMES ALONE for the one face the restore names: the row it then opens belongs to that face, which the restore wears.
+  // NAMES ALONE for the one face the restore names: the record it then opens belongs to that face, which the restore wears.
   let names: string[];
   try { names = faceFileNames(larIdentityDir()); } catch { names = []; }
   const file = `face-proof-key-h${handleIndex}-${scope}.bin`;
@@ -305,7 +305,7 @@ export async function faceProofKeyStanding(scope: string, secret: Uint8Array, ha
 }
 
 /**
- * Land one CARRIED face proof key as face `handleIndex`'s row for the scope named `scope` (a restore). Nothing
+ * Land one CARRIED face proof key as face `handleIndex`'s record for the scope named `scope` (a restore). Nothing
  * standing takes the key, the same key again changes nothing, and any other standing bytes refuse untouched.
  */
 export async function landFaceProofKey(scope: string, secret: Uint8Array, handleIndex: number): Promise<void> {
@@ -320,11 +320,11 @@ export async function landFaceProofKey(scope: string, secret: Uint8Array, handle
   });
 }
 
-/** The custody seat's door for a face proof key (`FaceKeyCustody`): the row at the scope's Nexus whose standing key
+/** The custody seat's door for a face proof key (`FaceKeyCustody`): the record at the scope's Nexus whose standing key
  *  answers the scope's face key opens for this one signature. */
 export const nodeFaceKeyCustody = {
   async signAsFace(scope: FaceKeyScope, image: Uint8Array): Promise<Uint8Array> {
-    const candidates = await rowsAtNexus(scope.nexus);
+    const candidates = await recordsAtNexus(scope.nexus);
     // The seat answered first (`openFaceFileNames` refuses `CustodyLocked` on a locked vessel before it says what it holds).
     if (candidates.length === 0) throw new CustodyRecordUnavailable("identity", `face-proof-key-h*-${nexusKeyRecordName(scope.nexus)}.bin`, "absent");
     for (const file of candidates) {

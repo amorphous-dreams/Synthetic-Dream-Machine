@@ -1,24 +1,24 @@
 /**
- * gate-memory-records — a sovereign gate's withdrawal memory rests in sealed rows of its own vessel, behind the
+ * gate-memory-records — a sovereign gate's withdrawal memory rests in sealed records of its own vessel, behind the
  * custody seat's one-holder update door.
  *
  * Every vector runs through the REAL door on a founded scratch root (`seatScratchCustody`).
  *
  *   M1  learn, restart, still deny: a gate over the real door learns a withdrawal; a second holder opens the same
  *       tree, a new gate stands over a new door, and it still denies.     control: a fresh vessel admits (it knows nothing)
- *   M2  the row at rest names no face key: its file answers to a digest, reads `sealed`, and holds no face key
- *       in its bytes.                                                      control: the opened row names the face key
+ *   M2  the record at rest names no face key: its file answers to a digest, reads `sealed`, and holds no face key
+ *       in its bytes.                                                      control: the opened record names the face key
  *   M3  a locked holder refuses by name at the read and at the write, and writes nothing.
- *   M4  TAMPER: a row sealed under a SECOND face key refuses at the read and at the write, and its bytes never
- *       move.                                                              control: the row's own key reads and writes it
- *   M5  a name outside the digest spelling, an empty row and a row past the bound refuse before the seat hears.
- *   M6  the carrier table names the face row, and the face census lists it once it stands.
- *   M7  the law's own sentence holds: an older copy of a row, restored by hand, makes the gate forget.
- *   M8  a write only accretes: a writer that joined against an older view refuses and the row keeps its bytes;
- *       two gates of one composition share ONE door; bytes that read as no list refuse, and a standing row that
+ *   M4  TAMPER: a record sealed under a SECOND face key refuses at the read and at the write, and its bytes never
+ *       move.                                                              control: the record's own key reads and writes it
+ *   M5  a name outside the digest spelling, an empty record and a record past the bound refuse before the seat hears.
+ *   M6  the carrier table names the face record, and the face census lists it once it stands.
+ *   M7  the law's own sentence holds: an older copy of a record, restored by hand, makes the gate forget.
+ *   M8  a write only accretes: a writer that joined against an older view refuses and the record keeps its bytes;
+ *       two gates of one composition share ONE door; bytes that read as no list refuse, and a standing record that
  *       opens to no list refuses `malformed`.                             control: a superset lands in any key order; a new holder gets a new door
- *   M9  the store recovers from a refused write: it drops its view and verifies the row again, so a read after
- *       the refusal answers what the row holds.                           control: before the refusal the view read stale
+ *   M9  the store recovers from a refused write: it drops its view and verifies the record again, so a read after
+ *       the refusal answers what the record holds.                           control: before the refusal the view read stale
  */
 import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -52,7 +52,7 @@ afterEach(async () => { for (const c of drops.splice(0).reverse()) await c.drop(
 
 const NAME = "ab".repeat(32);
 const text = (s: string): Uint8Array => new TextEncoder().encode(s);
-const rowPath = (c: SeatedScratchCustody, name: string, face = 0): string => handleRecordPathIn(c.homes.identity, gateMemoryRecordFile(face, name));
+const recordPath = (c: SeatedScratchCustody, name: string, face = 0): string => handleRecordPathIn(c.homes.identity, gateMemoryRecordFile(face, name));
 
 /** A gate world over the real door, a presenter whose sibling stands withdrawn, and the events that say so. */
 async function learned(label: string) {
@@ -85,10 +85,10 @@ describe("a gate's memory behind the custody seat", () => {
     const { w, honest, gone } = await learned("m1");
     expect((await dial(w, honest)).gate).toEqual({ outcome: "attached", class: "contracted" });
     expect((await dial(w, gone)).gate).toEqual({ outcome: "answered", state: "withdrawn" });
-    expect(existsSync(rowPath(c, faceProofSubjectRef(honest.scope)))).toBe(true);
+    expect(existsSync(recordPath(c, faceProofSubjectRef(honest.scope)))).toBe(true);
 
     // THE PROCESS ENDS: the holder drops its key, a second holder opens the same tree, and a new gate stands
-    // over a new door. Nothing but the sealed row carries the memory across.
+    // over a new door. Nothing but the sealed record carries the memory across.
     await c.holder.lock();
     const again = makeCustodyHolder({ io: new FsCustodyIo(c.homes), homes: c.homes });
     await again.adopt(c.treeKey);
@@ -99,26 +99,26 @@ describe("a gate's memory behind the custody seat", () => {
     await again.lock();
     seatCustody(c.holder);
 
-    // CONTROL: another vessel's gate holds no such row and admits the withdrawn vessel (the named leak).
+    // CONTROL: another vessel's gate holds no such record and admits the withdrawn vessel (the named leak).
     await vessel("gm-m1-fresh");
     const fresh = await world({ withdrawals: storedWithdrawals(gateMemoryRecords(0)) });
     expect((await dial(fresh, gone)).gate).toEqual({ outcome: "attached", class: "contracted" });
   });
 
-  test("M2 — the row at rest names no face key", async () => {
+  test("M2 — the record at rest names no face key", async () => {
     const c = await vessel("gm-m2");
     const { w, honest, gone } = await learned("m2");
     await dial(w, honest);
     const name = faceProofSubjectRef(honest.scope);
     expect(faceRecordNames()).toContain(gateMemoryRecordFile(0, name));
-    const resting = readFileSync(rowPath(c, name));
+    const resting = readFileSync(recordPath(c, name));
     expect(readFckCarrier(resting)).toBe("sealed");
     const faceKey: string = honest.scope.faceKey;
     expect(faceKey.length).toBeGreaterThan(16);
     expect(resting.includes(Buffer.from(faceKey, "utf8"))).toBe(false);
     expect(resting.includes(Buffer.from(faceKey, "hex"))).toBe(false);
     expect(name.includes(faceKey)).toBe(false);
-    // CONTROL: the opened row names the face key, so the search above reads a real difference.
+    // CONTROL: the opened record names the face key, so the search above reads a real difference.
     const opened = Buffer.from((await gateMemoryRecords(0).read(name))!);
     expect(opened.includes(Buffer.from(faceKey, "utf8"))).toBe(true);
     void gone;
@@ -128,49 +128,49 @@ describe("a gate's memory behind the custody seat", () => {
     const c = await vessel("gm-m3");
     const records = gateMemoryRecords(0);
     await records.write(NAME, text("[1]"));
-    const before = readFileSync(rowPath(c, NAME));
+    const before = readFileSync(recordPath(c, NAME));
     await c.holder.lock();
     await expect(records.read(NAME)).rejects.toBeInstanceOf(CustodyLocked);
     await expect(records.write(NAME, text("[1,2]"))).rejects.toBeInstanceOf(CustodyLocked);
     await expect(records.write("cd".repeat(32), text("[1]"))).rejects.toBeInstanceOf(CustodyLocked);
-    expect(readFileSync(rowPath(c, NAME)).equals(before)).toBe(true);
-    expect(existsSync(rowPath(c, "cd".repeat(32)))).toBe(false);
+    expect(readFileSync(recordPath(c, NAME)).equals(before)).toBe(true);
+    expect(existsSync(recordPath(c, "cd".repeat(32)))).toBe(false);
     // A home with no seat at all reads the same.
     seatCustody(null);
     await expect(records.read(NAME)).rejects.toBeInstanceOf(CustodyLocked);
     seatCustody(c.holder);
     await c.holder.adopt(c.treeKey);
     await c.holder.unlockFace({ ordinal: 0 }, [{ kind: "passphrase", passphrase: FIXTURE_PASSPHRASE }]);
-    expect(new TextDecoder().decode((await records.read(NAME))!)).toBe("[1]");                 // CONTROL: unlocked, the row reads whole
+    expect(new TextDecoder().decode((await records.read(NAME))!)).toBe("[1]");                 // CONTROL: unlocked, the record reads whole
   });
 
-  test("M4 — TAMPER: a row sealed under a second face key refuses at both doors and never moves", async () => {
+  test("M4 — TAMPER: a record sealed under a second face key refuses at both doors and never moves", async () => {
     const c = await vessel("gm-m4");
     const records = gateMemoryRecords(0);
     await records.write(NAME, text("[\"mine\"]"));
-    const mine = readFileSync(rowPath(c, NAME));
-    // Seal the SAME carrier name under ANOTHER face key, in a vessel of its own, and lay those bytes over the row.
+    const mine = readFileSync(recordPath(c, NAME));
+    // Seal the SAME carrier name under ANOTHER face key, in a vessel of its own, and lay those bytes over the record.
     const other = await seatScratchCustody("gm-m4-alien");
     await gateMemoryRecords(0).write(NAME, text("[\"alien\"]"));
     const alien = readFileSync(handleRecordPathIn(other.homes.identity, gateMemoryRecordFile(0, NAME)));
     await other.drop();
     expect(readFckCarrier(alien)).toBe("sealed");
     expect(alien.equals(mine)).toBe(false);                                                 // the probe moved the encoded bytes …
-    writeFileSync(rowPath(c, NAME), alien);
-    // … and the decoded ones: the row no longer opens under this vessel's key.
+    writeFileSync(recordPath(c, NAME), alien);
+    // … and the decoded ones: the record no longer opens under this vessel's key.
     const read = await records.read(NAME)!.catch((e: unknown) => e);
     expect(read).toBeInstanceOf(CustodyRecordUnavailable);
     expect((read as CustodyRecordUnavailable).reading).toBe("key-fails");
     await expect(records.write(NAME, text("[\"mine\",\"more\"]"))).rejects.toBeInstanceOf(CustodyRecordUnavailable);
-    expect(readFileSync(rowPath(c, NAME)).equals(alien)).toBe(true);                         // the write landed nothing
-    // CONTROL: the row's own bytes, laid back, read and take a write.
-    writeFileSync(rowPath(c, NAME), mine);
+    expect(readFileSync(recordPath(c, NAME)).equals(alien)).toBe(true);                         // the write landed nothing
+    // CONTROL: the record's own bytes, laid back, read and take a write.
+    writeFileSync(recordPath(c, NAME), mine);
     expect(new TextDecoder().decode((await records.read(NAME))!)).toBe("[\"mine\"]");
     await records.write(NAME, text("[\"mine\",\"more\"]"));
     expect(new TextDecoder().decode((await records.read(NAME))!)).toBe("[\"mine\",\"more\"]");
   });
 
-  test("M5 — a name outside the digest spelling, an empty row and a row past the bound refuse before the seat", async () => {
+  test("M5 — a name outside the digest spelling, an empty record and a record past the bound refuse before the seat", async () => {
     const c = await vessel("gm-m5");
     await c.holder.lock();                                                                  // a refusal below never reaches the seat: locked, it would read CustodyLocked
     const records = gateMemoryRecords(0);
@@ -186,13 +186,13 @@ describe("a gate's memory behind the custody seat", () => {
     expect(faceRecordNames()).not.toContain(gateMemoryRecordFile(0, NAME));                   // a refused write leaves no directory behind
   });
 
-  test("M6 — the carrier table names the face row and its face census lists it once it stands", async () => {
+  test("M6 — the carrier table names the face record and its face census lists it once it stands", async () => {
     const c = await vessel("gm-m6");
-    const row = carrierTable().find((r) => r.record === "gate-memory")!;
-    expect(row).toMatchObject({ home: "identity", custody: "face-hot", keyClass: null, writer: "gate-memory-records" });
-    const m = row.match.exec(`faces/${"ab".repeat(16)}/${gateMemoryRecordFile(0, NAME)}`)!;
+    const record = carrierTable().find((r) => r.record === "gate-memory")!;
+    expect(record).toMatchObject({ home: "identity", custody: "face-hot", keyClass: null, writer: "gate-memory-records" });
+    const m = record.match.exec(`faces/${"ab".repeat(16)}/${gateMemoryRecordFile(0, NAME)}`)!;
     expect(m).not.toBeNull();
-    expect(row.face(m)).toBe(0);                                                    // no face's bundle carries it
+    expect(record.face(m)).toBe(0);                                                    // no face's bundle carries it
     const listed = () => sSealedCarriers(c.homes).map((s) => s.name).filter((n) => n.includes("gate-memory"));
     expect(listed()).toEqual([]);
     await gateMemoryRecords(0).write(NAME, text("[1]"));
@@ -200,15 +200,15 @@ describe("a gate's memory behind the custody seat", () => {
     expect(faceRecordNames()).toContain(gateMemoryRecordFile(0, NAME));
   });
 
-  test("M7 — an older copy of a row, restored by hand, makes the gate forget (the law names it; no fence stands)", async () => {
+  test("M7 — an older copy of a record, restored by hand, makes the gate forget (the law names it; no fence stands)", async () => {
     const c = await vessel("gm-m7");
     const records = gateMemoryRecords(0);
     await records.write(NAME, text("[\"first\"]"));
     const older = join(c.root, "older-copy.bin");
-    copyFileSync(rowPath(c, NAME), older);
+    copyFileSync(recordPath(c, NAME), older);
     await records.write(NAME, text("[\"first\",\"second\"]"));
-    expect(new TextDecoder().decode((await records.read(NAME))!)).toBe("[\"first\",\"second\"]");   // CONTROL: the later row read whole
-    copyFileSync(older, rowPath(c, NAME));
+    expect(new TextDecoder().decode((await records.read(NAME))!)).toBe("[\"first\",\"second\"]");   // CONTROL: the later record read whole
+    copyFileSync(older, recordPath(c, NAME));
     expect(new TextDecoder().decode((await records.read(NAME))!)).toBe("[\"first\"]");
   });
 
@@ -218,35 +218,35 @@ describe("a gate's memory behind the custody seat", () => {
     expect(gateMemoryRecords(0)).toBe(records);                                                    // two gates, one writer queue
     const e = (n: string) => ({ position: n, withdrawn: n.repeat(4) });
     await records.write(NAME, text(JSON.stringify([e("a"), e("b")])));
-    const before = readFileSync(rowPath(c, NAME));
-    // A second writer joined against the row as it stood at [a]: its write lacks b.
+    const before = readFileSync(recordPath(c, NAME));
+    // A second writer joined against the record as it stood at [a]: its write lacks b.
     await expect(records.write(NAME, text(JSON.stringify([e("a"), e("c")])))).rejects.toBeInstanceOf(GateMemoryRecordRefused);
     await expect(records.write(NAME, text(JSON.stringify([])))).rejects.toBeInstanceOf(GateMemoryRecordRefused);
-    expect(readFileSync(rowPath(c, NAME)).equals(before)).toBe(true);
+    expect(readFileSync(recordPath(c, NAME)).equals(before)).toBe(true);
     // CONTROL: a write that holds every standing event lands, in any spelling of the rest.
     await records.write(NAME, text(JSON.stringify([e("a"), e("b"), e("c")])));
     expect(JSON.parse(new TextDecoder().decode((await records.read(NAME))!))).toEqual([e("a"), e("b"), e("c")]);
     // Bytes that read as no list never land, and neither does a list in another spelling that drops an event.
     for (const bad of ["{}", "7", "\"x\"", "not json"]) await expect(records.write(NAME, text(bad))).rejects.toBeInstanceOf(GateMemoryRecordRefused);
-    // CONTROL: key order names no difference. A row spelled in another key order still counts as held.
+    // CONTROL: key order names no difference. A record spelled in another key order still counts as held.
     const OTHER = "cd".repeat(32);
     await records.write(OTHER, text('[{"withdrawn":"zzzz","position":"z"}]'));
     await records.write(OTHER, text(JSON.stringify([e("z"), e("y")])));
     expect(JSON.parse(new TextDecoder().decode((await records.read(OTHER))!))).toEqual([e("z"), e("y")]);
-    // A standing row that opens to no list refuses by name and keeps its bytes.
+    // A standing record that opens to no list refuses by name and keeps its bytes.
     const MAL = "ef".repeat(32);
     await c.holder.writeRecord("identity", gateMemoryRecordFile(0, MAL), text("{}"));
-    const malformed = readFileSync(rowPath(c, MAL));
+    const malformed = readFileSync(recordPath(c, MAL));
     const refused = await records.write(MAL, text("[1]")).catch((err: unknown) => err);
     expect(refused).toBeInstanceOf(CustodyRecordUnavailable);
     expect((refused as CustodyRecordUnavailable).reading).toBe("malformed");
-    expect(readFileSync(rowPath(c, MAL)).equals(malformed)).toBe(true);
-    // The read refuses the same way, so a gate over that row falls silent and never reads the face as unlearned.
+    expect(readFileSync(recordPath(c, MAL)).equals(malformed)).toBe(true);
+    // The read refuses the same way, so a gate over that record falls silent and never reads the face as unlearned.
     const unread = await records.read(MAL)!.catch((err: unknown) => err);
     expect(unread).toBeInstanceOf(CustodyRecordUnavailable);
     expect((unread as CustodyRecordUnavailable).reading).toBe("malformed");
-    await expect(storedWithdrawals(records).read({ faceKey: "00".repeat(32), nexus: "nexus-a.synthetic" } as never)).resolves.toBeNull();   // CONTROL: a face with no row reads as nothing
-    // A new holder over the same tree answers a new door: its store verifies every row again.
+    await expect(storedWithdrawals(records).read({ faceKey: "00".repeat(32), nexus: "nexus-a.synthetic" } as never)).resolves.toBeNull();   // CONTROL: a face with no record reads as nothing
+    // A new holder over the same tree answers a new door: its store verifies every record again.
     await c.holder.lock();
     const again = makeCustodyHolder({ io: new FsCustodyIo(c.homes), homes: c.homes });
     await again.adopt(c.treeKey);
@@ -258,12 +258,12 @@ describe("a gate's memory behind the custody seat", () => {
     seatCustody(c.holder);
   });
 
-  test("M9 — the store recovers from a refused write: it verifies the row again", async () => {
+  test("M9 — the store recovers from a refused write: it verifies the record again", async () => {
     await vessel("gm-m9");
     const c = await chain("m9", "nexus-a.synthetic");
     const k = async (label: string) => (await chain(label, "nexus-a.synthetic")).vessel.key;
     const [k1, k2, k3] = [await k("m9 one"), await k("m9 two"), await k("m9 three")];
-    const line = await history(c, [k1, k2]);                 // the row's own line: e1, e2
+    const line = await history(c, [k1, k2]);                 // the record's own line: e1, e2
     const fork = await history(c, [k1, k3]);                 // another writer's view: e1, then a different second event
     expect(fork[0]).toEqual(line[0]);
     expect(fork[1]).not.toEqual(line[1]);
@@ -271,13 +271,13 @@ describe("a gate's memory behind the custody seat", () => {
     const store = storedWithdrawals(records);
     await store.keep(memoryOf(c.scope, [line[0]]));
     expect((await store.read(c.scope))!.frontier.position).toBe(1);
-    // Another writer lands e2 on the row, past this store's verified view.
+    // Another writer lands e2 on the record, past this store's verified view.
     await records.write(faceProofSubjectRef(c.scope), canonicalJsonBytes(line));
     expect((await store.read(c.scope))!.frontier.position).toBe(1);                          // CONTROL: the view reads stale
-    // This store joins the fork against its stale view and writes [e1, e2']: the door refuses, the row stays.
+    // This store joins the fork against its stale view and writes [e1, e2']: the door refuses, the record stays.
     await expect(store.keep(memoryOf(c.scope, fork))).rejects.toBeInstanceOf(GateMemoryRecordRefused);
     expect(JSON.parse(new TextDecoder().decode((await records.read(faceProofSubjectRef(c.scope)))!))).toEqual(line);
-    // The refusal dropped the view: the next read verifies the row and answers what it holds.
+    // The refusal dropped the view: the next read verifies the record and answers what it holds.
     const after = (await store.read(c.scope))!;
     expect(after.frontier.position).toBe(2);
     expect(after.frontier.head).toBe(withdrawalHead(line[1]!));

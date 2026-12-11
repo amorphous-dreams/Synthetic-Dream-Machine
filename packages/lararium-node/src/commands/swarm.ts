@@ -1,12 +1,12 @@
 /**
- * swarm — the store holder runs the lei's hand-only rows against the daemon wiki: the lei's home until leis get one of their own.
+ * swarm — the store holder runs the lei's hand-only records against the daemon wiki: the lei's home until leis get one of their own.
  *
- * A lei lands in the daemon wiki under `$:/lares/swarm/`. The signer is the face's root seed, loaded only for the rows that sign;
- * `show` reads and never touches the seed. The wiki is checked first: with no standing daemon every row refuses by name before a
+ * A lei lands in the daemon wiki under `$:/lares/swarm/`. The signer is the face's root seed, loaded only for the records that sign;
+ * `show` reads and never touches the seed. The wiki is checked first: with no standing daemon every record refuses by name before a
  * face loads.
  *
- * A kui or an unstring row that carries `signed` lands a HAND RECORD: the hand signed it at the pūlama's hand door, where the
- * face root rests, so this row opens no ward and loads no seed; the swarm door's `lei-land` verifies the record against the face
+ * A kui or an unstring record that carries `signed` lands a HAND RECORD: the hand signed it at the pūlama's hand door, where the
+ * face root rests, so this record opens no ward and loads no seed; the swarm door's `lei-land` verifies the record against the face
  * and runs the act it names over the record's own signature (a restring lands as the kui after the tip it names).
  * Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness
  */
@@ -35,7 +35,7 @@ export async function runSwarmVerb(opts: {
   const projection = face.project(faceRecordsOf([personaPlane.doc()], group), group);
   if (!projection.founded || projection.fork) throw new SwarmRefused("face-log-unreadable", "the face's signed log does not fold");
   const grant = (key: string) => face.currentSigner(key);
-  // `show` signs nothing, so it never opens the ward; a signing row signs through the ward signer (S1's SwarmSignerPort), the root
+  // `show` signs nothing, so it never opens the ward; a signing record signs through the ward signer (S1's SwarmSignerPort), the root
   // seed opening fresh under this act's ward route at its signature and zeroing after it. The route is asked at the signature, so
   // a co-signed act the gate holds asks no route at all.
   let signing: SwarmSignerPort = { key: "", sign: async () => { throw new SwarmRefused("swarm-show-signs-nothing", "show holds no signer"); } };
@@ -74,7 +74,7 @@ export async function runSwarmVerb(opts: {
     // The vessel and lead trust join at the slices that sign roster and lane state; at S1 the hand alone signs.
     trust: { hand: grant, vessel: () => false },
     // A local process names its own hand; the session gate refuses declared seat hands before custody reads. That `who` is
-    // advisory for `show` alone: every signing row now signs under the ward, which no unlocked custody opens.
+    // advisory for `show` alone: every signing record now signs under the ward, which no unlocked custody opens.
     who: { kind: "hand", id: signer.key },
     // THE CO-SIGN GATE: a lei waits on a second device of the face where it holds two (seat-harness#/the-swarm-slices).
     cosign: () => nodeWardCosignPortOf(opts.repo, loaded),

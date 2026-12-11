@@ -41,7 +41,7 @@ export function bootFacePlanes(
   // would mount a second writable layer over the first.
   const planesFault = personaPlanes.length ? personaPlanesFault(personaPlanes) : null;
   if (planesFault) throw new Error(`[lararium] the PersonaGroup planes this vessel carries do not stand: ${planesFault}`);
-  // The mounted face (read from its own mount entry in sealed custody) decides which plane mounts; no bootstrap row names one.
+  // The mounted face (read from its own mount entry in sealed custody) decides which plane mounts; no bootstrap record names one.
   const personaGroupId = wornPersonaGroupId;
   // A vessel standing in compartments but told to wear none it carries halts rather than wearing
   // whichever loaded first.

@@ -31,7 +31,7 @@ afterAll(async () => {
 });
 
 describe("a founding seed follows its ask", () => {
-  test("a stopped act resumes; another compartment cannot read it; completion leaves only the group row", async () => {
+  test("a stopped act resumes; another compartment cannot read it; completion leaves only the group entry", async () => {
     await withLarRoot(root, async () => {
       cpSync(join(import.meta.dirname, "..", "..", "..", "genesis"), genesisDir, { recursive: true });
       await foundDirect({ storageDir: larDataDir(), genesisDir });

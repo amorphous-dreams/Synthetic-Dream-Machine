@@ -14,7 +14,7 @@
  *       just cosigned reads stale against the board as it stands after the signature, and nothing lands.
  *   K4  RED: the board moves while A's seat signs an open: the lift A signed reads stale on A's own judge, and no
  *       partial leaves. CONTROL: opened again, it cites the ban and reads ready.
- *   K5  The store door's rows carry the same act, and a refusal answers under the row's own name.
+ *   K5  The store door's records carry the same act, and a refusal answers under the record's own name.
  */
 import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 // This suite stands as the person at the terminal: its root acts carry no ward route, and the suite's person answers (seat-harness#/the-ward).
@@ -215,19 +215,19 @@ describe("a two-founder Nexus raises and lifts a kapae across its two vaults", (
     expect(lift.partial.act.family === "kapae" && lift.partial.act.entry.parents).toEqual([done.partial.act.family === "kapae" ? done.partial.act.entry.actCid : ""]);
   });
 
-  test("K5 — the store door's rows open, cosign and land the act, and a refusal answers by the row's name", async () => {
+  test("K5 — the store door's records open, cosign and land the act, and a refusal answers by the record's name", async () => {
     const A = await vault("kap-da"), B = await vault("kap-db");
     const { aid } = await jointNexus(A, B);
-    const rows = (v: Vault) => { at(v); return storeDoorReactors({ storageDir: larDataDir(), sealHome: larSealHome(), repo: v.repo }); };
-    const opened = await rows(A)["nexus-kapae-open"]({ action: "kapae", nym: VICTIM, aid }, {} as never);
+    const records = (v: Vault) => { at(v); return storeDoorReactors({ storageDir: larDataDir(), sealHome: larSealHome(), repo: v.repo }); };
+    const opened = await records(A)["nexus-kapae-open"]({ action: "kapae", nym: VICTIM, aid }, {} as never);
     expect(opened["verdict"]).toBe("ready");
-    const cosigned = await rows(B)["nexus-kapae-partial"]({ partial: courier(opened["partial"]) }, {} as never);
+    const cosigned = await records(B)["nexus-kapae-partial"]({ partial: courier(opened["partial"]) }, {} as never);
     expect(cosigned["verdict"]).toBe("complete");
     expect((cosigned["landed"] as { kapaedNow: boolean }).kapaedNow).toBe(true);
-    const again = await rows(B)["nexus-kapae-partial"]({ partial: courier(opened["partial"]) }, {} as never);
+    const again = await records(B)["nexus-kapae-partial"]({ partial: courier(opened["partial"]) }, {} as never);
     expect(again["refusal"]).toBe("nexus-kapae-partial-refused");
     expect(String(again["refused"])).toMatch(/reads replay/);
-    const landed = await rows(A)["nexus-kapae-partial"]({ partial: courier(cosigned["partial"]) }, {} as never);
+    const landed = await records(A)["nexus-kapae-partial"]({ partial: courier(cosigned["partial"]) }, {} as never);
     expect(landed["verdict"]).toBe("complete");
     expect(await antigenHere(A, aid)).toEqual({ count: 1, kapaed: true });
   });

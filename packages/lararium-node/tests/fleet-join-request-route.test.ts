@@ -1,6 +1,6 @@
 /**
  * A JOINEE'S PARKED ROUTE SERVES THE OFFER IT NAMED. `lares fleet join request` parks the new face's route over the custody door
- * for one request (`fleet-join-request`), bound to the offer the row reads: the same offer spends it, another offer or another
+ * for one request (`fleet-join-request`), bound to the offer the entry reads: the same offer spends it, another offer or another
  * purpose refuses `face-route-refused` and spends it too.
  */
 import { describe, expect, test } from "vitest";

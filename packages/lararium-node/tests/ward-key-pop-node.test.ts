@@ -1,5 +1,5 @@
 /**
- * ward-key-pop-node — A NODE'S ADMISSION PROVES ITS WARD KEY (row 7, S3b; seat-harness#/the-swarm-slices).
+ * ward-key-pop-node — A NODE'S ADMISSION PROVES ITS WARD KEY (record 7, S3b; seat-harness#/the-swarm-slices).
  *
  * The tag door answers, beside the face's ward key, `wardPop`: the ward key's own signature over (group, device atom, ward key),
  * signed inside a fresh unlock of that face's ward on this vessel (opened from the act's own route, zeroed after). A door asked

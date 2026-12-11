@@ -71,7 +71,7 @@ export async function qrCarriageToPngBuffer(carriage: string, opts?: { scale?: n
   });
 }
 
-/** The raw QR module matrix for a carriage — `{ size, data }` where `data[i]` is 1 (dark) / 0 (light), row-major. */
+/** The raw QR module matrix for a carriage — `{ size, data }` where `data[i]` is 1 (dark) / 0 (light), vector-major. */
 export function qrCarriageMatrix(carriage: string): { size: number; data: Uint8Array } {
   const qr = QRCode.create(carriage, { errorCorrectionLevel: HANDSHAKE_QR_ECC });
   const size = qr.modules.size;

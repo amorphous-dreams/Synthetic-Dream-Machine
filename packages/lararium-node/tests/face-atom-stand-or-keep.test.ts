@@ -21,8 +21,8 @@ afterAll(async () => {
   rmSync(root, { recursive: true, force: true });
 });
 
-describe("the node keeps an atom row once", () => {
-  test("the same seed keeps the row; another seed refuses and leaves the first one", async () => {
+describe("the node keeps an atom entry once", () => {
+  test("the same seed keeps the entry; another seed refuses and leaves the first one", async () => {
     await withLarRoot(root, async () => {
       await sealTestCustody();
       const seedX = mintFaceAtomSeed();
@@ -30,14 +30,14 @@ describe("the node keeps an atom row once", () => {
       try {
         await ensureFaceCustodyOfGroup("group-test");
         expect(await keepFaceAtom("group-test", seedX)).toBe("minted");
-        const row = groupRecordPath("group-test", faceAtomGroupFile("group-test"));
-        const first = readFileSync(row);
+        const entry = groupRecordPath("group-test", faceAtomGroupFile("group-test"));
+        const first = readFileSync(entry);
         expect(await keepFaceAtom("group-test", Uint8Array.from(seedX))).toBe("kept");
-        expect(readFileSync(row)).toEqual(first);
+        expect(readFileSync(entry)).toEqual(first);
         expect(await loadFaceAtomOfGroup("group-test")).toEqual(seedX);
 
         await expect(keepFaceAtom("group-test", seedY)).rejects.toBeInstanceOf(FaceAtomConflict);
-        expect(readFileSync(row)).toEqual(first);
+        expect(readFileSync(entry)).toEqual(first);
         expect(await loadFaceAtomOfGroup("group-test")).toEqual(seedX);
       } finally { seedX.fill(0); seedY.fill(0); }
     });

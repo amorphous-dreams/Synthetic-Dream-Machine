@@ -81,7 +81,7 @@ export function shareDelta(standing: string, add: string, drop: string): string 
 export function shareListJson(entries: readonly ShareEntry[], faces: readonly ShareFace[]): { entries: Array<ShareEntry & { resolved: { read: number[]; write: number[]; waiting: string[] } }> } {
   return {
     entries: entries.map((entry) => {
-      const a = resolveShare({ bag: shareEntryBag(entry), rows: entries, faces });
+      const a = resolveShare({ bag: shareEntryBag(entry), entries: entries, faces });
       return { ...entry, resolved: { read: [...a.read], write: [...a.write], waiting: [...a.waiting] } };
     }),
   };
@@ -94,8 +94,8 @@ export function shareListJson(entries: readonly ShareEntry[], faces: readonly Sh
  * never counts.
  */
 export function retractedFaces(prior: ShareEntry, entry: ShareEntry, priorEntries: readonly ShareEntry[], nextEntries: readonly ShareEntry[], faces: readonly ShareFace[]): number[] {
-  const before = resolveShare({ bag: shareEntryBag(prior), rows: priorEntries, faces });
-  const after = resolveShare({ bag: shareEntryBag(entry), rows: nextEntries, faces });
+  const before = resolveShare({ bag: shareEntryBag(prior), entries: priorEntries, faces });
+  const after = resolveShare({ bag: shareEntryBag(entry), entries: nextEntries, faces });
   const owner = faces.find((f) => f.petname !== null && f.petname === entry.owner)?.handleIndex;
   return before.read.filter((i) => i !== owner && (!after.read.includes(i) || (before.write.includes(i) && !after.write.includes(i))));
 }
@@ -103,7 +103,7 @@ export function retractedFaces(prior: ShareEntry, entry: ShareEntry, priorEntrie
 /** The resolver's answer for one entry, each face by pet-name and handle (`the referee (h2)`). */
 function resolvedOf(entry: ShareEntry, entries: readonly ShareEntry[], faces: readonly ShareFace[]): { read: string; write: string; waiting: readonly string[] } {
   const label = (i: number): string => { const f = faces.find((x) => x.handleIndex === i); return f?.petname ? `${f.petname} (h${i})` : `h${i}`; };
-  const a = resolveShare({ bag: shareEntryBag(entry), rows: entries, faces });
+  const a = resolveShare({ bag: shareEntryBag(entry), entries: entries, faces });
   return { read: a.read.map(label).join(", ") || "(none named)", write: a.write.map(label).join(", ") || "(none named)", waiting: a.waiting };
 }
 
@@ -270,7 +270,7 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
         } else doors.out(`  waits: "${unownedSlug}" stands in no catalog the daemon mount reads: run the daemon mount under the face that owns it (\`lares wear N\`) and share again, or stand it first (\`lares wiki init ${unownedSlug}\`)`);
       }
     }
-    for (const w of resolveShare({ bag: shareEntryBag(entry), rows: next, faces }).waiting) doors.err(`  "${w}" names no face here; the entry keeps it, and it lands when a face carries that pet-name`);
+    for (const w of resolveShare({ bag: shareEntryBag(entry), entries: next, faces }).waiting) doors.err(`  "${w}" names no face here; the entry keeps it, and it lands when a face carries that pet-name`);
     return unhandedSeats > 0 ? 1 : 0;
   };
 }

@@ -50,7 +50,7 @@ describe("composeStreamSensorium — the direct-signal / custom-sink frame drive
   const numeric: StreamAdapter<number[][]> = {
     modality: "sensor",
     mode: "live",
-    ingest: (rows) => rows.map((r, i): StreamFrame => ({ seq: i, signal: r })),
+    ingest: (vectors) => vectors.map((r, i): StreamFrame => ({ seq: i, signal: r })),
   };
 
   test("a live numeric adapter rides the per-plane frame driver over the injected sink", () => {
@@ -74,13 +74,13 @@ describe("composeStreamSensorium — the direct-signal / custom-sink frame drive
     const norm = () => Math.sqrt(-2 * Math.log(Math.max(u(), 1e-12))) * Math.cos(2 * Math.PI * u());
     const x: number[] = [0];
     for (let t = 1; t < 360; t++) x.push((0.2 + 0.75 * (t / 360)) * x[t - 1]! + 0.5 * norm());
-    const rows = x.map((v) => [v]); // a univariate numeric stream
+    const vectors = x.map((v) => [v]); // a univariate numeric stream
     const oneCol: StreamAdapter<number[][]> = {
       modality: "sensor", mode: "live",
       ingest: (rs) => rs.map((r, i): StreamFrame => ({ seq: i, signal: r })),
     };
     const sink: PlaneSink = { bands: (f) => f.length };
-    const out = composeStreamSensorium({ adapter: oneCol, source: rows, sensoriumRoot: dir, sink });
+    const out = composeStreamSensorium({ adapter: oneCol, source: vectors, sensoriumRoot: dir, sink });
     // F = Σ π·ε² + complexity, computed and EXPOSED on the composition
     expect(out.freeEnergy).toBeDefined();
     expect(out.freeEnergy!.F).toBeCloseTo(out.freeEnergy!.accuracy + out.freeEnergy!.complexity, 6);

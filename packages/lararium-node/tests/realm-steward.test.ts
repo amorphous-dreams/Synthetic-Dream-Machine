@@ -239,8 +239,8 @@ describe("the realm steward door", () => {
     const bare = await runRealmBag({ plane, args: { bag: `${BAG}/pending`, stewards: [a.second] }, registryDocs: () => [registryDoc()], vault: a.vault });
     expect(bare.counts).toBe(false);
     const listed = await runRealmBags({ plane });
-    expect(listed.bags.map((row) => row.bag)).toContain(counted.bag);
-    expect(listed.bags.map((row) => row.bag)).not.toContain(bare.bag);
+    expect(listed.bags.map((tiddler) => tiddler.bag)).toContain(counted.bag);
+    expect(listed.bags.map((tiddler) => tiddler.bag)).not.toContain(bare.bag);
     plane.dispose();
   });
 

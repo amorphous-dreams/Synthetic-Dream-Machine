@@ -163,8 +163,8 @@ describe("the house bundle verbs", () => {
     put(`${FACE}/wikis/daemon/ha.ka.ba/memory/gone.kapae`, kapaeShadowBody(gone));
     put(`${FACE}/bags/daemon/ha.ka.ba/memory/canon.tid`, tid(canon, "canon memory"));
     const { manifest } = await houseExport(out, { acceptOmissions: false, doors: oldVessel().doors() });
-    expect(manifest.rows.some((r) => r.layer === "kapae" && r.title === gone)).toBe(true);
-    expect(manifest.rows.some((r) => r.layer === "daemon-canon" && r.title === canon)).toBe(true);
+    expect(manifest.entries.some((r) => r.layer === "kapae" && r.title === gone)).toBe(true);
+    expect(manifest.entries.some((r) => r.layer === "daemon-canon" && r.title === canon)).toBe(true);
     const after = refound();
     const result = await houseImport(out, { apply: true, doors: after.doors() });
     expect(after.kapae.has(gone)).toBe(true);
@@ -401,7 +401,7 @@ describe("the house bundle verbs", () => {
     put("projections/bags/daemon/ha.ka.ba/kahua/memory/stage-note.tid", tid(STAGE, "a committed memory"));
     put("projections/bags/daemon/ha.ka.ba/bags/persona/group-secret/abc.tid", tid("lar:///ha.ka.ba/bags/persona/group-secret/abc", "sealed"));
     const { manifest } = await houseExport(out, { acceptOmissions: false, doors: oldVessel().doors() });
-    expect(manifest.rows.some((r) => r.layer === "daemon-canon")).toBe(false);
+    expect(manifest.entries.some((r) => r.layer === "daemon-canon")).toBe(false);
     expect(manifest.files.some((f) => f.path.startsWith("daemon/canon/"))).toBe(false);
     expect(manifest.files.some((f) => f.path.includes("persona"))).toBe(false);
     expect(manifest.omissions.some((o) => o.kind === "daemon-bag")).toBe(false);
@@ -418,7 +418,7 @@ describe("the house bundle verbs", () => {
     put("realms/field-notes/wikis/field-notes/ha.ka.ba/notes/field-page.tid", tid(PAGE, "a field note"));
     put(`${FACE}/recovery/field-notes/half.tid`, tid("half", "a draft"));
     const { manifest } = await houseExport(out, { acceptOmissions: false, doors: oldVessel().doors() });
-    expect(manifest.rows.filter((r) => r.layer === "wiki-working").map((r) => [r.bag, r.title])).toEqual([["lar:///ha.ka.ba/wikis/field-notes/working", PAGE]]);
+    expect(manifest.entries.filter((r) => r.layer === "wiki-working").map((r) => [r.bag, r.title])).toEqual([["lar:///ha.ka.ba/wikis/field-notes/working", PAGE]]);
     const after = refound();
     after.held = new Set();
     const preview = await houseImport(out, { apply: false, doors: after.doors() });
@@ -437,8 +437,8 @@ describe("the house bundle verbs", () => {
     // CONTROL: a file whose own title names a lar: address its siting does not derive stays skipped, never re-addressed.
     put(`${FACE}/wikis/daemon/stray.tid`, tid("lar:///ha.ka.ba/notes/elsewhere", "misplaced"));
     const { manifest } = await houseExport(out, { acceptOmissions: false, doors: oldVessel().doors() });
-    expect(manifest.rows.find((r) => r.path === "faces/f0/working/plain note.tid")?.title).toBe("plain note");
-    expect(manifest.rows.find((r) => r.path === "faces/f0/working/stray.tid")?.title).toBeNull();
+    expect(manifest.entries.find((r) => r.path === "faces/f0/working/plain note.tid")?.title).toBe("plain note");
+    expect(manifest.entries.find((r) => r.path === "faces/f0/working/stray.tid")?.title).toBeNull();
     const after = refound();
     const result = await houseImport(out, { apply: true, doors: after.doors() });
     expect(after.records.get("plain note")).toBe(tid("plain note", "a free note"));
@@ -501,9 +501,9 @@ describe("the house bundle verbs", () => {
     ];
     const titleOf = (_r: string, f: string) => `lar:///${f.slice(join(dir, "h").length + 1).replace(/\.tid$/, "")}`;
     const selected = scanFiles(dir, files, "lar:///ha.ka.ba/bags/garden", new SyncedTree(null), titleOf);
-    expect(selected.rows.map((r) => r.uri)).toEqual(titles);
+    expect(selected.entries.map((r) => r.uri)).toEqual(titles);
     const other = scanFiles(dir, files, "lar:///ha.ka.ba/bags/crossroads", new SyncedTree(null), titleOf);
-    expect(other.rows.map((r) => r.uri)).toEqual(titles);
+    expect(other.entries.map((r) => r.uri)).toEqual(titles);
     rmSync(dir, { recursive: true, force: true });
   });
 

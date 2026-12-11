@@ -68,7 +68,7 @@ function door(opts: { faces?: Record<number, { unlocked: boolean }>; refused?: A
       if (opts.lightHeld) { refused = refused.filter((r) => r.ordinal !== ordinal); return "refused" as const; }
       taken = opts.armUntaken !== true;
       if (!opts.staysDark) refused = refused.filter((r) => r.ordinal !== ordinal);
-      else refused = refused.map((r) => ({ ...r, cause: "FaceRecardRefused: [daemon-keyhive] recard refused (archive-unrested): no row took it" }));
+      else refused = refused.map((r) => ({ ...r, cause: "FaceRecardRefused: [daemon-keyhive] recard refused (archive-unrested): no record took it" }));
       return opts.staysDark ? "refused" as const : "lit" as const;
     },
     disarmRecard: (ordinal: number) => { disarmed.push(ordinal); return !taken; },

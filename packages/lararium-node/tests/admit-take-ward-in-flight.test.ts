@@ -4,7 +4,7 @@
  * `lateDialOnce` refuses `ward-dial-in-flight` when a take carrying a route joins a dial that stands in flight with none
  * (that dial cannot issue the founder's certificate the take's route would). The after-roll chain carries that refusal to
  * the take's own answer as `reason`, still failing closed: `represented` reads false, and the take never rides the
- * wardless dial. The composition here stands the real door row, the real chain and the real flight.
+ * wardless dial. The composition here stands the real door record, the real chain and the real flight.
  */
 import { describe, expect, it, vi } from "vitest";
 
@@ -38,11 +38,11 @@ function compose() {
     representIfMoved: (ward) => dial(ward), log: () => {},
   });
   const deps: StoreDoorDeps = { storageDir: "/tmp/unused", sealHome: "/tmp/unused-seal", repo: {} as StoreDoorDeps["repo"], onRolled: roll };
-  const rows = storeDoorReactors(deps);
+  const records = storeDoorReactors(deps);
   const take = async () => {
     const args = { raw: "{}" };
     const wardRef = parkWardTicket(wardCredential([{ kind: "passphrase", passphrase: "route" }]), { verb: "nexus-admit-take", args });
-    return rows["nexus-admit-take"]({ ...args, wardRef }, {} as never);
+    return records["nexus-admit-take"]({ ...args, wardRef }, {} as never);
   };
   return { dial, take, carried, release: () => release() };
 }

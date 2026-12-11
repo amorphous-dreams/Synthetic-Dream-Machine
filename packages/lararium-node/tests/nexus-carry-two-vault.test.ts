@@ -2,7 +2,7 @@
  * nexus-carry-two-vault — a CARRY of a two-founder Nexus crosses its two vaults as a PARTIAL with the place's floor pin claim (W16).
  *
  *   K1  CONTROL/POSITIVE: A opens the carry (nothing lands, no pin is exposed); B judges it ready, cosigns and lands the act, the
- *       claim and the KEL rows in ONE write; A lands the completed partial too. Both boards count the carry and file the claim; the
+ *       claim and the KEL entries in ONE write; A lands the completed partial too. Both boards count the carry and file the claim; the
  *       herm takes the bundle and its own replica relays the claim.
  *   K2  RED: a partial below the quorum files no pin (A's board holds neither act nor claim); a carry with no claim, a forged claim,
  *       another place's claim and a seal the claim's head does not seat each refuse and the board keeps its count (CONTROL: the honest
@@ -147,7 +147,7 @@ describe("a two-founder Nexus carries a place across its two vaults", () => {
     const cosigned = await runNexusContractPartial({ partial: courier(opened.partial), sealHome: larSealHome(), repo: B.repo });
     expect(cosigned.verdict).toBe("complete");
     expect(cosigned.landed?.carrierHeld).toBe(true);
-    // ONE write: the counted act, its claim and the KEL rows that fold to the claim's head, and the board files the pin.
+    // ONE write: the counted act, its claim and the KEL entries that fold to the claim's head, and the board files the pin.
     const onB = (await boardOf(B, aid)).doc;
     expect(carriageEntriesFromBoard(onB)).toHaveLength(1);
     expect(placeFloorPinsFromBoard(onB)).toHaveLength(1);
@@ -181,7 +181,7 @@ describe("a two-founder Nexus carries a place across its two vaults", () => {
     expect(await refusal(open(undefined))).toMatch(/lands with the place's floor pin claim/);
     expect(await refusal(open(claimFile(seal, { floorPin: forged })))).toMatch(/does not read for this place/);
     expect(await refusal(open(claimFile(seal, { floorPin: stranger.floorPin, placeKel: stranger.placeKel })))).toMatch(/does not read for this place/);
-    expect(await refusal(open(claimFile(seal, { placeKel: [] })))).toMatch(/KEL rows|does not read/);
+    expect(await refusal(open(claimFile(seal, { placeKel: [] })))).toMatch(/KEL entries|does not read/);
     // A carrier seal the claim's head does not seat: the stranger's seal under the herm's nym and claim.
     expect(await refusal(runNexusContractOpen({ action: "carry", nym: seal.nym, carrierSig: stranger.carrierSig, floorPin: claimFile(seal), sealHome: larSealHome(), repo: A.repo, aid })))
       .toMatch(/carrier seal|does not verify/);

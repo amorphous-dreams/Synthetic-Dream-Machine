@@ -14,7 +14,7 @@
  *   · A VESSEL STANDS ITS CANON AT BOOT (`standKahuCanon`). It names the documents only where the cabal's board
  *     carries a counted admission for the Kahu realm's group: the registrations come off the realm doc, folded and
  *     seal-verified, and a vessel with no charter, no admission, a removed group or no registration holds none. The
- *     keel mounts exactly what this returns; no catalog row names a system bag any more.
+ *     keel mounts exactly what this returns; no catalog entry names a system bag any more.
  *
  * THE GROUP SEAM. The group is named by `kahuRealmGroup` and the steward's face by `kahuRealmHandleIndex`: persona zero
  * for now. The Kahu face's own group (road `P21`) swaps in at these two accessors alone; the registrations key on the Nexus AID, so no data
@@ -125,9 +125,9 @@ const urlOf = (docs: ReadonlyMap<string, { readonly docUrl: string }>, bag: stri
 /**
  * THE KAHU STEWARD READS AS ITS KEY LINE (kahu.mem, the gate's shape: a gate stands a presenter under the HEAD of the
  * key's line alone, and reads a line that forks as denied). The steward is persona zero's per-Nexus key at the hearth's
- * Nexus; `lares persona reissue` hands it on by a hand-over both keys sign, so the canon counts a row sealed by ANY key
+ * Nexus; `lares persona reissue` hands it on by a hand-over both keys sign, so the canon counts an entry sealed by ANY key
  * of the line and re-seals it under the head. The head is the key this face holds that heads its own line, read over
- * the carriage board and the hearth's kept copy (`keyLineAt`): mid re-issue the row holds the standing key and its
+ * the carriage board and the hearth's kept copy (`keyLineAt`): mid re-issue the entry holds the standing key and its
  * successor, and whichever the line names as head stewards. A held key whose line forks, or that the line handed on,
  * stewards nothing, so a forked line stands no canon. A face that holds no key at this Nexus mints its first (the
  * founding). A paper restore's successor rides the face-key roll (face-proof.mem #/causal-withdrawal), which no code
@@ -135,7 +135,7 @@ const urlOf = (docs: ReadonlyMap<string, { readonly docUrl: string }>, bag: stri
  */
 interface KahuStewardLine {
   readonly head: string;
-  /** The line from the admitted key to the head; a row sealed by any of them counts. */
+  /** The line from the admitted key to the head; an entry sealed by any of them counts. */
   readonly keys: ReadonlySet<string>;
   /** The head's signer, read at the moment it seals and zero-filled after. */
   readonly signHead: () => Promise<StewardSigner & { readonly done: () => void }>;
@@ -206,16 +206,16 @@ async function keptRegistration(sealHome: string, nexus: string, bagUri: string,
   return (await realmBagRegistrationCounts(rec, nexus)) ? rec : null;
 }
 
-/** The registry's rows for each Kahu bag sealed by exactly one key of the hearth's Kahu steward's line and counted at this Nexus. */
-async function stewardRows(doc: LarDoc | undefined | null, nexus: string, line: KahuStewardLine): Promise<ReadonlyMap<string, readonly RealmBagRegistration[]>> {
-  const rows = new Map<string, RealmBagRegistration[]>();
+/** The registry's entries for each Kahu bag sealed by exactly one key of the hearth's Kahu steward's line and counted at this Nexus. */
+async function stewardEntries(doc: LarDoc | undefined | null, nexus: string, line: KahuStewardLine): Promise<ReadonlyMap<string, readonly RealmBagRegistration[]>> {
+  const entries = new Map<string, RealmBagRegistration[]>();
   for (const rec of realmBagRegistrationsFromDoc(doc)) {
     if (rec.keptBy.length !== 1 || !line.keys.has(rec.keptBy[0]!.toLowerCase())) continue;
     if (!kahuRealmBags().includes(rec.bagUri)) continue;
     if (!(await realmBagRegistrationCounts(rec, nexus))) continue;
-    rows.set(rec.bagUri, [...(rows.get(rec.bagUri) ?? []), rec]);
+    entries.set(rec.bagUri, [...(entries.get(rec.bagUri) ?? []), rec]);
   }
-  return rows;
+  return entries;
 }
 
 /**
@@ -223,7 +223,7 @@ async function stewardRows(doc: LarDoc | undefined | null, nexus: string, line: 
  * and never that the hand holds the hearth's canon, so the Kahu canon counts only registrations sealed by one key of the
  * hearth's Kahu steward's LINE (one owner per registry; kahu.mem: kept by that one name, whose line a re-issue moves), and
  * re-seals under the line's head any an earlier key sealed. The registration the hearth KEEPS
- * stands first where it verifies, and lands on the registry again where no row there carries it; a bag the hearth keeps
+ * stands first where it verifies, and lands on the registry again where no entry there carries it; a bag the hearth keeps
  * none for stands on the steward's one counted document and is kept from then on, and the steward's seals over two
  * documents stand none (`equivocal`). A kept file stands only where it verifies. No reader recomputes the founding's
  * derivation: one leaf mints one document per bag, so the steward's seals name one document.
@@ -231,11 +231,11 @@ async function stewardRows(doc: LarDoc | undefined | null, nexus: string, line: 
 async function standKahuRegistrations(
   realm: { doc(): LarDoc | undefined; change(fn: (d: LarDoc) => void): void }, sealHome: string, nexus: string, line: KahuStewardLine,
 ): Promise<{ readonly standing: ReadonlyMap<string, RealmBagRegistration>; readonly restored: readonly string[]; readonly equivocal: readonly string[] }> {
-  const rows = await stewardRows(realm.doc(), nexus, line);
+  const entries = await stewardEntries(realm.doc(), nexus, line);
   const standing = new Map<string, RealmBagRegistration>();
   const restored: string[] = [], equivocal: string[] = [];
   for (const bagUri of kahuRealmBags()) {
-    const onRegistry = rows.get(bagUri) ?? [];
+    const onRegistry = entries.get(bagUri) ?? [];
     let kept = await keptRegistration(sealHome, nexus, bagUri, line);
     if (!kept) {
       if (new Set(onRegistry.map((rec) => rec.docUrl)).size > 1) { equivocal.push(bagUri); continue; }
@@ -244,7 +244,7 @@ async function standKahuRegistrations(
       keepKahuRegistration(sealHome, kept);
     }
     // THE HEAD RE-SEALS. A registration an earlier key of the line sealed re-seals under the head, over the same document:
-    // kept before it publishes, and the predecessor's row retires in the same change, so the registry names the head alone.
+    // kept before it publishes, and the predecessor's entry retires in the same change, so the registry names the head alone.
     const sealedBy = kept.keptBy[0]!.toLowerCase();
     if (sealedBy !== line.head) {
       const head = await line.signHead();
@@ -303,7 +303,7 @@ export async function landKahuRealm(opts: {
  * Mint and register, at the CONTRACT tier, every house canon bag the realm does not yet stand: one document per bag at the
  * steward's own derivation (`kahuBagDocUrl`), kept before it publishes. The founding calls it, and so does the steward's
  * boot (`standKahuCanon`), so a house canon bag the checkout gained since the founding lands in the realm on the steward's
- * next boot, never as a catalog row. Returns the bags it registered.
+ * next boot, never as a catalog entry. Returns the bags it registered.
  */
 async function landUnstood(opts: {
   readonly repo: Repo; readonly sealHome: string; readonly nexus: string;
@@ -320,7 +320,7 @@ async function landUnstood(opts: {
       const doc = await materializeSharedLarDoc(opts.repo, await kahuBagDocUrl(opts.nexus, bagUri), bagUri);
       const rec = await signRealmBagRegistration({ realmId: opts.nexus, bagUri, docUrl: doc.url, readTier: "contract" }, [signer]);
       if (!(await realmBagRegistrationCounts(rec, opts.nexus))) throw new NexusCabalError(`the Kahu realm's registration of ${bagUri} counts nothing: the steward's seal does not verify`);
-      // KEPT BEFORE IT IS PUBLISHED: no registry row of the steward's ever stands without the hearth's own copy.
+      // KEPT BEFORE IT IS PUBLISHED: no registry entry of the steward's ever stands without the hearth's own copy.
       keepKahuRegistration(opts.sealHome, rec);
       const by = signer.signer;
       opts.realm.change((draft) => writeRealmBagRegistration(draft, rec, by, true));
@@ -527,7 +527,7 @@ export function kahuStandingBook(): {
 /**
  * THE KAHU CANON'S IDS, DURABLY, OVER EVERY HOME (road `P26`; controller design rulings 2026-10-31): every document id this
  * vessel would hold as a live `lares` or `lararium` document at ANY Nexus it holds a charter for, read without consulting
- * standing, titles, catalog rows or a registration's presence, so a document keeps its class after a removal, across a
+ * standing, titles, catalog entries or a registration's presence, so a document keeps its class after a removal, across a
  * reboot, under any other name, and at a carried home as at the primary one. The set joins:
  *   (1) every document a kept registration names under the primary home and under every carried home
  *       (`<home>/nexus/kahu-realm/<nexus>/`, plain on disk, read whatever the charter beside it reads);
@@ -706,7 +706,7 @@ export function kahuProtectedHolder(opts: {
     homes = read.homes;
     if (moved) { try { opts.onChange?.(); } catch { /* a listener never breaks the count */ } }
   };
-  // COALESCED (P26 held row, lane `ralias`): a recount asked while another waits UNSTARTED joins it, since that count reads the
+  // COALESCED (P26 held entry, lane `ralias`): a recount asked while another waits UNSTARTED joins it, since that count reads the
   // disk only when its turn comes and so sees both writes. A burst of any size queues at most one count behind the running one.
   let waiting: { gen: number; turn: Promise<void> } | null = null;
   const recount = (): Promise<void> => {

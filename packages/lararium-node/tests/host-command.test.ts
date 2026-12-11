@@ -99,12 +99,12 @@ describe("lares host — roll, invite, state", () => {
       const rolled = await runSealedAct("host.roll", { face: HOST }, beside({ withRepo: (act) => act(live), rolled: async (nexusAid) => { told.push(nexusAid); } }));
       expect(hostingActsFromBoard(held.doc()).map(hostingActCid)).toEqual([rolled["epoch"]]);
       expect(told).toEqual([aid]);
-      // The state and the invite answer off the sealed rows through the same door.
+      // The state and the invite answer off the sealed records through the same door.
       expect(await runSealedAct("host.state", {}, beside(null))).toEqual({ nexuses: [expect.objectContaining({ nexusAid: aid, epoch: rolled["epoch"], redeemed: 0 })] });
       const minted = await runSealedAct("host.invite", { relay: "ws://hearth:8080/ws" }, beside(null));
       expect(decodeInvite(String(minted["invite"]))).toMatchObject({ nexusAid: aid, relay: "ws://hearth:8080/ws" });
     } finally { await live.rest(); }
-    // No store lent: the roll refuses before any row moves. A hosting door's own refusal crosses with its words.
+    // No store lent: the roll refuses before any record moves. A hosting door's own refusal crosses with its words.
     const reason = async (act: Promise<unknown>): Promise<string> => act.then(() => "ran", (e: { reason?: string; message?: string }) => `${e.reason}: ${e.message}`);
     expect(await reason(runSealedAct("host.roll", { face: HOST }, beside(null)))).toMatch(/^act-refused: no store stands here/);
     expect(await reason(runSealedAct("host.roll", { face: HOST, nexusAid: "nexus-" + "b".repeat(64) }, beside({ withRepo: (act) => ownedStore(larDataDir(), act), rolled: async () => {} })))).toMatch(/^act-refused: .*does not carry/);
@@ -119,7 +119,7 @@ describe("lares host — roll, invite, state", () => {
     const { aid } = await seatOwnCharter();
     const doc = hostingDocUrl(aid, await loadVesselVerifyingKey());
     const leaf = (await mintFaceNexusLeaf(aid, HOST))!;
-    // The state row commits; the process stops before the hosting doc carries the act. Twice over: the state
+    // The state record commits; the process stops before the hosting doc carries the act. Twice over: the state
     // then holds a previous act and a current one, and the doc carries neither.
     const first = await rollHosting({ nexusAid: aid, leafSeed: leaf.seed, face: HOST });
     const stranded = await rollHosting({ nexusAid: aid, leafSeed: leaf.seed, face: HOST });

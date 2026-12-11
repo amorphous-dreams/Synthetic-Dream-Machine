@@ -204,8 +204,8 @@ describe("the keep seals its roster to a pair whose secret rests under the human
 
   test("KQ7 RED: a manifest altered outside every hashed file refuses by name before any door", async () => {
     await houseExport(out, { acceptOmissions: true, doors: doors(oldFaces(), SHARES) });
-    const manifest = JSON.parse(readFileSync(join(out, MANIFEST_FILE), "utf8")) as { rows: Array<{ layer: string; overrideBase?: string }> };
-    const entry = manifest.rows.find((r) => r.layer === "working");
+    const manifest = JSON.parse(readFileSync(join(out, MANIFEST_FILE), "utf8")) as { entries: Array<{ layer: string; overrideBase?: string }> };
+    const entry = manifest.entries.find((e) => e.layer === "working");
     expect(entry, "a working entry stands to alter").toBeDefined();
     entry!.overrideBase = `sha256:${"0".repeat(64)}`;
     writeFileSync(join(out, MANIFEST_FILE), `${JSON.stringify(manifest, null, 2)}\n`);

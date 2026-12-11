@@ -65,7 +65,7 @@ export async function runFloorReleaseStanding(opts: {
 }): Promise<FloorReleaseStanding & { readonly nexus: string }> {
   const core = await cabalCore(opts.repo, opts.sealHome, opts.aid, opts.vesselKey);
   const board = await publicationBoard(opts.repo, core, opts.vesselKey);
-  const standing = await foldFloorReleases({ rows: floorReleaseEntriesFromBoard(board.doc()), nexus: core.nexus, manifestBytesOf: opts.manifestBytesOf });
+  const standing = await foldFloorReleases({ entries: floorReleaseEntriesFromBoard(board.doc()), nexus: core.nexus, manifestBytesOf: opts.manifestBytesOf });
   return { ...standing, nexus: core.nexus };
 }
 
@@ -102,16 +102,16 @@ export async function runFloorRelease(opts: {
     // The blobs every mount needs, as the genesis this hearth ships declares them: a release may change the plugins, never drop these.
     const required = floorRequiredBlobIds(readGenesisSeed()?.blobs);
     // RESOLVE BEFORE STAGING: the manifest answers from these bytes, everything else from the CAS; the manifest stages only once
-    // the release counts, beside the row. A refused release writes nothing.
+    // the release counts, beside the entry. A refused release writes nothing.
     const whole = await resolveFloorWhole(manifest, async (cid) => (cid === manifest ? manifestBytes : readVerifiedCasBlobFromFs(cid, opts.casDir)), { required });
     if ("refusal" in whole) throw new NexusCabalError(`the floor this manifest names does not stand whole in this hearth's CAS, so no release names it: ${whole.refusal} (${whole.reason}).`);
   }
-  // The same verified prior chain serves publisher and reader; an unverified row cannot choose a release's parent.
-  const standing = await foldFloorReleases({ rows: floorReleaseEntriesFromBoard(board.doc()), nexus: core.nexus,
+  // The same verified prior chain serves publisher and reader; an unverified entry cannot choose a release's parent.
+  const standing = await foldFloorReleases({ entries: floorReleaseEntriesFromBoard(board.doc()), nexus: core.nexus,
     manifestBytesOf: (cid) => cid === manifest ? manifestBytes : readVerifiedCasBlobFromFs(cid, opts.casDir) });
   if (standing.standing === "unsettled") throw new NexusCabalError(`the release chain stands unsettled (${standing.heads.length} heads); the cabal settles the fork before another release builds on it.`);
   // An unread prior cannot silently turn a continuing chain into a new genesis.
-  if (standing.refused.length) throw new NexusCabalError(`the release chain refuses rows: ${standing.refused.map((r) => `${r.keyCid}: ${r.reason}`).join(", ")}`);
+  if (standing.refused.length) throw new NexusCabalError(`the release chain refuses entries: ${standing.refused.map((r) => `${r.keyCid}: ${r.reason}`).join(", ")}`);
   const head = standing.standing === "released" ? standing.head : null;
   if (head?.body.manifest === manifest) throw new NexusCabalError("this manifest already stands as the chain's head release.");
   const prior = head?.cid ?? null;

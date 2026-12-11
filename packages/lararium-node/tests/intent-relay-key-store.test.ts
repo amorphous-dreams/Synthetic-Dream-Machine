@@ -16,8 +16,8 @@ function verifies(key: string, signature: string): boolean {
   return verify(null, image, publicKey, Buffer.from(signature, "hex"));
 }
 
-describe("the intent-admission service's cold S row", () => {
-  test("RED: a second mint refuses and the row rests sealed; CONTROL: first mint signs under its own public key", async () => {
+describe("the intent-admission service's cold S record", () => {
+  test("RED: a second mint refuses and the record rests sealed; CONTROL: first mint signs under its own public key", async () => {
     const seat = await seatScratchCustody("intent-key");
     try {
       expect(heldIntentRelayKey()).toBe(false);
@@ -40,7 +40,7 @@ describe("the intent-admission service's cold S row", () => {
       await seat.holder.lock();
       await expect(openColdCustodyRecord("identity", INTENT_RELAY_KEY_FILE, () => true)).rejects.toMatchObject({ name: "CustodyLocked" });
       await expect(signAsIntentRelay(image)).rejects.toMatchObject({ name: "CustodyLocked" });
-      expect(carrierTable().find((row) => row.record === "intent-relay-key")).toMatchObject({ custody: "cold", keyClass: "device-minted", writer: "intent-relay-key-store" });
+      expect(carrierTable().find((record) => record.record === "intent-relay-key")).toMatchObject({ custody: "cold", keyClass: "device-minted", writer: "intent-relay-key-store" });
     } finally { await seat.drop(); }
   });
 

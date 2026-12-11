@@ -28,7 +28,7 @@ import { CompositionShutdownError, shutdownExitCode } from "./composition-shutdo
  *   LAR_LAN_DISCOVERY — `announce` answers mDNS questions for `_lararium._tcp` with a bare service and port
  *                      (candidates only; lar:///ha.ka.ba/lararium/mesh/harbor#/lan-discovery); unset or empty keeps it off.
  *   LAR_PULAMA_SOCKET — the unix socket a pūlama answers at: set, this vessel keeps no key and asks the pūlama for its
- *                      sealed rows (`pulama-seat`); unset or empty, it builds the in-process custody holder.
+ *                      sealed records (`pulama-seat`); unset or empty, it builds the in-process custody holder.
  *   LAR_KUKULU_OFFER — the file holding the lei and the vouch this kūkulu offers the pūlama (`pulama-seat`).
  *
  * Bootstrap:
@@ -70,7 +70,7 @@ import { makeUdsSeat, serveUdsFront, type UdsChannelOptions, type UdsFront } fro
 import { hearthPlanesOver, readHearthPlane } from "./hearth-roster-read.js";
 import { floorVerbsFor } from "./floor-verbs.js";
 import { nodeSwitchActLog } from "./switch-act-log.js";
-import { STORE_DOOR_HAND_CODES, STORE_DOOR_HAND_ONLY_ACTS, REALM_KEY_VERBS, REALM_SESSION_ACTS, STORE_DOOR_FACE_VERBS, faceRowAnswer } from "./store-door-verbs.js";
+import { STORE_DOOR_HAND_CODES, STORE_DOOR_HAND_ONLY_ACTS, REALM_KEY_VERBS, REALM_SESSION_ACTS, STORE_DOOR_FACE_VERBS, faceEntryAnswer } from "./store-door-verbs.js";
 import { makeCustodyHolder } from "./custody-holder.js";
 import { isTestScratchRoot, testScratchNotice } from "./test-scratch-notice.js";
 import { heldPlaneLines } from "./doc-load-probe.js";
@@ -412,12 +412,12 @@ async function main(): Promise<void> {
   const floor = await standNodeFloor(storageDir);
   const custodyHomes = vesselCustodyHomes();
   // WHO HOLDS CUSTODY FOR THIS VESSEL: a pūlama, where the environment names one (the vessel then keeps no key and asks
-  // it for rows and derivations), else the holder this process builds. Every caller reaches either through the one seat.
+  // it for records and derivations), else the holder this process builds. Every caller reaches either through the one seat.
   // Each hello names this vessel's life by the id its store claim minted, so the pūlama ties a reconnect to its drop.
   const pulama = vesselPulamaHolder(custodyHomes, process.env, { id: floor.storeClaim.life });
   const holder = pulama ?? makeCustodyHolder({ io: new FsCustodyIo(custodyHomes), homes: custodyHomes });
-  // THE ONE SEAT. Every sealed row this process reads or writes reaches the holder through it, and the seat
-  // carries no opener: the key arrives on the custody door alone, and a row asked for at the floor refuses.
+  // THE ONE SEAT. Every sealed record this process reads or writes reaches the holder through it, and the seat
+  // carries no opener: the key arrives on the custody door alone, and a record asked for at the floor refuses.
   seatCustody(holder);
   const scratchNotice = testScratchNotice(rootDir);
   if (scratchNotice) console.log(scratchNotice);
@@ -443,7 +443,7 @@ async function main(): Promise<void> {
   // The class stays orthogonal to the CEILING. `personaSlotCeiling("herm") === 0` bars a SEATED persona
   // root on a crossroads; standing at the floor for want of a face bars nothing — `lares persona new`
   // reads its own ceiling and lights the face that lifts the next boot. MAY-HOLD-A-FACE ⊥ HOLDS-ONE-NOW.
-  // EVERY BOOT RESTS AT THE FLOOR. A vessel's private rows rest sealed under its vessel key, and a boot holds no
+  // EVERY BOOT RESTS AT THE FLOOR. A vessel's private records rest sealed under its vessel key, and a boot holds no
   // key: nothing stored lifts it, so the first composition stands faceless and carrying whatever this place
   // holds. `lares wear` hands the key in on the custody door, and the vessel composes again as what it
   // then opens. A vessel standing by a lit pūlama rests at the floor too (its claim, its front, its custody door), and
@@ -460,7 +460,7 @@ async function main(): Promise<void> {
   // ── THE COMPOSITION STANDS ON THE FLOOR ─────────────────────────────────────────────────────────
   // The floor (the store's claim and the verb socket's front) outlives a composition; everything else a boot
   // builds stands as ONE composition that tears down whole. What a composition stands AS reads off what holds
-  // at the moment it composes: the face lit then, and whether it was handed the sovereign rows.
+  // at the moment it composes: the face lit then, and whether it was handed the sovereign records.
   const ctx: BootContext = {
     askedStanding, wikiId, storageDir, genesisDir, rootDir, catalogUrl, wss, httpServer, dispatcher, meshSelf,
     reachFaces, originCompositions, readinessState, readinessFace, pronaos, floor, front,
@@ -487,8 +487,8 @@ async function main(): Promise<void> {
   // A REFUSED BOOT FREES ITS STORE: the front stops answering and the floor releases the name before the fault
   // prints, so the next boot never waits on a composition that never stood.
   //
-  // A REFUSAL ABOVE THE FLOOR LEAVES THE FLOOR STANDING. A composition handed the sovereign rows that refuses
-  // (a face it cannot prove, a row it cannot read) tears itself down whole; the vessel then composes at the floor
+  // A REFUSAL ABOVE THE FLOOR LEAVES THE FLOOR STANDING. A composition handed the sovereign records that refuses
+  // (a face it cannot prove, a record it cannot read) tears itself down whole; the vessel then composes at the floor
   // and names the fault ONCE, so a supervisor that restarts on exit never loops on a fault no restart cures. Only
   // a floor that itself refuses ends the process.
   let composition: StandingComposition | null = null;
@@ -500,7 +500,7 @@ async function main(): Promise<void> {
     if (!(err instanceof CompositionShutdownError) || err.storeClosed) await floor.release();
     throw err;
   };
-  /** Compose with the sovereign rows; a refusal there names itself once and the floor stands instead. */
+  /** Compose with the sovereign records; a refusal there names itself once and the floor stands instead. */
   const composeOrFloor = async (readers: SovereignReaders | null, ward?: WardCredential): Promise<{ stood: StandingComposition; refused?: string }> => {
     if (readers === null) return { stood: await composeStanding(null).catch(floorRefused) };
     try {
@@ -517,7 +517,7 @@ async function main(): Promise<void> {
 
   // ── THE CUSTODY DOOR'S RECOMPOSITION ────────────────────────────────────────────────────────────
   // An unlock stands a FRESH sovereign composition: the standing one tears down whole, the front holds every
-  // caller meanwhile, and the next composition reads the private rows the vessel can open. A lock tears it down
+  // caller meanwhile, and the next composition reads the private records the vessel can open. A lock tears it down
   // and composes at the floor. A signal that lands between two compositions waits for the next one to stand.
   let firstStood: () => void = () => {};
   const first = new Promise<void>((resolve) => { firstStood = resolve; });
@@ -596,7 +596,7 @@ async function main(): Promise<void> {
     disarmRecard: (ordinal) => composition?.disarmRecard?.(ordinal),
     // A WHOLE LOCK CLOSES EVERY FACE THROUGH ITS ACTOR before its key drops: a face whose saves did not seal rejects, and the key stays open.
     closeFaces: async () => { await composition?.closeFaces?.(); },
-    // A SEALED ROW'S ACT RUNS HERE, on the main thread, against the one seated holder: the act table decides
+    // A SEALED RECORD'S ACT RUNS HERE, on the main thread, against the one seated holder: the act table decides
     // what it reads and answers, and the standing composition lends it the board it may read a KEL head from.
     runAct: (act, args) => runSealedAct(act, args, {
       kelHead: composition?.kelHead ?? null, personaSelves: composition?.personaSelves ?? null, walk: composition?.walk ?? null,
@@ -743,7 +743,7 @@ interface StandingComposition {
   readonly wikiAwaits?: string | null;
 }
 
-/** What this process's compositions printed of their address rows: a later composition folds the rows it would repeat. */
+/** What this process's compositions printed of their address records: a later composition folds the records it would repeat. */
 const processBanner = bannerMemo();
 
 /** The floor every vessel stands on: the daemon immune core and a served FLOW-map, no wiki, no pool. */
@@ -977,7 +977,7 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
   // gate at a Nexus, so its URLs carry no card.
   const gateIdentity = await loadVesselIdentity();
   console.log(`[lararium] gate key: ${gateIdentity.verifyingKey}`);
-  // THE CARD carries the place's signed floor pin claim at the head of its own KEL, and the KEL rows that fold to that head. The
+  // THE CARD carries the place's signed floor pin claim at the head of its own KEL, and the KEL records that fold to that head. The
   // card never anchors itself: the place AID prints on its own line, to hand across apart from the URL (a deliberate transfer).
   const floorCardPack = await (async (): Promise<{ text: string; aid: string } | null> => {
     try {
@@ -1056,14 +1056,14 @@ async function composeHearthStanding(ctx: BootContext & ComposedAs, sovereign: S
     // AN INGEST NO PERSON ASKED RIDES UNATTENDED (`stampUnattendedIngest`): a seat's or an unread peer's wave adopts no file over records that say otherwise.
     unattendedIngest: stampUnattendedIngest,
     socketVerbs:  new Set([...STORE_DOOR_FACE_VERBS, ...REALM_KEY_VERBS]),
-    // A FACE ROW ANSWERS ON THE SOCKET ALONE (K20): the store door's face rows, and the realm verbs a session runs that
+    // A FACE RECORD ANSWERS ON THE SOCKET ALONE (K20): the store door's face records, and the realm verbs a session runs that
     // name a face's key (`REALM_SESSION_ACTS`), ride `session:act` beside the sealed acts, main's handler running as the
     // face the session wears once the keyholder island clears it, so no outcome body pairs the face with the key it
     // answers in the daemon document its fleet syncs.
     sessionActs: {
       names: new Set([...sessionActs.names, ...STORE_DOOR_FACE_VERBS, ...REALM_SESSION_ACTS]),
       run: (act, args, worn) => (STORE_DOOR_FACE_VERBS as ReadonlySet<string>).has(act) || REALM_SESSION_ACTS.has(act)
-        ? (isPromoteAct(act) && result.promoteActs.begin(args, act, promoteActEdge(args)), faceRowAnswer(() => result.daemon.runAsFace({ verb: act, args, worn }), (line) => console.log(`[lararium] ${act}: ${line}`)))
+        ? (isPromoteAct(act) && result.promoteActs.begin(args, act, promoteActEdge(args)), faceEntryAnswer(() => result.daemon.runAsFace({ verb: act, args, worn }), (line) => console.log(`[lararium] ${act}: ${line}`)))
         : sessionActs.run(act, args, worn),
       settled: (act, args) => { if (isPromoteAct(act)) result.promoteActs.end(args); },
     },

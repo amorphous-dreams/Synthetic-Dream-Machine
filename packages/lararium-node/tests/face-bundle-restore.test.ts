@@ -6,7 +6,7 @@
  * destroyed; vessel B founds fresh and restores.
  *
  *   R1  the restored face stands on B under the SAME fixed prefix and signer name, at a NEW seat: another key
- *       group, another veil, a device edge for B's own key. The carried rows land; the pending row leaves.
+ *       group, another veil, a device edge for B's own key. The carried records land; the pending record leaves.
  *   R2  a second restore over the face refuses `face-already-held`, and moves nothing.
  *   R3  an altered body, and another bundle's key, refuse `bundle-refused` before any field reads.
  *   R4  a body whose own parts disagree refuses `bundle-inconsistent`: a roster line for another key, a signer
@@ -14,18 +14,18 @@
  *   R5  `root-superseded`: a carried history whose head names another operating key; and a board that holds a
  *       newer head than the bundle carried.          control: the same bundle over a board that holds none lands
  *   R6  every preflight refusal lands before any write: a roster line for another key at the index, an orphan
- *       root under another key, a lit face at the index, a proof key row under other bytes, no founded place.
- *   R7  a restore that stops after its commit row completes when the same restore runs again, from the row.
- *       A pending row of another face refuses `restore-pending`.
+ *       root under another key, a lit face at the index, a proof key record under other bytes, no founded place.
+ *   R7  a restore that stops after its commit record completes when the same restore runs again, from the record.
+ *       A pending record of another face refuses `restore-pending`.
  *   R8  a restore lands additively: a name this vessel holds stays.
  *   R9  a history longer than its inception seats whole on the fresh vessel's board: a contested rotation the
  *       face vetoed stays vetoed.                    control: the open contest alone refuses `root-superseded`
  *   R10 a restore after recovery contact enrolment: a bundle cut after the face enrolled carries its set, lands, and seats
- *       the face's sealed set row at the target index; a bundle cut BEFORE the enrolment still restores over a
+ *       the face's sealed set record at the target index; a bundle cut BEFORE the enrolment still restores over a
  *       board that holds the enrolment, and says the set rode no bundle. A recovery contacts' rotation that moves the set
  *       cuts both off (`root-superseded`); a carried set its own log does not commit refuses `bundle-inconsistent`;
  *       a carried key another face of this vessel guards with refuses `recovery-contact-key-serves-another-face`; a set
- *       row at the target under another set refuses `record-conflict`. Each refusal lands before any write.
+ *       record at the target under another set refuses `record-conflict`. Each refusal lands before any write.
  *   R11 a restored face stands PROVISIONAL: the restore lands the mark beside the root, an enrolment refuses
  *       `face-provisional` on its own door and through the sealed act door, and names who could confirm. A view
  *       refuses by name where it reads as none, names another face, fails its signature, names a key that stands as
@@ -243,7 +243,7 @@ const refusalOf = async (p: Promise<unknown>): Promise<string> => {
 };
 /**
  * Every file under this root's identity home AND its storage home, by path, with a digest of its bytes: a refused
- * restore moves no sealed row and writes no document. A store's claim file comes and goes with each holder.
+ * restore moves no sealed record and writes no document. A store's claim file comes and goes with each holder.
  */
 function homeTree(): string {
   const h = createHash("sha256");
@@ -296,13 +296,13 @@ describe("a face returns from its bundle onto a fresh vessel", () => {
     expect(JSON.stringify(anchors.deviceEdge).toLowerCase()).not.toContain(a.vesselKey.toLowerCase());
     // The board holds the face's key history.
     expect((await withRepo((repo) => readLocalPersonaKelChain(repo, a.prefix))).map((e) => e.eventCid)).toEqual(a.body.kel.map((e) => e.eventCid));
-    // THE CARRIED ROWS LANDED: the names, the record under the face's own tag, the proof key. The seat claim and the chair label stayed behind.
+    // THE CARRIED RECORDS LANDED: the names, the record under the face's own tag, the proof key. The seat claim and the chair label stayed behind.
     expect(await (await makeNodePersonaPetnameStore()).get(1)).toBe("the gardener");
     expect(await (await makeNodePersonaDeclarationStore()).get(1)).toEqual({ handle: "the gardener-handle" });
     const friend = (await loadNodeHandleBook(1)).snapshotFor(a.rootKey).records;
     expect(friend.map((r) => r.petname)).toEqual(["Ana"]);
     expect(faceRecordNames().filter((n) => FACE_PROOF_KEY_FILE.test(n))).toHaveLength(1);
-    expect(pendingStands(), "the pending row leaves once the face stands lit").toBe(false);
+    expect(pendingStands(), "the pending record leaves once the face stands lit").toBe(false);
 
     // R2: a second restore over it refuses, and moves nothing.
     const before = homeTree();
@@ -538,7 +538,7 @@ describe("a face returns from its bundle onto a fresh vessel", () => {
     expect(await refusalOf(restoreFaceBundle({ sealedBody: a.sealedBody, bundleKey: a.bundleKey, as: 1, withRepo }))).toBe("index-held");
     expect(homeTree()).toBe(before);
 
-    // AN ORPHAN ROOT under another key: a root row with no roster line (an act that stopped between its two writes).
+    // AN ORPHAN ROOT under another key: a root record with no roster line (an act that stopped between its two writes).
     await foundVessel("orphan", "charter");
     expect(await removeCustodyRecord("identity", ".persona-roster-h0.json")).toBe(true);
     expect(await listPersonaRosterLines()).toEqual([]);
@@ -546,10 +546,10 @@ describe("a face returns from its bundle onto a fresh vessel", () => {
     expect(await refusalOf(restoreFaceBundle({ sealedBody: a.sealedBody, bundleKey: a.bundleKey, withRepo }))).toBe("orphan-names-another-key");
     expect(homeTree()).toBe(before);
 
-    // A NAMES ROW THAT STANDS AND DOES NOT READ WHOLE refuses by its own name before the commit row: the landing
-    // meets no row the preflight has not already read.
+    // A NAMES RECORD THAT STANDS AND DOES NOT READ WHOLE refuses by its own name before the commit record: the landing
+    // meets no record the preflight has not already read.
     await foundVessel("torn");
-    await seatedCustody()!.writeRecord("identity", ".persona-petnames-h1.json", new TextEncoder().encode("{ this row reads as no map"));
+    await seatedCustody()!.writeRecord("identity", ".persona-petnames-h1.json", new TextEncoder().encode("{ this record reads as no map"));
     before = homeTree();
     expect(await refusalOf(restoreFaceBundle({ sealedBody: a.sealedBody, bundleKey: a.bundleKey, as: 1, withRepo }))).toMatch(/^threw: custody record identity\/\.persona-petnames.*reads malformed/);
     expect(homeTree()).toBe(before);
@@ -559,7 +559,7 @@ describe("a face returns from its bundle onto a fresh vessel", () => {
     await foundVessel("d", "charter");
     before = homeTree();
     expect(await refusalOf(restoreFaceBundle({ sealedBody: a.sealedBody, bundleKey: a.bundleKey, as: 2, withRepo }))).toBe("founding-face-unlit");
-    // A proof key row under other bytes for the same face at the same Nexus.
+    // A proof key record under other bytes for the same face at the same Nexus.
     await foundVessel("e");
     const clash = secretOf(9);
     await storeFaceProofKey({ faceKey: await publicOf(clash), nexus: "nexus-test-one" }, clash, 1);
@@ -605,15 +605,15 @@ describe("a face returns from its bundle onto a fresh vessel", () => {
     expect(fold.kel[fold.kel.length - 1]!.opKeyDid.toLowerCase().replace(/^0x/, "")).toBe(a.rootKey);
   });
 
-  test("R7 — a restore that stops after its commit row completes when it runs again; another face's pending row refuses", async () => {
+  test("R7 — a restore that stops after its commit record completes when it runs again; another face's pending record refuses", async () => {
     const a = await cutOnDestroyedVessel("a");
     const other = await cutOnDestroyedVessel("other", "the potter", 5);
     await foundVessel("b");
-    // The face rite fails once, after the commit row and the rows landed.
+    // The face rite fails once, after the commit record and the records landed.
     const real = init.runFoundTheFace;
     const rite = vi.spyOn(init, "runFoundTheFace").mockImplementationOnce(async () => { throw new Error("the rite stopped"); });
     expect(await refusalOf(restoreFaceBundle({ sealedBody: a.sealedBody, bundleKey: a.bundleKey, as: 1, withRepo }))).toBe("threw: the rite stopped");
-    expect(pendingStands(), "the commit row stands: this restore owes its rest").toBe(true);
+    expect(pendingStands(), "the commit record stands: this restore owes its rest").toBe(true);
     expect(await loadIdentityAnchors(1)).toBeNull();
     // Another face's restore refuses while this one stands pending.
     expect(await refusalOf(restoreFaceBundle({ sealedBody: other.sealedBody, bundleKey: other.bundleKey, as: 2, withRepo }))).toBe("restore-pending");
@@ -621,7 +621,7 @@ describe("a face returns from its bundle onto a fresh vessel", () => {
     expect(await refusalOf(restoreFaceBundle({ sealedBody: a.sealedBody, bundleKey: a.bundleKey, as: 3, withRepo }))).toBe("restore-pending");
     expect(pendingStands()).toBe(true);
     // ANOTHER CUT of the same face that carries a newer head refuses the resume: the check reads the handed
-    // bundle's log beside the row's own.
+    // bundle's log beside the record's own.
     const seed = Uint8Array.from(Buffer.from(a.body.root.signingKey, "hex"));
     const recovery = await deriveSelfRecoveryKey(seed);
     const rotated = await attestAndRotate({
@@ -631,7 +631,7 @@ describe("a face returns from its bundle onto a fresh vessel", () => {
     if (!rotated.ok) throw new Error(`setup: the rotation refused: ${rotated.reason}`);
     expect(await refusalOf(restoreFaceBundle({ ...sealed({ ...a.body, kel: [...a.body.kel, rotated.event] }), withRepo }))).toBe("root-superseded");
     expect(await loadIdentityAnchors(1)).toBeNull();
-    // The same restore again completes, from the row.
+    // The same restore again completes, from the record.
     rite.mockImplementation(real);
     const again = await restoreFaceBundle({ sealedBody: a.sealedBody, bundleKey: a.bundleKey, withRepo });
     expect(again.resumed).toBe(true);
@@ -659,7 +659,7 @@ describe("a face returns from its bundle onto a fresh vessel", () => {
     expect(a.body.recoveryContactSet?.recoveryContactSetHash, "the later cut carries the set its log commits").toBe(setHash);
     expect(a.body.recoveryContactSet?.recoveryContacts.map((g) => g.recoveryPubKey)).toEqual(recoveryContacts.map((g) => g.recoveryPubKey));
 
-    // THE LATER BUNDLE lands, and seats the face's sealed set row at the target index.
+    // THE LATER BUNDLE lands, and seats the face's sealed set record at the target index.
     await foundVessel("b");
     const restored = await restoreFaceBundle({ sealedBody: a.sealedBody, bundleKey: a.bundleKey, as: 1, withRepo });
     expect(restored.checked).toEqual({ seq: 1, from: "bundle" });
@@ -707,7 +707,7 @@ describe("a face returns from its bundle onto a fresh vessel", () => {
     expect(await refusalOf(restoreFaceBundle({ sealedBody: a.sealedBody, bundleKey: a.bundleKey, as: 1, withRepo }))).toBe("recovery-contact-key-serves-another-face");
     expect(homeTree()).toBe(before);
 
-    // A SET ROW AT THE TARGET under another set refuses `record-conflict`; the same set there lands beside it.
+    // A SET RECORD AT THE TARGET under another set refuses `record-conflict`; the same set there lands beside it.
     await foundVessel("f");
     const fresh = await publicOf(secretOf(71));
     const stale = { prefix: a.prefix, recoveryContactSetHash: sealKeySetHash([fresh], 1), threshold: 1, recoveryContacts: [recoveryContactRegistrationCard("contact-a", fresh, null)] };
@@ -725,7 +725,7 @@ describe("a face returns from its bundle onto a fresh vessel", () => {
     await restoreFaceBundle({ sealedBody: a.sealedBody, bundleKey: a.bundleKey, as: 1, withRepo });
     expect(await readProvisionalMark(1)).not.toBeNull();                       // h1 stands provisional
     expect(await readProvisionalMark(0)).toBeNull();                           // h0, founded here, stands whole
-    // The production door with its real ports: the face's anchors, its atom row, the place KEL. No dial pin stands, so
+    // The production door with its real ports: the face's anchors, its atom record, the place KEL. No dial pin stands, so
     // each session anchors at this vessel's own place.
     const door = nodeSessionDoor({ pin: () => null, sealHome: larSealHome() });
     const anchor = await door.anchorNow();

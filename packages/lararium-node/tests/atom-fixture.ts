@@ -8,7 +8,7 @@ import { loadFaceAtom, standFaceAtom } from "../src/face-atom-store.js";
 import { loadIdentityAnchors, persistIdentityAnchors } from "../src/identity-anchors.js";
 
 /**
- * Stand one face's custody rows for a test: its random atom seed and its anchors, as a founded face rests them.
+ * Stand one face's custody records for a test: its random atom seed and its anchors, as a founded face rests them.
  * Call after the vessel's custody and persona root stand. A face RESERVED at `handleIndex` (its root rested before any group)
  * takes the group, as a founding settles it, so the fixture stands ONE face at that index and never a second one beside it.
  */
@@ -21,7 +21,7 @@ export async function seedFaceAtom(handleIndex = 0, personaGroupId = `group-fixt
   return faceAtomKeyFromSeed(seed, personaGroupId);
 }
 
-/** The standing atom's seed for one face, as the row rests it. */
+/** The standing atom's seed for one face, as the record rests it. */
 export async function atomSeedOf(handleIndex = 0): Promise<Uint8Array> {
   const seed = await loadFaceAtom(handleIndex);
   if (!seed) throw new Error(`no atom stands for face h${handleIndex}`);

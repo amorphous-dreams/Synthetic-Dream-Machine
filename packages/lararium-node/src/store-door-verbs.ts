@@ -1,12 +1,12 @@
 /**
- * store-door-verbs — the store's one door table: every command that touches the vessel's store, as one row.
+ * store-door-verbs — the store's one door table: every command that touches the vessel's store, as one entry.
  *
  * ONE STORE, ONE HOLDER. While a vessel stands, its process holds the store: the Repo its peers sync, the walk
  * records its walk client writes, the hosting state its sorter reads. A command that opened a second Repo beside
  * it changed bytes the running replica never saw — a ban sat on disk while the gate kept answering the banned
  * nym, a roll's act sat on disk while the walkers' next dial read the replica without it. So each command routes
- * its verb here over the local socket whenever the vessel stands, and its row runs against the live holder; with
- * no vessel standing, the command runs the same row itself through `storeDoorDirect`, which holds the store for
+ * its verb here over the local socket whenever the vessel stands, and its entry runs against the live holder; with
+ * no vessel standing, the command runs the same entry itself through `storeDoorDirect`, which holds the store for
  * the moment of the act (`ownedStore`). One table, two holders, never both at once.
  *
  *   nexus-kapae · nexus-kapae-list               the antigen board (`commands/nexus-kapae`)
@@ -42,24 +42,24 @@
  *                                                (`commands/nexus-offering-inspect`)
  *   raise-sign                                   a raise grant off the carriage board (`commands/raise-sign`)
  *   kahua-propose · kahua-lift · kahua-withdraw · kahua-carry · kahua-read
- *                                                a face's kahua stage: a proposal, the operator's lift of a row put
+ *                                                a face's kahua stage: a proposal, the operator's lift of an entry put
  *                                                into the face's local canon (unsigned), a withdraw
  *                                                (cap read off the island, grant out of custody), reads (`commands/kahua`)
  *
  * A REFUSAL is an answer, never a fault: it comes back as `{ refused, refusal }` (the door's words, and the name
- * the row refuses under), so the CLI names it exactly as the direct path does. A row hands back what its command prints; the command's own process prints it, so a row that ran
- * inside the standing vessel never speaks into the vessel's log, and no secret rides a row's answer.
+ * the entry refuses under), so the CLI names it exactly as the direct path does. An entry hands back what its command prints; the command's own process prints it, so an entry that ran
+ * inside the standing vessel never speaks into the vessel's log, and no secret rides an entry's answer.
  *
  * ONE AFTER-WRITE HOOK, not a refresh VERB. `onRolled` is this door's one hook for "something just landed on a
- * board a running vessel's live readings depend on". Every row that writes a board or a practice joint — a host
+ * board a running vessel's live readings depend on". Every entry that writes a board or a practice joint — a host
  * roll, a kapae, a carriage admit/revoke/carry/uncarry, a posture flip, a taken admit bundle — calls it after its
  * write counts. The standing vessel supplies the one closure that re-folds its live holders, re-verdicts its
  * Repo and re-presents its dial (`open-node-vessel.ts`); `storeDoorDirect` supplies none, because no live reading
  * stands to refold — the next boot's own cold read picks up what a direct act wrote.
  *
- * THE HOOK MAY RUN LONG, SO EVERY ROW AWAITS IT UNDER A BUDGET. `onRolled` now answers synchronously OR through
- * a promise — the refold itself still runs exactly once (`open-node-vessel.ts` serializes it), but a row that
- * fires it waits for the hook's own settle (no clock answers for it; the caller's socket wait bounds a wedged refold). A row that reads a boolean off this return, never off whether the hook merely EXISTS,
+ * THE HOOK MAY RUN LONG, SO EVERY ENTRY AWAITS IT UNDER A BUDGET. `onRolled` now answers synchronously OR through
+ * a promise — the refold itself still runs exactly once (`open-node-vessel.ts` serializes it), but an entry that
+ * fires it waits for the hook's own settle (no clock answers for it; the caller's socket wait bounds a wedged refold). An entry that reads a boolean off this return, never off whether the hook merely EXISTS,
  * can never claim a live re-presentation it has no evidence for.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/membership-doctrine#/the-invite
@@ -72,20 +72,20 @@ import { CanonOfferRefused } from "@lararium/mesh/canon-offer";
 import { type FloorMountMove, type FloorSettle } from "@lararium/mesh/floor-pin";
 import type { FloorKeyRefusal } from "@lararium/mesh/floor-registry";
 
-/** The route a row's own ticket resolved to, carried beside its arguments under a key no wire spells (seat-harness#/the-ward). */
+/** The route an entry's own ticket resolved to, carried beside its arguments under a key no wire spells (seat-harness#/the-ward). */
 const WARD_ARG: unique symbol = Symbol("ward");
 const wardOf = (args: Readonly<Record<string, unknown>>): WardCredential | undefined => (args as { [WARD_ARG]?: WardCredential })[WARD_ARG];
 
 /**
- * Resolve a row's `wardRef` once, for the act it names: the ticket the CLI parked over the custody frame, bound to this verb and
+ * Resolve an entry's `wardRef` once, for the act it names: the ticket the CLI parked over the custody frame, bound to this verb and
  * these arguments. A ref spent on another act refuses `ward-ticket-mismatch` by name, and the ticket burns.
  */
-function withWard(verb: string, row: Row): Row {
+function withWard(verb: string, entry: Entry): Entry {
   return async (args, context) => {
     let ward: WardCredential | undefined;
     try { ward = takeWardTicket(args["wardRef"], { verb, args }); }
     catch (e) { if (e instanceof WardRefused) return { verb, refused: e.message, refusal: e.reading }; throw e; }
-    return row(ward ? Object.assign({ ...args }, { [WARD_ARG]: ward }) : args, context);
+    return entry(ward ? Object.assign({ ...args }, { [WARD_ARG]: ward }) : args, context);
   };
 }
 import { unlockedFaceOrdinals } from "./custody-seat.js";
@@ -151,7 +151,7 @@ async function standsAsHerm(): Promise<boolean> {
   return (await listPersonaRoots()).length === 0 && (await listAnchoredPersonas()).length === 0;
 }
 
-/** What the rows read off their holder. */
+/** What the entries read off their holder. */
 export interface StoreDoorDeps {
   readonly storageDir: string;
   readonly casDir?: string;
@@ -162,12 +162,12 @@ export interface StoreDoorDeps {
   /** The catalog named by the held store; absent when the store names none. */
   readonly catalogUrl?: string | undefined;
   /**
-   * A write just counted. `nexusAid` names the Nexus whose reading a row moved (a carried charter's take); every other caller
+   * A write just counted. `nexusAid` names the Nexus whose reading an entry moved (a carried charter's take); every other caller
    * passes nothing. Absent on `storeDoorDirect` — a direct act has no live reading to refold.
    *
    * A caller MAY resolve `true` to claim it re-presented this write live, synchronously or through a promise.
    * Any other settlement (`false`, plain `void`, or a promise that resolves either) claims NOTHING about the
-   * outcome. Every row that fires this awaits it through `awaitOnRolled` (below), which waits for the hook's own settle and never lets a slow or rejected refold throw through the row that triggered it.
+   * outcome. Every entry that fires this awaits it through `awaitOnRolled` (below), which waits for the hook's own settle and never lets a slow or rejected refold throw through the entry that triggered it.
    */
   /** `ward`: the route of the act that rolled (a take's), carried to the re-present it asks for, as an argument (seat-harness#/the-ward). */
   readonly onRolled?:  (nexusAid?: string, ward?: WardCredential) => boolean | void | Promise<boolean | void>;
@@ -184,7 +184,7 @@ export interface StoreDoorDeps {
   /** The fleet the standing vessel WEARS (its device edge's root, its own atom), lent by the composer so the operator's
    *  road settles a joinee's own fleet as the fold does (road `T34`). Absent on a direct act and at the floor. */
   readonly wornFleet?: () => WornFleet | undefined;
-  /** The daemon wiki the swarm's controls rest in, where a daemon stands; absent on a direct act, which refuses every swarm row by name. */
+  /** The daemon wiki the swarm's controls rest in, where a daemon stands; absent on a direct act, which refuses every swarm entry by name. */
   readonly swarmWiki?: SwarmWikiPort;
   /**
    * The face the standing composition MOUNTS in its daemon island (lit and proved), by handle index; null where none stands
@@ -199,15 +199,15 @@ export interface StoreDoorDeps {
    */
   readonly composedRelation?: (face: number) => string | null;
   /**
-   * Rewrite each recipe's floor row in the floor document after a floor accept or adopt (`@lararium/mesh`
-   * `publishFloorMounts`), so the daemon island and every live wiki swap on its change; answers each row it moved. Absent on
+   * Rewrite each recipe's floor entry in the floor document after a floor accept or adopt (`@lararium/mesh`
+   * `publishFloorMounts`), so the daemon island and every live wiki swap on its change; answers each entry it moved. Absent on
    * a direct act, which holds no live island: the accepted floor mounts at the next boot.
    */
   readonly floorSwap?: (manifest: string) => Promise<readonly FloorMountMove[]>;
   /**
-   * THE SETTLE DOOR (step-5b §N): hold on the floor document's change event until `recipe`'s floor row names a floor whose record
+   * THE SETTLE DOOR (step-5b §N): hold on the floor document's change event until `recipe`'s floor entry names a floor whose record
    * index carries `title` at envelope CID `cid` (`@lararium/mesh` `holdFloorSettle`). Absent on a direct act, which holds no floor
-   * document to follow: the row refuses `floor-settle-unheld`.
+   * document to follow: the entry refuses `floor-settle-unheld`.
    */
   readonly floorSettle?: (ask: { readonly recipe: string; readonly title: string; readonly cid: string }, signal?: AbortSignal) => Promise<FloorSettle>;
   /** The standing composition's floor key answer (null where it stands), which gates every floor accept write; absent on a
@@ -215,7 +215,7 @@ export interface StoreDoorDeps {
   readonly floorKey?: () => FloorKeyRefusal | null;
   /**
    * A face's local canon `bags/daemon-<F>` by relation, as the standing vessel opens it (`faceCanonThroughState`): a kahua
-   * lift reads its staged row there, where the wiki's put writes one. Absent on a direct act, whose lift refuses
+   * lift reads its staged entry there, where the wiki's put writes one. Absent on a direct act, whose lift refuses
    * `kahua-lift-unstaged`.
    */
   readonly faceCanon?: (relation: string) => Promise<DocHandle<LarDoc> | null>;
@@ -238,7 +238,7 @@ export async function awaitOnRolled(call: boolean | void | Promise<boolean | voi
   return call.then((v) => v === true).catch(() => false);
 }
 
-/** The door's rows, by name — each command's routed call names exactly one of these. */
+/** The door's entries, by name — each command's routed call names exactly one of these. */
 export const STORE_DOOR_VERBS = [
   "nexus-kapae", "nexus-kapae-list", "nexus-kapae-open", "nexus-kapae-partial", "nexus-contract", "nexus-contract-open", "nexus-contract-partial", "nexus-roll-anchor", "nexus-roll-anchor-open", "nexus-roll-anchor-partial", "nexus-roll-prior-anchor", "nexus-members-list",
   "nexus-cabal-act", "nexus-cabal-cosign", "nexus-cabal-standing", "nexus-release", "floor-cut", "floor-status", "floor-settle", "floor-accept", "floor-adopt", "floor-adopt-apply",
@@ -258,11 +258,11 @@ export const STORE_DOOR_VERBS = [
 export type StoreDoorVerb = (typeof STORE_DOOR_VERBS)[number];
 
 /**
- * THE ROWS THAT ACT AS A FACE: each signs, opens or writes under one face's key (its atom, its root, its handle or its
+ * THE ENTRIES THAT ACT AS A FACE: each signs, opens or writes under one face's key (its atom, its root, its handle or its
  * key in a realm), so on a running vessel each rides a session of that face (session-contract#/the-hands) and never
- * the maintenance frame. A row names its face by `face`, or by `handleIndex` on the handle and persona rows; naming
- * none, the command resolves the one face standing open. A row that reads a face acts as that face, wherever it sits
- * (the relay rows that enable, disable or read one face's relay). Every other row acts as the place: the Nexus
+ * the maintenance frame. An entry names its face by `face`, or by `handleIndex` on the handle and persona entries; naming
+ * none, the command resolves the one face standing open. An entry that reads a face acts as that face, wherever it sits
+ * (the relay entries that enable, disable or read one face's relay). Every other entry acts as the place: the Nexus
  * steward's seat acts, the place's key-side duties, a face's founding, the relay key's rotation, the refold, and reads
  * of what the place holds, and a rite's receipt, which the place signs over a tree.
  */
@@ -279,23 +279,23 @@ export const STORE_DOOR_FACE_VERBS: ReadonlySet<StoreDoorVerb> = new Set<StoreDo
 ]);
 
 /**
- * The kahua rows a person's hand alone runs: a lift, a withdraw and a carry. A session the `seat` hand opened (a
+ * The kahua entries a person's hand alone runs: a lift, a withdraw and a carry. A session the `seat` hand opened (a
  * spirit) refuses each one at the socket (`handOnlyActs`), so an AI seat proposes and reads and never lifts.
  */
 export const KAHUA_OPERATOR_VERBS: ReadonlySet<StoreDoorVerb> = new Set<StoreDoorVerb>(["kahua-lift", "kahua-withdraw", "kahua-carry"]);
 
 /**
  * THE WINGS' VIEWS OF THE ONE HAND TABLE (`HAND_ADMITS`, `custody.hand.admits`, `@lararium/mesh/hand-refusal`): each names the
- * rows one door family answers, read off that table, so no wing keys a code of its own. A seat session refuses each before
+ * entries one door family answers, read off that table, so no wing keys a code of its own. A seat session refuses each before
  * custody reads; the socket reads the asker off the peer (`peerKindOf`), and the island's own reactor reads it again.
  */
-const storeRows = (map: ReadonlyMap<string, string>): ReadonlyMap<string, string> =>
+const storeEntries = (map: ReadonlyMap<string, string>): ReadonlyMap<string, string> =>
   new Map([...map].filter(([verb]) => (STORE_DOOR_VERBS as readonly string[]).includes(verb)));
 
-/** The promote and kapae store rows a hand alone settles (a stage's commit, drop or orphan; a kapae's raise or lower). */
-export const PROMOTE_HAND_CODES: ReadonlyMap<string, string> = storeRows(handCodesOf("promote", "kapae"));
+/** The promote and kapae store entries a hand alone settles (a stage's commit, drop or orphan; a kapae's raise or lower). */
+export const PROMOTE_HAND_CODES: ReadonlyMap<string, string> = storeEntries(handCodesOf("promote", "kapae"));
 
-/** The swarm rows only a hand runs (a lei); `swarm-show` stays open to a seat. */
+/** The swarm entries only a hand runs (a lei); `swarm-show` stays open to a seat. */
 export const SWARM_HAND_CODES: ReadonlyMap<string, string> = new Map(Object.entries(SWARM_VERB_HAND_CODES));
 
 /** The floor's accept moves the vessel's floor: a person's act alone (w26-floor-lane#/the-vessel-pin); a seat reads the status. */
@@ -303,8 +303,8 @@ export const FLOOR_HAND_CODES: ReadonlyMap<string, string> = handCodesOf("floor"
 
 /**
  * The daemon island's wiki verbs a person's hand alone runs: `retire-wiki` unmints a face's wiki shell. It rides a session's
- * `session:call` (an island verb, never a face row), so the socket refuses a seat's call by this code, and the island's own
- * reactor refuses any asker but a terminal's (`retire-needs-hand`). THE SHARE ROWS ARE A PERSON'S ACT (sealed-store#/the-share-config):
+ * `session:call` (an island verb, never a face entry), so the socket refuses a seat's call by this code, and the island's own
+ * reactor refuses any asker but a terminal's (`retire-needs-hand`). THE SHARE ENTRIES ARE A PERSON'S ACT (sealed-store#/the-share-config):
  * `share-set` writes who reads and writes a bag, and `share-apply` seats faces and hands each a lockbox under the owner's session,
  * so no agent surface reaches either.
  */
@@ -324,36 +324,36 @@ export const SENSE_HAND_DOOR_CODES: ReadonlyMap<string, string> = new Map(Object
 export const DISK_WRITE_HAND_CODES: ReadonlyMap<string, string> = handCodesOf("render-output");
 
 /**
- * The rite row a person's hand alone runs: `rite-abandon` sets a begun half down (a kāpae over it), so the socket refuses a seat's
- * ask `hand-act-only`, the code every hand act answers an AI seat with (`hand-refusal`). The spending rows stay open to a seat.
+ * The rite entry a person's hand alone runs: `rite-abandon` sets a begun half down (a kāpae over it), so the socket refuses a seat's
+ * ask `hand-act-only`, the code every hand act answers an AI seat with (`hand-refusal`). The spending entries stay open to a seat.
  */
 export const RITE_HAND_CODES: ReadonlyMap<string, string> = new Map([["rite-abandon", "hand-act-only"]]);
 
 /** The socket's one hand-only table: every code a seat session refuses, promote, swarm, floor, wiki, sense, disk writes and the rite's abandon together. */
 export const STORE_DOOR_HAND_CODES: ReadonlyMap<string, string> = new Map([...PROMOTE_HAND_CODES, ...SWARM_HAND_CODES, ...FLOOR_HAND_CODES, ...WIKI_HAND_CODES, ...SENSE_HAND_DOOR_CODES, ...DISK_WRITE_HAND_CODES, ...RITE_HAND_CODES]);
-/** The acts a seat session refuses at the socket: the kahua operator rows (`beyond-profile`) and every row of the code table. */
+/** The acts a seat session refuses at the socket: the kahua operator entries (`beyond-profile`) and every entry of the code table. */
 export const STORE_DOOR_HAND_ONLY_ACTS: ReadonlySet<string> = new Set([...KAHUA_OPERATOR_VERBS, ...STORE_DOOR_HAND_CODES.keys()]);
 
 /**
- * The face a face row names: `face`, else `handleIndex`; undefined where it names none. The two naming different faces
+ * The face a face entry names: `face`, else `handleIndex`; undefined where it names none. The two naming different faces
  * refuse `face-record-other-face` (`FaceNotNamed`): one choice, never split between two spellings.
  */
 export function storeVerbFace(args: Readonly<Record<string, unknown>>): number | undefined {
   const named = (["face", "handleIndex"] as const).map((key) => args[key])
     .filter((v): v is number => typeof v === "number" && Number.isSafeInteger(v) && v >= 0);
   if (named.some((v) => v !== named[0])) {
-    throw new FaceNotNamed(`face-record-other-face: the row names face h${named[0]} and h${named[1]}; name one face`);
+    throw new FaceNotNamed(`face-record-other-face: the entry names face h${named[0]} and h${named[1]}; name one face`);
   }
   return named[0];
 }
 
-/** A row: its args, and the ask's context where one rode in (`signal` aborts as the caller leaves; a direct act carries none). */
-type Row = (args: Readonly<Record<string, unknown>>, context?: { readonly signal?: AbortSignal }) => Promise<Record<string, unknown>>;
+/** An entry: its args, and the ask's context where one rode in (`signal` aborts as the caller leaves; a direct act carries none). */
+type Entry = (args: Readonly<Record<string, unknown>>, context?: { readonly signal?: AbortSignal }) => Promise<Record<string, unknown>>;
 
-/** A face row that wore no session, or named a face its session did not wear. */
+/** A face entry that wore no session, or named a face its session did not wear. */
 export class FaceVerbRefused extends Error {}
 
-/** The refusals a row answers as `{ refused }` — every class a command names as a clean refusal. */
+/** The refusals an entry answers as `{ refused }` — every class a command names as a clean refusal. */
 const REFUSALS = [
   NexusKapaeError, NexusContractError, EdgeKapaeError, PersonaLeaseError, FaceNotNamed, EdgeRollAnchorError, EdgeSeatError, EdgeCosignError, CabalVouchError, CabalJoinError, CabalFaceError,
   NexusPublishError, NexusOfferingInspectError, RaiseSignError, AdmitBundleError, FleetJoinRefused, NexusCabalError,
@@ -370,11 +370,11 @@ const strs = (v: unknown): readonly string[] | undefined =>
 const opt = <K extends string, V>(key: K, v: V | undefined): { [P in K]?: V } =>
   (v === undefined ? {} : { [key]: v }) as { [P in K]?: V };
 
-/** The face a fleet-join row names: absent, or a whole number; anything else refuses `face-malformed`. */
+/** The face a fleet-join entry names: absent, or a whole number; anything else refuses `face-malformed`. */
 function joinFace(args: Readonly<Record<string, unknown>>): { face?: number } {
   if (args["face"] === undefined) return {};
   const face = int(args["face"]);
-  if (face === undefined || face < 0) throw new FleetJoinRefused("face-malformed", `the row's face names no persona index: ${JSON.stringify(args["face"])}.`);
+  if (face === undefined || face < 0) throw new FleetJoinRefused("face-malformed", `the entry's face names no persona index: ${JSON.stringify(args["face"])}.`);
   return { face };
 }
 
@@ -385,46 +385,46 @@ function relayFace(args: Readonly<Record<string, unknown>>): { face?: number } {
   return { face };
 }
 
-/** The name a row's refusal answers under: the row's own verb, so no two doors share one word for "refused". */
+/** The name an entry's refusal answers under: the entry's own verb, so no two doors share one word for "refused". */
 export const storeRefusalName = (verb: string): string => `${verb}-refused`;
 
 /**
- * The name a row's swarm refusal answers under: a rite row carries the refusal's own code (`rite-begun-stands`,
- * `rite-tree-unreadable`), so the CLI's JSON names what refused; a store with no daemon, and every other row,
- * answers under the row's own name.
+ * The name an entry's swarm refusal answers under: a rite entry carries the refusal's own code (`rite-begun-stands`,
+ * `rite-tree-unreadable`), so the CLI's JSON names what refused; a store with no daemon, and every other entry,
+ * answers under the entry's own name.
  */
-export const rowRefusalName = (verb: string, err: SwarmRefused): string =>
+export const entryRefusalName = (verb: string, err: SwarmRefused): string =>
   verb.startsWith("rite-") && err.code !== "swarm-no-daemon" ? err.code : storeRefusalName(verb);
 
-/** Run a row, answering a refusal as `{ refused, refusal }`: the door's words, and the name it refuses under. */
+/** Run an entry, answering a refusal as `{ refused, refusal }`: the door's words, and the name it refuses under. */
 async function answer(verb: string, run: () => Promise<Record<string, unknown>>): Promise<Record<string, unknown>> {
   try { return { verb, ...(await run()) }; }
   catch (err) {
     if (err instanceof FaceRouteRefused) return { verb, refused: err.message, refusal: "face-route-refused" };
-    // A floor door's refusal carries its own name (`floor-no-charter`, `floor-engine-unoffered`): the row answers under it, never the verb's.
+    // A floor door's refusal carries its own name (`floor-no-charter`, `floor-engine-unoffered`): the entry answers under it, never the verb's.
     if (err instanceof FloorRefused) return { verb, refused: err.message, refusal: err.refusal };
-    if (err instanceof SwarmRefused) return { verb, refused: err.message, refusal: rowRefusalName(verb, err) };
+    if (err instanceof SwarmRefused) return { verb, refused: err.message, refusal: entryRefusalName(verb, err) };
     if (REFUSALS.some((R) => err instanceof R)) return { verb, refused: (err as Error).message, refusal: storeRefusalName(verb) };
     throw err;
   }
 }
 
-/** A row's required string argument, refused by name when absent. */
+/** An entry's required string argument, refused by name when absent. */
 function need(verb: string, args: Readonly<Record<string, unknown>>, key: string): string {
   const v = str(args[key]);
-  if (v === undefined) throw new Error(`${verb}: the row needs "${key}"`);
+  if (v === undefined) throw new Error(`${verb}: the entry needs "${key}"`);
   return v;
 }
 
-/** The rows over one holder, by verb. */
-function storeDoorVerbs(deps: StoreDoorDeps): Record<StoreDoorVerb, Row> {
-  const rows = storeDoorVerbsBare(deps);
-  return Object.fromEntries(Object.entries(rows).map(([verb, row]) => [verb, withWard(verb, row)])) as Record<StoreDoorVerb, Row>;
+/** The entries over one holder, by verb. */
+function storeDoorVerbs(deps: StoreDoorDeps): Record<StoreDoorVerb, Entry> {
+  const entries = storeDoorVerbsBare(deps);
+  return Object.fromEntries(Object.entries(entries).map(([verb, entry]) => [verb, withWard(verb, entry)])) as Record<StoreDoorVerb, Entry>;
 }
 
-function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Row> {
+function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Entry> {
   const { storageDir, sealHome, repo } = deps;
-  /** The worn fleet the composer lent, as the edge-seat rows spread it; none on a direct act. */
+  /** The worn fleet the composer lent, as the edge-seat entries spread it; none on a direct act. */
   const wornOf = (): { worn?: WornFleet } => { const worn = deps.wornFleet?.(); return worn ? { worn } : {}; };
   const intent = (action: IntentCommandOptions["action"], args: Readonly<Record<string, unknown>>) =>
     runIntentCommand({ repo, ...opt("catalogUrl", deps.catalogUrl), action, ...opt("ward", wardOf(args)),
@@ -439,7 +439,7 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Row> {
       ...opt("asOf", str(args["asOf"])), ...opt("until", str(args["until"])),
     });
   /** The lōkahi cap as the standing vessel's island reads it; a direct act stands no island and passes none. The door asks it
-   *  from its write rows alone (lift, withdraw, carry), so the ask carries `ensure`: a missing grant mints there, never on a read. */
+   *  from its write entries alone (lift, withdraw, carry), so the ask carries `ensure`: a missing grant mints there, never on a read. */
   const kahuaCap = deps.askIsland
     ? async (presenter: string) => {
       const out = await deps.askIsland!("kahua-cap", { ensure: true }, presenter, `kahua-cap:${randomBytes(12).toString("hex")}`);
@@ -593,7 +593,7 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Row> {
       return { ...r };
     }),
     // A ROLL ANCHORS BY AUTHORITY. The carriage anchor is the place's act: the new quorum's seats sign it, and it rides the
-    // maintenance frame as a place row. Each realm edge anchor of the same roll is a face act, written in one face's
+    // maintenance frame as a place entry. Each realm edge anchor of the same roll is a face act, written in one face's
     // ledger, so it rides a session of that face (`nexus-roll-anchor-edge`).
     "nexus-roll-anchor": (args) => answer("nexus-roll-anchor", async () => {
       const closing = args["closing"] as KahuQuorumSeats, opened = args["opened"] as KahuQuorumSeats;
@@ -619,10 +619,10 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Row> {
     "nexus-roll-anchor-edge-open": (args) => answer("nexus-roll-anchor-edge-open", async () => ({
       partials: await runEdgeRollAnchorOpen({ sealHome, repo, ...opt("aid", str(args["aid"])), ...opt("face", int(args["face"])) }),
     })),
-    // Each family of the roll's partials takes its own row: the carriage family acts as the place, the edge family as a face.
+    // Each family of the roll's partials takes its own entry: the carriage family acts as the place, the edge family as a face.
     "nexus-roll-anchor-partial": (args) => answer("nexus-roll-anchor-partial", async () => {
       if (readNexusActPartial(args["partial"])?.act.family === "edge-roll-anchor") {
-        throw new NexusContractError("this partial carries a realm edge anchor, a face's act: take it with the edge row (`nexus-roll-anchor-edge-partial`)");
+        throw new NexusContractError("this partial carries a realm edge anchor, a face's act: take it with the edge entry (`nexus-roll-anchor-edge-partial`)");
       }
       const r = await runNexusRollAnchorPartial({ partial: args["partial"], sealHome, repo });
       if (r.landed) await awaitOnRolled(deps.onRolled?.());
@@ -631,7 +631,7 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Row> {
     "nexus-roll-anchor-edge-partial": (args) => answer("nexus-roll-anchor-edge-partial", async () => {
       const read = readNexusActPartial(args["partial"]);
       if (read?.act.family !== "edge-roll-anchor") {
-        throw new NexusContractError("this partial carries no realm edge anchor: take it with the place's row (`nexus-roll-anchor-partial`)");
+        throw new NexusContractError("this partial carries no realm edge anchor: take it with the place's entry (`nexus-roll-anchor-partial`)");
       }
       const face = opt("face", int(args["face"]));
       const r = await runEdgeRollAnchorPartial({ partial: args["partial"], sealHome, repo, ...face });
@@ -680,11 +680,11 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Row> {
     })),
 
     // THE PLACE'S FLOOR ACCEPT (w26-floor-lane#/the-vessel-pin): one accept per (place, Nexus) in the place's daemon document, moved only by
-    // a person's accept, which walks `prior`; the floor key gates the write. Both rows answer the mesh's own decision; a refusal rides as data.
+    // a person's accept, which walks `prior`; the floor key gates the write. Both entries answer the mesh's own decision; a refusal rides as data.
     "floor-status": (args) => answer("floor-status", async () => ({
       ...(await runFloorStatus({ repo, sealHome, casDir: deps.casDir ?? casDirForStorage(storageDir), storageDir, ...opt("aid", str(args["aid"])), ...opt("porch", str(args["porch"])) })),
     })),
-    // THE SETTLE DOOR: has the house's canon source followed a checkout write? The row holds on the floor row's change event
+    // THE SETTLE DOOR: has the house's canon source followed a checkout write? The entry holds on the floor entry's change event
     // until a floor carries the named record (title, envelope CID), and answers that floor; the caller's leaving ends it.
     "floor-settle": (args, context) => answer("floor-settle", async () => {
       if (!deps.floorSettle) throw new FloorRefused("floor-settle-unheld", "floor-settle-unheld: no standing vessel holds a floor document to follow; raise the vessel, then ask again");
@@ -745,10 +745,10 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Row> {
     "nexus-admit-take": (args) => answer("nexus-admit-take", async () => { const ward = wardOf(args);
       const raw = need("nexus-admit-take", args, "raw");
       const r = await takeAdmitBundle({ sealHome, raw });
-      // RE-PRESENT through the live hook when a vessel stands over this row; `storeDoorDirect` supplies none,
+      // RE-PRESENT through the live hook when a vessel stands over this entry; `storeDoorDirect` supplies none,
       // so a bundle taken with no vessel standing simply waits for the next boot's dial to present it.
       // `represented` reads `awaitOnRolled`'s OWN claim, never merely whether a vessel stands to call
-      // it: a vessel standing proves this row COULD try to re-present, not that it DID.
+      // it: a vessel standing proves this entry COULD try to re-present, not that it DID.
       // A ROUTE THE WARD REFUSED answers by name (`reason`, e.g. `ward-dial-in-flight`), still failing closed: the bundle
       // stays kept, `represented` reads false, and the take never rides a wardless dial.
       let reason: string | undefined;
@@ -769,10 +769,10 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Row> {
 
     // A WRITE LANDED BESIDE THE SEAL HOME, NOT ON THE REPO. `accept-carriage`, `carry-for` and a carried
     // `seal import` sign or keep bytes under `sealHome` directly (a consent, a carrier seal, a grown carried
-    // set) — none of them touch this vessel's Repo, so none of them belong on this table as a WRITE row of
+    // set) — none of them touch this vessel's Repo, so none of them belong on this table as a WRITE entry of
     // their own. But a standing vessel's live readings (`readCarried`, the antigen/board folds its dial
     // presents against) refold only on this same hook, so a caller that just changed one of those files pokes
-    // it here: no Repo read, no write of its own, just the SAME refold every other row already triggers.
+    // it here: no Repo read, no write of its own, just the SAME refold every other entry already triggers.
     "seal-home-refold": () => answer("seal-home-refold", async () => {
       const attempted = deps.onRolled !== undefined;
       const refolded = deps.onRolled === undefined ? false : await awaitOnRolled(deps.onRolled());
@@ -792,9 +792,9 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Row> {
       ...(await runEdgeSeatFacts({ repo, ...opt("fleetRoot", str(args["fleetRoot"])), ...wornOf() })),
     })),
     // THE OPERATOR'S ROAD TO `seat-duties`. The island's verb answers the vessel's main thread alone, so
-    // `lares edge settle` asks through this row. THE ROW TAKES NO FACTS FROM ITS CALLER: it names one fleet, and
-    // the row reads that fleet's facts off this vessel's own ledger and board before the main thread signs the
-    // ask. So whoever reaches this row, the vessel signs only what the vessel itself read, which the fold's own
+    // `lares edge settle` asks through this entry. THE ENTRY TAKES NO FACTS FROM ITS CALLER: it names one fleet, and
+    // the entry reads that fleet's facts off this vessel's own ledger and board before the main thread signs the
+    // ask. So whoever reaches this entry, the vessel signs only what the vessel itself read, which the fold's own
     // settle would ask in the same words.
     "edge-seat-duties": (args) => answer("edge-seat-duties", async () => {
       const fleetRoot = str(args["fleetRoot"]);
@@ -928,23 +928,23 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Row> {
 }
 
 /**
- * The door's reactors over a running vessel, by verb. EACH FACE ROW ACTS AS THE FACE ITS SESSION WORE: a face row rides
+ * The door's reactors over a running vessel, by verb. EACH FACE ENTRY ACTS AS THE FACE ITS SESSION WORE: a face entry rides
  * `session:act`, and the vessel's main thread hands it that face (its ordinal, beside the presenter the session door
- * verified; `DaemonVmCore.runAsFace`), which the row reads from `worn` alone. Its answer returns on that session's socket. A row naming another face (by `face` or `handleIndex`) refuses `face-record-other-face`;
- * a face row that rode no session (a surface act, host code, a synced summons) refuses `face-record-rides-a-session`.
- * Every row naming none acts as the daemon mount, so no row falls back to the one face open or to face 0.
+ * verified; `DaemonVmCore.runAsFace`), which the entry reads from `worn` alone. Its answer returns on that session's socket. An entry naming another face (by `face` or `handleIndex`) refuses `face-record-other-face`;
+ * a face entry that rode no session (a surface act, host code, a synced summons) refuses `face-record-rides-a-session`.
+ * Every entry naming none acts as the daemon mount, so no entry falls back to the one face open or to face 0.
  */
 export function storeDoorReactors(deps: StoreDoorDeps): Record<StoreDoorVerb, VerbReactor> {
-  const rows = storeDoorVerbs(deps);
-  const bound = { ...rows } as Record<StoreDoorVerb, VerbReactor>;
+  const entries = storeDoorVerbs(deps);
+  const bound = { ...entries } as Record<StoreDoorVerb, VerbReactor>;
   for (const verb of STORE_DOOR_FACE_VERBS) {
-    const row = rows[verb];
+    const entry = entries[verb];
     bound[verb] = (args, context) => answer(verb, async () => {
       const worn = context.worn;
       if (!worn) throw new FaceVerbRefused(`face-record-rides-a-session: "${verb}" acts as a face, and rides a session of that face`);
       const named = faceVerbArgs(args, worn.ordinal);
       if (named === null) throw new FaceVerbRefused(`face-record-other-face: this session wears face h${worn.ordinal}; "${verb}" names another`);
-      const { verb: _echo, ...output } = await row(named);
+      const { verb: _echo, ...output } = await entry(named);
       return output;
     });
   }
@@ -962,22 +962,22 @@ export const REALM_KEY_VERBS: ReadonlySet<string> = new Set(["realm-bag", "realm
 export const REALM_SESSION_ACTS: ReadonlySet<string> = new Set(["realm-bag", "realm-bags"]);
 
 /**
- * A face row's answer on a session's socket (`session:act`): `{ status: "done", output }` with the row's own output (a
- * row's refusal rides in it as `refused`), or `{ status: "error", errorMessage, reason? }` for the fault that stopped it
- * (a clearance the keyholder island refused, a row that threw), its `reason` the refusal's own name where it carries one
+ * A face entry's answer on a session's socket (`session:act`): `{ status: "done", output }` with the entry's own output (a
+ * entry's refusal rides in it as `refused`), or `{ status: "error", errorMessage, reason? }` for the fault that stopped it
+ * (a clearance the keyholder island refused, an entry that threw), its `reason` the refusal's own name where it carries one
  * (`VerbRefusal`), and the fault named to `log`. The answer leaves this vessel on that socket alone.
  */
-export async function faceRowAnswer(run: () => Promise<Record<string, unknown>>, log?: (line: string) => void): Promise<Record<string, unknown>> {
+export async function faceEntryAnswer(run: () => Promise<Record<string, unknown>>, log?: (line: string) => void): Promise<Record<string, unknown>> {
   try { return { status: "done", output: await run() }; }
   catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error);
-    log?.(`face row faulted: ${errorMessage}`);
+    log?.(`face entry faulted: ${errorMessage}`);
     return { status: "error", errorMessage, ...(isVerbRefusal(error) ? { reason: error.reason } : {}) };
   }
 }
 
 /**
- * Run one row with no vessel standing: hold the store for the moment of the act (`ownedStore`) and run the row
+ * Run one entry with no vessel standing: hold the store for the moment of the act (`ownedStore`) and run the entry
  * against that holder. A standing vessel, or another command mid-act, refuses before anything opens.
  */
 export async function storeDoorDirect(

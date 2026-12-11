@@ -50,7 +50,7 @@ function writeBundle(dest: string, notes: Readonly<Record<string, string>>): Bun
   // as a house keeps its last seal, so an unmoved cut names the same bundle.
   put(REDECLARE_FILE, ROSTER_SEALED);
   files.sort((a, b) => (a.path < b.path ? -1 : 1));
-  const onDisk = { schema: BUNDLE_SCHEMA, bundleId: bundleIdOf(files), faces: [{ key: "f0" }], files, rows: [], counts: zeroCounts(), tempBytes: {}, omissions: [] };
+  const onDisk = { schema: BUNDLE_SCHEMA, bundleId: bundleIdOf(files), faces: [{ key: "f0" }], files, entries: [], counts: zeroCounts(), tempBytes: {}, omissions: [] };
   writeFileSync(join(dest, MANIFEST_FILE), `${JSON.stringify(onDisk, null, 2)}\n`);
   // The cut answers the opened view: each face by its pet-name.
   return { ...onDisk, faces: [{ key: "f0", petname: "steward" }] } as BundleManifest;

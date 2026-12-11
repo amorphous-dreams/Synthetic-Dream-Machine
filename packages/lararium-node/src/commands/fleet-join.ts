@@ -107,7 +107,7 @@ const isRefusal = (v: unknown): v is { refusal: string } =>
 
 /**
  * The PersonaGroup the named face stands in, read off its own anchors (its mount entry): every face, the founding face among
- * them, carries its own, and no bootstrap row pins one. A face this vessel never founded refuses by name.
+ * them, carries its own, and no bootstrap record pins one. A face this vessel never founded refuses by name.
  */
 async function facePersonaGroup(face: number): Promise<string> {
   const anchors = await loadIdentityAnchors(face);
@@ -422,7 +422,7 @@ export async function runFleetJoinLand(opts: { readonly repo: Repo; readonly ans
   }
   try { await landFaceAddressSecret(answer.personaGroup, addressSecret); } finally { addressSecret.fill(0); }
   // THE LANDED HEARTH PIN, sealed under the face's own key (road `P26`): the one record a dial reads to know its hearth as
-  // this face's own. The bootstrap carries the pin to dial with; only this sealed row says which act wrote it.
+  // this face's own. The bootstrap carries the pin to dial with; only this sealed record says which act wrote it.
   await keepFaceJoinRecord({ personaGroup: answer.personaGroup, rootKey: offer.rootKey, certificates: answer.certificates, grants: answer.grants,
     ...(hearth === null ? {} : { hearthPin: admitGatePinDigest(hearth.carriage.gatePin) }) });
   // THE VEIL-LIFT LINK (ruling 1): the vessel's own key signs {veil, face, atom} once, over the atom this join minted, and the record

@@ -1,5 +1,5 @@
 /**
- * Face custody at the holder (K15 Wave D, slice 1): each face's rows seal under that face's own custody key and rest in
+ * Face custody at the holder (K15 Wave D, slice 1): each face's records seal under that face's own custody key and rest in
  * that face's own directory. The floor index routes and never decides.
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -54,7 +54,7 @@ describe("the floor index of faces", () => {
 });
 
 describe("each face opens under its own route alone", () => {
-  test("A's route opens A and refuses B; B's rows stay shut by name", async () => {
+  test("A's route opens A and refuses B; B's records stay shut by name", async () => {
     const { holder, a, b } = await twoLockedFaces();
     expect((await holder.unlockFace({ group: personaGroupDigest(GROUP_A) }, cred("route-a"))).reading).toBe("opens");
     expect((await holder.unlockFace({ group: personaGroupDigest(GROUP_B) }, cred("route-a"))).reading).toBe("no-slot-opens");
@@ -64,7 +64,7 @@ describe("each face opens under its own route alone", () => {
     await expect(holder.writeRecord("identity", faceAtomGroupFile(GROUP_B), SEED(9))).rejects.toBeInstanceOf(FaceLocked);
   });
 
-  test("RED: swapped index entries open a tree whose owner row disagrees, so no face seats", async () => {
+  test("RED: swapped index entries open a tree whose owner record disagrees, so no face seats", async () => {
     const { holder, a, b, identity } = await twoLockedFaces();
     const path = faceIndexPath(identity);
     const index = JSON.parse(readFileSync(path, "utf8")) as { faces: Array<{ fcid: string; group: string | null; ask: string | null }> };
@@ -83,7 +83,7 @@ describe("each face opens under its own route alone", () => {
     expect(holder.unlockedFaces()).toEqual([a.fcid]);
   });
 
-  test("a fresh holder over the same home opens a face by its own route and reads the sealed row", async () => {
+  test("a fresh holder over the same home opens a face by its own route and reads the sealed record", async () => {
     const { a, identity } = await twoLockedFaces();
     const second = makeCustodyHolder({ io: new FsCustodyIo(seat!.homes), homes: seat!.homes });
     expect((await second.unlockFace({ fcid: a.fcid }, cred("route-a"))).reading).toBe("opens");
@@ -126,7 +126,7 @@ describe("each opening of a face takes its own number", () => {
 describe("a face's handle index is its ordinal", () => {
   const anchorsOf = (group: string) => new TextEncoder().encode(JSON.stringify({ personaGroupId: group, meshCabalDocIdHex: "ab".repeat(32) }));
 
-  test("RED: an anchors row naming another group than the index entry refuses by name and seats no face; CONTROL: its own group seats", async () => {
+  test("RED: an anchors record naming another group than the index entry refuses by name and seats no face; CONTROL: its own group seats", async () => {
     const { holder, a, identity } = await twoLockedFaces();
     void identity;
     await holder.unlockFace({ fcid: a.fcid }, cred("route-a"));
@@ -135,14 +135,14 @@ describe("a face's handle index is its ordinal", () => {
     const bad = await holder.unlockFace({ group: personaGroupDigest(GROUP_A) }, cred("route-a"));
     expect(bad).toMatchObject({ reading: "index-mismatch" });
     expect(holder.unlockedFaces()).toEqual([]);
-    // the honest row: lock was dropped, so rewrite under a fresh holder view of the same face
+    // the honest record: lock was dropped, so rewrite under a fresh holder view of the same face
     const second = makeCustodyHolder({ io: new FsCustodyIo(seat!.homes), homes: seat!.homes });
     await second.adopt(seat!.treeKey);
-    // the index-mismatching row stays; swap in the honest one by reaching the face through its own key
+    // the index-mismatching record stays; swap in the honest one by reaching the face through its own key
     expect((await second.unlockFace({ fcid: a.fcid }, cred("route-a"))).reading).toBe("index-mismatch");
   });
 
-  test("CONTROL: an anchors row naming the index entry's group seats the face", async () => {
+  test("CONTROL: an anchors record naming the index entry's group seats the face", async () => {
     seat = await seatScratchCustody("face-ordinal");
     const { holder } = seat;
     const a = await holder.foundFace({ group: personaGroupDigest(GROUP_A), slots: [slot("route-a")] });
@@ -164,7 +164,7 @@ describe("a face's handle index is its ordinal", () => {
     expect(next.ordinal).toBe(4);
   });
 
-  test("a handle-index row rests in the face at that ordinal and no other face opens it", async () => {
+  test("a handle-index record rests in the face at that ordinal and no other face opens it", async () => {
     const { holder, a, b } = await twoLockedFaces();
     await holder.unlockFace({ fcid: a.fcid }, cred("route-a"));
     await holder.writeRecord("identity", "recovery-contact-set-h0.json", new TextEncoder().encode("{}"));
@@ -174,7 +174,7 @@ describe("a face's handle index is its ordinal", () => {
   });
 });
 
-// ── the ward (row 7, S2): the face root seed rests under a key that stays sealed while the face stands unlocked ──────────────
+// ── the ward (record 7, S2): the face root seed rests under a key that stays sealed while the face stands unlocked ──────────────
 describe("the ward holds the face root apart from unlocked custody", () => {
   const PASS = "ward-route";
   /** A face at h0 founded under PASS, standing unlocked, with its root minted through a fresh ward unlock. */
@@ -200,7 +200,7 @@ describe("the ward holds the face root apart from unlocked custody", () => {
     seatWardGatherer(null);
     const bare = loadPersonaGroupRootSeed as unknown as (i: number) => Promise<Uint8Array>;
     await expect(bare(0)).rejects.toThrow(/ward-needs-fresh-unlock/);
-    // Unlocked custody's own doors refuse the warded row by name too: a script holding them reads no root.
+    // Unlocked custody's own doors refuse the warded record by name too: a script holding them reads no root.
     await expect(holder.openColdRecord("identity", ".persona-group-root-h0.json", () => 1)).rejects.toThrow(/ward-needs-fresh-unlock/);
     await expect(holder.readRecord("identity", ".persona-group-root-h0.json")).rejects.toThrow(/ward-needs-fresh-unlock/);
     await expect(holder.writeRecord("identity", ".persona-group-root-h0.json", new Uint8Array([1]))).rejects.toThrow(/ward-needs-fresh-unlock/);

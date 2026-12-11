@@ -1,5 +1,5 @@
 /**
- * formpalace — the FORM store held as a placeholder (operator ruling 2026-10-31, Train Q, row Q6).
+ * formpalace — the FORM store held as a placeholder (operator ruling 2026-10-31, Train Q, record Q6).
  *
  * The harvester burn retired the move-skeleton emitter and the Python form encoder that filled this
  * store. The surface keeps its export shape for the recall fuse and the worldline pre-fetch, and stores

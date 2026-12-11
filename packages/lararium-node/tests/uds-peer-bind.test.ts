@@ -186,10 +186,10 @@ test("CONTROL: a session whose peer reads hand places its hand-only call with as
 }, 20_000);
 
 // THE READING ITSELF, over a vector `/proc`: the branch walk, the cut at the vessel's line, and the socket-table read.
-const procOf = (rows: Record<number, { comm: string; ppid: number; env?: string[]; argv?: string[] }>): ProcReader => ({
-  stat:    (pid) => rows[pid] ? `${pid} (${rows[pid]!.comm}) S ${rows[pid]!.ppid} ${pid} ${pid}` : null,
-  environ: (pid) => rows[pid] ? (rows[pid]!.env ?? []).join("\0") : null,
-  cmdline: (pid) => rows[pid] ? (rows[pid]!.argv ?? [rows[pid]!.comm]).join("\0") : null,
+const procOf = (entries: Record<number, { comm: string; ppid: number; env?: string[]; argv?: string[] }>): ProcReader => ({
+  stat:    (pid) => entries[pid] ? `${pid} (${entries[pid]!.comm}) S ${entries[pid]!.ppid} ${pid} ${pid}` : null,
+  environ: (pid) => entries[pid] ? (entries[pid]!.env ?? []).join("\0") : null,
+  cmdline: (pid) => entries[pid] ? (entries[pid]!.argv ?? [entries[pid]!.comm]).join("\0") : null,
 });
 
 test("UNIT: a harness mark on any process of the peer's branch reads harness; a mark only above the vessel's line reads none", () => {

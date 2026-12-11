@@ -14,7 +14,7 @@ import { join } from "node:path";
 import { INGEST_WAVE_LIMITS, ingestWaveRefusal } from "@lararium/mesh/ingest-wave-budget";
 import { VERB_RESULT_KEY } from "@lararium/mesh/verb-tiddler";
 import { SyncedTree } from "../src/synced-tree.js";
-import { ingestVerdict, ingestWaveArgs, settleIngest, type IngestSubmitResult, type ScanRow, type SubmitIngestOpts } from "../src/ingest-scan.js";
+import { ingestVerdict, ingestWaveArgs, settleIngest, type IngestSubmitResult, type ScanEntry, type SubmitIngestOpts } from "../src/ingest-scan.js";
 
 let root = "";
 afterEach(() => { if (root) { rmSync(root, { recursive: true, force: true }); root = ""; } });
@@ -22,11 +22,11 @@ const freshTree = (): SyncedTree => { root = mkdtempSync(join(tmpdir(), "ingest-
 
 const BAG = "lar:///ha.ka.ba/bags/lares";
 /** A carrier shaped like the lares holding's average: 18 KB and six ahu slots. */
-const row = (i: number, extra: Partial<ScanRow> = {}): ScanRow => ({
+const record = (i: number, extra: Partial<ScanEntry> = {}): ScanEntry => ({
   file: `/bags/lares/c${i}.mem`, uri: `lar:///ha.ka.ba/lares/c${String(i).padStart(3, "0")}`,
   text: "<<~ ahu slot=`#/s`>>\n".repeat(6) + "x".repeat(18_000), diskHash: `sha256:${i}`, syncedHash: null, status: "new", ext: ".mem", ...extra,
 });
-const opts = (candidates: ScanRow[], more: Partial<SubmitIngestOpts> = {}): SubmitIngestOpts => ({ source: "/bags/lares", toBag: BAG, candidates, did: "did:key:test", ...more });
+const opts = (candidates: ScanEntry[], more: Partial<SubmitIngestOpts> = {}): SubmitIngestOpts => ({ source: "/bags/lares", toBag: BAG, candidates, did: "did:key:test", ...more });
 
 /** A stub island: lands every carrier it receives, unless `answer` says otherwise; records each wave. */
 function island(answer?: (wave: SubmitIngestOpts, n: number) => IngestSubmitResult | Error | null) {
@@ -48,7 +48,7 @@ function island(answer?: (wave: SubmitIngestOpts, n: number) => IngestSubmitResu
 
 describe("settleIngest — the first pass crests in bounded waves", () => {
   test("the lares holding (533 carriers) crests in waves that each fit the daemon's budget, and every carrier lands", async () => {
-    const candidates = Array.from({ length: 533 }, (_, i) => row(i));
+    const candidates = Array.from({ length: 533 }, (_, i) => record(i));
     const isl = island();
     const s = await settleIngest(opts(candidates), freshTree(), isl.submit);
     expect(isl.waves.length).toBeGreaterThan(5);
@@ -61,7 +61,7 @@ describe("settleIngest — the first pass crests in bounded waves", () => {
   });
 
   test("a rename rides the same wave as the deletion of the file it left; kāpae ride the first wave alone", async () => {
-    const candidates = Array.from({ length: 120 }, (_, i) => row(i));
+    const candidates = Array.from({ length: 120 }, (_, i) => record(i));
     const moved = [7, 60, 110].map((i) => ({ ...candidates[i]!, status: "renamed" as const, renameFrom: `lar:///gone/${i}` }));
     for (const m of moved) candidates[candidates.findIndex((c) => c.uri === m.uri)] = m;
     const deletions = moved.map((m) => ({ uri: m.renameFrom!, syncedHash: m.diskHash }));
@@ -78,7 +78,7 @@ describe("settleIngest — the first pass crests in bounded waves", () => {
   });
 
   test("a wave that fails stops the gesture and names its request id, the waves that landed and the debt by address", async () => {
-    const candidates = Array.from({ length: 200 }, (_, i) => row(i));
+    const candidates = Array.from({ length: 200 }, (_, i) => record(i));
     const isl = island((_w, n) => (n === 3 ? { status: "error", requestId: "", errorMessage: "the island refused the wave" } : null));
     const s = await settleIngest(opts(candidates), freshTree(), isl.submit);
     expect(isl.waves).toHaveLength(3);
@@ -93,7 +93,7 @@ describe("settleIngest — the first pass crests in bounded waves", () => {
   });
 
   test("BACKPRESSURE: a page the daemon refuses as over budget comes back smaller, and nothing goes missing", async () => {
-    const candidates = Array.from({ length: 100 }, (_, i) => row(i));
+    const candidates = Array.from({ length: 100 }, (_, i) => record(i));
     const isl = island((w) => (w.candidates.length > 10 ? { status: "error", requestId: "", errorMessage: "ingest-wave-over-budget: too heavy", refusal: { reason: "ingest-wave-over-budget" } } : null));
     const s = await settleIngest(opts(candidates), freshTree(), isl.submit);
     expect(s.landed.size).toBe(100);
@@ -103,7 +103,7 @@ describe("settleIngest — the first pass crests in bounded waves", () => {
   });
 
   test("NO SERVO: the same payload cuts the same waves under a frozen clock and a clock that leaps a minute per read", async () => {
-    const candidates = Array.from({ length: 300 }, (_, i) => row(i));
+    const candidates = Array.from({ length: 300 }, (_, i) => record(i));
     const cut = async (clock: () => number): Promise<number[]> => {
       const spy = vi.spyOn(performance, "now").mockImplementation(clock);
       const date = vi.spyOn(Date, "now").mockImplementation(clock);
@@ -125,7 +125,7 @@ describe("settleIngest — the first pass crests in bounded waves", () => {
   });
 
   test("a wave whose wait ended reads running, by its request id, never as failed", async () => {
-    const candidates = Array.from({ length: 120 }, (_, i) => row(i));
+    const candidates = Array.from({ length: 120 }, (_, i) => record(i));
     const waitEnded = Object.assign(new Error("stopped waiting; the vessel holds request req-w running"), { requestId: "req-w", receiptState: "running" });
     const isl = island((_w, n) => (n === 2 ? waitEnded : null));
     const s = await settleIngest(opts(candidates), freshTree(), isl.submit);
@@ -137,7 +137,7 @@ describe("settleIngest — the first pass crests in bounded waves", () => {
   });
 
   test("HOLE: a mass delete and a mass kāpae spread across waves that each fit the budget", async () => {
-    const candidates = Array.from({ length: 3 }, (_, i) => row(i));
+    const candidates = Array.from({ length: 3 }, (_, i) => record(i));
     const deletions = Array.from({ length: 900 }, (_, i) => ({ uri: `lar:///gone/${i}`, syncedHash: "sha256:g" }));
     const kapae = Array.from({ length: 900 }, (_, i) => `lar:///shade/${i}`);
     const isl = island();
@@ -150,10 +150,10 @@ describe("settleIngest — the first pass crests in bounded waves", () => {
 
   test("WATCHER RENAMES: a deletion paired by content (no renameFrom) rides the same wave as its arrival", async () => {
     // The watchers pair by content (`pairedDeletions`) and leave the arrivals unmarked; 100 such moves cross several waves.
-    const candidates = Array.from({ length: 100 }, (_, i) => row(i));
+    const candidates = Array.from({ length: 100 }, (_, i) => record(i));
     const deletions = candidates.map((c, i) => ({ uri: `lar:///moved-from/${i}`, syncedHash: c.diskHash }));
     // CONTROL inside: two vanished files of one content pair with nothing (ambiguous), and ride apart.
-    const twin = row(500);
+    const twin = record(500);
     const ambiguous = [{ uri: "lar:///twin/a", syncedHash: twin.diskHash }, { uri: "lar:///twin/b", syncedHash: twin.diskHash }];
     const isl = island();
     await settleIngest(opts([...candidates, twin], { deletions: [...deletions, ...ambiguous] }), freshTree(), isl.submit);
@@ -167,7 +167,7 @@ describe("settleIngest — the first pass crests in bounded waves", () => {
   });
 
   test("CONTROL: a light gesture still rides one wave, as before", async () => {
-    const candidates = Array.from({ length: 8 }, (_, i) => row(i));
+    const candidates = Array.from({ length: 8 }, (_, i) => record(i));
     const isl = island();
     const s = await settleIngest(opts(candidates), freshTree(), isl.submit);
     expect(isl.waves).toHaveLength(1);

@@ -20,7 +20,7 @@
  *        no second act, and a group the act never named stands absent (W26 slice 3).
  *  H10 · the founding registers `lares` and `lararium` as realm bags on the hearth's realm: two counted registrations,
  *        sealed by persona zero's per-Nexus key, each naming a live document of its own; run again it registers nothing
- *        new, and the catalog carries no pointer row for either bag (W26 slice 3).
+ *        new, and the catalog carries no pointer entry for either bag (W26 slice 3).
  */
 import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 // This suite stands as the person at the terminal: its root acts carry no ward route, and the suite's person answers (seat-harness#/the-ward).
@@ -91,13 +91,13 @@ function packed(): Record<string, { text?: string }> {
   return (JSON.parse((JSON.parse(readFileSync(larBootstrapPath(), "utf8")) as { text: string }).text) as { tiddlers: Record<string, { text?: string }> }).tiddlers;
 }
 
-/** The groups whose plane entries stand in the bootstrap: every face, in one shape (no row pins one face). */
+/** The groups whose plane entries stand in the bootstrap: every face, in one shape (no entry pins one face). */
 function faceGroups(): string[] {
   return Object.entries(packed()).filter(([title]) => title.startsWith(`${PERSONA_MEMBERSHIP_PREFIX}/`)).map(([, t]) => t.text!);
 }
 
 /** The daemon doc the bootstrap names, read on the store's one holder. */
-/** The vessel's secret home, reopened from its custody row by a fresh direct holder: the dyads rest there. */
+/** The vessel's secret home, reopened from its custody entry by a fresh direct holder: the dyads rest there. */
 async function secretDoc(): Promise<LarDoc> {
   return ownedStore(larDataDir(), async (repo) => (await openVesselSecretHome(repo)).handle.doc() as LarDoc);
 }
@@ -176,7 +176,7 @@ describe("the Stable founding act", () => {
     });
   });
 
-  test("H10 — the founding registers lares and lararium as realm bags, sealed by persona zero's key at the Nexus, once (CONTROL: nothing else registered, no catalog pointer row)", async () => {
+  test("H10 — the founding registers lares and lararium as realm bags, sealed by persona zero's key at the Nexus, once (CONTROL: nothing else registered, no catalog pointer entry)", async () => {
     const realm = async () => withLarRoot(a, async () => {
       const aid = readNexusDoc(larSealHome())!.sealLineage![0]!.epochCid;
       const stood = await ownedStore(larDataDir(), async (repo) => {

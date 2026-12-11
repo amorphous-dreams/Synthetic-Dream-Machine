@@ -70,7 +70,7 @@ import {
 import type { ParsedArgs } from "../parse-args.js";
 import { emit, exitFor } from "../render.js";
 import { readCensus, censusLine, owedLine, type CensusReading } from "./census.js";
-import { scanFiles, candidatesOf, settleIngest, carriedBasesOf, type ScanRow } from "../ingest-core.js";
+import { scanFiles, candidatesOf, settleIngest, carriedBasesOf, type ScanEntry } from "../ingest-core.js";
 import { canonIsDisk } from "../holdings.js";
 import { summaryOutput } from "../verb-result.js";
 import { vesselDid } from "../env.js";
@@ -84,7 +84,7 @@ import { makeFleetPetnameStore, makeFleetDeclarationStore } from "../daemon-pers
 import {
   BUNDLE_SCHEMA, MANIFEST_FILE, REDECLARE_FILE, KEEP_SEAT_FILE, KAHUA_HEADS_FILE, bundleIdOf, bundleBytes, keepManifestDigest, sha256Hex, zeroCounts, verifyBundle, openBundle, rosterView, readBundleSeat, BundleVerifyRefused,
   type BundleDiskManifest, type BundleFaceKey, type BundleFile, type BundleKahuaHead, type BundleManifest, type BundleOmission, type BundleRedeclare,
-  type BundleRedeclareFace, type BundleRow, type BundleShareEntry, type VerifiedBundle,
+  type BundleRedeclareFace, type BundleEntry, type BundleShareEntry, type VerifiedBundle,
 } from "../bundle-manifest.js";
 import { LIVE_SHARE_DOORS, landShares, shareSetArgs, unhandedLine } from "../share-doors.js";
 import { KeepSeatRefused, adoptKeepSeat, isTestRoute, bundleSeatText, keepSeatForCut, liveKeepRoute, openKeepSeat, sealRosterForCut, signCut } from "../keep-seat.js";
@@ -196,7 +196,7 @@ export interface BundleDoors {
   readonly standSeat: (handleIndex: number, chair: string | null) => Promise<void>;
   /** `face`: THE FACE-NAMED WAVE, the open face (not the mount) whose own layer takes it; the island lands it only where that
    *  face owns the document (`face-unresolved`, `ingest-face-foreign` otherwise), never on the daemon mount. */
-  readonly ingest: (wave: { readonly source: string; readonly toBag: string; readonly candidates: readonly ScanRow[]; readonly kapae: readonly string[]; readonly inWiki?: boolean; readonly wiki?: string; readonly face?: number }) => Promise<BundleIngestAnswer>;
+  readonly ingest: (wave: { readonly source: string; readonly toBag: string; readonly candidates: readonly ScanEntry[]; readonly kapae: readonly string[]; readonly inWiki?: boolean; readonly wiki?: string; readonly face?: number }) => Promise<BundleIngestAnswer>;
   /** The wiki slugs this vessel's catalog registers. */
   readonly heldSlugs: () => Promise<ReadonlySet<string>>;
   /** The USER wikis this vessel's catalog registers (`list-wikis`, kind `user`), by slug: each carries, a wiki with no page among them. Absent: none travels. */
@@ -552,16 +552,16 @@ export async function houseExport(dest: string, opts: { readonly acceptOmissions
   };
   // A CARRIER'S FAMILY TRAVELS WHOLE: each fragment record of a working copy forked its own base, so the entry carries the
   // root's and every fragment's (`carriedBasesOf`), and canon that moves a fragment under a still root still reads fresher.
-  const withBase = (entry: Omit<BundleRow, "sha256" | "path">, bases: Readonly<Record<string, string>>): Omit<BundleRow, "sha256" | "path"> =>
+  const withBase = (entry: Omit<BundleEntry, "sha256" | "path">, bases: Readonly<Record<string, string>>): Omit<BundleEntry, "sha256" | "path"> =>
     entry.title !== null ? { ...entry, ...carriedBasesOf(entry.title, bases) } : entry;
 
   // THE COPY PLAN: source abs path -> bundle rel path, with the entry each file makes.
-  const plan: Array<{ from: string; to: string; entry: Omit<BundleRow, "sha256" | "path"> | null }> = [];
+  const plan: Array<{ from: string; to: string; entry: Omit<BundleEntry, "sha256" | "path"> | null }> = [];
   const tempBytes: Record<string, number> = {};
   const consented = new Set(doors.tempConsented());
   let strays = 0, odd = 0;
   const repos: string[] = [];
-  const addTree = (srcDir: string, toDir: string, entryOf: (rel: string, abs: string) => Omit<BundleRow, "sha256" | "path"> | null, skipTop: readonly string[] = []): void => {
+  const addTree = (srcDir: string, toDir: string, entryOf: (rel: string, abs: string) => Omit<BundleEntry, "sha256" | "path"> | null, skipTop: readonly string[] = []): void => {
     const listed = plainFiles(srcDir);
     odd += listed.odd.length;
     repos.push(...listed.repos.map((r) => `${toDir}/${r}`));
@@ -586,21 +586,21 @@ export async function houseExport(dest: string, opts: { readonly acceptOmissions
     addTree(wiki, `faces/${fk}/working`, (rel, abs) => {
       if (rel.endsWith(KAPAE_EXT)) {
         const read = readKapaeShadow(readFileSync(abs, "utf8"));
-        return { face: fk, bag: wikiSlotUri("daemon", "working"), layer: "kapae", title: "title" in read ? read.title : null, rowKey: null };
+        return { face: fk, bag: wikiSlotUri("daemon", "working"), layer: "kapae", title: "title" in read ? read.title : null, entryKey: null };
       }
-      return withBase({ face: fk, bag: wikiSlotUri("daemon", "working"), layer: "working", title: carriedFileTitle(dirname(wiki), abs), rowKey: null }, faceBases);
+      return withBase({ face: fk, bag: wikiSlotUri("daemon", "working"), layer: "working", title: carriedFileTitle(dirname(wiki), abs), entryKey: null }, faceBases);
     }, [TEMP_LAYER_DIR]);
     if (consented.has("daemon")) {
       addTree(join(wiki, TEMP_LAYER_DIR), `faces/${fk}/temp/daemon`, (_rel, abs) => {
         const bag = wikiSlotUri("daemon", "temp");
         tempBytes[bag] = (tempBytes[bag] ?? 0) + lstatSync(abs).size;
-        return { face: fk, bag, layer: "temp", title: null, rowKey: null };
+        return { face: fk, bag, layer: "temp", title: null, entryKey: null };
       });
     } else if (existsSync(join(wiki, TEMP_LAYER_DIR))) omissions.push({ kind: "temp-unconsented", detail: `the daemon wiki's temp folder stands with no consent entry (projection.temp.daemon); it stays behind` });
     // THE CANON ENTRY BY FACE KEY: the face's own canon bag names its relation, so the entry names the daemon's canon bag alone and the
     // import resolves the landing face's relation (`daemonFaceCanonBag` of the face it maps to).
-    addTree(join(root, FACE_PLANES.canon), `faces/${fk}/canon`, (_rel, abs) => ({ face: fk, bag: FACE_CANON_ENTRY_BAG, layer: "daemon-canon", title: carriedFileTitle(dirname(join(root, FACE_PLANES.canon)), abs), rowKey: null }));
-    addTree(join(root, FACE_PLANES.stage), `faces/${fk}/kahua`, () => ({ face: fk, bag: KAHUA_BAG, layer: "kahua-carrier", title: null, rowKey: null }));
+    addTree(join(root, FACE_PLANES.canon), `faces/${fk}/canon`, (_rel, abs) => ({ face: fk, bag: FACE_CANON_ENTRY_BAG, layer: "daemon-canon", title: carriedFileTitle(dirname(join(root, FACE_PLANES.canon)), abs), entryKey: null }));
+    addTree(join(root, FACE_PLANES.stage), `faces/${fk}/kahua`, () => ({ face: fk, bag: KAHUA_BAG, layer: "kahua-carrier", title: null, entryKey: null }));
     const personalRoot = join(root, FACE_PLANES.personal);
     for (const slug of folders(personalRoot)) {
       const listed = plainFiles(join(personalRoot, slug));
@@ -610,16 +610,16 @@ export async function houseExport(dest: string, opts: { readonly acceptOmissions
         if (isAtomicTemp(rel)) { strays++; continue; }
         if (houseIgnored(rel) !== null) continue;          // HOUSE_IGNORED: a view-state carrier (the story list, a fold state) never travels
         const abs = join(personalRoot, slug, ...rel.split("/"));
-        plan.push({ from: abs, to: `faces/${fk}/personal/${slug}/${rel}`, entry: { face: fk, bag: wikiSlotUri(slug, "personal"), layer: "personal", title: carriedFileTitle(personalRoot, abs), rowKey: null } });
+        plan.push({ from: abs, to: `faces/${fk}/personal/${slug}/${rel}`, entry: { face: fk, bag: wikiSlotUri(slug, "personal"), layer: "personal", title: carriedFileTitle(personalRoot, abs), entryKey: null } });
       }
     }
-    for (const slug of folders(join(root, FACE_PLANES.recovery))) addTree(join(root, FACE_PLANES.recovery, slug), `faces/${fk}/drafts/${slug}`, () => ({ face: fk, bag: wikiSlotUri(slug, "draft"), layer: "draft", title: null, rowKey: null }));
+    for (const slug of folders(join(root, FACE_PLANES.recovery))) addTree(join(root, FACE_PLANES.recovery, slug), `faces/${fk}/drafts/${slug}`, () => ({ face: fk, bag: wikiSlotUri(slug, "draft"), layer: "draft", title: null, entryKey: null }));
     for (const slug of folders(join(root, FACE_PLANES.temp))) {
       if (!consented.has(slug)) { omissions.push({ kind: "temp-unconsented", detail: `the ${slug} wiki's temp folder of face ${fk} stands with no consent entry (projection.temp.${slug}); it stays behind` }); continue; }
       addTree(join(root, FACE_PLANES.temp, slug), `faces/${fk}/temp/${slug}`, (_rel, abs) => {
         const bag = wikiSlotUri(slug, "temp");
         tempBytes[bag] = (tempBytes[bag] ?? 0) + lstatSync(abs).size;
-        return { face: fk, bag, layer: "temp", title: null, rowKey: null };
+        return { face: fk, bag, layer: "temp", title: null, entryKey: null };
       });
     }
   }
@@ -627,7 +627,7 @@ export async function houseExport(dest: string, opts: { readonly acceptOmissions
     const src = join(base, name);
     if (isPrivateProjectionSlug(name)) continue;
     const wikiBases = await baseFor(wikiSlotUri(name, "working"));
-    addTree(src, `wikis/${name}/working`, (_rel, abs) => withBase({ face: null, bag: wikiSlotUri(name, "working"), layer: "wiki-working", title: carriedFileTitle(base, abs), rowKey: null }, wikiBases), ["recovery", TEMP_LAYER_DIR]);
+    addTree(src, `wikis/${name}/working`, (_rel, abs) => withBase({ face: null, bag: wikiSlotUri(name, "working"), layer: "wiki-working", title: carriedFileTitle(base, abs), entryKey: null }, wikiBases), ["recovery", TEMP_LAYER_DIR]);
   }
   // A SOURCED WIKI'S ONE WORKSPACE FOLDER rests beside its canon source: the same one entry set, from that folder. A KEEP reads
   // where the folder rests: inside the checkout git holds it, so the keep names it under `elsewhere` and carries none of it.
@@ -642,7 +642,7 @@ export async function houseExport(dest: string, opts: { readonly acceptOmissions
         continue;
       }
       const wikiBases = await baseFor(wikiSlotUri(name, "working"));
-      addTree(join(canonWikis, name), `wikis/${name}/working`, (_rel, abs) => withBase({ face: null, bag: wikiSlotUri(name, "working"), layer: "wiki-working", title: carriedFileTitle(canonWikis, abs), rowKey: null }, wikiBases), ["recovery", TEMP_LAYER_DIR]);
+      addTree(join(canonWikis, name), `wikis/${name}/working`, (_rel, abs) => withBase({ face: null, bag: wikiSlotUri(name, "working"), layer: "wiki-working", title: carriedFileTitle(canonWikis, abs), entryKey: null }, wikiBases), ["recovery", TEMP_LAYER_DIR]);
     }
   }
   for (const [name, base] of [...folders(bagsDir).map((n) => [n, bagsDir] as const), ...onDisk.filter((f) => f.plane === "bags").map((f) => [f.slug, f.base] as const)]) {
@@ -652,7 +652,7 @@ export async function houseExport(dest: string, opts: { readonly acceptOmissions
       continue;
     }
     if (isPrivateProjectionSlug(name)) continue;
-    addTree(src, `bags/${name}`, (_rel, abs) => ({ face: null, bag: wikiBagUri(name), layer: "bag", title: carriedFileTitle(base, abs), rowKey: null }));
+    addTree(src, `bags/${name}`, (_rel, abs) => ({ face: null, bag: wikiBagUri(name), layer: "bag", title: carriedFileTitle(base, abs), entryKey: null }));
   }
   // A COLD WIKI'S PUTS RIDE NO MIRROR (cabal-realm#/the-working-layer, OWED): the copy reads disk, so it names what disk cannot show.
   const woken = new Set(opts.woken ?? []);
@@ -677,7 +677,7 @@ export async function houseExport(dest: string, opts: { readonly acceptOmissions
   mkdirSync(staging, { recursive: true });
   try {
     const files: BundleFile[] = [];
-    const entries: BundleRow[] = [];
+    const entries: BundleEntry[] = [];
     const counts = zeroCounts();
     const put = (rel: string, bytes: Buffer | string): BundleFile => {
       const abs = join(staging, ...rel.split("/"));
@@ -701,7 +701,7 @@ export async function houseExport(dest: string, opts: { readonly acceptOmissions
       const fk = keyOf.get(f.handleIndex)!;
       const heads = [...f.kahua].sort((a, b) => (a.title < b.title ? -1 : a.title > b.title ? 1 : a.cid < b.cid ? -1 : 1));
       const file = put(`faces/${fk}/${KAHUA_HEADS_FILE}`, `${JSON.stringify(heads, null, 2)}\n`);
-      for (const h of heads) { entries.push({ face: fk, bag: KAHUA_BAG, layer: "kahua-head", title: h.title, rowKey: h.cid, sha256: sha256Hex(h.text), path: file.path }); counts["kahua-head"]++; }
+      for (const h of heads) { entries.push({ face: fk, bag: KAHUA_BAG, layer: "kahua-head", title: h.title, entryKey: h.cid, sha256: sha256Hex(h.text), path: file.path }); counts["kahua-head"]++; }
     }
     const redeclare: BundleRedeclare = {
       schema: BUNDLE_SCHEMA,
@@ -720,7 +720,7 @@ export async function houseExport(dest: string, opts: { readonly acceptOmissions
     // THE CUT SIGNS ITS ROSTER: the bundle id and the sealed roster, under the seed the house keeps, so a restore refuses a roster
     // sealed to the published public half by anyone else.
     const bundleId = bundleIdOf(files);
-    const unsigned: BundleDiskManifest = { schema: BUNDLE_SCHEMA, bundleId, faces: bundleFaces, files, rows: entries, counts, tempBytes, omissions, library: libraryListing(), ...(opts.houseOnly === true ? { elsewhere } : {}) };
+    const unsigned: BundleDiskManifest = { schema: BUNDLE_SCHEMA, bundleId, faces: bundleFaces, files, entries: entries, counts, tempBytes, omissions, library: libraryListing(), ...(opts.houseOnly === true ? { elsewhere } : {}) };
     // THE WHOLE MANIFEST SIGNED: every field it holds (its entries' override and family bases, its omissions) rides the signature.
     const manifest: BundleDiskManifest = { ...unsigned, keepSignature: signCut(signingSeed, bundleId, sealedRoster, keepManifestDigest(JSON.parse(JSON.stringify(unsigned)) as Record<string, unknown>)) };
     writeFileSync(join(staging, MANIFEST_FILE), `${JSON.stringify(manifest, null, 2)}\n`, { flag: "wx" });
@@ -1015,8 +1015,8 @@ export async function houseImport(src: string, opts: { readonly apply: boolean; 
   // THE OVERRIDE BASE TRAVELS: a working entry names the carrier identity of the canon record its copy forked from (and each
   // fragment's, `familyBases`), and its carrier carries them, so the island stamps each on the record it lands and canon's
   // fresher-than-the-copy warning still reads after the round trip.
-  const baseByFile = new Map<string, Pick<ScanRow, "overrideBase" | "familyBases">>();
-  for (const entry of manifest.rows) {
+  const baseByFile = new Map<string, Pick<ScanEntry, "overrideBase" | "familyBases">>();
+  for (const entry of manifest.entries) {
     if (entry.overrideBase === undefined && entry.familyBases === undefined) continue;
     baseByFile.set(join(bundle.root, ...entry.path.split("/")), { ...(entry.overrideBase !== undefined ? { overrideBase: entry.overrideBase } : {}), ...(entry.familyBases !== undefined ? { familyBases: entry.familyBases } : {}) });
   }
@@ -1030,10 +1030,10 @@ export async function houseImport(src: string, opts: { readonly apply: boolean; 
     const scan = scanFiles(bundle.root, files.map((f) => join(bundle.root, ...f.split("/"))), toBag, new SyncedTree(null), (_r, file) => carriedFileTitle(uriDir, file));
     for (const s of scan.skipped) if (!s.file.endsWith(".meta")) skipped.push(s.file);
     for (const r of scan.refusedShadows ?? []) kapaeTally?.refused.push(`${r.file} (${r.refusal})`);
-    const keyed = (r: ScanRow): string => `${keyPrefix}:${r.uri}:${r.diskHash}`;
-    let candidates = candidatesOf(scan.rows).filter((r) => { if (journal.done.has(keyed(r))) { workTally.already++; return false; } return true; })
-      .map((r): ScanRow => { const bases = baseByFile.get(r.file); return bases !== undefined ? { ...r, ...bases } : r; });
-    for (const r of scan.rows) if (r.status === "non-nfc") workTally.refused.push(`${r.uri} (non-NFC bytes)`);
+    const keyed = (r: ScanEntry): string => `${keyPrefix}:${r.uri}:${r.diskHash}`;
+    let candidates = candidatesOf(scan.entries).filter((r) => { if (journal.done.has(keyed(r))) { workTally.already++; return false; } return true; })
+      .map((r): ScanEntry => { const bases = baseByFile.get(r.file); return bases !== undefined ? { ...r, ...bases } : r; });
+    for (const r of scan.entries) if (r.status === "non-nfc") workTally.refused.push(`${r.uri} (non-NFC bytes)`);
     const shadowTally = kapaeTally ?? workTally;
     let kapae = (scan.shadows ?? []).filter((t) => { if (journal.done.has(`${keyPrefix}:kapae:${t}`)) { shadowTally.already++; return false; } return true; });
     const wanted = new Set([...candidates.map((r) => r.uri), ...kapae]);
@@ -1259,7 +1259,7 @@ export async function houseImport(src: string, opts: { readonly apply: boolean; 
     const face = target.get(bf.key)!;
     if (face.relation !== litRelation) {
       personalWaiting.push({ petname: bf.petname, handleIndex: face.handleIndex });
-      tallies.personal.waiting += manifest.rows.filter((r) => r.layer === "personal" && r.face === bf.petname).length;
+      tallies.personal.waiting += manifest.entries.filter((r) => r.layer === "personal" && r.face === bf.petname).length;
       continue;
     }
     const slugs = [...new Set(personalFiles.map((p) => p.split("/")[3]!))].sort();
@@ -1273,7 +1273,7 @@ export async function houseImport(src: string, opts: { readonly apply: boolean; 
       if (gate?.why === "owner") {
         waitBench(slug, gate);
         personalWaiting.push({ petname: bf.petname, handleIndex: face.handleIndex, wiki: slug, ...(gate.owner !== undefined ? { owner: gate.owner } : {}) });
-        tallies.personal.waiting += manifest.rows.filter((r) => r.layer === "personal" && r.face === bf.petname && r.bag === wikiSlotUri(slug, "personal")).length;
+        tallies.personal.waiting += manifest.entries.filter((r) => r.layer === "personal" && r.face === bf.petname && r.bag === wikiSlotUri(slug, "personal")).length;
         continue;
       }
       await wave(join(bundle.root, "faces", bf.key, "personal", slug), join(bundle.root, "faces", bf.key, "personal"), join(faceRootOf(bf), FACE_PLANES.personal, slug), wikiSlotUri(slug, "personal"), files, `personal:${bf.key}:${slug}`, tallies.personal, null, slug, false);

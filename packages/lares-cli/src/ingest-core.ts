@@ -14,7 +14,7 @@ import { digestsEqual } from "@lararium/mesh/agile-digest";
 import {
   syncedTreeKey, ingestWaveVerb, listSourceFiles, scanFiles, fileToUriForSource, settleIngest as settleIngestVia,
   islandBaseDoor, treeBaseDoor,
-  type SyncedTree, type ScanRow, type ScanStatus, type ScanResult, type PendingDeletion, type FileToUriFn, type SubmitIngestOpts, type IngestSettlement,
+  type SyncedTree, type ScanEntry, type ScanStatus, type ScanResult, type PendingDeletion, type FileToUriFn, type SubmitIngestOpts, type IngestSettlement,
   type IngestCrest, type BaseDoor,
 } from "@lararium/node";
 import { summaryOutput, type SubmitResult } from "./verb-result.js";
@@ -26,7 +26,7 @@ export {
   carriedBasesOf, skipLines, openSyncedTree, readCarrierText, listCarriers, fileToUriForSource, siteMirrorFile, scanFiles,
   recordLandedCarriers, landBases, baseAsksOf, renameBaseAsksOf, treeBaseDoor, islandBaseDoor, readCarrierAnswer, INGEST_PAGE, ingestVerdict, renamesOf, renamedSources, absentSources,
   NO_STANDING_ASKS, standsClean, standingAfterFault, standingAfterWave, candidatesOf, applyConfirmedRenames, deletionsOf,
-  type ScanStatus, type PendingDeletion, type ArmedDeletion, type ScanRow, type ScanSkip, type ScanResult, type FileToUriFn,
+  type ScanStatus, type PendingDeletion, type ArmedDeletion, type ScanEntry, type ScanSkip, type ScanResult, type FileToUriFn,
   type MirrorDirs, type CarrierAnswer, type AskingCarrier, type IngestSettlement, type IngestVerdict, type StandingAsks,
   type SubmitIngestOpts, type BaseAsk, type BaseAnswer, type BaseDoor,
 } from "@lararium/node";
@@ -88,7 +88,7 @@ export function settleIngest(
  * to read true, which a partial (watcher) wave cannot supply — so the watcher pairs
  * its own vanished set by content and never calls this.
  */
-export function resolveRenames(entries: ScanRow[], toBag: string, tree: SyncedTree): { entries: ScanRow[]; renameDeletions: PendingDeletion[] } {
+export function resolveRenames(entries: ScanEntry[], toBag: string, tree: SyncedTree): { entries: ScanEntry[]; renameDeletions: PendingDeletion[] } {
   const liveUris = new Set(entries.filter((r) => r.status !== "deleted").map((r) => r.uri));
   const renameDeletions: PendingDeletion[] = [];
   const claimedSources = new Set<string>();   // one source re-homes at most once per wave
@@ -130,9 +130,9 @@ export function scanSource(
   const files = listSourceFiles(source);
   if (files === null) return null;
   const scan = scanFiles(root, files, toBag, tree, fileToUri);
-  const { entries, renameDeletions } = resolveRenames(scan.rows, toBag, tree);
+  const { entries, renameDeletions } = resolveRenames(scan.entries, toBag, tree);
   return {
-    rows: entries, skipped: scan.skipped, ...(renameDeletions.length > 0 ? { renameDeletions } : {}),
+    entries: entries, skipped: scan.skipped, ...(renameDeletions.length > 0 ? { renameDeletions } : {}),
     ...(scan.shadows !== undefined ? { shadows: scan.shadows } : {}),
     ...(scan.refusedShadows !== undefined ? { refusedShadows: scan.refusedShadows } : {}),
   };

@@ -126,7 +126,7 @@ function recordingHolder(storageDir: string) {
     remove: (key: StorageKey) => durable.remove(key),
     removeRange: (prefix: StorageKey) => durable.removeRange(prefix),
     save: async (key: StorageKey, data: Uint8Array) => {
-      if (held.has(key[0]!)) events.push(`save:${key[0]}:row=${existsSync(join(larIdentityDir(), SECRET_HOME_FILE))}:clear=${MAGIC.every((b, i) => data[i] === b)}`);
+      if (held.has(key[0]!)) events.push(`save:${key[0]}:record=${existsSync(join(larIdentityDir(), SECRET_HOME_FILE))}:clear=${MAGIC.every((b, i) => data[i] === b)}`);
       return durable.save(key, data);
     },
   };
@@ -160,13 +160,13 @@ describe("the vessel's secret home, by placement", () => {
       const saves = events.filter((e) => e.startsWith(`save:${id}`));
       expect(events[0]).toBe(`enroll:${id}`);
       expect(saves.length).toBeGreaterThan(0);
-      // Every save of the home came after its enrollment, rested sealed, and landed before the address row did.
-      for (const save of saves) expect(save).toBe(`save:${id}:row=false:clear=false`);
+      // Every save of the home came after its enrollment, rested sealed, and landed before the address record did.
+      for (const save of saves) expect(save).toBe(`save:${id}:record=false:clear=false`);
       expect((await readSecretHomeAddress())?.documentId).toBe(id);
     });
   }, 180_000);
 
-  test("RED (Gaia Thursday): a place founding (a herm, no face) mints no secret home; its custody row names none, and the vessel stands `place-faceless`", async () => {
+  test("RED (Gaia Thursday): a place founding (a herm, no face) mints no secret home; its custody record names none, and the vessel stands `place-faceless`", async () => {
     const { root, genesisDir } = scratchRoot();
     await inScratchRoot(root, async () => {
       await foundDirect({ storageDir: larDataDir(), genesisDir });
@@ -219,7 +219,7 @@ describe("the vessel's secret home, by placement", () => {
       const payload = await founder.admit(faceAtomKeyFromSeed(seedB, founder.groupB).key);
       await land({ storageDir: larDataDir(), genesisDir, force: true, admitPayload: payload, custody: { slots: [] } });
 
-      // THE RESTART: a fresh holder reopens the home from its custody row alone.
+      // THE RESTART: a fresh holder reopens the home from its custody record alone.
       const secrets = await ownedStore(larDataDir(), async (repo) => {
         const home = await openVesselSecretHome(repo);
         const records = Object.entries(home.handle.doc()!.tiddlers).map(([title, rec]) => ({ title, text: String(plainRecord(rec as never).tiddler.text ?? "") }));

@@ -1,10 +1,10 @@
 /**
- * K20: A FACE ROW'S ANSWER RIDES THE SOCKET ALONE. A session's face row (`STORE_DOOR_FACE_VERBS`: `cabal-face`,
+ * K20: A FACE ENTRY'S ANSWER RIDES THE SOCKET ALONE. A session's face entry (`STORE_DOOR_FACE_VERBS`: `cabal-face`,
  * `cabal-vouch`, `edge-partial` and their kin) answers in the `session:act` shape: the door runs it as the face the
  * session wears (its ordinal and the presenter the door verified), the answer returns on this socket, and it leaves
  * no record: its receipt, held in the door's memory, names the act and the face, never an argument or the answer. So no
- * synced record pairs the face's atom with the per-Nexus key the row answers. The `session:call` path, whose outcome body rests in the daemon
- * document beside its requester, refuses a face row and places nothing.
+ * synced record pairs the face's atom with the per-Nexus key the entry answers. The `session:call` path, whose outcome body rests in the daemon
+ * document beside its requester, refuses a face entry and places nothing.
  */
 import { afterEach, expect, test } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -27,7 +27,7 @@ import { answersFor, landAnswer } from "./answer-fixture.js";
 /** Where receipt facts rested before they burned: no title stands under it. */
 const RECEIPT_TITLES = `${ANSWER_HOME_ID}/receipts/`;
 
-const LEAF = "1eaf".repeat(16);                     // the per-Nexus key the row answers
+const LEAF = "1eaf".repeat(16);                     // the per-Nexus key the entry answers
 const REALM = "c1ab".repeat(16);
 
 const face = (name: string): SessionFace => ({
@@ -67,7 +67,7 @@ async function stand() {
   const composite = new CompositeStore();
   composite.addLayer({ bagId: DAEMON_BAG_ID, store: new AutomergeDocStore(daemonHandle as never, DAEMON_BAG_ID), writable: true, defaultWritable: false });
   composite.addLayer({ bagId: wikiSlotUri("daemon", "working"), store: new AutomergeDocStore(workingHandle, wikiSlotUri("daemon", "working")), writable: true });
-  const dir = mkdtempSync(join(tmpdir(), "uds-face-row-"));
+  const dir = mkdtempSync(join(tmpdir(), "uds-face-entry-"));
   const claim = await claimStore(dir, { holder: "vessel" });
   const door: UdsSessionDoor = { anchorNow: async () => ({ kind: "nexus", aid: "nexus-one.synthetic" }), open: async ({ faceRef }) => ({ ok: true, supply: {
     face: face(faceRef.replace(/^hint-/, "")), ordinal: Math.max(0, "abc".indexOf(faceRef.slice(-1))), profile: "seat", presenter: `verified-${faceRef}`,
@@ -83,7 +83,7 @@ async function stand() {
     switchActs: { write: async () => {} }, sessionVerbs: new Set(["cabal-face"]),
     socketVerbs: new Set(["cabal-face", "realm-bag", "realm-bags", "realm-clock"]), sessionActs: sessionActs as never,
     placeVerb: (o) => {
-      // The old route: the island runs the row and its outcome body rests in the daemon document beside its requester.
+      // The old route: the island runs the entry and its outcome body rests in the daemon document beside its requester.
       placed.push(o);
       const outcome = concludeVerb({ requestId: o.requestId, verb: o.verb, status: "done", cause: "test-worker",
         batchMode: "best-effort", results: { summary: { ok: true, output: { face: LEAF } } } });
@@ -103,15 +103,15 @@ async function stand() {
   return { peer, open, placed, ran, synced };
 }
 
-test("RED: a face row on session:act runs as the session's face, its answer rides the socket alone, and no record rests; CONTROL: its receipt reads back naming the act and the face", async () => {
+test("RED: a face entry on session:act runs as the session's face, its answer rides the socket alone, and no record rests; CONTROL: its receipt reads back naming the act and the face", async () => {
   const v = await stand();
   const env = await v.open("hint-b");
   const reply = await v.peer.ask({ op: "session:act", ...env, requestId: "face-1", act: "cabal-face", args: { realm: REALM } });
   expect(reply).toMatchObject({ kind: "session:act-result", requestId: "face-1", answer: { verb: "cabal-face", face: LEAF } });
-  // The row runs as the face the session wears: its ordinal, and the presenter the door verified.
+  // The entry runs as the face the session wears: its ordinal, and the presenter the door verified.
   expect(v.ran).toEqual([{ act: "cabal-face", args: { realm: REALM, face: 1 }, worn: { ordinal: 1, presenter: "verified-hint-b" } }]);
   expect(v.placed).toEqual([]);
-  // No record either layer holds carries the leaf or the realm the row named.
+  // No record either layer holds carries the leaf or the realm the entry named.
   expect(v.synced().filter((r) => r.includes(LEAF) || r.includes(REALM))).toEqual([]);
   // No receipt title rests in either layer: the door's ask book holds the act's verdict for this life.
   expect(v.synced().filter((r) => r.startsWith(RECEIPT_TITLES))).toEqual([]);
@@ -120,7 +120,7 @@ test("RED: a face row on session:act runs as the session's face, its answer ride
     .toMatchObject({ kind: "session:receipt", requestId: "face-1", receipt: { state: "done", action: "act:cabal-face", face: "proof-b" } });
 });
 
-test("RED: a face row on session:call refuses answers-on-the-socket and places nothing; CONTROL: a place verb on session:call still places", async () => {
+test("RED: a face entry on session:call refuses answers-on-the-socket and places nothing; CONTROL: a place verb on session:call still places", async () => {
   const v = await stand();
   const env = await v.open("hint-b");
   expect(await v.peer.ask({ op: "session:call", ...env, requestId: "call-1", verb: "cabal-face", args: { realm: REALM } }))

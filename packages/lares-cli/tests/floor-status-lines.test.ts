@@ -127,7 +127,7 @@ describe("the four drifts, each by its own word, and the one card", () => {
     expect(floorStatusLines(s).join("\n")).toContain("(unwritten: no daemon answers)");
     // The live door names a runnable cure beside the raw refusal.
     const { LIVE_FLOOR_DOORS } = await import("../src/commands/floor.js");
-    const refused = await LIVE_FLOOR_DOORS.putCard({ title: "t", text: "x", fields: {}, rows: [] });
+    const refused = await LIVE_FLOOR_DOORS.putCard({ title: "t", text: "x", fields: {}, entries: [] });
     expect(refused.decision).toBe("unwritten");
     expect(refused.why).toContain("`lares vessel stand`");
     expect(refused.why).toContain("`lares vessel floor status`");

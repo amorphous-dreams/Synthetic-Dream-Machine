@@ -86,7 +86,7 @@ export function wardBindDigest(bind: WardBind): string {
     : v && typeof v === "object" ? Object.fromEntries(Object.keys(v as object).sort().map((k) => [k, canon((v as Record<string, unknown>)[k])])) : v;
   const args = Object.fromEntries(Object.entries(bind.args).filter(([k]) => !UNBOUND_KEYS.has(k)));
   // THE FACE BINDS TOO, as one value: the face the act names (`face`, else `handleIndex`), so a ref parked for one face spends on no
-  // other. A session lends a row both keys at the same ordinal, so the CLI, the row and a summoned verb all read the same face.
+  // other. A session lends a record both keys at the same ordinal, so the CLI, the record and a summoned verb all read the same face.
   const face = bind.args["face"] ?? bind.args["handleIndex"] ?? null;
   const conflict = bind.args["face"] != null && bind.args["handleIndex"] != null && bind.args["face"] !== bind.args["handleIndex"]
     ? bind.args["handleIndex"] : null;
@@ -137,7 +137,7 @@ const WARD_VERBS: ReadonlySet<string> = new Set([
   "kahua-lift", "kahua-withdraw", "kahua-carry", "intent-root",
   "handle-publish", "handle-burn", "handle-rotate", "handle-attest",
   "persona-lease", "nexus-publish", "fleet-join-answer",
-  // A take stands a late dial, where the founder's certificate at a new Nexus is a ward act (it issues inside the row's route).
+  // A take stands a late dial, where the founder's certificate at a new Nexus is a ward act (it issues inside the record's route).
   "nexus-admit-take",
 ]);
 export function storeVerbNeedsWard(verb: string, args: Readonly<Record<string, unknown>>): boolean {
@@ -156,7 +156,7 @@ export function storeVerbNeedsWard(verb: string, args: Readonly<Record<string, u
 }
 
 /**
- * The ward acts a co-sign gate holds (seat-harness#/the-swarm-slices): the gate's judgement needs no root, so the row runs first
+ * The ward acts a co-sign gate holds (seat-harness#/the-swarm-slices): the gate's judgement needs no root, so the record runs first
  * with no route, and the route gets asked only where the act will run (its signer names `ward-needs-fresh-unlock`). On a face of
  * two devices with no answer, nobody types a passphrase only to read `ward-awaiting-cosign`. An answer runs first too: only an
  * approve of a ward act opens the co-signing device's ward, so an answer to any other ask asks no route.

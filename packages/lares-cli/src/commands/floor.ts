@@ -41,7 +41,7 @@
  */
 import { ratchetWords, ratchetsDiffer, type GenesisDigests, type RatchetDifference } from "@lararium/mesh/genesis-compare";
 import { type FloorAcceptOutcome, type FloorStatus, type FloorAdoptOutcome, type FloorLocalAct, type FloorPin, type FloorMountMove, type FloorSettle } from "@lararium/mesh/floor-pin";
-import { FloorRefused, FLOOR_GRAINS, floorCardFor, floorRowLine, readFloorDrifts, rowInGrain, type FloorCard, type FloorDriftRow, type FloorGrain, type FloorLagInput } from "@lararium/node";
+import { FloorRefused, FLOOR_GRAINS, floorCardFor, floorEntryLine, readFloorDrifts, entryInGrain, type FloorCard, type FloorDriftEntry, type FloorGrain, type FloorLagInput } from "@lararium/node";
 import { emit, exitFor } from "../render.js";
 import { storeVerb, storeFailure } from "../store-door.js";
 import { runVerb } from "../verb-call.js";
@@ -70,7 +70,7 @@ export type FloorStatusOutput = Partial<FloorStatus> & {
   };
   readonly nexusRefused?: { readonly refusal: string; readonly message: string };
   /** The four drifts, each by its own word (`@lararium/node` floor-card). */
-  readonly drifts?: readonly FloorDriftRow[];
+  readonly drifts?: readonly FloorDriftEntry[];
   /** The one card the read refreshed in the daemon wiki's working layer. */
   readonly card?: FloorCardReceipt;
 };
@@ -83,7 +83,7 @@ const seedWords = (rs: readonly RatchetDifference[]): string => rs.map((r) => `$
 
 /** One line per drift, by its own word. */
 function driftEntryLines(s: FloorStatusOutput, grain: FloorGrain): string[] {
-  return (s.drifts ?? []).filter((r) => rowInGrain(r, grain)).map(floorRowLine);
+  return (s.drifts ?? []).filter((r) => entryInGrain(r, grain)).map(floorEntryLine);
 }
 
 /** The human lines of `floor status`: both truths, then the Nexus part or its refusal by name. */
@@ -350,7 +350,7 @@ export async function cmdFloor(args: ParsedArgs, doors: FloorDoors = LIVE_FLOOR_
       }
       const s = await readFloorStatus(common, doors);
       emit(args, {
-        ok: true, data: { ...s, ...(s.drifts ? { drifts: s.drifts.filter((r) => rowInGrain(r, grain)) } : {}) },
+        ok: true, data: { ...s, ...(s.drifts ? { drifts: s.drifts.filter((r) => entryInGrain(r, grain)) } : {}) },
         human: () => { for (const line of floorStatusLines(s, grain)) console.log(line); },
       });
       return 0;

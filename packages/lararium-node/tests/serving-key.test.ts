@@ -2,8 +2,8 @@
  * serving-key.test — the serving key (SK) mints at the founding, rests in its own serving tree (slots of its own, wrapped by no other key), and
  * opens at a human unlock (lar:///ha.ka.ba/lararium/mesh/ember#/the-serving-key).
  *
- *   S1 · a founding leaves `sk-slots.bin` beside `s-slots.bin`, and the census reads it as the `floor` row `sk-slots`
- *        (CONTROL: the slot tree's own row reads beside it; the class list names `serving`).
+ *   S1 · a founding leaves `sk-slots.bin` beside `s-slots.bin`, and the census reads it as the `floor` entry `sk-slots`
+ *        (CONTROL: the slot tree's own entry reads beside it; the class list names `serving`).
  *   S2 · an unlock opens the S key, then SK, and two unlocks of one vessel open the same SK (CONTROL: two vessels' SKs differ).
  *   S3 · a serving tree whose routes this credential does not fit opens no SK while the node key opens: the unlock hands back
  *        `sk: null` (CONTROL: the vessel's own tree put back opens SK again).
@@ -50,16 +50,16 @@ beforeEach(() => {
 afterEach(() => { rmSync(root, { recursive: true, force: true }); });
 
 describe("the serving key at the founding", () => {
-  test("S1 — a founding leaves the serving tree, and the census reads it as a floor row — CONTROL: the slot tree reads beside it", async () => {
+  test("S1 — a founding leaves the serving tree, and the census reads it as a floor entry — CONTROL: the slot tree reads beside it", async () => {
     await session.foundCustody({ io, homes, slots: [slotOf(PW)] });
     expect(existsSync(join(homes.identity, "s-slots.bin"))).toBe(true);           // CONTROL
     expect(existsSync(skTree(homes))).toBe(true);
     expect([...carriers.CUSTODY_CLASSES]).toEqual(["floor", "floor-plain", "serving", "hot", "cold", "outbox", "face-hot", "face-cold", "ward-cold"]);
     const census = carriers.carrierCensus(homes);
     expect(census.find((e) => e.record === "s-slots")?.custody).toBe("floor");        // CONTROL
-    const row = census.find((e) => e.record === "sk-slots");
-    expect(row?.custody).toBe("floor");
-    expect(row?.bare).toMatch(/serving tree/);
+    const entry = census.find((e) => e.record === "sk-slots");
+    expect(entry?.custody).toBe("floor");
+    expect(entry?.bare).toMatch(/serving tree/);
     expect(carriers.outsideTheTable(homes)).toEqual([]);
   });
 
@@ -125,8 +125,8 @@ describe("status", () => {
   test("S7 — status reads the serving tree bare by law and faults nothing", async () => {
     await session.foundCustody({ io, homes, slots: [slotOf(PW)] });
     const status = await session.custodyStatus({ io, homes });
-    const row = status.entries.find((r) => r.record === "sk-slots");
-    expect(row).toMatchObject({ custody: "floor", reading: "bare", fault: false });
+    const entry = status.entries.find((r) => r.record === "sk-slots");
+    expect(entry).toMatchObject({ custody: "floor", reading: "bare", fault: false });
     expect(status.entries.find((r) => r.record === "s-slots")).toMatchObject({ reading: "bare", fault: false });
     expect(status.outside).toEqual([]);
   });

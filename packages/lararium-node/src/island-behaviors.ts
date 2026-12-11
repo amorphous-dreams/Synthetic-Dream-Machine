@@ -252,7 +252,7 @@ export function mountDiskProjection(
   }),
   // A file vanished from the path its base names: the projector wrote nothing back and tombstoned nothing.
   // ONE ALERT PER BAG names the count and rides the same rail under its own ward kind; the set's key names
-  // the audit row and the live alert, and the set's end clears it.
+  // the audit entry and the live alert, and the set's end clears it.
   onPendingRemoval: (info) => ctx.post(hostEvent(ctx.wikiUri, "shore:pending-removal", { verb: "ward-alert", requestedBy: "disk-shore", wardKind: "pending-removal", bagId: info.bagId, uri: info.uris[0] ?? "(none)", reason: info.reason, key: info.key })),
   onPendingRemovalResolved: (info) => ctx.post(hostEvent(ctx.wikiUri, "shore:pending-removal-resolved", { verb: "ward-alert", requestedBy: "disk-shore", wardKind: "pending-removal", bagId: info.bagId, uri: "(none)", reason: "resolved", key: info.key, resolved: true })),
   // THE `remove` ANSWER'S DOOR: the carrier family leaves the bag whose mirror lost its file, in that bag's own layer
@@ -293,7 +293,7 @@ export function mountDiskProjection(
   const stop = projector.start(ctx.tw5);
   // The island's own projector takes the shore's seat; a lit face's projector (`mountLitFaceProjection`) names its own.
   if (opts.projected) opts.projected(projector); else mountedProjector = projector;
-  // HOUSEKEEPING per temp mirror: once, when the first pass settles; the run reads the consent row
+  // HOUSEKEEPING per temp mirror: once, when the first pass settles; the run reads the consent entry
   // from `<root>/config/config.json`, and sweeps only the temps whose writer left (`disk-projector/temp-name`).
   const housekeepers = tempMirrors.map((def) => {
     const store = ctx.composite.storeForBag(def.bagId)!;

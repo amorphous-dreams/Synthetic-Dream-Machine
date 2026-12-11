@@ -67,8 +67,8 @@ describe("genesis floor carrier cut", () => {
     expect(titlesOf(s1["lares"]!)).toContain("lar:///ha.ka.ba/lares/ref/RFC-2119");
     expect(titlesOf(s1["lares"]!)).toContain("lar:///ha.ka.ba/lares/ref/RFC-3986");
     expect(titlesOf(s1["lararium"]!)).toContain("lar:///ha.ka.ba/lararium/keyhive/event-store");
-    expect(first.rows["lares"]).toBeGreaterThan(0);
-    expect(first.rows["lararium"]).toBeGreaterThan(0);
+    expect(first.entries["lares"]).toBeGreaterThan(0);
+    expect(first.entries["lararium"]).toBeGreaterThan(0);
   });
 
   test("V2 — one record index per house-canon bag: sdm keys its own, the public board (crossroads) keys none", () => {
@@ -87,7 +87,7 @@ describe("genesis floor carrier cut", () => {
 
   /**
    * THE FLOOR CARRIES PUBLIC BAGS ALONE. Every recipe composes the floor read-only by public CID, a faceless browser at the veil
-   * among its readers, so a bag whose own `meta.mem` declares a tier under `public` never rides it: its rows reach a reader by
+   * among its readers, so a bag whose own `meta.mem` declares a tier under `public` never rides it: its tiddlers reach a reader by
    * its realm document and the cap that tier names, or not at all. The bake reads the declaration; no slug list decides.
    */
   test("the floor manifest keys no index for a contract-tier bag, nor for a bag that declares no tier (CONTROL: a public-tier bag beside them keys one)", () => {
@@ -140,7 +140,7 @@ describe("genesis floor carrier cut", () => {
   test("an empty lararium index remains valid", () => {
     fixture([realA], []);
     const result = cutGenesisFloor(opts(root));
-    expect(result.rows["lararium"]).toBe(0);
+    expect(result.entries["lararium"]).toBe(0);
     expect(titlesOf(result.bags["lararium"]!)).toEqual([]);
     expect(result.manifest.records["lararium"]).toBe(result.bags["lararium"]!.index.cid);
   });
@@ -149,7 +149,7 @@ describe("genesis floor carrier cut", () => {
 /**
  * THE FLOOR RIDES RELEASES (lar:///ha.ka.ba/lararium/node/genesis-island#/the-floor-rides-releases). A develop bake carries the
  * standing seed's indexes and envelopes forward byte for byte and re-stamps the manifest's code fields; only a release bake re-cuts from canon.
- * The fixture stands a genesis dir the way a bake leaves one: seed.json naming the floor rows, each row's bytes at cas/<sha256>.
+ * The fixture stands a genesis dir the way a bake leaves one: seed.json naming the floor tiddlers, each tiddler's bytes at cas/<sha256>.
  */
 describe("genesis floor carry", () => {
   let genesisDir = "";
@@ -185,7 +185,7 @@ describe("genesis floor carry", () => {
       // Every envelope rides beside its index, byte for byte, so a re-bake writes each CAS member again.
       expect(carried.bags[slug]!.envelopes).toEqual(released.bags[slug]!.envelopes);
     }
-    expect(carried.rows).toEqual(released.rows);
+    expect(carried.entries).toEqual(released.entries);
     expect(carried.manifestCid).toBe(released.manifestCid);
 
     const recut = cutGenesisFloor(opts(root));
@@ -200,7 +200,7 @@ describe("genesis floor carry", () => {
     // Each record index rides unmoved: a code move re-stamps engine and plugins alone.
     expect(carried.manifest).toEqual({ format: "lararium-floor", engine: "engine-two", plugins: "c".repeat(64), records: released.manifest.records });
     for (const slug of Object.keys(released.bags)) expect(carried.bags[slug]!.index.bytes).toEqual(released.bags[slug]!.index.bytes);
-    expect(carried.rows).toEqual(released.rows);
+    expect(carried.entries).toEqual(released.entries);
     expect(carried.manifestCid).not.toBe(released.manifestCid);
   });
 

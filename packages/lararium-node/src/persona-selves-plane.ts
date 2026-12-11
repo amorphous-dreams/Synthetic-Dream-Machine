@@ -1,14 +1,14 @@
 /**
  * persona-selves-plane — each face's own SELVES RECORD, as the vessel's MAIN THREAD reads and writes it.
  *
- * A face's two own names (its private pet-name and its declared Handle) rest on their sealed rows on this vessel (the
+ * A face's two own names (its private pet-name and its declared Handle) rest on their sealed records on this vessel (the
  * custody record, under the vessel key) and ride that face's selves record to its other vessels
  *. The record stands as a document of its own, split off
  * the persona plane by document (`selvesRecordOf`): the plane stays clear and holds only the signed public acts the
  * locked floor folds, and the record rests sealed under the FACE'S KEY GROUP, so every vessel seated in that group opens
  * it after its lift and a vessel of another face opens nothing. This thread's Repo holds the record (a blank under its
  * derived id merges with every replica), so this thread writes the name straight into it: no verb, no invocation, no
- * outcome, no receipt. The sealed-act table's `selves` rows call it (`sealed-acts`), and the standing composition lends
+ * outcome, no receipt. The sealed-act table's `selves` records call it (`sealed-acts`), and the standing composition lends
  * it to the custody door.
  *
  * ONE FACE, ONE RECORD. A name of the face at handle-index N lands in N's OWN record and in no other: the record of the
@@ -97,7 +97,7 @@ export function personaSelvesPlaneOver(
  * Each anchored face's own selves record off this thread's Repo. `planes` lists the plane documents a face proof vouched
  * for (one per PersonaGroup this vessel carries): a face carries a record only where it carries a proven plane.
  * `faceGroups` answers each anchored face with the group its anchors name; `restOf` answers where a document rests by the
- * vessel's own bag map; `opened` hears each record the first time this Repo stands it (the catalog's row).
+ * vessel's own bag map; `opened` hears each record the first time this Repo stands it (the catalog's record).
  */
 export function repoFaceSelves(
   repo: Repo,

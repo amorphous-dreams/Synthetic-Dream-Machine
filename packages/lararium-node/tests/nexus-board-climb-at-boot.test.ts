@@ -152,7 +152,7 @@ describe("the boot's own climb — own → charter, the founding walk", () => {
     expect(publicRealmBooksFromDoc((await board(r, realmAnnounceDocUrl(island))).doc())).toEqual([]);
     const climb = await bootClimb(r, at);
     const act   = climb.acts.find((a) => a.board === "realm-announce")!;
-    expect(act.act, "a projection is RE-ANNOUNCED — a copy would launder an unsigned row").toBe("re-announce");
+    expect(act.act, "a projection is RE-ANNOUNCED — a copy would launder an unsigned entry").toBe("re-announce");
     expect(act.landed).toBe(1);
     expect(publicRealmBooksFromDoc((await board(r, realmAnnounceDocUrl(island))).doc()).map((b) => b.bagUri))
       .toEqual([bag]);

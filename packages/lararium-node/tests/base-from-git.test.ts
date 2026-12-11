@@ -53,7 +53,7 @@ describe.skipIf(coreBlobSkip)("after a re-found, the pool's HEAD stands in for t
   /** One unattended wave over the whole pool, as the watch core's settle sends it, reading HEAD where no base stands. */
   async function poolWave() {
     const scan = scanFiles(rig.scratch, listSourceFiles(rig.bagDir)!, RIG_BAG, rig.tree, fileToUriForSource(rig.scratch, rig.bagDir), poolHeads(rig.bagDir));
-    const settled = await settleIngest({ source: rig.bagDir, toBag: RIG_BAG, candidates: candidatesOf(scan.rows), did: "did:test", unattended: true }, rig.tree, rig.submitWave);
+    const settled = await settleIngest({ source: rig.bagDir, toBag: RIG_BAG, candidates: candidatesOf(scan.entries), did: "did:test", unattended: true }, rig.tree, rig.submitWave);
     await rig.land();
     return { scan, settled };
   }
@@ -118,15 +118,15 @@ describe.skipIf(coreBlobSkip)("after a re-found, the pool's HEAD stands in for t
   test("the ingest leg after a second re-found: G1 pins from HEAD, G3 ingests, G4 answers conflict both-moved, G5 lands rather than pins", async () => {
     rig.newTree();
     const { scan, settled } = await poolWave();
-    const row = (uri: string) => scan.rows.find((r) => r.uri === uri)!;
-    // Each row the pool holds rides with HEAD's base and says so.
-    expect(row(A).syncedHash).toBe(carrierHash(poolHeads(rig.bagDir)(rig.fileOf(A))!.body));
-    expect((row(A) as { headBase?: boolean }).headBase).toBe(true);
+    const record = (uri: string) => scan.entries.find((r) => r.uri === uri)!;
+    // Each record the pool holds rides with HEAD's base and says so.
+    expect(record(A).syncedHash).toBe(carrierHash(poolHeads(rig.bagDir)(rig.fileOf(A))!.body));
+    expect((record(A) as { headBase?: boolean }).headBase).toBe(true);
     // G1: the disk equals HEAD and the records match it: an echo, and the base pins at HEAD's two sides.
     expect(settled.named.get(A)?.["decision"]).toBe("noop");
     const pinned = rig.tree.base(syncedTreeKey(RIG_BAG, A));
-    expect(pinned?.disk).toBe(row(A).diskHash);
-    expect(pinned?.records).toBe(row(A).syncedRecordsHash ?? row(A).syncedHash);
+    expect(pinned?.disk).toBe(record(A).diskHash);
+    expect(pinned?.records).toBe(record(A).syncedRecordsHash ?? record(A).syncedHash);
     // G3: the records stand at HEAD and the disk moved: the hand's words land.
     expect(settled.named.get(C)?.["decision"]).toBe("ingest");
     expect(wikiSays(C, DISK_EDIT)).toBe(true);
@@ -200,8 +200,8 @@ describe("HEAD reads by commit", () => {
     const tree = { baseAt: () => null } as unknown as Parameters<typeof scanFiles>[3];
     const scan = scanFiles(pool, files, RIG_BAG, tree, (_root, f) => `lar:///ha.ka.ba/ibis/${path.basename(f)}`, poolHeads(pool, counting));
     expect(runs).toEqual(["rev-parse", "cat-file"]);
-    expect(scan.rows.map((r) => r.headBase)).toEqual(files.map(() => true));
-    expect(scan.rows.map((r) => r.syncedHash)).toEqual(scan.rows.map((r) => r.diskHash));
+    expect(scan.entries.map((r) => r.headBase)).toEqual(files.map(() => true));
+    expect(scan.entries.map((r) => r.syncedHash)).toEqual(scan.entries.map((r) => r.diskHash));
   });
 
   test("a pass resolves HEAD once, a commit's words read once, and a moved HEAD reads at the next pass", () => {

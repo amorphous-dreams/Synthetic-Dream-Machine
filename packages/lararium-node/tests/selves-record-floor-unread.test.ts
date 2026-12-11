@@ -2,7 +2,7 @@
  * selves-record-floor-unread — W2 (persona-selves-sealed#/witnesses): a locked floor folds the plane's public acts with no
  * key while the selves record stays unread.
  *
- *   F1  the vessel restarted as a floor (no face lit, no session) reads the plane's public row from its own rest, and its
+ *   F1  the vessel restarted as a floor (no face lit, no session) reads the plane's public entry from its own rest, and its
  *       seat opens nothing; the selves plane names the record `shut`, answers no name, and still opens nothing; a write
  *       refuses by name.
  *   F2  CONTROL: the same rest restarted with the face lit reads the name back through its seat.

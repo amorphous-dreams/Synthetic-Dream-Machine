@@ -1,6 +1,6 @@
 /**
- * swarm-wiki — the swarm's records rest in ONE sealed custody row on this vessel, never a document: a record reads back what
- * wrote it and survives a fresh port (a restart), the row rests sealed, a `writeNew` claim lands once however many writers race
+ * swarm-wiki — the swarm's records rest in ONE sealed custody tiddler on this vessel, never a document: a record reads back what
+ * wrote it and survives a fresh port (a restart), the tiddler rests sealed, a `writeNew` claim lands once however many writers race
  * it, and a prototype-keyed title reads as absent. Every red pairs with a CONTROL.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness
  */
@@ -50,12 +50,12 @@ test("RED: a prototype-keyed title reads as absent, never an inherited member; C
   expect(await wiki.read("$:/lares/swarm/lei/constructor")).toBe("x");
 });
 
-test("RED: a branch's go rows list under its family title, and only its own (a go reader walks them all); CONTROL: another branch's row stays out", async () => {
+test("RED: a branch's go tiddlers list under its family title, and only its own (a go reader walks them all); CONTROL: another branch's tiddler stays out", async () => {
   const { wiki } = stand();
-  const rowA = swarmLeiRecordTitle("push", "feature/x", "a".repeat(64)), rowB = swarmLeiRecordTitle("push", "feature/x", "b".repeat(64));
-  await wiki.writeNew(rowA, "a");
-  await wiki.writeNew(rowB, "b");
+  const tiddlerA = swarmLeiRecordTitle("push", "feature/x", "a".repeat(64)), tiddlerB = swarmLeiRecordTitle("push", "feature/x", "b".repeat(64));
+  await wiki.writeNew(tiddlerA, "a");
+  await wiki.writeNew(tiddlerB, "b");
   await wiki.writeNew(swarmLeiRecordTitle("push", "feature/x/y", "c".repeat(64)), "c");
-  expect([...await wiki.list(`${swarmLeiTitle("push", "feature/x")}/`)].sort()).toEqual([rowA, rowB].sort());
+  expect([...await wiki.list(`${swarmLeiTitle("push", "feature/x")}/`)].sort()).toEqual([tiddlerA, tiddlerB].sort());
   expect(await wiki.list(`${swarmLeiTitle("push", "feature/z")}/`)).toEqual([]);
 });
