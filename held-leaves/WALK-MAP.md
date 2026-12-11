@@ -246,7 +246,7 @@ Each batch ≈ ≤15k tokens of source, except where marked coarse (read an aggr
 3. ✅ **DONE 2026-12-11** (four designs landed on memory/forge/design; step 7 recipe trued to --no-ff earlier; w26-floor-lane truing stays with step 7) · **SLOW** · `gems/design/*` (4 files, ~4k) + `REFOUND.md` + `README.md` + `step-7.md` (~4k). Settle ff-only vs merge; name the after-founding FOLD target.
 
 **Ring B ~ the road, whose fate hangs on Ring A.**
-4. **SLOW** · `step-5b.md` + `tidy.md` (~11.5k). Lift-target for the owed list; 7b items 2–4.
+4. ✅ **DONE 2026-12-11** (step-5b marks trued; the 12-10 approval lifted as a ruling; its later bands folded into the held-out map; tidy ruled: #3 and §3.3-4 move before the re-pour, §5 approved, §2.3-4 deferred, #4 unfolding) · **SLOW** · `step-5b.md` + `tidy.md` (~11.5k). Lift-target for the owed list; 7b items 2–4.
 5. **FAST** · `clocks-map-a`, `clocks-map-b`, `nalu-map` (~15k). Banners ✅: confirm, lift residues, BURN.
 6. **FAST** · `nalu-answers`, `heartwood`, `row-blur`, `pulama-browser` (~16k). Same.
 7. **FAST** · `sol-deep-read` (~13k). Check §S′ names each after-founding band; BURN.
@@ -256,7 +256,7 @@ Each batch ≈ ≤15k tokens of source, except where marked coarse (read an aggr
 11. **FAST, coarse** · `cure-progress.md` (25k as bytes): grep the `Learned:`, `OPEN`, `⏳` lines (~3k), decide the whole ledger.
 
 **Ring C ~ the old-era reads (after the push; before or beside the o-takiage).**
-12. **FAST, coarse** · `refound/otakiage/` (gems.md family table + LIFT-CANON section, ~4k). Confirm KEEP for the deferred o-takiage.
+12. ⏫ **MOVED BEFORE THE RE-POUR** (operator 2026-12-11: the o-takiage runs during the re-founding) · **FAST, coarse** · `refound/otakiage/` (gems.md family table + LIFT-CANON section, ~4k). Confirm KEEP for the deferred o-takiage.
 13. **SLOW** · `swarm-caps`, `swarm-island` (~14k).
 14. **SLOW** · `swarm-sandbox`, `swarm-seams` (~13k). Decide the one folded research tiddler.
 15. **FAST** · `stable-house`, `surviving-forks`, `handoff-scout` (~16k), with otakiage:764.

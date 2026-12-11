@@ -1,5 +1,7 @@
 # Step 5b — the operator's 2026-12-10 approvals, landed before the founding
 
+Trued 2026-12-11 (walk batch 4): HAND E landed (b53b90af3, the operator); glass-clocks, glass-hands, keeper residue and the browser floor accept merged (513acb59e, 81c5a63e2, acbcf1d1b, ac3ffa9ac); heartwood and the floor split merged (881205101); multi-face rides faces-builder-3 (B2b, B4 left); whole run #2 rides CI; step 7 law trued to --no-ff. The approval quote lifted as memory/rulings/2026-12-10-approvals-before-founding; the after-founding list folded into the held-out map's ring two. This note burns at step 7.
+
 Marks (familiar 2026-12-10, checked against bench pulama.founds.once 9c4cabb84+): ✅ landed · 🔄 a hand works it now · ⏳ owed · HAND the operator's own act.
 
 Operator, 2026-12-10, verbatim: "I approve all remaining items: the two dead deny rows; tools rebuild; removing dead env

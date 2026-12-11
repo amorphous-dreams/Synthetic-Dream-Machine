@@ -6,6 +6,8 @@
 4. Low-risk (recommend landing at 7b without further ask): commit build-stamped hashes last; re-home the 5 wikis/ .mem into bags; the light moves (scripts/, root compose files, the duplicate test-architecture doc).
 Say yes/no/change per number; silence holds 1-3 for after the founding.
 
+OPERATOR 2026-12-11 (walk batch 4): #1 ruled no (stands). #2 asked: what files remain (394: 216 project, 165 feedback, 7 reference, 4 user, index_older_era.md, MEMORY.md; every one stands on the stage). #3 MOVES BEFORE THE RE-POUR: the o-takiage dry run per family runs during the re-founding, ahead of the founding's ingest. #4 unfolded, awaiting word. §2.3-4 deferred to a later talk. §5 (the catfood burn) APPROVED. §3.3-4 (stream digests; feedback folds where three share a rule) APPROVED, riding the o-takiage before the re-pour.
+
 # tidy.md - pre-refound tidy proposals (tidy-scout, read-only survey)
 
 Tree read: /home/joshu/sdm-benches/pulama.founds (45 dirty paths). Memory stage read: ~/.lares/projections/faces/joshua-fontany-engineer/wikis/daemon/ha.ka.ba and the claude project memory dir. Everything below is a proposal; nothing was changed. Each list sorts value-to-risk, best first.
