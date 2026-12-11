@@ -1,5 +1,5 @@
 /**
- * browser-invite-seed — THE INVITE A PERSON CARRIES IN (pulama-browser K5 slice 3): a Nexus's floor pin and the bundle digest
+ * browser-invite-seed — THE INVITE A PERSON CARRIES IN: a Nexus's floor pin and the bundle digest
  * the Nexus vouches for, admitted at the keeper by the person's own act at the glass.
  *
  * Both surfaces admit to the mesh by invite (operator ruling 2026-12-10, both-surfaces-invite): the closed beta hands its

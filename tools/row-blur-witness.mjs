@@ -27,7 +27,7 @@
  * same commit (`node tools/row-blur-witness.mjs lower=true`). The floor also names every PERSISTED NAME still owed:
  * a hyphen- or underscore-joined name carrying the word (a fault code, a field, a CSS class, a lar: fragment), and a
  * tracked path carrying it. A name outside that list reads red at once, whatever the counts say, since a persisted
- * name crosses wires and disks; a name the tree no longer holds reads stale until it leaves the list. The end state
+ * name crosses wires and disks; a listed name the tree lacks reads stale until it leaves the list. The end state
  * reads every floor 0 and the list empty.
  *
  * Usage: node tools/row-blur-witness.mjs [list=<area>] [lower=true]
