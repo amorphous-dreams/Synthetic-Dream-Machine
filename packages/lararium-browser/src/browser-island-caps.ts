@@ -71,6 +71,9 @@ export function browserSessionLift(session: BrowserUnlockedSession, opts: {
    *  the door answers the worn face alone. */
   readonly siblingChain?: (face: string) => SessionOwnChain | null;
 } = {}): BrowserSessionLift {
+  // THE WORN-LOCK JOINT (named, uncured): this one book serves every lit face, the worn face's and each sibling's, and the
+  // worn lift owns it. A keeper close of the worn face drops the lift, so the door answers no chain, a sibling's among them,
+  // and sibling sealing stops until the next lift stands, though each sibling's own key stays open.
   const book = new SessionSignBook();
   const { signer, chain } = session;
   const { kind, subject } = sessionAnchorOf(chain);

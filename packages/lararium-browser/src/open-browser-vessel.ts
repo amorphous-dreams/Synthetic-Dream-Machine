@@ -924,7 +924,10 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     ...(litDeviceGroup === null && litDeviceRelation === null ? [] : [{ group: litDeviceGroup, relation: litDeviceRelation, face: sealedCells.face() }]),
     ...[...siblingSeats].filter(([group]) => group !== litDeviceGroup).map(([group, f]) => ({ group, relation: f.relation, face: f.subject })),
   ];
-  /** The session standing for one face subject: the worn face's, or the lit sibling's whose subject it names; null otherwise. */
+  /** The session standing for one face subject: the worn face's, or the lit sibling's whose subject it names; null otherwise.
+   *  FINDING (custody narrowing): the seal layer maps held homes alone (`face: null`, the vessel's key), so no face bag reaches
+   *  this lookup today, the worn face's nor a sibling's; it keeps the node's `sessionOfFace` shape for the day a face bag seals.
+   *  A sibling's session in the book answers the island's asks booked under it (its own chain), never a vessel save. */
   const sessionOfSubject = (subject: string | null): BrowserSaveSession | null => {
     if (subject === null || subject === sealedCells.face()) return sealedCells.session;
     for (const seat of siblingSeats.values()) if (seat.subject === subject) return seat.session;
