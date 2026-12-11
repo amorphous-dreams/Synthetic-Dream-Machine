@@ -9,8 +9,8 @@
  *
  * THE KEEPER'S CLOSE REACHES EVERY LIT FACE (B2c): each light reads its face's custody id (`custodyIdOf`, the face tree's), and
  * `closing` closes each lit sibling under the custody id the keeper names, through its actor, before the keeper locks the key.
- * Owed beyond this seat: per-face sealing (each lit sibling's own device slots, B2b). A sibling's drain drains nothing yet,
- * since no save seals under a sibling's session on this vessel.
+ * EACH LIT SIBLING SEALS UNDER ITS OWN SESSION (B2b, `seal`): its light seats its own session in the vessel's one book before the
+ * island lights it, its close drains its saves before its worker drops, and its teardown unseats it.
  */
 import { faceLives, type FaceLit, type FaceLives } from "@lararium/mesh/face-lifecycle";
 import type { JoinedFaceAuth } from "@lararium/mesh/island-protocol";
@@ -30,6 +30,13 @@ export interface BrowserFaceLivesSeat {
   readonly custodyIdOf: (group: string) => Promise<string | null>;
   /** Compose the island again (the holder's restart). */
   readonly restart: (reason: string) => Promise<unknown>;
+  /** B2b ~ EACH LIT SIBLING SEALS UNDER ITS OWN SESSION: seat the proved sibling's own session (its place session in the one
+   *  book) before the island lights it; drain its saves before its worker drops; unseat it at its teardown. */
+  readonly seal?: {
+    seat(entry: JoinedFaceAuth, live: () => boolean): Promise<void>;
+    drain(group: string, ordinal: number): Promise<void>;
+    unseat(group: string, why: string): void;
+  };
   readonly nonce: string;
   readonly log: (line: string) => void;
 }
@@ -60,13 +67,18 @@ export function browserFaceLives(seat: BrowserFaceLivesSeat): BrowserFaceLives {
       if (!proved) throw new Error(`face h${ordinal} stands shut, or proves nothing here`);
       if (!live()) throw new Error(`face h${ordinal} closed while it lit`);
       const custody = await seat.custodyIdOf(proved.personaGroupId);
+      await seat.seal?.seat(proved, live);
       await seat.island().lightFace(proved);
       entries.set(ordinal, proved);
       return { atomKey: proved.atom.key, custody };
     },
-    drainSaves: async () => {},
+    drainSaves: async (ordinal) => { const entry = entries.get(ordinal); if (entry) await seat.seal?.drain(entry.personaGroupId, ordinal); },
     dropWorker: (_ordinal, atomKey) => seat.island().dropFace(atomKey),
-    teardownHost: (ordinal) => { entries.delete(ordinal); },
+    teardownHost: (ordinal, _opening, why) => {
+      const entry = entries.get(ordinal);
+      entries.delete(ordinal);
+      if (entry) seat.seal?.unseat(entry.personaGroupId, typeof why === "string" ? why : "the face closes");
+    },
     recompose: async (reason) => { await seat.restart(reason); },
     log: seat.log,
   }, { nonce: seat.nonce });

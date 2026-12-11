@@ -98,6 +98,9 @@ import {
 } from "@lararium/mesh/deterministic-doc";
 import { registerCrossroadsPointer } from "@lararium/mesh/who-face";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
+import type { BookedSession } from "@lararium/mesh/session-sign-book";
+import { drainPlans } from "@lararium/mesh/face-lifecycle";
+import type { SessionOwnChain } from "@lararium/mesh/island-protocol";
 import type { PersonaKelEvent } from "@lararium/mesh/persona-kel";
 import { deriveRegisterBags, catalogNamedBags, catalogFaceSlotBags, wornFaceWikiBags } from "@lararium/mesh/register-bags";
 import { personaBagIdFor, personaSiblingBagIds } from "@lararium/mesh/persona-scope";
@@ -129,7 +132,7 @@ import { browserGatePins, type BrowserFacePresentation, fileFloorCard, fileOwnHe
 import { readHearthFloor, floorNexusOf, type HearthFloorRead } from "./browser-floor-read.js";
 import { browserFloorAccept, browserFloorStatus, type BrowserFloorBinding } from "./browser-floor-pin.js";
 import { composeBrowserFacePresentation } from "./browser-face-presentation.js";
-import { browserIslandReceipt, browserSessionLift, type BrowserUnlockedSession } from "./browser-island-caps.js";
+import { browserIslandReceipt, browserSessionLift, sessionAnchorOf, type BrowserUnlockedSession } from "./browser-island-caps.js";
 import { browserDyadDoor, type BrowserFleetFollow } from "./browser-dyad-door.js";
 import { browserLiftsAtPlace, mintBrowserPlaceSession, type PlaceLiftReading } from "./browser-place-session.js";
 import { composeVessel } from "@lararium/mesh/cap-compose";
@@ -593,6 +596,8 @@ export interface BrowserVesselResult extends VesselResult<BrowserVesselIslandPoo
   planeWaits: VesselCoreAssembly["planeWaits"];
   /** THE FACES THIS VESSEL SERVES NOW (B3): the face it boots and every sibling its lit set reads lit. */
   litFaces: () => readonly string[];
+  /** B2b ~ EACH LIT SIBLING'S SEAL SEAT: its PersonaGroup, its relation, and whether its own session stands in the lift's book. */
+  siblingSeals: () => ReadonlyArray<{ readonly group: string; readonly relation: string | null; readonly session: boolean }>;
   /** Hears each move of `planeWaits`; answers its unsubscribe. */
   onPlaneWaitsMoved: VesselCoreAssembly["onPlaneWaitsMoved"];
   reconnect: () => void;
@@ -893,8 +898,10 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // the face's Nexus session stands lifted. Every change books the vessel's own unlocked session while it stands (a
   // tab's own session record waits on the lift's third slice), a save no session booked waits `save-unbooked` in memory
   // until the next lift books it, and the lock flushes the Repo and the rest before the lift drops its signer.
-  type BrowserSaveSession = { readonly id: string; readonly subject: string };
-  const sealedCells: { face: () => string | null; bags: () => readonly string[]; catalog: () => LarDoc | undefined; mounted: (bagId: string) => string | null; session: BrowserSaveSession | null; hold: ((ask: string, verb: string) => () => void) | null } = {
+  // The node's shape (`NodeSaveSession`): a booked session (its signer, anchor, subject and, for a lit sibling, its bare atom key)
+  // with an id the sealed rest keys its waiting saves by.
+  type BrowserSaveSession = BookedSession & { readonly id: string };
+  const sealedCells: { face: () => string | null; bags: () => readonly string[]; catalog: () => LarDoc | undefined; mounted: (bagId: string) => string | null; session: BrowserSaveSession | null; hold: ((ask: string, verb: string, session: BrowserSaveSession) => () => void) | null } = {
     face: () => null, bags: () => [], catalog: () => undefined, mounted: () => null, session: null, hold: null,
   };
   // V3: a bag's document by every name it carries: the layer the mount resolved (a working slot's derived address, a
@@ -908,7 +915,21 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // lift stands (a set of one, the node's table read at its smallest), or none.
   let litDeviceGroup: string | null = null;
   let litDeviceRelation: string | null = null;
-  const litDevices = (): LitDeviceFaces => (litDeviceGroup === null && litDeviceRelation === null ? [] : [{ group: litDeviceGroup, relation: litDeviceRelation, face: sealedCells.face() }]);
+  /** B2b ~ EACH LIT SIBLING'S OWN SEAT, by PersonaGroup: its relation, its bare atom key, and the place session its light seated
+   *  in the lift's one book (null where its place session stood not: its saves wait held, never under another face's key). */
+  const siblingSeats = new Map<string, { readonly relation: string | null; readonly atomKey: string; readonly subject: string | null; readonly chain: SessionOwnChain | null; readonly session: BrowserSaveSession | null; readonly close: () => void }>();
+  const bareAtom = (key: string): string => key.trim().toLowerCase().replace(/^0x/, "");
+  // THE LIT SET the device table reads: the worn face whose lift stands, then each lit sibling (the node's list, isomorphic).
+  const litDevices = (): LitDeviceFaces => [
+    ...(litDeviceGroup === null && litDeviceRelation === null ? [] : [{ group: litDeviceGroup, relation: litDeviceRelation, face: sealedCells.face() }]),
+    ...[...siblingSeats].filter(([group]) => group !== litDeviceGroup).map(([group, f]) => ({ group, relation: f.relation, face: f.subject })),
+  ];
+  /** The session standing for one face subject: the worn face's, or the lit sibling's whose subject it names; null otherwise. */
+  const sessionOfSubject = (subject: string | null): BrowserSaveSession | null => {
+    if (subject === null || subject === sealedCells.face()) return sealedCells.session;
+    for (const seat of siblingSeats.values()) if (seat.subject === subject) return seat.session;
+    return null;
+  };
   // THE SECRET HOME (placement over patterns): this vessel's own secret document maps sealed under its held key, with no
   // face and no session, from the moment an enrollment or an open names it (`browser-secret-home`). The device table and the
   // held homes file through one composition (`browserDeviceFiling`), the path a suite stands.
@@ -988,8 +1009,10 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     },
   });
   const docStoreDoor = vesselDocStoreDoor<BrowserSaveSession>(() => docStorePort.port(), {
-    book: (ask, verb) => sealedCells.hold?.(ask, verb) ?? (() => {}),
+    book: (ask, verb, session) => sealedCells.hold?.(ask, verb, session) ?? (() => {}),
     idPrefix: `docstore-${idbName}`,
+    // EACH HAT ITS OWN HOLDER: a lit sibling's bag opens under its own atom key in the island; the worn face's under none.
+    faceKeyOf: (subject) => { for (const seat of siblingSeats.values()) if (subject !== null && seat.subject === subject) return seat.atomKey; return undefined; },
   });
   const sealedRest = composeSealedRest<BrowserSaveSession>({
     inner: vesselFate,
@@ -1124,7 +1147,11 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   let floorKeyGrant = await standFloorKey();
   // R2's booking, by the change's own writer (T4): a change this replica made books the vessel's unlocked session while
   // it stands, and a peer's change books its peer writer and rests as received under that session.
-  sealedRest.watch(repo, () => sealedCells.session);
+  // THE SESSION STANDING FOR ONE DOCUMENT (the node's `standingSaveSessionFor`): the one that wears its bag's face.
+  sealedRest.watch(repo, (documentId) => {
+    const bag = sealedBagOf(documentId);
+    return bag === null || bag.held !== undefined ? sealedCells.session : sessionOfSubject(bag.face);
+  });
   emit("repo-open");
 
   // ── Keypair (WebCrypto substrate) + founding (the personaGroup capability) ───
@@ -2292,12 +2319,15 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         const closeSession = unlocked.close;
         // THE LIFT SEATS NO CUSTODY WRITE: the worn face's veil archive rests in its island's own custody, so no island hands
         // this worker an Archive to seal.
-        const lift = browserSessionLift(unlocked.session);
+        const lift = browserSessionLift(unlocked.session, {
+          // EACH HAT ITS OWN CHAIN (B2b): a lit sibling's call reads its own place chain, never the worn face's.
+          siblingChain: (face) => { for (const seat of siblingSeats.values()) if (seat.atomKey === bareAtom(face)) return seat.chain; return null; },
+        });
         const lifted = await composeVessel(islandLiftStack(islandVessel, lift.lift));
         // R1 · R2: while the lift stands, the worn face's wiki bags map sealed and the vessel's session books each change;
         // every save that waited for a session seals under it now. The face reads by its subject at the session's anchor.
         const face = lift.subject;
-        const session: BrowserSaveSession = { id: `browser-session-${crypto.randomUUID()}`, subject: face };
+        const session: BrowserSaveSession = { ...lift.booked, id: `browser-session-${crypto.randomUUID()}` };
         sealedCells.face = () => face;
         // THE LIT FACE'S DEVICE DAEMON DOCUMENTS seal under its key while the lift stands (the node's law, isomorphic by intent).
         litDeviceGroup = wornGroup;
@@ -2313,7 +2343,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         // A CATALOG RECORD NAMES A DOCUMENT AT ONCE: each catalog change moves the map, so a held save a new record alone names lands then.
         unwatchCatalogNames();
         unwatchCatalogNames = watchCatalogNames(catalogHandle, () => mapMoved());
-        sealedCells.hold = (ask, verb) => lift.hold(ask, verb);
+        sealedCells.hold = (ask, verb, by) => lift.hold(ask, verb, by);
         sealedCells.session = session;
         mapMoved();
         for (const named of slotDocsNamed.values()) for (const documentId of named) void sealedRest.sealMapped(documentId, session).catch(() => { /* it seals at its next booked save */ });
@@ -2431,6 +2461,47 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
             return proved ?? null;
           },
           island: () => daemon,
+          // B2b ~ EACH LIT SIBLING SEALS UNDER ITS OWN SESSION: its place session seats in the lift's one book before the island
+          // lights it (the node's `litSibling` + `siblingSessions`), its close drains its own saves, and its teardown unseats it.
+          seal: {
+            seat: async (entry, live) => {
+              const group = entry.personaGroupId;
+              const atomKey = bareAtom(entry.atom.key);
+              const prior = siblingSeats.get(group);
+              if (prior && prior.atomKey === atomKey) return;
+              if (prior) { siblingSeats.delete(group); prior.close(); }
+              const minted = await mintBrowserPlaceSession({ idbName, personaGroup: group, atomKey: entry.atom.key });
+              if ("refusal" in minted) {
+                console.log(`[sealed-rest] face ${group.slice(0, 12)}…'s place session stands not (${minted.refusal}): its saves wait in memory, never clear`);
+                if (live()) siblingSeats.set(group, { relation: entry.faceRelation ?? null, atomKey, subject: null, chain: null, session: null, close: () => {} });
+                mapMoved();
+                return;
+              }
+              if (!live()) { minted.close(); return; }
+              const { kind, subject } = sessionAnchorOf(minted.session.chain);
+              const session: BrowserSaveSession = { signer: minted.session.signer, anchor: { kind }, subject, face: atomKey, id: `browser-sibling-session-${crypto.randomUUID()}` };
+              siblingSeats.set(group, { relation: entry.faceRelation ?? null, atomKey, subject, chain: minted.session.chain, session, close: minted.close });
+              mapMoved();
+              reverdict();
+              void sealedRest.rebook(session).catch((e: unknown) => console.log(`[sealed-rest] a sibling's waiting save stays in memory: ${e instanceof Error ? e.message : String(e)}`));
+            },
+            drain: async (group, ordinal) => {
+              const seat = siblingSeats.get(group);
+              if (!seat || seat.subject === null) return;
+              const docs = [...new Set([...Object.keys(repo.handles), ...sealedRest.store.waitingDocuments()])].filter((id) => sealedBagOf(id)?.face === seat.subject);
+              await drainPlans(ordinal, [{ session: seat.session, docs }], { drain: (session, ids) => sealedRest.drain(session, ids), waiting: (id) => sealedRest.store.waiting(id) });
+            },
+            unseat: (group, why) => {
+              const seat = siblingSeats.get(group);
+              if (!seat) return;
+              siblingSeats.delete(group);
+              (seat.session?.signer as { drop?: () => void } | undefined)?.drop?.();
+              seat.close();
+              mapMoved();
+              reverdict();
+              console.log(`[sealed-rest] face ${group.slice(0, 12)}…'s session leaves the book (${why})`);
+            },
+          },
           dropMounted: async () => { if (bootedAtomKey) await daemon.dropFace(bootedAtomKey); },
           restart: (reason) => daemonHolder.restart(reason),
           custodyIdOf: (group) => faceTreeIdOf(idbName, group),
@@ -2998,6 +3069,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     crossed: () => relayAdapter?.session != null,
     planeWaits: result.assembly.planeWaits,
     litFaces: () => [...(bootedFace ? [bootedFace] : []), ...(faceLivesNow?.litGroups() ?? [])],
+    siblingSeals: () => [...siblingSeats].map(([group, seat]) => ({ group, relation: seat.relation, session: seat.session !== null })),
     onPlaneWaitsMoved: result.assembly.onPlaneWaitsMoved,
     reconnect: () => { if (relayAdapter) relayAdapter.represent(relayAdapter.presentation); },
     connectionState,
