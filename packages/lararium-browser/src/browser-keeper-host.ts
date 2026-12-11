@@ -37,7 +37,7 @@ import {
   overwriteEveryFaceCustody, readFaceIndexEntries, standUnnamedFace, unlockFaceCustody,
 } from "./browser-face-custody.js";
 import { browserKeeperHolder } from "./browser-keeper-holder.js";
-import { admitImage, gateImage, isImageDigest, unadmitImage } from "./browser-keeper-admit.js";
+import { admitFloor, admitImage, gateRoots, readAdmittedRoots, isFloorManifest, isFloorNexus, isImageDigest, unadmitFloor, unadmitImage, type AdmittedRoots, type FloorRoot, type ServedRoots } from "./browser-keeper-admit.js";
 import { browserWardKeyMint, browserWardKeySign, browserWardSignOnTree } from "./browser-ward.js";
 import { mintBrowserWardedRoot, openBrowserWardedRoot } from "./browser-ward-tree.js";
 import { isKeeperRoute, type KeeperRoute } from "./keeper-seat.js";
@@ -50,23 +50,27 @@ interface StoreKeeper {
   readonly server: KeeperServer;
   readonly holder: { settled(): Promise<void> };
   life: string | null;
-  /** The image bound to the newest vessel door (`browser-bundle-closure.ts`, read by the keeper worker); null where none verified. */
-  image: string | null;
+  /** The roots bound to the newest vessel door (`browser-bundle-closure.ts`, read by the keeper worker): its image and served
+   *  floor, each null where none read. */
+  served: ServedRoots;
+  /** The floor pins this place admits as the keeper last read or wrote them, innermost-first; null until a read lands. */
+  floors: readonly FloorRoot[] | null;
   index: number;
   readonly doors: Set<KeeperActPort>;
 }
 
-/** What binds to each vessel door: the image the keeper worker verified for the bundle that vessel runs (null: none verified). */
-export interface KeeperDoorReport { readonly image: string | null }
+/** What binds to each vessel door: the image the keeper worker verified for the bundle that vessel runs and the floor the
+ *  origin's seed names (each null: none read). */
+export type KeeperDoorReport = ServedRoots;
 
-/** A session channel whose hello carries the door's image, over anything the vessel's offer names. */
-function reportingImage(channel: KeeperChannel, image: string | null): KeeperChannel {
+/** A session channel whose hello carries the door's roots, over anything the vessel's offer names. */
+function reportingRoots(channel: KeeperChannel, served: ServedRoots): KeeperChannel {
   return {
     send: (frame) => channel.send(frame),
     onFrame: (listener) => channel.onFrame((f) => {
       if (f.t !== "hello") { listener(f); return; }
       const offer = f["offer"] !== null && typeof f["offer"] === "object" ? f["offer"] as Record<string, unknown> : {};
-      listener({ ...f, offer: { ...offer, image } });
+      listener({ ...f, offer: { ...offer, image: served.image, floor: served.floor } });
     }),
     onClose: (listener) => channel.onClose(listener),
     close: () => channel.close(),
@@ -135,8 +139,12 @@ const ticketOf = (): string => [...crypto.getRandomValues(new Uint8Array(16))].m
 /** The page's hand verbs at the keeper (the node's `pulama status`, `pulama lock [faces…]`, `pulama admit`, `pulama unadmit`). */
 export type KeeperHandVerb = "status" | "lock" | "admit" | "unadmit";
 
-/** The hand's arguments: the store where the keeper holds several, faces for a lock, an image for an admit or unadmit. */
-export interface KeeperHandArgs { readonly store?: string; readonly faces?: readonly number[]; readonly force?: boolean; readonly image?: string }
+/** The hand's arguments: the store where the keeper holds several, faces for a lock, an image for an admit or unadmit, or a
+ *  floor pin (`floor`, its manifest, at `nexus`; an absent or null Nexus names the anon floor). */
+export interface KeeperHandArgs {
+  readonly store?: string; readonly faces?: readonly number[]; readonly force?: boolean; readonly image?: string;
+  readonly floor?: string; readonly nexus?: string | null;
+}
 
 /** What the hand's `status` reads: the place's standing, each lit face by ordinal, and each face closing with its unanswered count. */
 export interface KeeperHandStatus {
@@ -144,6 +152,8 @@ export interface KeeperHandStatus {
   readonly faces: ReadonlyArray<{ readonly face: number; readonly fcid: string; readonly lit: boolean }>;
   readonly closing: ReadonlyArray<{ readonly face: number; readonly unanswered: number; readonly note: string }>;
   readonly sessions: number;
+  /** The admitted roots (images, floor pins innermost-first), where the place stands unlocked to read them. */
+  readonly roots?: AdmittedRoots;
 }
 
 export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader } = {}): {
@@ -170,22 +180,31 @@ export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader } = 
 
   const mirrorOf = (idbName: string, k: StoreKeeper): KeeperMirrorWire => ({
     place: browserCustodyUnlocked(idbName), slot: openedCustodySlot(idbName), faces: heldFaceEntries(idbName), index: k.index,
+    ...(k.floors !== null ? { floors: k.floors.map((f) => ({ nexus: f.nexus, manifest: f.manifest })) } : {}),
   });
+  /** Hold the roots the keeper just read or wrote, and tell every door where the floor pins moved. */
+  const holdRoots = (idbName: string, k: StoreKeeper, roots: AdmittedRoots | null): void => {
+    if (roots === null) return;
+    const was = JSON.stringify(k.floors);
+    k.floors = roots.floors;
+    if (JSON.stringify(k.floors) !== was) { const mirror = mirrorOf(idbName, k); for (const door of k.doors) door.postMessage({ t: "mirror", mirror } satisfies KeeperToVessel); }
+  };
 
   const storeFor = (idbName: string): Promise<StoreKeeper> => {
     const standing = stores.get(idbName);
     if (standing) return standing;
     const made = (async (): Promise<StoreKeeper> => {
-      const keeper: StoreKeeper = { server: null as unknown as KeeperServer, holder: null as unknown as StoreKeeper["holder"], life: null, image: null, index: 0, doors: new Set() };
+      const keeper: StoreKeeper = { server: null as unknown as KeeperServer, holder: null as unknown as StoreKeeper["holder"], life: null, served: { image: null, floor: null }, floors: null, index: 0, doors: new Set() };
       const holder = await browserKeeperHolder(idbName, { life: () => keeper.life });
       (keeper as { holder: StoreKeeper["holder"] }).holder = holder;
       const server = serveKeeper({
         holder, derives: [FLOOR_REST_KEY_INFO],
         gate: {
           admit: async (offer) => {
-            // THE IMAGE GATES FIRST: only a bundle this place admits gets a session (`browser-keeper-admit.ts`).
-            const image = (offer as { readonly image?: unknown } | null)?.image;
-            const gated = await gateImage(idbName, typeof image === "string" ? image : null);
+            // THE ROOTS GATE FIRST: only a bundle and a floor this place admits get a session (`browser-keeper-admit.ts`).
+            const o = offer as { readonly image?: unknown; readonly floor?: unknown } | null;
+            const gated = await gateRoots(idbName, { image: typeof o?.image === "string" ? o.image : null, floor: typeof o?.floor === "string" ? o.floor : null });
+            holdRoots(idbName, keeper, gated.roots);
             if (!gated.ok) return { ok: false, reading: gated.reading, why: gated.why };
             const index = await readFaceIndexEntries(idbName);
             const parsed = litFacesOf([...Array(index.length + 1).keys()]);
@@ -207,7 +226,7 @@ export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader } = 
     return made;
   };
 
-  const serve = (port: KeeperActPort, report: KeeperDoorReport = { image: null }): void => {
+  const serve = (port: KeeperActPort, report: KeeperDoorReport = { image: null, floor: null }): void => {
     let opened: { readonly idbName: string; readonly keeper: Promise<StoreKeeper> } | null = null;
     port.addEventListener("message", (event: MessageEvent) => {
       const msg = event.data as VesselToKeeper | null;
@@ -220,14 +239,14 @@ export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader } = 
         // the last one went, so the life an open names holds the store now.
         // A NEWER VESSEL'S OPEN lets every route an older vessel's tickets named go.
         for (const [ticket, held] of routes) if (held.store === msg.idbName && held.door !== port) routes.delete(ticket);
-        void keeper.then((k) => { k.life = msg.life; k.image = report.image; k.doors.add(port); port.postMessage({ t: "mirror", mirror: mirrorOf(msg.idbName, k) } satisfies KeeperToVessel); });
+        void keeper.then((k) => { k.life = msg.life; k.served = report; k.doors.add(port); port.postMessage({ t: "mirror", mirror: mirrorOf(msg.idbName, k) } satisfies KeeperToVessel); });
         return;
       }
       if (!opened) return;
       const { idbName, keeper } = opened;
       if (msg.t === "dial") {
         const channelPort = event.ports[0];
-        if (channelPort) void keeper.then((k) => k.server.accept(reportingImage(keeperPortChannel(channelPort as unknown as KeeperPort), report.image)));
+        if (channelPort) void keeper.then((k) => k.server.accept(reportingRoots(keeperPortChannel(channelPort as unknown as KeeperPort), report)));
         return;
       }
       if (msg.t === "drop") {
@@ -287,6 +306,7 @@ export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader } = 
         faces: index.flatMap((e, face) => (e ? [{ face, fcid: e.fcid, lit: lit.has(e.fcid) }] : [])),
         closing: k.server.closing(),
         sessions: k.server.sessions(),
+        ...(browserCustodyUnlocked(named) ? { roots: await readAdmittedRoots(named) } : {}),
       };
       return status;
     }
@@ -297,16 +317,30 @@ export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader } = 
       return answers;
     }
     if (verb === "admit" || verb === "unadmit") {
-      // AN ADMISSION READS AND WRITES UNDER THE PLACE TREE, so the person unlocked it at the glass first; the hand admits the
-      // image bound to the newest vessel door unless it names one.
+      // AN ADMISSION READS AND WRITES UNDER THE PLACE TREE, so the person unlocked it at the glass first. A hand naming a floor
+      // admits or ends that floor pin; one naming none admits the image bound to the newest vessel door unless it names one.
       if (!browserCustodyUnlocked(named)) throw new PulamaRefused("pulama-locked", "the place rests locked: unlock it, then admit");
-      if (verb === "admit") {
-        const image = args.image ?? k.image;
-        if (!isImageDigest(image)) throw new PulamaRefused("pulama-image-unverified", "no vessel door carries a verified image, and the hand named none");
-        return { reading: "admitted", image, admitted: await admitImage(named, image, "hand") };
+      if (args.floor !== undefined || (verb === "unadmit" && args.nexus !== undefined)) {
+        const nexus = args.nexus ?? null;
+        if (!isFloorNexus(nexus)) throw new PulamaRefused("pulama-frame-malformed", "a floor pin's Nexus reads as its AID (nexus=nexus-<hex>), or stands absent for the anon floor");
+        if (verb === "unadmit") { const roots = await unadmitFloor(named, nexus); holdRoots(named, k, roots); return { reading: "unadmitted", nexus, admitted: roots }; }
+        const floor = args.floor === "served" ? k.served.floor : args.floor;
+        if (!isFloorManifest(floor)) throw new PulamaRefused("pulama-frame-malformed", "admit floor=<manifest sha256> (or floor=served, the floor this origin's seed names)");
+        const roots = await admitFloor(named, { nexus, manifest: floor }, "hand");
+        holdRoots(named, k, roots);
+        return { reading: "admitted", nexus, floor, admitted: roots };
       }
-      if (!isImageDigest(args.image)) throw new PulamaRefused("pulama-frame-malformed", "unadmit names the image it ends (image=<sha256>)");
-      return { reading: "unadmitted", image: args.image, admitted: await unadmitImage(named, args.image) };
+      if (verb === "admit") {
+        const image = args.image ?? k.served.image;
+        if (!isImageDigest(image)) throw new PulamaRefused("pulama-image-unverified", "no vessel door carries a verified image, and the hand named none");
+        const roots = await admitImage(named, image, "hand");
+        holdRoots(named, k, roots);
+        return { reading: "admitted", image, admitted: roots };
+      }
+      if (!isImageDigest(args.image)) throw new PulamaRefused("pulama-frame-malformed", "unadmit names the image it ends (image=<sha256>) or the floor pin (nexus=…)");
+      const roots = await unadmitImage(named, args.image);
+      holdRoots(named, k, roots);
+      return { reading: "unadmitted", image: args.image, admitted: roots };
     }
     throw new PulamaRefused("needs-the-human", `the keeper's hand holds no verb ${JSON.stringify(verb)}`);
   };

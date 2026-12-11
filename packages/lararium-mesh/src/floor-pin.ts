@@ -837,6 +837,12 @@ export interface VesselFloorArgs {
   /** This boot's identity and the gate its attempt record passes: present, a staged floor mounts under one attempt per boot
    *  (`claimStagedFloor`); absent, the accept mounts as it reads. */
   readonly attempt?:  { readonly boot: string; readonly floorKey: () => FloorKeyRefusal | null; readonly flush?: () => Promise<void> };
+  /**
+   * THE KEEPER'S ADMITTED FLOOR PINS (pulama-browser K5): present, a Nexus accept mounts only where its manifest stands admitted
+   * at that Nexus; an accept the keeper never admitted mounts genesis and names why. Null from the reader: no admission read
+   * yet, and the accept mounts as it reads. Absent where no keeper admits floors (the node, whose image carries its floor).
+   */
+  readonly admits?:   (nexus: string, manifest: string) => boolean | null;
 }
 
 /**
@@ -858,6 +864,10 @@ export async function vesselFloorCid(args: VesselFloorArgs): Promise<string | nu
   const pick = floorCidToMount({ daemonDoc, pick: args.pick, genesis: genesisFloorCidOf(args.islandDoc()) });
   if (pick.note) console.info(`[floor] ${pick.note}`);
   if (pick.source !== "accept") return null;
+  if (args.admits && "nexus" in args.pick && args.pick.nexus !== null && pick.cid !== null && args.admits(args.pick.nexus, pick.cid) === false) {
+    console.info(`[floor] floor-unadmitted: the accept ${pick.cid.slice(0, 12)}… at Nexus ${args.pick.nexus.slice(0, 12)}… stands among no floor pin the keeper admits, so genesis mounts (pulama admit floor=… nexus=…)`);
+    return null;
+  }
   if (!args.attempt || !daemonChange || !("nexus" in args.pick) || args.pick.nexus === null) return pick.cid;
   // ONE ATTEMPT PER BOOT: a staged floor mounts only once this boot's identity rests beside it.
   const doc = daemonDoc;

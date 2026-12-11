@@ -53,10 +53,12 @@ const keeperWorker = async (): Promise<Worker> => {
 };
 /** The image the keeper worker read for the bundle its vessels run (`browser-bundle-closure.ts`); the fixture takes it per door. */
 const IMAGE = "a".repeat(64);
-/** One vessel's dial: a fresh act door, its far end handed to the keeper with the image bound to it. */
-const dial = (keeper: Worker, idbName: string, image: string | null = IMAGE): BrowserKeeperClient => {
+/** The floor manifest the origin's seed names, as the keeper worker read it; the fixture takes it per door too. */
+const FLOOR = "f".repeat(64);
+/** One vessel's dial: a fresh act door, its far end handed to the keeper with the roots bound to it. */
+const dial = (keeper: Worker, idbName: string, image: string | null = IMAGE, floor: string | null = FLOOR): BrowserKeeperClient => {
   const { port1, port2 } = new MessageChannel();
-  keeper.postMessage({ t: "vessel", image }, [port2]);
+  keeper.postMessage({ t: "vessel", image, floor }, [port2]);
   const client = dialBrowserKeeper({ idbName, port: port1 });
   clients.push(client);
   return client;
@@ -292,7 +294,7 @@ describe("the browser keeper worker", () => {
     admitted.dispose();
     // NO SESSION REACHES THE ADMISSIONS: a vessel that could write them would admit itself.
     const vessel = dial(keeper, idbName);
-    expect(await refusal(readKeystoreRecord(idbName, "admitted-images")), "the session refuses the keeper's own row").toBe("needs-the-human");
+    expect(await refusal(readKeystoreRecord(idbName, "admitted-roots")), "the session refuses the keeper's own row").toBe("needs-the-human");
     vessel.dispose();
     // THE HAND ENDS AN ADMISSION: the bundle's next dial gets no session.
     expect(await hand(keeper, "unadmit", { image: OTHER })).toMatchObject({ reading: "unadmitted", image: OTHER });
@@ -304,4 +306,48 @@ describe("the browser keeper worker", () => {
     expect(await hand(keeper, "lock")).toEqual({ reading: "locked", place: true });
     expect(await refusal(hand(keeper, "admit", { image: OTHER })), "a locked place").toBe("pulama-locked");
   }, SLOW);
+
+  it("KW10: the floor stands admission's second root — the founding pins the served floor innermost, Nexus pins stack outward, the mirror carries them", async () => {
+    const { idbName } = await foundedStore();
+    const keeper = await keeperWorker();
+    const NEXT = "e".repeat(64);
+    const NEXUS_A = `nexus-${"1".repeat(64)}`, NEXUS_B = `nexus-${"2".repeat(64)}`;
+    // THE FOUNDING ADMITS BOTH ROOTS: the image and the served floor, as the anon pin.
+    const first = dial(keeper, idbName);
+    await unlockBrowserCustody(idbName, [ROUTE]);
+    expect(await readKeystoreRecord(idbName, "secret-home"), "the founding roots read the place").toEqual(KEY);
+    expect(first.mirror().floors, "the mirror carries the admitted pins").toEqual([{ nexus: null, manifest: FLOOR }]);
+    first.dispose();
+    // ANOTHER SERVED FLOOR under the admitted image gets no session.
+    const moved = dial(keeper, idbName, IMAGE, NEXT);
+    expect(await refusal(readKeystoreRecord(idbName, "secret-home")), "an unadmitted floor").toBe("sealed-locked");
+    moved.dispose();
+    const unread = dial(keeper, idbName, IMAGE, null);
+    expect(await refusal(readKeystoreRecord(idbName, "secret-home")), "no floor read").toBe("sealed-locked");
+    unread.dispose();
+    // A NEXUS PIN naming that floor admits it; the pins stack innermost-first, one per Nexus, a second at one Nexus in place.
+    expect(await hand(keeper, "admit", { floor: NEXT, nexus: NEXUS_A })).toMatchObject({ reading: "admitted", nexus: NEXUS_A, floor: NEXT });
+    const pinned = await hand(keeper, "admit", { floor: FLOOR, nexus: NEXUS_B }) as { admitted: { floors: unknown[] } };
+    expect(pinned.admitted.floors.map((f) => (f as { nexus: string | null }).nexus)).toEqual([null, NEXUS_A, NEXUS_B]);
+    const replaced = await hand(keeper, "admit", { floor: NEXT, nexus: NEXUS_B }) as { admitted: { floors: Array<{ nexus: string | null; manifest: string }> } };
+    expect(replaced.admitted.floors.map((f) => [f.nexus, f.manifest])).toEqual([[null, FLOOR], [NEXUS_A, NEXT], [NEXUS_B, NEXT]]);
+    const served = dial(keeper, idbName, IMAGE, NEXT);
+    expect(await readKeystoreRecord(idbName, "secret-home"), "a Nexus pin's floor serves").toEqual(KEY);
+    expect(served.mirror().floors?.length, "the dial's mirror carries every pin").toBe(3);
+    // THE MIRROR MOVES LIVE: an unadmit tells the standing door, and its floor listener hears it.
+    const heard = new Promise<void>((resolve) => { const off = served.onFloors(() => { off(); resolve(); }); });
+    expect(await hand(keeper, "unadmit", { nexus: NEXUS_A })).toMatchObject({ reading: "unadmitted", nexus: NEXUS_A });
+    await heard;
+    expect(served.mirror().floors, "the pin left the mirror").toEqual([{ nexus: null, manifest: FLOOR }, { nexus: NEXUS_B, manifest: NEXT }]);
+    served.dispose();
+    // THE STATUS READS THE ROOTS while the place stands unlocked; a malformed Nexus refuses by name.
+    expect((await hand(keeper, "status") as { roots?: { floors: unknown[] } }).roots?.floors.length).toBe(2);
+    expect(await refusal(hand(keeper, "admit", { floor: NEXT, nexus: "not-a-nexus" })), "a malformed Nexus").toBe("pulama-frame-malformed");
+    // THE ANON PIN ENDS by hand; the served floor then stands among no pin, and its dial gets no session.
+    expect(await hand(keeper, "unadmit", { nexus: null })).toMatchObject({ reading: "unadmitted", nexus: null });
+    const bare = dial(keeper, idbName, IMAGE, FLOOR);
+    expect(await refusal(readKeystoreRecord(idbName, "secret-home")), "an ended anon pin").toBe("sealed-locked");
+    bare.dispose();
+  }, SLOW);
+
 });

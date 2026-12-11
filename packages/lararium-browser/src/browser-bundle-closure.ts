@@ -81,3 +81,32 @@ export async function readServedBundle(ports: ServedBundlePorts): Promise<Served
   }
   return { ok: true, image: await sha(record), files: closure.files.length };
 }
+
+/** The served path of the genesis seed the page boots (the hearth's Pronaos, or the dev route). */
+export const GENESIS_SEED_PATH = "/genesis/seed.json";
+/** The seed record that witnesses the genesis floor manifest's CID (mesh `GENESIS_FLOOR_TIDDLER`, which the vessel's island reads). */
+const GENESIS_FLOOR_TITLE = "lar:///ha.ka.ba/bags/floor/genesis-cid-floor";
+
+/** The floor the origin served, or the reading of why none reads. */
+export type ServedFloor =
+  | { readonly ok: true; readonly floor: string }
+  | { readonly ok: false; readonly reading: "genesis-seed-absent" | "genesis-floor-unnamed"; readonly why: string };
+
+/**
+ * Read THE FLOOR THIS ORIGIN SERVES (pulama-browser K5, admission's second root): the floor manifest's CID the genesis seed
+ * names, by the same witness record the vessel's island reads (`genesisFloorCidOf`). The manifest content-addresses every
+ * engine, plugin and record byte beneath it, and the vessel re-hashes each blob it fetches against its CID, so this one CID
+ * stands for the whole floor the vessel mounts at genesis.
+ */
+export async function readServedFloor(ports: Pick<ServedBundlePorts, "origin" | "fetchFn">): Promise<ServedFloor> {
+  const doFetch = ports.fetchFn ?? globalThis.fetch.bind(globalThis);
+  const res = await doFetch(`${ports.origin}${GENESIS_SEED_PATH}`, { cache: "no-store" }).catch(() => null);
+  if (!res?.ok) return { ok: false, reading: "genesis-seed-absent", why: `this origin serves no ${GENESIS_SEED_PATH}` };
+  let seed: unknown;
+  try { seed = JSON.parse(new TextDecoder().decode(new Uint8Array(await res.arrayBuffer()))); } catch { seed = null; }
+  const witness = (seed as { tiddlers?: Record<string, { tiddler?: { cid?: unknown } } | undefined> } | null)?.tiddlers?.[GENESIS_FLOOR_TITLE];
+  const cid = witness?.tiddler?.cid;
+  return typeof cid === "string" && HEX64.test(cid)
+    ? { ok: true, floor: cid }
+    : { ok: false, reading: "genesis-floor-unnamed", why: `${GENESIS_SEED_PATH} names no genesis floor manifest` };
+}

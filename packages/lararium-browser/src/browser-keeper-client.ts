@@ -120,11 +120,13 @@ export function dialBrowserKeeper(a: { readonly idbName: string; readonly port: 
     if (typeof raw === "object" && raw !== null) for (const [k, v] of Object.entries(raw)) if (v instanceof Uint8Array) children[k] = v;
   };
 
+  const floorListeners = new Set<() => void>();
   const setMirror = (next: KeeperMirrorWire): void => {
     const before = mirror;
     mirror = next;
     tellPlaceStanding(idbName, before, next);
     tellFaceSeats(idbName, before, next);
+    if (JSON.stringify(before.floors ?? null) !== JSON.stringify(next.floors ?? null)) for (const listener of [...floorListeners]) listener();
   };
   const post = (msg: VesselToKeeper, transfer: Transferable[] = []): void => port.postMessage(msg, transfer);
 
@@ -244,12 +246,13 @@ export function dialBrowserKeeper(a: { readonly idbName: string; readonly port: 
     session,
     act,
     actNow: (name, args, next) => {
-      setMirror({ ...next(mirror), index: mirror.index });
+      setMirror({ ...(mirror.floors ? { floors: mirror.floors } : {}), ...next(mirror), index: mirror.index });
       void act(name, args).catch((e: unknown) => console.warn(`[keeper-client] the keeper refused ${name}:`, e instanceof Error ? e.message : e));
     },
     mirror: () => mirror,
     route,
     onClosing: (listener) => { closingListeners.add(listener); return () => { closingListeners.delete(listener); }; },
+    onFloors: (listener) => { floorListeners.add(listener); return () => { floorListeners.delete(listener); }; },
     derived: async (domain) => {
       if ((await session()) === null) return null;
       const child = children[domain];
@@ -266,6 +269,7 @@ export function dialBrowserKeeper(a: { readonly idbName: string; readonly port: 
       for (const held of acts.values()) held.reject(new PulamaRefused("pulama-keeper-left", "this vessel left its keeper"));
       acts.clear();
       closingListeners.clear();
+      floorListeners.clear();
       setMirror(EMPTY_MIRROR);
       try { port.close(); } catch { /* already closed */ }
     },

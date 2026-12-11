@@ -317,4 +317,17 @@ describe("one attempt per boot, and par settles a person's staged floor (F6, F7:
     expect(settleStagedFloor(ports, { source: "floor", manifest: BASE.cid }, "boot-1")).toEqual({ act: "none" });
     expect(done.changes).toBe(0);
   });
+  test("RED (pulama-browser K5): a keeper's admitted pins serve each mount — an accept no pin admits mounts genesis and names why; null admits as it reads", async () => {
+    const accepted: FloorPin = { ...genesisPin, manifest: SEED.cid };
+    const home = homeWith(accepted);
+    const daemon = async () => ({ doc: () => home.doc() });
+    const args = (admits?: (nexus: string, manifest: string) => boolean | null) => ({ daemon, islandDoc: () => undefined, pick: { nexus: NEXUS }, ...(admits ? { admits } : {}) });
+    const info = (await import("vitest")).vi.spyOn(console, "info").mockImplementation(() => {});
+    expect(await vesselFloorCid(args() as never), "no keeper: the accept mounts").toBe(SEED.cid);
+    expect(await vesselFloorCid(args((n, m) => n === NEXUS && m === SEED.cid) as never), "an admitted pin mounts").toBe(SEED.cid);
+    expect(await vesselFloorCid(args(() => false) as never), "an unadmitted accept mounts genesis").toBeNull();
+    expect(info.mock.calls.some(([line]) => String(line).includes("floor-unadmitted"))).toBe(true);
+    expect(await vesselFloorCid(args(() => null) as never), "no admission read yet: the accept mounts").toBe(SEED.cid);
+    info.mockRestore();
+  });
 });

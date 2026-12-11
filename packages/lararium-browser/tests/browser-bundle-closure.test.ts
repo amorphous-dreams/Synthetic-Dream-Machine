@@ -4,10 +4,12 @@
  *   · one file whose bytes differ, or that the origin no longer serves, answers `bundle-closure-mismatch` and no image;
  *   · CONTROLS: no record answers `bundle-closure-absent`; a record that names no closure (a path outside the origin, a short
  *     digest) answers `bundle-closure-malformed`; the record reads past every cache, each file through the cache.
+ *   · readServedFloor (admission's second root): the seed's genesis floor witness answers its manifest CID, read past every
+ *     cache; no seed reads `genesis-seed-absent`, a seed naming no floor (or a short CID) `genesis-floor-unnamed`.
  */
 import { describe, expect, test } from "vitest";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
-import { BUNDLE_CLOSURE_PATH, parseBundleClosure, readServedBundle } from "../src/browser-bundle-closure.js";
+import { BUNDLE_CLOSURE_PATH, GENESIS_SEED_PATH, parseBundleClosure, readServedBundle, readServedFloor } from "../src/browser-bundle-closure.js";
 
 const ORIGIN = "https://hearth.example";
 const enc = (s: string): Uint8Array => new TextEncoder().encode(s);
@@ -51,5 +53,19 @@ describe("readServedBundle", () => {
     expect(parseBundleClosure(enc(JSON.stringify({ schema: "lararium-bundle-closure", files: [{ path: "/a.js", sha256: "abc" }] })))).toBeNull();
     expect(parseBundleClosure(enc(JSON.stringify({ schema: "lararium-bundle-closure", files: [] })))).toBeNull();
     expect(parseBundleClosure(enc("not json"))).toBeNull();
+  });
+});
+
+describe("readServedFloor", () => {
+  const seedOf = (cid: unknown): Uint8Array => enc(JSON.stringify({ format: "lararium-genesis-seed", tiddlers: { "lar:///ha.ka.ba/bags/floor/genesis-cid-floor": { tiddler: { title: "lar:///ha.ka.ba/bags/floor/genesis-cid-floor", cid } } } }));
+  test("the seed's floor witness answers the floor manifest's CID, read past every cache", async () => {
+    const asked: Array<[string, RequestCache | undefined]> = [];
+    expect(await readServedFloor({ origin: ORIGIN, fetchFn: originOf({ [GENESIS_SEED_PATH]: seedOf("c".repeat(64)) }, asked) })).toEqual({ ok: true, floor: "c".repeat(64) });
+    expect(asked).toEqual([[`${ORIGIN}${GENESIS_SEED_PATH}`, "no-store"]]);
+  });
+  test("CONTROLS: no seed reads absent; a seed naming no floor, or a short CID, reads unnamed", async () => {
+    expect(await readServedFloor({ origin: ORIGIN, fetchFn: originOf({}) })).toMatchObject({ ok: false, reading: "genesis-seed-absent" });
+    expect(await readServedFloor({ origin: ORIGIN, fetchFn: originOf({ [GENESIS_SEED_PATH]: seedOf("abc") }) })).toMatchObject({ ok: false, reading: "genesis-floor-unnamed" });
+    expect(await readServedFloor({ origin: ORIGIN, fetchFn: originOf({ [GENESIS_SEED_PATH]: enc("{}") }) })).toMatchObject({ ok: false, reading: "genesis-floor-unnamed" });
   });
 });

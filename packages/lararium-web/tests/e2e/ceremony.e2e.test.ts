@@ -383,7 +383,7 @@ test("K3 RED — the console door reads the vessel, and the reset ceremony's typ
 
     // THE DOOR: help lists both holders' rows, and the read names the veil.
     const help = await lares(first, "help");
-    assert.deepEqual(help.data?.entries?.map((e) => `${e.holder}:${e.verb}`), ["page:help", "page:pulama admit", "page:pulama lock", "page:pulama status", "page:pulama unadmit", "vessel:vault status", "page:vessel read", "page:vessel reset"]);
+    assert.deepEqual(help.data?.entries?.map((e) => `${e.holder}:${e.verb}`), ["page:help", "page:pulama admit", "page:pulama admit floor", "page:pulama lock", "page:pulama status", "page:pulama unadmit", "page:pulama unadmit floor", "vessel:vault status", "page:vessel read", "page:vessel reset"]);
     const before = await keyOf(first);
     assert.equal(await keyOf(second), before, "two tabs of one origin read one vessel's key");
     assert.equal((await lares(first, "vessel", "read")).data?.vessel?.standing, "lit");

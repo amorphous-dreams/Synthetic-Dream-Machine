@@ -548,7 +548,7 @@ let keeperFaces: readonly number[] = [];
 
 /** THE KEEPER'S HAND DOOR, the page's own (never a vessel's): one verb, its answer or its refusal by reading. A page that built
  *  no keeper (a tab following another's vessel) holds no hand. */
-function keeperHand(verb: "status" | "lock" | "admit" | "unadmit", args: { readonly faces?: readonly number[]; readonly force?: boolean; readonly image?: string } = {}): Promise<unknown> {
+function keeperHand(verb: "status" | "lock" | "admit" | "unadmit", args: { readonly faces?: readonly number[]; readonly force?: boolean; readonly image?: string; readonly floor?: string; readonly nexus?: string | null } = {}): Promise<unknown> {
   const keeper = keeperWorker;
   if (!keeper) return Promise.reject(new ConsoleRefused("keeper-absent", "this tab built no keeper: the tab that holds this browser's vessel holds its hand"));
   const { port1, port2 } = new MessageChannel();
@@ -575,6 +575,8 @@ function keeperHand(verb: "status" | "lock" | "admit" | "unadmit", args: { reado
  * only to an admitted image (`@lararium/browser/keeper`), and a closure that fails to verify leaves every vessel at its floor.
  */
 let servedImage: string | null = null;
+/** The floor manifest the origin's seed names, as the keeper read it (admission's second root); null where none read. */
+let servedFloor: string | null = null;
 let keeperBundle: Promise<void> | null = null;
 /** Settles once this tab's lead passed the bundle's read and builds its vessel (a follower's port ask waits on it). */
 let vesselStood!: () => void;
@@ -588,6 +590,9 @@ function keeperBesidePage(): Worker {
       if (said?.t !== "bundle") return;
       servedImage = typeof said.image === "string" ? said.image : null;
       if (servedImage === null) console.warn(`[bundle] ${String(said.reading)}: ${String(said.why)}`);
+      const floor = (said as { floor?: unknown }).floor;
+      servedFloor = typeof floor === "string" ? floor : null;
+      if (servedFloor === null) console.warn(`[bundle] ${String((said as { floorReading?: unknown }).floorReading)}: ${String((said as { floorWhy?: unknown }).floorWhy)}`);
       read();
     });
     keeper.addEventListener("error", () => read());
@@ -868,6 +873,13 @@ const pageVerbs = standConsoleVerbs(() => [
     waits: () => !keeperWorker ? ["keeper-absent", "this tab built no keeper: the tab that holds this browser's vessel holds its hand"] as const
       : servedImage ? null : ["pulama-image-unverified", "this page verified no image for the bundle it runs"] as const,
     run: () => keeperHand("unadmit", { image: servedImage! }) },
+  { path: ["pulama", "admit", "floor"], summary: `admit the floor this origin's seed names (${servedFloor ? `${servedFloor.slice(0, 12)}…` : "none read"}) as this browser's anon floor pin, the innermost; the place stands unlocked first`,
+    waits: () => !keeperWorker ? ["keeper-absent", "this tab built no keeper: the tab that holds this browser's vessel holds its hand"] as const
+      : servedFloor ? null : ["pulama-floor-unverified", "the keeper read no floor off this origin's seed"] as const,
+    run: () => keeperHand("admit", { floor: servedFloor!, nexus: null }) },
+  { path: ["pulama", "unadmit", "floor"], summary: "end this browser's anon floor pin at its keeper: a vessel on that floor gets no keys at its next session unless a Nexus pin names it",
+    waits: () => keeperWorker ? null : ["keeper-absent", "this tab built no keeper: the tab that holds this browser's vessel holds its hand"] as const,
+    run: () => keeperHand("unadmit", { nexus: null }) },
   ...keeperFaces.map((face) => ({ path: ["pulama", "close", `h${face}`], summary: `close face h${face} live, in two phases: the vessel flushes its saves and drops the face, then the keeper locks its key`,
     run: () => keeperHand("lock", { faces: [face] }) })),
   { path: ["vessel", "reset"], summary: "return this browser vessel to its anon floor: paints the reset ask, whose ceremony takes the holder's confirmation (this browser's passphrase where it holds custody, typed words where it holds none) and then burns every store this site holds here, in every tab",

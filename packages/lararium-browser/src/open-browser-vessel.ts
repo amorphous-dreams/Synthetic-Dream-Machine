@@ -1022,7 +1022,12 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   const floorArgsFor = (slug: string, islandDoc: () => LarDoc | null | undefined): VesselFloorArgs => {
     let ledger: LarDoc | undefined;
     try { ledger = floorLedger?.doc(); } catch { ledger = undefined; }
-    return { daemon: placeDaemonDoc, islandDoc, pick: recipeFloorNexusOf(ledger, slug, floorNexusOf(homeFloorNexusPin())) };
+    // THE KEEPER'S ADMITTED PINS serve each mount (pulama-browser K5): a Nexus accept mounts only where the keeper admits it.
+    const admits = (nexus: string, manifest: string): boolean | null => {
+      const floors = keeperSeatOf(idbName)?.mirror().floors;
+      return floors ? floors.some((f) => f.nexus === nexus && f.manifest === manifest) : null;
+    };
+    return { daemon: placeDaemonDoc, islandDoc, pick: recipeFloorNexusOf(ledger, slug, floorNexusOf(homeFloorNexusPin())), admits };
   };
   const readStateDoc = async (): Promise<DocHandle<LarDoc>> => {
     const handle = (await openBrowserSecretHome(idbName, repo)).handle;
@@ -2822,6 +2827,16 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       return moves;
     },
   });
+  // AN ADMISSION THAT MOVES re-reads each recipe's floor row (pulama-browser K5): an accept the keeper admits now, or no longer
+  // admits, swaps every island on the floor document's change, as an accept does.
+  const keeperFloors = keeperSeatOf(idbName);
+  if (keeperFloors && result.assembly.islandHandle) {
+    const handle = result.assembly.islandHandle;
+    held.stood.push({ what: "the admitted floors' follow", down: keeperFloors.onFloors(() => {
+      void publishFloorMounts(handle, ["daemon", ...vmManager.inspect().map((w) => w.wikiId)], (slug) => vesselFloorCid(floorArgsFor(slug, () => handle.doc())))
+        .catch((e: unknown) => console.warn(`[floor] the admitted floors moved, and the rows did not re-read: ${e instanceof Error ? e.message : String(e)}`));
+    }) });
+  }
 
   return {
     identity: vesselIdentity,

@@ -29,6 +29,9 @@ export interface KeeperMirror {
   readonly place: boolean;
   readonly slot: string | null;
   readonly faces: ReadonlyArray<readonly [faceKey: string, fcid: string]>;
+  /** THE FLOOR PINS THIS PLACE ADMITS (pulama-browser K5), innermost-first, each its Nexus (null: the anon floor) and manifest
+   *  CID; absent until the keeper read them. The vessel's floor pull-swap mounts a Nexus accept only where it stands here. */
+  readonly floors?: ReadonlyArray<{ readonly nexus: string | null; readonly manifest: string }>;
 }
 
 /** One session the keeper serves this vessel: one operation, its answer or its refusal raised by class. */
@@ -81,6 +84,8 @@ export interface KeeperSeat {
    *  settles (each stops serving that face and flushes its saves), the session answers `face.closed`, and the keeper locks the
    *  key; a face no listener serves answers at once. Answers the unhear. */
   onClosing(listener: (fcid: string) => Promise<void> | void): () => void;
+  /** Hear the admitted floor pins move in the mirror (`KeeperMirror.floors`); answers the unhear. */
+  onFloors(listener: () => void): () => void;
 }
 
 /** The one home a browser keystore's rows rest in, as the keeper's session names it. */
