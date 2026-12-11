@@ -249,7 +249,7 @@ Each batch ≈ ≤15k tokens of source, except where marked coarse (read an aggr
 4. ✅ **DONE 2026-12-11** (step-5b marks trued; the 12-10 approval lifted as a ruling; its later bands folded into the held-out map; tidy ruled: #3 and §3.3-4 move before the re-pour, §5 approved, §2.3-4 deferred, #4 unfolding) · **SLOW** · `step-5b.md` + `tidy.md` (~11.5k). Lift-target for the owed list; 7b items 2–4.
 5. ✅ **DONE 2026-12-11** (banners confirmed against the founding bench; two witness gaps + the frozen-tab lock question folded into the held-out map; nalu-map's nine questions ride nalu-answers (batch 6) and ring two; BURNED) · **FAST** · `clocks-map-a`, `clocks-map-b`, `nalu-map` (~15k). Banners ✅: confirm, lift residues, BURN.
 6. ✅ **DONE 2026-12-11** (banners confirmed; heartwood's nine MUSTs cured and baked; nalu's after-founding moves + the keeper's owed edges folded into the held-out map; the nalu canon's clock drift named in step-7; BURNED) · **FAST** · `nalu-answers`, `heartwood`, `row-blur`, `pulama-browser` (~16k). Same.
-7. **FAST** · `sol-deep-read` (~13k). Check §S′ names each after-founding band; BURN.
+7. ✅ **DONE 2026-12-11** (§S′ named the after-founding bands; seven of Sol's reframes (A7, A9, A8, B-H19, B-H12, B-H14, release-set memo) stood nowhere and now fold into the held-out map; BURNED) · **FAST** · `sol-deep-read` (~13k). Check §S′ names each after-founding band; BURN.
 8. **FAST** · `browser-loading`, `glass-hands` (~14.5k). FOLD the owed tails; BURN.
 9. **SLOW** · `cold-read`, `step-6`, `step-8`, `push-note`, `refound-disk.sh` (~12.5k). These still serve steps 6–8.
 10. **FAST** · `faces-plan`, `faces-ready`, `multi-face` (~8k). FOLD two into one.
