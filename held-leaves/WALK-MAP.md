@@ -257,7 +257,7 @@ Each batch ≈ ≤15k tokens of source, except where marked coarse (read an aggr
 
 **Ring C ~ the old-era reads (after the push; before or beside the o-takiage).**
 12. ⏫ **MOVED BEFORE THE RE-POUR** (operator 2026-12-11: the o-takiage runs during the re-founding) · **FAST, coarse** · `refound/otakiage/` (gems.md family table + LIFT-CANON section, ~4k). Confirm KEEP for the deferred o-takiage.
-13. **SLOW** · `swarm-caps`, `swarm-island` (~14k).
+13. ✅ **DONE 2026-12-11** (both fold into lar:///ha.ka.ba/memory/forge/research/swarm-keeps-not-walls, each idea read against the founding head: keep-not-jail landed in shape as the keeper split; the 2-of-3 root split holds the k-of-n; the rest waits behind stability-first + hospitality; BURNED) · **SLOW** · `swarm-caps`, `swarm-island` (~14k).
 14. **SLOW** · `swarm-sandbox`, `swarm-seams` (~13k). Decide the one folded research tiddler.
 15. **FAST** · `stable-house`, `surviving-forks`, `handoff-scout` (~16k), with otakiage:764.
 16. **FAST** · `test-architecture-design`, `test-estate-measure` (~15k) against `wikis/lararium/…/test-architecture.mem`.
