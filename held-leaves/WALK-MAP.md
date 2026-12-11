@@ -242,7 +242,7 @@ Each batch ≈ ≤15k tokens of source, except where marked coarse (read an aggr
 
 **Ring A ~ rulings first (they decide the rest).**
 1. ✅ **DONE 2026-12-11** (all 15 lifted to `memory/rulings/` + the terra feedback; workspaces-flatten and sensorium-heals-later written from the operator's words; canon homes ride in each tiddler for step 7) · **SLOW** · `gems/INDEX.md`, `gems/rulings/INDEX.md`, all 13 `2026-12-09-*` rulings, `forge-shape`, `claude-feedback-terra…` (~8k). Settle the two missing drafts and the title slugs.
-2. **SLOW** · the 8 `2026-12-10-*` rulings + `catma/streams-and-benches` (~2.5k) + the overlapping project memories (no-rows, hospitality, no-global-now, nakama, terra, familiar-alone-runs-tests: read their tiddlers) (~6k total). Decide FOLD-into-memory vs LIFT per pair.
+2. ✅ **DONE 2026-12-11** (8 rulings + catma landed; no-rows keeps "table row" alone; anon floor stays core; heavy-job catma and familiar-alone-runs-tests burned; ten fallback memories lifted) · **SLOW** · the 8 `2026-12-10-*` rulings + `catma/streams-and-benches` (~2.5k) + the overlapping project memories (no-rows, hospitality, no-global-now, nakama, terra, familiar-alone-runs-tests: read their tiddlers) (~6k total). Decide FOLD-into-memory vs LIFT per pair.
 3. **SLOW** · `gems/design/*` (4 files, ~4k) + `REFOUND.md` + `README.md` + `step-7.md` (~4k). Settle ff-only vs merge; name the after-founding FOLD target.
 
 **Ring B ~ the road, whose fate hangs on Ring A.**
@@ -264,7 +264,7 @@ Each batch ≈ ≤15k tokens of source, except where marked coarse (read an aggr
 17. **FAST** · `ahi-nalu-2-churn`, lares-notes md + scripts + wave-a.out, dam/, octopus-sigils/, workshop-realm-retired/ (~14k).
 18. **FAST, coarse** · `deep-read/deep-read-2026-11-25.md` (1.6k) for the whole deep-read dir; the patch by its diffstat and one `git log -S` probe.
 
-**Ring D ~ the June QA rig (after the re-founding; by sub-dir, coarse).**
+**Ring D ~ the June QA rig: DEFERRED out of this walk (operator 2026-12-11): it waits past the sensorium's heal, a dependency of the new rig.**
 19. **SLOW** · `00-MANIFEST`, `01-TALK-STORY`, `THESIS`, `FORWARD-CHARTER` (~6.5k). This decides how hard the rest gets read.
 20. **SLOW** · `PAPER_infrastructure_as_myth`, `infrastructure-as-myth` (~17k). The LIFT candidate.
 21. **FAST** · qa-rig README, AGENTS, ARCHITECTURE, ENVIRONMENT, DATA-*, DEEPMINE-PLAN, TESTPLAN-*, ablation-rig, HANDOFF_stance, memetic-wikitext (~30k as bytes; skim headers ~10k).
