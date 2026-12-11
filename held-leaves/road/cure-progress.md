@@ -293,3 +293,17 @@ Shape carried from 075beb439/b6efcae9b/75ada4aed/8ea2a632d: the wait names what 
 
 ## shim.tests.read-green (container-reds)
 Cause: merge fa5c406dd restored the dirty-tree refusal that a237dbbe5 burned (sh, ps1, test); the dirty/submodule tests failed on the refusal (moved submodule counts as dirty). Cure: re-applied a237dbbe5 tools hunks; fixture sound.
+
+## run2-curer-b (`lar:///whole.reads-green`, bench heartwood.true, whole run #2 reds)
+- node 17 (carry/contract/kapae two-vault, roll-circle): the tests still passed the burned `grammar` release address (21ba17e37 left cofound three); tests true, cofound's refusal now says "three release addresses".
+- cli one-entry-stays-light 4: floor-cure read `readSocialBootstrap` off the node index (370d1e015); it now rides `@lararium/node/door`.
+- cli rite-command: glass-hands (d37021d5a) says "Ask the person to run"; test true.
+- cli persona-new-composing: 63cf5aa7d ruled a new face founds at the pūlama, so the vessel never prompts an unfounded face's route; the test seeds face 0 in the floor index (a founding stopped midway), the road where the prompt still runs.
+
+## run2-curer-a (`lar:///whole.reads-green`, bench node.reds, whole run #2 reds)
+- [x] 14dafd94e evergreen-boundary ENOBUFS: `git ls-files -z` reads 1.1MB, past execFileSync's 1MB default; that one read takes `maxBuffer: 1 << 28` (doctype.mjs, source-pointer.mjs spell it so). This also cures tools' E9 (same spawn).
+- [x] evergreen findings the read then surfaced (merged branches' comments/canon): lane tags (`pulama-browser K5 slice 3`), "no longer", "the old", "older vessel", "retired"/"once"/dated history in mesh canon (epoch-binding-surfaces, genesis-doc, kahu, hearth-roster) re-worded present-tense; clock ceiling 34 -> 33.
+- [x] 6488ab492 capability-probe (browser-weld-page-wait.test): 7eaecc6dd made the waits clockless; the test still passed `livenessMs` and expected `LIVENESS:` and its fake page held no crash/close listeners. Trued: a silent page stays pending until close answers false.
+- [x] 49ee6c20a domain-registry: genesis-startup-contract.test's manifest wrote `lar-genesis-cas/v1`; now `lararium-genesis-cas` (GENESIS_CAS_MANIFEST_FORMAT). Cures both domain-registry reds (stray detection + versioned literals).
+- [x] c493d340c herm-mesh-reader "reader carried nowhere": `pins.dialDeadlines()` burned with 5492179a3; herm-mesh-reader/forged-anchor drop it.
+- [x] e2e typecheck-witness: herm-floor (ceilings burn; budgets bound the test alone), sealed-session-store, session-wears-the-lit-face, leaf-sibling-sync, meme-realm-bag drop `timeoutMs`/`retryInterval`/`deadlines`; sibling-channel's two orphan "Delay before re-dialing" comments burn.
