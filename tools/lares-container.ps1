@@ -2,7 +2,7 @@
 # Same contract as tools/lares-container.sh: up [capture=<dir>]... [workspace=<name>=<dir>]...  down [compose-down args]  found [found params]  logs
 # build [at=<rev>] [compose-build args]  vessel stand  <lares verb…>. `build` builds the vessel image (every package the
 # vessel runs) from one commit (HEAD unless at= names another), unpacked from its archive under the house's cache,
-# stamping that revision as its label; a dirty tree refuses and names its dirty paths; a missing checkout refuses.
+# stamping that revision as its label; a dirty tree warns, names what it left out and builds from HEAD; a missing checkout refuses.
 # `rebuild [at=<rev> | prior=true] [image=true]` is the restand `lares rite kukulu` calls (the one human verb): the image of the
 # revision (the tag, a kept rev tag, or a build), then down (keep, census), the pūlama re-stood where its code moved, up, its
 # admit where owed, the last face worn. It reads where the house stands each run, so a stopped run picks up from there; a light
@@ -1023,7 +1023,7 @@ function DownIfMoved {
 # own archive at the commit the revision pins, unpack in a scratch folder under the house's cache (outside the checkout
 # and outside every bind), and compose builds from there through the env file, an override naming that folder as the
 # context and the revision as the label. So an untracked or uncommitted file never rides an image; a dirty tree
-# refuses and names its dirty paths. A submodule whose checkout lacks the pinned commit is named and left out.
+# warns, names what it left out and builds from HEAD. A submodule whose checkout lacks the pinned commit is named and left out.
 $ImageRef = ValueOf 'LARES_IMAGE'; if (-not $ImageRef) { $ImageRef = 'lares-surface:local' }
 $ImageRepo = if (($ImageRef -split '/')[-1].Contains(':')) { $ImageRef.Substring(0, $ImageRef.LastIndexOf(':')) } else { $ImageRef }
 $script:BuiltRev = ''
@@ -1094,9 +1094,8 @@ function BuildImage([string]$at, [string[]]$more) {
   $short = $rev.Substring(0, 12)
   $left = @(& git -C $top status --porcelain 2>$null | Where-Object { $_ })
   if ($left.Count -gt 0) {
-    [Console]::Error.WriteLine("lares-container: build refuses: the checkout holds $($left.Count) uncommitted or untracked path(s); commit or clear them before building ${short}:")
-    foreach ($l in $left) { [Console]::Error.WriteLine("  $l") }
-    Die "dirty checkout; nothing built"
+    [Console]::Error.WriteLine("lares-container: the checkout holds $($left.Count) uncommitted or untracked path(s); the image builds from $short and leaves them out:")
+    foreach ($l in ($left | Select-Object -First 20)) { [Console]::Error.WriteLine("  $l") }
   }
   $cache = Join-Path $House 'cache'
   New-Item -ItemType Directory -Force -Path $cache | Out-Null

@@ -101,7 +101,7 @@ The image and the host build need exactly those two submodules: `TiddlyWiki5` bu
 ```sh
 pnpm install --frozen-lockfile
 pnpm build                                        # every package, then `lares repo tend` aligns the checkout's own seats
-git status                                        # reads clean; the image build refuses a dirty checkout
+git status                                        # reads clean; over a dirty checkout the image build warns and builds the commit
 node packages/lares-cli/bin/lares.mjs home read   # what `home tend` would write, and where
 node packages/lares-cli/bin/lares.mjs home tend   # asks first, then puts `lares` on your path and seats the MCP seat and hooks
 ```
@@ -268,6 +268,6 @@ In the session, `/mcp` lists `lares` connected, and the session opens on the boo
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;F7C9OjQax9fN_7_jaxt8Upy49-YAbJi9tHBImBKgY8E`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;dpG2HMEGgQGMZAuJPbp7qsvbdLKW2gR-gL9T0ZlQEdQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>
