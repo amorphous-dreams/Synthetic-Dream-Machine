@@ -101,10 +101,11 @@ describe("e2e/first-admit-lands-second", () => {
   }, 240_000);
 
   test("L3 RED: h0's join lands second, and a fresh unlock --all stands on h0's own planes", async () => {
-    await B!.stopDaemonOnly();
-    const cliB = cliFor({ LAR_ROOT: joinee.rootB, LAR_PORT: String(joinee.portB) });
-    const landed = await cliB(["fleet", "join", "land", answer0]);
+    // h0's answer lands through B's standing door (no client process opens a vessel key, eb185f0db); B then stands down and
+    // boots fresh, locked.
+    const landed = await B!.cli(["fleet", "join", "land", answer0]);
     expect(landed.code, `${landed.stdout.slice(-800)}\n${landed.stderr.slice(-1500)}`).toBe(0);
+    await B!.stopDaemonOnly();
     B = await openStaged({ tag: "admit-second-first-B2", root: joinee.rootB, port: joinee.portB, found: async () => {}, locked: true });
     const fresh = await send({ op: "unlock", credentials: route, all: true });
     expect(fresh, JSON.stringify(fresh)).toMatchObject({ op: "unlock", held: true, wears: 0 });

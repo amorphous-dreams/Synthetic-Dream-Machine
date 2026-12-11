@@ -157,7 +157,9 @@ describe("source offering → receiver Crossroads evidence", () => {
     const store = vesselStorageDir(receiver);
     const boardDocId = boardUrl.replace(/^automerge:/, "");
     const before = snapshotStoreAtRest(store);
-    expect(before.some((entry) => entry.startsWith(`/${boardDocId.slice(0, 2)}/${boardDocId.slice(2)}/`)), "the board's chunks sit inside the witnessed store").toBe(true);
+    // The store splits by fate (`custody/`, `replica/`); the board's chunks shard beneath whichever home holds it.
+    const boardShard = `/${boardDocId.slice(0, 2)}/${boardDocId.slice(2)}/`;
+    expect(before.some((entry) => entry.startsWith(boardShard) || entry.startsWith(`/replica${boardShard}`) || entry.startsWith(`/custody${boardShard}`)), "the board's chunks sit inside the witnessed store").toBe(true);
 
     // The inspect runs through the direct holder: it claims the store for its act, and its adapter closes before
     // the claim releases.

@@ -109,9 +109,8 @@ describe("the fleet-join door, end to end", () => {
   }, 90_000);
 
   test("V4 — the same answer lands once: a second landing finds no join pending", async () => {
-    const { cliFor } = await import("../harness/instance.js");
-    await pair!.B?.stopDaemonOnly();
-    const again = await cliFor({ LAR_ROOT: pair!.rootB })(["fleet", "join", "land", pair!.fleet!.answer]);
+    // The land rides B's standing door (no client process opens a vessel key, eb185f0db), so B stays standing for the ask.
+    const again = await pair!.B!.cli(["fleet", "join", "land", pair!.fleet!.answer]);
     expect(again.code).toBe(1);
     expect(again.stderr).toMatch(/join-absent/);
   });
