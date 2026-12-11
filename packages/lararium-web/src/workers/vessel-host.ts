@@ -51,7 +51,7 @@ import {
   parseAdmitCarriage, toAdmitCarriage, readBrowserCustodyPasskeys, readFaceCustodyPasskeys, browserWardSign,
   browserFleetRootDoor, openBrowserSecretHome, browserSeatGrant, browserSeatRequest, browserSeatGrantLand, browserJoinedFaces,
   browserFleetJoinRequest, browserFleetJoinLand, browserFleetJoinSettle, browserFleetJoinAbandon, BrowserFleetJoinRefused,
-  standVesselHouse, sessionLifetimeLock, VesselSessionRefused, readBrowserVesselFaces, wardAskWords, dialBrowserKeeper, isKeeperRoute, keeperSeatOf, type WardRoute,
+  standVesselHouse, sessionLifetimeLock, VesselSessionRefused, readBrowserVesselFaces, wardAskWords, dialBrowserKeeper, isKeeperRoute, keeperSeatOf, FLOOR_ACCEPT_ACT, type WardRoute, type HandPass, type KeeperSeat,
   type BrowserVesselResult, type ProjectionSurfaceFrame, type CustodyAnswer, type CustodyAsk, type HouseAsk, type PageLife, type VesselHouse, type VesselSession, type LockHost, type WardAskKind,
 } from "@lararium/browser";
 import { didFromVerifyingKey } from "@lararium/mesh/lar-did";
@@ -172,6 +172,47 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     const route = await conn.door.ask({ kind: "ward", act, words: wardAskWords(act, wardKind), face: conn.session?.face ?? null });
     // A keeper's ticket rides as the route; it opens at the keeper alone.
     return route === null ? "" : isKeeperRoute(route) ? route : route.kind === "passphrase" ? route.passphrase : "";
+  };
+
+  /**
+   * THE GLASS'S HAND (rulings/2026-12-10-hand-acts-at-terminal-or-glass): raise one `hand` ask for `act` through this session's
+   * ceremony door; the ceremony's port crosses unread to the keeper, which reads the person's answer behind a ticket; the keeper
+   * proves that ticket's route against the custody slot trees (`hand.prove`) and answers ONE pass bound to the act the window
+   * painted. No route byte touches this thread, and no frame's own word mints a pass. A declined ask runs nothing.
+   */
+  const handPassOf = (conn: Conn) => async (act: string): Promise<HandPass> => {
+    const keeper = keeperSeatOf(idbName);
+    if (!keeper) throw new ConsoleRefused("hand-needs-keeper", "this vessel seats no keeper, so no password proof stands behind a hand act here");
+    const route = await conn.door.ask({ kind: "hand", act, face: conn.session?.face ?? null,
+      words: `Enter your passphrase to run one hand act: ${act}. It runs this act alone. A browser that binds no passphrase yet confirms by typing the act's words: ${act}` });
+    if (route === null) throw new ConsoleRefused("hand-declined", `the person declined ${act}; nothing ran`);
+    if (!isKeeperRoute(route)) throw new ConsoleRefused("hand-needs-keeper", "the ceremony's answer decoded on this thread: a hand act proves its password at the keeper alone");
+    return keeperAct<HandPass>(keeper, "hand.prove", [route]);
+  };
+  /** One keeper act whose refusal reads by its own name at the console. */
+  const keeperAct = async <T>(keeper: KeeperSeat, name: string, args: readonly unknown[]): Promise<T> => {
+    try { return await keeper.act<T>(name, args); } catch (err) {
+      const reading = (err as { reading?: unknown } | null)?.reading;
+      throw typeof reading === "string" ? new ConsoleRefused(reading, err instanceof Error ? err.message : reading) : err;
+    }
+  };
+  /**
+   * `floor accept` AT THE GLASS: the person's pass first, then the accept the node's `lares vessel floor accept` runs (the same mesh
+   * decision); a landed move spends the pass by admitting its floor pin at the keeper (`floor.admit`), in this one act. An accept
+   * that moved nothing, or refused, spends the pass unused, so it proves nothing later.
+   */
+  const floorAcceptOf = (conn: Conn, readFace: string) => async (): Promise<unknown> => {
+    const lit = litVessel;
+    if (!lit || !wearsLitFace(conn)) throw new ConsoleRefused("floor-vessel-unlit", "this tab lit no vessel: the accept rests in the place's daemon document, which the lit vessel writes");
+    const pass = await handPassOf(conn)(FLOOR_ACCEPT_ACT);
+    const keeper = keeperSeatOf(idbName)!;
+    const outcome = await lit.acceptFloor(readFace).catch(async (err: unknown) => { await keeperAct(keeper, "hand.spend", [pass.pass, pass.act]).catch(() => null); throw err; });
+    if (outcome.ok && outcome.moved) {
+      const admitted = await keeperAct<unknown>(keeper, "floor.admit", [pass.pass, outcome.pin.nexus, outcome.pin.manifest]);
+      return { ...outcome, admitted, hand: { act: pass.act, digest: pass.digest } };
+    }
+    await keeperAct(keeper, "hand.spend", [pass.pass, pass.act]);
+    return { ...outcome, hand: { act: pass.act, digest: pass.digest } };
   };
 
   const seedRestOf = async (idbName: string, face: string | null): Promise<{ seedRest: SeedRest; seedWrapClass?: string }> => {
@@ -580,6 +621,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
                   waits,
                   seedRest: (face) => seedRestOf(idbName, face),
                   readFace: typeof msg.readFace === "string" ? msg.readFace : "",
+                  ...(keeperSeatOf(idbName) ? { floorAccept: floorAcceptOf(conn, typeof msg.readFace === "string" ? msg.readFace : "") } : {}),
                 })).run(msg.argv);
               });
               return;

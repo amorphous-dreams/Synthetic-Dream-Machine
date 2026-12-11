@@ -49,6 +49,7 @@ function paint(ask: CeremonyAsk, port: MessagePort): void {
       : ask.kind === "bind-first" ? "Bind a passphrase to this browser before it holds a face's secrets. Keep it: nothing here recovers it."
         : ask.kind === "ward" ? ask.words || `Enter this face's passphrase for one ward act (${ask.act}).`
           : ask.kind === "card" ? ask.words
+          : ask.kind === "hand" ? ask.words || `Enter your passphrase to run one hand act (${ask.act}). It runs this act alone.`
           : "Enter this browser's passphrase to clear it. Its secrets will then rest in the clear in this browser's storage.";
   $("ceremony-face").textContent = ask.face ?? "this browser";
   $("ceremony-digest").textContent = ask.digest;

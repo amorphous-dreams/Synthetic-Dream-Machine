@@ -14,8 +14,11 @@
 /** What the ceremony may take for this ask. The ward takes a passphrase alone; a bind-first takes a passphrase alone. */
 export type CeremonyRoute = "passphrase" | "passkey";
 
-/** `card`: a founding's cold card to write on paper and type back (the place card); its lines ride the brokered port alone. */
-export type CeremonyAskKind = "unlock" | "bind-first" | "clear" | "ward" | "card";
+/** `card`: a founding's cold card to write on paper and type back (the place card); its lines ride the brokered port alone.
+ *  `hand`: one hand act asked at the glass (rulings/2026-12-10-hand-acts-at-terminal-or-glass): the person's password, which the
+ *  keeper proves against the custody slot trees and spends on ONE pass for the act this window paints (`act`, `digest`); at a
+ *  bare floor, where no password stands yet, the person types the act's own words. */
+export type CeremonyAskKind = "unlock" | "bind-first" | "clear" | "ward" | "card" | "hand";
 
 /**
  * THE RESET ASK (browser-vessel-lift#/the-reset): the page's own ask, never the vessel's. It carries no secret and no port, so

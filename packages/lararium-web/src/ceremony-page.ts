@@ -90,6 +90,7 @@ const ASK_WORDS: Record<PageAskKind, { readonly open: string; readonly waits: st
   "clear": { open: "open the custody clear ceremony", waits: "the passphrase that clears this browser's custody" },
   "ward": { open: "open the ward act ceremony", waits: "this face's passphrase for one ward act" },
   "card": { open: "open the place card ceremony", waits: "the place card, written down and typed back" },
+  "hand": { open: "open the hand act ceremony", waits: "your passphrase for one hand act" },
 };
 
 /**
@@ -134,6 +135,7 @@ export function paintCeremonyAsk(doc: Document, ask: PageAsk, doors: AskNoticeDo
       : ask.kind === "bind-first" ? "This browser's vessel asks for a first passphrase before it holds a face's secrets."
         : ask.kind === "ward" ? `This face asks for its passphrase for one ward act (${ask.act}).`
           : ask.kind === "card" ? "This browser founds its place: the ceremony shows its place card to write on paper and type back. Nothing is written until it reads back."
+          : ask.kind === "hand" ? `This browser asks your passphrase for one hand act (${ask.act}).`
           : "This browser's vessel asks for its passphrase to clear its custody.";
   const go = doc.createElement("button");
   go.type = "button"; go.className = "ceremony-open"; go.textContent = ASK_WORDS[ask.kind].open;
