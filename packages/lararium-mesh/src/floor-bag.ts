@@ -17,7 +17,7 @@ import { readFields } from "./field-form.js";
 import { FLOOR_WIRES_FIELD } from "./lar-uris.js";
 import { hasOwnEntry, ownEntry } from "./stored-value.js";
 import type { FloorIndex, FloorIndexEntry } from "./floor-manifest.js";
-import type { ChangeOrigin, LarTiddlerChange, LarTiddlerRecord, LarTiddlerStore } from "./tiddler-store.js";
+import type { ChangeOrigin, LarTiddlerChange, LarTiddlerRecord, LarTiddlerStore, MemeProjection } from "./tiddler-store.js";
 
 /** The VM-only field a skinny floor header names its envelope CID under. */
 export const FLOOR_CID_FIELD = "$floor-cid" as const;
@@ -226,6 +226,33 @@ export function floorReadFace(opts: {
   const bagFor = (title: string): FloorBag | null => bagsNow().find((bag) => bag.has(title)) ?? null;
   const baseReader = opts.base as (LarTiddlerStore & { readNow?: (title: string) => { record: LarTiddlerRecord | null; heads?: readonly string[] } }) | undefined;
   const syncing = opts.base as (LarTiddlerStore & { markSyncComplete?: () => void }) | undefined;
+  /**
+   * A SWAPPED FLOOR SPEAKS ITS MOVED TITLES AS ONE FAMILY (floor-design §18 G7), read against ONE published floor generation:
+   * the new floor's header where it carries the title, else whatever the base beneath holds, else a withdrawal (null). The base
+   * reads start together; when the floor swaps again while they wait, the family reads afresh against the newer floor (no clock
+   * decides), so no reader meets a family half of one floor and half of another. A swap the base never answers for speaks at once.
+   */
+  const speakSwap = async (moved: readonly string[], family: (changes: LarTiddlerChange[]) => void): Promise<void> => {
+    for (;;) {
+      const generation = hold!.generation();
+      const beneath = moved.filter((title) => !bagFor(title));
+      const read = beneath.length === 0 || !opts.base ? [] : await Promise.all(beneath.map((title) => Promise.resolve(opts.base!.get(title))));
+      if (hold!.generation() !== generation) continue;
+      const base = new Map(beneath.map((title, i) => [title, read[i] ?? null] as const));
+      family(moved.map((title) => {
+        const bag = bagFor(title);
+        if (bag) return { title, record: bag.peek(title), origin: FLOOR_SWAP_ORIGIN };
+        const record = base.get(title) ?? null;
+        return { title, record: record && !record.meta?.deleted ? record : null, origin: FLOOR_SWAP_ORIGIN };
+      }));
+      return;
+    }
+  };
+  const hear = (one: (change: LarTiddlerChange) => void, family: (changes: LarTiddlerChange[]) => void): (() => void) => {
+    const offBase = opts.base?.subscribe((change) => { if (!bagFor(change.title)) one(change); }) ?? (() => {});
+    const offHold = hold?.subscribe((moved) => { void speakSwap(moved, family); }) ?? (() => {});
+    return () => { offBase(); offHold(); };
+  };
   return {
     async get(title) { const bag = bagFor(title); return bag ? bag.open(title) : (opts.base?.get(title) ?? null); },
     ...(typeof baseReader?.readNow === "function" ? {
@@ -251,17 +278,15 @@ export function floorReadFace(opts: {
     async tombstone(title) { throw new FloorWriteRefusal(title); },
     async remove(title) { throw new FloorWriteRefusal(title); },
     subscribe(fn: (change: LarTiddlerChange) => void) {
-      const offBase = opts.base?.subscribe((change) => { if (!bagFor(change.title)) fn(change); }) ?? (() => {});
-      // A SWAPPED FLOOR SPEAKS ITS MOVED TITLES (floor-design §18 G7): each reads afresh, the new floor's header where it
-      // carries the title, else whatever the base beneath holds, else a withdrawal (null). The floor stands before this runs.
-      const offHold = hold?.subscribe((moved) => {
-        for (const title of moved) {
-          const bag = bagFor(title);
-          if (bag) { fn({ title, record: bag.peek(title), origin: FLOOR_SWAP_ORIGIN }); continue; }
-          void Promise.resolve(opts.base?.get(title) ?? null).then((record) => fn({ title, record: record && !record.meta?.deleted ? record : null, origin: FLOOR_SWAP_ORIGIN }));
-        }
-      }) ?? (() => {});
-      return () => { offBase(); offHold(); };
+      return hear((change) => fn(change), (family) => { for (const change of family) fn(change); });
+    },
+    // THE SWAP AS ONE FAMILY: a projection hears a swap's whole moved set through its changeset door, one grain the shore lands in
+    // one slice; one with no changeset door hears the same family title by title, in one synchronous run.
+    addProjection(p: MemeProjection) {
+      return hear((change) => p.onUriChanged(change), (family) => {
+        if (typeof p.onChangeset === "function") p.onChangeset(family);
+        else for (const change of family) p.onUriChanged(change);
+      });
     },
     markSyncComplete() { syncing?.markSyncComplete?.(); },
     async getHeads() { return null; },
@@ -284,6 +309,8 @@ export interface FloorSwapped {
  */
 export interface FloorHold {
   bags(): readonly FloorBag[];
+  /** The published floor's generation: it moves at each swap that moves a title, so a reader names the floor it read. */
+  generation(): number;
   swap(next: readonly FloorBag[]): FloorSwapped;
   subscribe(fn: (moved: readonly string[]) => void): () => void;
 }
@@ -291,6 +318,7 @@ export interface FloorHold {
 /** Hold `initial` as the island's floor; a swap names its moved and withdrawn titles. */
 export function floorHold(initial: readonly FloorBag[]): FloorHold {
   let current = initial;
+  let generation = 0;
   const listeners = new Set<(moved: readonly string[]) => void>();
   const cidIn = (bags: readonly FloorBag[], title: string): string | null => {
     for (const bag of bags) if (bag.has(title)) return bag.cidOf(title);
@@ -298,12 +326,14 @@ export function floorHold(initial: readonly FloorBag[]): FloorHold {
   };
   return {
     bags: () => current,
+    generation: () => generation,
     swap(next) {
       const prior = current;
       const titles = new Set<string>([...prior.flatMap((b) => b.titles()), ...next.flatMap((b) => b.titles())]);
       const moved = [...titles].filter((title) => cidIn(prior, title) !== cidIn(next, title)).sort();
       const withdrawn = moved.filter((title) => cidIn(next, title) === null);
       current = next;
+      if (moved.length > 0) generation++;
       if (moved.length > 0) for (const fn of [...listeners]) fn(moved);
       return { moved, withdrawn };
     },

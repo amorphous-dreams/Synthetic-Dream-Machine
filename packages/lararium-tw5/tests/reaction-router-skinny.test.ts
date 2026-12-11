@@ -13,7 +13,7 @@ const WIRE = "<<~ papalohe from=`lar:///t/from` to=`lar:///t/to` listenable=`Fir
 
 function fakeWiki(tiddlers: Map<string, Record<string, unknown>>) {
   const lazyAsked: string[] = [];
-  const fired: Array<Record<string, unknown>> = [];
+  const fired: Record<string, unknown>[] = [];
   let onChange: ((changed: Record<string, unknown>) => void) | null = null;
   const wiki = {
     filterTiddlers: () => [...tiddlers.keys()].filter((t) => t.startsWith("lar:")),
@@ -24,7 +24,7 @@ function fakeWiki(tiddlers: Map<string, Record<string, unknown>>) {
       return fields?.["text"] as string | undefined;
     },
     addEventListener: (name: string, fn: (changed: Record<string, unknown>) => void) => { if (name === "change") onChange = fn; },
-    dispatchEvent: (name: string, payload: Record<string, unknown>) => { if (name === "tm-verse-event") fired.push(payload); },
+    dispatchEvent: (_name: string, event: Record<string, unknown>) => { fired.push(event); },
   };
   return { wiki, lazyAsked, fired, change: (changed: Record<string, unknown>) => onChange?.(changed) };
 }
@@ -64,5 +64,20 @@ describe("reaction-router boot scan", () => {
     change({ [MARKED]: { modified: true } });
     expect(getReactionGraph()!.bindings.map((b) => b.fromUri)).toEqual([MARKED]);
     expect(fired.map((e) => [e["uri"], e["listenable"]])).toContainEqual([MARKED, "Fired"]);
+  });
+
+  test("a change on a wire's source fires the wire its target declares", () => {
+    const tiddlers = new Map<string, Record<string, unknown>>([
+      ["lar:///t/from", { title: "lar:///t/from", text: "a source with no wires of its own" }],
+      ["lar:///t/to", { title: "lar:///t/to", text: WIRE }],
+    ]);
+    const { wiki, fired, change } = fakeWiki(tiddlers);
+    (globalThis as { $tw?: unknown }).$tw = { wiki };
+    startup();
+    change({ "lar:///t/from": { modified: true } });
+    expect(fired).toContainEqual(expect.objectContaining({ uri: "lar:///t/from", listenable: "Fired" }));
+    change({ "lar:///t/from": { modified: true } });
+    expect(fired.filter((e) => e["uri"] === "lar:///t/from")).toHaveLength(2);
+    expect(getReactionGraph()!.bindings.map((b) => b.toUri)).toEqual(["lar:///t/to"]);
   });
 });

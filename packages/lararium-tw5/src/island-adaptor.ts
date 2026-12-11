@@ -78,7 +78,7 @@ import type { ParallelDraftsChange, ParallelDraftsReader } from "@lararium/mesh/
 import type { SlotUri } from "@lararium/mesh/wiki-recipe";
 import { KAHUA_SHADOW_PREFIX, kahuaShadowOf, kahuaShadowTitle, type KahuaShadow } from "./kahua-shadow.js";
 import type { IslandSeed } from "./island-seed.js";
-import { KAHUA_BAG } from "@lararium/mesh/wiki-recipe";
+import { KAHUA_BAG, headsEqual } from "@lararium/mesh/wiki-recipe";
 import { toLarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { fieldStringsOf } from "@lararium/mesh/carrier-form";
@@ -188,17 +188,26 @@ interface PreparedLanding {
   readonly shadow: KahuaShadow | null | undefined;
   readonly sentHas: boolean;
   readonly sentValue: unknown;
+  /** The composition cut the prepare read against, captured before its first await. */
+  readonly cut: CompositionCut;
 }
 
-/** The engine's crest door bound to its engine, or a bare run where the engine's applier carries none. */
-function crestDoorOf(lares: LaresTw5Extension["lares"]): <T>(run: () => T) => T {
+/** A composition cut: each layer's bag in order, and the heads its store read then (null: the store names none). */
+type CompositionCut = ReadonlyArray<readonly [bag: string, heads: readonly string[] | null]>;
+
+type CrestLand = (change: LarTiddlerChange) => void;
+/** The engine's crest door bound to its engine, or a bare run (handing the bare applier) where the engine's applier carries none. */
+function crestDoorOf(lares: LaresTw5Extension["lares"], bare: CrestLand): <T>(run: (land: CrestLand) => T) => T {
   const door = lares?.applyNaluCrest;
   // `bind` keeps the door's generic signature (`call` would widen its return to unknown).
-  return typeof door === "function" ? door.bind(lares) : (run) => run();
+  return typeof door === "function" ? door.bind(lares) : (run) => run(bare);
 }
 
-/** How an apply ended: landed (or nothing to land), a standing hand leaves first, or an own write moved since the prepare. */
-type LandingVerdict = "landed" | "hand" | "stale";
+/**
+ * How an apply ended: landed (or nothing to land), a standing hand leaves first, an own write moved since the prepare, or the
+ * composition the prepare read moved under the title (a layer joined or left, or a layer's content for the title changed).
+ */
+type LandingVerdict = "landed" | "hand" | "stale" | "moved";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -342,6 +351,10 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
   private drain: Drain = this._newDrain();
   private landing: WaveLanding | null = null;
   private engineApply: ((change: LarTiddlerChange) => void) | null = null;
+  /** Run inside ONE engine crest (an open one carries it); bare until the landing queue installs the engine's door. */
+  private crested: <T>(run: () => T) => T = (run) => run();
+  /** The open crest's land hand: every apply writes through it while a crest stands. */
+  private crestHand: CrestLand | null = null;
   /** The queue door this shore installed at `$tw.lares.enqueueNalu`; null while it holds none. */
   private door: ((change: LarTiddlerChange) => void) | null = null;
   private readonly sent = new Map<string, unknown>();
@@ -403,6 +416,15 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     if (typeof lares?.applyNalu !== "function") throw new LandingDoorUnavailableError();
     if (lares.enqueueNalu !== undefined) throw new LandingDoorOccupiedError();
     const apply = lares.applyNalu.bind(lares);
+    // THE ONE DOOR: every apply this shore makes, a slice's or the async road's, writes through the crest's own land hand.
+    const door = crestDoorOf(lares, apply);
+    this.crested = (run) => {
+      if (this.crestHand) return run();
+      return door((land) => {
+        this.crestHand = land;
+        try { return run(); } finally { this.crestHand = null; }
+      });
+    };
     const landing = new WaveLanding(
       {
         landOne: (change) => this._landOne(change),
@@ -430,7 +452,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
       (landed) => { for (const hear of [...this.sliceHearers]) hear(landed); },
       // THE ENGINE'S CREST DOOR: each slice's applies land as one crest the engine names (`applyNaluCrest`). An engine whose
       // applier carries no door (a fake engine) lands the same run bare, in the same one tick.
-      crestDoorOf(lares),
+      this.crested,
       // THE SHORE'S QUEUE STANDS ON THE WAVE BOARD: its depth, its owed titles and its actual landings read beside every seat.
       islandTap("landing"),
     );
@@ -738,6 +760,8 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
    */
   private async _prepareLanding(change: LarTiddlerChange): Promise<PreparedLanding> {
     const title = change.title;
+    // THE CUT FIRST: the composition heads stand captured before any read awaits, so the apply can tell whether they moved.
+    const cut = this._compositionCut();
     let heads = change.heads;
     let record = change.record;
     let bag = change.bag;
@@ -753,14 +777,37 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     }
     // A stopped shore lands nothing (the apply answers so), so it spends no shadow read either.
     const shadow = this.landing?.isStopped() ? undefined : await this._kahuaShadowFor(title, change.bag ? (resolvedTop ?? null) : undefined);
-    return { record, bag, heads, shadow, sentHas: this.sent.has(title), sentValue: this.sent.get(title) };
+    return { record, bag, heads, shadow, sentHas: this.sent.has(title), sentValue: this.sent.get(title), cut };
+  }
+
+  /** The composition as it stands now, read synchronously: every layer's bag in order and the heads its store reads. */
+  private _compositionCut(): CompositionCut {
+    const bags = (this.store as { layerIds?: readonly string[] }).layerIds ?? [];
+    return bags.map((bag) => [bag, (this._storeFor(bag) as { headsNow?: () => readonly string[] | null } | null)?.headsNow?.() ?? null] as const);
+  }
+
+  /**
+   * Whether the title's composition moved since `cut`, read synchronously at apply: a layer joined, left or reordered, or a layer's
+   * heads moved AND the title's content in that layer moved with them (`_sourceMoved`). Per title, so a hot bag that never touches
+   * this title moves nothing here.
+   */
+  private _cutMoved(title: string, cut: CompositionCut): boolean {
+    const now = this._compositionCut();
+    if (now.length !== cut.length) return true;
+    for (let i = 0; i < cut.length; i++) {
+      const [bag, heads] = cut[i]!, [bagNow, headsNow] = now[i]!;
+      if (bag !== bagNow) return true;
+      if (heads === null || headsNow === null) { if (heads !== headsNow) return true; continue; }
+      if (!headsEqual(heads, headsNow) && this._sourceMoved(title, bag, heads)) return true;
+    }
+    return false;
   }
 
   /**
    * `landed` when the change landed (or had nothing to land); `hand` when a hand stands and must leave first; `stale` when an
    * own write moved `sent` since the prepare. Either of the last two writes nothing and takes `_landOne`.
    */
-  private _applyLanding(change: LarTiddlerChange, prepared: PreparedLanding, handSettled: boolean): LandingVerdict {
+  private _applyLanding(change: LarTiddlerChange, prepared: PreparedLanding, handSettled: boolean, cutSettled = false): LandingVerdict {
     const title = change.title;
     const wiki = this.tw5.$tw.wiki;
     const envelopeHeads = change.heads;
@@ -800,10 +847,13 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     if (isHand) return "hand";
     // AN OWN WRITE MOVED SINCE THE PREPARE: the composition the prepare read misses it, so the wave never lands a stale answer over it.
     if (this.sent.has(title) !== prepared.sentHas || this.sent.get(title) !== prepared.sentValue) return "stale";
+    // THE COMPOSITION MOVED SINCE THE PREPARE: its answer may stand older than the store now holds, so the change prepares afresh.
+    if (!cutSettled && this._cutMoved(title, prepared.cut)) return "moved";
     const applies = !sameWithStamp(incoming, standing);
     if (applies) {
-      if (!this.engineApply) throw new LandingDoorUnavailableError();
-      this.engineApply({ ...change, record: applied, ...(bag !== undefined ? { bag } : {}) });
+      const write = this.crestHand ?? this.engineApply;
+      if (!write) throw new LandingDoorUnavailableError();
+      write({ ...change, record: applied, ...(bag !== undefined ? { bag } : {}) });
     }
     this.familyPlaced.delete(title);
     this.ledger.set(title, { tiddler: wiki.getTiddler(title) ?? null, ...(bag !== undefined ? { bag } : {}), ...(heads !== undefined ? { heads } : {}) });
@@ -818,11 +868,15 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
   }
 
   /** The single-change road: prepare and apply back to back, and where a hand stands, the hand leaves through the drain first. */
-  private async _landOne(change: LarTiddlerChange, handSettled = false, heard = false): Promise<void> {
+  private async _landOne(change: LarTiddlerChange, handSettled = false, heard = false, cutSettled = false): Promise<void> {
     const title = change.title;
     const wiki = this.tw5.$tw.wiki;
-    const verdict = this._applyLanding(change, await this._prepareLanding(change), handSettled);
+    const prepared = await this._prepareLanding(change);
+    const verdict = this.crested(() => this._applyLanding(change, prepared, handSettled, cutSettled));
     if (verdict === "landed") return;
+    // The composition moved during the prepare: prepare once afresh, and land that newer cut whatever moves after it (a hot source
+    // never holds the title in an endless chase; its own later wave follows).
+    if (verdict === "moved") return this._landOne(change, handSettled, heard, true);
     // An own write moved during the prepare: resolve afresh (the next prepare reads the moved `sent`).
     if (verdict === "stale") return this._landOne(change, handSettled, heard);
     // A hand the drain does not owe yet waits on the wiki's own change dispatch, which tells the bridge first: a save's act then
@@ -1288,6 +1342,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     this.door = null;
     this.landing = null;
     this.engineApply = null;
+    this.crested = (run) => run();
     // A stopped shore holds no account of the wiki: a restart stands its entries afresh from the wiki (`start`), so no stale
     // landed value reads a later change as foam.
     this.ledger.clear();

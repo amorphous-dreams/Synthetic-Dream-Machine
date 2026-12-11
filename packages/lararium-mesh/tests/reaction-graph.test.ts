@@ -117,15 +117,31 @@ describe("ReactionGraph binding management", () => {
     expect(g.bindings[0]!.fromUri).toBe("lar:///c");
   });
 
-  test("removeUri() removes bindings where uri is toUri", () => {
+  test("removeUri() forgets only the wires that uri's body declares", () => {
     const g = new ReactionGraph();
-    g.load([
+    g.updateUri("lar:///b", [
       { fromUri: "lar:///a", toUri: "lar:///b", listenable: "OnTick", subscribable: "Enable", source: "wired" },
+    ]);
+    g.updateUri("lar:///c", [
       { fromUri: "lar:///c", toUri: "lar:///d", listenable: "OnFire", subscribable: "Trigger", source: "wired" },
     ]);
     g.removeUri("lar:///b");
     expect(g.bindings).toHaveLength(1);
     expect(g.bindings[0]!.fromUri).toBe("lar:///c");
+  });
+
+  test("a wire declared by its target outlives a change on its source", () => {
+    const g = new ReactionGraph();
+    g.updateUri("lar:///b", [
+      { fromUri: "lar:///a", toUri: "lar:///b", listenable: "OnTick", subscribable: "Enable", source: "wired" },
+    ]);
+    // lar:///a changes and declares no wires of its own: the router forgets a's declarations, never b's.
+    g.removeUri("lar:///a");
+    g.updateUri("lar:///a", []);
+    const enable = vi.fn();
+    g.subscribeByFn("Enable", enable);
+    g.fireSync("lar:///a", "OnTick", { n: 1 });
+    expect(enable).toHaveBeenCalledWith({ n: 1 });
   });
 });
 
