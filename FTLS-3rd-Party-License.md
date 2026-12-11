@@ -5,7 +5,7 @@ published: true
 ---
 # FTLS Fan Content & Remix License
 
-**Version 1.1 — July 2026**
+**Version 1.2 — December 2026**
 *Flying Triremes and Laser Swords · Elyncia · Lares*
 *© Amorphous Dreams Cabal (Joshua Fontany & Freyja Fontany, Founders)*
 
@@ -17,7 +17,7 @@ Elyncia runs on remix culture. The DreamNet was built on salvage, synthesis, and
 
 This license lets you build on *Flying Triremes and Laser Swords* (FTLS), the Elyncia setting, the Lares agent architecture, and all other original Amorphous Dreams Cabal content in this repository — for free, for non-commercial purposes — without waiting on our review or approval.
 
-In the same spirit as the Synthetic Dream Machine 3rd Party License by Luka Rejec, which governs the SDM rules ecosystem we build on, this license removes barriers and asks only a few things in return.
+In the same spirit as the When Time Fades 3rd Party License by Luka Rejec (formerly the Synthetic Dream Machine 3rd Party License), which governs the WTF rules ecosystem we build on, this license removes barriers and asks only a few things in return.
 
 Make it weird, wonderful, and wild.
 
@@ -41,7 +41,7 @@ Make it weird, wonderful, and wild.
 
 **"Elyncia Platform"** — the publishing and community platform operated by the Licensor at [elyncia.app](https://elyncia.app).
 
-**"SDM 3rd Party License"** — the Synthetic Dream Machine Third Party License by Luka Rejec, which governs use of the SDM rules ecosystem (Ultraviolet Grasslands, Vastlands Guidebook, Our Golden Age). Available in `Synthetic-Dream-Machine-3rd-Party-License.md` in this repository.
+**"WTF 3rd Party License"** — the When Time Fades Third Party License by Luka Rejec (formerly the Synthetic Dream Machine Third Party License 2.0), which governs use of the WTF rules ecosystem (Ultraviolet Grasslands, Vastlands Guidebook, Our Golden Age). Available in `wtf/When-Time-Fades-3rd-Party-License.md` in this repository; the prior SDM 2.0 text stays as history in `sdm/Synthetic_Dream_Machine/Synthetic-Dream-Machine-3rd-Party-License.md`.
 
 **"Commercial Entity"** — any corporation, limited liability company, partnership, joint venture, trust, or other for-profit legal entity; any nonprofit that operates a revenue-generating commercial line of business in connection with which the Licensed Material would be used; and any individual acting in their capacity as employee, contractor, or authorized agent of such an entity. A sole proprietor operating a revenue-generating business is a Commercial Entity for purposes of this license.
 
@@ -59,11 +59,11 @@ This license applies to all Licensed Material in this repository. This includes 
 - The memetic-wikitext memes (`bags/`), including the noosphere boot seed, the `api/pono` canon, and all house-authored meme content
 - The *Flying Triremes and Laser Swords* game text (`ftls/`)
 - The Elyncia setting material (`elyncia/`)
-- The Synthetic Dream Machine RPG conversion, witness, and design content (`bags/@sdm`, `sdm/`) — dual-covered with the SDM 3rd Party License where it adapts SDM rules mechanics; see Section IX
+- The Synthetic Dream Machine RPG conversion, witness, and design content (`bags/@sdm`, `sdm/`) — dual-covered with the WTF 3rd Party License where it adapts WTF rules mechanics; see Section IX
 - Original conversion and design work in pipeline directories
 - Agent Instructions: `noosphere-boot.mem`, the root `CLAUDE.md`/`AGENTS.md` adapters, skill files, and all agent prompt files in other repository directories
 
-Where Licensed Material overlaps with content also covered by the SDM 3rd Party License (such as SDM rules mechanics), that content is subject to **both** licenses. See Section IX for how dual-coverage resolves.
+Where Licensed Material overlaps with content also covered by the WTF 3rd Party License (such as WTF rules mechanics), that content is subject to **both** licenses. See Section IX for how dual-coverage resolves.
 
 This license does **not** apply to Third-Party Content. See Section X.
 
@@ -157,7 +157,7 @@ Subject to the conditions in Section VII, the Licensor grants you a worldwide, r
 2. **Adapt and remix** the Open Content — translate, modify, transform, and build upon it
 3. **Publish Fan Works** — including but not limited to: fan supplements, campaign settings, house rules, alternate procedures, fiction, poetry, filks, parody, commentary, fan tools, and non-commercial apps or digital products
 4. **Fork Agent Instructions** — adapt, extend, deploy, and distribute derivative agent systems and LLM prompts for non-commercial AI projects
-5. **Dual-license with SDM** — works that draw on both the ftls/Elyncia content under this license and SDM content under the SDM 3rd Party License may be distributed under both simultaneously, provided all conditions of both licenses are met
+5. **Dual-license with WTF** — works that draw on both the ftls/Elyncia content under this license and WTF content under the WTF 3rd Party License may be distributed under both simultaneously, provided all conditions of both licenses are met
 
 This license grant is conditioned on full compliance with all terms herein. Breach of any term of this license automatically and immediately terminates all rights granted, subject to the cure provisions in Section XIII.e. This grant is otherwise irrevocable during Your period of compliance. This license does not grant any patent rights, trademark rights, or rights to trade secrets of the Licensor. All rights not expressly granted are reserved by the Licensor.
 
@@ -203,7 +203,7 @@ Fan Works may not claim official status, publisher endorsement, or official part
 
 ### vii.f Compatibility Badge
 
-Fan Works that meet all conditions above may display the **"SDM+FTLS Compatible"** badge or compatibility claim. You may design your own badge or use the phrase in plain text. This is encouraged, not required.
+Fan Works that meet all conditions above may display the **"WTF+FTLS Compatible"** badge or compatibility claim. You may design your own badge or use the phrase in plain text. This is encouraged, not required.
 
 ---
 
@@ -257,16 +257,20 @@ Agent derivative works must include attribution as specified in vii.a, with the 
 
 ---
 
-## IX. Relationship to the SDM 3rd Party License
+## IX. Relationship to the WTF 3rd Party License
 
-*Flying Triremes and Laser Swords* and the Elyncia setting are published under the Synthetic Dream Machine Third Party License by Luka Rejec. Some content in this repository is therefore **dual-covered**: subject to both the SDM 3rd Party License and this license.
+*Flying Triremes and Laser Swords* and the Elyncia setting are published under the When Time Fades Third Party License by Luka Rejec. Some content in this repository is therefore **dual-covered**: subject to both the WTF 3rd Party License and this license.
 
-For dual-covered content, both licenses apply. Where they conflict, the **more restrictive provision** controls. In practice, the SDM 3rd Party License is more permissive than this license in some respects (notably, it does not impose a NonCommercial restriction on rules mechanics). This means:
+For dual-covered content, both licenses apply. Where they conflict, the **more restrictive provision** controls. In practice, the WTF 3rd Party License is more permissive than this license in some respects (notably, it does not impose a NonCommercial restriction on rules mechanics). This means:
 
-- **SDM rules mechanics** may be used commercially under the SDM 3rd Party License, following its terms
+- **WTF rules mechanics** may be used commercially under the WTF 3rd Party License, following its terms
 - **FTLS and Elyncia original expression** (setting text, Lares agent content, named entities, original fictional material) is subject to the NonCommercial and PI restrictions of this license
 
-Fan works may bear both the SDM compatibility statement (`[Product] is an independent production ... published under the Synthetic Dream Machine Third Party License`) and the FTLS compatibility badge (`SDM+FTLS Compatible`) provided all conditions of both licenses are met.
+Fan works may bear both the WTF compatibility statement (`[Product] is an independent production ... published under the When Time Fades Third Party License`) and the FTLS compatibility badge (`WTF+FTLS Compatible`) provided all conditions of both licenses are met.
+
+### The SDM name
+
+Luka Rejec granted the Licensor the **SDM (Synthetic Dream Machine) namespace for its GitHub and wiki work**, and permission to recast *Flying Triremes and Laser Swords* as an extension of When Time Fades (in his own words, 2026-12-10: "sure!" and "you may!"). The engine and its worlds now wear the name When Time Fades; "Synthetic Dream Machine" and "SDM" in this repository name the Licensor's own project and namespace by that grant. Neither the grant nor the name implies that Luka Rejec or WTF Studio endorses or sponsors this repository or any Fan Work.
 
 ---
 
@@ -278,13 +282,13 @@ Third-Party Content includes but is not limited to:
 
 - Magitecnica content © Luka Rejec / WTF Studio
 - There, A Red Door content © Luka Rejec
-- SDM/UVG/SEACAT-ecosystem material © Luka Rejec, where reproduced or closely adapted (including bestiary, item, and spell texts referenced in `bags/@sdm` witness files) — governed by the SDM 3rd Party License
+- WTF/UVG/SEACAT-ecosystem material © Luka Rejec, where reproduced or closely adapted (including bestiary, item, and spell texts referenced in `bags/@sdm` witness files) — governed by the WTF 3rd Party License
 - Ars Magica content (held on external sources, referenced but not reproduced here)
 - Library source-texts held for research and practice in `bags/` library directories — including the Kumulipo in Martha Warren Beckwith's translation, works by Robert Anton Wilson, and works by Camden Benares — each quoted under its own rights and never relicensed by this document
 - Vendored software under its own upstream licenses: the TiddlyWiki5 core (`TiddlyWiki5/`, BSD-3-Clause © Jeremy Ruston and contributors), the mempalace engine submodule (`mempalace/`), and all package-manager dependencies
 - Any other content bearing a copyright notice from a party other than Joshua Fontany or Freyja Fontany
 
-For use of Third-Party Content, consult the relevant copyright holder and their published license terms. For SDM-ecosystem content by Luka Rejec, see the SDM 3rd Party License in this repository.
+For use of Third-Party Content, consult the relevant copyright holder and their published license terms. For WTF-ecosystem content by Luka Rejec, see the WTF 3rd Party License in this repository.
 
 ---
 
@@ -303,7 +307,7 @@ Commercial uses requiring a Commercial License Agreement include, without limita
 - **Deploying a Deployed AI System** as defined in Section II — including enterprise deployments, SaaS, and API products
 - Embedding or integrating Licensed Material or Adapted Material into any commercial software product, platform, or AI offering
 - White-labeling or rebranding Adapted Material for commercial distribution
-- Receiving official "SDM+FTLS Official" designation
+- Receiving official "WTF+FTLS Official" designation
 - Jointly publishing content through the Elyncia platform with revenue arrangements
 
 **We evaluate commercial licenses individually.** We are not inaccessible, but the compact must protect both parties. Corporate use of creative and agentic-AI work has historically been where such compacts silently collapse. We take this seriously, and we are prepared to enforce it.
@@ -334,7 +338,7 @@ The invitation is ours to extend. The terms are negotiable. We want to promote g
 
 *Flying Triremes and Laser Swords*, the Elyncia setting, Lares agent architecture, and all original Licensed Material in this repository are **© Amorphous Dreams Cabal (Joshua Fontany & Freyja Fontany, Founders)**, all rights reserved except as granted by this license.
 
-*Synthetic Dream Machine (SDM), Ultraviolet Grasslands (UVG), Our Golden Age (OGA), and the Vastlands Guidebook (VLG) are copyright Luka Rejec.*
+*When Time Fades (WTF), Ultraviolet Grasslands (UVG), Our Golden Age (OGA), and the Vastlands Guidebook (VLG) are copyright Luka Rejec.*
 
 ### xiii.b Disclaimer of Warranties
 
@@ -376,7 +380,7 @@ This license shall be governed by and construed in accordance with the laws of t
 
 ### xiii.i License Basis
 
-This license draws on the principles and structure of [Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)](https://creativecommons.org/licenses/by-nc-sa/4.0/) and the Synthetic Dream Machine Third Party License by Luka Rejec. It is not an official Creative Commons license and is not affiliated with Creative Commons.
+This license draws on the principles and structure of [Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)](https://creativecommons.org/licenses/by-nc-sa/4.0/) and the When Time Fades Third Party License by Luka Rejec. It is not an official Creative Commons license and is not affiliated with Creative Commons.
 
 ---
 

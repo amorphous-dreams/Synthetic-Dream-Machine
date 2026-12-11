@@ -1,5 +1,7 @@
 # WTF — Wizard Thief Fighter Side Projects
 
+> WTF Studio's engine now wears the name **When Time Fades** (WTF); its third party license stands beside these files.
+
 This folder contains Luka Rejec's Wizard Thief Fighter zines and side projects. These files serve as supplemental and inspirational material for the SDM supplement — tone anchors and setting texture rather than mechanical canon.
 
 ## Contents
@@ -22,4 +24,4 @@ Lares treats these as tone and setting texture. They inform homebrew synthesis a
 
 ## License
 
-These materials appear in this repository under the terms of the Synthetic Dream Machine Third Party License. See [`../Synthetic-Dream-Machine-3rd-Party-License.md`](../Synthetic-Dream-Machine-3rd-Party-License.md) at the repo root.
+These materials appear in this repository under the terms of the When Time Fades Third Party License (formerly the Synthetic Dream Machine Third Party License). See [`When-Time-Fades-3rd-Party-License.md`](When-Time-Fades-3rd-Party-License.md). When Time Fades (WTF), Ultraviolet Grasslands (UVG), Our Golden Age (OGA), and the Vastlands Guidebook (VLG) are copyright Luka Rejec.

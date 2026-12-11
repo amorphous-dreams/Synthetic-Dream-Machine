@@ -16,7 +16,7 @@ permalink: /vault/synthetic-dream-machine/overview/
 
 ## What Is This?
 
-**Flying Triremes and Laser Swords (FTLS)** is a modular tabletop RPG supplement built on the **Synthetic Dream Machine (SDM)** by Luka Rejec. It runs on the OSR design philosophy: stakes, costs, consequences, and emergent play.
+**Flying Triremes and Laser Swords (FTLS)** is a modular tabletop RPG supplement built on **When Time Fades (WTF)** by Luka Rejec (the engine formerly named Synthetic Dream Machine), an extension of WTF by Luka's leave. It runs on the OSR design philosophy: stakes, costs, consequences, and emergent play.
 
 **Elyncia** is the setting: a mythpunk orichalcum-age world — Gaia's hidden sister planet — shattered by celestial cataclysm, ruled by old-school dungeon design sensibilities, fae courtly politics, magitech salvage, and distributed AI guardian spirits called Lares. Think flying triremes, laser swords, and the ruins of a planetary internet rebuilt by the gods of craft and strife.
 
@@ -118,9 +118,9 @@ Two independent parser hosts read the same bytes, and a gate requires them to ag
 | [Shattered Isles — Faerie Ring Strandbeest Shrine](bags/elyncia/ha.ka.ba/elyncia/characters/companions/strandbeest-shrine.mem) | Shrine sheet — Faerie Ring Strandbeest |
 | [Shattered Isles — Powered Symbiote & Ichi Construct](bags/elyncia/ha.ka.ba/elyncia/characters/primary-characters/ichi.mem) | Trait and construct golem supplement |
 
-### Reference Material (SDM Third Party)
+### Reference Material (WTF Third Party)
 
-These directories contain source material from the Synthetic Dream Machine ecosystem by Luka Rejec, used under the SDM Third Party License:
+These directories contain source material from the When Time Fades ecosystem by Luka Rejec, used under the When Time Fades Third Party License:
 
 | Directory | Contents |
 |---|---|
@@ -195,13 +195,13 @@ All original Amorphous Dreams Cabal content — FTLS rules text, Elyncia setting
 
 The short version: you can make Fan Works (house rules, supplements, fiction, AI agent forks, community tools) freely for non-commercial purposes. Commercial or AI training use requires a separate agreement. Product Identity (specific names, compound terms, artwork) is reserved; the design is open.
 
-### SDM Third Party License
+### When Time Fades Third Party License
 
-The Synthetic Dream Machine rules ecosystem (Ultraviolet Grasslands, Vastlands Guidebook, Our Golden Age) by Luka Rejec is used under the **[Synthetic Dream Machine Third Party License](sdm/Synthetic_Dream_Machine/Synthetic-Dream-Machine-3rd-Party-License.md)**.
+The When Time Fades (WTF) rules ecosystem (Ultraviolet Grasslands, Vastlands Guidebook, Our Golden Age) by Luka Rejec is used under the **[When Time Fades Third Party License](wtf/When-Time-Fades-3rd-Party-License.md)**, which carries forward the [Synthetic Dream Machine Third Party License 2.0](sdm/Synthetic_Dream_Machine/Synthetic-Dream-Machine-3rd-Party-License.md) under the engine's new name. Luka Rejec granted this project the SDM namespace for its GitHub and wiki work, and *Flying Triremes and Laser Swords* recasts as an extension of When Time Fades.
 
-> *Flying Triremes and Laser Swords* is an independent production by Amorphous Dreams Cabal and is not affiliated with Luka Rejec or WTF Studio. It is published under the Synthetic Dream Machine Third Party License.
+> *Flying Triremes and Laser Swords* is an independent production by Amorphous Dreams Cabal and is not affiliated with Luka Rejec or WTF Studio. It is published under the When Time Fades Third Party License.
 >
-> Synthetic Dream Machine (SDM), Ultraviolet Grasslands (UVG), Our Golden Age (OGA), and the Vastlands Guidebook (VLG) are copyright Luka Rejec.
+> When Time Fades (WTF), Ultraviolet Grasslands (UVG), Our Golden Age (OGA), and the Vastlands Guidebook (VLG) are copyright Luka Rejec.
 
 ---
 
@@ -563,6 +563,6 @@ LICENSE
 
 ---
 
-*Make it weird, wonderful, and wild. — Luka Rejec, SDM Third Party License*
+*Make it weird and wild. — Luka Rejec, When Time Fades Third Party License*
 
 *Hail Eris. All Hail Discordia. —><—*

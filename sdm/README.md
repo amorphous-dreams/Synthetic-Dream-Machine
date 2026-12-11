@@ -22,4 +22,4 @@ When answering rules or setting questions, Lares grounds first in local SDM supp
 
 ## License
 
-These materials appear in this repository under the terms of the Synthetic Dream Machine Third Party License. See [`../Synthetic-Dream-Machine-3rd-Party-License.md`](../Synthetic-Dream-Machine-3rd-Party-License.md) at the repo root.
+These materials appear in this repository under the terms of the When Time Fades Third Party License (formerly the Synthetic Dream Machine Third Party License). See [`When-Time-Fades-3rd-Party-License.md`](../wtf/When-Time-Fades-3rd-Party-License.md). When Time Fades (WTF), Ultraviolet Grasslands (UVG), Our Golden Age (OGA), and the Vastlands Guidebook (VLG) are copyright Luka Rejec.

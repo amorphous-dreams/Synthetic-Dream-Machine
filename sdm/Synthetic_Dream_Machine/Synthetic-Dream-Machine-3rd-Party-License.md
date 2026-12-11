@@ -7,6 +7,8 @@ published: true
 
 An archive of SDM RPG material (Ultraviolet Grasslands / Vastlands Guidebok / Our Golden Age by Luka Rejec)
 
+> **History.** This text, the SDM 3rd Party License 2.0, carries forward under the engine's new name as the [When Time Fades 3rd Party License](../../wtf/When-Time-Fades-3rd-Party-License.md), which governs from here on.
+
 <!-- Vastlands Guidebook Page 166 -->
 
 ## L. 3RD PARTY LICENSE
