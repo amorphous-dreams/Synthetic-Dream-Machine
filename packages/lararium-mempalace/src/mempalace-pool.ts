@@ -56,6 +56,26 @@ export async function resetMempalaceClient(): Promise<void> {
   if (c) await c.stop().catch(() => { /* best effort */ });
 }
 
+/** What the pooled holder stands answering, in words; null while no holder stands or no call waits on it (sol-deep B-H15). */
+export function mempalaceWaits(): string | null {
+  return pooled?.waits() ?? null;
+}
+
+/**
+ * THE PERSON ENDS THE POOLED HOLDER (clockless pattern P): every call waiting on it ends by `why` (never retried, since the
+ * words name no holder death `withMempalace` reads as one), the holder dies, and the next read starts a fresh one. Answers
+ * whether any call stood waiting.
+ */
+export function endMempalaceHolder(why: string): boolean {
+  const c = pooled;
+  pooled = null;
+  starting = null;
+  if (!c) return false;
+  const waited = c.waits() !== null;
+  c.end(why);
+  return waited;
+}
+
 /**
  * Run a read against the warm client; on a holder-death error, reset + retry ONCE
  * with a fresh client. Callers get warm-fast reads without handling lifecycle.
