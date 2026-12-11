@@ -72,7 +72,7 @@ describe("the strict secret-shape guard", () => {
   test("a token and a bare minted hex never ride a record's line", () => {
     const ring = new ShoreLogRing({ boot: "b" });
     const hex = "a".repeat(64);
-    ring.take(`[wire] sent ghp_${"A".repeat(30)} and ${hex}`);
+    ring.take(`[wire] sent ghp_${"A".repeat(36)} and ${hex}`);
     const line = ring.records()[0]!.line;
     expect(line).not.toContain("ghp_");
     expect(line).not.toContain(hex);

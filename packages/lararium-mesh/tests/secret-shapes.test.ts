@@ -1,6 +1,7 @@
 /**
  * secret-shapes — the one scan the keep's guard and the alert read redaction share.
  *   R1  a token reads redacted whole; an allowed fixture stands; text with no shape returns unchanged.
+ *   R5  a token reads only standing alone at its true length; mid-run inside a random blob, or too short, it names nothing.
  *   R2  a private key with a body reads redacted from its header through its END line; a bare header in prose stands.
  */
 import { describe, expect, test } from "vitest";
@@ -8,7 +9,7 @@ import { redactSecretShapes, secretShapes, SECRET_REDACTED } from "../src/secret
 
 describe("the secret-shape scan", () => {
   test("RED R1 — a token redacts whole, a fixture stands, plain text passes unchanged", () => {
-    const token = "sk-ant-" + "a1B2".repeat(6);
+    const token = "sk-ant-api03-" + "a1B2_c3D-".repeat(10);
     expect(redactSecretShapes(`key ${token} then AKIAIOSFODNN7EXAMPLE`)).toEqual({ text: `key ${SECRET_REDACTED} then AKIAIOSFODNN7EXAMPLE`, redacted: 1 });
     expect(redactSecretShapes("nothing here")).toEqual({ text: "nothing here", redacted: 0 });
     expect(secretShapes(`key ${token}`)).toEqual([token]);
@@ -42,5 +43,18 @@ describe("the secret-shape scan", () => {
     const begin = "-----BEGIN OPENSSH PRIVATE KEY-----";
     const line = "b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAAB0Q";
     expect(secretShapes(`${begin}${" ".repeat(20_000)}\n${line}\n${line}`)).toEqual([]);
+  });
+
+  test("RED R5 — a token stands alone at its true length; mid-blob or short, it names nothing", () => {
+    const gh = "ghp_" + "Ab3".repeat(12);
+    const ant = "sk-ant-api03-" + "Xy9_".repeat(24);
+    const blob = (inner: string): string => "Qz8-" + "kP2_mW7xR".repeat(8) + inner + "_vN4-tL6".repeat(8);
+    for (const token of [gh, ant, "xoxb-" + "1234-abcd".repeat(3), "AKIA" + "Q7".repeat(8)]) {
+      expect(secretShapes(`token ${token}\n`), token.slice(0, 6)).toEqual([token]);
+      expect(secretShapes(`"https://x-access-token:${token}@github.com"`), token.slice(0, 6)).toEqual([token]);
+      expect(secretShapes(blob(token)), `${token.slice(0, 6)} mid-blob`).toEqual([]);
+    }
+    expect(secretShapes(`short ${"ghp_" + "x".repeat(30)} and ${"sk-ant-api03-" + "z".repeat(28)}`)).toEqual([]);
+    expect(secretShapes(`long ${gh}x`), "a 37th character makes no GitHub token").toEqual([]);
   });
 });
