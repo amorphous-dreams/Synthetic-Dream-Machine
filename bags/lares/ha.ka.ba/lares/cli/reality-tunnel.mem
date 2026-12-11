@@ -239,8 +239,6 @@ values = [
   "Bash(lares reset:*)", 'Bash(lares "reset"*)', "Bash(lares 'reset'*)", "Bash(*/lares reset*)", "Bash(*lares.mjs reset*)", "Bash(npx lares reset*)",
   "Bash(tools/lares-container.sh reset:*)", "Bash(./tools/lares-container.sh reset:*)", "Bash(*lares-container.sh reset*)",
   "Bash(lares found:*)", 'Bash(lares "found"*)', "Bash(lares 'found'*)", "Bash(*/lares found*)", "Bash(*lares.mjs found*)", "Bash(npx lares found*)",
-  "Bash(lares vessel found:*)", "Bash(lares vessel *found*)", "Bash(lares vessel rite founding*)",
-  "Bash(*/lares vessel *found*)", "Bash(*lares.mjs vessel *found*)", "Bash(npx lares vessel *found*)",
   "Bash(*lares-container.sh found*)", "Bash(*lares-container.sh * found*)", "Bash(*lares-container.ps1 found*)", "Bash(*lares-container.ps1 * found*)",
   "Bash(lares home undo:*)", "Bash(lares home *undo*)", "Bash(*/lares home *undo*)", "Bash(*lares.mjs home *undo*)", "Bash(npx lares home *undo*)",
   "Edit(~/.claude/settings.json)", "Write(~/.claude/settings.json)",
@@ -587,6 +585,6 @@ A fire that wakes into the house ends through `lares spirit hum <pet> file=-`: t
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;VWWyOwSw8qw9zwqIFJfjD2pczMVFz_MvASAIUSkUyf0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;sd1m32f4yV7vSo9P1HyRvUCuw-l46mWacfr8MM61h0k`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -875,7 +875,7 @@ describe("json-includes keeps every member of a list at a dotted key path, and e
     const valuesOf = (id: string): string[] => declared(REPO).home.find((s) => s.id === id)!["values"] as string[];
     const deny = valuesOf("claude.host-acts-deny");
     for (const v of [
-      "Bash(lares reset:*)", "Bash(lares found:*)", "Bash(lares vessel found:*)", "Bash(lares vessel *found*)", "Bash(lares vessel rite founding*)",
+      "Bash(lares reset:*)", "Bash(lares found:*)",
       "Bash(lares home undo:*)", "Bash(lares home *undo*)", "Bash(tools/lares-container.sh reset:*)", "Bash(./tools/lares-container.sh reset:*)",
       "Bash(*lares-container.sh reset*)", "Bash(*lares-container.sh found*)", "Bash(*lares-container.sh * found*)", "Bash(*lares.mjs reset*)",
       "Bash(*/lares reset*)", "Edit(~/.claude/settings.json)", "Write(~/.claude/settings.json)",
