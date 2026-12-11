@@ -253,10 +253,11 @@ export type {
 // The cad REMOTE TRANSIT leg — DHT-free discovery + secret-free BLAKE3(bytes)==cid verify (verify-cap ⊥ read-cap).
 export {
   have, block,
-  fetchCidOverTransit, makeCidResolver, cidDigestClass, verifyCidBytes,
+  fetchCidOverTransit, makeCidResolver, cidDigestClass, verifyCidBytes, CAS_TRANSIT_LEGS,
 } from "./cas-transit.js";
 export type {
   CidDigestClass, CasHolder, CasTransitMessage, CasTransitTransport, LocalCasRead, LocalCasCache,
+  CasLegOutcome, CasLegAccount, CasFetchOptions,
 } from "./cas-transit.js";
 // The open-beta federation POSTURE — the outer gate over cross-operator admission (private/open, default private).
 export type { FederationPosture } from "./federation-gate.js";
