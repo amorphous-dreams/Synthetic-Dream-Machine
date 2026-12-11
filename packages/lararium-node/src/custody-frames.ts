@@ -333,7 +333,7 @@ const ACT_FRAME_KEYS: ReadonlySet<string> = new Set(["op", "act", "args"]);
 function actFault(e: unknown): { readonly reason: string; readonly extra: { home?: string; file?: string; reading?: string } } {
   if (e instanceof SealedActRefused) return { reason: e.reason, extra: {} };
   if (e instanceof CustodyLocked) return { reason: "custody-locked", extra: {} };
-  if (e instanceof CustodyRecordUnavailable) return { reason: "row-unavailable", extra: { home: e.home, file: e.file, reading: e.reading } };
+  if (e instanceof CustodyRecordUnavailable) return { reason: "record-unavailable", extra: { home: e.home, file: e.file, reading: e.reading } };
   return { reason: "act-failed", extra: {} };
 }
 

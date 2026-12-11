@@ -1,6 +1,6 @@
 /**
- * vessel-face-rows — A PRODUCTION FACE KEEPS ITS ROWS UNDER ITS OWN TREE (browser-vessel-lift slice 3's production reach;
- * k15-custody-step-zero#/row-census-browser).
+ * vessel-face-records — A PRODUCTION FACE KEEPS ITS ROWS UNDER ITS OWN TREE (browser-vessel-lift slice 3's production reach;
+ * k15-custody-step-zero#/record-census-browser).
  *
  *   FR1 RED a production founding binds the founder face's tree before its first row, and every face-private row it lands
  *       (the persona root, the atom, the address secret, the veil Archive, the sealed anchor) rests at
@@ -13,7 +13,7 @@
  *   FR4 RED a face switch (row `B8`) rests its intent and its outcome in the switching session's face-private home: the
  *       target face's own tree holds `face-switch/<sessionId>`, the intent before the fence and the outcome after the advance.
  *   FR3 RED a face row never rests under the place tree: a keystore holding a face's row beside the place seed (an
- *       `h<N>`-keyed persona root, a clear or sealed face row) refuses the boot `face-row-shared`, and the row door
+ *       `h<N>`-keyed persona root, a clear or sealed face row) refuses the boot `face-record-shared`, and the row door
  *       refuses the `h<N>` spelling `face-names-a-handle`.
  *
  * Faces and secrets stay synthetic, over scratch stores. Each tree derives with scrypt, so the cases run slow.
@@ -44,7 +44,7 @@ async function digest(face: string): Promise<string> {
 
 /** Found a fresh vessel through the production door: the boot asks its first slot, and halts once the bootstrap rests. */
 async function foundHalted(tag: string): Promise<{ idbName: string; group: string; asked: string[] }> {
-  const idbName = `face-rows-${tag}-${crypto.randomUUID()}`;
+  const idbName = `face-records-${tag}-${crypto.randomUUID()}`;
   const asked: string[] = [];
   const opts = {
     idbName, foundFace: true,
@@ -101,15 +101,15 @@ describe("a production founding keeps its face's rows under the face's own tree"
 });
 
 describe("a face row never rests under the place tree", () => {
-  test("FR3 RED a face's row beside the place seed refuses the boot face-row-shared; the h<N> spelling refuses at the row door", async () => {
-    const idbName = `face-rows-old-${crypto.randomUUID()}`;
+  test("FR3 RED a face's row beside the place seed refuses the boot face-record-shared; the h<N> spelling refuses at the row door", async () => {
+    const idbName = `face-records-old-${crypto.randomUUID()}`;
     await sealBrowserKeystore(idbName, ROUTE);
     // A persona root keyed by its handle index beside the place seed, under the place tree.
     const db = await openVesselIdb(idbName);
     try { await idbPut(db, "keystore", "sealed/persona-root-h0", new Uint8Array([1, 2, 3])); } finally { db.close(); }
     const refused = await openBrowserVessel({ idbName, foundFace: true, askCustody: async () => ROUTE } as unknown as BrowserVesselOptions).catch((e: unknown) => e);
-    expect(String(refused)).toMatch(/face-row-shared/);
-    expect((refused as { reading?: unknown }).reading).toBe("face-row-shared");
+    expect(String(refused)).toMatch(/face-record-shared/);
+    expect((refused as { reading?: unknown }).reading).toBe("face-record-shared");
     await expect(readKeystoreRecord(idbName, "nexus-key/h0/aid")).rejects.toMatchObject({ reading: "face-names-a-handle" });
     await expect(readKeystoreRecord(idbName, "persona-root-h0")).rejects.toMatchObject({ reading: "ward-needs-fresh-unlock" });
   }, SLOW);
@@ -117,7 +117,7 @@ describe("a face row never rests under the place tree", () => {
 
 describe("the face switch rests its records under the face it moves to", () => {
   test("FR4 RED the switch's intent and outcome rest at face-switch/<sessionId> under the target face's tree", async () => {
-    const idbName = `face-rows-switch-${crypto.randomUUID()}`;
+    const idbName = `face-records-switch-${crypto.randomUUID()}`;
     const a = `pg-a-${crypto.randomUUID()}`, b = `pg-b-${crypto.randomUUID()}`;
     await bindFirstFaceSlot(idbName, a, ROUTE);
     await bindFirstFaceSlot(idbName, b, OTHER);

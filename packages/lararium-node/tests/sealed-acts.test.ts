@@ -63,7 +63,7 @@ describe("the sealed-act table", () => {
     expect(await reasonOf(runSealedAct("__proto__", {}, ctx))).toBe("unknown-act");
     expect(await reasonOf(runSealedAct(7, {}, ctx))).toBe("unknown-act");
     for (const name of SEALED_ACT_NAMES) {
-      expect(await reasonOf(runSealedAct(name, { "an-argument-no-row-names": 1 }, ctx)), name).toBe("bad-args");
+      expect(await reasonOf(runSealedAct(name, { "an-argument-no-record-names": 1 }, ctx)), name).toBe("bad-args");
       expect(await reasonOf(runSealedAct(name, [1], ctx)), name).toBe("bad-args");
     }
     expect(await reasonOf(runSealedAct("petname.set", { handleIndex: 0.5, petname: "x" }, ctx))).toBe("bad-args");

@@ -336,13 +336,13 @@ export const STORE_DOOR_HAND_ONLY_ACTS: ReadonlySet<string> = new Set([...KAHUA_
 
 /**
  * The face a face row names: `face`, else `handleIndex`; undefined where it names none. The two naming different faces
- * refuse `face-row-other-face` (`FaceNotNamed`): one choice, never split between two spellings.
+ * refuse `face-record-other-face` (`FaceNotNamed`): one choice, never split between two spellings.
  */
 export function storeVerbFace(args: Readonly<Record<string, unknown>>): number | undefined {
   const named = (["face", "handleIndex"] as const).map((key) => args[key])
     .filter((v): v is number => typeof v === "number" && Number.isSafeInteger(v) && v >= 0);
   if (named.some((v) => v !== named[0])) {
-    throw new FaceNotNamed(`face-row-other-face: the row names face h${named[0]} and h${named[1]}; name one face`);
+    throw new FaceNotNamed(`face-record-other-face: the row names face h${named[0]} and h${named[1]}; name one face`);
   }
   return named[0];
 }
@@ -930,8 +930,8 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Row> {
 /**
  * The door's reactors over a running vessel, by verb. EACH FACE ROW ACTS AS THE FACE ITS SESSION WORE: a face row rides
  * `session:act`, and the vessel's main thread hands it that face (its ordinal, beside the presenter the session door
- * verified; `DaemonVmCore.runAsFace`), which the row reads from `worn` alone. Its answer returns on that session's socket. A row naming another face (by `face` or `handleIndex`) refuses `face-row-other-face`;
- * a face row that rode no session (a surface act, host code, a synced summons) refuses `face-row-rides-a-session`.
+ * verified; `DaemonVmCore.runAsFace`), which the row reads from `worn` alone. Its answer returns on that session's socket. A row naming another face (by `face` or `handleIndex`) refuses `face-record-other-face`;
+ * a face row that rode no session (a surface act, host code, a synced summons) refuses `face-record-rides-a-session`.
  * Every row naming none acts as the daemon mount, so no row falls back to the one face open or to face 0.
  */
 export function storeDoorReactors(deps: StoreDoorDeps): Record<StoreDoorVerb, VerbReactor> {
@@ -941,9 +941,9 @@ export function storeDoorReactors(deps: StoreDoorDeps): Record<StoreDoorVerb, Ve
     const row = rows[verb];
     bound[verb] = (args, context) => answer(verb, async () => {
       const worn = context.worn;
-      if (!worn) throw new FaceVerbRefused(`face-row-rides-a-session: "${verb}" acts as a face, and rides a session of that face`);
+      if (!worn) throw new FaceVerbRefused(`face-record-rides-a-session: "${verb}" acts as a face, and rides a session of that face`);
       const named = faceVerbArgs(args, worn.ordinal);
-      if (named === null) throw new FaceVerbRefused(`face-row-other-face: this session wears face h${worn.ordinal}; "${verb}" names another`);
+      if (named === null) throw new FaceVerbRefused(`face-record-other-face: this session wears face h${worn.ordinal}; "${verb}" names another`);
       const { verb: _echo, ...output } = await row(named);
       return output;
     });

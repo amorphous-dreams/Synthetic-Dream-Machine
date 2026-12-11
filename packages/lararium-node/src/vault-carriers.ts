@@ -385,7 +385,7 @@ function buildTable(): readonly CarrierSpec[] {
     // ── hot: sealed under the S key, opened at unlock ─────────────────────────────────────────────
     id({ record: "gate-root", target: tgt(["D"], LEAD), match: exact(custodyRootPath()), custody: "hot", keyClass: "device-minted",
          writer: "custody-root (founding)" }),
-    faceRecordOf({ record: "veil-archive", target: tgt(["D"], LEAD, "archive-row-selector"), inner: VEIL_ARCHIVE_FILE, select: (m) => ({ group: m[1]! }), custody: "face-hot", keyClass: "device-minted",
+    faceRecordOf({ record: "veil-archive", target: tgt(["D"], LEAD, "archive-record-selector"), inner: VEIL_ARCHIVE_FILE, select: (m) => ({ group: m[1]! }), custody: "face-hot", keyClass: "device-minted",
          writer: "identity-anchors", name: (m) => `veil-archive-g${m[1]}`, face: (m) => `group:${m[1]}` }),
     // One generation back: the bytes a face's last veil-archive overwrite replaced, kept so a bad write can be reversed. It stays
     // on this vessel, as the live entry does: no bundle carries a seat's own key state.

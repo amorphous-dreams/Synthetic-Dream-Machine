@@ -72,7 +72,7 @@ describe("the share config", () => {
     expect(parseShareFile(text)).toEqual([...rows].sort((a, b) => (a.slug < b.slug ? -1 : 1)));
     const edited = text.replace("write: joshua-fontany", "write: joshua-fontany joshua-fontany-engineer");
     expect(parseShareFile(edited).find((r) => r.slug === "notes")!.write).toBe("joshua-fontany joshua-fontany-engineer");
-    expect(() => parseShareFile("title: not-a-share-row\n\n")).toThrow(/share-file-malformed: record 1/);
+    expect(() => parseShareFile("title: not-a-share-entry\n\n")).toThrow(/share-file-malformed: record 1/);
     expect(shareEntryOf(shareEntryFields(rows[0]!))).toEqual(rows[0]);
   });
 

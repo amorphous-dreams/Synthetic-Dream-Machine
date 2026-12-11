@@ -25,7 +25,7 @@
  *       board that holds the enrolment, and says the set rode no bundle. A recovery contacts' rotation that moves the set
  *       cuts both off (`root-superseded`); a carried set its own log does not commit refuses `bundle-inconsistent`;
  *       a carried key another face of this vessel guards with refuses `recovery-contact-key-serves-another-face`; a set
- *       row at the target under another set refuses `row-conflict`. Each refusal lands before any write.
+ *       row at the target under another set refuses `record-conflict`. Each refusal lands before any write.
  *   R11 a restored face stands PROVISIONAL: the restore lands the mark beside the root, an enrolment refuses
  *       `face-provisional` on its own door and through the sealed act door, and names who could confirm. A view
  *       refuses by name where it reads as none, names another face, fails its signature, names a key that stands as
@@ -564,12 +564,12 @@ describe("a face returns from its bundle onto a fresh vessel", () => {
     const clash = secretOf(9);
     await storeFaceProofKey({ faceKey: await publicOf(clash), nexus: "nexus-test-one" }, clash, 1);
     before = homeTree();
-    expect(await refusalOf(restoreFaceBundle({ sealedBody: a.sealedBody, bundleKey: a.bundleKey, as: 1, withRepo }))).toBe("row-conflict");
+    expect(await refusalOf(restoreFaceBundle({ sealedBody: a.sealedBody, bundleKey: a.bundleKey, as: 1, withRepo }))).toBe("record-conflict");
     expect(homeTree()).toBe(before);
     expect(pendingStands()).toBe(false);
     expect([...RESTORE_REFUSALS]).toEqual([
       "bundle-refused", "bundle-inconsistent", "root-superseded", "face-already-held", "restore-pending", "place-unfounded",
-      "founding-face-unlit", "no-hearth", "index-held", "roster-names-another-key", "orphan-names-another-key", "row-conflict",
+      "founding-face-unlit", "no-hearth", "index-held", "roster-names-another-key", "orphan-names-another-key", "record-conflict",
       "recovery-contact-key-serves-another-face", "hearth-stands", "no-address-secret",
     ]);
   });
@@ -707,13 +707,13 @@ describe("a face returns from its bundle onto a fresh vessel", () => {
     expect(await refusalOf(restoreFaceBundle({ sealedBody: a.sealedBody, bundleKey: a.bundleKey, as: 1, withRepo }))).toBe("recovery-contact-key-serves-another-face");
     expect(homeTree()).toBe(before);
 
-    // A SET ROW AT THE TARGET under another set refuses `row-conflict`; the same set there lands beside it.
+    // A SET ROW AT THE TARGET under another set refuses `record-conflict`; the same set there lands beside it.
     await foundVessel("f");
     const fresh = await publicOf(secretOf(71));
     const stale = { prefix: a.prefix, recoveryContactSetHash: sealKeySetHash([fresh], 1), threshold: 1, recoveryContacts: [recoveryContactRegistrationCard("contact-a", fresh, null)] };
     await writeCustodyRecord("identity", recoveryContactSetFile(1), new TextEncoder().encode(JSON.stringify(stale)));
     before = homeTree();
-    expect(await refusalOf(restoreFaceBundle({ sealedBody: a.sealedBody, bundleKey: a.bundleKey, as: 1, withRepo }))).toBe("row-conflict");
+    expect(await refusalOf(restoreFaceBundle({ sealedBody: a.sealedBody, bundleKey: a.bundleKey, as: 1, withRepo }))).toBe("record-conflict");
     expect(homeTree()).toBe(before);
     expect(pendingStands()).toBe(false);
     await writeCustodyRecord("identity", recoveryContactSetFile(1), new TextEncoder().encode(JSON.stringify({ prefix: a.prefix, ...a.body.recoveryContactSet })));

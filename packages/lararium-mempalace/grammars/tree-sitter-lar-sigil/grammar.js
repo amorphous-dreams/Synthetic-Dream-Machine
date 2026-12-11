@@ -1,6 +1,6 @@
 /**
  * tree-sitter-lar-sigil — a thin tree-sitter grammar for the house's OWN
- * `<<~ …>>` sharktooth / ahu-block / sigil-row forms (memetic-wikitext's
+ * `<<~ …>>` sharktooth / ahu-block / sigil-line forms (memetic-wikitext's
  * CODE-mode), so a meme parses into a REAL sigil AST rather than the generic
  * wikitext grammar.
  *

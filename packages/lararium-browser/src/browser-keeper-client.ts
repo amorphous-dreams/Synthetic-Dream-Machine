@@ -64,7 +64,7 @@ export const EMPTY_MIRROR: KeeperMirrorWire = { place: false, slot: null, faces:
 
 /** A refusal raised by the class it named, carrying its own message, so a caller's `instanceof` and `.reading` read true. */
 export function actRefusalError(idbName: string, e: ActRefusal): Error {
-  const made = e.name === "BrowserCustodyRefused" ? new BrowserCustodyRefused((e.reading ?? "row-unopened") as BrowserCustodyRefusalReading, idbName, e.row)
+  const made = e.name === "BrowserCustodyRefused" ? new BrowserCustodyRefused((e.reading ?? "record-unopened") as BrowserCustodyRefusalReading, idbName, e.row)
     : e.name === "FaceCustodyRefused" ? new FaceCustodyRefused((e.reading ?? "face-locked") as FaceCustodyRefusalReading, e.row)
     : e.name === "BrowserWardRefused" ? new BrowserWardRefused(e.reading ?? "ward-refused", e.message, e.attemptsLeft)
     : e.name === "WardRefused" ? new WardRefused(e.reading ?? "ward-refused", e.message, e.attemptsLeft)

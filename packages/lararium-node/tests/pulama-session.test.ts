@@ -229,7 +229,7 @@ describe("a session stands only on a live channel, and a decision writes only ov
   });
 });
 
-describe("RED pulama-refuses-cold-rows: a session opens no cold row, no warded row and no act a human route guards", () => {
+describe("RED pulama-refuses-cold-records: a session opens no cold row, no warded row and no act a human route guards", () => {
   test("cold rows refuse needs-the-human; the one cold row the scope names reads and never writes; CONTROL: the pūlama's own holder opens them", async () => {
     fx = await standPulama("pulama-cold", () => openGate({ faces: litSet(0), coldReads: ["face-proof-key"] }));
     await fx.kept.foundFace({ group: personaGroupDigest(GROUP_A), ordinal: 0, slots: fixtureSlots });

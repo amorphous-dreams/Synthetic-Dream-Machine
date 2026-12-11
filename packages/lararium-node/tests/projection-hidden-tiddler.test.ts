@@ -1,5 +1,5 @@
 /**
- * projection-hidden-row — a working row a higher layer shadows still reaches its own mirror.
+ * projection-hidden-tiddler — a working row a higher layer shadows still reaches its own mirror.
  *
  * The working mirror followed the RESOLVED view: a same-title draft or personal row above it hid the working record
  * from the projector, and a crash between the working store's sealed write and the change notice left that record off
@@ -54,7 +54,7 @@ function projectorOver(view: Record<string, unknown> | null, work: MemoryTiddler
 const carrier = (): string => join(root, "ha.ka.ba/t/notes/hidden.mem");
 
 test("RED: a working record shadowed by a higher draft, written before its notice, lands from its own fields on a fresh start", async () => {
-  root = mkdtempSync(join(tmpdir(), "hidden-row-"));
+  root = mkdtempSync(join(tmpdir(), "hidden-tiddler-"));
   const work = new MemoryTiddlerStore(WORK);
   // The working store's write lands; the change notice never reaches the view (the crash), and a draft row shadows it.
   work._seed({ tiddler: { title: TITLE, text: "working words" } } as never);
@@ -69,7 +69,7 @@ test("RED: a working record shadowed by a higher draft, written before its notic
 });
 
 test("a live working change under a standing shadow reaches disk through the bag's own notice", async () => {
-  root = mkdtempSync(join(tmpdir(), "hidden-row-live-"));
+  root = mkdtempSync(join(tmpdir(), "hidden-tiddler-live-"));
   const work = new MemoryTiddlerStore(WORK);
   const view = { title: TITLE, text: "draft words", "$origin-bag": DRAFT };
   const projector = projectorOver(view, work);
@@ -82,7 +82,7 @@ test("a live working change under a standing shadow reaches disk through the bag
 });
 
 test("CONTROL: with no shadow, the resolved working row projects as it always has", async () => {
-  root = mkdtempSync(join(tmpdir(), "hidden-row-control-"));
+  root = mkdtempSync(join(tmpdir(), "hidden-tiddler-control-"));
   const work = new MemoryTiddlerStore(WORK);
   await work.put({ tiddler: { title: TITLE, text: "working words" } }, origin);
   const view = { title: TITLE, text: "working words", "$origin-bag": WORK };
@@ -96,7 +96,7 @@ test("CONTROL: with no shadow, the resolved working row projects as it always ha
 });
 
 test("CONTROL: without a record renderer the projector follows the resolved view, and the shadowed row stays off disk", async () => {
-  root = mkdtempSync(join(tmpdir(), "hidden-row-off-"));
+  root = mkdtempSync(join(tmpdir(), "hidden-tiddler-off-"));
   const work = new MemoryTiddlerStore(WORK);
   await work.put({ tiddler: { title: TITLE, text: "working words" } }, origin);
   const view = { title: TITLE, text: "draft words", "$origin-bag": DRAFT };
@@ -108,7 +108,7 @@ test("CONTROL: without a record renderer the projector follows the resolved view
 });
 
 test("CONTROL: a tombstone topping the composition (a deliberate deletion) keeps the shadowed working record off disk", async () => {
-  root = mkdtempSync(join(tmpdir(), "hidden-row-tomb-"));
+  root = mkdtempSync(join(tmpdir(), "hidden-tiddler-tomb-"));
   const work = new MemoryTiddlerStore(WORK);
   const draft = new MemoryTiddlerStore(DRAFT);
   await work.put({ tiddler: { title: TITLE, text: "working words" } }, origin);
@@ -122,7 +122,7 @@ test("CONTROL: a tombstone topping the composition (a deliberate deletion) keeps
 });
 
 test("CONTROL: a pack member the bag's own provenance names stays inside its pack, never its own file", async () => {
-  root = mkdtempSync(join(tmpdir(), "hidden-row-pack-"));
+  root = mkdtempSync(join(tmpdir(), "hidden-tiddler-pack-"));
   const work = new MemoryTiddlerStore(WORK);
   await work.put({ tiddler: { title: TITLE, text: "member words" } }, origin);
   await work.put({ tiddler: { title: "$:/config/OriginalTiddlerPaths", text: JSON.stringify({ [TITLE]: "pack.json" }) } }, origin);

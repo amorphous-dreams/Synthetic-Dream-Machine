@@ -78,7 +78,7 @@ describe("the custody seat's removal door", () => {
   test("X3 — a locked seat, a file no record names, and a cold record each refuse this door", async () => {
     const c = await custody("remove-x3");
     await writeCustodyRecord("identity", RECORD, text("n one two"));
-    expect(await refusal(removeCustodyRecord("identity", "hosting-h0/not-a-row"))).toBeInstanceOf(CustodyRecordUnknown);
+    expect(await refusal(removeCustodyRecord("identity", "hosting-h0/not-a-record"))).toBeInstanceOf(CustodyRecordUnknown);
     expect(await refusal(removeCustodyRecord("identity", "recovery-device-share-h0.bin"))).toBeInstanceOf(CustodyRecordUnknown);
     await c.holder.lock();
     expect(await refusal(removeCustodyRecord("identity", RECORD))).toBeInstanceOf(CustodyLocked);

@@ -19,7 +19,7 @@ export interface PlaceRotation {
 }
 export type PlaceKelRefusal = "unarmed-inception" | "bad-signature" | "wrong-reveal" |
   "reused-commitment" | "reused-key" | "gap" | "prev-mismatch" | "aid-mismatch" |
-  "seq-mismatch" | "malformed" | "fork" | "rollback" | "too-many-rows";
+  "seq-mismatch" | "malformed" | "fork" | "rollback" | "too-many-entries";
 /** A chain that verified to its head. */
 export interface PlaceKelHead {
   readonly ok: true; readonly aid: string; readonly seq: number; readonly head: PlaceKelEvent;
@@ -127,7 +127,7 @@ export function verifyPlaceKel(chain: readonly PlaceKelEvent[]): PlaceKelReading
   return { ok: true, aid, seq: chain.length - 1, head, headDigest: digest(head), signerKey: head.key, nextDigest: head.next, chain };
 }
 
-/** The most rows one AID's fold examines; a board holding more reads `too-many-rows`, and a lawful chain stays below it. */
+/** The most rows one AID's fold examines; a board holding more reads `too-many-entries`, and a lawful chain stays below it. */
 export const PLACE_KEL_ENTRIES_PER_AID = 64;
 /** The most competing successors a fork reading carries: the ones at the first fork seq, in digest order. */
 export const PLACE_KEL_FORK_EVIDENCE = 8;
@@ -150,7 +150,7 @@ function extendOne(state: { aid: string; seq: number; head: PlaceKelEvent; headD
  * row that does not decode strictly drops before any digest or signature. ORDER RIDES THE HASH CHAIN ALONE: the signed rows that
  * remain index by the predecessor digest each names (`prev`), and the walk descends from the inception one link at a time, so
  * each step meets only the candidates for the head it stands on and each row is met at most once. `seq` orders nothing: it stays
- * a cross-check each step holds to the chain (`seq-mismatch`, `gap`). A chain longer than the ceiling reads `too-many-rows`. A
+ * a cross-check each step holds to the chain (`seq-mismatch`, `gap`). A chain longer than the ceiling reads `too-many-entries`. A
  * fork carries at most `PLACE_KEL_FORK_EVIDENCE` competing successors of the head it splits at.
  */
 export function foldPlaceKel(events: readonly unknown[], pinned: { aid: string; inceptionDigest?: string }): PlaceKelReading {
@@ -179,7 +179,7 @@ export function foldPlaceKel(events: readonly unknown[], pinned: { aid: string; 
   const chain: PlaceKelEvent[] = [first];
   const state = { aid: pinned.aid, seq: 0, head: first as PlaceKelEvent, headDigest: pinned.aid, commitments: new Set([first.next]), keys: new Set([first.key]) };
   for (;;) {
-    if (chain.length > PLACE_KEL_ENTRIES_PER_AID) return { ok: false, refusal: "too-many-rows" };
+    if (chain.length > PLACE_KEL_ENTRIES_PER_AID) return { ok: false, refusal: "too-many-entries" };
     const candidates = byPrev.get(state.headDigest) ?? [];
     const valid = candidates.filter((e) => extendOne(state, e) === null);
     if (valid.length > 1) {

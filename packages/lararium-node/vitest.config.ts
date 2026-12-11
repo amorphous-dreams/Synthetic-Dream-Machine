@@ -66,7 +66,7 @@ export const heavy = [
   "tests/surface-mount-vessel-path.test.ts",
   "tests/surface-mount-real-island.test.ts",
   // a nested island booting the full TW5 kernel off dist, following its floor row
-  "tests/floor-row-swaps-live-island.test.ts",
+  "tests/floor-mount-swaps-live-island.test.ts",
   "tests/verb-tiddler-dispatch.test.ts",
   // Surfaced by `tests/heavy-roster-is-complete.test.ts`, which applies the criteria above to every
   // suite in the directory. These four stood a live listener or a nested island while running in the

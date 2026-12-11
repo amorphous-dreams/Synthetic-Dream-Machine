@@ -190,7 +190,7 @@ describe.skipIf(gaps.length > 0)("★ many realms under one Nexus — a verb nam
     // Planted as the document keeps a record: `{ tiddler, meta }`, its strings wrapped as Automerge hands them out.
     const wrap = (val: string) => ({ val, [Symbol.for("_am_immutableString")]: true });
     // A session's outcome names its `face`; one beside the leaf, and one of a face row, each read linked.
-    const plantedRow = `${OUTCOME_URI_PREFIX}k20-planted-row`;
+    const plantedRow = `${OUTCOME_URI_PREFIX}k20-planted-tiddler`;
     const withPlant = { ...tiddlers,
       [planted]: { tiddler: { title: wrap(planted), verb: wrap("load"), status: wrap("done"), face: wrap("planted-proof-subject"),
         results: wrap(JSON.stringify({ summary: { ok: true, output: { writer: leaf } } })) }, meta: {} },

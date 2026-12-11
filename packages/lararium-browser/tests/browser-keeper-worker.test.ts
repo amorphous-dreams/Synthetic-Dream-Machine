@@ -14,7 +14,7 @@
  *   KW4 THE ROUTE RESTS AT THE KEEPER: a ceremony's port crosses to the keeper, which reads the answer; this thread holds a
  *       ticket naming the route's kind and no byte of the passphrase, and the unlock it carries opens. A newer vessel's open lets
  *       the older vessel's tickets go, so the same ticket then refuses `needs-the-human`; a declined ask answers null.
- *   KW5 A FACE ROW BY ITS FACE AND ROW RIDES THE SESSION (`face-row/<G>/<row>`): locked, it refuses `face-locked`; unlocked, a
+ *   KW5 A FACE ROW BY ITS FACE AND ROW RIDES THE SESSION (`face-record/<G>/<row>`): locked, it refuses `face-locked`; unlocked, a
  *       write, read and remove land at the keeper and an empty row reads back; the act door holds no `face.read` act, so no row
  *       passes outside the lit-set law. CONTROL: unseated, this thread holds no face key and the same read refuses.
  *   KW6 THE FLOOR'S REST KEY DERIVES AT THE KEEPER: the session frame carries the child under `FLOOR_REST_KEY_INFO`, equal to

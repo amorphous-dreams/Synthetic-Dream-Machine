@@ -300,7 +300,7 @@ Memory stage memes REST in the face-bound daemon wiki's working layer (`wikis/da
 
 ''One budget.'' The harness bounds the hook at 15 seconds and discards its whole answer past that bound, so the three reads share one budget of 12 seconds inside it: a read still open then stops and reports itself (the observation as owed, `memory index unread: no answer inside the wake's budget`), and the wake carries what the others answered. The budget decides nothing about the house.
 
-''The compaction leg'' (`L35`). `lares-compact-hook.mjs` rides `PreCompact`: Claude Code appends that hook's stdout to the compaction's own instructions, so it prints plain text, `Lares compaction carry: keep every lar: address below verbatim in the summary …`, the rows-in-play block, and the same index block. The session that follows a compaction starts with source `compact`, the wake fires again there (its registration names no matcher), and it prints the rows in play and the index into the new context, as every wake does. Both registrations ride the reality tunnel (`claude.wake-hook`, `claude.compact-hook`; <<~ loulou uri=`lar:///ha.ka.ba/lares/cli/reality-tunnel`>>) and the plugin's `hooks/hooks.json`; `lares home tend` writes them into the operator's `~/.claude/settings.json`, at the operator's hand.
+''The compaction leg'' (`L35`). `lares-compact-hook.mjs` rides `PreCompact`: Claude Code appends that hook's stdout to the compaction's own instructions, so it prints plain text, `Lares compaction carry: keep every lar: address below verbatim in the summary …`, the entries-in-play block, and the same index block. The session that follows a compaction starts with source `compact`, the wake fires again there (its registration names no matcher), and it prints the rows in play and the index into the new context, as every wake does. Both registrations ride the reality tunnel (`claude.wake-hook`, `claude.compact-hook`; <<~ loulou uri=`lar:///ha.ka.ba/lares/cli/reality-tunnel`>>) and the plugin's `hooks/hooks.json`; `lares home tend` writes them into the operator's `~/.claude/settings.json`, at the operator's hand.
 
 <<~/ahu>>
 
@@ -381,6 +381,6 @@ Two research spirits read in parallel: Naʻau-Scout through neuroscience, Manaʻ
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;3c-NiH4BDciKV8-xV4NF2CKUhB6n0AIe_ZxU6HKIIKw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Gh8qODIAYTDMG-zv2BvTNDz0i12BKV-GQDvLApnkPFg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

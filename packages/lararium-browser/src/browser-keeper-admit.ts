@@ -83,7 +83,7 @@ function parseRoots(bytes: unknown): AdmittedRoots {
 
 /** The roots this place admits; none where the row rests absent. Reads only while the place stands unlocked. */
 export async function readAdmittedRoots(idbName: string): Promise<AdmittedRoots> {
-  // A ROW THAT OPENS AS NOTHING throws (`row-unopened`): the gate then faults and serves no key, rather than reading a tampered
+  // A ROW THAT OPENS AS NOTHING throws (`record-unopened`): the gate then faults and serves no key, rather than reading a tampered
   // row as "no admission yet", which the founding rule would answer by admitting whatever image asked.
   return parseRoots(await readKeystoreRecord(idbName, ADMITTED_ROOTS_RECORD));
 }

@@ -19,7 +19,8 @@
  *     leaves their words to the fiction (familiar's ruling, 2026-12-10);
  *   · foreign spellings on a line: the DOM/TW5 `rows` attribute of a textarea or edit widget, `editRows`, CSS
  *     `flex-direction: row` and `grid-row`, the DOM `insertRow`/`deleteRow`/`rowIndex`/`rowSpan`, SQLite's
- *     `row_factory` and `sqlite3.Row`.
+ *     `row_factory` and `sqlite3.Row`, and the third-party names canon cites (Datasette `max_returned_rows`,
+ *     cr-sqlite `row_time`).
  *
  * THE RATCHET. `tools/row-blur-floor.json` holds a floor per area (a package, a bag, or a top-level dir). A count above
  * its floor reads NEW BLUR; a count below its floor reads STALE FLOOR, red too, so a slice lowers its floor in the
@@ -76,6 +77,9 @@ const FOREIGN = [
   /\b(?:insertRow|deleteRow|rowIndex|rowSpan)\b/g,
   /\brow_factory\b/g,
   /\bsqlite3\.Row\b/g,
+  // Third-party symbols canon names while it describes another system: Datasette's limit, cr-sqlite's two clocks.
+  /\bmax_returned_rows\b/g,
+  /\b(?:local_)?row_time\b/g,
 ];
 /** The textarea / TW5 edit-widget `rows` attribute, foreign only on a line that opens such an element. */
 const EDIT_ROWS = /\brows=(?=["'{<])/g;

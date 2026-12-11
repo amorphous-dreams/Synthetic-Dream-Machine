@@ -11,7 +11,7 @@
  *   • Trace #1 = H¹, riding the BUILT {@link cohomologyObstruction} — dim H¹ of the agreement nerve read
  *     at agreement-tolerance α.
  *
- * The output carries NUMBERS ONLY — a rows-array (JSON) / CSV of `{ arl0, alpha, <trace>: scalar }`. NO
+ * The output carries NUMBERS ONLY — a records-array (JSON) / CSV of `{ arl0, alpha, <trace>: scalar }`. NO
  * plotting: the figure renders downstream of the numbers. The witness = the numbers move with α.
  *
  * Run: pnpm exec tsx packages/lararium-node/probes/bifurcation-bench.ts

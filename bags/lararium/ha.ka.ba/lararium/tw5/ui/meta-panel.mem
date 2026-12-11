@@ -13,7 +13,7 @@ uri-path  = "ha.ka.ba/lararium/tw5/ui/meta-panel"
 ```
 
 \procedure lar-stat-bar(field, value, threshold:"16")
-<div class="lar-stat-row">
+<div class="lar-stat-line">
   <span class="lar-stat-label"><<field>></span>
   <span class="lar-stat-value" data-value=<<value>>
     data-threshold=<<threshold>>><<value>></span>
@@ -31,7 +31,7 @@ uri-path  = "ha.ka.ba/lararium/tw5/ui/meta-panel"
 <$list filter="confidence" variable="f">
 <$set name="v" value={{{ [{!!$(f)$}] }}}>
 <$reveal type="nomatch" state="" text="">
-<div class="lar-stat-row">
+<div class="lar-stat-line">
   <code class="lar-stat-label"><<f>></code>
   <span class="lar-stat-bar">
     <span class="lar-stat-fill" style={{{ [<v>multiply[100]format:integer[]] +[addprefix[width:]] +[addsuffix[%]] +[addprefix[]] }}}>
@@ -112,6 +112,6 @@ exclude = ["title", "text", "tags", "bag", "revision", "created", "modified", "c
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;bCGypO8XC_OrxVpiYECEePoKHRHu37WZ3Wx05ysm9AY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ldVkE2zJpnh3JvdhZcobwoThLPV8LvZ1DDz0vdd5Sh4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

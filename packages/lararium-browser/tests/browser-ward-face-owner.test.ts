@@ -12,7 +12,7 @@
  *   WO4 RED   a face clear torn partway through its ward rows leaves the rest under the face's tree, so the clear run again finds
  *             and removes every row. CONTROL: the tear landed (a ward row went before it).
  *   WO3 RED   no face-key root door survives: `mintFaceRoot`/`readFaceRoot`/`faceWardRows` leave the module, and a face row
- *             named `persona-root` refuses `row-name-refused`. CONTROL: an ordinary face row writes.
+ *             named `persona-root` refuses `record-name-refused`. CONTROL: an ordinary face row writes.
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/browser-vessel-lift
  */
@@ -115,9 +115,9 @@ describe("a root rests under its own face's tree", () => {
     const mod = faceCustody as Record<string, unknown>;
     for (const door of ["mintFaceRoot", "readFaceRoot", "faceWardRows"]) expect(mod[door], door).toBeUndefined();
     const idbName = fresh("wo3");
-    await bindSyntheticBrowserCustodySlot(idbName, "group-rows");
-    expect(readingOf(await settle(writeFaceRecord(idbName, "group-rows", "persona-root", new Uint8Array([1]))))).toBe("row-name-refused");
-    expect(await settle(writeFaceRecord(idbName, "group-rows", "atom", new Uint8Array([1]))), "CONTROL").toBeNull();
+    await bindSyntheticBrowserCustodySlot(idbName, "group-records");
+    expect(readingOf(await settle(writeFaceRecord(idbName, "group-records", "persona-root", new Uint8Array([1]))))).toBe("record-name-refused");
+    expect(await settle(writeFaceRecord(idbName, "group-records", "atom", new Uint8Array([1]))), "CONTROL").toBeNull();
   }, SLOW);
 
   test("WO4 RED a clear torn partway through its ward rows leaves the rest under the face's tree, and the rerun clears them — CONTROL: the tear landed", async () => {

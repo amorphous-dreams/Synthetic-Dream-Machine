@@ -2,7 +2,7 @@
  * browser-custody — the browser keystore's place tree, and the one row door every custody row rides; a face root rests under its ward.
  *
  * ── WHAT RESTS WHERE ─────────────────────────────────────────────────────────────────────────────
- * The vessel's IndexedDB `keystore` keeps two kinds of custody row (k15-custody-step-zero#/row-census-browser).
+ * The vessel's IndexedDB `keystore` keeps two kinds of custody row (k15-custody-step-zero#/record-census-browser).
  * THE PLACE ROWS rest under this browser's own place tree (`custody-slots`), each sealed at `sealed/R` under the place key, its
  * AEAD binding the carrier name `browser-keystore/R`, so bytes moved from one row to another open nowhere. Two kinds stand
  * there, sorted by capability (the 2026-10-19 sort), beside the ward's public roster (below):
@@ -17,7 +17,7 @@
  * THE FACE ROWS rest under their own face's tree (`browser-face-custody.ts`, `face-sealed/<fcid>/<row>`), each named by the
  * face's PersonaGroup and never by a handle index: `veil-archive-g<G>`, `face-atom/<G>`, `face-anchor/<G>`,
  * `face-address-secret/<G>`, `vessel-face-tag/<G>`, `fleet-join-pending/<G>`, `vessel-face-key/<G>|<nexus>|<faceKey>`,
- * `nexus-key/<G>/<aid>`, `promoted/<G>`, `kapae/<G>`, `veil-lift/<G>` and `face-row/<G>/<row>`. A face row never rests under the place tree, and no face's row
+ * `nexus-key/<G>/<aid>`, `promoted/<G>`, `kapae/<G>`, `veil-lift/<G>` and `face-record/<G>/<row>`. A face row never rests under the place tree, and no face's row
  * rests before its own tree binds (`no-custody-slot`). Every other keystore row (`catalog-url`, public by construction)
  * stays as it stood.
  * THE VESSEL KEY rests outside custody, as a node's `.vessel-key.json` rests beside its KEL: clear in the `bootstrap` store
@@ -31,7 +31,7 @@
  *
  * ── A FACE ROW NEVER RESTS UNDER THE PLACE TREE ──────────────────────────────────────────────────
  * A face row standing under the place tree (clear or sealed), or a custody row spelled by handle index (`persona-root-h<N>`,
- * `nexus-key/h<N>/…`), names no face: the boot refuses `face-row-shared` and the row door `face-names-a-handle`.
+ * `nexus-key/h<N>/…`), names no face: the boot refuses `face-record-shared` and the row door `face-names-a-handle`.
  *
  * ── ONE WRITER ───────────────────────────────────────────────────────────────────────────────────
  * Every place byte and the tree itself pass through the mesh's one writer (`sealed-writer.ts`) over an IndexedDB
@@ -127,7 +127,7 @@ const FACE_RECORDS: readonly (readonly [RegExp, (m: RegExpExecArray) => string])
   [/^vessel-face-key\/([^|]+)\|([^|]+)\|([^|]+)$/, (m) => `vessel-face-key/${hexUtf8(m[2]!)}/${m[3]!.toLowerCase()}`],
   [/^nexus-key\/([^/]+)\/(.+)$/, (m) => `nexus-key/${hexUtf8(m[2]!)}`],
   // A face row named by its face and row (`faceRowFile`): the keeper's session spells `readFaceRecord` and kin so.
-  [/^face-row\/([^/]+)\/(.+)$/, (m) => m[2]!],
+  [/^face-record\/([^/]+)\/(.+)$/, (m) => m[2]!],
 ];
 
 /** A face-private row's face (its PersonaGroup) and the row it rests as under that face's own tree; null for any other row. */
@@ -167,8 +167,8 @@ export function sealedCarrierOf(row: string): SealedCarrier {
 }
 
 export type BrowserCustodyRefusalReading =
-  | "sealed-locked" | "no-custody-slot" | "already-sealed" | "not-sealed" | "unsettled" | "tree-unreadable" | "row-unopened" | "torn-without-tree"
-  | "face-names-a-handle" | "face-row-shared";
+  | "sealed-locked" | "no-custody-slot" | "already-sealed" | "not-sealed" | "unsettled" | "tree-unreadable" | "record-unopened" | "torn-without-tree"
+  | "face-names-a-handle" | "face-record-shared";
 
 const SAYS: Record<BrowserCustodyRefusalReading, string> = {
   "sealed-locked": "the keystore rests sealed and this page holds no unlock; unlock it with its passphrase first",
@@ -177,10 +177,10 @@ const SAYS: Record<BrowserCustodyRefusalReading, string> = {
   "not-sealed": "no slot tree stands; the keystore rests in the clear",
   "unsettled": "a clear row stands beside the slot tree; an unlock settles it, and nothing chooses between two values",
   "tree-unreadable": "the slot tree does not read, so no route can be judged against it; nothing was written",
-  "row-unopened": "the key this page holds does not open the sealed row; nothing was written",
+  "record-unopened": "the key this page holds does not open the sealed row; nothing was written",
   "torn-without-tree": "a sealed row stands with no slot tree beside it, so no route can open it; nothing was written",
   "face-names-a-handle": "a face's row names its PersonaGroup, never a local handle index h<N>; this row's shape names no face",
-  "face-row-shared": "a face's row rests under this browser's place tree, where no face row rests; nothing here reads that row, and this browser founds afresh once its site data clears",
+  "face-record-shared": "a face's row rests under this browser's place tree, where no face row rests; nothing here reads that row, and this browser founds afresh once its site data clears",
 };
 
 /**
@@ -192,7 +192,7 @@ export async function refuseSharedTreeFaceRecords(idbName: string): Promise<void
     const row = k.startsWith(SEALED_RECORD_PREFIX) ? k.slice(SEALED_RECORD_PREFIX.length).replace(new RegExp(`(?:${reEscape(SEALING_SUFFIX)}|${reEscape(ROTATING_SUFFIX)})$`), "") : k;
     return HANDLE_RECORD.test(row) || faceRecordOf(row) !== null;
   });
-  if (shared.length > 0) throw new BrowserCustodyRefused("face-row-shared", idbName, shared[0], shared.join(", "));
+  if (shared.length > 0) throw new BrowserCustodyRefused("face-record-shared", idbName, shared[0], shared.join(", "));
 }
 
 /** A custody act or row the keystore's standing state refuses. Nothing was written. */
@@ -512,7 +512,7 @@ const codecOf = (row: string): RecordCodec =>
     : row.startsWith("face-anchor/") ? archiveCodec
     : row.startsWith("fleet-join-pending/") ? pendingCodec
     : row.startsWith("walk/") ? walkCodec
-    : row.startsWith("face-row/") ? faceRowCodec : archiveCodec;
+    : row.startsWith("face-record/") ? faceRowCodec : archiveCodec;
 
 // ── the row door: every custody reader and writer rides it ───────────────────────────────────────
 
@@ -580,7 +580,7 @@ async function readKeystoreRecordHeld(idbName: string, row: string): Promise<unk
     if (!treeKey) throw new BrowserCustodyRefused("sealed-locked", idbName, row);
     if (st.sealed === undefined) return undefined;
     const opened = await openSealedCarrier({ io: browserKeystoreCustodyIo(idbName), treeKey, carrier });
-    if (opened.reading !== "opens") throw new BrowserCustodyRefused("row-unopened", idbName, row, opened.reading);
+    if (opened.reading !== "opens") throw new BrowserCustodyRefused("record-unopened", idbName, row, opened.reading);
     return codecOf(row).fromBytes(opened.plaintext);
 }
 
@@ -675,7 +675,7 @@ function valueOfReading(idbName: string, row: string, raw: unknown): unknown {
     if (faceRecordOf(row)) throw new FaceCustodyRefused("face-locked", row);
     throw new BrowserCustodyRefused("sealed-locked", idbName, row);
   }
-  throw new BrowserCustodyRefused("row-unopened", idbName, row, typeof r?.why === "string" ? r.why : "the keeper's session named no reading");
+  throw new BrowserCustodyRefused("record-unopened", idbName, row, typeof r?.why === "string" ? r.why : "the keeper's session named no reading");
 }
 
 async function askWithBytes(session: KeeperSessionDoor, op: string, a: Record<string, unknown>, plaintext: Uint8Array): Promise<unknown> {
@@ -1005,9 +1005,9 @@ async function openEverySealedRow(idbName: string, treeKey: TreeKey): Promise<{ 
     const st = await recordState(idbName, row);
     if (st.clear !== undefined) throw new BrowserCustodyRefused("unsettled", idbName, row);
     if (st.sealed === undefined) continue;
-    if (!(st.sealed instanceof Uint8Array)) throw new BrowserCustodyRefused("row-unopened", idbName, row, "the sealed row holds no bytes");
+    if (!(st.sealed instanceof Uint8Array)) throw new BrowserCustodyRefused("record-unopened", idbName, row, "the sealed row holds no bytes");
     const sealed = await openSealedCarrier({ io, treeKey, carrier });
-    if (sealed.reading !== "opens") throw new BrowserCustodyRefused("row-unopened", idbName, row, sealed.reading);
+    if (sealed.reading !== "opens") throw new BrowserCustodyRefused("record-unopened", idbName, row, sealed.reading);
     out.push({ row, carrier, frame: new Uint8Array(st.sealed), plaintext: sealed.plaintext });
   }
   return out;

@@ -1,4 +1,4 @@
-/** A sweep requested during a two-row founding handoff settles without losing the face seed. */
+/** A sweep requested during a two-record founding handoff settles without losing the face seed. */
 import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 // This suite stands as the person at the terminal: its root acts carry no ward route, and the suite's person answers (seat-harness#/the-ward).
 seatSuiteWard();

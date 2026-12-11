@@ -289,7 +289,7 @@ describe("the reading goes dark the moment a board moves", () => {
       expect(ring.deviceAside(phone)).toBe(false);                                 // CONTROL
       // Another hand's act arrives on the fleet board (here: any change to the document).
       const board = await materializeSharedLarDoc(repo, fleetEdgeBoardDocUrl(fleetRoot), "board:edge-kapae");
-      board.change((d) => { (d.tiddlers as Record<string, unknown>)["a-foreign-row"] = { tiddler: { text: "noise" }, meta: {} }; });
+      board.change((d) => { (d.tiddlers as Record<string, unknown>)["a-foreign-tiddler"] = { tiddler: { text: "noise" }, meta: {} }; });
       expect(ring.fold()).toBeNull();
       expect(ring.deviceAside(phone)).toBe(true);
       for (let i = 0; i < 100 && refolds === 0; i++) await new Promise((r) => setTimeout(r, 20));
@@ -319,7 +319,7 @@ describe("a fold a board's change overtook publishes nothing", () => {
       await ring.refold();
       const early = ring.refold();                                                 // the fold a caller started early
       const board = await materializeSharedLarDoc(repo, fleetEdgeBoardDocUrl(fleetRoot), "board:edge-kapae");
-      board.change((d) => { (d.tiddlers as Record<string, unknown>)["a-foreign-row"] = { tiddler: { text: "noise" }, meta: {} }; });
+      board.change((d) => { (d.tiddlers as Record<string, unknown>)["a-foreign-tiddler"] = { tiddler: { text: "noise" }, meta: {} }; });
       for (let i = 0; i < 100 && refolds === 0; i++) await new Promise((r) => setTimeout(r, 20));
       expect(refolds).toBeGreaterThan(0);
       const fresh = ring.fold();

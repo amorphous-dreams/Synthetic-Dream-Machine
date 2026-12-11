@@ -60,7 +60,7 @@ function open(answer: (msg: { requestId: string; verb: string; requestedBy: stri
   cleanups.push(() => repo.shutdown().then(() => {}));
   const ran: unknown[] = [];
   const registry = new VerbTable();
-  registry.register("face-row", async (args, context) => { ran.push({ args, worn: context.worn ?? null, local: context.local }); return { ok: true }; });
+  registry.register("face-record", async (args, context) => { ran.push({ args, worn: context.worn ?? null, local: context.local }); return { ok: true }; });
   core.mountMainVerbs(registry);
   const exit = (why: string): void => { for (const h of [...exits]) h(why); };
   const wake = (): void => say(mkEa(DAEMON_BAG_ID));
@@ -68,19 +68,19 @@ function open(answer: (msg: { requestId: string; verb: string; requestedBy: stri
 }
 
 test("a refused gate never runs the entry; CONTROL: a cleared gate runs it wearing the face, local, cleared for that presenter", async () => {
-  const refused = open(() => "capability denied for routed verb \"face-row\"");
-  await expect(refused.core.runAsFace({ verb: "face-row", args: { x: 1 }, worn: WORN })).rejects.toThrow(/capability denied/);
+  const refused = open(() => "capability denied for routed verb \"face-record\"");
+  await expect(refused.core.runAsFace({ verb: "face-record", args: { x: 1 }, worn: WORN })).rejects.toThrow(/capability denied/);
   expect(refused.ran).toEqual([]);
   const cleared = open(() => undefined);
-  expect(await cleared.core.runAsFace({ verb: "face-row", args: { x: 1 }, worn: WORN })).toEqual({ ok: true });
+  expect(await cleared.core.runAsFace({ verb: "face-record", args: { x: 1 }, worn: WORN })).toEqual({ ok: true });
   expect(cleared.ran).toEqual([{ args: { x: 1 }, worn: WORN, local: true }]);
-  expect(cleared.gates).toEqual([{ verb: "face-row", requestedBy: ATOM_1 }]);
+  expect(cleared.gates).toEqual([{ verb: "face-record", requestedBy: ATOM_1 }]);
 });
 
 // THE EXIT EVENT (clock-sweep step 3): a worker that exits says so, and every gate waiting on it refuses at once by name.
 test("RED (clock-sweep): a worker that exits ends a waiting gate at once by name, and the entry never runs", async () => {
   const { core, ran, exit } = open(() => "silent");
-  const gating = core.runAsFace({ verb: "face-row", args: {}, worn: WORN });
+  const gating = core.runAsFace({ verb: "face-record", args: {}, worn: WORN });
   await new Promise((resolve) => setTimeout(resolve, 10));
   exit("the island exited (code 1)");
   await expect(gating).rejects.toThrow(/the island exited \(code 1\)/);
@@ -88,8 +88,8 @@ test("RED (clock-sweep): a worker that exits ends a waiting gate at once by name
 }, 3_000);
 
 test("a gate asked before the island woke ends on the island's refusal, by name", async () => {
-  const { core, wake } = open(() => "capability denied for routed verb \"face-row\"", { awake: false });
-  const gating = core.runAsFace({ verb: "face-row", args: {}, worn: WORN });
+  const { core, wake } = open(() => "capability denied for routed verb \"face-record\"", { awake: false });
+  const gating = core.runAsFace({ verb: "face-record", args: {}, worn: WORN });
   wake();
   await expect(gating).rejects.toThrow(/capability denied/);
 }, 3_000);

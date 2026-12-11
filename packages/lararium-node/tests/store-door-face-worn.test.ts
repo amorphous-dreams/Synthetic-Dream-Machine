@@ -30,21 +30,21 @@ const ctxOf = (worn?: { ordinal: number; presenter: string }) => ({
 // A realm no cabal-face accepts: the row refuses it by its own words once the binding lets it through.
 const BAD_REALM = { realm: "not-a-realm" };
 
-test("RED: a session wearing face 1 that names face 0 refuses face-row-other-face; CONTROL: naming its own face, or none, reaches the row", async () => {
+test("RED: a session wearing face 1 that names face 0 refuses face-record-other-face; CONTROL: naming its own face, or none, reaches the row", async () => {
   const rows = door();
   const worn = { ordinal: 1, presenter: ATOM_1 };
-  expect(await rows["cabal-face"]({ ...BAD_REALM, face: 0 }, ctxOf(worn))).toMatchObject({ refused: expect.stringMatching(/face-row-other-face/) });
-  expect(await rows["raise-sign"]({ challengeText: "x", handleIndex: 0 }, ctxOf(worn))).toMatchObject({ refused: expect.stringMatching(/face-row-other-face/) });
-  expect(await rows["cabal-face"]({ ...BAD_REALM, face: 1, handleIndex: 0 }, ctxOf(worn))).toMatchObject({ refused: expect.stringMatching(/face-row-other-face/) });
+  expect(await rows["cabal-face"]({ ...BAD_REALM, face: 0 }, ctxOf(worn))).toMatchObject({ refused: expect.stringMatching(/face-record-other-face/) });
+  expect(await rows["raise-sign"]({ challengeText: "x", handleIndex: 0 }, ctxOf(worn))).toMatchObject({ refused: expect.stringMatching(/face-record-other-face/) });
+  expect(await rows["cabal-face"]({ ...BAD_REALM, face: 1, handleIndex: 0 }, ctxOf(worn))).toMatchObject({ refused: expect.stringMatching(/face-record-other-face/) });
   // CONTROL: the row's own refusal (a malformed realm) proves the binding admitted the session's face.
   expect(await rows["cabal-face"]({ ...BAD_REALM, face: 1 }, ctxOf(worn))).toMatchObject({ refused: expect.stringMatching(/64-hex/) });
   expect(await rows["cabal-face"]({ ...BAD_REALM }, ctxOf(worn))).toMatchObject({ refused: expect.stringMatching(/64-hex/) });
 });
 
-test("RED: a face row that rode no session refuses face-row-rides-a-session, whatever face it names; CONTROL: a place row runs", async () => {
+test("RED: a face row that rode no session refuses face-record-rides-a-session, whatever face it names; CONTROL: a place row runs", async () => {
   const rows = door();
   for (const args of [{ ...BAD_REALM }, { ...BAD_REALM, face: 0 }, { ...BAD_REALM, face: 1 }]) {
-    expect(await rows["cabal-face"](args, ctxOf())).toMatchObject({ refused: expect.stringMatching(/face-row-rides-a-session/) });
+    expect(await rows["cabal-face"](args, ctxOf())).toMatchObject({ refused: expect.stringMatching(/face-record-rides-a-session/) });
   }
   expect(await rows["seal-home-refold"]({}, ctxOf())).toEqual({ verb: "seal-home-refold", attempted: false, refolded: false });
 });
@@ -56,7 +56,7 @@ test("every face row takes the binding: none reaches its command under another f
   expect(STORE_DOOR_FACE_VERBS.size).toBeGreaterThan(20);           // silent-zero guard: the set the sweep reads
   for (const verb of STORE_DOOR_FACE_VERBS) {
     const r = await rows[verb]({ face: 0 }, ctxOf(worn)).catch((e: Error) => ({ threw: e.message }));
-    if (!/face-row-other-face/.test(String((r as { refused?: string }).refused ?? ""))) leaked.push(`${verb}: ${JSON.stringify(r).slice(0, 120)}`);
+    if (!/face-record-other-face/.test(String((r as { refused?: string }).refused ?? ""))) leaked.push(`${verb}: ${JSON.stringify(r).slice(0, 120)}`);
   }
   expect(leaked).toEqual([]);
 });
@@ -66,11 +66,11 @@ test("RED: the relay rows that read a face are face rows: another face refuses, 
   const worn = { ordinal: 1, presenter: ATOM_1 };
   for (const verb of ["intent-relay-enable", "intent-relay-disable", "intent-relay-status"] as const) {
     expect(STORE_DOOR_FACE_VERBS.has(verb), verb).toBe(true);
-    expect(await rows[verb]({ face: 0 }, ctxOf(worn))).toMatchObject({ refused: expect.stringMatching(/face-row-other-face/) });
-    expect(await rows[verb]({}, ctxOf())).toMatchObject({ refused: expect.stringMatching(/face-row-rides-a-session/) });
+    expect(await rows[verb]({ face: 0 }, ctxOf(worn))).toMatchObject({ refused: expect.stringMatching(/face-record-other-face/) });
+    expect(await rows[verb]({}, ctxOf())).toMatchObject({ refused: expect.stringMatching(/face-record-rides-a-session/) });
     // CONTROL: the session's own face passes the binding and reaches the relay's own reading (this scratch root holds no face).
     const own = await rows[verb]({}, ctxOf(worn)).catch((e: Error) => ({ threw: e.message }));
-    expect(JSON.stringify(own)).not.toMatch(/face-row-/);
+    expect(JSON.stringify(own)).not.toMatch(/face-record-/);
   }
   expect(STORE_DOOR_FACE_VERBS.has("intent-relay-rotate")).toBe(false);
 });
@@ -79,5 +79,5 @@ test("RED: the feed is a face row on main (the bond and the ask never leave it);
   const rows = door();
   expect(STORE_DOOR_FACE_VERBS.has("cabal-feed" as never)).toBe(true);
   expect(await (rows as Record<string, (a: unknown, c: unknown) => Promise<unknown>>)["cabal-feed"]!({ realm: "ab".repeat(32) }, ctxOf()))
-    .toMatchObject({ refused: expect.stringMatching(/face-row-rides-a-session/) });
+    .toMatchObject({ refused: expect.stringMatching(/face-record-rides-a-session/) });
 });

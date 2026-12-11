@@ -15,7 +15,7 @@ scope.addEventListener("message", (event) => {
     if (msg.op === "status") {
       const status = await readBrowserCustody(msg.idbName);
       scope.postMessage({ op: msg.op, reading: status.reading, unlocked: "unlocked" in status ? status.unlocked : null });
-    } else if (msg.op === "read-row") {
+    } else if (msg.op === "read-record") {
       try { await readKeystoreRecord(msg.idbName, msg.row!); scope.postMessage({ op: msg.op, refused: null }); }
       catch (e) { scope.postMessage({ op: msg.op, refused: (e as BrowserCustodyRefused).reading ?? String(e) }); }
     } else if (msg.op === "unlock") {

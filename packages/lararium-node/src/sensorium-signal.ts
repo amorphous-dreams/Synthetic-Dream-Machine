@@ -85,7 +85,7 @@ export const defaultChildSignalReader: ChildSignalReader = ({ child, childDir })
   return { name: child.sensorium, signal };
 };
 
-/** The extraction outcome — the readable child series PLUS a ready-to-run rows-matrix (time × N children). */
+/** The extraction outcome — the readable child series PLUS a ready-to-run series-matrix (time × N children). */
 export interface SignalExtraction {
   /** the parent sensorium whose child streams were projected (or `"(no-manifest)"`). */
   readonly sensorium: string;

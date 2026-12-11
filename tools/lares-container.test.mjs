@@ -1187,13 +1187,13 @@ for (const [name, shim] of shims) {
   // AN UNASKED ROW NEVER HIDES: down prints each `census: unasked` line (an unnamed document's sync states alone, no content)
   // on a clean census before the stop, and beside the items on a refusal, so the person sees all that memory holds.
   const UNASKED = "census: unasked  doc doc-heads  3 save(s), 6 byte(s), held across 9 later save(s): sync states alone, peers' heads and no change, so a stop drops no content here";
-  test(`${name}: down-names-unasked-rows: a clean census beside an unasked row stops, printing each unasked line`, async () => {
+  test(`${name}: down-names-unasked-lines: a clean census beside an unasked row stops, printing each unasked line`, async () => {
     const r = await run(shim, ["down"], { env: { ...STANDING, FAKE_CENSUS_OUTPUT: CLEAN, FAKE_CENSUS_ERR: UNASKED } });
     assert.equal(r.status, 0, r.stderr);
     assert.ok(stopped(r.calls), r.calls);
     assert.ok(r.stderr.includes(UNASKED), r.stderr);
   });
-  test(`${name}: down-names-unasked-rows-on-refusal: a census naming items beside an unasked row refuses, listing the items and the unasked line`, async () => {
+  test(`${name}: down-names-unasked-lines-on-refusal: a census naming items beside an unasked row refuses, listing the items and the unasked line`, async () => {
     const r = await run(shim, ["down"], { env: { ...STANDING, FAKE_CENSUS_OUTPUT: ITEMS, FAKE_CENSUS_ERR: `${UNASKED}\ncensus: 2 item(s) rest nowhere yet; a stop now drops them`, FAKE_CENSUS_RC: "3" } });
     assert.notEqual(r.status, 0, r.stderr);
     assert.ok(!stopped(r.calls), r.calls);

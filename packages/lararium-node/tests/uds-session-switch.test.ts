@@ -114,7 +114,7 @@ async function stand(label: string, opts: {
   const ran: Array<{ act: string; args: Record<string, unknown> }> = [];
   let ranStarted!: () => void;
   const ranFirst = new Promise<void>((resolve) => { ranStarted = resolve; });
-  const sessionActs = { names: new Set(["host.roll", "carriage.accept", "face-row"]), run: async (act: string, args: Record<string, unknown>) => {
+  const sessionActs = { names: new Set(["host.roll", "carriage.accept", "face-record"]), run: async (act: string, args: Record<string, unknown>) => {
     ran.push({ act, args });
     ranStarted();
     if (opts.actHold) await opts.actHold;
@@ -124,7 +124,7 @@ async function stand(label: string, opts: {
   // The front and its seat stand apart, so a test can unseat the seat and read what it waits out.
   const front = serveUdsFront({ claim });
   const channel = { close: () => front.close(), detach: () => front.detach() };
-  front.attach(makeUdsSeat({ standing: null, answers: answersFor(daemonHandle), claim, repo: flushing, sessions: door, switchActs, sessionVerbs: new Set(["face-row"]), sessionActs,
+  front.attach(makeUdsSeat({ standing: null, answers: answersFor(daemonHandle), claim, repo: flushing, sessions: door, switchActs, sessionVerbs: new Set(["face-record"]), sessionActs,
     placeVerb: (o) => {
       placed.push(o);
       const outcome = concludeVerb({ requestId: o.requestId, verb: o.verb, status: "done",
@@ -349,29 +349,29 @@ describe("UDS session switch", () => {
   });
 
   test("RED: a row that acts as a face never rides the maintenance frame; CONTROL: it rides a session, and a row of the place rides the frame", async () => {
-    const v = await stand("face-row");
+    const v = await stand("face-record");
     try {
       const frame = await v.connect();
-      expect(await frame.ask({ verb: "face-row", args: {}, requestedBy: "did:place", requestId: "one-shot" }))
-        .toMatchObject({ status: "error", refusal: { reason: "face-row-rides-a-session" } });
+      expect(await frame.ask({ verb: "face-record", args: {}, requestedBy: "did:place", requestId: "one-shot" }))
+        .toMatchObject({ status: "error", refusal: { reason: "face-record-rides-a-session" } });
       expect(v.placed).toEqual([]);
       const place = await v.connect();
-      expect(await place.ask({ verb: "load", args: {}, requestedBy: "did:place", requestId: "place-row" })).toMatchObject({ status: "done" });
+      expect(await place.ask({ verb: "load", args: {}, requestedBy: "did:place", requestId: "place-record" })).toMatchObject({ status: "done" });
       const a = await v.connect();
       const envA = envOf(await a.ask({ op: "session:open", requestId: "open-a", faceRef: "hint-a", hand: "seat" }));
-      expect(await a.ask({ op: "session:act", ...envA, requestId: "on-session", act: "face-row", args: {} })).toMatchObject({ kind: "session:act-result" });
+      expect(await a.ask({ op: "session:act", ...envA, requestId: "on-session", act: "face-record", args: {} })).toMatchObject({ kind: "session:act-result" });
       expect(v.placed.map((p) => (p as { verb: string }).verb)).toEqual(["load"]);      // the face row placed nothing
-      expect(v.ran.map((r) => r.act)).toEqual(["face-row"]);
+      expect(v.ran.map((r) => r.act)).toEqual(["face-record"]);
     } finally { await v.done(); }
   });
-  test("RED: a session's face binds the face row it carries: a row naming another face, or face and handleIndex disagreeing, refuses face-row-other-face and nothing runs", async () => {
+  test("RED: a session's face binds the face row it carries: a row naming another face, or face and handleIndex disagreeing, refuses face-record-other-face and nothing runs", async () => {
     const v = await stand("face-bound");
     try {
       const a = await v.connect();
       const envA = envOf(await a.ask({ op: "session:open", requestId: "open-a", faceRef: "hint-a", hand: "seat" }));   // the face h0
-      const row = (requestId: string, args: Record<string, unknown>) => a.ask({ op: "session:act", ...envA, requestId, act: "face-row", args });
+      const row = (requestId: string, args: Record<string, unknown>) => a.ask({ op: "session:act", ...envA, requestId, act: "face-record", args });
       for (const [id, args] of [["other-face", { face: 1 }], ["other-handle", { handleIndex: 1 }], ["split", { face: 0, handleIndex: 1 }]] as const) {
-        expect(await row(id, args)).toEqual({ kind: "session:refused", requestId: id, refusal: "face-row-other-face" });
+        expect(await row(id, args)).toEqual({ kind: "session:refused", requestId: id, refusal: "face-record-other-face" });
       }
       expect(v.ran).toEqual([]);                                                // nothing ran
       // CONTROL: a row naming the session's face, or none, acts as that face.
@@ -379,9 +379,9 @@ describe("UDS session switch", () => {
       expect(await row("unnamed", { glamour: "x" })).toMatchObject({ kind: "session:act-result" });
       expect(v.ran.map((r) => r.args)).toEqual([{ face: 0 }, { glamour: "x", face: 0 }]);
       // A row of the place carries its arguments as they came, and a face row never rides a call.
-      expect(await a.ask({ op: "session:call", ...envA, requestId: "place-row", verb: "load", args: { face: 1 } })).toMatchObject({ kind: "session:result" });
+      expect(await a.ask({ op: "session:call", ...envA, requestId: "place-record", verb: "load", args: { face: 1 } })).toMatchObject({ kind: "session:result" });
       expect((v.placed[0] as { args?: unknown }).args).toEqual({ face: 1 });
-      expect(await a.ask({ op: "session:call", ...envA, requestId: "face-call", verb: "face-row", args: {} }))
+      expect(await a.ask({ op: "session:call", ...envA, requestId: "face-call", verb: "face-record", args: {} }))
         .toEqual({ kind: "session:refused", requestId: "face-call", refusal: "answers-on-the-socket" });
       expect(v.placed).toHaveLength(1);
     } finally { await v.done(); }
@@ -392,7 +392,7 @@ describe("UDS session switch", () => {
       const a = await v.connect();
       const envA = envOf(await a.ask({ op: "session:open", requestId: "open-a", faceRef: "hint-a", hand: "seat" }));   // the face h0
       const act = (requestId: string, name: string, args: Record<string, unknown>) => a.ask({ op: "session:act", ...envA, requestId, act: name, args });
-      expect(await act("other", "host.roll", { cap: 5, face: 1 })).toEqual({ kind: "session:refused", requestId: "other", refusal: "face-row-other-face" });
+      expect(await act("other", "host.roll", { cap: 5, face: 1 })).toEqual({ kind: "session:refused", requestId: "other", refusal: "face-record-other-face" });
       expect(await act("place", "persona.roots", {})).toEqual({ kind: "session:refused", requestId: "place", refusal: "act-rides-the-custody-door" });
       expect(v.ran).toEqual([]);
       // CONTROL: the act runs as the session's face, and answers on this socket alone.
@@ -463,14 +463,14 @@ describe("UDS session switch", () => {
       expect(closed).toBe(true);
     } finally { letGo(); await v.done(); }
   });
-  test("RED: an act naming its face by handleIndex binds to the session's face: another face refuses face-row-other-face, and the act carries handleIndex alone", async () => {
+  test("RED: an act naming its face by handleIndex binds to the session's face: another face refuses face-record-other-face, and the act carries handleIndex alone", async () => {
     const v = await stand("session-act-handle");
     try {
       const a = await v.connect();
       const envA = envOf(await a.ask({ op: "session:open", requestId: "open-a", faceRef: "hint-a", hand: "seat" }));   // the face h0
       const act = (requestId: string, args: Record<string, unknown>) => a.ask({ op: "session:act", ...envA, requestId, act: "carriage.accept", args });
-      expect(await act("other", { handleIndex: 1 })).toEqual({ kind: "session:refused", requestId: "other", refusal: "face-row-other-face" });
-      expect(await act("split", { handleIndex: 0, face: 1 })).toEqual({ kind: "session:refused", requestId: "split", refusal: "face-row-other-face" });
+      expect(await act("other", { handleIndex: 1 })).toEqual({ kind: "session:refused", requestId: "other", refusal: "face-record-other-face" });
+      expect(await act("split", { handleIndex: 0, face: 1 })).toEqual({ kind: "session:refused", requestId: "split", refusal: "face-record-other-face" });
       expect(v.ran).toEqual([]);
       // CONTROL: naming the session's face, the act runs with the key it named and no other.
       expect(await act("own", { handleIndex: 0, aid: "x" })).toMatchObject({ kind: "session:act-result", requestId: "own" });

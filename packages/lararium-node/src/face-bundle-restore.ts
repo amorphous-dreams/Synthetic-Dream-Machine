@@ -98,7 +98,7 @@ import { larBootstrapPath } from "./vessel-paths.js";
 /** The names a restore refuses under (custody#/the-restore). `bundle-malformed` and `no-slot-opens` belong to the command, which opens the file. */
 export const RESTORE_REFUSALS = [
   "bundle-refused", "bundle-inconsistent", "root-superseded", "face-already-held", "restore-pending", "place-unfounded",
-  "founding-face-unlit", "no-hearth", "index-held", "roster-names-another-key", "orphan-names-another-key", "row-conflict",
+  "founding-face-unlit", "no-hearth", "index-held", "roster-names-another-key", "orphan-names-another-key", "record-conflict",
   "recovery-contact-key-serves-another-face", "hearth-stands", "no-address-secret",
 ] as const;
 export type RestoreRefusal = (typeof RESTORE_REFUSALS)[number];
@@ -264,7 +264,7 @@ async function preflight(body: FaceBundleBody, target: number, founding: boolean
   for (const key of body.faceProofKeys) {
     const secret = Uint8Array.from(Buffer.from(key.secret, "hex"));
     try {
-      if ((await faceProofKeyStanding(key.scope, secret, target)) === "conflict") refuse("row-conflict", "a face proof key row the restore would write stands under other bytes, or under another face. Nothing moved.");
+      if ((await faceProofKeyStanding(key.scope, secret, target)) === "conflict") refuse("record-conflict", "a face proof key row the restore would write stands under other bytes, or under another face. Nothing moved.");
     } finally { secret.fill(0); }
   }
   // THE RECOVERY CONTACT SET: no key guards two faces of one vessel (persona-policy#/distinct-recovery), and a set row at the
@@ -275,7 +275,7 @@ async function preflight(body: FaceBundleBody, target: number, founding: boolean
   }
   const standing = await readRecoveryContactSet(target);
   if (standing !== null && (body.recoveryContactSet === null || standing.recoveryContactSetHash !== body.recoveryContactSet.recoveryContactSetHash || standing.prefix !== body.anchors.personaKelPrefix)) {
-    refuse("row-conflict", `a recovery-contact-set row stands at h${target} for another set or another face. Nothing moved.`);
+    refuse("record-conflict", `a recovery-contact-set row stands at h${target} for another set or another face. Nothing moved.`);
   }
 }
 
@@ -316,7 +316,7 @@ async function land(pending: Pending, head: { readonly seq: number; readonly eve
       if (standing === null) return { plaintext: new TextEncoder().encode(JSON.stringify(record)), value: "landed" as const };
       const held = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(standing)) as RecoveryContactSetRecord;
       if (held.recoveryContactSetHash !== record.recoveryContactSetHash || held.prefix !== record.prefix) {
-        throw new RestoreRefused("row-conflict", `a recovery-contact-set row appeared at h${target} for another set while this restore landed; the pending row stays for a person to read`);
+        throw new RestoreRefused("record-conflict", `a recovery-contact-set row appeared at h${target} for another set while this restore landed; the pending row stays for a person to read`);
       }
       return { plaintext: null, value: "held" as const };
     });

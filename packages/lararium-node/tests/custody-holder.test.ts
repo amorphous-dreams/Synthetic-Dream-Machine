@@ -147,8 +147,8 @@ describe("CustodyHolder", () => {
 
   test("H8 unknown addresses refuse on reads and writes", async () => {
     const h = await found(); await h.unlock([pass(RIGHT)]);
-    await expect(h.readRecord("identity", "not-a-row.bin")).rejects.toBeInstanceOf(CustodyRecordUnknown);
-    await expect(h.writeRecord("identity", "not-a-row.bin", new Uint8Array())).rejects.toBeInstanceOf(CustodyRecordUnknown);
+    await expect(h.readRecord("identity", "not-a-record.bin")).rejects.toBeInstanceOf(CustodyRecordUnknown);
+    await expect(h.writeRecord("identity", "not-a-record.bin", new Uint8Array())).rejects.toBeInstanceOf(CustodyRecordUnknown);
   });
 
   test("H9 holder diagnostics and readings do not contain the credential", async () => {
@@ -249,7 +249,7 @@ describe("CustodyHolder.removeColdRecord — an act removes the cold record it c
     await h.writeRecord("identity", HOT, new TextEncoder().encode('{"roots":[]}'));
     await expect(h.removeColdRecord("identity", HOT)).rejects.toBeInstanceOf(CustodyRecordUnknown);
     expect(existsSync(join(homes.identity, HOT))).toBe(true);
-    await expect(h.removeColdRecord("identity", "not-a-row.bin")).rejects.toBeInstanceOf(CustodyRecordUnknown);
+    await expect(h.removeColdRecord("identity", "not-a-record.bin")).rejects.toBeInstanceOf(CustodyRecordUnknown);
   });
 
   test("C3 a locked holder removes nothing", async () => {

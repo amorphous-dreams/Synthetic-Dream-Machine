@@ -199,7 +199,7 @@ describe("a veil floor's wiki slot reaches the house's wiki islands; a daemon de
 
 describe("the floor's registry stands with no control document (the-veil-ladder#/the-base-model, in-house ruling 7)", () => {
   test("RED FR1: floor documents stay vessel-only off the daemon document alone, with no control document named", () => {
-    const rows = daemon({ [floorSlotTitle("garden", "working")]: "garden-floor", [floorSlotTitle("tabs", "canon")]: "tabs-canon", [floorDaemonSlotTitle("working")]: "daemon-floor", [`${DAEMON_BAG_ID}/hearth/daemon-url`]: "not-a-floor-row" });
+    const rows = daemon({ [floorSlotTitle("garden", "working")]: "garden-floor", [floorSlotTitle("tabs", "canon")]: "tabs-canon", [floorDaemonSlotTitle("working")]: "daemon-floor", [`${DAEMON_BAG_ID}/hearth/daemon-url`]: "not-a-floor-mount" });
     expect(floorOnlyDocIds(rows)).toEqual(new Set(["garden-floor", "tabs-canon", "daemon-floor"]));
     let grew = 0;
     const only = makeVesselOnlyDocs({ onGrow: () => { grew++; } });
@@ -209,7 +209,7 @@ describe("the floor's registry stands with no control document (the-veil-ladder#
     expect(only.refreshFloor(rows)).toBe(true);
     expect(grew).toBe(1);
     expect(only.has("garden-floor") && only.has("tabs-canon") && only.has("daemon-floor")).toBe(true);
-    expect(only.has("not-a-floor-row")).toBe(false);
+    expect(only.has("not-a-floor-mount")).toBe(false);
     // A control read that names nothing never drops the floor's names.
     only.refresh(null, null);
     expect(only.has("garden-floor")).toBe(true);

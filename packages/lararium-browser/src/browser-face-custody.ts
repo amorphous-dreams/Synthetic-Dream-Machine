@@ -1,6 +1,6 @@
 /**
  * browser-face-custody — each face keeps its own fire: a face custody key (FCK) per PersonaGroup, wrapped in that face's own
- * slot tree, and that face's rows sealed under it (lar:///ha.ka.ba/lares/docs/pono/k15-custody-step-zero#/row-census-browser;
+ * slot tree, and that face's rows sealed under it (lar:///ha.ka.ba/lares/docs/pono/k15-custody-step-zero#/record-census-browser;
  * lar:///ha.ka.ba/lares/docs/pono/browser-vessel-lift#/the-slices).
  *
  * ── WHAT RESTS WHERE ─────────────────────────────────────────────────────────────────────────────
@@ -34,7 +34,7 @@
  *
  * ── THE WRITER ───────────────────────────────────────────────────────────────────────────────────
  * One writer lock per store (the keystore port's `exclusive`). A write replaces a standing row only when that row opens under
- * the writer's own key (an occupied row the key never opens refuses `row-unopened`, every byte left), seals to a sidecar, reads
+ * the writer's own key (an occupied row the key never opens refuses `record-unopened`, every byte left), seals to a sidecar, reads
  * it back, opens it, and only then renames over the carrier.
  *
  * ── A CLEAR NAMES ONE FACE ───────────────────────────────────────────────────────────────────────
@@ -66,8 +66,8 @@ const SIDECAR = ".sealing";
 const ROW_NAME = /^[A-Za-z0-9][A-Za-z0-9._:/-]*$/;
 
 export type FaceCustodyRefusalReading =
-  | "face-absent" | "face-names-a-handle" | "no-custody-slot" | "face-locked" | "already-bound" | "row-unopened"
-  | "face-index-mismatch" | "tree-unreadable" | "row-name-refused" | "passkey-alone-refused" | "face-name-reserved" | "face-not-worn";
+  | "face-absent" | "face-names-a-handle" | "no-custody-slot" | "face-locked" | "already-bound" | "record-unopened"
+  | "face-index-mismatch" | "tree-unreadable" | "record-name-refused" | "passkey-alone-refused" | "face-name-reserved" | "face-not-worn";
 
 const SAYS: Record<FaceCustodyRefusalReading, string> = {
   "face-absent": "the act names no face; a face custody act names one PersonaGroup",
@@ -75,10 +75,10 @@ const SAYS: Record<FaceCustodyRefusalReading, string> = {
   "no-custody-slot": "this face holds no slot tree yet; its first row waits until a passphrase or paper slot binds",
   "face-locked": "this face's custody stands locked on this thread; the face's own unlock opens it",
   "already-bound": "this face's slot tree already stands; bind another slot over it instead",
-  "row-unopened": "the face's key does not open the row standing there; nothing was written",
+  "record-unopened": "the face's key does not open the row standing there; nothing was written",
   "face-index-mismatch": "the tree the index routed to anchors another PersonaGroup; nothing was seated",
   "tree-unreadable": "this face's slot tree does not read; no route can be judged against it",
-  "row-name-refused": "a face row names itself by a plain path, never the anchor, the persona root (it rests under its ward), a sidecar or a climb",
+  "record-name-refused": "a face row names itself by a plain path, never the anchor, the persona root (it rests under its ward), a sidecar or a climb",
   "passkey-alone-refused": "a face's first slot binds a passphrase or paper route; a passkey binds beside one",
   "face-name-reserved": "the `unnamed:` spelling keys a founding's tree on this thread alone and names no face",
   "face-not-worn": "the act names a face this session does not wear; a root mints only for the face the vessel wears",
@@ -110,7 +110,7 @@ function checkFaceKey(face: unknown): string {
 
 function checkRecordName(record: string): string {
   if (!ROW_NAME.test(record) || record === ANCHOR_RECORD || record === ROOT_RECORD || record.endsWith(SIDECAR) || record.split("/").some((p) => p === "" || p === "." || p === "..")) {
-    throw new FaceCustodyRefused("row-name-refused", record);
+    throw new FaceCustodyRefused("record-name-refused", record);
   }
   return record;
 }
@@ -367,7 +367,7 @@ async function sealFaceRecord(idbName: string, fcid: string, fck: FaceCustodyKey
     const standing = await io.read(carrier.path);
     if (standing !== null) {
       const opened = openUnderFck(fck, carrier, standing);
-      if (opened.reading !== "opens") throw new FaceCustodyRefused("row-unopened", row);
+      if (opened.reading !== "opens") throw new FaceCustodyRefused("record-unopened", row);
       opened.plaintext.fill(0);
     }
     const side = `${carrier.path}${SIDECAR}`;
@@ -382,13 +382,13 @@ async function sealFaceRecord(idbName: string, fcid: string, fck: FaceCustodyKey
 function openFaceRecord(idbName: string, fcid: string, fck: FaceCustodyKey, row: string, bytes: Uint8Array | null): Uint8Array | null {
   if (bytes === null) return null;
   const opened = openUnderFck(fck, carrierOf(idbName, fcid, row), bytes);
-  if (opened.reading !== "opens") throw new FaceCustodyRefused("row-unopened", row, opened.reading);
+  if (opened.reading !== "opens") throw new FaceCustodyRefused("record-unopened", row, opened.reading);
   return opened.plaintext;
 }
 
 // ── a face row by its face and row, where a keeper holds the keys ─────────────────────────────────
 
-/** THE KEEPER'S SESSION serves a face row named by its face and row as `face-row/<G>/<row>` (`faceRowFile`), under the lit-set
+/** THE KEEPER'S SESSION serves a face row named by its face and row as `face-record/<G>/<row>` (`faceRowFile`), under the lit-set
  *  law that governs every face row; null where no keeper seats or it holds the hello pending, so the door runs on this thread,
  *  which then holds no face key and refuses by name. */
 async function faceRowSession(idbName: string): Promise<KeeperSessionDoor | null> {
@@ -402,7 +402,7 @@ function faceRowOfReading(row: string, raw: unknown): Uint8Array | null {
   if (r?.reading === "absent") return null;
   if (r?.reading === "opens" && r.plaintext instanceof Uint8Array) return r.plaintext;
   if (r?.reading === "locked") throw new FaceCustodyRefused("face-locked", row);
-  throw new FaceCustodyRefused("row-unopened", row, typeof r?.why === "string" ? r.why : "the keeper's session named no reading");
+  throw new FaceCustodyRefused("record-unopened", row, typeof r?.why === "string" ? r.why : "the keeper's session named no reading");
 }
 
 /** Seal one row of `face` under its own key. */

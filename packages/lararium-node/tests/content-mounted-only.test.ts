@@ -70,7 +70,7 @@ test("a routed wiki-act crosses the same presenter fence before routing", async 
   // A synced ask (not local) routes nothing, even one that claims the mounted face's own atom (Sol's read, slice 4).
   const synced = new VerbDispatcher({ daemon: composite, registry, localOf: () => false, verifier: { verify: async () => ({ ok: true }) },
     routeFn: async (invocation) => { routed.push(invocation.requestedBy); return {}; } } as never);
-  await expect((synced as any).runHandler({ ...faceRow, requestId: "row-synced", requestedBy: mounted })).rejects.toMatchObject({ reason: "content-mounted-only" });
+  await expect((synced as any).runHandler({ ...faceRow, requestId: "face-synced", requestedBy: mounted })).rejects.toMatchObject({ reason: "content-mounted-only" });
   expect(routed).toEqual([mounted, sibling]);
 });
 

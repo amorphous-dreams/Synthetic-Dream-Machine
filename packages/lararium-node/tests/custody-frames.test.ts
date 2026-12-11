@@ -288,7 +288,7 @@ describe("the custody door's act frame", () => {
   test("A5 — arguments outside an act's own shape refuse bad-args before any record opens", async () => {
     const h = harness({ runAct: (act, args) => runSealedAct(act, args, { kelHead: null, personaSelves: null, walk: null }) });
     await h.send(unlockFrame(RIGHT)).answer;
-    for (const args of [{ handleIndex: 0, petname: "x", passphrase: "an-argument-no-row-named" }, { handleIndex: -1, petname: "x" }, { handleIndex: 0 }, "not-a-record", [1]]) {
+    for (const args of [{ handleIndex: 0, petname: "x", passphrase: "an-argument-no-record-named" }, { handleIndex: -1, petname: "x" }, { handleIndex: 0 }, "not-a-record", [1]]) {
       expect(await h.send({ op: "act", act: "petname.set", args }).answer).toMatchObject({ op: "act", status: "error", refusal: { reason: "bad-args" } });
     }
     // The harness holder answers every record `locked`: a refusal that reached a record would read otherwise.
@@ -313,7 +313,7 @@ describe("the custody door's act frame", () => {
     const h = acting(async () => { throw new CustodyRecordUnavailable("identity", ".persona-roster.json", "torn"); });
     await h.send(unlockFrame(RIGHT)).answer;
     expect(await h.send({ op: "act", act: "persona.roots", args: {} }).answer).toMatchObject({
-      op: "act", status: "error", refusal: { reason: "row-unavailable", home: "identity", file: ".persona-roster.json", reading: "torn" },
+      op: "act", status: "error", refusal: { reason: "record-unavailable", home: "identity", file: ".persona-roster.json", reading: "torn" },
     });
     expect(await h.send({ op: "custody" }).answer).toMatchObject({ op: "custody", unlocked: true });
   });
@@ -409,7 +409,7 @@ describe("the custody door's backup frame", () => {
     await h.send(unlockFrame(RIGHT)).answer;
     expect(await h.send(backupFrame(RIGHT)).answer).toMatchObject({ op: "backup", status: "error", errorMessage: "this vessel wears h0", refusal: { reason: "face-not-worn" } });
     fault = new CustodyRecordUnavailable("identity", ".persona-roster.json", "torn");
-    expect(await h.send(backupFrame(RIGHT)).answer).toMatchObject({ refusal: { reason: "row-unavailable", home: "identity", file: ".persona-roster.json", reading: "torn" } });
+    expect(await h.send(backupFrame(RIGHT)).answer).toMatchObject({ refusal: { reason: "record-unavailable", home: "identity", file: ".persona-roster.json", reading: "torn" } });
     fault = new Error("the port closed");
     expect(await h.send(backupFrame(RIGHT)).answer).toMatchObject({ refusal: { reason: "backup-failed" } });
     expect(await h.send({ op: "custody" }).answer).toMatchObject({ op: "custody", unlocked: true });

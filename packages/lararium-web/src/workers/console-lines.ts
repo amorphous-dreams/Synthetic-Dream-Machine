@@ -1,5 +1,5 @@
 /**
- * console-rows — the rows the vessel worker answers at the console door
+ * console-lines — the rows the vessel worker answers at the console door
  * (lar:///ha.ka.ba/lares/docs/pono/browser-vessel-lift#/the-console-door).
  *
  * Each row carries the CLI's own argv path and answers public readings alone: a standing, a count, a name, a refusal. No row

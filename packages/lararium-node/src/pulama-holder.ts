@@ -1,7 +1,7 @@
 /**
  * pulama-holder — THE VESSEL'S SIDE of a custody a pūlama holds: a `CustodyHolder` that keeps no key.
  *
- * A vessel that finds a pūlama seats this holder where the in-process one would sit (`custody-seat`), so every sealed-row
+ * A vessel that finds a pūlama seats this holder where the in-process one would sit (`custody-seat`), so every sealed-record
  * caller reads and writes as before. Each operation crosses the channel (`pulama-wire`); the pūlama opens and seals under
  * the keys it holds and answers plaintext records and derived children. This side holds a session, a copy of the holder's
  * standing, and the children the session derives. It holds no vessel key, no custody root, no face key and no ward key.

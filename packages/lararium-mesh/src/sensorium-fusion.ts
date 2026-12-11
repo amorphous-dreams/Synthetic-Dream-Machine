@@ -123,7 +123,7 @@ function rref(M: readonly number[][], tol = 1e-9): { R: number[][]; pivots: numb
   return { R, pivots };
 }
 
-/** Rank of a set of row-vectors (all the same length). */
+/** Rank of a set of basis-vectors (all the same length). */
 function rankOfRows(rowsVec: readonly number[][], tol = 1e-9): number {
   if (rowsVec.length === 0) return 0;
   return rref(rowsVec, tol).pivots.length;
@@ -307,14 +307,14 @@ export function cohomologyObstruction(
     return row;
   });
 
-  // rank δ⁰ (columns of δ⁰ = V vectors in ℝ^E; rank via the row-space of δ⁰ itself).
+  // rank δ⁰ (columns of δ⁰ = V vectors in ℝ^E; rank via the span of δ⁰ itself).
   const rankD0 = rankOfRows(d0);
   const dimH0 = V - rankD0;                                   // = # connected components of the nerve graph
 
   // ker δ¹ ⊆ ℝ^E. With no triangles, δ¹ is the zero map and the kernel is all of ℝ^E.
   const kerD1 = T === 0 ? identityRows(E) : kernelBasis(d1, E);
 
-  // im δ⁰ ⊆ ℝ^E is spanned by the COLUMNS of δ⁰ = the ROWS of δ⁰ᵀ. Build a row-basis of the column space.
+  // im δ⁰ ⊆ ℝ^E is spanned by the COLUMNS of δ⁰ = the ROWS of δ⁰ᵀ. Build a basis of the column space.
   const imD0Rows: number[][] = [];
   for (let c = 0; c < V; c++) imD0Rows.push(d0.map((row) => row[c]!));
 

@@ -79,7 +79,7 @@ export interface UdsChannelOptions {
     /** Fires once per RUN act after its reply left (or failed to), with the very `args` object `run` took; a refused act fires nothing. */
     readonly settled?: (act: string, args: Record<string, unknown>) => void;
   };
-  /** Verbs that act as a face (`STORE_DOOR_FACE_VERBS`): the maintenance frame refuses one `face-row-rides-a-session`. */
+  /** Verbs that act as a face (`STORE_DOOR_FACE_VERBS`): the maintenance frame refuses one `face-record-rides-a-session`. */
   readonly sessionVerbs?: ReadonlySet<string>;
   /**
    * Acts a person's hand alone runs (`KAHUA_OPERATOR_VERBS`: the kahua pin, lift and withdraw). A session whose door

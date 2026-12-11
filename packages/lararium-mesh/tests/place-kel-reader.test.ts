@@ -98,7 +98,7 @@ describe("place KEL reader", () => {
     const read = foldPlaceKel(at.chain, { aid: at.start.aid });
     expect(read.ok && read.seq).toBe(PLACE_KEL_ENTRIES_PER_AID - 1);
     const past = lawful(PLACE_KEL_ENTRIES_PER_AID + 1);   // one rotation past the ceiling
-    expect(refusal(foldPlaceKel(past.chain, { aid: past.start.aid }))).toBe("too-many-rows");
+    expect(refusal(foldPlaceKel(past.chain, { aid: past.start.aid }))).toBe("too-many-entries");
   }, 240_000);
   it("a key-holder fork flood reads the fork with bounded evidence, and unsigned or foreign rows never reach a digest walk", () => {
     const f = fixture();

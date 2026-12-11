@@ -376,7 +376,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
    */
   /**
    * `session:act`: one sealed act that acts as a face, run on the custody door's chain as the session's face. The act's
-   * `face` or `handleIndex` names the session's face or refuses `face-row-other-face`. An act keyed by `face` that names
+   * `face` or `handleIndex` names the session's face or refuses `face-record-other-face`. An act keyed by `face` that names
    * none takes the session's as `face`; an act keyed by `handleIndex` alone (crossing.sign and .witness, carriage.accept,
    * persona.recovery-contact.enrol, persona.confirm, selves.carry and .clear) names it by that key, and naming none refuses
    * `bad-args` at the act's own reading, which takes no `face`. Its arguments
@@ -405,7 +405,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
     // gets the session's face as `face`, which an act keyed by `handleIndex` alone refuses `bad-args`; one that names it
     // keeps the key it named, and no other (an act takes only its keys).
     for (const key of ["face", "handleIndex"] as const) {
-      if (args[key] !== undefined && args[key] !== state.supply.ordinal) return sessionRefuse(sock, "face-row-other-face", requestId);
+      if (args[key] !== undefined && args[key] !== state.supply.ordinal) return sessionRefuse(sock, "face-record-other-face", requestId);
     }
     const bound = args["handleIndex"] !== undefined ? args : { ...args, face: state.supply.ordinal };
     const scoped = faceScopedId(face, requestId);
@@ -745,7 +745,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
       if (overweight) return fail(overweight.message, overweight.reason);
       // A ROW THAT ACTS AS A FACE RIDES THAT FACE'S SESSION: the maintenance frame carries no face, so it serves none.
       if (sessionRequestId === undefined && opts.sessionVerbs?.has(inv.verb)) {
-        return fail(`"${inv.verb}" acts as a face, and rides a session of that face`, "face-row-rides-a-session");
+        return fail(`"${inv.verb}" acts as a face, and rides a session of that face`, "face-record-rides-a-session");
       }
       const requestId = inv.requestId ?? newRequestId();
       // H1′: DEFER DISPATCH, NOT SYNCHRONOUSLY. A vessel frozen between the caller's write and this

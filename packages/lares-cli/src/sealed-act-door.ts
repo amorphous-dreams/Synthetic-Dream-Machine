@@ -42,7 +42,7 @@ function refusalOf(answer: Readonly<Record<string, unknown>>): Error {
   const message = typeof answer["errorMessage"] === "string" ? answer["errorMessage"] : "the vessel refused the act";
   const reason = typeof refusal.reason === "string" ? refusal.reason : "";
   if (reason === "custody-locked") return new CustodyLocked();
-  if (reason === "row-unavailable" && (refusal.home === "identity" || refusal.home === "storage" || refusal.home === "seal")
+  if (reason === "record-unavailable" && (refusal.home === "identity" || refusal.home === "storage" || refusal.home === "seal")
       && typeof refusal.file === "string" && typeof refusal.reading === "string") {
     return new CustodyRecordUnavailable(refusal.home, refusal.file, refusal.reading);
   }

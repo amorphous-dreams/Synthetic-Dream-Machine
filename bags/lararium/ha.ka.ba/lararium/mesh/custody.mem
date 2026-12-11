@@ -268,7 +268,7 @@ A cut that refuses writes no file, and a cut never writes over one: a standing f
 | `hearth-stands` | the founding act's restore as persona zero met a seed charter already standing: the restore beside persona zero answers there |
 | `roster-names-another-key` | a roster line at the target index names another key |
 | `orphan-names-another-key` | a root record stands at the target index under another key |
-| `row-conflict` | a record the restore would write stands under other bytes, a recovery-contact-set record at the target among them |
+| `record-conflict` | a record the restore would write stands under other bytes, a recovery-contact-set record at the target among them |
 | `recovery-contact-key-serves-another-face` | a recovery contact key the bundle carries already guards another face of this vessel |
 | `face-not-worn` | `memory=true` met a vessel where no session wears a face |
 | `another-face` | `memory=true` met a bundle whose root differs from the face the session wears |
@@ -355,6 +355,6 @@ Every refusal of a restore lands before the commit record, so before any record 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;5skWJ0h2DzsBVtB_LGALRpZrF8Y3AmKqwElnDG0iouc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;VaucpIkc5TdNcZlrNcQYo62jO0JcPjIKNxvNQCA6jFg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

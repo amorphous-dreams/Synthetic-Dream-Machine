@@ -247,7 +247,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
           const bundleFile = join(rootB, "a-admit-bundle.json");
           writeFileSync(bundleFile, JSON.stringify(bundle));
           // L1: `nexus refresh` is a RETIRED verb — A's running node already refolded the instant
-          // `nexus contract` landed above, through the SAME door-row `afterRoll` hook every write fires
+          // `nexus contract` landed above, through the SAME door-tiddler `afterRoll` hook every write fires
           // (that call ran as a door row against A's standing vessel, not a direct, unwitnessed act).
           // B TAKES the bundle: verified against the charter she holds, kept beside her consent, and her running
           // vessel's `admit-take` row re-presents the dial live (it also stands the realm the imported charter names).

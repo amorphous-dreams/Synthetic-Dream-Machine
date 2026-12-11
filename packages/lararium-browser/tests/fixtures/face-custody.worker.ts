@@ -54,7 +54,7 @@ scope.addEventListener("message", (event) => {
     const aPath = await faceRecordPath(idbName, a, "recipe/1");
     const aBytes = (await io.read(aPath))!;
     await io.write(bPath, aBytes);
-    const copiedIntoB = await refusalOf(faceKeyOpens(idbName, a, b, "ledger/1").then((opens) => { if (opens) return "opens"; throw Object.assign(new Error("row-unopened"), { reading: "row-unopened" }); }));
+    const copiedIntoB = await refusalOf(faceKeyOpens(idbName, a, b, "ledger/1").then((opens) => { if (opens) return "opens"; throw Object.assign(new Error("record-unopened"), { reading: "record-unopened" }); }));
     await io.write(bPath, bBefore);
     await unlockFaceCustody(idbName, b, [PASS_B]);
     const controlReadBAfterUnlock = dec(await readFaceRecord(idbName, b, "ledger/1"));

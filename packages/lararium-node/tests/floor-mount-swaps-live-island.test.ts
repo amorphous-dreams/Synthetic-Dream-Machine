@@ -1,5 +1,5 @@
 /**
- * floor-row-swaps-live-island — the floor row crosses the worker port to a LIVE island (U1's owed edge).
+ * floor-mount-swaps-live-island — the floor row crosses the worker port to a LIVE island (U1's owed edge).
  *
  * The compiled wiki island (`dist/src/node-wiki-island.js`: the sovereign kernel and a full TW5 engine) boots on its genesis
  * floor through the vessel's island pool. The vessel then writes this recipe's row in the floor document (`publishFloorMounts`)

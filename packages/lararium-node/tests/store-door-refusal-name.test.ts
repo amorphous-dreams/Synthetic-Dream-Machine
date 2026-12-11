@@ -40,7 +40,7 @@ describe("a row's refusal names itself", () => {
       for (const verb of ["fleet-join-offer", "fleet-join-answer"] as const) {
         const out = await (rows[verb] as (a: Record<string, unknown>, c: unknown) => Promise<Record<string, unknown>>)({ face, request: {} }, worn);
         expect(out["refusal"], `${verb} ${JSON.stringify(face)}`).toBe(`${verb}-refused`);
-        expect(String(out["refused"])).toMatch(/face-row-other-face/);
+        expect(String(out["refused"])).toMatch(/face-record-other-face/);
       }
     }
   });

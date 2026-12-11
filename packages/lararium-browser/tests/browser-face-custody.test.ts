@@ -1,6 +1,6 @@
 /**
  * browser-face-custody — EACH FACE KEEPS ITS OWN FIRE: a face custody key (FCK) per PersonaGroup, wrapped in that face's own
- * slot tree, its rows sealed under it (browser-vessel-lift slice 3 part ii; k15-custody-step-zero#/row-census-browser).
+ * slot tree, its rows sealed under it (browser-vessel-lift slice 3 part ii; k15-custody-step-zero#/record-census-browser).
  *
  *   FC1 RED (on the vessel worker's thread): found faces A and B with independent trees and occupied rows; unlock A alone;
  *       bypass every router and session: A's key opens no B row, a B read and a B write refuse `face-locked`, an occupied B
@@ -57,8 +57,8 @@ describe("each face's rows rest under its own key", () => {
       bReadRefusal: "face-locked",
       bWriteRefusal: "face-locked",
       aKeyOpensB: false,
-      bOccupiedReplaceRefusal: "row-unopened",
-      copiedIntoB: "row-unopened",
+      bOccupiedReplaceRefusal: "record-unopened",
+      copiedIntoB: "record-unopened",
       bBytesUnchanged: true,
       controlReadBAfterUnlock: "B's ledger",
     });

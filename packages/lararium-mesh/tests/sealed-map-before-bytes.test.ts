@@ -142,8 +142,8 @@ describe("a document named for a sealed bag before its first byte maps as the ba
     const rest = composeSealedRest({ inner, bagOf: map.bagOf, bagRow: map.bagRow, namesClear: map.names, sessionFace: () => null, door: { seal: refuse, open: refuse }, flushRepo: async () => {} });
     const unwatch = watchCatalogNames(catalog, () => rest.store.mapMoved());
     try {
-      const HELD = "named-by-a-row-alone";
-      await rest.store.save([HELD, "incremental", "first"], A.save(A.from({ note: "a-row-names-me" })));
+      const HELD = "named-by-a-record-alone";
+      await rest.store.save([HELD, "incremental", "first"], A.save(A.from({ note: "a-record-names-me" })));
       expect(rest.store.held().map((h) => h.refusal)).toEqual(["save-unnamed"]);
       // A PUBLIC ROW NAMES IT: no `mapMoved`, no reseal; the catalog's own change carries the release.
       catalog.change((doc) => { (doc.tiddlers as Record<string, unknown>)[PUBLIC_BAG] = storedLarRecord(PUBLIC_BAG, { text: `automerge:${HELD}`, "cap-tier": "public" }, "test"); });

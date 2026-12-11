@@ -15,7 +15,7 @@ import { unlockedFaceOrdinals } from "./custody-seat.js";
 import { mountedFaceOrdinal } from "./node-vessel-identity.js";
 
 export class FaceNotNamed extends Error {
-  /** The refusal's class, for the one log line: `none-held` · `none-worn` · `name-one` · `face-not-open` · `face-row-other-face`. */
+  /** The refusal's class, for the one log line: `none-held` · `none-worn` · `name-one` · `face-not-open` · `face-record-other-face`. */
   readonly klass: string;
   constructor(message: string, klass = "name-one") { super(message); this.klass = klass; }
 }

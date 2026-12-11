@@ -301,21 +301,21 @@ export function verifyBundle(root: string): SealedBundle {
   for (const row of raw.rows as unknown[]) {
     if (!isObj(row) || !isStr(row.path) || !isHex(row.sha256) || !BUNDLE_LAYERS.includes(row.layer as BundleLayer) || !isStr(row.bag)
       || !(row.face === null || (isStr(row.face) && faceKeys.has(row.face))) || !(row.title === null || isStr(row.title)) || !(row.rowKey === null || isStr(row.rowKey))) {
-      throw new BundleVerifyRefused("bundle-row-shape: a row names no layer, bag, face, path or hash the manifest holds");
+      throw new BundleVerifyRefused("bundle-entry-shape: a row names no layer, bag, face, path or hash the manifest holds");
     }
-    if (!fileSha.has(row.path)) throw new BundleVerifyRefused(`bundle-row-file: a row names ${row.path} and the manifest lists no such file`);
+    if (!fileSha.has(row.path)) throw new BundleVerifyRefused(`bundle-entry-file: a row names ${row.path} and the manifest lists no such file`);
     if (row.overrideBase !== undefined && (!isStr(row.overrideBase) || !/^sha256:[0-9a-f]{64}$/.test(row.overrideBase) || (row.layer !== "working" && row.layer !== "wiki-working"))) {
-      throw new BundleVerifyRefused(`bundle-row-override-base: the row at ${row.path} names an override base no sha256 hash spells, or one off a working row`);
+      throw new BundleVerifyRefused(`bundle-entry-override-base: the row at ${row.path} names an override base no sha256 hash spells, or one off a working row`);
     }
     if (row.familyBases !== undefined && (!isObj(row.familyBases) || !isStr(row.title) || (row.layer !== "working" && row.layer !== "wiki-working")
       || Object.entries(row.familyBases).some(([t, b]) => !t.startsWith(`${String(row.title)}#`) || !isStr(b) || !/^sha256:[0-9a-f]{64}$/.test(b)))) {
-      throw new BundleVerifyRefused(`bundle-row-family-bases: the row at ${row.path} names family bases off its own carrier's family, no sha256 hash, or off a working row`);
+      throw new BundleVerifyRefused(`bundle-entry-family-bases: the row at ${row.path} names family bases off its own carrier's family, no sha256 hash, or off a working row`);
     }
     if (row.layer === "kahua-head") {
       const head = isStr(row.face) ? heads.get(row.face)?.find((h) => h.cid === row.rowKey && h.title === row.title) : undefined;
       if (head === undefined || sha256Hex(head.text) !== row.sha256) throw new BundleVerifyRefused(`bundle-head-mismatch: the kahua head ${String(row.title)} names a body its heads file never holds`);
     } else if (fileSha.get(row.path) !== row.sha256) {
-      throw new BundleVerifyRefused(`bundle-row-hash: the row at ${row.path} names a hash its file never carried`);
+      throw new BundleVerifyRefused(`bundle-entry-hash: the row at ${row.path} names a hash its file never carried`);
     }
   }
   return { root, manifest: raw as unknown as BundleDiskManifest, heads };

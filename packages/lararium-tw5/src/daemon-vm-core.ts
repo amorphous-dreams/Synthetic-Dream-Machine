@@ -842,7 +842,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
       const requestId = newRequestId();
       // The invocation never rests (no outcome follows it), so it carries no clock.
       return runLocalVerb({
-        title: `${DAEMON_BAG_ID}/face-row/${requestId}`, requestId, action: verb, args, requestedBy: worn.presenter,
+        title: `${DAEMON_BAG_ID}/face-record/${requestId}`, requestId, action: verb, args, requestedBy: worn.presenter,
         requestedAt: "", targets: [], batchMode: "best-effort" as BatchMode, status: "pending" as const,
       }, { daemon: composite, registry, wornOf: () => worn, localOf: () => true });
     },

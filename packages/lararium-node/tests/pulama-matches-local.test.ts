@@ -64,7 +64,7 @@ describe("RED remote-holder-matches-local: the vessel's side of a pūlama answer
     expect(await remote.removeRecord("identity", HOT, (p) => p.length === 5)).toBe(true);
     expect(await both((h) => h.readRecord("identity", HOT))).toEqual({ value: { reading: "absent" } });
     // A row no carrier names, and a cold row at a hot door, refuse by the holder's own name on both sides.
-    expect((await both((h) => h.readRecord("identity", "no-such-row.bin")) as { refused: string }).refused).toBe(new CustodyRecordUnknown("identity", "x").name);
+    expect((await both((h) => h.readRecord("identity", "no-such-record.bin")) as { refused: string }).refused).toBe(new CustodyRecordUnknown("identity", "x").name);
     expect((await both((h) => h.readRecord("identity", "intent-relay-key.bin")) as { refused: string }).refused).toBe("CustodyRecordUnknown");
   });
 

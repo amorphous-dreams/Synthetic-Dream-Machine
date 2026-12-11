@@ -41,7 +41,7 @@
  * face alone, or binds a new face's first slot by the session's own route, under the session's fence; its keys drop with the
  * session, and the landed answer names the face the tab selects next.
  *
- * THE CONSOLE DOOR ANSWERS BEFORE ANY UNLOCK (`verb`, `console-rows.ts`): its rows read public standing alone, so the host
+ * THE CONSOLE DOOR ANSWERS BEFORE ANY UNLOCK (`verb`, `console-lines.ts`): its rows read public standing alone, so the host
  * answers them for a session still asking, and for a connection that holds none. Every other request keeps its wait on admission.
  */
 declare const __LAR_WALK_DOOR__: boolean;
@@ -62,7 +62,7 @@ import type { PageToVessel, SeedRest, VesselBoot, VesselError, VesselStatus, Ves
 import { CeremonyRefused, standCeremonyDoor } from "./ceremony-door.js";
 import { ceremonyPlaceCard, PlaceCardRefused } from "./place-card.js";
 import { ConsoleRefused, standConsoleVerbs } from "../console-verbs.js";
-import { vesselConsoleRows } from "./console-rows.js";
+import { vesselConsoleRows } from "./console-lines.js";
 
 export interface VesselScope {
   postMessage(msg: VesselToPage, transfer?: Transferable[]): void;

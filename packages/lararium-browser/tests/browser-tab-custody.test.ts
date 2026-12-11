@@ -3,7 +3,7 @@
  *
  *   The fixture's `ask` refuses when the tab worker faults (KNOWN POSITIVE: a planted worker that throws at load).
  *   TC1  RED: a face unlocked in one tab reads LOCKED in a second tab of the same origin (a second realm over the same
- *        IndexedDB); the second tab's sealed-row read refuses `sealed-locked`.
+ *        IndexedDB); the second tab's sealed-record read refuses `sealed-locked`.
  *        CONTROL: the first tab still reads unlocked, and the second tab's own unlock opens its own session.
  *   TC2  RED: after an unlock, no byte of the opened key rests in any IndexedDB store, any web-storage area or the Cache API.
  *        KNOWN POSITIVE FIRST: the same scan finds the key where the test planted it, so a clean scan cannot be a blind one.
@@ -56,7 +56,7 @@ describe("an unlock belongs to one tab", () => {
     try {
       expect(await readBrowserCustody(idbName)).toMatchObject({ reading: "sealed", unlocked: true });   // CONTROL: the first tab holds its unlock
       expect(await ask(second, { op: "status", idbName })).toMatchObject({ reading: "sealed", unlocked: false });
-      expect(await ask(second, { op: "read-row", idbName, row: "floor-rest" })).toMatchObject({ refused: "sealed-locked" });
+      expect(await ask(second, { op: "read-record", idbName, row: "floor-rest" })).toMatchObject({ refused: "sealed-locked" });
     } finally { second.terminate(); }
   }, SLOW);
 

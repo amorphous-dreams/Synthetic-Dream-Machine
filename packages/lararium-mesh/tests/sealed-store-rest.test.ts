@@ -224,7 +224,7 @@ describe("held names filter bags and versions by name", () => {
 });
 
 describe("store queries refuse malformed ids before listing", () => {
-  it("record, held-name, row and row-at queries answer empty for malformed ids", async () => {
+  it("record, held-name, row and record-at queries answer empty for malformed ids", async () => {
     const rest = spyRest(memorySealedStoreRest()), store = new SealedStore(rest);
     expect(await store.record("key-version", "bad" as never)).toEqual([]);
     expect(await store.heldNames(bag, "bad" as KeyVersionId)).toEqual({ lockboxes: [], rows: [] });

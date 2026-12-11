@@ -3,7 +3,7 @@ import { carrierTable, CUSTODY_PARTS, type CarrierSpec, type CustodyPart } from 
 
 /**
  * The K15 step-zero node census, held as data: every record the spec's table names (`docs/pono/k15-custody-step-zero`
- * #/row-census-node), in its order, beside the classes it sorts into and whether the spec marks it LEAD. A record the
+ * #/record-census-node), in its order, beside the classes it sorts into and whether the spec marks it LEAD. A record the
  * spec adds or drops moves this list in the same commit.
  */
 const SPEC: ReadonlyArray<readonly [record: string, classes: readonly CustodyPart[], lead: boolean]> = [
@@ -29,7 +29,7 @@ const SPEC: ReadonlyArray<readonly [record: string, classes: readonly CustodyPar
 
 /** The spec's node S candidates: the only records that may carry an S part. */
 const S_RECORDS = new Set(["vessel-key", "relay-gate-seed", "vessel-rotating", "s-slots", "sk-slots", "intent-relay-key", "intent-relay-faces", "secret-home"]);
-const JOINTS = new Set(["place-signer", "archive-row-selector"]);
+const JOINTS = new Set(["place-signer", "archive-record-selector"]);
 
 /** Every refusal the census law reads off a table, named; an empty list reads green. */
 function refusals(table: readonly CarrierSpec[], spec = SPEC): string[] {
@@ -82,7 +82,7 @@ describe("the node custody census (K15 step zero)", () => {
     const joints = Object.fromEntries(table.filter((r) => r.target.joint !== null).map((r) => [r.record, r.target.joint]));
     expect(joints).toEqual({
       "vessel-key": "place-signer", "vessel-rotating": "place-signer", "s-slots": "place-signer",
-      "veil-archive": "archive-row-selector",
+      "veil-archive": "archive-record-selector",
     });
   });
 

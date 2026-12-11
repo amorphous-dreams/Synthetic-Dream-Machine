@@ -40,7 +40,7 @@ describe("scratch marker admission at the node floor", () => {
 
     expect(testScratchNotice(root)).toMatch(/TEST SCRATCH ROOT.*\.lar-test-scratch/);
     expect(holder.isUnlocked()).toBe(false);
-    await expect(readCustodyRecord("identity", "missing-sealed-row")).rejects.toThrow(/key rests unopened/);
+    await expect(readCustodyRecord("identity", "missing-sealed-record")).rejects.toThrow(/key rests unopened/);
     expect(holder.isUnlocked()).toBe(false);
   });
 

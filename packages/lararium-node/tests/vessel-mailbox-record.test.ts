@@ -1,5 +1,5 @@
 /**
- * vessel-mailbox-row.test — the durable mailbox rests in ONE sealed custody row on this vessel, never in a document: a parked
+ * vessel-mailbox-record.test — the durable mailbox rests in ONE sealed custody row on this vessel, never in a document: a parked
  * verb survives the mailbox (a fresh one, as a restart builds) and reads back sealed; a drain delivers it and the row lets it
  * go; a failed delivery keeps it parked. Nothing parks while custody stays locked.
  */
@@ -13,7 +13,7 @@ import { seatScratchCustody, type SeatedScratchCustody } from "./custody-seat-fi
 vi.setConfig({ testTimeout: 120_000 });
 
 let c: SeatedScratchCustody;
-beforeEach(async () => { c = await seatScratchCustody("vessel-mailbox-row"); });
+beforeEach(async () => { c = await seatScratchCustody("vessel-mailbox-record"); });
 afterEach(async () => { await c.drop(); });
 
 const alert: MailboxVerb = { verb: "alert", args: { text: "the-parked-secret" }, requestedBy: "vessel" };
