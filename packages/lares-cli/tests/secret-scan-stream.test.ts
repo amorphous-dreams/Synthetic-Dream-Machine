@@ -20,7 +20,8 @@ import { secretShapes } from "@lararium/mesh/secret-shapes";
 import { fileChunks, secretShapesStreamed, zstdChunks } from "../src/secret-scan-stream.js";
 
 // Each planted shape assembles at run time, so no source line reads as one.
-const TOKEN = ["sk", "ant", "a1B2c3D4e5F6g7H8i9J0"].join("-");
+// At its true length (the shape asks 80+ after the `sk-ant-<kind>NN-` head), so a random blob never reads as one.
+const TOKEN = ["sk", "ant", "api03", "a1B2_c3D-".repeat(10)].join("-");
 const PEM_BODY = Array.from({ length: 6 }, (_, i) => `MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC${String(i).padStart(13, "Z")}`).join("\n");
 const PEM = `-----BEGIN ${"PRIVATE"} KEY-----\n${PEM_BODY}\n-----END ${"PRIVATE"} KEY-----`;
 
