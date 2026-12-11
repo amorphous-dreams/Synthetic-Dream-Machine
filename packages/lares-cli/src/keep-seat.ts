@@ -60,7 +60,6 @@ import { FsCustodyIo, atomicWriteFileSync, isTestScratchRoot, larConfigHome, sSl
 import { KEEP_SEAT_FILE, REDECLARE_FILE, redeclareBytes, sealRedeclare, type BundleRedeclare } from "./bundle-manifest.js";
 import { gatherCredentials } from "./custody-prompt.js";
 import { canPromptSecret } from "./prompt-secret.js";
-import { pulamaStands } from "./house-config.js";
 
 /** The published test route (`tools/test-custody-route.mjs` carries the same string; a test holds the two together). */
 export const TEST_ROUTE_PASSPHRASE = "test-founding-passphrase";
@@ -318,29 +317,11 @@ async function custodyTakesTestRoute(): Promise<boolean> {
   return true;
 }
 
-/** What decides a house's road to a seat: whether a pūlama keeps its custody, and whether a vessel stands holding its key. */
-export interface HouseSeatFacts { readonly pulama: boolean; readonly vesselUnlocked: boolean }
-
 /**
- * THE ROAD THIS HOUSE TAKES to seat its keep pair: a pūlama house seats at the pūlama's hand door (`pulama-main.js keep-seat`,
- * through its shim, which writes the line); beside a vessel already holding its key an unlock asks nothing, so `lares vault reseat`
- * proves the route; else no route opens it here: a house founds under a pūlama.
+ * THE ROAD THIS HOUSE TAKES to seat its keep pair: the house stands under its pūlama, so it seats at the pūlama's hand door
+ * (`pulama-main.js keep-seat`, through its shim, which writes the line).
  */
-export function keepSeatRoad(facts: HouseSeatFacts): string {
-  if (facts.pulama) return "a pūlama keeps this house's custody, so its route rides the pūlama: run `pulama-main.js keep-seat` through the house's shim, which writes keep-seat.json from the line it prints";
-  if (facts.vesselUnlocked) return "the vessel already holds its key, so an unlock asks no route: run `lares vault reseat` with the steward's route, which proves it and seats the pair";
-  return "this vessel holds no key and no pūlama keeps it, so no route seats a pair here: a house founds under a pūlama (`lares found`), whose hand door seats it";
-}
-
-/** This house's facts, read without asking anything: the house's own pūlama signal, and the custody door's standing. */
-async function houseFacts(): Promise<HouseSeatFacts> {
-  if (pulamaStands()) return { pulama: true, vesselUnlocked: false };
-  try {
-    const { vesselStanding } = await import("./custody-door.js");
-    const s = await vesselStanding(null);
-    return { pulama: false, vesselUnlocked: s.reading === "vessel" && s.unlocked };
-  } catch { return { pulama: false, vesselUnlocked: false }; }
-}
+export const KEEP_SEAT_ROAD = "a pūlama keeps this house's custody, so its route rides the pūlama: run `pulama-main.js keep-seat` through the house's shim, which writes keep-seat.json from the line it prints";
 
 /** What a cut seals to and signs under. */
 export interface CutSeat { readonly seat: KeepSeat; readonly signingSeed: Uint8Array }
@@ -360,12 +341,12 @@ export async function keepSeatForCut(): Promise<CutSeat> {
     // A TEST-ROUTE SEAT on a root whose custody takes no test route (a person founded it) seals to a pair the world's
     // test passphrase opens: refuse it by name, and name this house's road to a real seat.
     if (resting.testRoute && !(testScratchRoot() && await custodyTakesTestRoute())) {
-      throw new KeepSeatRefused("keep-seat-test-route", `the keep pair at ${keepSeatPath()} rests under the published test route, and this house's custody takes no test route: ${keepSeatRoad(await houseFacts())}, which replaces it, then cut again`);
+      throw new KeepSeatRefused("keep-seat-test-route", `the keep pair at ${keepSeatPath()} rests under the published test route, and this house's custody takes no test route: ${KEEP_SEAT_ROAD}, which replaces it, then cut again`);
     }
-    if (resting.signingSeed === null) throw new KeepSeatRefused("keep-seat-unsigned", `the keep pair at ${keepSeatPath()} rests with no signing seed, so a cut would carry a roster no restore accepts: ${keepSeatRoad(await houseFacts())}, then cut again`);
+    if (resting.signingSeed === null) throw new KeepSeatRefused("keep-seat-unsigned", `the keep pair at ${keepSeatPath()} rests with no signing seed, so a cut would carry a roster no restore accepts: ${KEEP_SEAT_ROAD}, then cut again`);
     return { seat: resting.seat, signingSeed: resting.signingSeed };
   }
-  throw new KeepSeatRefused("keep-seat-absent", `this house rests no keep pair at ${keepSeatPath()}, and a cut seals the roster to one: ${keepSeatRoad(await houseFacts())}, then cut again`);
+  throw new KeepSeatRefused("keep-seat-absent", `this house rests no keep pair at ${keepSeatPath()}, and a cut seals the roster to one: ${KEEP_SEAT_ROAD}, then cut again`);
 }
 
 /**

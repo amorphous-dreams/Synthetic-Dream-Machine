@@ -2,7 +2,7 @@
  * persona-new-standing-face-route — `persona new N` on a face that already stands asks for NO route (persona-route-rebind): its
  * founding answers `alreadyStood` before any route is read, so a route asked there was parked and thrown away. A face shut under
  * its own route refuses naming the unlock, asking nothing; a founding that stopped midway completes under the face's EXISTING
- * route, asked once through the ward door; only a face not yet founded binds a new route.
+ * route, asked once through the ward door; a face not yet founded founds at the pūlama, never through the vessel.
  */
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -91,11 +91,11 @@ describe("RED persona new on a standing face asks for no route", () => {
     expect((frames[0]!["slots"] as Array<{ pins: Array<{ kind: string; passphrase: string }> }>)[0]!.pins).toEqual([{ kind: "passphrase", passphrase: "the-one-passphrase" }]);
   });
 
-  it("CONTROL: a face not yet founded still binds a route of its own", async () => {
+  it("CONTROL: a face not yet founded founds at the pūlama, so the vessel asks no route and hands none over a door", async () => {
     ordinals = [0];
-    expect(await routeForPersonaNew(2, vessel)).toBe("route-ref");
-    expect(prompts.length).toBeGreaterThan(0);
-    expect(frames.at(-1)).toMatchObject({ op: "face-route", purpose: "persona-new" });
+    await expect(routeForPersonaNew(2, vessel)).rejects.toThrow(/face h2 founds at the pūlama/);
+    expect(prompts).toEqual([]);
+    expect(frames).toEqual([]);
   });
 
   it("CONTROL: no vessel standing hands no route over a door (the founding asks in its own process)", async () => {

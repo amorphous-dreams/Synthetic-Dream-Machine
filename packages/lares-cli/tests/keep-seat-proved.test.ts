@@ -8,10 +8,10 @@
  *
  *   KP3  RED: a 2-of-2 opener (passphrase and paper) seats a 2-of-2 keep slot: the passphrase alone opens nothing.
  *   KP5  RED: a mint under a weak passphrase seats and WARNS by name (`keep-passphrase-weak`), never refuses.
- *   KP6  RED: `lares vault reseat` mints a fresh pair under the route custody proves; a wrong route refuses and the seat stands.
+ *   KP6  RED: `lares vault reseat` names the pūlama's hand door (`keep-seat-at-pulama`) and the seat stands.
  *   KP7  RED: `lares vault unbind` (the custody passphrase changing) re-seats the keep under the staying route that proved it.
  *   KP8  RED: an unbind authorised by the very passphrase it removes seats NO fresh pair under that passphrase: the route opens
- *        nothing of the tree the unbind leaves, so the keep stands as it stood and the unbind names `lares vault reseat`.
+ *        nothing of the tree the unbind leaves, so the keep stands as it stood and the unbind names the pūlama's hand door (`pulama-main.js keep-seat`).
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -39,7 +39,6 @@ beforeAll(async () => {
 });
 
 const PW = "the steward's proved words";
-const TYPO = "the steward's porved words";
 const PULAMA_KEYS = ["LAR_PULAMA_SOCKET"] as const;
 let root: string;
 let prior: Record<string, string | undefined> = {};
@@ -78,18 +77,17 @@ describe("the keep pair seats under the proved route alone", () => {
     expect(said.join("\n")).toMatch(/keep-passphrase-weak/);
   });
 
-  test("KP6 RED: vault reseat mints a fresh pair under the proved route; a wrong route refuses and the seat stands", async () => {
+  test("KP6 RED: vault reseat names the pūlama's hand door and the seat stands", async () => {
     const homes = vesselCustodyHomes();
     await foundCustody({ io: new FsCustodyIo(homes), homes, slots: [{ t: 1, pins: [{ kind: "passphrase", passphrase: PW }] }] });
     await seats.seatKeepPair([{ kind: "passphrase", passphrase: PW }]);
     const before = Buffer.from(seats.readKeepSeat()!.publicKey).toString("hex");
-    answers.push("p", TYPO, "n");
-    expect(await cmdVault(parseArgs(["vault", "reseat", "json=true"])), "a wrong route refuses").toBe(1);
+    const out: string[] = [];
+    (process.stdout.write as unknown as { mockImplementation(f: (c: unknown) => boolean): void }).mockImplementation((c: unknown) => { out.push(String(c)); return true; });
+    (console.log as unknown as { mockImplementation(f: (...a: unknown[]) => void): void }).mockImplementation((...a: unknown[]) => { out.push(a.join(" ")); });
+    expect(await cmdVault(parseArgs(["vault", "reseat", "json=true"]))).toBe(1);
+    expect(out.join("\n")).toMatch(/keep-seat-at-pulama/);
     expect(Buffer.from(seats.readKeepSeat()!.publicKey).toString("hex")).toBe(before);
-    answers.push("p", PW, "n");
-    expect(await cmdVault(parseArgs(["vault", "reseat", "json=true"]))).toBe(0);
-    expect(Buffer.from(seats.readKeepSeat()!.publicKey).toString("hex"), "a fresh pair").not.toBe(before);
-    expect(await opens([{ kind: "passphrase", passphrase: PW }])).toBe("opens");
   });
 
   test("KP7 RED: vault unbind re-seats the keep under the staying route", async () => {
@@ -121,6 +119,6 @@ describe("the keep pair seats under the proved route alone", () => {
     expect(await cmdVault(parseArgs(["vault", "unbind", first, "json=true"]))).toBe(0);
     expect(Buffer.from(seats.readKeepSeat()!.publicKey).toString("hex"), "no fresh pair seated under the removed passphrase").toBe(before);
     expect(await opens([{ kind: "passphrase", passphrase: PW }]), "the removed passphrase opens no keep").toBe("no-slot-opens");
-    expect(errs.join("\n")).toMatch(/lares vault reseat/);
+    expect(errs.join("\n")).toMatch(/pulama-main\.js keep-seat/);
   });
 });

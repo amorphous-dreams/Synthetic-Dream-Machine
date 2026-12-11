@@ -26,7 +26,7 @@ import { COMMAND_NAMES } from "../src/bin/lares.js";
 const HEAD = "a".repeat(40), TESSERA = "c".repeat(64), IMAGE = "sha256:" + "ab".repeat(32);
 const plan = (...line: string[]) => ritePlan(parseArgs(["rite", ...line]));
 /** The shim's reading of a house with no pūlama, the vessel standing on an older image, the image built at HEAD. */
-const READING: StandReading = { revision: HEAD, image: IMAGE, how: "built", vessel: "standing", current: false, pulama: "off", lit: null, admitted: null, offer: false };
+const READING: StandReading = { revision: HEAD, image: IMAGE, how: "built", vessel: "standing", current: false, pulama: "level", lit: true, admitted: true, offer: false };
 /** A pūlama lit on a closure that stands, the image neither admitted nor offered. */
 const LIT: Partial<StandReading> = { pulama: "closure-level", lit: true, admitted: false };
 
@@ -1147,12 +1147,11 @@ describe("kukulu-survives-a-ctrl-c", () => {
     expect(g.said.join("\n")).toMatch(/reads no begun halves \(this vessel's key rests unopened\); nothing spent, nothing moved\. The vessel stands locked on another image than the head's: /);
   });
 
-  it("RED: a standing read that stops the rite names the road that works: a composition that never finishes and a vessel locked on another image each name their clearing act, under a pūlama and without one; CONTROL: any other code names none", () => {
-    expect(standingRoad("vessel-composing", true)).toMatch(/clears by a stop and a raise: `lares rite hoala` lights the faces, admits the image and raises the vessel under the pūlama; then run `lares rite kukulu` again/);
-    expect(standingRoad("vessel-composing", false)).toMatch(/`lares down`, then `lares up` \(its unlock asks the route on a terminal\); then run `lares rite kukulu` again/);
-    expect(standingRoad("vessel-locked", true)).toMatch(/locked on another image than the head's: `lares rite hoala`/);
-    expect(standingRoad("vessel-locked", false)).toMatch(/`lares wear` opens it \(or `lares down`, then `lares up`\)/);
-    expect(standingRoad("daemon-unreachable", true)).toBeNull();
+  it("RED: a standing read that stops the rite names the road that works: a composition that never finishes and a vessel locked on another image each name their clearing act under the pūlama; CONTROL: any other code names none", () => {
+    expect(standingRoad("vessel-composing")).toMatch(/clears by a stop and a raise: `lares rite hoala` lights the faces, admits the image and raises the vessel under the pūlama; then run `lares rite kukulu` again/);
+    expect(standingRoad("vessel-locked")).toMatch(/locked on another image than the head's: `lares rite hoala`/);
+    expect(standingRoad("vessel-locked", true)).toMatch(/The pūlama has not admitted the image: `lares rite hoala`/);
+    expect(standingRoad("daemon-unreachable")).toBeNull();
   });
 
   it("RED: the standing read always names a face, so a house with three faces open never reads FaceNotNamed: the operator's face where named, else face 0", () => {

@@ -854,7 +854,6 @@
   "tests/host-bridge-real-docker.test.ts": 0,
   "tests/host-bridge.test.ts": 22.6,
   "tests/house-bundle-verbs.test.ts": 70.7,
-  "tests/house-config.test.ts": 0.1,
   "tests/ingest-base-two-sides.test.ts": 0,
   "tests/ingest-conflict-exits.test.ts": 0,
   "tests/ingest-core-ext.test.ts": 0,

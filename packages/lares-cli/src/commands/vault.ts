@@ -19,8 +19,8 @@ import { ATTEMPT_BUDGET } from "@lararium/mesh/attempt-budget";
 import { openTreeKey, decodeSlotTree, slotsOpenedBy, type Credential, type SlotSpec, type SlotTree } from "@lararium/mesh/keyslot-door";
 import { nativeKdf } from "@lararium/mesh/node";
 import { larIdentityDir, larDataDir, larSealHome } from "../env.js";
-import { gatherBundleRoute, gatherCards, gatherCredentials, gatherNewSlot, gatherStayingSlot } from "../custody-prompt.js";
-import { backupLines, cutBundleAtPulama, cutBundleToFile } from "../vault-backup.js";
+import { gatherCards, gatherCredentials, gatherNewSlot, gatherStayingSlot } from "../custody-prompt.js";
+import { backupLines, cutBundleAtPulama } from "../vault-backup.js";
 import { confirmLockByCensus } from "../lock-receipt.js";
 import { RecardUsage, vaultRecard } from "../vault-recard.js";
 import { importLines, restoreFromBundle, restoreFromCards, restoreLines } from "../vault-restore.js";
@@ -29,11 +29,10 @@ import { handFaceRouteToVessel, seatNewFaceRoute } from "../face-route-prompt.js
 import { udsAlive } from "../local-connector.js";
 import { sendCustodyFrame } from "../custody-door.js";
 import { pulamaWaitsLine } from "./wear.js";
-import { pulamaStands } from "../house-config.js";
 import { emit, exitFor, refuseUsage, wantsJson } from "../render.js";
 import { helpLines } from "../command-help.js";
 import type { ParsedArgs } from "../parse-args.js";
-import { keepSlotAtBind, provedRoutes, reseatKeepPair, type CustodyOpenAnswer } from "../keep-seat.js";
+import { keepSlotAtBind, provedRoutes, reseatKeepPair } from "../keep-seat.js";
 import { tableCovers } from "../verb-table.js";
 
 function usage(args: ParsedArgs, typed?: string): number {
@@ -75,7 +74,7 @@ export async function cmdVault(given: ParsedArgs): Promise<number> {
       case "unbind":     return await vaultUnbind(args);
       case "backup":     return await vaultBackup(args, daemonUp);
       case "restore":    return await vaultRestore(args, daemonUp);
-      case "reseat":     return await vaultReseat(args, daemonUp);
+      case "reseat":     return vaultReseat(args);
       case "recard":     return await vaultRecard(args);
       default:
         console.error(`lares vault: unknown sub-verb "${tableCovers(v)}"`);
@@ -297,8 +296,8 @@ async function openFaceOrRefuse(args: ParsedArgs, verb: string, homes: CustodyHo
 
 /**
  * `vault backup face=<N> out=<file>`: cut one face's backup bundle. The standing vessel, unlocked and wearing
- * that face, builds the body behind its custody door; this command reads the vessel's own route and then the
- * bundle's new route on a terminal, binds the bundle's slot tree in its own process and writes the file.
+ * that face, builds the body behind its custody door; the pūlama already bound the bundle under the face's own
+ * route (`pulama backup N`), so this command asks no route and writes the file.
  */
 async function vaultBackup(args: ParsedArgs, daemonUp: boolean): Promise<number> {
   const faceRaw = args.options["face"];
@@ -312,26 +311,14 @@ async function vaultBackup(args: ParsedArgs, daemonUp: boolean): Promise<number>
     emit(args, { ok: false, error: { code: "no-vessel", message: why }, human: () => console.error(`lares vault backup: ${why}`) });
     return 1;
   }
-  // UNDER A PŪLAMA THE ROUTE PROVED THERE: `pulama backup N` opened the root and bound the bundle under the face's own route,
-  // and this cut asks no route at all.
-  if (pulamaStands()) {
-    const landed = await cutBundleAtPulama({ face: Number(faceRaw), out, send: (frame) => sendCustodyFrame(frame) });
-    if (!landed.ok) {
-      emit(args, { ok: false, error: { code: landed.reason, message: landed.message }, data: { reason: landed.reason }, human: () => console.error(`lares vault backup: ${landed.reason}: ${landed.message}`) });
-      return 1;
-    }
-    emit(args, { ok: true, data: { ...landed }, human: () => { for (const line of backupLines(landed)) console.log(line); } });
-    return 0;
-  }
-  if (!wantsJson(args)) console.log("First this vessel's own route: it proves a person stands at this cut.");
-  const vesselCredentials = await gatherCredentials("lares vault backup", { kind: "vessel" }, routeFlag(args));
-  const bundleRoutes = await gatherBundleRoute("lares vault backup");
-  const result = await cutBundleToFile({ face: Number(faceRaw), out, vesselCredentials, bundleRoutes, send: (frame) => sendCustodyFrame(frame) });
-  if (!result.ok) {
-    emit(args, { ok: false, error: { code: result.reason, message: result.message }, data: { reason: result.reason, ...(result.attemptsLeft !== undefined ? { attemptsLeft: result.attemptsLeft } : {}) }, human: () => console.error(`lares vault backup: ${result.reason}: ${result.message}`) });
+  // THE ROUTE PROVED AT THE PŪLAMA: `pulama backup N` opened the root and bound the bundle under the face's own route, and this
+  // cut asks no route at all.
+  const landed = await cutBundleAtPulama({ face: Number(faceRaw), out, send: (frame) => sendCustodyFrame(frame) });
+  if (!landed.ok) {
+    emit(args, { ok: false, error: { code: landed.reason, message: landed.message }, data: { reason: landed.reason }, human: () => console.error(`lares vault backup: ${landed.reason}: ${landed.message}`) });
     return 1;
   }
-  emit(args, { ok: true, data: { ...result }, human: () => { for (const line of backupLines(result)) console.log(line); } });
+  emit(args, { ok: true, data: { ...landed }, human: () => { for (const line of backupLines(landed)) console.log(line); } });
   return 0;
 }
 
@@ -524,48 +511,19 @@ async function reseatAfterUnbind(tree: SlotTree, creds: readonly Credential[], s
   try {
     const proved = provedRoutes({ reading: "opens", proved: await slotsOpenedBy(tree, creds, nativeKdf) }, creds);
     if (proved === null) {
-      say("keep: the route that authorised this unbind opens none of the slots that stay, so the keep seats no fresh pair under it; run `lares vault reseat` with a staying route");
+      say("keep: the route that authorised this unbind opens none of the slots that stay, so the keep seats no fresh pair under it; run `pulama-main.js keep-seat` through the house's shim");
       return;
     }
     await reseatKeepPair(proved.map((r) => r.creds), say, proved);
-  } catch (e) { say(`keep: the keep did not re-seat (${e instanceof Error ? e.message : String(e)}); run \`lares vault reseat\``); }
+  } catch (e) { say(`keep: the keep did not re-seat (${e instanceof Error ? e.message : String(e)}); run \`pulama-main.js keep-seat\` through the house's shim`); }
 }
 
 /**
- * `vault reseat`: a fresh keep pair under the route custody proves. Beside a standing vessel the route proves against its held key
- * (a `prove` frame, opening nothing new); with none standing it opens the slot tree here and lets the key go. A house a pūlama keeps
- * seats at the pūlama's own hand door (`pulama-main.js keep-seat`), where its route rides.
+ * `vault reseat`: the house stands under its pūlama, so a fresh keep pair seats at the pūlama's own hand door
+ * (`pulama-main.js keep-seat`), where its route rides; this verb names that door and changes nothing.
  */
-async function vaultReseat(args: ParsedArgs, daemonUp: boolean): Promise<number> {
-  const door = daemonUp ? await sendCustodyFrame({ op: "custody" }) : null;
-  if (pulamaStands() || (typeof door?.["pulama"] === "object" && door["pulama"] !== null)) {
-    const why = "a pūlama keeps this house's custody, so its route rides the pūlama's own hand door: run `pulama-main.js keep-seat` there";
-    emit(args, { ok: false, error: { code: "keep-seat-at-pulama", message: why }, human: () => console.error(`lares vault reseat: ${why}`) });
-    return 1;
-  }
-  const creds = await gatherCredentials("lares vault reseat", { kind: "vessel" }, routeFlag(args));
-  let answer: CustodyOpenAnswer;
-  if (daemonUp) {
-    const a = await sendCustodyFrame({ op: "prove", credentials: creds });
-    if (a === null || a["reading"] !== "proves" || !Array.isArray(a["opener"])) {
-      const why = a === null ? "the vessel stopped answering before the proof landed" : `the route proves nothing against the vessel's held key (${String(a["reading"] ?? a["errorMessage"] ?? "no reading")}); nothing changed`;
-      emit(args, { ok: false, error: { code: String(a?.["reading"] ?? "daemon-unreachable"), message: why }, human: () => console.error(`lares vault reseat: ${why}`) });
-      return 1;
-    }
-    answer = { reading: "opens", opener: a["opener"] as number[], ...(Array.isArray(a["proved"]) ? { proved: a["proved"] as CustodyOpenAnswer["proved"] & object } : {}) };
-  } else {
-    const homes = custodyHomes();
-    const u = await openOrRefuse(args, "reseat", homes, new FsCustodyIo(homes), creds);
-    if (!u) return 1;
-    u.treeKey.fill(0); u.sk?.fill(0);
-    answer = u;
-  }
-  const lines: string[] = [];
-  const proved = provedRoutes(answer, creds);
-  const seated = proved !== null && await reseatKeepPair(proved.map((r) => r.creds), (l) => lines.push(l), proved);
-  emit(args, seated
-    ? { ok: true, data: { reseated: true }, human: () => { for (const l of lines) console.log(l); } }
-    : { ok: false, error: { code: "keep-seat-unseatable", message: "the proved route holds no human route the keep binds (a passkey alone); nothing changed" }, human: () => console.error("lares vault reseat: the proved route holds no human route the keep binds; nothing changed") });
-  if (wantsJson(args)) for (const l of lines) console.error(l);
-  return seated ? 0 : 1;
+function vaultReseat(args: ParsedArgs): number {
+  const why = "a pūlama keeps this house's custody, so its route rides the pūlama's own hand door: run `pulama-main.js keep-seat` there";
+  emit(args, { ok: false, error: { code: "keep-seat-at-pulama", message: why }, human: () => console.error(`lares vault reseat: ${why}`) });
+  return 1;
 }

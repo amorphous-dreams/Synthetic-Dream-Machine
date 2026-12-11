@@ -11,7 +11,7 @@ import { riteKukulu, type RitePorts, type RiteVerbAnswer, type StandReading } fr
 
 const HEAD = "a".repeat(40), TESSERA = "c".repeat(64), IMAGE = "sha256:" + "ab".repeat(32);
 const TO = "c".repeat(64), CLOSURE = "sha256:" + "9".repeat(64);
-const READING: StandReading = { revision: HEAD, image: IMAGE, how: "built", vessel: "standing", current: false, pulama: "off", lit: null, admitted: null, offer: false };
+const READING: StandReading = { revision: HEAD, image: IMAGE, how: "built", vessel: "standing", current: false, pulama: "level", lit: true, admitted: true, offer: false };
 
 function fakes(over: { reading?: Partial<StandReading>; tty?: boolean; keeper?: { to: string; closure: string } | null; leiStands?: boolean | string | null; leiSpend?: boolean; admitByLei?: boolean; begin?: RiteVerbAnswer; leiLeft?: number | null } = {}) {
   const calls: string[] = [], said: string[] = [];

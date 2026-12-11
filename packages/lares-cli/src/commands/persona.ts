@@ -31,7 +31,6 @@ import {
   faceStands, compartmentStands, armRecoveryAtFounding, recoveryContactOffer, listFaceOrdinals, CustodyLocked, pourOutcomeOf, pourOwesSeats, pourVerdict, type FoundFaceResult,
   larHouseRoot, petnameWornElsewhere, petnameCollisionWhy,
 } from "@lararium/node";
-import { pulamaStands } from "../house-config.js";
 import { renameOwnPersona, ownPersonaPetname } from "@lararium/mesh/persona-petname";
 import { HANDLE_INDEX_CEILING } from "@lararium/mesh/persona-vault";
 import { RECOVERY_CONTACT_THRESHOLD } from "@lararium/mesh/persona-kel";
@@ -382,12 +381,12 @@ export function setRecoveryContactCardPrompt(read: () => Promise<string>): void 
 export async function routeForPersonaNew(index: number, standing: VesselStanding): Promise<string | undefined> {
   if (standing.reading !== "vessel") return undefined;
   if (index === 0 && faceStands()) return undefined;
-  // UNDER A PŪLAMA THE VESSEL NEVER SEES A ROUTE: a face that stands no custody yet founds at the keeper, from the person's route
-  // on their own terminal (`found face=N`, which the shim's `persona new N` walks first), and this verb then names and pours it.
-  if (pulamaStands() && !listFaceOrdinals().includes(index)) {
+  // THE VESSEL NEVER SEES A NEW FACE'S ROUTE: a face that stands no custody yet founds at the pūlama, from the person's route on
+  // their own terminal (`found face=N`, which the shim's `persona new N` walks first), and this verb then names and pours it.
+  if (!listFaceOrdinals().includes(index)) {
     throw new UsageError(`face h${index} founds at the pūlama, never through the vessel: \`tools/lares-container.sh persona new ${index} name=<pet>\` founds it there on your terminal (your route once), lights and admits it, then names and pours it here; nothing was founded`);
   }
-  if (index !== 0 && listFaceOrdinals().includes(index)) {
+  if (index !== 0) {
     const faces = await houseFaces();
     if (faces.shut.includes(index)) {
       throw new UsageError(`face h${index} stands here and rests shut: open it (\`lares pulama light ${index}\`), then run this again — this verb asked for no route`);
