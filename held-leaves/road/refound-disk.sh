@@ -59,11 +59,13 @@ cat <<'NEXT'
 Next, step 8 of reorg.md §5: the founding.
 THE ONE ROAD (founding-runbook#/found carries the same words). One line at a time, on your terminal; each `lares` line runs
 on the host, which hands it to tools/lares-container.sh with the same argv.
+  -. o-takiage FIRST (operator 2026-12-11): the per-family dry run over the stage's old-era kahua/ tiddlers lands in
+     faces/<engineer>/… before anything pours (REFOUND step 6b; refound/otakiage/).
   0. tools/lares-container.sh build                  at the landed head, committed; minutes
   1. lares found hearth=true name=$PET0 chair=$CHAIR0 faces=$PET1,$PET2
                                                      the keeper stands and hears the image, then the founding runs inside it on
                                                      this terminal: ONE route (a passphrase), two cold-key cards read back; it
-                                                     seals the vessel and every face (each its own tree), then lights the keeper
+                                                     seals the vessel and every face (each its own tree), splits each face's root 2-of-3 (device, a recorded code shown here to write on paper, an escrow share to hand a peer), then lights the keeper
                                                      by that same route and admits the image, every founded face lit; no vessel stands, nothing pours
   2. lares up                                        the vessel composes over the lit keeper, no route asked; face 0 mounts and
                                                      pours: the disk declares each realm (realms/<pet>/ names it) and each wiki

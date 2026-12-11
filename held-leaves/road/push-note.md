@@ -1,3 +1,5 @@
+> STALE 2026-12-11 (walk batch 9): this draft predates the pūlama founding bench; at step 7, rewrite the note from `git log --merges` of the founding bench (strands, witnesses, the held-out read) and keep only its "hand-only reds" and "not proven here" lines.
+
 # refound.ready -> develop (draft push note; trued at the push)
 
 One landing carries everything owed before a fresh founding from first ground.

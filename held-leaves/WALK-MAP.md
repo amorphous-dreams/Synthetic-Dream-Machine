@@ -251,7 +251,7 @@ Each batch ≈ ≤15k tokens of source, except where marked coarse (read an aggr
 6. ✅ **DONE 2026-12-11** (banners confirmed; heartwood's nine MUSTs cured and baked; nalu's after-founding moves + the keeper's owed edges folded into the held-out map; the nalu canon's clock drift named in step-7; BURNED) · **FAST** · `nalu-answers`, `heartwood`, `row-blur`, `pulama-browser` (~16k). Same.
 7. ✅ **DONE 2026-12-11** (§S′ named the after-founding bands; seven of Sol's reframes (A7, A9, A8, B-H19, B-H12, B-H14, release-set memo) stood nowhere and now fold into the held-out map; BURNED) · **FAST** · `sol-deep-read` (~13k). Check §S′ names each after-founding band; BURN.
 8. ✅ **DONE 2026-12-11** (§9 peer amendment and §11 floor unblur already ruled; the burn's floor witness, the browser's repeated work and glass gaps folded into ring two; genesis T2/T4/T5 joined the slow genesis walk; BURNED) · **FAST** · `browser-loading`, `glass-hands` (~14.5k). FOLD the owed tails; BURN.
-9. **SLOW** · `cold-read`, `step-6`, `step-8`, `push-note`, `refound-disk.sh` (~12.5k). These still serve steps 6–8.
+9. ✅ **DONE 2026-12-11** (step-6 law trued (heavy-job burned; whole run rides CI); step-8 trued (go=true, catfood) and took cold-read's three contact checks as §E; refound-disk.sh's NEXT names the o-takiage first and the root split at found; push-note marked stale, rewritten at step 7; cold-read BURNED) · **SLOW** · `cold-read`, `step-6`, `step-8`, `push-note`, `refound-disk.sh` (~12.5k). These still serve steps 6–8.
 10. **FAST** · `faces-plan`, `faces-ready`, `multi-face` (~8k). FOLD two into one.
 11. **FAST, coarse** · `cure-progress.md` (25k as bytes): grep the `Learned:`, `OPEN`, `⏳` lines (~3k), decide the whole ledger.
 

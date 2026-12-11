@@ -1,5 +1,7 @@
 # step 8 seed ~ THE OPERATOR'S HANDS (scout-seven; read only, nothing run)
 
+> Trued 2026-12-11 (walk batch 9): the script takes go=true; its NEXT block now names the o-takiage before any pour and the 2-of-3 root split at found (the recorded code goes on paper at your terminal; the escrow share goes to a peer). §E carries cold-read's three contact checks.
+
 ## A. pulama-found-rehearse.sh (rehearsal/; BENCH default /home/joshu/sdm-benches/pulama.founds)
 Operator types, on a terminal with docker (no deny-list issue: the script calls the shim itself):
   /home/joshu/sdm-benches/held-leaves/rehearsal/pulama-found-rehearse.sh preflight    (builds image + merged compose, founds nothing)
@@ -22,7 +24,7 @@ Likeliest first-run breaks (by reading):
 - bench worktree currently carries 3 unstaged .mem edits: they do not enter the image (archive), but the bags/wikis status witness compares before/after only.
 
 ## B. refound-disk.sh (road/; LARES_HOUSE or ~/.lares)
-Dry run: /home/joshu/sdm-benches/held-leaves/road/refound-disk.sh      Act: add --go (halts on first failure; set -e).
+Dry run: /home/joshu/sdm-benches/held-leaves/road/refound-disk.sh      Act: add go=true (halts on first failure; set -e).
 Refuses (exit 1): a lares-surface-* container running; $H/projections absent; ~/.lares-prior-<date> already standing.
 --go: (1) commit every repo under projections/faces and realms; (2) mkdir prior, cp -a hearth pulama config sensoriums run lock, plus projections-index
 (face-labels realm-labels kahua-index.toml); (3) mv projections/faces -> faces, realms -> realms; (4) exclude /repos/ in the forge realm repo, move
@@ -43,4 +45,10 @@ at found (two cold-key cards read back); every step from `up` is route-free so a
 ## D. Hand-only tests (the lei and wiki share refuse an AI seat)
 - P2 two houses export/import: two founded houses; `lares wiki share` / `lares nexus` export-import carriage (founding-runbook.mem ch. 9 "Carriage into one household's seed"; code stands untouched per the 2026-12-09 ruling).
 - keep rite: `lares rite keep` on the terminal (rite-keep.ts; reads its lei first, then `lei kui`); `down` runs `rite keep if-due=true` and logs run/keep-last.log; restore check ch. 11a.
-- W1, W2: no script found. Names ride "the Founding Walk of 2026-10-29, steps W2 and W4" (founding-runbook.mem cites) and the W1 budget red-mender fixed (c5d0b1d37). Walk founding-runbook.mem ch. 11b (three-face dogfood rite, ~l.467); ask the operator to name W1/W2 if ch. 11b does not.
+- W1, W2: no script found. Names ride "the Founding Walk of 2026-10-29, steps W2 and W4" (founding-runbook.mem cites) and the W1 budget red-mender fixed (c5d0b1d37). Walk founding-runbook.mem ch. 11b (three-face catfood rite, ~l.467); ask the operator to name W1/W2 if ch. 11b does not.
+
+
+## E. Contact checks for the walk (from cold-read joints 3, 4, 8; Sol, 2026-12-10)
+- Keeper-container founding crosses an unrehearsed boundary (founding-runbook #171 marks it UNVERIFIED): the keeper's read-only root sees only the canon /workspace/bags shows. Keep the founding's exact keeper light/admit output, then compare the runtime house-canon holdings with the checkout's.
+- Image, baked engine and live checkout advance apart: the image archives committed code and genesis, the runtime reads working-tree carrier bytes. Read checkout status, image revision and the seed's engine/plugin witnesses as three facts; the release bake (step-7 7b(a)) lands before `build`.
+- Durable records outrun their plaintext or git custody: read every census category and shore reason, not only the exit code; compare one known memory carrier with its faces/<pet>/… location before burning any prior copy.

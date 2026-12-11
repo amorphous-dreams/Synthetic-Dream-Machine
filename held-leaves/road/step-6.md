@@ -1,7 +1,9 @@
 # Step 6 seed ~ WHOLE run (scout-four, 2026-12-09; read-only; nothing here was executed)
 
+> Trued 2026-12-11 (walk batch 9): the heavy-job law and "familiar alone runs the whole" BURNED (operator 2026-12-11; the Forge sprites hold that kuleana). Whole run #2 rides CI's full battery plus the held-out dispatch on the founding bench; this seed keeps its build order and suite list as a checklist.
+
 ## Law
-ONE heavy job at a time on this WSL box (VHD write-churn crashed twice). Build, each suite, tools, rehearsal: sequential, never parallel. Familiar alone runs the whole; tasked spirits run only their own tests. Scratch LAR_ROOT per suite worker is automatic (tools/vitest-scratch-house.mjs); no docker, no ~/.lares writes.
+(burned; see above) Scratch LAR_ROOT per suite worker is automatic (tools/vitest-scratch-house.mjs); no docker, no ~/.lares writes.
 
 ## Build order (bench: /home/joshu/sdm-benches/pulama.founds)
 1. `pnpm build` (= `pnpm -r build && node tools/stamp-build.mjs .`)
