@@ -7,7 +7,10 @@
 
 import { hasEffectRecordKind } from "@lararium/mesh/effect-record";
 import { ORIGINAL_TIDDLER_PATHS, parseProvenance, packOfMember } from "@lararium/mesh/pack-provenance";
+import { familyOf } from "@lararium/mesh/family";
 import { projectionWithheld } from "@lararium/mesh/projection-filter";
+import { FLOOR_BAG } from "@lararium/mesh/wiki-recipe";
+import { wikiFamilyView } from "@lararium/tw5";
 import type { ProjectionClass } from "@lararium/mesh/projection-filter";
 import type { BagMirrorConfig } from "../bag-paths.js";
 import type { ProjectorCore } from "./core.js";
@@ -59,7 +62,8 @@ export async function reconcileCarrier(core: ProjectorCore, rootUri: string, sig
   // The host's provenance stamp (nalu-engine) names the mirror; `bag` is the author's field.
   const origin = typeof fields?.["$origin-bag"] === "string" ? fields["$origin-bag"] as string : undefined;
   const winner = fields !== undefined && origin !== undefined
-    && core.mirrors.some((m) => m.bagId === origin) ? origin : undefined;
+    ? core.mirrors.some((m) => m.bagId === origin) ? origin : origin === FLOOR_BAG ? overlayOwnerOf(core, rootUri) : undefined
+    : undefined;
   // THE SHADOWED OWN RECORDS: each ordinary mirror whose bag holds a live record of this root the view does not show
   // from that bag projects that record, rendered off its own fields.
   const shadowed = await shadowedOwnRecords(core, rootUri, winner, signal);
@@ -78,6 +82,23 @@ export async function reconcileCarrier(core: ProjectorCore, rootUri: string, sig
     else if (!signal?.aborted) await _scheduleUnlinkByTitle(core, rootUri, keep);
   }
   for (const bagId of shadowed) { if (signal?.aborted) return; await core.flush(bagId, rootUri, true, signal); }
+}
+
+/**
+ * THE OVERLAY OWNS ITS CARRIER (the-floor: a read falls through the overlay to the floor; the overlay above takes live writes).
+ * A root the floor answers, one of whose family records a mirrored canon bag's overlay holds (a live edit of one slot, the
+ * rest of the carrier standing as the floor holds it), projects to that bag's mirror, rendered whole off the view (overlay over
+ * floor). A family no mirrored bag's overlay touches projects nowhere: the floor's own bytes never reach a mirror.
+ */
+export function overlayOwnerOf(core: ProjectorCore, rootUri: string): string | undefined {
+  const wiki = core._tw5?.$tw.wiki;
+  if (!wiki) return undefined;
+  const originOf = (title: string): unknown => (wiki.getTiddler?.(title)?.fields as Record<string, unknown> | undefined)?.["$origin-bag"];
+  for (const member of familyOf(wikiFamilyView(wiki as never), rootUri).members) {
+    const origin = originOf(member);
+    if (typeof origin === "string" && origin !== FLOOR_BAG && core.mirrors.some((m) => m.bagId === origin)) return origin;
+  }
+  return undefined;
 }
 
 /**

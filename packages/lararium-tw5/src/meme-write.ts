@@ -32,7 +32,8 @@ import type { TW5Engine } from "./tw5-vm.js";
 import { makeTw5FileInfo, readSitingCascades, ruledBasePath, flattenedRelPath, type Tw5FileInfo } from "./tw5-file-info.js";
 import type { TW5Instance } from "./types/tiddlywiki.js";
 
-import { skinnyCid } from "./lazy-resolver.js";
+import { floorCidOf, skinnyCid } from "./lazy-resolver.js";
+import { FLOOR_HYDRATOR } from "./place-meme.js";
 
 import { isCarrierType } from "@lararium/mesh/carrier-type";
 import { MEME_EXT, stripMemeExt } from "@lararium/mesh/mirror-paths";
@@ -102,6 +103,33 @@ export function exportCarrierFile(tw5: TW5Engine, memeUri: string): CarrierFile 
   const fields = tiddler?.fields;
   if (!fields) return null;
   return carrierFileOfFields(tw5, memeUri, fields, () => exportMemeText(tw5, memeUri));
+}
+
+/**
+ * RENDER A CARRIER WHOLE OVER THE FLOOR (the-floor: a read falls through the overlay to the floor). A carrier whose family the
+ * wiki holds partly skinny (a floor header, `$floor-cid` and no text, beside a live edit the overlay holds) opens each header's
+ * envelope through the wiki's floor hydrator before it renders, so the file reads every slot's words and never an empty span.
+ * A family the wiki holds whole, or a wiki with no hydrator, renders as {@link exportCarrierFile} does.
+ */
+export async function exportCarrierFileWhole(tw5: TW5Engine, memeUri: string): Promise<CarrierFile | null> {
+  const wiki = tw5.$tw.wiki as unknown as {
+    allTitles(): string[];
+    getTiddler(title: string): { fields?: TiddlerFields } | undefined;
+    [FLOOR_HYDRATOR]?: (fields: TiddlerFields) => Promise<TiddlerFields | null>;
+  };
+  const fieldsOf = (title: string): TiddlerFields | undefined => wiki.getTiddler(title)?.fields;
+  if (!fieldsOf(memeUri)) return null;
+  const hydrate = wiki[FLOOR_HYDRATOR];
+  const titles = [memeUri, ...wiki.allTitles().filter((title) => title.startsWith(`${memeUri}#`))];
+  const skinny = (title: string): boolean => floorCidOf((fieldsOf(title) ?? {}) as Record<string, unknown>) !== null;
+  if (!hydrate || !titles.some(skinny)) return exportCarrierFile(tw5, memeUri);
+  const records = new Map<string, Record<string, unknown>>();
+  for (const title of titles) {
+    const fields = fieldsOf(title);
+    if (!fields) continue;
+    records.set(title, (skinny(title) ? await hydrate(fields) : null) ?? fields);
+  }
+  return exportRecordCarrierFile(tw5, memeUri, records);
 }
 
 /**

@@ -20,7 +20,7 @@ import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { islandTap } from "@lararium/mesh/nalu";
 import type { IslandMsg_Manifest, WikiMsg_PlaceVerb } from "@lararium/mesh/island-protocol";
 import type { VesselJournal } from "@lararium/mesh/vessel-journal";
-import { exportCarrierFile, exportRecordCarrierFile, makeWikiBehavior, hasWikiSensorium, makeTw5Deserializer, canonicalizeNativeCarrierText, wikiLandedCovers } from "@lararium/tw5";
+import { exportCarrierFile, exportCarrierFileWhole, exportRecordCarrierFile, makeWikiBehavior, hasWikiSensorium, makeTw5Deserializer, canonicalizeNativeCarrierText, wikiLandedCovers } from "@lararium/tw5";
 import type { CarrierFile } from "@lararium/tw5";
 import type { IslandBehavior, IslandContext } from "@lararium/tw5";
 // PURE subpath (no Automerge/wasm) — the same law `ingest-gate` reads `@lararium/mesh/agile-digest` under.
@@ -83,13 +83,14 @@ export function claimShoreVerb(
  * The projector's carrier door over the VM's export. An export that throws answers no file and says so by
  * uri, since nothing retries it; an export that answers `null` (the honest "this uri has no file") stays quiet.
  */
-export function carrierFileOf(exportFn: (uri: string) => CarrierFile | null): (uri: string) => Promise<CarrierFile | null> {
+export function carrierFileOf(exportFn: (uri: string) => CarrierFile | null | Promise<CarrierFile | null>): (uri: string) => Promise<CarrierFile | null> {
+  const unexported = (uri: string, err: unknown): null => {
+    console.warn(`[disk-projector] carrier for ${uri} not exported: ${err instanceof Error ? err.message : String(err)}`);
+    return null;
+  };
   return (uri) => {
-    try { return Promise.resolve(exportFn(uri)); }
-    catch (err) {
-      console.warn(`[disk-projector] carrier for ${uri} not exported: ${err instanceof Error ? err.message : String(err)}`);
-      return Promise.resolve(null);
-    }
+    try { return Promise.resolve(exportFn(uri)).catch((err: unknown) => unexported(uri, err)); }
+    catch (err) { return Promise.resolve(unexported(uri, err)); }
   };
 }
 
@@ -111,7 +112,8 @@ export function farSideClosedOf(repo: Pick<IslandContext["repo"], "peers" | "net
 
 /** The carrier door a projector mounts over an island's own VM. */
 export function vmCarrierFile(tw5: Parameters<typeof exportCarrierFile>[0]): (uri: string) => Promise<CarrierFile | null> {
-  return carrierFileOf((uri) => exportCarrierFile(tw5, uri));
+  // A carrier the floor answers in part (a live edit over floor headers) renders whole: each header opens before the render.
+  return carrierFileOf((uri) => exportCarrierFileWhole(tw5, uri));
 }
 
 /**

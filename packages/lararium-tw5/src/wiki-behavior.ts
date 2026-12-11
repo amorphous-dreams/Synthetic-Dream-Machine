@@ -124,6 +124,7 @@ export function makeWikiBehavior(opts: WikiBehaviorOptions = {}): IslandBehavior
       registerActionReactors(registry, {
         composite: ctx.composite,
         diskMirrors: ctx.diskMirrors ?? [],
+        ...(ctx.floorCanon ? { floorCanon: ctx.floorCanon } : {}),
         tw5: makeTw5Deserializer(ctx.tw5),
         ...(ctx.resolveByCid ? { resolveByCid: ctx.resolveByCid } : {}),
         // The keyholder island's gate asked the Kahu predicate for every system bag the routed verb names.

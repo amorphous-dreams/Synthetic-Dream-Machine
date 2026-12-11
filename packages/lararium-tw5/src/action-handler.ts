@@ -37,6 +37,7 @@ import { refuseTw5DocsReserved, refuseTw5DocsWrite } from "@lararium/mesh/tw5-do
 import { wearOf } from "@lararium/mesh/repo-wear";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import type { LarTiddlerRecord, LarTiddlerStore, ChangeOrigin } from "@lararium/mesh/tiddler-store";
+import { withoutFloorMarkers, type FloorBag } from "@lararium/mesh/floor-bag";
 import type { Verb } from "@lararium/mesh/verb-tiddler";
 import type { Repo } from "@lararium/mesh/automerge";
 import type {
@@ -267,6 +268,12 @@ export function isFaceOwnedLayer(bag: string): boolean {
 
 export interface ActionHandlerOptions {
   readonly composite: CompositeStore;
+  /**
+   * A HOUSE CANON BAG'S FLOOR BAG as this island mounted it (`IslandContext.floorCanon`): an INGEST into a canon bag's live
+   * overlay reads each carrier's family through the overlay to the floor beneath (the-floor), so a live edit of one slot meets
+   * the whole carrier its mirror rendered. Absent: the bag's own records alone.
+   */
+  readonly floorCanon?: (bag: string) => FloorBag | null;
   /**
    * THE LIT SET'S FACE RESOLVER (the face-named INGEST). Absent: no face-named wave lands (it refuses `face-unresolved`,
    * never falling back to the daemon mount), and an unnamed wave runs as before.
@@ -1522,7 +1529,7 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
       // The gesture's Synced-tree hash rides as the base the gate merges against.
       const placed = await placeMeme(
         { uri, text: carrierText, baseHash: carrier.syncedHash, baseRecordsHash: carrier.syncedRecordsHash ?? null, hash: renderHash, ...(unattended ? { unattended } : {}) },
-        bagMemeSink(access, action.toBag, action.changeId, o),
+        bagMemeSink(access, action.toBag, action.changeId, o, { uri, floor: opts.floorCanon?.(action.toBag) ?? null }),
       );
       // An `ingest` receipt carries the placement's warnings — the quoteblock floor's account of a fence
       // it laid, which a bag sink has no rail to raise. An `ingest` and a `noop` entry each carry the hash
@@ -2114,10 +2121,32 @@ async function removeIn(access: BagAccess, bag: string, title: string, o: Change
 /** Copy a record into the target bag preserving change-id (Anti-pattern #1 defense). */
 /** The bag skin of `MemeSink` — `placeMeme` over one bag's store, stamping the change origin. `bag`
  *  is user space: a read hands the record's fields back whole. */
-function bagMemeSink(access: BagAccess, bag: string, changeId: string, o: ChangeOrigin): MemeSink {
+function bagMemeSink(access: BagAccess, bag: string, changeId: string, o: ChangeOrigin, over?: { readonly uri: string; readonly floor: FloorBag | null }): MemeSink {
+  // THE OVERLAY READS THROUGH TO THE FLOOR (the-floor): a canon bag's live document holds only what someone changed, so the
+  // carrier's family members it holds none of answer from the floor beneath, whole. A member the overlay tombstoned stays gone.
+  const floor = over?.floor ?? null;
+  const ofFamily = (title: string): boolean => over !== undefined && (title === over.uri || title.startsWith(`${over.uri}#`));
+  const fromFloor = async (title: string): Promise<TiddlerFields | undefined> => {
+    if (!floor || !ofFamily(title) || !floor.has(title)) return undefined;
+    const whole = await floor.open(title);
+    return whole ? withoutFloorMarkers(whole.tiddler as Record<string, unknown>) as unknown as TiddlerFields : undefined;
+  };
   return {
-    titles:    () => listLiveTitlesInBag(access, bag),
-    read:      async (title) => ((await readFromBag(access, bag, title))?.tiddler as unknown as TiddlerFields | undefined),
+    titles: async () => {
+      const live = await listLiveTitlesInBag(access, bag);
+      if (!floor) return live;
+      const seen = new Set(live);
+      const beneath: string[] = [];
+      for (const title of floor.titles()) {
+        if (seen.has(title) || !ofFamily(title)) continue;
+        if (await readFromBag(access, bag, title) === null) beneath.push(title);
+      }
+      return [...live, ...beneath];
+    },
+    read: async (title) => {
+      const own = await readFromBag(access, bag, title);
+      return own !== null ? own.tiddler as unknown as TiddlerFields : fromFloor(title);
+    },
     land:      (fields) => landInBag(access, bag, { tiddler: fields as LarTiddlerRecord["tiddler"], meta: {} }, changeId, o),
     tombstone: (title) => tombstoneIn(access, bag, title, o),
     tombstoneFamily: (titles) => tombstoneFamilyIn(access, bag, titles, o),

@@ -6,9 +6,11 @@
 
 import { digestsEqual } from "@lararium/mesh/agile-digest";
 import { carrierHash } from "@lararium/mesh/crypto";
+import { FLOOR_BAG } from "@lararium/mesh/wiki-recipe";
 import type { ProjectorCore } from "./core.js";
 import type { SettleInbox, ReconcileWatch } from "./entries.js";
 import { nextWake, wakeWaiters, watchReconcile, releaseWatch, reconcileWatched } from "./watches.js";
+import { overlayOwnerOf } from "./reconcile.js";
 import { renderedOutput } from "./write.js";
 
 /**
@@ -111,7 +113,12 @@ export async function settled(core: ProjectorCore, bagId: string, carriers: Read
         if (unmountedNow()) { for (const uri of waiting.keys()) unmounted.push(uri); waiting.clear(); break; }
         for (const [uri, records] of [...waiting]) {
           if (look !== null && !look.has(uri)) continue;
-          const originOf = (): unknown => (core._tw5?.$tw.wiki.getTiddler?.(uri)?.fields as Record<string, unknown> | undefined)?.["$origin-bag"];
+          // A ROOT THE FLOOR ANSWERS reads as its overlay's own where a mirrored bag's overlay holds a member of its family
+          // (`overlayOwnerOf`): the bag's records arrived as the live edit over the floor, and that bag's mirror projects them.
+          const originOf = (): unknown => {
+            const origin = (core._tw5?.$tw.wiki.getTiddler?.(uri)?.fields as Record<string, unknown> | undefined)?.["$origin-bag"];
+            return origin === FLOOR_BAG ? overlayOwnerOf(core, uri) ?? origin : origin;
+          };
           const origin = originOf();
           if (typeof origin !== "string") continue;
           if (origin !== bagId && ranksAbove(core, origin, bagId)) { waiting.delete(uri); elsewhere.push(uri); continue; }
