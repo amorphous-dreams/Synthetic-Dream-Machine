@@ -11,6 +11,13 @@ export const STABLE_L_SPACE = "ha.ka.ba";
 export const LAR_PREFIX = `lar:///${STABLE_L_SPACE}/` as const;
 export const TAG_PREFIX = `${LAR_PREFIX}tags/` as const;
 
+/**
+ * The tag every affordance carrier wears: the API root itself (operator, 2026-12-04, RULED). The API root gathers the law BY PATH (titles under
+ * `lar:///ha.ka.ba/lares/api/…`) and the acts BY TAG (carriers titled by their bearing, `lar:///<t1.t2.t3>`); the act kind reads
+ * from the bare-bearing title, so one tag serves. Fully qualified, since a bare-bearing title derives no bag scope.
+ */
+export const AFFORDANCE_TAG = `${LAR_PREFIX}lares/api` as const;
+
 // ── Volatile VM l-space ───────────────────────────────────────────────────
 // Ha/domain=lararium · Ka/quality=local · Ba/dynamic=vm
 // Tiddlers here are scratch — never persisted through IslandAdaptor, never

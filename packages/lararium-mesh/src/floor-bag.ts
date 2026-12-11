@@ -17,6 +17,8 @@ import { canonText, floorPlainForm, openFloorEnvelope, FloorEnvelopeRefusal } fr
 import { sha256HexBytesSync } from "./crypto.js";
 import { readFields } from "./field-form.js";
 import { hasOwnEntry, ownEntry } from "./stored-value.js";
+import { AFFORDANCE_TAG } from "./lar-uris.js";
+import { FRAGMENT_PARENT_FIELD } from "./family.js";
 import type { FloorIndex, FloorIndexEntry } from "./floor-manifest.js";
 import type { ChangeOrigin, LarTiddlerChange, LarTiddlerRecord, LarTiddlerStore, MemeProjection } from "./tiddler-store.js";
 
@@ -69,6 +71,30 @@ export function floorBootRequired(title: string, fields: Readonly<Record<string,
   const tags = fields["tags"];
   const list = Array.isArray(tags) ? tags : typeof tags === "string" ? [tags] : [];
   return list.some((tag) => typeof tag === "string" && tag.includes("$:/tags/"));
+}
+
+/**
+ * THE CARRIER FAMILIES OF ONE INDEX: each root wearing `AFFORDANCE_TAG` and every slot whose `$fragment-parent` chain reaches one.
+ * The call reader routes every verb off their text and reads it by a road that raises no lazy event (`callReaderOf` reads the
+ * fields, never `getTiddlerText`), so a skinny carrier spells nothing there: the mount opens these whole beside the boot set.
+ */
+export function carrierFamilyTitles(index: FloorIndex): ReadonlySet<string> {
+  const wears = (fields: Readonly<Record<string, unknown>> | undefined): boolean => {
+    const tags = fields?.["tags"];
+    return Array.isArray(tags) ? tags.includes(AFFORDANCE_TAG) : tags === AFFORDANCE_TAG;
+  };
+  const known = new Map<string, boolean>();
+  const reaches = (title: string): boolean => {
+    const held = known.get(title);
+    if (held !== undefined) return held;
+    known.set(title, false);   // a parent chain that loops reaches no carrier
+    const fields = hasOwnEntry(index, title) ? index[title]!.fields : undefined;
+    const parent = fields?.[FRAGMENT_PARENT_FIELD];
+    const found = wears(fields) || (typeof parent === "string" && parent !== title && reaches(parent));
+    known.set(title, found);
+    return found;
+  };
+  return new Set(Object.keys(index).filter(reaches));
 }
 
 /** A header's or a hydrated record's VM-only floor markers, dropped: what an authored write keeps. */

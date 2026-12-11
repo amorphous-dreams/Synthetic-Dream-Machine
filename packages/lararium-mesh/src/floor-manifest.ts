@@ -9,7 +9,7 @@
 import { sha256HexBytesSync } from "./crypto.js";
 import { ownEntry, hasOwnEntry, isPrototypeKey } from "./stored-value.js";
 import { canonText, isPlainObject, FloorEnvelopeRefusal } from "./floor-envelope.js";
-import { floorBag, floorBootRequired, floorIndexEntryOf, openIndexedEnvelope, type FloorBag } from "./floor-bag.js";
+import { carrierFamilyTitles, floorBag, floorBootRequired, floorIndexEntryOf, openIndexedEnvelope, type FloorBag } from "./floor-bag.js";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
 import { SYSTEM_CANON_SLUGS } from "./kahu-canon-reach.js";
 import { bagUri } from "./lar-uris.js";
@@ -376,10 +376,12 @@ export async function resolveFloorIndexed(manifestCid: string, resolveByCid: (ci
       if (!indexBytes) return { refusal: "floor-absent", reason: `Floor index ${slug} absent: ${indexCid}` };
       const index = readFloorIndex(indexBytes, indexCid);
       if ("refusal" in index) return { refusal: index.refusal, reason: `${slug}: ${index.reason}` };
-      // THE BOOT SET OPENS AT THE MOUNT (G2): a plugin, a module, a system record, a data tiddler, a `boot`-marked entry, verified whole before TiddlyWiki starts.
+      // THE BOOT SET OPENS AT THE MOUNT (G2): a plugin, a module, a system record, a data tiddler, a `boot`-marked entry, and every
+      // carrier family the call reader routes by (`carrierFamilyTitles`), verified whole before TiddlyWiki starts.
       const boot: Record<string, LarTiddlerRecord> = {};
+      const carriers = carrierFamilyTitles(index.index);
       for (const [title, entry] of Object.entries(index.index)) {
-        if (!floorBootRequired(title, entry.fields, entry.boot)) continue;
+        if (!floorBootRequired(title, entry.fields, entry.boot) && !carriers.has(title)) continue;
         const bytes = await resolveByCid(entry.cid);
         if (!bytes) return { refusal: "floor-envelope-pending", reason: `${slug}: envelope ${entry.cid} (${title}) rests in no CAS this shore reaches` };
         try { boot[title] = openIndexedEnvelope(bytes, title, entry); }

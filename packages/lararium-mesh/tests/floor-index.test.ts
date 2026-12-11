@@ -10,7 +10,9 @@ import {
   FLOOR_INDEX_FORMAT,
 } from "../src/floor-manifest.js";
 import { floorEnvelopeCid } from "../src/floor-envelope.js";
-import { floorBootRequired } from "../src/floor-bag.js";
+import { carrierFamilyTitles, floorBootRequired } from "../src/floor-bag.js";
+import { AFFORDANCE_TAG } from "../src/lar-uris.js";
+import { FRAGMENT_PARENT_FIELD } from "../src/family.js";
 import type { LarTiddlerRecord } from "../src/tiddler-store.js";
 
 const A = "lar:///t/a", B = "lar:///t/b", P = "$:/plugins/t/p";
@@ -90,5 +92,23 @@ describe("the floor indexes its records", () => {
     expect(floor.bags["lares"]!.peek(A)!.tiddler.text, "CONTROL: an unmarked title stays a skinny header").toBeUndefined();
     const falseMark = enc(`{"format":"${FLOOR_INDEX_FORMAT}","records":{"${A}":{"boot":false,"cid":"${"a".repeat(64)}","fields":{"title":"${A}"}}}}`);
     expect(readFloorIndex(falseMark, sha256HexBytesSync(falseMark))).toMatchObject({ refusal: "floor-index-malformed" });
+  });
+
+  it("an API carrier's family opens whole at the mount, so the call reader's field read spells its skins; CONTROL: a slot of a plain record stays skinny", async () => {
+    const C = "lar:///engine.t.puts", S = `${C}#/skins`, CLI = `${C}#/skins/cli`, PLAIN = `${A}#/body`;
+    const carrier = { tiddler: { title: C, text: "<<~ ahu slot=`#/skins`>>", tags: [AFFORDANCE_TAG, "candidate"] } } as unknown as LarTiddlerRecord;
+    const skins = { tiddler: { title: S, text: "skins", [FRAGMENT_PARENT_FIELD]: C, $slot: "#/skins" } } as unknown as LarTiddlerRecord;
+    const cli = { tiddler: { title: CLI, text: "<<~ has entity=`skin` name=`put`>>", [FRAGMENT_PARENT_FIELD]: S, $slot: "#/skins/cli" } } as unknown as LarTiddlerRecord;
+    const plain = { tiddler: { title: PLAIN, text: "a plain slot", [FRAGMENT_PARENT_FIELD]: A, $slot: "#/body" } } as unknown as LarTiddlerRecord;
+    const cut = cutFloor({ bags: { lares: { [C]: carrier, [S]: skins, [CLI]: cli, [A]: tiddlerA, [PLAIN]: plain }, lararium: { [B]: tiddlerB } }, engine: "engine", plugins: "f".repeat(64) });
+    const { mount, envelopes } = floorCutMembers(cut);
+    const held = new Map([...mount, ...envelopes].map((m) => [m.cid, m.bytes] as const));
+    const floor = await resolveFloorIndexed(cut.manifestCid, async (cid) => held.get(cid) ?? null);
+    if ("refusal" in floor) throw new Error(floor.reason);
+    const bag = floor.bags["lares"]!;
+    expect([...carrierFamilyTitles(bag.index)].sort()).toEqual([C, S, CLI].sort());
+    for (const title of [C, S, CLI]) expect(bag.peek(title)!.tiddler.text, `${title} stands whole`).toBeDefined();
+    expect(bag.peek(CLI)!.tiddler.text).toBe(cli.tiddler.text);
+    expect(bag.peek(PLAIN)!.tiddler.text, "CONTROL: a plain record's slot stays a skinny header").toBeUndefined();
   });
 });

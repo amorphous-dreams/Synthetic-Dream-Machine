@@ -22,12 +22,8 @@
  * Meme: lar:///ha.ka.ba/lares/api/pono/affordance
  */
 
-/**
- * The tag every affordance carrier wears: the API root itself (operator, 2026-12-04, RULED). The API root gathers the law BY PATH (titles under
- * `lar:///ha.ka.ba/lares/api/…`) and the acts BY TAG (carriers titled by their bearing, `lar:///<t1.t2.t3>`); the act kind reads
- * from the bare-bearing title, so one tag serves. Fully qualified, since a bare-bearing title derives no bag scope.
- */
-export const AFFORDANCE_TAG = "lar:///ha.ka.ba/lares/api";
+/** The tag every affordance carrier wears (`lar-uris`): the floor's mount reads it too, so the mesh holds it. */
+export { AFFORDANCE_TAG } from "@lararium/mesh/lar-uris";
 
 /** The surfaces a carrier may skin. `tw5` names the wiki skin (an action widget); `mcp` names the seat's tool. */
 export const AFFORD_SURFACES = ["cli", "mcp", "tw5", "console"] as const;
