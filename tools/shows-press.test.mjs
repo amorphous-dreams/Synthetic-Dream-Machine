@@ -121,7 +121,7 @@ test("every verdict reads from a planted answer, a felled vessel re-stands, and 
   const plan = planTiddlers(PACK, LIB);
   const fake = fakeVessel();
   const results = await pressAll(plan, fake.press, fake.vessel);
-  const v = Object.fromEntries(results.map((r) => [`${r.address}#${r.tiddler.name}`, r]));
+  const v = Object.fromEntries(results.map((r) => [`${r.address}#${r.example.name}`, r]));
   const at = (name) => v[`lar:///test.thing.reads#${name}`];
   assert.equal(at("plain").verdict, "answers");
   assert.equal(at("stale").verdict, "refuses-as-shown");

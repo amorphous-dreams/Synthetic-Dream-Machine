@@ -112,8 +112,9 @@ export function shardOf({ tiddler, bytes, tracked, tendsOf }) {
   });
   const tends = tendsOf(touched).filter((s) => s !== SELF_SEAM);
   const lines = text === "" ? 0 : text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
+  const { fields } = tiddler;
   return {
-    ...tiddler.fields,
+    ...fields,
     cid, _canonical_uri: cid, _integrity: cid, _lar_cas: "yes",
     size: String(bytes.length), lines: String(lines),
     reads: reads.join(" "), tends: tends.join(" "), words: wordsOf(text),

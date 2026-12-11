@@ -219,8 +219,8 @@ export async function pressAll(plan, press, vessel = null, { onTiddler = () => {
   const results = [];
   for (const carrier of plan) {
     for (const tiddler of carrier.tiddlers) {
-      if (tiddler.held) { results.push({ address: carrier.address, tiddler, verdict: "held", why: `${tiddler.held}: ${tiddler.why}` }); continue; }
-      if (down !== null) { results.push({ address: carrier.address, tiddler, verdict: "red", why: down }); continue; }
+      if (tiddler.held) { results.push({ address: carrier.address, example: tiddler, verdict: "held", why: `${tiddler.held}: ${tiddler.why}` }); continue; }
+      if (down !== null) { results.push({ address: carrier.address, example: tiddler, verdict: "red", why: down }); continue; }
       // A destructive tiddler (a rename, a removal) moves a seeded title away: the titles its sigil names stand again before it presses.
       if (vessel?.reseed && WRITE_CARRIER.test(carrier.address)) { try { await vessel.reseed(tiddler.sigil); } catch { /* the press reads what stands */ } }
       let answer;
@@ -234,7 +234,7 @@ export async function pressAll(plan, press, vessel = null, { onTiddler = () => {
           try { await vessel.restand(); } catch (e) { down = `no vessel standing: the re-stand refused (${e instanceof Error ? e.message.split("\n")[0] : e})`; }
         }
       }
-      const result = { address: carrier.address, tiddler, ...v };
+      const result = { address: carrier.address, example: tiddler, ...v };
       results.push(result);
       onTiddler(result);
     }
@@ -250,7 +250,7 @@ export function censusLines(plan, results) {
   const by = new Map(plan.map((c) => [c.address, []]));
   for (const r of results) by.get(r.address)?.push(r);
   const tally = (rs) => Object.fromEntries([...VERDICTS, "would-press"].map((v) => [v, rs.filter((r) => r.verdict === v).length]));
-  const heldBy = (rs) => HELD_REASONS.map((h) => [h, rs.filter((r) => r.verdict === "held" && r.tiddler.held === h).length]).filter(([, n]) => n > 0);
+  const heldBy = (rs) => HELD_REASONS.map((h) => [h, rs.filter((r) => r.verdict === "held" && r.example.held === h).length]).filter(([, n]) => n > 0);
   const width = Math.max(0, ...plan.map((c) => c.address.length));
   let empty = 0, unread = 0;
   for (const c of plan) {
@@ -272,12 +272,12 @@ export function censusLines(plan, results) {
   const held = results.filter((r) => r.verdict === "held");
   if (held.length) {
     lines.push("", "  held tiddlers (not pressed, each with its reason):");
-    for (const r of held) lines.push(`    ${r.address}#${r.tiddler.name}  ${r.why}`);
+    for (const r of held) lines.push(`    ${r.address}#${r.example.name}  ${r.why}`);
   }
   const red = results.filter((r) => r.verdict === "red");
   if (red.length) {
     lines.push("", "  ✗ red tiddlers:");
-    for (const r of red) lines.push(`    ${r.address}#${r.tiddler.name}  ${r.why}`, `      ${r.tiddler.sigil}${Object.keys(r.tiddler.fill ?? {}).length ? `  (filled: ${Object.entries(r.tiddler.fill).map(([k, v]) => `${k}=${v}`).join(" ")})` : ""}`);
+    for (const r of red) lines.push(`    ${r.address}#${r.example.name}  ${r.why}`, `      ${r.example.sigil}${Object.keys(r.example.fill ?? {}).length ? `  (filled: ${Object.entries(r.example.fill).map(([k, v]) => `${k}=${v}`).join(" ")})` : ""}`);
   }
   const t = tally(results);
   const bound = results.filter((r) => r.bound).length;

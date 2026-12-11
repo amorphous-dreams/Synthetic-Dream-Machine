@@ -658,10 +658,13 @@ export function makeFaceGate(deps: FaceGateDeps): FaceGate {
       let placed = false;
       const leave = (): void => { if (placed) { placed = false; pending--; } };
       state.standDown = leave;
-      const closed = socket.closed.then((): GateOutcome => {
+      // Closure answers the accept only before the verdict leaves; once it has left, the run's own reading stands (a session
+      // the table could not open reads `session-unopened`, even where the gate's own cut closes the socket first).
+      const closed = socket.closed.then((): GateOutcome | Promise<GateOutcome> => {
         state.closed = true;
         leave();
-        if (!state.attached) state.release?.();
+        if (state.attached) return new Promise<GateOutcome>(() => {});
+        state.release?.();
         return { outcome: "silence", reason: "socket-before-verdict" };
       });
       let outcome: GateOutcome;

@@ -177,11 +177,11 @@ export function floorBag(slug: string, index: FloorIndex, fetch: (cid: string) =
 }
 
 /** A bag over records already whole in memory (a packed edition, a test). Its index (and each envelope CID) computes on first ask. */
-export function floorBagOfTiddlers(slug: string, tiddlers: Readonly<Record<string, LarTiddlerRecord>>): FloorBag {
-  const titles = Object.freeze(Object.keys(tiddlers));
+export function floorBagOfTiddlers(slug: string, records: Readonly<Record<string, LarTiddlerRecord>>): FloorBag {
+  const titles = Object.freeze(Object.keys(records));
   const cids = new Map<string, string>();
   let index: FloorIndex | null = null;
-  const tiddlerOf = (title: string): LarTiddlerRecord | null => (hasOwnEntry(tiddlers, title) ? ownEntry(tiddlers, title) ?? null : null);
+  const tiddlerOf = (title: string): LarTiddlerRecord | null => (hasOwnEntry(records, title) ? ownEntry(records, title) ?? null : null);
   const cidOf = (title: string): string | null => {
     const tiddler = tiddlerOf(title);
     if (!tiddler) return null;
@@ -205,7 +205,7 @@ export function floorBagOfTiddlers(slug: string, tiddlers: Readonly<Record<strin
     peek: tiddlerOf,
     open: async (title) => tiddlerOf(title),
     async openAll() {},
-    // The tiddlers answer the CIDs they cut alone: an older floor's envelope rests in no CAS these tiddlers reach.
+    // The records answer the CIDs they cut alone: an older floor's envelope rests in no CAS these records reach.
     openCid: async (cid) => titles.map(tiddlerOf).find((tiddler, i) => tiddler !== null && cidOf(titles[i]!) === cid) ?? null,
   };
 }

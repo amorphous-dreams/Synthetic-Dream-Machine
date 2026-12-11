@@ -17,6 +17,7 @@
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/the-worn-house#/the-pulama
  */
+import { ownEntry } from "@lararium/mesh/stored-value";
 
 /** The served path of the build's closure record. */
 export const BUNDLE_CLOSURE_PATH = "/bundle-closure.json";
@@ -104,7 +105,7 @@ export async function readServedFloor(ports: Pick<ServedBundlePorts, "origin" | 
   if (!res?.ok) return { ok: false, reading: "genesis-seed-absent", why: `this origin serves no ${GENESIS_SEED_PATH}` };
   let seed: unknown;
   try { seed = JSON.parse(new TextDecoder().decode(new Uint8Array(await res.arrayBuffer()))); } catch { seed = null; }
-  const witness = (seed as { tiddlers?: Record<string, { tiddler?: { cid?: unknown } } | undefined> } | null)?.tiddlers?.[GENESIS_FLOOR_TITLE];
+  const witness = ownEntry((seed as { tiddlers?: Record<string, { tiddler?: { cid?: unknown } } | undefined> } | null)?.tiddlers, GENESIS_FLOOR_TITLE);
   const cid = witness?.tiddler?.cid;
   return typeof cid === "string" && HEX64.test(cid)
     ? { ok: true, floor: cid }

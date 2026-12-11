@@ -31,6 +31,7 @@ function scriptedRepo(readings: readonly Reading[]) {
       findWithProgress: () => {
         const reading = readings[Math.min(asks++, readings.length - 1)]!;
         return {
+          peek: () => reading,
           subscribe: (fn: (s: Reading) => void) => { queueMicrotask(() => fn(reading)); return () => {}; },
           whenReady: () => reading.state === "ready" ? Promise.resolve(reading.handle) : Promise.reject(new Error("unavailable")),
         };
