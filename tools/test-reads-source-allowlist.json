@@ -39,7 +39,6 @@
   "packages/lararium-node/tests/cas-construction.test.ts",
   "packages/lararium-node/tests/composition-shutdown.test.ts",
   "packages/lararium-node/tests/daemon-reopen-browser-hazards-weld.test.ts",
-  "packages/lararium-node/tests/daemon-reopen-browser-weld.test.ts",
   "packages/lararium-node/tests/daemon-reopen-hazards-weld.test.ts",
   "packages/lararium-node/tests/daemon-reopen-weld.test.ts",
   "packages/lararium-node/tests/daemon-vm-held-persona.test.ts",

@@ -1130,7 +1130,6 @@
   "tests/daemon-island-ask.test.ts": 0,
   "tests/daemon-island-reopen.test.ts": 0,
   "tests/daemon-reopen-browser-hazards-weld.test.ts": 0,
-  "tests/daemon-reopen-browser-weld.test.ts": 0.1,
   "tests/daemon-reopen-hazards-weld.test.ts": 0,
   "tests/daemon-reopen-weld.test.ts": 0,
   "tests/daemon-shore-verb.test.ts": 1.4,
