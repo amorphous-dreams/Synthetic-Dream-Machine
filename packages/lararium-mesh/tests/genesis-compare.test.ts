@@ -13,7 +13,7 @@ import {
   compareGenesisDigests, compareSeedToFoundingRecord, floorPinDigests, foundingRecordDigests, ratchetWords,
   seedRatchetStances, seedStanceWords, SEED_HELD_NEXT, SEED_OFFER_NEXT,
 } from "../src/genesis-compare.js";
-import { GENESIS_CID_ENGINE_TIDDLER, GENESIS_CID_GRAMMAR_TIDDLER, GENESIS_CID_PLUGINS_TIDDLER, type GenesisSeed } from "../src/genesis-doc.js";
+import { GENESIS_CID_ENGINE_TIDDLER, GENESIS_CID_PLUGINS_TIDDLER, type GenesisSeed } from "../src/genesis-doc.js";
 import { GENESIS_FLOOR_TIDDLER } from "../src/floor-manifest.js";
 import { LARES_LARARIUM_PLUGIN_URI, LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "../src/lar-uris.js";
 import { floorMountBlobEntries, signFloorOffering } from "../src/floor-offering.js";
@@ -43,7 +43,6 @@ describe("the founding record's digests recompute from its own blobs", () => {
     const seed = shipped();
     expect(foundingRecordDigests(seed)).toMatchObject({
       engine: witness(seed, GENESIS_CID_ENGINE_TIDDLER),
-      grammar: witness(seed, GENESIS_CID_GRAMMAR_TIDDLER),
       plugins: witness(seed, GENESIS_CID_PLUGINS_TIDDLER),
       floor: witness(seed, GENESIS_FLOOR_TIDDLER),
     });

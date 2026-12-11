@@ -1,6 +1,6 @@
 /**
  * floor-manifest — a CID names ONE inventory per house-canon bag, its record index, beside the engine digest and the plugins
- * offering (`lararium-floor`: `records` keyed by slug; a manifest that names any other format refuses by naming the shape it
+ * offering (`lararium-floor-manifest`: `records` keyed by slug; a manifest that names any other format refuses by naming the shape it
  * lacks). Each index names every record's envelope by CID, and the envelopes rest in the CAS by that CID: one inventory, one
  * hash (collapse-survey K5). The floor lends every wiki a read-only floor face; edits copy into that wiki's working layer.
  * Kit: lar:///ha.ka.ba/lares/docs/pono/w26-floor-lane, first slice.
@@ -34,6 +34,9 @@ export const FLOOR_REQUIRED_SLUGS: readonly string[] = SYSTEM_CANON_SLUGS;
  */
 export function floorCarriesTier(tier: CapTier): boolean { return tier === "public"; }
 
+/** The seed blob entry id the floor manifest stands under, and the mime it rides: the same word its format names. */
+export const FLOOR_MANIFEST_BLOB_ID = "floor-manifest";
+export const FLOOR_MANIFEST_MIME = "application/vnd.lararium.floor-manifest+json";
 /** The mime the plugins offering record rides in a seed's blob entries: never `application/json`, so it never loads as a boot plugin. */
 export const FLOOR_OFFERING_MIME = "application/vnd.lararium.plugin-offering+json";
 /** The seed blob entry id the genesis floor's plugins offering record stands under. */
@@ -97,7 +100,7 @@ export function floorSlugs(m: FloorManifest): string[] {
   return Object.keys(m.records).sort();
 }
 
-/** Encode only the fixed fields, in their fixed order, the record slugs sorted. */
+/** Encode only the fixed fields in the floor family's one canonical encoding (`canonText`: keys sorted at every depth), as the index and envelope encode. */
 export function floorManifestBytes(m: FloorManifest): Uint8Array {
   for (const key of SCALAR_KEYS) {
     const value = m?.[key];
@@ -122,7 +125,7 @@ export function floorManifestBytes(m: FloorManifest): Uint8Array {
   for (const slug of FLOOR_REQUIRED_SLUGS) {
     if (!Object.hasOwn(records, slug)) throw new FloorManifestRefusal("floor-manifest-malformed", `Floor manifest names no ${slug} record index`);
   }
-  return encoder.encode(JSON.stringify({ format: m.format, engine: m.engine, plugins: m.plugins, records }));
+  return encoder.encode(canonText({ format: m.format, engine: m.engine, plugins: m.plugins, records }));
 }
 
 export function floorManifestCid(m: FloorManifest): string {
@@ -136,7 +139,7 @@ export function readFloorManifest(bytes: Uint8Array):
     const value: unknown = JSON.parse(decoder.decode(bytes));
     if (value === null || typeof value !== "object" || Array.isArray(value)) throw new Error("Manifest must hold one object");
     const raw = value as Record<string, unknown>;
-    // EVERY OTHER FORMAT REFUSES BY THE SHAPE IT LACKS: a floor names its format `lararium-floor` and keys one record index per
+    // EVERY OTHER FORMAT REFUSES BY THE SHAPE IT LACKS: a floor names its format `lararium-floor-manifest` and keys one record index per
     // house-canon bag, and no reader folds a manifest named or keyed any other way.
     if (raw.format !== FLOOR_MANIFEST_FORMAT && typeof raw.format === "string") {
       return { refusal: "floor-manifest-format", reason: formatLack(raw.format) };

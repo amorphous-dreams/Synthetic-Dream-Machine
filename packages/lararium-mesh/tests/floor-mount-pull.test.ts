@@ -77,7 +77,7 @@ describe("the floor each recipe mounts rides the floor document", () => {
   });
 
   test("P4 moved code reads off the two manifests", async () => {
-    const m = (engine: string, plugins: string, lares = A): FloorManifest => ({ format: "lararium-floor", engine, plugins, records: { lares, lararium: B } });
+    const m = (engine: string, plugins: string, lares = A): FloorManifest => ({ format: "lararium-floor-manifest", engine, plugins, records: { lares, lararium: B } });
     const base = m(A, B), sameCode = m(A, B, C), moved = m(C, B);
     const cas = new Map([[floorManifestCid(base), floorManifestBytes(base)], [floorManifestCid(sameCode), floorManifestBytes(sameCode)], [floorManifestCid(moved), floorManifestBytes(moved)]]);
     const read = async (cid: string) => cas.get(cid) ?? null;

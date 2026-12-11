@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "the LarDoc record/blob shapes + the catalog-entry resolve-and-write-back primitive (`catalog-entry.ts`) (resolveCatalogEntry) + blob descriptor addressing"
 source-file   = "packages/lararium-mesh/src/base-doc.ts"
-source-sha256 = "sha256:ce4514ba2056a702ae3cbc6c89545152eecde732430eca519b1e2bbc246a70de"
+source-sha256 = "sha256:4c22a11e9b6552d35e56cbb33c7c1360029d8ce30e1c833dbe6843b1f3e5c04f"
 title         = "lar:///ha.ka.ba/lararium/mesh/base-doc"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/base-doc"
@@ -51,6 +51,6 @@ island document is the floor's read-face (`wiki-layer-ontology#oracle-planes`).
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;1pwg0PImyN6rcU2kI5kpcMayy1-ZVBmLCTbhuOscIdQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;q9_P-KlXQbWg11-IeEIlkxMfpuBHW_9K1FQ-UfJIgKk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

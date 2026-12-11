@@ -110,7 +110,7 @@ export async function cmdNexus(args: ParsedArgs): Promise<number> {
  */
 const NEXUS_RITES: Readonly<Record<string, { readonly composes: string; readonly run: (a: ParsedArgs) => Promise<number> }>> = {
   quorum: { composes: "seal seat · seal show", run: runQuorumRite },
-  kahuli: { composes: "kahuli grammar (· kahuli engine — held)", run: runKahuliRite },
+  kahuli: { composes: "kahuli engine — held", run: runKahuliRite },
 };
 
 /**

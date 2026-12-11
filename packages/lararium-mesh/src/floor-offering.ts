@@ -5,8 +5,8 @@
  * record bytes; `pluginOfferingCid` spells the same digest with a `sha256:` prefix). So a floor names the whole set a mount
  * needs, and a release's bytes travel with it.
  *
- * Each blob's `version` stays what the offering always carried: the upstream plugin's own version string (a TW5 plugin's
- * `version` field, `unknown` where the blob declares none), read for a human and folded into nothing. No house counter rides it.
+ * A blob's `version` rides only where an upstream tool names its own (a stock TW5 theme's `version` field), read for a human
+ * and folded into nothing. A house blob carries none, and no house counter rides it.
  *
  * `resolveFloorWhole` reads the floor as a taker must before it lands or accepts it: the manifest, each record index and every
  * envelope it names (`resolveFloor`), then the offering record, verified as any offering is (`verifyPluginOffering`: shape, provenance,
@@ -89,7 +89,7 @@ export function readFloorOffering(bytes: Uint8Array, cid: string):
  * Every blob a mount loads beside the core, off a seed's blob entries: the boot set's selection (`bootSetPluginCids`: every
  * non-core `application/json` blob), as offered-blob triples. The genesis bake offers exactly this set.
  */
-export function floorMountBlobEntries<T extends { readonly id: string; readonly version: string; readonly sha256: string; readonly mimeType: string }>(
+export function floorMountBlobEntries<T extends { readonly id: string; readonly version?: string; readonly sha256: string; readonly mimeType: string }>(
   entries: readonly T[],
 ): T[] {
   return entries.filter((r) => r.id !== ENGINE_CORE_ID && r.mimeType === "application/json")
@@ -107,19 +107,19 @@ export function genesisOfferorSeed(actorSeed: string): Uint8Array {
 }
 
 /** The genesis floor's offering: every blob the mount loads beside the core, each with the provenance the bake names. */
-export async function genesisFloorOffering<T extends { readonly id: string; readonly version: string; readonly sha256: string; readonly mimeType: string }>(args: {
+export async function genesisFloorOffering<T extends { readonly id: string; readonly version?: string; readonly sha256: string; readonly mimeType: string }>(args: {
   readonly actorSeed:    string;
   readonly plugins:      readonly T[];
   readonly provenanceOf: (entry: T) => PluginProvenance;
 }): Promise<{ readonly offering: PluginOffering; readonly bytes: Uint8Array; readonly cid: string }> {
-  const blobs = floorMountBlobEntries(args.plugins).map((p) => ({ id: p.id, version: p.version, sha256: p.sha256, provenance: args.provenanceOf(p) }));
+  const blobs = floorMountBlobEntries(args.plugins).map((p) => ({ id: p.id, ...(p.version !== undefined && { version: p.version }), sha256: p.sha256, provenance: args.provenanceOf(p) }));
   return signFloorOffering({ blobs, seed: genesisOfferorSeed(args.actorSeed) });
 }
 
 /** Null where the offering carries exactly the blobs a mount loads off `entries` (by id and sha256), else what differs, by id. */
 export function verifyFloorOfferingSet(
   offering: Pick<PluginOffering, "blobs">,
-  entries: readonly { readonly id: string; readonly sha256: string; readonly mimeType: string; readonly version: string }[],
+  entries: readonly { readonly id: string; readonly sha256: string; readonly mimeType: string; readonly version?: string }[],
 ): string | null {
   return floorOfferingSetDiff(offering.blobs, floorMountBlobEntries(entries));
 }

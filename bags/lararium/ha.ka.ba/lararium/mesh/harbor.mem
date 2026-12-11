@@ -150,7 +150,7 @@ The container drivers ride hosted runners on every pushed head (`.github/workflo
 
 !! The release manifest
 
-A release names one multi-arch image index and one record beside it. The record binds four content addresses together: the image digest, the genesis seed's CID, the engine CID and the grammar CID. A vessel, a harness or a second operator who holds the record can check that an image carries exactly the genesis, engine and grammar the release names, and refuse a mismatch before any vessel stands.
+A release names one multi-arch image index and one record beside it. The record binds three content addresses together: the image digest, the genesis seed's CID and the engine CID. The grammar holds no epoch, so the record names none. A vessel, a harness or a second operator who holds the record can check that an image carries exactly the genesis and engine the release names, and refuse a mismatch before any vessel stands.
 
 <<~/ahu>>
 
@@ -177,6 +177,6 @@ No verb of the host shim and no service of the compose file removes a state dire
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;pG0O1vuD5XsbuU9bf7sbYpBOIzQxYze4TnkFECHqtcU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;9Dr0FclVZvGkNpBeiOf20LNQC8Z46PeSn1YchWFwcX4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

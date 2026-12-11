@@ -47,7 +47,7 @@ const drops: SeatedScratchCustody[] = [];
 afterEach(async () => { for (const c of drops.splice(0).reverse()) await c.drop(); });
 
 const cidOf = (text: string): string => cidV1Sha256(new TextEncoder().encode(text));
-const MANIFEST = { image: `sha256:${"ab".repeat(32)}`, genesis: cidOf("genesis"), engine: cidOf("engine"), grammar: cidOf("grammar") };
+const MANIFEST = { image: `sha256:${"ab".repeat(32)}`, genesis: cidOf("genesis"), engine: cidOf("engine") };
 const LAW = "lar:///ha.ka.ba/lararium/mesh/kahu#/seed-and-nexus";
 const courier = <T>(v: T): Record<string, unknown> => JSON.parse(JSON.stringify(v)) as Record<string, unknown>;
 

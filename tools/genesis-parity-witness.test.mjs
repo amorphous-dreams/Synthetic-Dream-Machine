@@ -83,7 +83,9 @@ function seedFixture(floor = null) {
 
 const FLOOR_SDM = indexOf("sdm");
 
-const FLOOR_FORMAT = "lararium-floor";
+const FLOOR_FORMAT = "lararium-floor-manifest";
+/** The floor family's one canonical encoding: keys sorted at every depth. */
+const canonJson = (v) => Array.isArray(v) ? `[${v.map(canonJson).join(",")}]` : v && typeof v === "object" ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canonJson(v[k])}`).join(",")}}` : JSON.stringify(v);
 function floorPlant({ lares = sha(FLOOR_LARES), witnessCid, omitEntry, omitEnvelope, format = FLOOR_FORMAT, pairKeyed = false, grammar = false, inventories = null, plugins = sha(OFFERING), offeringMime } = {}) {
   // The floor keys format, engine, plugins and records, one record index per house-canon slug, sorted; `plugins` names the
   // sha256 of the offering record's bytes. A pair-keyed plant keys lares and lararium alone, a grammar plant carries the
@@ -92,8 +94,8 @@ function floorPlant({ lares = sha(FLOOR_LARES), witnessCid, omitEntry, omitEnvel
   const head = { format, engine: REGION_CIDS.engine, ...(grammar ? { grammar: REGION_CIDS.grammar } : {}), plugins };
   const records = { lararium: sha(FLOOR_LARARIUM), lares, sdm: sha(FLOOR_SDM) };
   const manifest = pairKeyed
-    ? JSON.stringify({ ...head, lares, lararium: sha(FLOOR_LARARIUM) })
-    : JSON.stringify({ ...head, records, ...(inventories ?? {}) });
+    ? canonJson({ ...head, lares, lararium: sha(FLOOR_LARARIUM) })
+    : canonJson({ ...head, records, ...(inventories ?? {}) });
   const manifestCid = sha(manifest);
   const entries = {
     "floor-manifest": manifestCid,
@@ -212,7 +214,7 @@ await test("FLOOR RED: a manifest carrying a second inventory (snapshots or cens
   for (const inventories of [{ snapshots: { lares: "a".repeat(64), lararium: "b".repeat(64) } }, { census: { lares: { bodies: "c".repeat(64), entries: 1 } } }]) {
     await withTree(floorPlant({ inventories }), (run, out) => {
       assert.equal(run.status, 1, out);
-      assert.match(out, /FLOOR\s+floor-manifest does not read as canonical lararium-floor: fields or order differ from the four fixed keys/);
+      assert.match(out, /FLOOR\s+floor-manifest does not read as canonical lararium-floor-manifest: fields differ from the four fixed keys/);
     });
   }
 });
@@ -227,11 +229,11 @@ await test("FLOOR RED: the seed's release witness names another manifest", async
 await test("FLOOR RED: a manifest keyed by lares and lararium alone refuses by the fields it lacks; one naming another format refuses too", async () => {
   await withTree(floorPlant({ pairKeyed: true }), (run, out) => {
     assert.notEqual(run.status, 0, out);
-    assert.match(out, /FLOOR\s+floor-manifest does not read as canonical lararium-floor: fields or order differ/);
+    assert.match(out, /FLOOR\s+floor-manifest does not read as canonical lararium-floor-manifest: fields differ/);
   });
   await withTree(floorPlant({ format: `${FLOOR_FORMAT}-keyed` }), (run, out) => {
     assert.notEqual(run.status, 0, out);
-    assert.match(out, /FLOOR\s+floor-manifest does not read as canonical lararium-floor: format differs/);
+    assert.match(out, /FLOOR\s+floor-manifest does not read as canonical lararium-floor-manifest: format differs/);
   });
   await withTree(floorPlant({ omitEntry: "floor-sdm.index" }), (run, out) => {
     assert.notEqual(run.status, 0, out);
@@ -242,7 +244,7 @@ await test("FLOOR RED: a manifest keyed by lares and lararium alone refuses by t
 await test("FLOOR RED: a manifest naming grammar refuses by its fields; plugins naming another offering, a missing offering entry, or one of another mime reads red", async () => {
   await withTree(floorPlant({ grammar: true }), (run, out) => {
     assert.equal(run.status, 1, out);
-    assert.match(out, /FLOOR\s+floor-manifest does not read as canonical lararium-floor: fields or order differ from the four fixed keys/);
+    assert.match(out, /FLOOR\s+floor-manifest does not read as canonical lararium-floor-manifest: fields differ from the four fixed keys/);
   });
   await withTree(floorPlant({ plugins: sha("another offering") }), (run, out) => {
     assert.equal(run.status, 1, out);

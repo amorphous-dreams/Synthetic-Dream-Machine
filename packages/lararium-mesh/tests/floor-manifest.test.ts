@@ -5,12 +5,14 @@ import {
   readFloorManifest, resolveFloor, type FloorManifest,
 } from "../src/floor-manifest.js";
 import { restFloor } from "./floor-cut-fixture.js";
+import { canonText } from "../src/floor-envelope.js";
+import { FLOOR_MANIFEST_BLOB_ID, FLOOR_MANIFEST_FORMAT, FLOOR_MANIFEST_MIME } from "../src/floor-manifest.js";
 
 const entries = {
   "lar:///ha.ka.ba/lares/api/probe": { tiddler: { title: "lar:///ha.ka.ba/lares/api/probe", text: "probe" } },
   "lar:///ha.ka.ba/lares/api/second": { tiddler: { title: "lar:///ha.ka.ba/lares/api/second", text: "second" } },
 };
-const manifest: FloorManifest = { format: "lararium-floor", engine: "engine", plugins: "f".repeat(64), records: { lararium: "b".repeat(64), lares: "a".repeat(64), sdm: "c".repeat(64) } };
+const manifest: FloorManifest = { format: "lararium-floor-manifest", engine: "engine", plugins: "f".repeat(64), records: { lararium: "b".repeat(64), lares: "a".repeat(64), sdm: "c".repeat(64) } };
 
 describe("floor manifest and record indexes", () => {
   test("cuts one canonical index per bag whatever the entry order, and refuses a key/title split", () => {
@@ -30,12 +32,25 @@ describe("floor manifest and record indexes", () => {
     expect(readFloorIndex(garbage, sha256HexBytesSync(garbage))).toMatchObject({ refusal: "floor-index-malformed" });
     expect(readFloorIndex(garbage, "0".repeat(64))).toMatchObject({ refusal: "floor-index-cid-mismatch" });
   });
+  test("★ the manifest encodes as its index and envelopes encode — one canonical encoding, keys sorted at every depth ★", () => {
+    const text = new TextDecoder().decode(floorManifestBytes(manifest));
+    expect(text).toBe(canonText(manifest));
+    expect(text.startsWith('{"engine":')).toBe(true);
+    // The fixed-order spelling (format first) reads as other bytes, so it refuses.
+    const fixedOrder = JSON.stringify({ format: manifest.format, engine: manifest.engine, plugins: manifest.plugins, records: manifest.records });
+    expect(readFloorManifest(new TextEncoder().encode(fixedOrder))).toMatchObject({ refusal: "floor-manifest-malformed" });
+  });
+  test("one word names the manifest's shape: its format, its mime and its seed blob id all read floor-manifest", () => {
+    expect(FLOOR_MANIFEST_FORMAT).toBe("lararium-floor-manifest");
+    expect(FLOOR_MANIFEST_BLOB_ID).toBe("floor-manifest");
+    expect(FLOOR_MANIFEST_MIME).toBe("application/vnd.lararium.floor-manifest+json");
+  });
   test("round-trips canonical manifest bytes and names each refusal", () => {
     const bytes = floorManifestBytes(manifest);
     expect(readFloorManifest(bytes)).toEqual({ manifest }); expect(floorManifestCid(manifest)).toMatch(/^[0-9a-f]{64}$/);
     const cases = [
       ['{"format":"unknown"}', "floor-manifest-format"],
-      ['{"format":"lararium-floor"}', "floor-manifest-malformed"],
+      ['{"format":"lararium-floor-manifest"}', "floor-manifest-malformed"],
       // A house canon without the system canon reads malformed: lares and lararium stand in every floor.
       [JSON.stringify({ ...manifest, records: { sdm: "c".repeat(64) } }), "floor-manifest-malformed"],
       // Unsorted slugs differ from the canonical bytes.

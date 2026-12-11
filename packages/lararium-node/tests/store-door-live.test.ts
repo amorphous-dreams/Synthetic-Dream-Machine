@@ -36,7 +36,6 @@ import {
 import {
   computePluginsCid,
   GENESIS_CID_ENGINE_TIDDLER,
-  GENESIS_CID_GRAMMAR_TIDDLER,
   GENESIS_CID_PLUGINS_TIDDLER,
   type GenesisSeed,
 } from "@lararium/mesh/genesis-doc";
@@ -97,7 +96,6 @@ async function seatVessel(root: string): Promise<void> {
     blobs: {},
     tiddlers: {
       [GENESIS_CID_ENGINE_TIDDLER]: { tiddler: { cid: "e".repeat(64) } },
-      [GENESIS_CID_GRAMMAR_TIDDLER]: { tiddler: { cid: "b".repeat(64) } },
       [GENESIS_CID_PLUGINS_TIDDLER]: { tiddler: { cid: computePluginsCid([]) } },
     },
   };

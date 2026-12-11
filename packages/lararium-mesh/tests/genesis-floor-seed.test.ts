@@ -3,7 +3,7 @@ import { buildGenesisDoc, verifyGenesisArtifact, type GenesisInputs } from "../s
 import { floorManifestBytes, floorManifestCid, GENESIS_FLOOR_TIDDLER, cutFloorBag } from "../src/floor-manifest.js";
 import { genesisFloorOffering } from "../src/floor-offering.js";
 import { bootSetPluginCids } from "../src/cas.js";
-import { GENESIS_CID_ENGINE_TIDDLER, GENESIS_CID_GRAMMAR_TIDDLER, GENESIS_CID_PLUGINS_TIDDLER, genesisCasManifestFromSeed } from "../src/genesis-doc.js";
+import { GENESIS_CID_ENGINE_TIDDLER, GENESIS_CID_PLUGINS_TIDDLER, genesisCasManifestFromSeed } from "../src/genesis-doc.js";
 
 describe("genesis floor seed", () => {
   it("carries the floor in CAS without moving region folds or boot plugin membership", async () => {
@@ -14,11 +14,11 @@ describe("genesis floor seed", () => {
     const baseline = buildGenesisDoc(inputs);
     const sdm = cutFloorBag({ "lar:///sdm/a": { tiddler: { title: "lar:///sdm/a" } } });
     const offering = await genesisFloorOffering({ actorSeed: inputs.actorSeed, plugins: inputs.plugins, provenanceOf: () => ({ source: "s", commit: "c", path: "p", licence: "MIT" }) });
-    const manifest = { format: "lararium-floor" as const, engine: baseline.engineCid, plugins: offering.cid, records: { lararium: empty.index.cid, lares: lares.index.cid, sdm: sdm.index.cid } };
+    const manifest = { format: "lararium-floor-manifest" as const, engine: baseline.engineCid, plugins: offering.cid, records: { lararium: empty.index.cid, lares: lares.index.cid, sdm: sdm.index.cid } };
     const floor = { manifest, bags: { lares, lararium: empty, sdm }, offering: { bytes: offering.bytes, cid: offering.cid } };
     const without = baseline;
     const withFloor = buildGenesisDoc({ ...inputs, floor });
-    expect([withFloor.engineCid, withFloor.grammarCid, withFloor.pluginsCid]).toEqual([without.engineCid, without.grammarCid, without.pluginsCid]);
+    expect([withFloor.engineCid, withFloor.pluginsCid]).toEqual([without.engineCid, without.pluginsCid]);
     expect(() => verifyGenesisArtifact(withFloor)).not.toThrow();
     expect(() => verifyGenesisArtifact({ ...withFloor, engineCid: "wrong" })).toThrow(/engineCid mismatch/);
     expect(withFloor.seed.blobs).toMatchObject({ "floor-manifest": { kind: "floor", mimeType: "application/vnd.lararium.floor-manifest+json" }, "floor-lares.index": { kind: "floor", mimeType: "application/vnd.lararium.floor-index+json" }, "floor-lararium.index": { kind: "floor", mimeType: "application/vnd.lararium.floor-index+json" }, "floor-sdm.index": { kind: "floor", mimeType: "application/vnd.lararium.floor-index+json" } });
@@ -31,7 +31,7 @@ describe("genesis floor seed", () => {
     // A bag set that differs from the manifest's slugs refuses the build, by name.
     expect(() => buildGenesisDoc({ ...inputs, floor: { ...floor, bags: { lares, lararium: empty } } })).toThrow(/floor bags/);
     expect(floorManifestBytes(manifest)).toBeInstanceOf(Uint8Array);
-    for (const title of [GENESIS_CID_ENGINE_TIDDLER, GENESIS_CID_GRAMMAR_TIDDLER, GENESIS_CID_PLUGINS_TIDDLER]) expect(withFloor.seed.tiddlers[title]).toEqual(without.seed.tiddlers[title]);
+    for (const title of [GENESIS_CID_ENGINE_TIDDLER, GENESIS_CID_PLUGINS_TIDDLER]) expect(withFloor.seed.tiddlers[title]).toEqual(without.seed.tiddlers[title]);
     expect(() => buildGenesisDoc({ ...inputs, floor: { ...floor, manifest: { ...manifest, engine: "bad" } } })).toThrow(/floor engine CID mismatch/);
   });
 });

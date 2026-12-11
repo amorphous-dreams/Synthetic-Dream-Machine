@@ -46,7 +46,7 @@ export function mutableLarRecord(
 /**
  * LarBlobEntry — a content-addressed artefact REFERENCED by a LarDoc.
  *
- * The entry carries the artefact's METADATA (id, sha256 = CID, version, mimeType);
+ * The entry carries the artefact's METADATA (id, sha256 = CID, mimeType; `version` only where an outside tool names its own);
  * the bytes themselves live in the content-addressed store (CAS), keyed by sha256,
  * NEVER in the CRDT. The optional `blob` field carries inline bytes only for ad-hoc
  * bags (images, attachments not yet promoted to the CAS); the genesis engine + plugin
@@ -56,7 +56,8 @@ export function mutableLarRecord(
  */
 export interface LarBlobEntry {
   readonly id:       string;
-  readonly version:  string;
+  /** An outside tool's own version word (TW5 core's, a stock TW5 theme's); a house blob carries none. */
+  readonly version?: string;
   readonly sha256:   string;
   readonly mimeType: string;
   /** Which genesis REGION this blob belongs to — "grammar" | "base" | "plugin". DECLARED at mint and

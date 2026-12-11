@@ -39,7 +39,7 @@ const seedHex = "5e".repeat(32);
 const RELEASE = {
   format: "lararium-release-manifest",
   image: { digest: `sha256:${"ab".repeat(32)}`, platforms: ["linux/amd64"] },
-  genesis: { seedCid: seedHex }, engine: { cid: cidOf("engine") }, grammar: { cid: cidOf("grammar") },
+  genesis: { seedCid: seedHex }, engine: { cid: cidOf("engine") },
 };
 
 interface Vault { readonly root: string; readonly custody: ScratchCustody }

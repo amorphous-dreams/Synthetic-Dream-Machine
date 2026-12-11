@@ -22,7 +22,6 @@ function fixture(): { web: string; genesis: string; cid: string } {
     format: "lararium-genesis-seed", actorSeed: "fixture-actor", blobs: { fixture: blob },
     tiddlers: {
       "lar:///ha.ka.ba/bags/floor/genesis-cid-engine": { tiddler: { cid: regionCids.engine } },
-      "lar:///ha.ka.ba/bags/floor/genesis-cid-grammar": { tiddler: { cid: regionCids.grammar } },
       "lar:///ha.ka.ba/bags/floor/genesis-cid-plugins": { tiddler: { cid: regionCids.plugins } },
     },
   }));

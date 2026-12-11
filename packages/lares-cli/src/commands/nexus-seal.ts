@@ -1032,7 +1032,7 @@ function writeFoundingFile(path: string | undefined, file: unknown): string {
 
 /**
  * The release a founding offer names, read off the house's release manifest record (`tools/release-manifest.mjs`):
- * the image digest, and the genesis seed, engine and grammar addresses. The seed's sha-256 digest spells as a raw
+ * the image digest, and the genesis seed and engine addresses. The seed's sha-256 digest spells as a raw
  * CIDv1, the encoding the offer reads every address in (house reading: the same digest, one spelling).
  */
 function readReleaseAddresses(path: string | undefined): ReleaseManifestAddresses {
@@ -1044,7 +1044,7 @@ function readReleaseAddresses(path: string | undefined): ReleaseManifestAddresse
   if (m?.["format"] !== "lararium-release-manifest" || typeof seed !== "string" || !/^[0-9a-f]{64}$/.test(seed)) {
     throw new UsageError(`${path} reads as no release manifest record: it lacks the release manifest shape (format "lararium-release-manifest", a sha256 genesis.seedCid)`);
   }
-  return { image: String(m["image"]?.["digest"] ?? ""), genesis: cidV1Sha256FromHex(seed), engine: String(m["engine"]?.["cid"] ?? ""), grammar: String(m["grammar"]?.["cid"] ?? "") };
+  return { image: String(m["image"]?.["digest"] ?? ""), genesis: cidV1Sha256FromHex(seed), engine: String(m["engine"]?.["cid"] ?? "") };
 }
 
 /** The face whose seat stands: `face=<i>`, else the one face standing open; several and none named refuse by name. */
@@ -1114,7 +1114,7 @@ async function cofoundJoinVerb(args: ParsedArgs): Promise<number> {
   if (!wantsQuiet(args)) {
     console.error(`  offer fingerprint: ${fingerprintGroups(offerFingerprint(offer))}`);
     console.error(`  charter law:       ${offer.charterLaw}`);
-    console.error(`  release:           image ${offer.manifest.image} genesis ${offer.manifest.genesis} engine ${offer.manifest.engine} grammar ${offer.manifest.grammar}`);
+    console.error(`  release:           image ${offer.manifest.image} genesis ${offer.manifest.genesis} engine ${offer.manifest.engine}`);
   }
   const heard = await heardFingerprint(args, "the offering founder's");
   const face = await foundingFace(args);

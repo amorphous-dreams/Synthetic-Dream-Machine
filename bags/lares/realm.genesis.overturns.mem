@@ -5,7 +5,7 @@
 
 ```toml meta
 cacheable = true
-role      = "advance one ratchet tier of the Nexus genesis composition"
+role      = "advance the engine ratchet of the Nexus genesis composition"
 tags      = ["lar:///ha.ka.ba/lares/api", "candidate"]
 title     = "lar:///realm.genesis.overturns"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -16,27 +16,26 @@ uri-path  = "realm.genesis.overturns"
 
 ! realm.genesis.overturns ~ kāhuli: the tier as the argument
 
-`lares nexus kahuli <engine | grammar>` reports and advances one ratchet tier of the Nexus's genesis composition: engine (slow, signed into every delegation edge, held until the forward-rebind rules) or grammar (the required memetic-wikitext grammar alone). `apply=true` stands held while the overturn's payload waits to be wired. An operator's own plugins move through `nexus publish`, never here.
+`lares nexus kahuli engine` reports the engine ratchet of the Nexus's genesis composition: slow, held until the forward-rebind rules. The grammar names no tier: it lives and drifts by use and holds no epoch. An operator's own plugins move through `nexus publish`, never here.
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/shows`>>
 
-!! shows ~ grammar
+!! shows ~ engine
 
 ```memetic-wikitext
-<<has entity=`example` name=`grammar` params=`tier/grammar ~ read the grammar tier`>>
+<<has entity=`example` name=`engine` params=`tier/engine ~ read the engine tier and its hold`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ tier · apply
+!! takes ~ tier
 
 ```memetic-wikitext
-<<has entity=`arg` name=`tier` params=`takes/word needs/required seat/1 as/<engine|grammar> ~ the tier`>>
-<<has entity=`arg` name=`apply` params=`kind/switch ~ apply the overturn; held today`>>
+<<has entity=`arg` name=`tier` params=`takes/word needs/required seat/1 as/<engine> ~ the tier`>>
 ```
 
 <<~/ahu>>
@@ -58,7 +57,7 @@ Testimony: the door checks; this slot grants nothing.
 !! refuses ~ usage · vessel-composing · vessel-silent · vessel-locked · error
 
 ```memetic-wikitext
-<<has entity=`refusal` name=`usage` params=`cure/[[realm.genesis.overturns tier/grammar]] ~ an unknown tier`>>
+<<has entity=`refusal` name=`usage` params=`cure/[[realm.genesis.overturns tier/engine]] ~ an unknown tier`>>
 <<has entity=`refusal` name=`vessel-composing` params=`~ an unlock still recomposes the vessel; run again once lares vault status reads ready`>>
 <<has entity=`refusal` name=`vessel-silent` params=`~ something holds the store and answers nothing; lares vessel read names the holder`>>
 <<has entity=`refusal` name=`vessel-locked` params=`~ the vessel key stands shut; lares wear opens it`>>
@@ -102,6 +101,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ya9QXupqKZ3HEwar7qfrMm0LvYVa5lPOKwBpKyhDmI4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;KOG_xTjlg8mVw63_d_F4UVlyUQEnvyquc1ry8jag9SE`>>
 
 <<^ code=`&#x0004;` to=`?`>>
