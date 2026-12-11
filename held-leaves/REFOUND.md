@@ -48,8 +48,8 @@ The one plan. Every brief points here; where any other note disagrees, this page
 - [x] 3 floor (floor-builder 1–5 + finisher; Sol-1 gaps; Sol-2 release, woven by seam-weaver); deferred past founding: G6 sparse overlay, browser live swap, `offer promote`'s live-canon write
 - [x] 5 CLI minimal burn + residue (cli-burner 1–3); dead deny rows in cli/reality-tunnel.mem await the operator's direct word
 - [x] 4 merged: eaccd41d6 on pulama.founds (floor + release + founding, one bench)
-- [~] 5b operator approvals 2026-12-10 (road/step-5b.md): floor conflicts ride drafts + shore verbs and offer promote burn + browser live swap (floor-drafts on floor.drafts); clocks/timers + dead env vars (scout, then Sol designs, builders enact); dead deny rows = operator's hand (classifier refuses agents)
-- [ ] 5b' whole run on the merged founding bench BEFORE multi-face (familiar, 2026-12-10: multi-face lands on a proven base; a short re-run follows it)
+- [x] 5b operator approvals (A–D, G–O, Q–S′, F1–F6, F3′, F5′ landed; E stays the operator's HAND; P2 glass hands working) 2026-12-10 (road/step-5b.md): floor conflicts ride drafts + shore verbs and offer promote burn + browser live swap (floor-drafts on floor.drafts); clocks/timers + dead env vars (scout, then Sol designs, builders enact); dead deny rows = operator's hand (classifier refuses agents)
+- [~] 5b' (run #1 stopped at genesis; every red cured, genesis re-baked, 9c4cabb84; run #2 follows glass-clocks + board-gaps) whole run on the merged founding bench BEFORE multi-face (familiar, 2026-12-10: multi-face lands on a proven base; a short re-run follows it)
 - [ ] 5c browser multi-face lit set (operator 2026-12-10: at the very end, after all of 5b lands)
 - [~] 6 whole run: held-leaves/rehearsal/whole-run.sh (folds step 2's deferred rehearsal)
 - [ ] 7 · [ ] 8
