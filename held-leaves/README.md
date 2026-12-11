@@ -5,5 +5,5 @@ Scratch notes the cabal wrote while the house stood unraised (2026-12): the road
 - `REFOUND.md` — the road to the re-founding, step by step
 - `road/` — ledgers (step-5b.md), maps, cold reads (Sol), cure progress, the one-time disk sweep (refound-disk.sh)
 - `gems/` — design and rulings records to lift into the memory stage
-- `gems/scratch/` — the gems ~/.lares-scratch held when it burned (2026-12-11): the 2026-11-19 seers' reads (swarm caps, sandbox, seams, island; the test architecture and estate), the fork-reader, stable-house and hand-off-scout memes, and the churn read of the third VHD crash. Testimony, not canon: lift at the o-takiage what still holds
+- `gems/seers-reads/` — the gems ~/.lares-scratch held when it burned (2026-12-11): the 2026-11-19 seers' reads (swarm caps, sandbox, seams, island; the test architecture and estate), the fork-reader, stable-house and hand-off-scout memes, and the churn read of the third VHD crash. Testimony, not canon: lift at the o-takiage what still holds
 - `refound/otakiage/` — the course-fate survey and the gem lift list

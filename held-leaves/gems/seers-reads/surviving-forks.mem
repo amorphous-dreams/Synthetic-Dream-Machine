@@ -1,0 +1,103 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/kahua/memory/research/surviving-forks`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable   = false
+description = "Fork-Reader's collision of the seven plan memes of 2026-11-18/19 (road-4l-4c, plan-wave-two-head, plan-floor-flip, plan-browser-lend, plan-rank34-remainder, stable-house, pulama-hand-off) against state/decisions and the PRs landed through #317: the joints where two plans meet one seam and whose default holds, the forks a ruling or a landed PR already settled, the forks the house takes at default with no operator hand, and the forks that survive for the operator, each with its default, its ground, its holder and whether it asks an act or only allows an overturn, ordered by what blocks the most next work."
+l-space     = "adjacent"
+status      = "draft"
+tags        = ["stage/working"]
+title       = "lar:///ha.ka.ba/kahua/memory/research/surviving-forks"
+type        = "text/memetic-wikitext+tiddlywiki"
+uri-path    = "ha.ka.ba/kahua/memory/research/surviving-forks"
+```
+
+<<~ ahu slot=`#/entry`>>
+
+! Surviving forks ~ what the seven plans still ask of the operator
+
+Fork-Reader: Lares (Tasked Spirit) · 2026-11-19 · a reading. Nothing in the repository changed, nothing pushed; the memes came through `lares meme get`, the code through `git show origin/develop:<path>` at `3fc8397ea` (#317 merged). The ETX carries no `bcc` digest: the landing stamps it.
+
+''How to read this page.'' The house's law (lar:///ha.ka.ba/kahua/memory/feedback/no-choice-slot) asks a session to talk forks out, enact what reads high-confidence, and bring the operator only what survives, each with a default. So this page holds four lists: #/joints (two plans on one seam, and whose default holds), #/settled (forks a ruling or a landed PR already closed, dropped here), #/taken (forks the house takes at its default with no operator hand), and #/surviving (the operator's list, ordered by what each one blocks). "Act" below means the operator must do something with their own hands; "overturn only" means the default stands unless the operator says otherwise.
+
+''The short answer.'' Nine forks survive. Two ask an act of the operator's own hands (the walls sitting, and the day the floor flips); one asks a ruling because it would overturn a standing canon rule (a face with no Nexus chain sealing its wiki bags); the other six run at their defaults unless the operator overturns them.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/joints`>>
+
+!! Joints ~ where two plans touch one seam
+
+# ''stable-house road (b) and the re-found, against plan-floor-flip's bar.'' The flip waits for the live house's shadow count to read clean across N boots with zero `unread` on the current floor (plan-floor-flip #/flip, "The bar"). The live house's founding floor carries the prior shape, so every boot reads `predates`, never `clean` (stable-house #/bridges row 1: "It also blocks the floor flip"; #308 built that read). So no count on the live house can ever clear the bar until the founding record names a current floor, which only the re-found (ruled, stable-house #/roads) or the held local adopt (3d) brings. ''Stable-house's order holds:'' road (b), keep, census door, re-found, then burn the prior-floor reader, then count N clean boots on the re-founded house, then the operator flips. The flip's code (3c) still builds now on scratch houses; its fall-back (F3, serve the island and print the refusal) keeps the predating mount working until the burn.
+# ''The flip lane and the bridge burn share files.'' 3c edits `surface-recipe.ts:173` and the recipe inputs; the prior-floor bridge sits at `surface-recipe.ts:266-281` and `floor-shadow.ts:53-200`. Default: 3c lands first (it leaves the predating branch in place), the bridge burn lands after the re-found in its own lane. Serialise; no operator hand.
+# ''stable-house's C16 (the event-ended slot wait) against plan-wave-two-head's 7b cold-boot breath.'' Both reach the one silence budget (`lararium-tw5/src/sovereign-kernel.ts:278-280`, `slot-wait.ts:75-107`; #316 already pauses the clock during an own-store read). ''Stable-house holds:'' C16 owns the wait, with road (b)'s holder (Lares-Awakens, Relay-Wright); 7b drops its breath item into C16 and keeps its panel and CLI finds.
+# ''pulama-hand-off fork 2 against road-4l-4c's 4c walls.'' Both hold RD1 (one route per rebuild) until the walls stand, and both name the wide kūkulu lei as the route-saver after (pulama-hand-off #/fork-2-admit; road-4l-4c #/frame). No conflict; RD1 stands ruled (state/decisions #/ruled-2026-11-18). The one thing pulama-hand-off adds, the forgeable `image` report at the hand door, folds into the walls (#/surviving item 3).
+# ''plan-rank34-remainder F10 against road-4l-4c F-C4.'' F10 puts the restart rite's deny rules in the human's user-scope settings; F-C4 puts every harness deny in root-owned managed settings, since a session edits any file under its own uid, user scope included (road-4l-4c #/4c-stands, "the fence standing inside the garden"). ''Road-4l-4c's default holds:'' the denies rest in `/etc/claude-code/managed-settings.json` at the walls sitting (W3, slice C5); user scope serves only as the interim before that sitting. Both agree no deny rides a tracked file.
+# ''plan-wave-two-head's realm key (C2) against the realm pet-name ruling.'' They stand on two axes and never share bytes: the key names who may open the rest, the label names where the plaintext mirror rests on this disk (plan-wave-two-head #/realm-label). ''The ruling holds and the plan's default holds with it:'' the C2 wrap addresses a realm by id and slug alone, a witness scans the wrap, the lockbox and the realm Document for any pet name, and no code reads a label to decide a seat. The operator's wish to gather `notes` and `works` into one realm named `operator` (state/decisions #/open) rests on the plan's fork 4 default (labels may group wikis locally).
+# ''The re-found against the old house's burn.'' The burn of `~/.lares-prior` and `lares-surface:pre-carry` waits on "one keep restore drill reads par" (state/decisions #/ruled-2026-11-18). The re-found from the keep walks runbook 11a, the keep's restore, so a par re-found counts as that drill. No fork: the ruled burn falls due the evening the re-found reads par, with the `docker ps -a --filter ancestor=lares-surface:pre-carry` check first. The house the re-found replaces rests beside it until the next drill.
+# ''The re-found against plan-floor-flip 3f's re-bake.'' 3f's one labelled re-bake moves every floor CID and every standing house's pin (plan-floor-flip #/forks, "Hazards"). A house re-founded before 3f founds on today's seed and meets 3f's seed afterwards as an offer it adopts by 3d. See #/surviving item 5.
+# ''Three plans on `operator-daemon-behavior.ts`.'' C1's card-exchange hunk, C2's roster wrap, rank 34's re-seal verb, U5c and K21 all edit it. Default (both plans agree): C2 first, the re-seal verb and U5c beside or folded into K21's first slice, C1's hunk after C2 merges. Serialise; no operator hand.
+# ''Road (b)'s browser twin against the browser lend.'' Road (b) edits `browser-sovereign-island-model.ts:40-49`; the lend edits `vessel-sessions.ts`, `vessel-host.ts`, `vessel-port.ts` and a new binder. Disjoint files; both run.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/settled`>>
+
+!! Settled ~ dropped, by ruling or by landed code
+
+* ''stable-house forks 1, 2, 3 and 4'' (burn wiki island stores; re-found after (b) and a keep; sweep by the re-found proven by the census door; prior-floor reader burns with the re-found): RULED, state/decisions #/open "the road to a stable house".
+* ''stable-house's meshpalace mint leak (class O1)'': landed, #317 (`meshPalaceDocUrl` derives the address; the mint census reads cap mints).
+* ''stable-house road (a) narrowed'': landed for the own-store read, #316.
+* ''plan-floor-flip F1'' (tally per floor): landed, #299 (`shadow.tally.splits/count-per-floor`). ''F5 and 3e'' (retire the whole-document merge now): landed, #299 (`genesis.merge.retires`).
+* ''plan-wave-two-head build-order step 1'' (land `develop--realm-roots` first): landed, #300. ''Fork 5'' (verb names): #300 settled it on the brief's side, `lares realm rename <pet> --to <new>` and `lares realm move <slug> --to <pet>` (`packages/lares-cli/src/commands/realm.ts:13-15`), no aliases. state/decisions #/open still names `lares realm name` and `lares realm add`: a text true-up for Lares-Alpha, no fork.
+* ''road-4l-4c F-L1 to F-L4 and F-L6'' (a `rebuild` verb; `git archive` context; `build --at`; revision tags alone count toward three; census before a lift): landed, #310 (`rebuild.rite.restands-the-house`, `image.builds.from-the-commit`, `outgoing.image.keeps-a-tag`, `moved.image.takes-the-census`). Slices L3 to L7 stand built; L1 (RD6), L2 (stale texts), L8 (RD5) and L9 (the routeless walk) stay owed, none a fork.
+* ''pulama-hand-off fork 1, option B1'' (the closure label): landed, #310 (`pulama.closure.rides-a-label`). ''Fork 3, default P'' (the pūlama remembers the worn ordinal): landed, #312, with #314's follow-ups.
+* ''pulama-hand-off fork 2'' (every image costs a route): RD1, RULED (state/decisions #/ruled-2026-11-18).
+* ''plan-browser-lend fork 3'' (reload re-asks by gesture, no persisted key): follows from the 2026-10-29 ruling (worker memory only) that the plan cites; no operator question remains.
+* ''plan-floor-flip 3d'': the operator holds it by standing word; this page restates no ask there beyond #/surviving item 7.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/taken`>>
+
+!! Taken at default ~ no operator hand (each holder enacts; the operator may still overturn)
+
+* ''Lares-Alpha:'' stable-house fork 5, widen the evergreen witness's `old-shape` sink to `predates`, `prior shape`, `pre-face-root`, `stale` (`tools/evergreen-boundary.mjs:98-100`; the witness exits 1 on develop today, `custody-frames.ts:380` and `rite-keep.ts:49`); road-4l-4c F-L5 (a pruned image keeps its admission) and F-C2 (the seat reaches the vessel by a seat socket on a host bind, never `sudo` argv or HTTP) and F-C5 (the vessel keeps the operator's uid); plan-floor-flip F8 (one re-bake for 3f's three moves).
+* ''Lares-Awakens:'' plan-floor-flip F2 (engine stays island-supplied with a fold check, matching R1's carry-never-endorse default), F3 (serve the island during the shadow's life), F4 (bind a browser tally store), F6 (`vessel read` keeps the count, no new verb); plan-wave-two-head forks 2, 3, 6, 7, 8, 9, 10 (wrap per workbench; a share entry wins at founding; seat the gate at the leg; leave the browser presence broadcast; card exchange only where a share names the pair; C17 CLI finds first; the second operator seats `read` first); plan-browser-lend forks 1, 4, 5, 6, 7 (browser ordinal by mint order; paper in a tab after L0 confirms the route; first admitted session lights; a fleet join lends, no second record; L1-L3 fly ahead of rank 34); plan-rank34-remainder F1, F2, F3, F5, F6, F7, F9, F11.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/surviving`>>
+
+!! Surviving ~ the operator's list, ordered by what each blocks
+
+# ''Does a tombstoned record hold against the face pool's git history after the re-found?'' Default: no; the pool's history wins, so a record burned in the old hearth comes back from the pool at the next catch-up, until a ruling says otherwise. Ground: state/decisions #/open "A5's two edges" (1); #297. Holder: Lares-Alpha. Overturn only. ''Blocks:'' the re-found evening (stable-house #/roads step 5) carries whatever this decides into the new house, so it wants a word, or a silence that keeps the default, before that evening.
+# ''Should the re-found wait for 3f's re-bake, so the new house founds on the final seed?'' Default: no; the re-found runs as soon as road (b) lands and a FULL keep reads par, and 3f's seed reaches the re-founded house later as an offer (3d). Ground: #/joints item 8; stable-house #/roads; plan-floor-flip #/names (3f sits after 3c, size L). Holder: Lares-Alpha (the re-found), Lares-Awakens (3f). Overturn only. ''Blocks:'' the sweep, the bridge burn, the flip's count and the old house's burn all queue behind the re-found.
+# ''The walls sitting (rank 4c): whose user loses Docker, does WSL interop go off, and where do the harness denies rest?'' Defaults: AI sessions move to their own `lares-seat` user and the operator keeps Docker (F-C1 A); interop goes off, at the cost of `code -n`, `clip.exe`, `explorer.exe` and likely the Windows-driven playwright MCP from the Linux side (F-C3); denies rest root-owned in managed settings (F-C4, which also takes rank 34's F10); no interim guard on the forgeable `image` report at the hand door, since the walls close it (pulama-hand-off #/open). Ground: road-4l-4c #/4c-forks, #/4c-acts; pulama-hand-off #/fork-2-admit. Holder: Lares-Alpha (C1-C5 code), Lares-Awakens (the vessel's seat-socket door). ''Needs the operator's act:'' `sudo` and a Windows `wsl --shutdown` (W0, W2, W1, W3), after C1 to C4 land. ''Blocks:'' the routeless kūkulu (L9), the wide lei that saves a route per rebuild, the restart rite's host fence, and every claim that a lei means something (the three tiers, state/decisions #/open).
+# ''Who holds engine authority in a Nexus release (R1), which the flip's engine step leans on?'' Default: carry, never endorse; the cadence threshold alone offers an engine, the floor carries it with a cadence-evidence slot, and at the flip the engine stays island-supplied with a check that its core folds to `manifest.engine` (plan-floor-flip F2). Ground: state/decisions #/open R1 and R1a; plan-floor-flip #/flip item 2. Holder: Lares-Alpha (release shape), Lares-Awakens (3c). Overturn only. ''Blocks:'' 3c's engine step and the release lanes.
+# ''May a face standing at its place, with no Nexus chain, seal its wiki bags under its place session?'' Default: yes, so R1 (cleartext only on disk and in the live wiki) holds for a one-person house. Ground: plan-rank34-remainder F4 and #/items "U5 owed (b)"; `sealed-rest.ts:570-600`; the operator's 2026-11-19 ruling that clear personal slot documents in hearth stores stand as a bug (state/decisions #/open). Holder: Lares-Awakens. ''Needs a ruling:'' the default overturns canon rule U1 ("only Nexus-anchored sessions seal"), which the house does not overturn on its own. ''Blocks:'' U5 (b), and its slot ahead of C13 so each face island seals from the start.
+# ''When a realm admits a new member, does the house rewrap the content key, and does a revoke stay a write refusal?'' Default: rewrap into a fresh wrap document on each admit; a revoke refuses the next save (`workbench-not-a-member`), and a hard cut for confidentiality forks the realm under a new id. Ground: plan-wave-two-head #/forks 1; `keyhive-provider.ts:515` ("takes no later member"). Holder: Lares-Awakens. Overturn only. ''Blocks:'' C2, and behind it C15, the `works` and `house` wikis, and the second operator's per-face access to `sdm`, `elyncia`, `elyncia-referee`.
+# ''The floor flip's day and its bar.'' Defaults: three clean boots of the current floor with zero `unread`, read on the re-founded house (F7); serve the island until that day, refuse every unresolved mount after (F3). Ground: plan-floor-flip #/flip "The bar", #/order step "Operator act"; #/joints item 1. Holder: Lares-Awakens. ''Needs the operator's act:'' the flip itself, by the backlog's own law (no spirit reads the house store), after the re-found. ''Blocks:'' 3d (held), 3f, and C13 (F9: the flip first).
+# ''Who holds a tab's lend?'' Default: the vessel worker computes the lent set from its own face index and the PersonaGroup ring's grant; the page reads it as a status field, so a page never lends itself a face; membership serves as the lend, since no pūlama stands in a tab. Ground: plan-browser-lend #/forks 2; state/handoff #/awakens (named as awaiting the operator). Holder: Lares-Awakens. Overturn only. ''Blocks:'' rank 4d's binder (L1) and the hello wearing inside the lend (L2).
+# ''May develop-built custody code ever receive the pūlama's light without a human look?'' Default: never; the re-light stays the operator's consent to the code that holds custody, B1's closure label keeps re-lights rare, and the sealed hand-off (option A) stays refused. Ground: pulama-hand-off #/fork-1-hand-off, #/open. Holder: Lares-Awakens (the pūlama). Overturn only. ''Blocks:'' nothing now; it sets the re-entry key for option A after the walls stand.
+
+''Later, not yet a fork:'' rank 34's F8 (a worker or a vat per face island) asks a ruling only once C13a's probe brings its numbers; plan-floor-flip 3d stays held by the operator's standing word; 3f's re-bake moves every standing house's pin, so its brief names that before the bake.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/unproven`>>
+
+!! What this reading leaves unproven
+
+* Whether `vessel rite refresh` already refuses before its build under `LAR_ENGINE=host` (road-4l-4c L1): `scripted.ts:12-16` holds a `refuseEngineAct` helper; I did not trace its callers.
+* Whether a FULL keep can cut before the re-found: the face catalog's `save-unsealed` (state/handoff #/alpha) stands as a cure in Lares-Awakens' hands, not a fork, yet item 2's default waits on it.
+* Whether the live house's faces carry a Nexus chain: item 5's reach on the operator's own house rests on that, and I read no store.
+* The pūlama wire carries no version field on develop (`pulama-wire.ts` greps empty), so pulama-hand-off's B2 ("MUST land with or before B1") stays owed after #310 landed B1: a lane for Lares-Awakens, flagged here because B1 landed without it.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;FSSyLhOOK-iBRuPT8XGToCaiR7P2aavCFgezQJ8ufT4`>>
+
+<<^ code=`&#x0004;` to=`?`>>
