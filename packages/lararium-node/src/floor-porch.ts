@@ -13,7 +13,7 @@
  * cid the head release does not name draw the one CLOSED DOOR, byte-identical to the dispatcher's terminal refusal. A herm
  * carries and presents the answer and signs nothing: the porch holds no key.
  *
- * A BOARD ENTRY NAMES NO BLOB UNTIL IT VERIFIES. The set of servable cids derives at each ask from the verified chain (lineage,
+ * A BOARD ENTRY NAMES NO BLOB UNTIL IT VERIFIES. The set of servable cids derives, once per board state, from the verified chain (lineage,
  * seal, approval), never from a bare entry, so an entry any peer wrote onto the board cannot make the porch serve a private blob.
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/w26-floor-lane#/the-slices
@@ -83,6 +83,15 @@ export function mountFloorPorch(args: {
   const answers = NEXUS_AID_PATTERN.test(nexusPubkey);
   let board: Promise<{ doc(): LarDoc | undefined }> | null = null;
   const boardOf = () => (board ??= materializeSharedLarDoc(repo, publicationDocUrl(nexusPubkey), "board:publication"));
+  // THE SERVABLE SET FOLDS ONCE PER BOARD STATE: a reader resolving a floor fetches every envelope its indexes name (thousands), and a
+  // fold per blob re-verified the chain and re-read every index each time, so one read cost the square of the floor. The set keys on
+  // the board's release entries as they stand at the ask (key and record: a key names no bytes), so any moved entry folds again.
+  let servable: { readonly key: string; readonly cids: Promise<ReadonlySet<string>> } | null = null;
+  const servableOf = (doc: LarDoc | undefined): Promise<ReadonlySet<string>> => {
+    const key = JSON.stringify(floorReleaseEntriesFromBoard(doc));
+    if (servable?.key !== key) servable = { key, cids: releasedFloorCids({ board: doc, nexus: nexusPubkey, casDir }) };
+    return servable.cids;
+  };
 
   const pathOf = (req: IncomingMessage): string => { try { return new URL(req.url ?? "/", "http://localhost").pathname; } catch { return ""; } };
   const owns = (req: IncomingMessage): boolean => {
@@ -107,7 +116,7 @@ export function mountFloorPorch(args: {
     if (!cas || !serveCas || !answers) { answerClosedDoor(res); return; }
     const cid = cas[1]!;
     void boardOf().then(async (b) => {
-      const named = await releasedFloorCids({ board: b.doc(), nexus: nexusPubkey, casDir });
+      const named = await servableOf(b.doc());
       const bytes = named.has(cid) ? readVerifiedCasBlobFromFs(cid, casDir) : null;
       if (!bytes) { answerClosedDoor(res); return; }
       res.writeHead(200, { "access-control-allow-origin": "*", "content-type": "application/octet-stream", "cache-control": "public, immutable, max-age=31536000" });
