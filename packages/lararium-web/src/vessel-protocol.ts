@@ -10,6 +10,7 @@
  *   option / result member            message
  *   ───────────────────────────────── ─────────────────────────────────────────────
  *   onPhase                           vessel → page  `phase`
+ *   the wait board                    vessel → page  `waits{waits}` (every wait a person may end, each time the standing moves)
  *   onFrame                           vessel → page  `frame`
  *   onControlResult                   vessel → page  `control-result`
  *   onControlPending                  vessel → page  `control-pending`
@@ -54,6 +55,7 @@ import type {
   BootCustodyVerdict, BrowserConnectionSnapshot, CoherenceFrameWithRev, PageLife, ProjectionSurfaceFrame,
 } from "@lararium/browser/page";
 import type { CeremonyAskKind } from "./ceremony-protocol.js";
+import type { StandingWait } from "@lararium/mesh/nalu";
 import type { FloorAnchor } from "@lararium/mesh/hearth-floor-pins";
 import type { GenesisSeed } from "@lararium/mesh/genesis-doc";
 import type { LarMsg_ControlEvent, LarMsg_ControlResult } from "@lararium/mesh/lar-camera";
@@ -166,6 +168,8 @@ export type VesselToPage =
   | { readonly t: "greeting"; readonly protocol: string; readonly ownerEpoch: string; readonly sessionId: string; readonly lifetimeLock: string; readonly refused?: string }
   | { readonly t: "ping"; readonly n: number }
   | { readonly t: "phase"; readonly phase: string }
+  /** THE WAIT BOARD AS IT STANDS: each wait a person may end, as public words (never its end); empty once every wait settled. */
+  | { readonly t: "waits"; readonly waits: readonly StandingWait[] }
   | { readonly t: "frame"; readonly frame: ProjectionSurfaceFrame }
   | { readonly t: "control-result"; readonly surface: string; readonly result: LarMsg_ControlResult }
   /** A resend that met its act still waiting at the vessel (`control-event-pending`): the act stands held, its result to come. */
@@ -236,6 +240,7 @@ export const VESSEL_PROTOCOL_TABLE = {
     "greeting": { protocol: 1, ownerEpoch: 1, sessionId: 1, lifetimeLock: 1, refused: 0 },
     "ping": { n: 1 },
     "phase": { phase: 1 },
+    "waits": { waits: 1 },
     "frame": { frame: 1 },
     "control-result": { surface: 1, result: 1 },
     "control-pending": { surface: 1, eventId: 1 },
@@ -282,7 +287,7 @@ export async function protocolAddressOf(table: unknown): Promise<string> {
  * THIS BUILD'S PROTOCOL: `protocolAddressOf(VESSEL_PROTOCOL_TABLE)`, pinned. A change to the table above moves the hash, the
  * witness (`tests/vessel-protocol-version.test.ts`) goes red and prints the address to pin here.
  */
-export const VESSEL_PROTOCOL = "sha256-ca4a04b369f7f85e0f68f2a620f3aeb40ec51f774764db5f59e672bca7f261f1";
+export const VESSEL_PROTOCOL = "sha256-b095d4ebf7b16d1e03c0a61e7a8502e85aae0a710406b054ba3f3264104a9ba1";
 
 /** The refusal two builds with differing tables give each other. */
 export const PROTOCOL_SKEW = "protocol-skew";

@@ -37,6 +37,7 @@ import { LAR_WHOLE_VALUE_MAX_CHARS } from "@lararium/mesh/lar-camera";
 import { readFloorCardCarriage, readHearthFloorCard } from "@lararium/mesh/hearth-floor-pins";
 import { createProjectionSink } from "./projection-sink.js";
 import { pageLifeOf, paintRest } from "./page-life.js";
+import { paintWaits } from "./wait-glass.js";
 import { pagePortDelivery, standPagePort } from "./page-port.js";
 import { standPageMirror } from "./page-mirror.js";
 import { pageReadings, toneOfClass } from "./console-readings.js";
@@ -677,6 +678,7 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
   const stopped = new Promise<{ readonly why: string; readonly stage: "custody" | "open" }>((resolve) => { ended = resolve; });
   const vessel = standVessel({
     onPhase: (p) => { paint(p); projectionSink.setBreath("lares", { phase: p }); },
+    onWaits: (waits) => paintWaits(document, waits),
     onFrame: (frame) => { if (projectionSink.apply(frame) === "painted" && frame.keys.some((key) => key.key === "lar:surface")) { reportFirstPaint(); mirrorTrigger?.(); } mirrorShownSync?.(); },
     onControlResult: (_surface, result) => { projectionSink.applyResult(result); },
     onControlPending: (_surface, eventId) => { projectionSink.applyPending(eventId); },
@@ -887,7 +889,7 @@ const resetTab = resetChannel ? standResetTab({
   shows: (askId) => standingAsks(document).some((ask) => ask.kind === "reset" && ask.askId === askId),
 }) : null;
 const pageVerbs = standConsoleVerbs(() => [
-  { path: ["vessel", "read"], summary: "read this browser vessel: its place, standing, faces, relay, floor pin, pending asks and custody at rest, beside what this page knows",
+  { path: ["vessel", "read"], summary: "read this browser vessel: its place, standing, faces, relay, floor pin, pending asks, standing waits and custody at rest, beside what this page knows",
     run: () => readVesselBesidePage(pageReading, vesselAtDoor) },
   { path: ["pulama", "status"], summary: "read this browser's keeper: the place's standing, each face by ordinal and whether it stands lit, each face closing with the sessions still to answer",
     waits: () => keeperWorker ? null : ["keeper-absent", "this tab built no keeper: the tab that holds this browser's vessel holds its hand"] as const,

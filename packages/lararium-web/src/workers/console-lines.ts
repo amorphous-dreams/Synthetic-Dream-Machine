@@ -16,11 +16,11 @@
  * this tab's session holds open. `vault lock` stands in no line: a browser vessel locks when its face's last tab leaves (each
  * tab holds its own unlock), and the door says so by name.
  *
- * `vessel end teardown` stands only while a teardown waits on a step that has not settled (a Repo whose IndexedDB open another
- * connection blocks): `vessel read` names that step and its blocker, and the line ends it by the person's word, never a clock.
- * `vessel end island` stands only while the daemon island waits on its wake, an ask or its teardown: `vessel read` names those
- * waits, and the line disposes the island by the person's word, never a clock.
- * `vessel end wiki <wiki>` stands for each wiki island that waits on its wake, its teardown ack or the calls parked on it.
+ * `vessel end <wait>` stands one line per wait the vessel's wait board holds (`@lararium/mesh/nalu` waits.ts; the roads in
+ * `vessel-waits.ts`): a teardown step another connection blocks (`teardown`), the daemon island's wake, asks or teardown
+ * (`island`), a wiki island's wake, teardown ack or parked calls (`wiki <wiki>`), a seat grant on the intent door
+ * (`seat <call>`). `vessel read` names each under `waits` with its blocker and its outcome, and the line ends it by the
+ * person's word, never a clock; a wait that settles leaves the board and its line with it.
  *
  * WHAT A SESSION THAT HAS NOT UNLOCKED READS. Custody AT REST reaches it: how the place and each face rest (`reading`), the
  * roster, the seed's resting state. All of that rests in the clear in this browser's own store, so the door discloses nothing
@@ -34,6 +34,7 @@ import {
   type BrowserVesselResult, type VesselHouse, type VesselSession,
 } from "@lararium/browser";
 import { didFromVerifyingKey } from "@lararium/mesh/lar-did";
+import type { WaitBoard } from "@lararium/mesh/nalu";
 import type { CeremonyAskKind } from "../ceremony-protocol.js";
 import { ConsoleRefused, type ConsoleVerbLine } from "../console-verbs.js";
 
@@ -56,10 +57,8 @@ export interface VesselConsoleCtx {
   readonly asks: () => readonly StandingAsk[];
   /** The relay the first hello named, or null for a local boot. */
   readonly relayUrl: () => string | null;
-  /** The step a teardown waits on, with its blocker and the person's end for it; null while no teardown waits. */
-  readonly teardown?: () => { readonly what: string; readonly waitsOn: string | null; readonly end: () => void } | null;
-  /** The daemon island the boot opened: what it stands waiting on, and its hard stop; null before one opens. */
-  readonly island?: () => { waits(): string | null; dispose(why?: string): void } | null;
+  /** The vessel's one wait board: every wait a person may end, and its end door. */
+  readonly waits?: WaitBoard;
   /** The seed's resting state for a face (null: this browser itself), named and never its bytes. */
   readonly seedRest: (face: string | null) => Promise<{ readonly seedRest: string; readonly seedWrapClass?: string }>;
   /** The origin the page reads its hearth's porch at. */
@@ -84,43 +83,24 @@ const atRest = <T extends object>(reading: T): Omit<T, "unlocked"> => {
 const orWhy = <T>(read: Promise<T>): Promise<T | { readonly unread: string }> =>
   read.catch((err: unknown) => ({ unread: err instanceof Error ? err.message : String(err) }));
 
-/** The teardown wait as public words: the step and its blocker, never its end. */
-function teardownReading(ctx: VesselConsoleCtx): { readonly waitsOn: string; readonly blocker: string | null } | null {
-  const wait = ctx.teardown?.() ?? null;
-  return wait ? { waitsOn: wait.what, blocker: wait.waitsOn } : null;
-}
-
 export function vesselConsoleLines(ctx: VesselConsoleCtx): ConsoleVerbLine[] {
-  const wait = ctx.teardown?.() ?? null;
-  // A TEARDOWN THAT WAITS stands its end as a line while it waits (clockless pattern P): the person ends that step, it reads as
-  // one that would not come down, the store lock stays held, and the boot refuses by name. The line leaves once the step settles.
-  const endLines: ConsoleVerbLine[] = wait ? [{
-    path: ["vessel", "end", "teardown"],
-    summary: `end the teardown's wait on ${wait.what}${wait.waitsOn ? ` (${wait.waitsOn})` : ""}: the store stays locked and the boot refuses by name; reload the page to stand again`,
-    run: async () => { wait.end(); return { ended: wait.what, blocker: wait.waitsOn }; },
-  }] : [];
-  // AN ISLAND WEDGED ALIVE answers no wake, ask or teardown, and no event says never (sol-deep B-H4/H5). While the daemon
-  // island waits on anything, its end stands as a line: the person disposes it from this host, outside the wedged worker; every
-  // wait ends by name, a standing teardown answers unacked, and an answer the island sends later lands nowhere.
-  const island = ctx.island?.() ?? null;
-  const islandWaits = island?.waits() ?? null;
-  if (island && islandWaits) endLines.push({
-    path: ["vessel", "end", "island"],
-    summary: `end the daemon island, which waits on ${islandWaits}: every wait ends by name, owed writes rest unsaved (never flushed); reload the page to stand again`,
-    run: async () => { island.dispose("a person ended the daemon island's waits"); return { ended: "daemon island", waited: islandWaits }; },
-  });
-  // A WIKI ISLAND WEDGED ALIVE holds its mount, its teardown or the calls parked on it the same way (sol-deep A11): each island
-  // that waits stands its own end line, and the pool (this host, outside the worker) ends that wait by the person's word.
-  for (const { wikiId, waitsOn } of ctx.lit()?.pool.islandWaits() ?? []) endLines.push({
-    path: ["vessel", "end", "wiki", wikiId],
-    summary: `end the wiki island ${wikiId}, which waits on ${waitsOn}: its wait ends by name, owed writes rest unsaved (never flushed)`,
-    run: async () => ({ ended: wikiId, waited: waitsOn, stood: ctx.lit()?.pool.endIsland(wikiId, "a person ended this island's wait") ?? false }),
-  });
+  // EVERY WAIT ON THE BOARD stands its end as a line while it stands (clockless pattern P), and none other does: the person
+  // ends it by name, its own end lands its own outcome, and the line leaves once the wait settles.
+  const board = ctx.waits;
+  const endLines: ConsoleVerbLine[] = (board?.standing() ?? []).map((wait) => ({
+    path: ["vessel", "end", ...wait.wait.split("/")],
+    summary: `end ${wait.wait}, which waits on ${wait.waitsOn}${wait.blocker ? ` (${wait.blocker})` : ""}: ${wait.ends}`,
+    run: async () => {
+      const ended = board!.end(wait.wait, `a person ended ${wait.wait} at the console door`);
+      if (!ended) throw new ConsoleRefused("wait-settled", `${wait.wait} settled before the person's end reached it`);
+      return { ended: ended.wait, waitsOn: ended.waitsOn, blocker: ended.blocker, ends: ended.ends, outcome: ended.outcome };
+    },
+  }));
   return [
     ...endLines,
     {
       path: ["vessel", "read"],
-      summary: "read this browser vessel: its place, standing, faces, relay, floor pin, pending asks and custody at rest",
+      summary: "read this browser vessel: its place, standing, faces, relay, floor pin, pending asks, standing waits and custody at rest",
       run: async () => {
         const { house, idbName } = await standing(ctx);
         const session = ctx.session();
@@ -148,8 +128,7 @@ export function vesselConsoleLines(ctx: VesselConsoleCtx): ConsoleVerbLine[] {
           relay: { dials: ctx.relayUrl(), connection: lit && worn ? lit.connectionState.getSnapshot() : null },
           floorPin,
           asks: ctx.asks(),
-          teardown: teardownReading(ctx),
-          island: ctx.island?.()?.waits() ?? null,
+          waits: ctx.waits?.standing() ?? [],
           custody: { place: custody, face: faceCustody, ...("unread" in seed ? { seed } : seed), ...(admitted ? { held: house.census() } : {}) },
           vessel: lit && worn ? { did: didFromVerifyingKey(lit.identity.verifyingKey), verifyingKey: lit.identity.verifyingKey, activeWikiId: lit.activeWikiId, ...(lit.wikiAwaitsFace ? { wikiAwaits: lit.wikiAwaitsFace.message } : {}) } : null,
           withheld: admitted ? [] : ["faces.worn", "custody.place.unlocked", "custody.face.unlocked", "custody.held"],

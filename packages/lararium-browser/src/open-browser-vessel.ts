@@ -412,10 +412,10 @@ export interface BrowserVesselOptions extends LarariumVesselOptions {
   onTeardownWait?: (wait: TeardownWait | null) => void;
   /**
    * THE DAEMON ISLAND'S WAITS A PERSON MAY END (sol-deep B-H4/H5): the island the boot stands, handed up once it opens, so the
-   * page's console reads what it waits on (its wake, asks, teardown) and ends them all by `dispose`. A wedged-alive island
-   * gives no event, so no clock and no code ends these; absent, only the page's close does.
+   * page's wait board reads what it waits on (its wake, asks, teardown), hears each move (`onWaits`), and ends them all by
+   * `dispose`. A wedged-alive island gives no event, so no clock and no code ends these; absent, only the page's close does.
    */
-  onDaemonIsland?: (island: { waits(): string | null; dispose(why?: string): void }) => void;
+  onDaemonIsland?: (island: { waits(): string | null; onWaits(fn: (waits: string | null) => void): () => void; dispose(why?: string): void }) => void;
   portPolicy?: PortPolicy;
   onPortMessage?: (binding: string, islandKey: string, msg: PortIslandToVesselMsg) => void;
   idbName?:        string;
