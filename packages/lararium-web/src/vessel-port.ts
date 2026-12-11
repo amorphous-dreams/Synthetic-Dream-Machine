@@ -191,7 +191,14 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
       faces: async () => (await call<FleetRootFacesReply>((callId) => ({ t: "fleet-root:faces", callId }))).faces,
       offer: async (personaGroup: string) => (await call<FleetRootFileReply>((callId) => ({ t: "fleet-root:offer", callId, personaGroup }))).text,
       answer: async (personaGroup: string, text: string) => (await call<FleetRootFileReply>((callId) => ({ t: "fleet-root:answer", callId, personaGroup, text }))).text,
-      seat: async (text: string) => (await call<FleetRootFileReply>((callId) => ({ t: "fleet-root:seat", callId, text }))).text,
+      /** The grant waits on the face's intent door; `signal` is the person's end, which asks the vessel to stop that wait by name. */
+      seat: async (text: string, signal?: AbortSignal) => {
+        let seatCall = "";
+        const answered = call<FleetRootFileReply>((callId) => { seatCall = callId; return { t: "fleet-root:seat", callId, text }; });
+        const end = (): void => post({ t: "fleet-root:seat-end", callId: seatCall });
+        if (signal?.aborted) end(); else signal?.addEventListener("abort", end, { once: true });
+        try { return (await answered).text; } finally { signal?.removeEventListener("abort", end); }
+      },
     },
     fleetSeat: {
       faces: async () => (await call<FleetRootFacesReply>((callId) => ({ t: "fleet-seat:faces", callId }))).faces,

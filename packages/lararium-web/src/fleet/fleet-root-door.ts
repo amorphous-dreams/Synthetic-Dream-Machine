@@ -28,8 +28,9 @@ export interface FleetRootPort {
   offer(personaGroup: string): Promise<string>;
   /** The answer to one request, as the file the joining vessel lands. The vessel asks the face's unlock by the ceremony door. */
   answer(personaGroup: string, request: string): Promise<string>;
-  /** THE CARRIED SEAT: the grant for one seat request a joined device shows after it lands the answer. Absent on a port that seats by sync alone. */
-  seat?(request: string): Promise<string>;
+  /** THE CARRIED SEAT: the grant for one seat request a joined device shows after it lands the answer. Absent on a port that seats by sync alone.
+   *  The grant waits on the face's intent door; `signal` is the person's end for that wait, answered `seat-grant-abandoned`. */
+  seat?(request: string, signal?: AbortSignal): Promise<string>;
 }
 
 const words = (err: unknown): string => (err instanceof Error ? err.message : String(err));
@@ -83,10 +84,19 @@ export function mountFleetRootDoor(host: HTMLElement, port: FleetRootPort, opts:
             seatHost.dataset["larFleetStep"] = "seat-request";
             takingSeat?.stop();
             takingSeat = takeCarriage(seatHost, { label: "the seat request the other device shows after it lands", ...(opts.cameraHost ? { cameraHost: opts.cameraHost } : {}), onText: (seatRequest) => {
-              say("seating…", "busy");
-              seat(seatRequest).then(
+              // THE SEAT WAITS ON THIS FACE'S INTENT DOOR, which answers once its planes sync; a person ends that wait here
+              // (clockless pattern P), and no clock does.
+              say("seating: this face's intent door answers once its planes sync…", "busy");
+              const abandon = new AbortController();
+              const end = document.createElement("button");
+              end.type = "button";
+              end.dataset["larFleetSeatEnd"] = "";
+              end.textContent = "end this seat wait";
+              end.addEventListener("click", () => { end.disabled = true; abandon.abort(); });
+              grantHost.replaceChildren(end);
+              seat(seatRequest, abandon.signal).then(
                 (grant) => { showCarriage(grantHost, { text: grant, fileName: "seat-grant.json", label: "the seat grant" }); grantHost.dataset["larFleetStep"] = "seat-grant"; say("✓ seated. Carry the seat grant to the other device; it reads what this face seals from then on.", "ok"); },
-                (err: unknown) => { say(`✗ ${words(err)}`, "refused"); },
+                (err: unknown) => { end.remove(); say(`✗ ${words(err)}`, "refused"); },
               );
             } });
           }

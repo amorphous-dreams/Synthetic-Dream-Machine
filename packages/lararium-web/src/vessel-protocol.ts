@@ -148,6 +148,8 @@ export type PageToVessel =
   | { readonly t: "fleet-root:answer"; readonly callId: string; readonly personaGroup: string; readonly text: string }
   // THE CARRIED SEAT (a second round of two files): the root holder grants a carried seat request; the joined leaf asks and lands.
   | { readonly t: "fleet-root:seat"; readonly callId: string; readonly text: string }
+  /** THE PERSON ENDS A SEAT WAIT: the seat call `callId` names stops waiting on the intent door, and answers `seat-grant-abandoned`. */
+  | { readonly t: "fleet-root:seat-end"; readonly callId: string }
   | { readonly t: "fleet-seat:faces"; readonly callId: string }
   | { readonly t: "fleet-seat:request"; readonly callId: string; readonly personaGroup: string }
   | { readonly t: "fleet-seat:land"; readonly callId: string; readonly text: string }
@@ -221,6 +223,7 @@ export const VESSEL_PROTOCOL_TABLE = {
     "fleet-root:offer": { callId: 1, personaGroup: 1 },
     "fleet-root:answer": { callId: 1, personaGroup: 1, text: 1 },
     "fleet-root:seat": { callId: 1, text: 1 },
+    "fleet-root:seat-end": { callId: 1 },
     "fleet-seat:faces": { callId: 1 },
     "fleet-seat:request": { callId: 1, personaGroup: 1 },
     "fleet-seat:land": { callId: 1, text: 1 },
@@ -279,7 +282,7 @@ export async function protocolAddressOf(table: unknown): Promise<string> {
  * THIS BUILD'S PROTOCOL: `protocolAddressOf(VESSEL_PROTOCOL_TABLE)`, pinned. A change to the table above moves the hash, the
  * witness (`tests/vessel-protocol-version.test.ts`) goes red and prints the address to pin here.
  */
-export const VESSEL_PROTOCOL = "sha256-98a91c0f266f8f66e62d678ffbee0d85bec405f0ffedbc22a05465c29675e965";
+export const VESSEL_PROTOCOL = "sha256-ca4a04b369f7f85e0f68f2a620f3aeb40ec51f774764db5f59e672bca7f261f1";
 
 /** The refusal two builds with differing tables give each other. */
 export const PROTOCOL_SKEW = "protocol-skew";

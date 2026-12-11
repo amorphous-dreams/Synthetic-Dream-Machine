@@ -45,6 +45,7 @@
  * answers them for a session still asking, and for a connection that holds none. Every other request keeps its wait on admission.
  */
 declare const __LAR_WALK_DOOR__: boolean;
+import { CarriedSeatRefused } from "@lararium/keyhive";
 import {
   openBrowserVessel, readBrowserCustody, readBrowserSeedWrap,
   parseAdmitCarriage, toAdmitCarriage, readBrowserCustodyPasskeys, readFaceCustodyPasskeys, browserWardSign,
@@ -71,7 +72,7 @@ export interface VesselScope {
 const errorOf = (err: unknown): VesselError => ({
   name: err instanceof Error ? err.name : "Error",
   message: err instanceof Error ? err.message : String(err),
-  ...(err instanceof BrowserFleetJoinRefused || err instanceof CeremonyRefused || err instanceof VesselSessionRefused || err instanceof PlaceCardRefused || err instanceof ConsoleRefused ? { refusal: err.refusal } : {}),
+  ...(err instanceof BrowserFleetJoinRefused || err instanceof CeremonyRefused || err instanceof VesselSessionRefused || err instanceof PlaceCardRefused || err instanceof ConsoleRefused || err instanceof CarriedSeatRefused ? { refusal: err.refusal } : {}),
 });
 
 export interface VesselHostEnv {
@@ -335,6 +336,8 @@ export function standVesselHost(env: VesselHostEnv = {}) {
       const conn: Conn = { post, door: standCeremonyDoor(post, () => keeperSeatOf(idbName)), session: null };
       let admitted: Promise<{ h: VesselHouse<BrowserVesselResult>; s: VesselSession }> | null = null;
       let helloed = false;
+      /** The seat grants this connection waits on, by call: the person's end (`fleet-root:seat-end`) or the connection's loss aborts each. */
+      const seatWaits = new Map<string, AbortController>();
 
       /** This session's lit vessel, once its own admission stands; refused by name otherwise. */
       const vessel = async (): Promise<BrowserVesselResult> => {
@@ -405,6 +408,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
       };
 
       const close = (why: string): void => {
+        for (const abandon of seatWaits.values()) abandon.abort();
         const s = conn.session;
         if (!s) return;
         void (house ?? Promise.reject(new Error("no house"))).then((h) => h.close(s.sessionId, why)).catch(refusedQuietly("the session's close"));
@@ -503,7 +507,18 @@ export function standVesselHost(env: VesselHostEnv = {}) {
               const answer = await h.faceAct(s.sessionId, msg.personaGroup, async () => (await fleetRoot(conn)).answer(msg.personaGroup, JSON.parse(msg.text) as unknown));
               return { kind: "answer", text: JSON.stringify(answer) };
             }); return;
-            case "fleet-root:seat": reply(msg.callId, async () => { const v = await litFaceVessel(); return { kind: "seat-grant", text: JSON.stringify(await browserSeatGrant({ idbName, repo: v.repo, request: JSON.parse(msg.text) as unknown })) }; }); return;
+            case "fleet-root:seat": {
+              // THE GRANT WAITS ON THE INTENT DOOR, and a person may end that wait (clockless pattern P): the page's end, or this
+              // connection's loss, aborts it and the call answers `seat-grant-abandoned` by name. No clock ends it.
+              const abandon = new AbortController();
+              seatWaits.set(msg.callId, abandon);
+              reply(msg.callId, async () => {
+                try { const v = await litFaceVessel(); return { kind: "seat-grant", text: JSON.stringify(await browserSeatGrant({ idbName, repo: v.repo, request: JSON.parse(msg.text) as unknown, signal: abandon.signal })) }; }
+                finally { seatWaits.delete(msg.callId); }
+              });
+              return;
+            }
+            case "fleet-root:seat-end": seatWaits.get(msg.callId)?.abort(); return;
             case "fleet-seat:faces": reply(msg.callId, async () => ({ kind: "faces", faces: await browserJoinedFaces(idbName) })); return;
             case "fleet-seat:request": reply(msg.callId, async () => { const v = await vessel(); return { kind: "seat-request", text: JSON.stringify(await browserSeatRequest({ idbName, repo: v.repo, personaGroup: msg.personaGroup })) }; }); return;
             case "fleet-seat:land": reply(msg.callId, async () => { const v = await vessel(); const face = (await browserSeatGrantLand({ idbName, repo: v.repo, grant: JSON.parse(msg.text) as unknown, ground: v.seatGround() })).personaGroup;
