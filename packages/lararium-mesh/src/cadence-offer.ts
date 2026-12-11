@@ -52,7 +52,7 @@ export interface CadenceOfferBody {
   readonly inception: string;
   /** The prior offer's digest (`cadenceOfferDigest`); null for the lineage's first offer. */
   readonly prev:      string | null;
-  /** The offered engine's CID: a CIDv1 raw sha-256 in its one spelling. */
+  /** The offered engine's CID: bare sha256 hex, the house's one spelling. */
   readonly engine:    string;
   /** The window's width in hops: how far an offer may trail the head and still stand. */
   readonly k:         number;
@@ -91,8 +91,6 @@ export type EngineWindow =
 
 const HEX64 = /^[0-9a-f]{64}$/;
 const HEX128 = /^[0-9a-f]{128}$/;
-const CID_SHAPE = /^b[a-z2-7]{58}$/;
-const BASE32 = "abcdefghijklmnopqrstuvwxyz234567";
 const MAX_SIGNERS = 256;
 const record = (v: unknown): Record<string, unknown> | null => typeof v === "object" && v !== null && !Array.isArray(v) ? v as Record<string, unknown> : null;
 const exactKeys = (r: Record<string, unknown>, keys: readonly string[]): boolean =>
@@ -101,18 +99,8 @@ const isDigest = (v: unknown): v is string => typeof v === "string" && HEX64.tes
 const isPrev = (v: unknown): v is string | null => v === null || isDigest(v);
 const isWidth = (k: unknown): k is number => typeof k === "number" && Number.isSafeInteger(k) && k >= 0;
 
-/** A CIDv1 raw sha-256 in its one spelling: lower base32, the raw/sha-256 header, and no stray tail bits. */
-function isEngineCid(v: unknown): v is string {
-  if (typeof v !== "string" || !CID_SHAPE.test(v)) return false;
-  let bits = 0, acc = 0;
-  const out: number[] = [];
-  for (const c of v.slice(1)) {
-    acc = ((acc << 5) | BASE32.indexOf(c)) & 0xffff; bits += 5;
-    if (bits >= 8) { bits -= 8; out.push((acc >> bits) & 0xff); }
-  }
-  if (bits > 0 && (acc & ((1 << bits) - 1)) !== 0) return false;
-  return out.length === 36 && out[0] === 0x01 && out[1] === 0x55 && out[2] === 0x12 && out[3] === 0x20;
-}
+/** An engine CID in the house's one spelling: the bare sha256 hex the floor manifest and the CAS speak. */
+const isEngineCid = (v: unknown): v is string => typeof v === "string" && HEX64.test(v);
 
 function readSignatures(raw: unknown): QuorumSignature[] | null {
   if (!Array.isArray(raw) || raw.length > MAX_SIGNERS) return null;
@@ -151,7 +139,7 @@ export function readCadenceOfferBody(parsed: unknown): CadenceOfferBody | null {
 /** Compose the offer body the holders sign; refuses what its reader would refuse. */
 export function cadenceOfferBody(fields: { inception: string; prev: string | null; engine: string; k: number }): CadenceOfferBody {
   const body = readCadenceOfferBody({ kind: CADENCE_OFFER_DOMAIN, inception: fields.inception, prev: fields.prev, engine: fields.engine, k: fields.k });
-  if (!body) throw new TypeError("cadence-offer-malformed: an offer needs an inception digest, a prior offer's digest or null, an engine CIDv1 raw sha-256 and a whole k of zero or more");
+  if (!body) throw new TypeError("cadence-offer-malformed: an offer needs an inception digest, a prior offer's digest or null, an engine CID (bare sha256 hex) and a whole k of zero or more");
   return body;
 }
 
@@ -198,7 +186,7 @@ export function readCadenceReleaseDenyBody(parsed: unknown): CadenceReleaseDenyB
 /** Compose the release-deny body the holders sign; refuses what its reader would refuse. */
 export function cadenceReleaseDenyBody(fields: { inception: string; prev: string | null; engine: string }): CadenceReleaseDenyBody {
   const body = readCadenceReleaseDenyBody({ kind: CADENCE_RELEASE_DENY_DOMAIN, inception: fields.inception, prev: fields.prev, engine: fields.engine });
-  if (!body) throw new TypeError("cadence-release-deny-malformed: a deny needs an inception digest, an offer digest or null, and an engine CIDv1 raw sha-256");
+  if (!body) throw new TypeError("cadence-release-deny-malformed: a deny needs an inception digest, an offer digest or null, and an engine CID (bare sha256 hex)");
   return body;
 }
 

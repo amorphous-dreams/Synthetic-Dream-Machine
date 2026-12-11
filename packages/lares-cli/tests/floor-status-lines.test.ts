@@ -14,7 +14,7 @@ import { join } from "node:path";
 import { floorSettleAsk, floorSettledLine, floorStatusLines, readFloorStatus, type FloorDoors } from "../src/commands/floor.js";
 
 const same = (r: GenesisRatchet): RatchetDifference => ({ ratchet: r, record: "x", other: "x", reading: "same" });
-const record = { engine: "bafkreiengine000000000001", grammar: "bafkreigrammar00000000002", lararium: "bafkreilararium0000000004", plugins: "bafkreiplugins00000000003", floor: "f".repeat(64) };
+const record = { engine: "1".repeat(64), grammar: "2".repeat(64), lararium: "4".repeat(64), plugins: "3".repeat(64), floor: "f".repeat(64) };
 
 describe("the floor status lines", () => {
   test("RED: a charterless place prints the founding record, the seed (offered), the floor pin's absence and the Nexus refusal by name", () => {

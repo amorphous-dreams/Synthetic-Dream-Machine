@@ -29,11 +29,10 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const node = await import(pathToFileURL(resolve(ROOT, "packages/lararium-node/dist/src/index.js")).href);
 const mesh = await import(pathToFileURL(resolve(ROOT, "packages/lararium-mesh/dist/index.js")).href);
-// Each address rides the record in the spelling the house itself reads: the seed CID as the sha256 hex of the
-// published seed bytes (`genesisSeedCid`), the engine and grammar CIDs as the genesis CAS manifest spells them
-// (CIDv1, base32).
+// Each address rides the record in the house's one spelling, bare sha256 hex: the seed CID over the published seed
+// bytes (`genesisSeedCid`), the engine and grammar CIDs as the genesis seed and the CAS spell them.
 const SEED_CID = /^[0-9a-f]{64}$/;
-const REGION_CID = /^b[a-z2-7]{58}$/;
+const REGION_CID = /^[0-9a-f]{64}$/;
 const SHAPE = { seedCid: SEED_CID, engineCid: REGION_CID, grammarCid: REGION_CID };
 
 const PLATFORM = /^[a-z0-9]+\/[a-z0-9_]+(?:\/[a-z0-9]+)?$/;

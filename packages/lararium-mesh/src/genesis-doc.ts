@@ -498,7 +498,7 @@ export function floorGenesisDocUrl(): AutomergeUrl {
  * blob DESCRIPTOR for a human to read, where a wrong label misleads nobody's identity.
  */
 export function computeEngineCid(coreSha256: string): string {
-  return cidV1Sha256(utf8Bytes(`lararium-engine\ncore-sha256:${coreSha256}`));
+  return sha256HexBytesSync(utf8Bytes(`lararium-engine\ncore-sha256:${coreSha256}`));
 }
 
 /**
@@ -514,7 +514,7 @@ function foldRegion(domain: string, entries: readonly RegionEntry[]): string {
   const pairs = entries
     .map((p) => ({ id: p.id, sha256: p.sha256 }))
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  return cidV1Sha256(utf8Bytes(`${domain}\n${JSON.stringify(pairs)}`));
+  return sha256HexBytesSync(utf8Bytes(`${domain}\n${JSON.stringify(pairs)}`));
 }
 
 const isGrammar  = (p: RegionEntry): boolean => p.id === LARES_MEMETIC_WIKITEXT_PLUGIN_URI;
