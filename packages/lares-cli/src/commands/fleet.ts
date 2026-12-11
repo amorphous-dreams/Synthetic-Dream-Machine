@@ -91,7 +91,8 @@ async function requireJoineeVessel(act: string): Promise<void> {
 async function joinRequest(offer: unknown): Promise<unknown> {
   try { return (await storeVerb("fleet-join-request", { offer })).output["request"]; }
   catch (e) {
-    if (!(e instanceof StoreDoorRefusal) || !e.message.startsWith("face-route-absent")) throw e;
+    // The vessel names the want after its door (`[lares fleet join] face-route-absent: …`), so the word reads anywhere in the head.
+    if (!(e instanceof StoreDoorRefusal) || !/(?:^|\] )face-route-absent:/.test(e.message)) throw e;
   }
   const faceRouteRef = await handFaceRouteToVessel("of the joining face", "fleet-join-request", { offer });
   return (await storeVerb("fleet-join-request", { offer, faceRouteRef })).output["request"];
