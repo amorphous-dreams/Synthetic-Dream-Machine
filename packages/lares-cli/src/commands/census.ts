@@ -63,6 +63,8 @@ export type CensusItem =
   | { readonly kind: "untracked"; readonly path: string; readonly bagId: string | null; readonly island: string };
 
 export interface CensusReading {
+  /** The checkout cut or fallback standing at the vessel, including any cut refusal. */
+  readonly floor?: string;
   readonly clean: boolean;
   readonly items: readonly CensusItem[];
   readonly unanswered: ReadonlyArray<{ readonly part: string; readonly why: string }>;
@@ -129,6 +131,7 @@ export async function readCensus(lines: CensusLines = LIVE_LINES): Promise<Censu
     return { clean: false, items, unanswered: [{ part: "the vessel", why: "no vessel answers on this store's socket" }] };
   }
   const custody = await lines.custody();
+  const withFloor = typeof custody?.["floor"] === "string" ? { floor: custody["floor"] } : {};
   const held = custody?.["held"];
   if (custody === null) {
     unanswered.push({ part: "the sealed rest", why: "the custody door closed with no answer" });
@@ -172,7 +175,7 @@ export async function readCensus(lines: CensusLines = LIVE_LINES): Promise<Censu
   if (custody?.["op"] === "census" && custody["status"] !== "error" && custody["standing"] !== "herm"
       && custody["locked"] === true && custody["everOpened"] === false && (held === null || (Array.isArray(held) && held.length === 0))
       && facesLocked.length === 0) {
-    return { clean: true, items: [], unanswered: [], lockedSinceBoot: true };
+    return { ...withFloor, clean: true, items: [], unanswered: [], lockedSinceBoot: true };
   }
   let shore: ShoreCensus;
   try { shore = await lines.shore(); }
@@ -197,15 +200,15 @@ export async function readCensus(lines: CensusLines = LIVE_LINES): Promise<Censu
   // opened and shut again, or a held row in any shape this door cannot read stays unread, and the stop asks.
   const sealedRestUnread = unanswered.some((u) => u.part === "the sealed rest" && !/^no composition sits/.test(u.why));
   if (lockedHearth && custody?.["everOpened"] === false && !sealedRestUnread) {
-    if (items.length === 0) return { clean: true, items, unanswered: [], lockedSinceBoot: true, ...(unasked.length > 0 ? { unasked } : {}), ...(kept.length > 0 ? { kept } : {}), ...withOwed };
+    if (items.length === 0) return { ...withFloor, clean: true, items, unanswered: [], lockedSinceBoot: true, ...(unasked.length > 0 ? { unasked } : {}), ...(kept.length > 0 ? { kept } : {}), ...withOwed };
     // HELD SAVES OVER A VESSEL THAT NEVER OPENED: the islands' `vessel-locked` refusals name no unread content (no projector ever
     // ran), so they leave the list, and the census answers its items (exit 3): the stop lists exactly what it would drop.
     const moot = (u: { readonly part: string; readonly why: string }): boolean => /\bvessel-locked\b/.test(u.why) || (u.part === "the sealed rest" && /^no composition sits/.test(u.why));
     const rest = unanswered.filter((u) => !moot(u));
-    return { clean: false, items, unanswered: rest, ...(unasked.length > 0 ? { unasked } : {}), ...(kept.length > 0 ? { kept } : {}), ...withOwed };
+    return { ...withFloor, clean: false, items, unanswered: rest, ...(unasked.length > 0 ? { unasked } : {}), ...(kept.length > 0 ? { kept } : {}), ...withOwed };
   }
   if (lockedHearth && items.length === 0) {
-    return { clean: false, items, unanswered: [{ part: "the vessel", why: VESSEL_LOCKED_CENSUS }], ...withOwed };
+    return { ...withFloor, clean: false, items, unanswered: [{ part: "the vessel", why: VESSEL_LOCKED_CENSUS }], ...withOwed };
   }
   const facesLit = Array.isArray(custody?.["facesLit"]) ? (custody!["facesLit"] as unknown[]).filter((n): n is number => Number.isSafeInteger(n)) : [];
   const worn = Number.isSafeInteger(custody?.["worn"]) ? (custody!["worn"] as number) : null;
@@ -213,7 +216,7 @@ export async function readCensus(lines: CensusLines = LIVE_LINES): Promise<Censu
     const r = d as { face?: unknown; cause?: unknown; note?: unknown };
     return Number.isSafeInteger(r.face) && typeof r.cause === "string" && typeof r.note === "string" ? [{ face: r.face as number, cause: r.cause, note: r.note }] : [];
   }) : [];
-  return { clean: items.length === 0 && unanswered.length === 0, items, unanswered, ...(facesLit.length > 0 ? { facesLit, worn } : {}), ...(facesDark.length > 0 ? { facesDark } : {}), ...(unasked.length > 0 ? { unasked } : {}), ...(kept.length > 0 ? { kept } : {}), ...withOwed };
+  return { ...withFloor, clean: items.length === 0 && unanswered.length === 0, items, unanswered, ...(facesLit.length > 0 ? { facesLit, worn } : {}), ...(facesDark.length > 0 ? { facesDark } : {}), ...(unasked.length > 0 ? { unasked } : {}), ...(kept.length > 0 ? { kept } : {}), ...withOwed };
 }
 
 /** One unasked push as one printed line: its document and count, and why a stop leaves it. Never a body. */
@@ -251,6 +254,7 @@ export async function cmdCensus(args: ParsedArgs, lines: CensusLines = LIVE_LINE
     ...(code === 2 && reading.unanswered[0]?.why !== VESSEL_LOCKED_CENSUS ? { error: { code: "census-unanswered", message: reading.unanswered.map((u) => `${u.part}: ${u.why}`).join("; ") } } : {}),
     ...(code === 3 ? { error: { code: "census-items", message: `${reading.items.length} item(s) rest nowhere yet; a stop now drops them` } } : {}),
     human: () => {
+      if (reading.floor) console.log(`census: floor — ${reading.floor}`);
       // A SERVED FACE DARK HERE drops no save, so it never turns the census red; its line names the cause and the clearing act.
       for (const d of reading.facesDark ?? []) console.error(`census: ${d.note}`);
       // AN UNASKED ROW (sync states alone) names itself and never turns the census red: it holds no content.

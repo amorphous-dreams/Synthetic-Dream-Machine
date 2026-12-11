@@ -1567,15 +1567,14 @@ for (const [name, shim] of shims) {
     assert.deepEqual(r.cacheLeft, [], "the scratch context and its override leave the cache");
   });
 
-  test(`${name}: build over a dirty checkout builds from HEAD, names what it left out, and no uncommitted or untracked byte rides the image`, async () => {
+  test(`${name}: build over a dirty checkout refuses and names the dirty paths before building`, async () => {
     const r = await run(shim, ["build"], { env: MOUNTS, checkout: "dirty" });
-    assert.equal(r.status, 0, r.stderr);
-    assert.match(r.calls, /^GIT_REV=[0-9a-f]{40}$/m, "the label names the commit, never -dirty");
-    assert.match(r.stderr, /the checkout holds 2 uncommitted or untracked path\(s\); the image builds from [0-9a-f]{12} and leaves them out/);
+    assert.notEqual(r.status, 0, r.stderr);
+    assert.match(r.stderr, /build refuses: the checkout holds 2 uncommitted or untracked path\(s\)/);
     assert.match(r.stderr, /stray-untracked\.txt/);
     assert.match(r.stderr, /lares-container\.(sh|ps1)/);
-    assert.doesNotMatch(r.calls, /^CTX \.\/stray-untracked\.txt$/m);
-    assert.match(r.calls, /^EDITED 0$/m, "the context carries the committed shim, not the edit");
+    assert.doesNotMatch(r.calls, /CTX |compose .*build/);
+    assert.equal(r.cacheLeft, null, "refusal creates no cache");
   });
 
   test(`${name}: build at=<rev> builds that commit; a name that reads no commit refuses before docker builds`, async () => {
@@ -2908,11 +2907,11 @@ test(`${name}: up-names-the-light-door-for-a-dark-keeper: on a terminal or none,
   const DARK = { FAKE_RUNNING_ID: "cid", FAKE_PULAMA_ID: "pid", FAKE_PULAMA_STATUS: '{"op":"status","lit":false}' };
   const none = await run(shim, ["up"], { envFile: PULAMA_ENV, env: DARK });
   assert.doesNotMatch(none.calls, /pulama-main\.js light/, "no terminal: no route asked");
-  assert.match(none.stderr, /the keeper stays dark: [\s\S]*the keeper lights by your route at one door: `lares pulama light admit=true` on a terminal/);
+  assert.match(none.stderr, /the keeper stays dark: [\s\S]*the keeper lights by your route at one door: `lares pulama light admit=true` on a terminal or glass, gated by your password/);
   if (!haveScript || (SUITE_SEAT && !HAVE_UNSHARE)) return;
   const hand = await run(shim, ["up"], { envFile: PULAMA_ENV, tty: "", env: DARK });
   assert.doesNotMatch(hand.calls, /pulama-main\.js light/, "a terminal asks no route here either");
-  assert.match(hand.stdout + hand.stderr, /`lares pulama light admit=true` on a terminal/);
+  assert.match(hand.stdout + hand.stderr, /`lares pulama light admit=true` on a terminal or glass, gated by your password/);
 });
 }
 

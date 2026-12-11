@@ -539,15 +539,24 @@ describe("the census frame", () => {
   beforeEach(() => { setMountedFace(undefined); });
   // A held key opens every standing face unless the row names otherwise (`allFacesOpen: false`): the census reads the
   // standing faces off this house's identity store, so the fake's open set follows that store.
-  const door = (heldSaves?: () => readonly import("@lararium/mesh/sealed-doc-store").HeldSaves[] | null, unlocked = false, allFacesOpen = true) => custodyFrameHandler({
+  const door = (heldSaves?: () => readonly import("@lararium/mesh/sealed-doc-store").HeldSaves[] | null, unlocked = false, allFacesOpen = true, floorStanding?: () => string | null) => custodyFrameHandler({
     holder: {
       isUnlocked: () => unlocked, openedSlot: () => null, attemptsLeft: () => 3,
       unlockedFaces: () => (unlocked && allFacesOpen ? listFaceCustodyIds().map((f) => f.fcid) : []),
     } as unknown as CustodyHolder,
     testScratch: false, standing: () => "hearth", recompose: async () => ({ standing: "hearth" }), onLog: () => {},
     ...(heldSaves ? { heldSaves } : {}),
+    ...(floorStanding ? { floorStanding } : {}),
   });
   const ask = (handle: ReturnType<typeof door>) => { const { sock, answer } = fakeSock(); expect(handle({ op: "census" }, sock)).toBe(true); return answer; };
+
+  test("the census names the mounted floor and keeps a refused cut visible", async () => {
+    let floor = "last verified checkout floor cid-last stands; checkout cut refused: torn carrier";
+    const read = door(() => [], false, true, () => floor);
+    expect(await ask(read)).toMatchObject({ floor });
+    floor = "verified checkout floor cid-new stands";
+    expect(await ask(read)).toMatchObject({ floor });
+  });
 
   test("N1 — each held document answers by id, refusal, count and bag, and never a body", async () => {
     const held = [{ documentId: "doc-a", refusal: "save-unbooked" as const, saves: 2, bagId: "lar:///ha.ka.ba/bags/notes" }];

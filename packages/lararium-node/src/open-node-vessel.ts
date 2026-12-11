@@ -10,7 +10,7 @@ import { shutdownComposition, closeCompositionRepo, ownDialPresentation, IslandS
  * run it: the doors differ only in which #has-cap-stack they compose over the one preparation.
  *   - openNodeVessel → composeLararium — a hearth: the base course plus the caps a FACE lifts.
  *   - openNodeHerm   → composeHerm     — a crossroads: the base course plus the caps an HTTP floor
- *     serves. No wiki, no pool; the daemon stays, the immune core every vessel carries, and its
+ *     serves. A clear place-owned Herm working layer stands; no sovereign user-wiki pool opens. The daemon stays, and its
  *     registerBags omits the user-wiki bags where no wiki stands.
  * Each stack is declared at its compose site and derived by `composeVessel`; read it there.
  *
@@ -592,7 +592,7 @@ export interface NodeVesselOptions extends LarariumVesselOptions {
   /** Directory holding the BAKED GENESIS SEED (island + cas). */
   genesisDir?: string;
   /** The corpus root this vessel boots from (the caller's `--root`). Disk projections follow the house root instead:
-   *  `<LAR_ROOT>/projections`, beside canon write-back to the canon source. */
+   *  `<LAR_ROOT>/faces` and `realms`, beside sourced working mirrors. */
   rootDir?: string;
   /** HTTP server the Herm's FLOW-map read-face serves over (required for openNodeHerm). */
   httpServer?: Server;
@@ -765,6 +765,8 @@ export interface NodeVesselResult extends VesselResult<VesselIslandPool, DaemonV
   readonly islandCaps: Readonly<CapabilityRecord>;
   /** The floor's rest key as this composition began with it: `stands` on an unlocked vessel, else the floor's refusal. */
   readonly floorKey: "stands" | "vessel-locked" | "floor-unkeyed";
+  /** The checkout cut or fallback this composition currently stands on, with its refusal. */
+  readonly floorStanding: () => string | null;
   /** Settles once the lit face's home-preference read ends: `activeWikiId` then names the wiki it opened, or the boot's own
    *  where none stands or its wiki refused. Settles at once where no face lit. */
   homeWikiSettled: () => Promise<void>;
@@ -865,7 +867,7 @@ export interface NodeVesselResult extends VesselResult<VesselIslandPool, DaemonV
   shoreFlush: () => Promise<ShoreFlushReading>;
 }
 
-/** A composed Herm (wiki-less): the daemon immune core + a served meshpalace FLOW-map, no pool. */
+/** A composed Herm: the daemon immune core, clear place-owned working layer and served meshpalace FLOW-map; no sovereign user-wiki pool. */
 export interface NodeHermResult {
   /** THE CAPABILITY RECORD this herm handed its islands, read as they read it: the members standing now. */
   readonly islandCaps: Readonly<CapabilityRecord>;
@@ -904,6 +906,7 @@ export interface NodeHermResult {
   docCensus:       () => Promise<DocCensusReading>;
   /** The floor's rest key as this composition began with it: `stands` on an unlocked veil floor, else the floor's refusal. */
   floorKey:        "stands" | "vessel-locked" | "floor-unkeyed";
+  floorStanding: () => string | null;
   /** M15: which social planes mounted live vs degraded vs PENDING — see `NodeVesselResult.mountManifest`. */
   mountManifest:    MountManifest;
   /** Tear down the read-face + the daemon island, then the composed vessel (reverse build order). */
@@ -971,6 +974,7 @@ interface NodeBootPrep {
   docCensus: () => Promise<DocCensusReading>;
   /** The floor's rest key as this composition began with it (`standFloorKey`). */
   floorKey: "stands" | "vessel-locked" | "floor-unkeyed";
+  floorStanding: () => string | null;
   /** THE SESSION SIGN LIFT, built and seated by the lift alone: each call stands a fresh book and its door over this
    *  prep's chain and fleet fold, and stands nothing itself. The Lararium lift seats `door` on `islandCaps.sessionSign`
    *  and owns `down`; a herm never calls it, so a herm's record signs nothing (`session-sign-door.ts`). */
@@ -3312,12 +3316,17 @@ async function prepareNodeBootOn(
   // THE HOUSE SOURCE (floor-design §18 G4): a house whose canon source stands in a checkout founds and advances on its checkout
   // floor; every other house (a package install) on its accepted release or the baked floor, and ignores any checkout cache.
   const floorSource: "checkout" | "release" = canonSourceStandsInCheckout(daemonBagsDir()) ? "checkout" : "release";
+  let checkoutFloorStanding: string | null = null;
   const cutCheckoutFloorAtBoot = async (islandDoc: LarDoc | undefined, runtimeCas: string): Promise<string | null> => {
     const canonSource = daemonBagsDir();
     if (floorSource !== "checkout") return null;
     const genesis = genesisFloorCidOf(islandDoc);
     const code = genesis ? floorCodeFieldsOf(readCasBlobFromFs(genesis, runtimeCas)) : null;
-    if (!code) { console.warn("[floor] the genesis seed names no floor manifest the runtime CAS holds; the checkout floor cuts nothing"); return null; }
+    if (!code) {
+      checkoutFloorStanding = `baked floor ${genesis ?? "unnamed"} stands: the genesis seed names no floor manifest the runtime CAS holds; the checkout floor cuts nothing`;
+      console.warn(`[floor] ${checkoutFloorStanding}`);
+      return null;
+    }
     try {
       recutCheckoutFloor = (known) => {
         // Every member stages in the runtime CAS before the pointer moves (§18 G8): no island reads a floor whose bytes it cannot reach.
@@ -3325,14 +3334,17 @@ async function prepareNodeBootOn(
       };
       const cut = recutCheckoutFloor(null);
       checkoutFloorPaths = cut.paths;
+      checkoutFloorStanding = `verified checkout floor ${cut.manifestCid} stands`;
       console.log(`[floor] checkout floor ${cut.manifestCid.slice(0, 12)}… · ${Object.keys(cut.bodies).length} records · ${cut.written} member(s) written${cut.moved ? " · the pointer moved" : ""}`);
       return cut.manifestCid;
     } catch (error) {
       // A REFUSED RECUT KEEPS THE LAST VERIFIED CHECKOUT FLOOR (G4): the pointer's floor, read whole and staged; none, the baked floor.
       const why = error instanceof Error ? error.message : String(error);
       const last = await lastVerifiedCheckoutFloor(checkoutFloorDir(), (members) => { writeCasEntriesFs(members, runtimeCas); for (const m of members) sweepProtect.add(m.cid); });
-      if (last.cid !== null) console.warn(`[floor] the checkout refused a floor cut; its last verified floor ${last.cid.slice(0, 12)}… stands: ${why}`);
-      else console.warn(`[floor] the checkout refused a floor cut and ${last.reason}; the baked floor stands: ${why}`);
+      checkoutFloorStanding = last.cid !== null
+        ? `last verified checkout floor ${last.cid} stands; checkout cut refused: ${why}`
+        : `baked floor ${genesis ?? "unnamed"} stands; checkout cut refused: ${why}; ${last.reason}`;
+      console.warn(`[floor] ${checkoutFloorStanding}`);
       return last.cid;
     }
   };
@@ -5551,12 +5563,12 @@ async function prepareNodeBootOn(
 
     // THE MIRROR ROOT SPLITS BY ORIGIN (`projectionRoots`): a bag whose source stands under the canon source projects back
     // there (and its wiki beside it), for source control; every house-minted or private layer projects under the house's
-    // projections root (`<root>/projections`), outside the hearth a re-founding clears.
+    // owner roots (`faces/<pet>` and `realms/<pet>`), outside the hearth a re-founding clears.
     const projectionRoot = larHouseRoot();
     const projection = projectionRoots({ projectionRoot, canonBags: daemonBagsDir() });
     // THE WORKSPACES the share rows name (`$LAR_ROOT/config/share.tid`): each bound dir under `<root>/workspaces`, one inside the
     // checkout included (the cabal's working surface); one inside the hearth, or for a checkout-sourced slug, refuses by name
-    // and its working layer projects under projections.
+    // and its working layer projects under its owner root.
     const shareRows = (() => {
       const path = join(larConfigHome(), SHARE_CONFIG_FILE);
       try { return existsSync(path) ? parseShareFile(readFileSync(path, "utf8")) : []; } catch (err) { console.warn(`[workspaces] the share file reads as none: ${String(err)}`); return [] as ShareEntry[]; }
@@ -5816,6 +5828,7 @@ async function prepareNodeBootOn(
             cut: recut, log: ckLog, ...(checkoutFloorPaths ? { known: checkoutFloorPaths } : {}),
             moved: async (cut) => {
               checkoutFloorCid = cut.manifestCid;
+              checkoutFloorStanding = `verified checkout floor ${cut.manifestCid} stands`;
               ckLog(`the checkout floor moved to ${cut.manifestCid.slice(0, 12)}… (${cut.written} member(s) written)`);
               const moves = await (houseFloorRows?.() ?? Promise.resolve([])).catch(() => []);
               ckLog(`${moves.length} island floor row(s) moved; each island swaps on the floor document's change`);
@@ -6106,6 +6119,7 @@ async function prepareNodeBootOn(
         openSealed: async (id) => (await sealedRest.store.loadRange([id])).flatMap((c) => (c.data !== undefined ? [c.data] : [])),
       });
     },
+    floorStanding: () => checkoutFloorStanding,
     get floorKey() { return floorKeyGrant; },
     backupDoor: {
       mountFace: () => mountFace,
@@ -6352,6 +6366,7 @@ async function composeNodeVesselOn(opts: NodeVesselOptions, p: NodeBootPrep): Pr
     docCensus:       p.docCensus,
     shoreFlush:      p.shoreFlush,
     floorKey:        p.floorKey,
+    floorStanding:   p.floorStanding,
     backupDoor:      p.backupDoor,
     floorDocUrl:     result.assembly.islandHandle.url,
     larariumDocUrl:   result.assembly.larariumHandle?.url ?? null,
@@ -6376,8 +6391,9 @@ async function composeNodeVesselOn(opts: NodeVesselOptions, p: NodeBootPrep): Pr
 }
 
 /**
- * Open a node Herm (Lares Viales) — composeHerm's wiki-LESS #has-cap-stack: substrate + the daemon
- * immune core + a writable meshpalace FLOW-map + the read-face that serves it. No wiki, no pool. The
+ * Open a node Herm (Lares Viales) — composeHerm's public #has-cap-stack: substrate + the daemon
+ * immune core + a writable meshpalace FLOW-map + the read-face that serves it, with a clear place-owned
+ * Herm working layer and no sovereign user-wiki pool.
  * The daemon boots WITHOUT a user wiki (its own bag = bootstrap.daemonUrl); registerBags omits the
  * absent wiki bags. Requires an HTTP server for the FLOW-map read-face.
  */
@@ -6487,6 +6503,7 @@ async function composeNodeHermOn(
     heldSaves:        p.heldSaves,
     docCensus:        p.docCensus,
     floorKey:         p.floorKey,
+    floorStanding:    p.floorStanding,
     mountManifest:    herm.assembly.mountManifest,
     dispose,
     teardown: async () => {
