@@ -50,6 +50,7 @@ import { cmdRequest } from "./receipt-cmd.js";
 import { cmdCensus } from "./census.js";
 import { cmdDocCensus } from "./doc-census.js";
 import { fresherBagOf, fresherLines, readFresher, type FresherAsk } from "./vessel-fresher.js";
+import { runVesselEnd, type VesselEndAnswer } from "./vessel-end.js";
 import { cmdStandForeground, cmdStandWithWeb, cmdRestart, cmdRiteRebuild, cmdRiteRefresh } from "./scripted.js";
 import { vesselDid } from "../env.js";
 import { breathDirFromEnv, readIslandBreath } from "@lararium/node";
@@ -181,6 +182,15 @@ const SUBS: Readonly<Record<string, { readonly run: Sub }>> = {
   } },
   request: { run: (a) => cmdRequest(under(a)) },
   rite:  { run: runRite },
+  // THE ONE END DOOR (lar:///waits.stand-on-one-board): bare, what stands on the vessel's wait board; named, that wait ends.
+  end:   { run: async (a) => {
+    const did = await vesselDid();
+    return runVesselEnd(a.positional.slice(1), async (args) => {
+      const r = await runVerb("vessel-end", { ...args }, did);
+      if (r.status === "error") return { ok: false, why: r.errorMessage ?? "the daemon refused the end door" };
+      return { ok: true, answer: (summaryOutput(r) ?? {}) as VesselEndAnswer };
+    });
+  } },
 };
 
 function printVesselHelp(): void {

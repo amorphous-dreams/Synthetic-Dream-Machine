@@ -16,6 +16,19 @@ import subprocess
 # The jobs standing right now, by name: what a person reads before ending one.
 _RUNNING: dict[str, subprocess.Popen] = {}
 
+# Who hears the job table move (lar:///waits.stand-on-one-board): a holder's serve loop seats one, so its parent reads the
+# standing jobs over the holder's own NDJSON road and stands each on the vessel's wait board; none stands outside a holder.
+on_standing = None
+
+
+def _tell() -> None:
+    if on_standing is None:
+        return
+    try:
+        on_standing(waiting())
+    except Exception:  # noqa: BLE001 — a listener that fails never fails the job
+        pass
+
 
 class JobEnded(Exception):
     """A person ended this job while it ran: nothing it computed counts, and its group stands killed."""
@@ -43,6 +56,7 @@ def run(name: str, argv: list[str], *, input: str | None = None, check: bool = F
     proc = subprocess.Popen(argv, stdin=subprocess.PIPE if input is not None else subprocess.DEVNULL,
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
     _RUNNING[name] = proc
+    _tell()
     try:
         out, err = proc.communicate(input)
     except KeyboardInterrupt:
@@ -51,6 +65,7 @@ def run(name: str, argv: list[str], *, input: str | None = None, check: bool = F
         raise JobEnded(f"a person ended the job {name} while it ran") from None
     finally:
         _RUNNING.pop(name, None)
+        _tell()
     if proc.returncode == -signal.SIGKILL:
         # `end` reached it from elsewhere (another thread's word): its output, if any came, counts for nothing.
         raise JobEnded(f"a person ended the job {name} while it ran")

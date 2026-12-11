@@ -153,6 +153,9 @@ export class MempalaceClient {
   private proc: ChildProcess | null = null;
   private nextId = 1;
   private readonly pending = new Map<number, Pending>();
+  /** Hear each move of `waits()`: a wait board's road re-reads on it. */
+  private readonly waitListeners = new Set<() => void>();
+  private waitsMoved(): void { for (const l of [...this.waitListeners]) { try { l(); } catch (err) { console.error("[mempalace] a waits listener failed", err); } } }
   private stdoutBuf = "";
   /** Last ~4KB of stderr — a ChromaDB permission/disk-full/import fault surfaces here, never swallowed
    *  to a bare timeout. Folded into faults (and timeouts) by {@link withStderr}. */
@@ -258,6 +261,7 @@ export class MempalaceClient {
       const p = this.pending.get(msg.id);
       if (!p) continue;
       this.pending.delete(msg.id);
+      this.waitsMoved();
       if (msg.error) {
         p.reject(new Error(`JSON-RPC ${msg.error.code ?? "?"}: ${msg.error.message ?? "error"}`));
       } else {
@@ -298,15 +302,18 @@ export class MempalaceClient {
       if (signal?.aborted) { reject(new Error(`the asker withdrew ${method} #${id} before it crossed`)); return; }
       const withdraw = (): void => {
         if (!this.pending.delete(id)) return;
+        this.waitsMoved();
         reject(new Error(`the asker withdrew ${method} #${id}; the holder may still run it, and its answer lands nowhere`));
       };
       const off = (): void => signal?.removeEventListener("abort", withdraw);
       signal?.addEventListener("abort", withdraw, { once: true });
       this.pending.set(id, { resolve: (v) => { off(); resolve(v); }, reject: (e) => { off(); reject(e); }, what: opts.what ?? method });
+      this.waitsMoved();
       try {
         this.send({ jsonrpc: "2.0", id, method, params });
       } catch (err) {
         this.pending.delete(id);
+        this.waitsMoved();
         reject(err as Error);
       }
     });
@@ -415,6 +422,13 @@ export class MempalaceClient {
       p.reject(err);
     }
     this.pending.clear();
+    this.waitsMoved();
+  }
+
+  /** Hears each move of `waits()`; answers its unsubscribe. */
+  onWaits(listener: () => void): () => void {
+    this.waitListeners.add(listener);
+    return () => { this.waitListeners.delete(listener); };
   }
 
   /** What the holder stands answering, in words (each call still waiting on it); null while no call waits. A holder wedged

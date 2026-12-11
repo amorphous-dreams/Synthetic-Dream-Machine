@@ -160,57 +160,79 @@ test("D8 RED vessel read answers the page's own reading beside the vessel's, and
   expect(help.data.entries.filter((e) => e.verb === "vessel read")).toEqual([{ verb: "vessel read", summary: "read this vessel", holder: "page" }]);
 });
 
-test("RED: a teardown that waits stands its end as a line while it waits, and the line ends that step by the person's word (lar:///waits.end-by-a-hand/teardown)", async () => {
+/** The console's lines over one wait board (lar:///waits.stand-on-one-board), the vessel's roads seated as the host seats them. */
+async function boardLines(seat: (board: import("@lararium/mesh/nalu").WaitBoard) => void, lit: () => never | null = () => null) {
   const { vesselConsoleLines } = await import("../src/workers/console-lines.js");
+  const { waitBoard } = await import("@lararium/mesh/nalu");
+  const board = waitBoard();
+  seat(board);
+  const ctx = {
+    idbName: () => null, house: async () => null, session: () => null, lit, wearsLit: () => false, asks: () => [],
+    relayUrl: () => null, seedRest: async () => ({ seedRest: "open" }), readFace: "", waits: board,
+  };
+  return { board, table: standConsoleVerbs(() => vesselConsoleLines(ctx)) };
+}
+
+test("RED: a teardown that waits stands on the wait board, and `vessel end teardown` ends that step by the person's word (lar:///waits.end-by-a-hand/teardown)", async () => {
+  const { teardownRoad } = await import("../src/workers/vessel-waits.js");
   let ended = 0;
   let wait: { what: string; waitsOn: string | null; end: () => void } | null = { what: "repo", waitsOn: "the IndexedDB open of \"s:replica\" stands blocked", end: () => { ended++; } };
-  const ctx = {
-    idbName: () => null, house: async () => null, session: () => null, lit: () => null, wearsLit: () => false, asks: () => [],
-    relayUrl: () => null, seedRest: async () => ({ seedRest: "open" }), readFace: "", teardown: () => wait,
-  };
-  const table = standConsoleVerbs(() => vesselConsoleLines(ctx));
+  const { board, table } = await boardLines((b) => b.stand(teardownRoad(() => wait)));
+  expect(board.standing().map((w) => w.wait)).toEqual(["teardown"]);
   const help = await table.help();
   expect(help.entries.find((e) => e.verb === "vessel end teardown")?.summary).toContain("stands blocked");
-  expect(await table.run(["vessel", "end", "teardown"])).toEqual({ ended: "repo", blocker: "the IndexedDB open of \"s:replica\" stands blocked" });
+  expect(await table.run(["vessel", "end", "teardown"])).toMatchObject({ ended: "teardown", blocker: "the IndexedDB open of \"s:replica\" stands blocked", outcome: { step: "repo" } });
   expect(ended).toBe(1);
-  // CONTROL: once the step settled the line leaves, and the verb refuses as one the table does not hold.
+  // CONTROL: once the step settled the board clears, the line leaves, and the verb refuses as one the table does not hold.
   wait = null;
+  expect(board.standing()).toEqual([]);
   const refused = await table.run(["vessel", "end", "teardown"]).catch((e: unknown) => e);
   expect((refused as ConsoleRefused).refusal).toBe("verb-not-held");
 }, 60_000);   // the lines' module loads the browser vessel's whole graph on its first import
 
-test("RED: a daemon island that waits stands its end as a line, and the line disposes it by the person's word (lar:///waits.end-by-a-hand/island)", async () => {
-  const { vesselConsoleLines } = await import("../src/workers/console-lines.js");
+test("RED: a daemon island that waits stands on the wait board, and `vessel end island` disposes it by the person's word (lar:///waits.end-by-a-hand/island)", async () => {
+  const { daemonIslandRoad } = await import("../src/workers/vessel-waits.js");
   const disposed: Array<string | undefined> = [];
   let waits: string | null = "the island's wake (its ea)";
   const island = { waits: () => waits, dispose: (why?: string) => { disposed.push(why); waits = null; } };
-  const ctx = {
-    idbName: () => null, house: async () => null, session: () => null, lit: () => null, wearsLit: () => false, asks: () => [],
-    relayUrl: () => null, seedRest: async () => ({ seedRest: "open" }), readFace: "", island: () => island,
-  };
-  const table = standConsoleVerbs(() => vesselConsoleLines(ctx));
+  const { board, table } = await boardLines((b) => b.stand(daemonIslandRoad(() => island)));
   expect((await table.help()).entries.find((e) => e.verb === "vessel end island")?.summary).toContain("the island's wake");
-  expect(await table.run(["vessel", "end", "island"])).toEqual({ ended: "daemon island", waited: "the island's wake (its ea)" });
-  expect(disposed).toEqual(["a person ended the daemon island's waits"]);
+  expect(await table.run(["vessel", "end", "island"])).toMatchObject({ ended: "island", waitsOn: "the island's wake (its ea)", outcome: { disposed: "daemon island" } });
+  expect(disposed).toEqual(["a person ended island at the console door"]);
+  expect(board.standing()).toEqual([]);
   // CONTROL: an island that waits on nothing stands no line.
   const refused = await table.run(["vessel", "end", "island"]).catch((e: unknown) => e);
   expect((refused as ConsoleRefused).refusal).toBe("verb-not-held");
 }, 60_000);
 
-test("RED: a wiki island that waits stands its own end line, and the line ends that island's wait by the person's word (lar:///waits.end-by-a-hand/pool-island)", async () => {
-  const { vesselConsoleLines } = await import("../src/workers/console-lines.js");
+test("RED: a wiki island that waits stands on the wait board through the pool's road, and `vessel end wiki <wiki>` ends its wait (lar:///waits.end-by-a-hand/pool-island)", async () => {
   const ended: string[] = [];
-  let waits = [{ wikiId: "notes", waitsOn: "its wake (ready, then ea)" }];
-  const pool = { islandWaits: () => waits, endIsland: (wikiId: string, why: string) => { ended.push(`${wikiId}: ${why}`); waits = []; return true; } };
-  const ctx = {
-    idbName: () => null, house: async () => null, session: () => null, wearsLit: () => false, asks: () => [],
-    lit: () => ({ pool }) as never,
-    relayUrl: () => null, seedRest: async () => ({ seedRest: "open" }), readFace: "",
-  };
-  const table = standConsoleVerbs(() => vesselConsoleLines(ctx));
+  let waits = [{ wait: "wiki/notes", waitsOn: "its wake (ready, then ea)", blocker: null, ends: "its wait ends by name", end: (why: string) => { ended.push(`notes: ${why}`); waits = []; return { stood: true }; } }];
+  const pool = { waitRoad: () => waits };
+  const { table } = await boardLines((b) => b.stand(() => pool.waitRoad()));
   expect((await table.help()).entries.find((e) => e.verb === "vessel end wiki notes")?.summary).toContain("its wake");
-  expect(await table.run(["vessel", "end", "wiki", "notes"])).toEqual({ ended: "notes", waited: "its wake (ready, then ea)", stood: true });
-  expect(ended).toEqual(["notes: a person ended this island's wait"]);
+  expect(await table.run(["vessel", "end", "wiki", "notes"])).toMatchObject({ ended: "wiki/notes", waitsOn: "its wake (ready, then ea)", outcome: { stood: true } });
+  expect(ended).toEqual(["notes: a person ended wiki/notes at the console door"]);
   const refused = await table.run(["vessel", "end", "wiki", "notes"]).catch((e: unknown) => e);
   expect((refused as ConsoleRefused).refusal).toBe("verb-not-held");
 }, 60_000);
+
+test("RED: a seat grant that waits on the intent door stands on the wait board, and `vessel end seat <n>` abandons it (lar:///waits.stand-on-one-board)", async () => {
+  const { seatGrantRoad } = await import("../src/workers/vessel-waits.js");
+  const grants = new Map<string, AbortController>([["1", new AbortController()]]);
+  const signal = grants.get("1")!.signal;
+  const { board, table } = await boardLines((b) => b.stand(seatGrantRoad(() => grants)));
+  expect(board.standing()).toEqual([{ wait: "seat/1", waitsOn: "the seat grant's wait on the face's intent door", blocker: null, ends: "the grant answers seat-grant-abandoned by name" }]);
+  expect(await table.run(["vessel", "end", "seat", "1"])).toMatchObject({ ended: "seat/1", outcome: { answered: "seat-grant-abandoned" } });
+  expect(signal.aborted).toBe(true);
+  grants.delete("1");   // the host's call settles and leaves the board
+  expect(board.standing()).toEqual([]);
+}, 60_000);
+
+test("the glass lists each standing wait with the console call that ends it (lar:///waits.stand-on-one-board)", async () => {
+  const { waitGlassLines } = await import("../src/wait-glass.js");
+  expect(waitGlassLines([{ wait: "wiki/notes", waitsOn: "its teardown ack", blocker: null, ends: "it answers unacked" }])).toEqual([
+    { wait: "wiki/notes", text: "wiki/notes waits on its teardown ack; its end: it answers unacked", endCall: 'lares("vessel", "end", "wiki", "notes")' },
+  ]);
+  expect(waitGlassLines([])).toEqual([]);
+});

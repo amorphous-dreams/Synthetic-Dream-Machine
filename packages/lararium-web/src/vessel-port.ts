@@ -7,6 +7,7 @@
  */
 import type { BrowserConnectionListener, BrowserConnectionSnapshot, HearthFloorRead, PageLife, ProjectionSurfaceFrame } from "@lararium/browser/page";
 import type { LarMsg_ControlEvent, LarMsg_ControlResult } from "@lararium/mesh/lar-camera";
+import type { StandingWait } from "@lararium/mesh/nalu";
 import type { PortTransportDoors } from "./port-transport.js";
 import type { CeremonyAskKind } from "./ceremony-protocol.js";
 import { protocolSkew, VESSEL_PROTOCOL } from "./vessel-protocol.js";
@@ -49,6 +50,8 @@ export class VesselRefused extends Error {
 
 export interface VesselPortHandlers {
   onPhase?(phase: string): void;
+  /** The vessel's wait board as it stands: each wait a person may end with `vessel end <wait>` at the console door. */
+  onWaits?(waits: readonly StandingWait[]): void;
   onFrame?(frame: ProjectionSurfaceFrame): void;
   onControlResult?(surface: string, result: LarMsg_ControlResult): void;
   onControlPending?(surface: string, eventId: string): void;
@@ -122,6 +125,7 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
       }
       case "ping": post({ t: "pong", n: msg.n }); return;
       case "phase": handlers.onPhase?.(msg.phase); return;
+      case "waits": handlers.onWaits?.(msg.waits); return;
       case "frame": handlers.onFrame?.(msg.frame); return;
       case "control-result": handlers.onControlResult?.(msg.surface, msg.result); return;
       case "control-pending": handlers.onControlPending?.(msg.surface, msg.eventId); return;

@@ -7,10 +7,13 @@
  *           worker, and the island's late `ea` lands nowhere (the slot stays unmounted).
  *   P2 RED  a teardown waiting on its ack stands named; the person's end answers it unacked (never flushed), and a late ack
  *           changes nothing.
+ *   P3 RED  the pool's road stands each wait on the one wait board (lar:///waits.stand-on-one-board): the mount's wake shows
+ *           as `wiki/<wikiId>`, the board's end door ends it with its named outcome, and the board clears as it settles.
  *   CONTROL nothing but the person's word ends either wait, and an island that waits on nothing reads no end.
  */
 import { describe, expect, test } from "vitest";
 import { VesselIslandPoolCore } from "../src/vessel-island-pool-core.js";
+import { waitBoard } from "../src/nalu/waits.js";
 import { mkEa, mkTeardownAck } from "../src/island-protocol.js";
 import type { VesselIslandHost, VesselWorkerHandle } from "../src/vessel-host.js";
 import type { WikiMountSpec } from "../src/wiki-recipe.js";
@@ -73,5 +76,24 @@ describe("a wedged wiki island ends by a person's hand", () => {
     island.say(mkTeardownAck());
     expect(await pool.unmountWiki(WIKI_ID)).toEqual({ wikiId: WIKI_ID, acked: true });   // the island already stands cold
     expect(island.terminations()).toBe(1);
+  });
+
+  test("P3 RED: the pool's road stands the wake on the wait board, the end door ends it by name, and the board clears", async () => {
+    const island = wedgedHost(false);
+    const pool = new VesselIslandPoolCore({ host: island.host, resolvePluginCids: NO_OFFERINGS });
+    const board = waitBoard();
+    board.stand(() => pool.waitRoad());
+    const heard: number[] = [];
+    board.onMoved((now) => heard.push(now.length));
+    pool.onWaitsMoved(() => board.moved());
+    const mount = pool.mountWiki(WIKI_ID, spec()).then(() => "mounted", (e: unknown) => (e as Error).message);
+    await turns();
+    expect(board.standing()).toEqual([{ wait: `wiki/${WIKI_ID}`, waitsOn: "its wake (ready, then ea)", blocker: null, ends: "its wait ends by name; owed writes rest unsaved (never flushed)" }]);
+    expect(board.end(`wiki/${WIKI_ID}`, "a person ended this wait at the board")?.outcome).toEqual({ stood: true });
+    expect(await mount).toContain("a person ended this wait at the board");
+    expect(island.terminations()).toBe(1);
+    await turns();
+    expect(board.standing()).toEqual([]);
+    expect(heard).toEqual([1, 0]);
   });
 });

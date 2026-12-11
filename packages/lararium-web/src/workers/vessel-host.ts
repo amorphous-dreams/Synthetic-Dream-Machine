@@ -64,6 +64,8 @@ import { CeremonyRefused, standCeremonyDoor } from "./ceremony-door.js";
 import { ceremonyPlaceCard, PlaceCardRefused } from "./place-card.js";
 import { ConsoleRefused, standConsoleVerbs } from "../console-verbs.js";
 import { vesselConsoleLines } from "./console-lines.js";
+import { waitBoard } from "@lararium/mesh/nalu";
+import { daemonIslandRoad, seatGrantRoad, teardownRoad, type DaemonIslandWaits, type TeardownWait } from "./vessel-waits.js";
 
 export interface VesselScope {
   postMessage(msg: VesselToPage, transfer?: Transferable[]): void;
@@ -101,11 +103,24 @@ export function standVesselHost(env: VesselHostEnv = {}) {
   let idbName = "lares:vessel";
   let lighting: Conn | null = null;
   /** THE TEARDOWN WAIT A PERSON MAY END: the step a failed boot's (or a closing vessel's) teardown waits on, named with its
-   *  blocker; the console door's `vessel end teardown` ends it. Null while no teardown waits. */
-  let teardownWait: { readonly what: string; readonly waitsOn: string | null; readonly end: () => void } | null = null;
-  /** THE DAEMON ISLAND A PERSON MAY END (sol-deep B-H4/H5): what it waits on reads at the console, and `vessel end island`
-   *  disposes it. Null before a boot opens one. */
-  let daemonIsland: { waits(): string | null; dispose(why?: string): void } | null = null;
+   *  blocker; the board's `teardown`. Null while no teardown waits. */
+  let teardownWait: TeardownWait | null = null;
+  /** THE DAEMON ISLAND A PERSON MAY END (sol-deep B-H4/H5): the board's `island` while it waits. Null before a boot opens one. */
+  let daemonIsland: DaemonIslandWaits | null = null;
+  let offIslandWaits: (() => void) | null = null;
+  /** The seat grants waiting on the intent door, by the host's own name for each (every connection's): the board's `seat/<n>`. */
+  const seatGrants = new Map<string, AbortController>();
+  let seatSeq = 0;
+  /** THE ONE WAIT BOARD (`@lararium/mesh/nalu` waits.ts): every wait a person may end stands here, read by the console's
+   *  `vessel end <wait>` and `vessel read`, and told to every connection's glass (`waits`) each time the standing moves. */
+  const waits = waitBoard((err) => console.error("[vessel] a wait road failed", err));
+  waits.stand(teardownRoad(() => teardownWait));
+  waits.stand(daemonIslandRoad(() => daemonIsland));
+  waits.stand(() => litVessel?.pool.waitRoad() ?? []);
+  waits.stand(seatGrantRoad(() => seatGrants));
+  waits.onMoved((standing) => { for (const conn of conns.values()) conn.post({ t: "waits", waits: standing }); });
+  /** The lit vessel's pool, heard by the board while it stands. */
+  let offPoolWaits: (() => void) | null = null;
   /** The session whose admission lit the vessel: it heard every frame live. A later session of the face missed them. */
   let litBy: string | null = null;
   const bindings = new Map<string, string>();
@@ -127,6 +142,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
    *  vessel showed. */
   const retire = (): void => {
     lightNow = null; litVessel = null; litBy = null; shownFrames.clear();
+    offPoolWaits?.(); offPoolWaits = null; waits.moved();
     const end = endConnection;
     endConnection = null;
     end?.();
@@ -200,11 +216,13 @@ export function standVesselHost(env: VesselHostEnv = {}) {
       pageLife: (listener) => { lifeListeners.add(listener); return () => { lifeListeners.delete(listener); }; },
       onRest: ofThisLight((rest) => surfaceFanout({ t: "status", status: { rest } })),
       onPhase: ofThisLight((phase) => surfaceFanout({ t: "phase", phase })),
-      onDaemonIsland: (island) => { daemonIsland = island; },
-      onTeardownWait: (wait) => {
-        teardownWait = wait;
-        if (wait && lightNow === mine) surfaceFanout({ t: "phase", phase: `the teardown waits on ${wait.what}${wait.waitsOn ? ` (${wait.waitsOn})` : ""}; the console door's \`vessel end teardown\` ends it` });
+      onDaemonIsland: (island) => {
+        offIslandWaits?.();
+        daemonIsland = island;
+        offIslandWaits = island.onWaits(() => waits.moved());
+        waits.moved();
       },
+      onTeardownWait: (wait) => { teardownWait = wait; waits.moved(); },
       onFrame: ofThisLight((frame) => { holdFrame(frame); surfaceFanout({ t: "frame", frame }); }),
       onControlResult: ofThisLight((surfaceId, result) => {
         const sender = controlSenders.get(result.eventId);
@@ -229,6 +247,9 @@ export function standVesselHost(env: VesselHostEnv = {}) {
       ...(b.foundFace ? { foundFace: true } : {}),
     });
     litVessel = result;
+    offPoolWaits?.();
+    offPoolWaits = result.pool.onWaitsMoved(() => waits.moved());
+    waits.moved();
     } catch (err) {
       if (lightNow === mine) retire();
       throw err;
@@ -340,8 +361,9 @@ export function standVesselHost(env: VesselHostEnv = {}) {
       const conn: Conn = { post, door: standCeremonyDoor(post, () => keeperSeatOf(idbName)), session: null };
       let admitted: Promise<{ h: VesselHouse<BrowserVesselResult>; s: VesselSession }> | null = null;
       let helloed = false;
-      /** The seat grants this connection waits on, by call: the person's end (`fleet-root:seat-end`) or the connection's loss aborts each. */
-      const seatWaits = new Map<string, AbortController>();
+      /** The seat grants this connection waits on, by call, each under its board name: the person's end (the board's
+       *  `vessel end seat <n>`, or the fleet door's `fleet-root:seat-end`) or the connection's loss aborts each. */
+      const seatWaits = new Map<string, { readonly name: string; readonly abandon: AbortController }>();
 
       /** This session's lit vessel, once its own admission stands; refused by name otherwise. */
       const vessel = async (): Promise<BrowserVesselResult> => {
@@ -407,12 +429,15 @@ export function standVesselHost(env: VesselHostEnv = {}) {
         conns.set(s.sessionId, conn);
         post({ t: "greeting", protocol: VESSEL_PROTOCOL, ownerEpoch: s.ownerEpoch, sessionId: s.sessionId, lifetimeLock: sessionLifetimeLock(s.sessionId), ...(refused ? { refused } : {}) });
         statusTo(conn, { floor: h.floor() });
+        // A tab arriving while waits stand reads them at once; each later move reaches it with every other connection.
+        const standing = waits.standing();
+        if (standing.length) post({ t: "waits", waits: standing });
         admitted = admitSession(conn, h, s).then(() => ({ h, s }));
         admitted.catch(() => { /* named to the page already */ });
       };
 
       const close = (why: string): void => {
-        for (const abandon of seatWaits.values()) abandon.abort();
+        for (const { abandon } of seatWaits.values()) abandon.abort();
         const s = conn.session;
         if (!s) return;
         void (house ?? Promise.reject(new Error("no house"))).then((h) => h.close(s.sessionId, why)).catch(refusedQuietly("the session's close"));
@@ -515,14 +540,17 @@ export function standVesselHost(env: VesselHostEnv = {}) {
               // THE GRANT WAITS ON THE INTENT DOOR, and a person may end that wait (clockless pattern P): the page's end, or this
               // connection's loss, aborts it and the call answers `seat-grant-abandoned` by name. No clock ends it.
               const abandon = new AbortController();
-              seatWaits.set(msg.callId, abandon);
+              const name = String(++seatSeq);
+              seatWaits.set(msg.callId, { name, abandon });
+              seatGrants.set(name, abandon);
+              waits.moved();
               reply(msg.callId, async () => {
                 try { const v = await litFaceVessel(); return { kind: "seat-grant", text: JSON.stringify(await browserSeatGrant({ idbName, repo: v.repo, request: JSON.parse(msg.text) as unknown, signal: abandon.signal })) }; }
-                finally { seatWaits.delete(msg.callId); }
+                finally { seatWaits.delete(msg.callId); seatGrants.delete(name); waits.moved(); }
               });
               return;
             }
-            case "fleet-root:seat-end": seatWaits.get(msg.callId)?.abort(); return;
+            case "fleet-root:seat-end": seatWaits.get(msg.callId)?.abandon.abort(); return;
             case "fleet-seat:faces": reply(msg.callId, async () => ({ kind: "faces", faces: await browserJoinedFaces(idbName) })); return;
             case "fleet-seat:request": reply(msg.callId, async () => { const v = await vessel(); return { kind: "seat-request", text: JSON.stringify(await browserSeatRequest({ idbName, repo: v.repo, personaGroup: msg.personaGroup })) }; }); return;
             case "fleet-seat:land": reply(msg.callId, async () => { const v = await vessel(); const face = (await browserSeatGrantLand({ idbName, repo: v.repo, grant: JSON.parse(msg.text) as unknown, ground: v.seatGround() })).personaGroup;
@@ -549,8 +577,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
                   wearsLit: () => wearsLitFace(conn),
                   asks: () => conn.door.pending(),
                   relayUrl: () => firstBoot?.relayUrl ?? null,
-                  teardown: () => teardownWait,
-                  island: () => daemonIsland,
+                  waits,
                   seedRest: (face) => seedRestOf(idbName, face),
                   readFace: typeof msg.readFace === "string" ? msg.readFace : "",
                 })).run(msg.argv);

@@ -254,7 +254,8 @@ import { islandBaseDoor, islandIngestSubmit, openSyncedTree, poolIngestPorts, wo
 import { poolHeads } from "./pool-head.js";
 import { newRequestId } from "@lararium/mesh/verb-tiddler";
 import { KAHUA_BAG } from "@lararium/mesh/wiki-recipe";
-import { orderHandleTurnsToStubs, type HandleTurn } from "@lararium/mempalace";
+import { mempalaceWaitRoad, orderHandleTurnsToStubs, type HandleTurn } from "@lararium/mempalace";
+import { waitBoard } from "@lararium/mesh/nalu";
 import { writebackWing, TelemetryUnavailable } from "@lararium/sensorium";
 import { DeterministicFederationGate } from "@lararium/mesh/federation-gate";
 import { carriageDocUrl, hostingDocUrl } from "@lararium/mesh/deterministic-doc";
@@ -368,7 +369,7 @@ import {
   retireSensorium, unRetireSensorium, purgeSensorium, reconcileSensorium, reconcileAllSensoria,
 } from "./sensorium-lifecycle-verbs.js";
 import { makeRecallHolder, type RecallHolder } from "./recall-holder.js";
-import { makeContentPalace, type ContentPalace } from "./sensorium.js";
+import { holderJobWaitRoad, makeContentPalace, type ContentPalace } from "./sensorium.js";
 import { multiGraphRecall, makeFormSearch, makeStructureSearch }  from "./sensorium-recall.js";
 import { waitHandle, resolveBootDoc, seatSealedRest } from "./repo-helpers.js";
 import { makeChildProcessDocLoadProbe, quarantineDoc, quarantineMoveLine, recoverCleanTail } from "./doc-load-probe.js";
@@ -5452,6 +5453,23 @@ async function prepareNodeBootOn(
       await writeHoldList((slugs) => holdListWithout(slugs, slug));
       return { verb: "wiki-release", slug, holds: [...wikiActivation.held(holder)] };
     });
+    // THE WAIT BOARD (lar:///waits.stand-on-one-board): every wait a person may end in this vessel stands on one board, each
+    // wiki island through the pool's road (`wiki/<wikiId>`), the pooled mempalace holder (`mempalace`) and each named job a
+    // python holder runs (`job/<name>`, an Rscript leg or a mine, read off the holder's own NDJSON road). `vessel-end` reads
+    // it bare and ends the wait it names by the person's word, each by its own end (an island's teardown answers unacked, the
+    // holder dies and never retries as a death, a late answer lands nowhere); no clock ends any of them.
+    const waits = waitBoard((err) => console.error("[vessel] a wait road failed", err));
+    waits.stand(() => vmManager?.waitRoad() ?? []);
+    waits.stand(mempalaceWaitRoad);
+    waits.stand(holderJobWaitRoad);
+    registry.register("vessel-end", async (args) => {
+      const named = typeof args["wait"] === "string" ? args["wait"].trim() : "";
+      if (named === "") return { verb: "vessel-end", waits: waits.standing() };
+      const ended = waits.end(named, `a person ended ${named} at the vessel's end door`);
+      if (!ended) return { verb: "vessel-end", ok: false, refusal: "wait-not-standing", why: `no wait named ${named} stands on the board`, waits: waits.standing() };
+      return { verb: "vessel-end", ok: true, ended: ended.wait, waitsOn: ended.waitsOn, blocker: ended.blocker, ends: ended.ends, outcome: ended.outcome };
+    }, { summary: "Read the waits a person may end in this vessel, or end the one named by the person's word.", surfaces: ["cli"] });
+
     // wiki-active — the live switcher state: which wikis run now + which are held.
     registry.register("wiki-active", async () => {
       const budget = await holdBudgetCell.refresh();
