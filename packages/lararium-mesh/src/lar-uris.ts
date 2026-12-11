@@ -100,6 +100,8 @@ export const LARES_VERB_URI_PREFIX = volatileVmUri("verb/");
  * fail-safe discriminator (absent → no fire) is what breaks the reaction loop (#48).
  */
 export const LARES_DISPATCH_FIELD = "lares-dispatch";
+/** The VM-only field a skinny floor header carries where its index entry marks a papalohe wire: the reaction router opens it at boot. */
+export const FLOOR_WIRES_FIELD = "$floor-wires";
 
 /** Field-name prefix carrying a summon's named args (`arg-slug`, `arg-bagUrl`, …). The
  *  reaction-router lifts every `arg-<name>` field into the structured args payload. */

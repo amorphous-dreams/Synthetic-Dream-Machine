@@ -5,7 +5,7 @@
  *
  * A record no read has opened answers as a SKINNY HEADER: the index fields in their VM form, `$floor-cid` naming the envelope
  * and `_is_skinny` raising TiddlyWiki's own lazy event (`getTiddlerText` fires `lazyLoad` for a skinny record with no text). Both
- * markers live in the VM alone: an overlay write strips them (`floor-overlay`), and the island's lazy resolver splices the
+ * markers live in the VM alone (with `$floor-wires`, the mark an index entry's `wires` lays on a body naming a papalohe wire): an overlay write strips them (`floor-overlay`), and the island's lazy resolver splices the
  * envelope's text and drops them. An envelope the shore holds no bytes for keeps the header standing (PENDING), never absence.
  *
  * A record TiddlyWiki needs before it starts (a plugin, a module, a `$:/` system record, a record a system tag gathers, a data
@@ -14,6 +14,7 @@
 import { canonText, floorPlainForm, openFloorEnvelope, FloorEnvelopeRefusal } from "./floor-envelope.js";
 import { sha256HexBytesSync } from "./crypto.js";
 import { readFields } from "./field-form.js";
+import { FLOOR_WIRES_FIELD } from "./lar-uris.js";
 import { hasOwnEntry, ownEntry } from "./stored-value.js";
 import type { FloorIndex, FloorIndexEntry } from "./floor-manifest.js";
 import type { ChangeOrigin, LarTiddlerChange, LarTiddlerRecord, LarTiddlerStore } from "./tiddler-store.js";
@@ -23,14 +24,27 @@ export const FLOOR_CID_FIELD = "$floor-cid" as const;
 /** TiddlyWiki's lazy marker: a record carrying it and no `text` reads "loading" and raises `lazyLoad`. */
 export const SKINNY_FIELD = "_is_skinny" as const;
 
+/**
+ * Does this body name a papalohe wire (a `papalohe` sigil carrying both `listenable` and `subscribable`)? The cut marks such a
+ * record in its index entry, so a reader registers its wires with no render. A superset of what the router's parser binds: a
+ * marked record the parser binds nothing from costs one open, and an unmarked one never holds a wire.
+ */
+export function namesPapaloheWire(text: unknown): boolean {
+  if (typeof text !== "string" || !text.includes("papalohe")) return false;
+  for (const call of text.matchAll(/<<~?\s*papalohe\b[^>]*>>/g)) {
+    if (/\blistenable=/.test(call[0]) && /\bsubscribable=/.test(call[0])) return true;
+  }
+  return false;
+}
+
 const encoder = new TextEncoder();
 
 /** One record's index entry: its envelope CID and its canonical plain fields less `text`. The cutter and an in-memory bag share it. */
 export function floorIndexEntryOf(row: LarTiddlerRecord): FloorIndexEntry & { readonly envelope: Uint8Array } {
   const plain = floorPlainForm(row);
   const envelope = encoder.encode(canonText(plain));
-  const { text: _body, ...fields } = plain.tiddler as Record<string, unknown>;
-  return { cid: sha256HexBytesSync(envelope), fields, envelope };
+  const { text: body, ...fields } = plain.tiddler as Record<string, unknown>;
+  return { cid: sha256HexBytesSync(envelope), fields, ...(namesPapaloheWire(body) ? { wires: true as const } : {}), envelope };
 }
 
 /** Data tiddler types TiddlyWiki reads through `getTiddlerData`, which reads `text` directly and raises no lazy event. */
@@ -51,7 +65,7 @@ export function floorBootRequired(title: string, fields: Readonly<Record<string,
 
 /** A header's or a hydrated record's VM-only floor markers, dropped: what an authored write keeps. */
 export function withoutFloorMarkers(tiddler: Readonly<Record<string, unknown>>): Record<string, unknown> {
-  const { [FLOOR_CID_FIELD]: cid, ...rest } = tiddler as Record<string, unknown>;
+  const { [FLOOR_CID_FIELD]: cid, [FLOOR_WIRES_FIELD]: _wires, ...rest } = tiddler as Record<string, unknown>;
   // The header's own lazy marker leaves with the CID; an authored pointer keeps its marker (it names its body by `textCid` or a uri).
   if (cid !== undefined && rest["textCid"] === undefined && rest["_canonical_uri"] === undefined) delete rest[SKINNY_FIELD];
   return rest;
@@ -78,10 +92,10 @@ export interface FloorBag {
   openCid(cid: string): Promise<LarTiddlerRecord | null>;
 }
 
-/** A skinny header off one index entry: VM fields, the envelope CID, and TW5's lazy marker. */
+/** A skinny header off one index entry: VM fields, the envelope CID, TW5's lazy marker, and the wire mark where the entry carries one. */
 function skinnyHeader(title: string, entry: FloorIndexEntry): LarTiddlerRecord {
   const fields = readFields({ ...entry.fields }) as Record<string, unknown>;
-  return Object.freeze({ tiddler: Object.freeze({ ...fields, title, [FLOOR_CID_FIELD]: entry.cid, ...(fields[SKINNY_FIELD] === undefined ? { [SKINNY_FIELD]: "" } : {}) }) as LarTiddlerRecord["tiddler"] });
+  return Object.freeze({ tiddler: Object.freeze({ ...fields, title, [FLOOR_CID_FIELD]: entry.cid, ...(fields[SKINNY_FIELD] === undefined ? { [SKINNY_FIELD]: "" } : {}), ...(entry.wires === true ? { [FLOOR_WIRES_FIELD]: "yes" } : {}) }) as LarTiddlerRecord["tiddler"] });
 }
 
 /**
@@ -172,7 +186,7 @@ export function floorBagOfRows(slug: string, rows: Readonly<Record<string, LarTi
     get index(): FloorIndex {
       if (!index) {
         const built: Record<string, FloorIndexEntry> = {};
-        for (const title of titles) { const { cid, fields } = floorIndexEntryOf(rowOf(title)!); built[title] = { cid, fields }; }
+        for (const title of titles) { const { cid, fields, wires } = floorIndexEntryOf(rowOf(title)!); built[title] = wires ? { cid, fields, wires } : { cid, fields }; }
         index = Object.freeze(built);
       }
       return index;
