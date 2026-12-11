@@ -55,50 +55,30 @@ if [ ! -f "$_bootstrap" ] || [ -n "$_resume" ]; then
   # LAR_PEERS set the repo reaches for peers that have not yet stood.
   if [ -n "${LAR_STAND_FACE:-}" ]; then
     echo "[boot] founding the hearth '${LAR_STAND_FACE}' by the Stable founding act…"
+    # THE KAHU'S FACES FOUND IN THIS SAME ACT (`faces=`): a face after the founding founds only at the pūlama, and the vessel's
+    # `persona new` names and seats a face that already stands. Persona zero takes the first chair; each later one its own face.
+    _kahu_faces="$(printf '%s\n' "${LAR_STAND_KAHU:-}" | tr ',' '\n' | grep -c . || true)"
+    _faces_arg=""
+    if [ "${_kahu_faces:-0}" -gt 1 ]; then
+      _faces_arg="faces=$(seq 1 $((_kahu_faces - 1)) | sed 's/^/kahu-/' | paste -sd, -)"
+    fi
     if [ -n "${LAR_STAGE_DIR:-}" ]; then
       # A staged root: the read-back stands in, and the JSON answer carries the card's code for the roll below.
-      _out="$(LAR_PEERS= test_container_route node packages/lares-cli/dist/src/bin/lares.js found hearth=true name="$LAR_STAND_FACE" skip-build=true json=true)" \
+      _out="$(LAR_PEERS= test_container_route node packages/lares-cli/dist/src/bin/lares.js found hearth=true name="$LAR_STAND_FACE" $_faces_arg skip-build=true json=true)" \
         || { echo "$_out"; echo "[boot] the hearth did NOT found (see above) — serving as a place, at the waking floor"; }
       _card="$(printf '%s\n' "$_out" | _json_line | _card_of)"
     else
       # A live root: the card prints on this terminal and reads back there, and no answer carries its code.
-      LAR_PEERS= test_container_route node packages/lares-cli/dist/src/bin/lares.js found hearth=true name="$LAR_STAND_FACE" skip-build=true \
+      LAR_PEERS= test_container_route node packages/lares-cli/dist/src/bin/lares.js found hearth=true name="$LAR_STAND_FACE" $_faces_arg skip-build=true \
         || echo "[boot] the hearth did NOT found (see above) — serving as a place, at the waking floor"
     fi
   else
     test_container_route node packages/lares-cli/dist/src/bin/lares.js found skip-build=true
   fi
 
-  # A HEARTH THAT CARRIES IS NOT YET A HEARTH THAT TENDS. `LAR_STAND_KAHU` names the chairs' Handles,
-  # comma-separated: persona zero takes the first (its seed chair stays its own), each later one stands on a face of
-  # its own (h1, h2, …), and the seed card reveals so `seal rotate` rolls the seed charter to every chair that
-  # stands, under a majority rule. The AID the founding
-  # minted stays the hearth's name: a roll moves the seats and never the Nexus. This runs ONCE, at the founding
-  # that printed the card; a later boot finds the roster rolled and seats nothing.
-  if [ -n "${LAR_STAND_KAHU:-}" ]; then
-    if [ -z "$_card" ]; then
-      echo "[boot] ⚠ LAR_STAND_KAHU asks for chairs, and no seed card stands in this boot's hand (an attached founding"
-      echo "[boot] ⚠ keeps its card on paper): roll the charter by hand, \`lares nexus seal rotate\`, with the card."
-    else
-      echo "[boot] growing the seed charter to the founding kahu: ${LAR_STAND_KAHU}"
-      _i=0
-      # `printf '%s'` ENDS WITHOUT A NEWLINE, and `while read` returns false on a final unterminated line after
-      # assigning it — so the last chair silently never stood. Each line ends here.
-      printf '%s\n' "$LAR_STAND_KAHU" | tr ',' '\n' | while IFS= read -r _handle; do
-        [ -z "$_handle" ] && continue
-        _label="kahu-$_i"; [ "$_i" -eq 0 ] && _label="$LAR_STAND_FACE"
-        LAR_PEERS= test_container_route node packages/lares-cli/dist/src/bin/lares.js persona new "$_i" \
-          --name "$_label" --handle "$_handle" --seat \
-          || echo "[boot] kahu $_i ('$_handle') did NOT stand — the roster will read short"
-        _i=$((_i + 1))
-      done
-      _chairs=$(printf '%s\n' "$LAR_STAND_KAHU" | tr ',' '\n' | grep -c .)
-      # THE ROLL NAMES ITS FACE: three faces stand open now, and a command acts as the face it names (`--face N`). The
-      # founding face, persona zero, holds the seed chair the card arms, so it acts the roll and its realm edge anchors.
-      LAR_PEERS= test_container_route node packages/lares-cli/dist/src/bin/lares.js nexus seal rotate face=0 cold-key="$_card" threshold=$(( _chairs / 2 + 1 )) \
-        || echo "[boot] the seed charter did NOT roll (see above) — this hearth tends under its one seed seat"
-    fi
-  fi
+  # THE CHAIRS SEAT ON THE STANDING VESSEL (`seat_kahu`, below): the card this founding printed waits for the unlock, since
+  # no client process opens the vessel's key once it rests sealed.
+  _kahu_card="$_card"
   # A staged hearth whose card no roll took prints it for the harness that may roll it later (test roots alone).
   if [ -n "${LAR_STAGE_DIR:-}" ] && [ -n "$_card" ] && [ -z "${LAR_STAND_KAHU:-}" ]; then
     echo "[boot] staged seed card: $_card"
@@ -112,12 +92,48 @@ fi
 # rc 3 while no daemon answers at the rendezvous name (`/tmp/lares-<uid>/<digest>.sock`), and asks again only when that
 # directory changes (tools/await-event.mjs), then sends the unlock frame once. No count of tries decides. An unstaged
 # container stays at the floor until a person runs `lares wear`.
+# A HEARTH THAT CARRIES IS NOT YET A HEARTH THAT TENDS. `LAR_STAND_KAHU` names the chairs' Handles, comma-separated:
+# persona zero takes the first (its seed chair stays its own), each later one stands on the face the founding act founded
+# for it (`faces=kahu-1,…`, h1, h2, …), and the seed card reveals so `seal rotate` rolls the seed charter to every chair
+# that stands, under a majority rule. The AID the founding minted stays the hearth's name: a roll moves the seats and never
+# the Nexus. It runs ONCE, on the standing vessel the founding's unlock opened (only the vessel's key session opens the
+# sealed records a seat writes); a later boot holds no card and seats nothing.
+seat_kahu() {
+  [ -n "${LAR_STAND_KAHU:-}" ] || return 0
+  # A boot that founded nothing holds no card and asks no chair.
+  [ -n "${_kahu_card+x}" ] || return 0
+  if [ -z "${_kahu_card:-}" ]; then
+    echo "[boot] ⚠ LAR_STAND_KAHU asks for chairs, and no seed card stands in this boot's hand (an attached founding"
+    echo "[boot] ⚠ keeps its card on paper, and a later boot holds none): roll the charter by hand, \`lares nexus seal rotate\`, with the card."
+    return 0
+  fi
+  echo "[boot] growing the seed charter to the founding kahu: ${LAR_STAND_KAHU}"
+  _i=0
+  # `printf '%s'` ENDS WITHOUT A NEWLINE, and `while read` returns false on a final unterminated line after
+  # assigning it — so the last chair silently never stood. Each line ends here.
+  printf '%s\n' "$LAR_STAND_KAHU" | tr ',' '\n' | while IFS= read -r _handle; do
+    [ -z "$_handle" ] && continue
+    _label="kahu-$_i"; [ "$_i" -eq 0 ] && _label="$LAR_STAND_FACE"
+    test_container_route node packages/lares-cli/dist/src/bin/lares.js persona new "$_i" \
+      name="$_label" handle="$_handle" seat=true \
+      || echo "[boot] kahu $_i ('$_handle') did NOT stand — the roster will read short"
+    _i=$((_i + 1))
+  done
+  _chairs=$(printf '%s\n' "$LAR_STAND_KAHU" | tr ',' '\n' | grep -c .)
+  # THE ROLL NAMES ITS FACE: every chair's face stands open now, and a command acts as the face it names (`face=N`). The
+  # founding face, persona zero, holds the seed chair the card arms, so it acts the roll and its realm edge anchors.
+  test_container_route node packages/lares-cli/dist/src/bin/lares.js nexus seal rotate face=0 cold-key="$_kahu_card" threshold=$(( _chairs / 2 + 1 )) \
+    || echo "[boot] the seed charter did NOT roll (see above) — this hearth tends under its one seed seat"
+}
+
 if [ -n "${LAR_STAGE_DIR:-}" ]; then
   (
     # THE CODE IS READ, NEVER OBEYED. This script runs under `set -e`, and a bare failing command ends the subshell at
     # its first non-zero exit; the `&&`/`||` list keeps the exit code as a value this line reads.
     # Any code but 3 settles it (0 opened, 1 the daemon said otherwise, 2 unmarked).
     node tools/await-event.mjs retry=3 watch="/tmp/lares-$(id -u)" under=/tmp -- node tools/unlock-test-custody.mjs "$LAR_ROOT" >/dev/null 2>&1 && _rc=0 || _rc=$?
+    # The chairs seat before the door's line prints, so a harness that waits on that line reads a hearth whose roster stood.
+    if [ "$_rc" -eq 0 ]; then seat_kahu; fi
     echo "[boot] staged custody unlock: door rc $_rc"
   ) &
 fi

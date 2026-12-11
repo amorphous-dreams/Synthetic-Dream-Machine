@@ -1576,6 +1576,15 @@ run_climb() {
   step "the seed charter ROLLS after the face — the head moves, the AID stays"
   local i CARD HEAD
   CARD=$($COMPOSE logs lararium-a 2>&1 | grep -oE 'staged seed card: [0-9a-f-]+' | tail -1 | cut -d' ' -f4)
+  # A FACE AFTER THE FOUNDING FOUNDS AT THE IMAGE, never through the standing vessel (the shim's `persona new N` road): the
+  # vessel stands down, a one-shot of the same image founds h1 and h2 over its store, the vessel stands again, and only then
+  # does `persona new` name and seat each face that now stands.
+  $COMPOSE stop lararium-a >/dev/null 2>&1
+  for i in 1 2; do
+    $COMPOSE run --rm --no-deps -T --entrypoint sh lararium-a tools/test-container-route.sh $LARES found face="$i" name="kahu-$i" skip-build=true >/dev/null 2>&1 || true
+  done
+  $COMPOSE start lararium-a >/dev/null 2>&1
+  up_and_answering lararium-a >/dev/null 2>&1 || true
   for i in 1 2; do
     $COMPOSE exec -T lararium-a sh tools/test-container-route.sh $LARES persona new "$i" name="kahu-$i" handle="Kahu $i" seat=true >/dev/null 2>&1 || true
   done
