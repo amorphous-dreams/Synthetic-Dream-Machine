@@ -16,36 +16,36 @@ import type { CustodyHomes } from "./vault-carriers.js";
 /** A face whose tree is unreadable or absent has no route to move. */
 export class FaceTreeUnreadable extends Error {
   override readonly name = "FaceTreeUnreadable";
-  constructor(fcid: string) { super(`[face-slot-ops] the slot tree of face ${fcid} does not read; nothing was changed`); }
+  constructor(custodyId: string) { super(`[face-slot-ops] the slot tree of face ${custodyId} does not read; nothing was changed`); }
 }
 
 /** Bind one more route over the face's own FCK. Returns the new tree and the new slot's id. */
 export async function bindFaceSlot(args: {
-  readonly io: CustodyIo; readonly homes: CustodyHomes; readonly fcid: string; readonly fck: FaceCustodyKey; readonly spec: SlotSpec;
+  readonly io: CustodyIo; readonly homes: CustodyHomes; readonly custodyId: string; readonly fck: FaceCustodyKey; readonly spec: SlotSpec;
 }): Promise<{ readonly tree: SlotTree; readonly slotId: string }> {
-  const { bytes, tree } = await readFaceTree(args.io, args.homes, args.fcid);
-  if (tree === null) throw new FaceTreeUnreadable(args.fcid);
+  const { bytes, tree } = await readFaceTree(args.io, args.homes, args.custodyId);
+  if (tree === null) throw new FaceTreeUnreadable(args.custodyId);
   const next = await bindSlot(tree, args.fck, args.spec, nativeKdf);
   await commitFaceTree({
-    io: args.io, path: faceTreePath(args.homes.identity, args.fcid), expected: bytes, key: args.fck, tree: next,
-    carriers: await faceCarriersOf(args.io, args.homes, args.fcid),
+    io: args.io, path: faceTreePath(args.homes.identity, args.custodyId), expected: bytes, key: args.fck, tree: next,
+    carriers: await faceCarriersOf(args.io, args.homes, args.custodyId),
   });
   return { tree: next, slotId: next.slots[next.slots.length - 1]!.id };
 }
 
 /**
  * Remove one route of the face (never the last). With `rotate`, the removal and an FCK rotation land as ONE act: `rotate`
- * names every route that stays, the face's rows re-seal under a fresh FCK and those routes bind over it.
+ * names every route that stays, the face's records re-seal under a fresh FCK and those routes bind over it.
  */
 export async function unbindFaceSlot(args: {
-  readonly io: CustodyIo; readonly homes: CustodyHomes; readonly fcid: string; readonly fck: FaceCustodyKey; readonly slotId: string;
+  readonly io: CustodyIo; readonly homes: CustodyHomes; readonly custodyId: string; readonly fck: FaceCustodyKey; readonly slotId: string;
   readonly rotate?: readonly SlotSpec[];
 }): Promise<{ readonly tree: SlotTree; readonly rotationOffer: string; readonly rotated: boolean; readonly fck: FaceCustodyKey }> {
-  const { bytes, tree } = await readFaceTree(args.io, args.homes, args.fcid);
-  if (tree === null) throw new FaceTreeUnreadable(args.fcid);
+  const { bytes, tree } = await readFaceTree(args.io, args.homes, args.custodyId);
+  if (tree === null) throw new FaceTreeUnreadable(args.custodyId);
   const out = unbindSlot(tree, args.slotId);
-  const treePath = faceTreePath(args.homes.identity, args.fcid);
-  const carriers = await faceCarriersOf(args.io, args.homes, args.fcid);
+  const treePath = faceTreePath(args.homes.identity, args.custodyId);
+  const carriers = await faceCarriersOf(args.io, args.homes, args.custodyId);
   if (args.rotate === undefined) {
     await commitFaceTree({ io: args.io, path: treePath, expected: bytes, key: args.fck, tree: out.tree, carriers });
     return { ...out, rotated: false, fck: args.fck };

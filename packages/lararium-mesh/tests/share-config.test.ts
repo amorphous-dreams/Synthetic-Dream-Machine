@@ -1,10 +1,10 @@
 /**
- * share-config — who may read and write a bag, in ONE place: TW5-native rows over face pet-names, one resolver, the file wins.
+ * share-config — who may read and write a bag, in ONE place: TW5-native entries over face pet-names, one resolver, the file wins.
  *
  *   SC1 — a filter reads as a title list: bare names, [[bracketed]] names, `*`; any filter operator refuses by name
- *   SC2 — the one resolver: house canon reads the floor for every face and takes no write by a row; a custom bag with no row stays its owner's; a row
+ *   SC2 — the one resolver: house canon reads the floor for every face and takes no write by an entry; a custom bag with no entry stays its owner's; an entry
  *         reads and writes for the faces it names (the owner always, a writer reads), and a name matching no face waits named
- *   SC3 — the grants a row owes: owner -> each other face it names, `edit` for a writer; a house canon bag owes none
+ *   SC3 — the grants an entry owes: owner -> each other face it names, `edit` for a writer; a house canon bag owes none
  *   SC4 — the opaque flag names no face, no bag and no access
  *   SC5 — share.tid round-trips, a person's hand edit reads, a torn record refuses by its place
  *   SC6 — the boot's reconcile: the file wins (puts what differs, removes what it no longer names); no file, nothing moves
@@ -13,7 +13,7 @@
  */
 import { describe, expect, test } from "vitest";
 import {
-  ShareConfigRefusal, householdShareRows, owedGrants, parseShareFile, parseShareFilter, reconcileShareEntries, resolveShare, serializeShareFile,
+  ShareConfigRefusal, householdShareEntries, owedGrants, parseShareFile, parseShareFilter, reconcileShareEntries, resolveShare, serializeShareFile,
   shareEntryBag, shareEntryOf, shareEntryFields, sharePendingTitle, SHARE_PENDING_PREFIX, type ShareFace, type ShareEntry,
 } from "../src/share-config.js";
 import { bagUri } from "../src/lar-uris.js";
@@ -34,22 +34,22 @@ describe("the share config", () => {
 
   test("SC2 — the one resolver", () => {
     const garden = bagUri("garden"), notes = bagUri("notes"), sdm = bagUri("sdm");
-    // House canon reads the floor for every face and takes no write by a row, whatever a row names: the Kahu steward writes it.
-    expect(resolveShare({ bag: sdm, rows: [], faces: FACES, houseCanon: true })).toMatchObject({ read: [0, 1, 2], write: [], source: "house-canon" });
-    expect(resolveShare({ bag: sdm, rows: [{ slug: "sdm", kind: "bag", read: "*", write: "*" }], faces: FACES, owner: 1, houseCanon: true })).toMatchObject({ write: [], source: "house-canon" });
-    expect(resolveShare({ bag: garden, rows: [], faces: FACES, owner: 1 })).toMatchObject({ read: [1], write: [1], source: "private" });
-    const rows: ShareEntry[] = [{ slug: "notes", kind: "bag", read: "[[joshua fontany referee]] nobody-here", write: "joshua-fontany" }];
-    const answer = resolveShare({ bag: notes, rows, faces: FACES, owner: 1 });
-    expect(answer).toMatchObject({ read: [0, 1, 2], write: [0, 1], waiting: ["nobody-here"], source: "row" });
-    expect(shareEntryBag(rows[0]!)).toBe(notes);
+    // House canon reads the floor for every face and takes no write by an entry, whatever an entry names: the Kahu steward writes it.
+    expect(resolveShare({ bag: sdm, entries: [], faces: FACES, houseCanon: true })).toMatchObject({ read: [0, 1, 2], write: [], source: "house-canon" });
+    expect(resolveShare({ bag: sdm, entries: [{ slug: "sdm", kind: "bag", read: "*", write: "*" }], faces: FACES, owner: 1, houseCanon: true })).toMatchObject({ write: [], source: "house-canon" });
+    expect(resolveShare({ bag: garden, entries: [], faces: FACES, owner: 1 })).toMatchObject({ read: [1], write: [1], source: "private" });
+    const entries: ShareEntry[] = [{ slug: "notes", kind: "bag", read: "[[joshua fontany referee]] nobody-here", write: "joshua-fontany" }];
+    const answer = resolveShare({ bag: notes, entries, faces: FACES, owner: 1 });
+    expect(answer).toMatchObject({ read: [0, 1, 2], write: [0, 1], waiting: ["nobody-here"], source: "entry" });
+    expect(shareEntryBag(entries[0]!)).toBe(notes);
   });
 
-  test("SC3 — the grants a row owes; house canon owes none", () => {
-    const rows: ShareEntry[] = [
+  test("SC3 — the grants an entry owes; house canon owes none", () => {
+    const entries: ShareEntry[] = [
       { slug: "notes", kind: "bag", read: "[[joshua fontany referee]]", write: "joshua-fontany" },
       { slug: "sdm", kind: "bag", read: "*", write: "" },
     ];
-    const grants = owedGrants({ rows, faces: FACES, ownerOf: (b) => (b === bagUri("notes") ? 1 : 0), houseCanon: (b) => b === bagUri("sdm") });
+    const grants = owedGrants({ entries, faces: FACES, ownerOf: (b) => (b === bagUri("notes") ? 1 : 0), houseCanon: (b) => b === bagUri("sdm") });
     expect(grants).toEqual([
       { bag: bagUri("notes"), owner: 1, grantee: 0, access: "edit" },
       { bag: bagUri("notes"), owner: 1, grantee: 2, access: "read" },
@@ -64,16 +64,16 @@ describe("the share config", () => {
   });
 
   test("SC5 — the file round-trips and reads a hand's edit; a torn record refuses", () => {
-    const rows: ShareEntry[] = [
+    const entries: ShareEntry[] = [
       { slug: "notes", kind: "bag", read: "[[joshua fontany referee]]", write: "joshua-fontany", note: "the referee reads the notes" },
       { slug: "garden", kind: "wiki", read: "*", write: "" },
     ];
-    const text = serializeShareFile(rows);
-    expect(parseShareFile(text)).toEqual([...rows].sort((a, b) => (a.slug < b.slug ? -1 : 1)));
+    const text = serializeShareFile(entries);
+    expect(parseShareFile(text)).toEqual([...entries].sort((a, b) => (a.slug < b.slug ? -1 : 1)));
     const edited = text.replace("write: joshua-fontany", "write: joshua-fontany joshua-fontany-engineer");
     expect(parseShareFile(edited).find((r) => r.slug === "notes")!.write).toBe("joshua-fontany joshua-fontany-engineer");
-    expect(() => parseShareFile("title: not-a-share-row\n\n")).toThrow(/share-file-malformed: record 1/);
-    expect(shareEntryOf(shareEntryFields(rows[0]!))).toEqual(rows[0]);
+    expect(() => parseShareFile("title: not-a-share-entry\n\n")).toThrow(/share-file-malformed: record 1/);
+    expect(shareEntryOf(shareEntryFields(entries[0]!))).toEqual(entries[0]);
   });
 
   test("SC6 — the file wins at boot; with no file nothing moves", () => {
@@ -88,26 +88,26 @@ describe("the share config", () => {
 
 describe("household scope by default (operator ruling 2026-12-09): every face of the one human seats in every household realm", () => {
   const faces: ShareFace[] = [{ handleIndex: 0, petname: "hearth" }, { handleIndex: 1, petname: "second" }, { handleIndex: 2, petname: "third" }];
-  test("RED: a realm wiki no row names takes the default row, and the landing owes every sibling face a writer's grant", () => {
-    const rows = householdShareRows([], ["kahu", "forge"], () => "hearth");
-    expect(rows.map((r) => [r.slug, r.kind, r.read, r.write, r.owner])).toEqual([["forge", "wiki", "*", "*", "hearth"], ["kahu", "wiki", "*", "*", "hearth"]]);
-    const owed = owedGrants({ rows, faces, ownerOf: () => 0, houseCanon: () => false });
+  test("RED: a realm wiki no entry names takes the default entry, and the landing owes every sibling face a writer's grant", () => {
+    const entries = householdShareEntries([], ["kahu", "forge"], () => "hearth");
+    expect(entries.map((r) => [r.slug, r.kind, r.read, r.write, r.owner])).toEqual([["forge", "wiki", "*", "*", "hearth"], ["kahu", "wiki", "*", "*", "hearth"]]);
+    const owed = owedGrants({ entries, faces, ownerOf: () => 0, houseCanon: () => false });
     expect(owed.filter((g) => g.bag === bagUri("kahu")).map((g) => [g.grantee, g.access])).toEqual([[1, "edit"], [2, "edit"]]);
   });
-  test("a row of the share config stands as the exception and narrows its realm; the default never overrides it", () => {
+  test("an entry of the share config stands as the exception and narrows its realm; the default never overrides it", () => {
     const narrow: ShareEntry = { slug: "kahu", kind: "wiki", read: "second", write: "" };
-    const rows = householdShareRows([narrow], ["kahu"], () => "hearth");
-    expect(rows).toEqual([narrow]);
-    expect(resolveShare({ bag: bagUri("kahu"), rows, faces, owner: 0 }).read).toEqual([0, 1]);
+    const entries = householdShareEntries([narrow], ["kahu"], () => "hearth");
+    expect(entries).toEqual([narrow]);
+    expect(resolveShare({ bag: bagUri("kahu"), entries, faces, owner: 0 }).read).toEqual([0, 1]);
   });
   test("RED: a realm no face of this house owns (another human's) owes no grant by the default", () => {
-    expect(owedGrants({ rows: householdShareRows([], ["theirs"], () => "hearth"), faces, ownerOf: () => null, houseCanon: () => false })).toEqual([]);
+    expect(owedGrants({ entries: householdShareEntries([], ["theirs"], () => "hearth"), faces, ownerOf: () => null, houseCanon: () => false })).toEqual([]);
   });
-  test("a face-private or malformed slug takes no default row", () => {
-    expect(householdShareRows([], ["daemon", "Bad Slug", "daemon-0x1"], () => "hearth").map((r) => r.slug)).toEqual([]);
+  test("a face-private or malformed slug takes no default entry", () => {
+    expect(householdShareEntries([], ["daemon", "Bad Slug", "daemon-0x1"], () => "hearth").map((r) => r.slug)).toEqual([]);
   });
-  test("RED: a default row names its owner, the face whose realm binds the working layer, so a grantee's wear never reads as owner; no owner lit, no default row this landing", () => {
-    const rows = householdShareRows([], ["kahu", "forge"], (slug) => (slug === "kahu" ? "hearth" : null));
-    expect(rows.map((r) => [r.slug, r.owner])).toEqual([["kahu", "hearth"]]);
+  test("RED: a default entry names its owner, the face whose realm binds the working layer, so a grantee's wear never reads as owner; no owner lit, no default entry this landing", () => {
+    const entries = householdShareEntries([], ["kahu", "forge"], (slug) => (slug === "kahu" ? "hearth" : null));
+    expect(entries.map((r) => [r.slug, r.owner])).toEqual([["kahu", "hearth"]]);
   });
 });

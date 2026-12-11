@@ -236,7 +236,7 @@ newest wins, and a burst of changes collapses to one post.
 
 !! Tick Sources by Platform
 
-Every row names a pace ''inside a worker''; no row places an engine on a main thread.
+Every line names a pace ''inside a worker''; no line places an engine on a main thread.
 
 | Platform | Where the engine runs | Landing pace (wiki shore) | Paint |
 |---|---|---|---|
@@ -259,6 +259,6 @@ The host-task seat changes; the landing contract does not. The nalu engine holds
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;gUZymA4IbeJPELk2pCp8eWFn-rHaObQ_0Ac-gAO0qnI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;FDznUru-vmjadGA_RlDkltquPJCYTOsR9Rdb_b-1rfQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -54,7 +54,7 @@ describe("the docker law rides home tend into every body", () => {
     expect(perms.allow).not.toContain("Bash(docker:*)");
     expect(perms.allow.filter((r) => /^Bash\(docker compose (?!-p lares-surface|-f|--env-file)/.test(r))).toEqual([]);
     for (const r of ["Bash(docker system prune:*)", "Bash(docker volume prune:*)", "Bash(docker volume rm:*)", "Bash(docker image prune -a:*)", "Bash(docker image prune --all:*)", "Bash(docker compose -p lares-surface down:*)", "Bash(docker compose -p lares-surface stop:*)", "Bash(docker stop lares-surface-lares-1:*)", "Bash(docker rm -f lares-surface-pulama-1:*)"]) expect(perms.deny).toContain(r);
-    // the prior rows stand beside it
+    // the prior entries stand beside it
     expect(perms.allow).toContain("Bash(lares:*)");
 
     const rules = readFileSync(join(native, ".codex/rules/lares-docker.rules"), "utf8");
@@ -66,9 +66,9 @@ describe("the docker law rides home tend into every body", () => {
     expect(rules).toContain("lares-surface-lares-1");
 
     expect((await tend(items(), l)).wrote).toEqual([]);
-    const rows = read(items(), l).filter((r) => /docker/.test(r.id));
-    expect(rows.map((r) => r.id).sort()).toEqual(["claude.docker-allow", "claude.docker-deny", "codex.docker-rules"]);
-    expect(rows.every((r) => r.state === "aligned")).toBe(true);
+    const entries = read(items(), l).filter((r) => /docker/.test(r.id));
+    expect(entries.map((r) => r.id).sort()).toEqual(["claude.docker-allow", "claude.docker-deny", "codex.docker-rules"]);
+    expect(entries.every((r) => r.state === "aligned")).toBe(true);
   });
 
   it("an operator's own rules and a foreign Codex file stand: other allow members stay, a rules file the house never wrote refuses", async () => {

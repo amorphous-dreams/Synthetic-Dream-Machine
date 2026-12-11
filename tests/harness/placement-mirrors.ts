@@ -6,7 +6,7 @@
  * document (`bags/daemon`) names no mirror, a verb's answers rest in no document at all, and the secret home names none. So a
  * witness reads every file the projections tree holds and asks which titles name a private home: none may.
  *
- * A title reads off the file itself (a `.tid` or `.meta` header's `title:` line, a meme's `title = "…"` meta row) and, for a
+ * A title reads off the file itself (a `.tid` or `.meta` header's `title:` line, a meme's `title = "…"` meta tiddler) and, for a
  * file that names none, off its path under the mirror root, the siting law's inverse.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -27,7 +27,7 @@ export function filesUnder(dir: string): string[] {
   return (readdirSync(dir, { recursive: true }) as string[]).filter((p) => statSync(join(dir, p)).isFile());
 }
 
-/** The titles the files under `dir` carry: each file's own title rows, else the title its path sites. */
+/** The titles the files under `dir` carry: each file's own title tiddlers, else the title its path sites. */
 export function titlesUnder(dir: string): string[] {
   const titles = new Set<string>();
   for (const rel of filesUnder(dir)) {

@@ -319,7 +319,7 @@
       "tiddler": {
         "title": "lar:///ha.ka.ba/bags/floor/genesis-cid-engine",
         "text": "",
-        "cid": "bafkreice6r4hewwlkq5q62yp37lln4475cdmcp2dxgda3up3bnjhbkox5u",
+        "cid": "44f478725acb543b0f6b0fdfd6b6f39fe886c13f43b9860dd1fb0b5270a9d7ed",
         "note": "engine content-CID (TW5 core + version) — the hearth true-name; slow ratchet",
         "$origin-bag": "lar:///ha.ka.ba/bags/floor"
       },
@@ -331,7 +331,7 @@
       "tiddler": {
         "title": "lar:///ha.ka.ba/bags/floor/genesis-cid-grammar",
         "text": "",
-        "cid": "bafkreihllvx6lrgkb34xdiice43bb6piucyalg3flsqqkgfbfh6ktwu6ou",
+        "cid": "eb5d6fe5c4ca0ef971a102273610f9e8a0b0059b655ca10518a129fca9da9e75",
         "note": "grammar content-CID (the required memetic-wikitext grammar alone) — kāhuli's fast ratchet",
         "$origin-bag": "lar:///ha.ka.ba/bags/floor"
       },
@@ -343,7 +343,7 @@
       "tiddler": {
         "title": "lar:///ha.ka.ba/bags/floor/genesis-cid-plugins",
         "text": "",
-        "cid": "bafkreicvdrhbpshbiqqoxqfl5rp2adi5qimonighnhm5bi5gsfypdqoirq",
+        "cid": "551c4e17c8e14420ebc0abec5fa00d1d8218e6a0c769d9d0a3a69170f1c1c88c",
         "note": "plugins content-CID — THIS operator's own collection, layered on the required base",
         "$origin-bag": "lar:///ha.ka.ba/bags/floor"
       },

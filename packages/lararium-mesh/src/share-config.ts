@@ -2,25 +2,25 @@
  * share-config — WHO MAY READ AND WRITE A BAG, in one place (the share config, sealed-store#/the-share-config).
  *
  * Faces do not know each other: no face's hive or catalog names another face. The operator alone shares a bag, by
- * TW5-native rows `$:/config/lares/share/<slug>` whose fields `read` and `write` name faces by PET-NAME (a title list: bare
- * words, `[[a name with spaces]]`, or `*` for every face; empty for none) and whose `note` says why. The rows rest
+ * TW5-native entries `$:/config/lares/share/<slug>` whose fields `read` and `write` name faces by PET-NAME (a title list: bare
+ * words, `[[a name with spaces]]`, or `*` for every face; empty for none) and whose `note` says why. The entries rest
  * authoritative in the vessel's fixed-title state (`vessel-state`, its secret home: the vessel's key; no face reads it) and write through to
  * `$LAR_ROOT/config/share.tid`, which survives a re-founding and a person edits by hand; each boot reconciles the file into
  * the vessel state, and the file wins.
  *
  * ONE RESOLVER answers "who may read or write this bag" (`resolveShare`), as MultiWikiServer keeps one ACL place: no second
- * policy surface. A house canon bag takes no row: it rests in the Kahu realm, every face reads its floor snapshot, and the Kahu
- * steward alone writes it live (`requireKahuReach`), so no share row ever lifts a write into it. A custom bag stays private to the face
- * that owns it until a row shares it; a name matching no face waits by name. Sharing rides by REFERENCE and DELEGATION, never
- * a copy: a face that lights reads each row naming it, lifts the bag's catalog row into its own catalog half, and the owner's
+ * policy surface. A house canon bag takes no entry: it rests in the Kahu realm, every face reads its floor snapshot, and the Kahu
+ * steward alone writes it live (`requireKahuReach`), so no share entry ever lifts a write into it. A custom bag stays private to the face
+ * that owns it until an entry shares it; a name matching no face waits by name. Sharing rides by REFERENCE and DELEGATION, never
+ * a copy: a face that lights reads each entry naming it, lifts the bag's catalog entry into its own catalog half, and the owner's
  * hive delegates the bag to it while both stand lit (`owedGrants`); a grant whose owner stands shut waits behind an opaque
  * flag (`sharePendingTitle`), naming no face.
  *
- * A WIKI'S ROW RIDES A PRIVATE CABAL (cabal-realm#/the-working-layer). A `kind: "wiki"` row shares the wiki's WORKING layer: the
- * share door founds (once) a glamour-less, announce-less cabal realm whose Keyhive Document holds the faces the row names, and
- * the wiki's working layer (one CRDT at the realm's address) syncs to every member face. The row stays this TW5 surface; the realm
- * carries who reads. A row may name a `workspace`: the operator-configured directory (`/lar/workspaces/<name>`) the working layer's
- * plaintext mirror rests in, else `<root>/realms/<pet name>/wikis/<slug>`. The daemon wiki holds one face's memory and takes no row at
+ * A WIKI'S ENTRY RIDES A PRIVATE CABAL (cabal-realm#/the-working-layer). A `kind: "wiki"` entry shares the wiki's WORKING layer: the
+ * share door founds (once) a glamour-less, announce-less cabal realm whose Keyhive Document holds the faces the entry names, and
+ * the wiki's working layer (one CRDT at the realm's address) syncs to every member face. The entry stays this TW5 surface; the realm
+ * carries who reads. An entry may name a `workspace`: the operator-configured directory (`/lar/workspaces/<name>`) the working layer's
+ * plaintext mirror rests in, else `<root>/realms/<pet name>/wikis/<slug>`. The daemon wiki holds one face's memory and takes no entry at
  * all (`share-face-private`), whatever its kind.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-share-config
@@ -30,31 +30,31 @@ import { hex, utf8Bytes } from "./crypto.js";
 import { bagUri } from "./lar-uris.js";
 import { isFacePrivateSlug, WORKSPACE_NAME_RE } from "./working-layer.js";
 
-/** The prefix every share row titles under. */
+/** The prefix every share entry titles under. */
 export const SHARE_CONFIG_PREFIX = "$:/config/lares/share/";
 /** The prefix of the vessel state's opaque flags: a grant owed behind a shut owner, naming no face. */
 export const SHARE_PENDING_PREFIX = "$:/config/lares/share-pending/";
 /**
- * The prefix of the vessel state's CARRIED rows: a granted bag's catalog row, kept for a lit grantee until that face
+ * The prefix of the vessel state's CARRIED entries: a granted bag's catalog entry, kept for a lit grantee until that face
  * stands worn and its own catalog half opens (`shareCarryTitle`). The vessel state rests under the vessel's key and no
- * face reads it, so the row names its grantee's group and its bag.
+ * face reads it, so the entry names its grantee's group and its bag.
  */
 export const SHARE_CARRY_PREFIX = "$:/config/lares/share-carry/";
-/** The title one carried row rests under: the grantee's group, then the bag. */
+/** The title one carried entry rests under: the grantee's group, then the bag. */
 export function shareCarryTitle(granteeGroup: string, bag: string): string {
   return `${SHARE_CARRY_PREFIX}${encodeURIComponent(granteeGroup)}/${encodeURIComponent(bag)}`;
 }
-/** The group and bag a carried row's title names, or null where the title names none. */
+/** The group and bag a carried entry's title names, or null where the title names none. */
 export function shareCarryOf(title: string): { readonly group: string; readonly bag: string } | null {
   if (!title.startsWith(SHARE_CARRY_PREFIX)) return null;
   const [group, bag, ...more] = title.slice(SHARE_CARRY_PREFIX.length).split("/");
   if (!group || !bag || more.length > 0) return null;
   try { return { group: decodeURIComponent(group), bag: decodeURIComponent(bag) }; } catch { return null; }
 }
-/** The file each row writes through to, under `$LAR_ROOT/config`. */
+/** The file each entry writes through to, under `$LAR_ROOT/config`. */
 export const SHARE_CONFIG_FILE = "share.tid";
 
-/** One share row: the slug it shares (a bag's or a wiki's), the read and write title lists, and its note. */
+/** One share entry: the slug it shares (a bag's or a wiki's), the read and write title lists, and its note. */
 export interface ShareEntry {
   readonly slug: string;
   readonly kind: "bag" | "wiki";
@@ -62,11 +62,11 @@ export interface ShareEntry {
   readonly read: string;
   readonly write: string;
   readonly note?: string;
-  /** A wiki row's workspace name: its workspace mirror rests at `/lar/workspaces/<name>` (else `<root>/realms/<pet name>/wikis/<slug>`). */
+  /** A wiki entry's workspace name: its workspace mirror rests at `/lar/workspaces/<name>` (else `<root>/realms/<pet name>/wikis/<slug>`). */
   readonly workspace?: string;
   /**
-   * A wiki row's OWNER, by pet-name: the face whose realm holds the wiki's working layer, written by the share door once the
-   * landing names it. VESSEL-LOCAL, as the whole row stands (`config/share.tid`, the vessel state): it names a face by its pet name, the human's
+   * A wiki entry's OWNER, by pet-name: the face whose realm holds the wiki's working layer, written by the share door once the
+   * landing names it. VESSEL-LOCAL, as the whole entry stands (`config/share.tid`, the vessel state): it names a face by its pet name, the human's
    * own label, and rides no document published to another member or vessel. A seed reads it after a re-founding:
    * the wiki re-stands at its owner's wear.
    */
@@ -76,7 +76,7 @@ export interface ShareEntry {
 /** A face as the resolver reads it: its handle index and its pet-name (null where none reads). */
 export interface ShareFace { readonly handleIndex: number; readonly petname: string | null }
 
-/** A share row whose filter reads outside the title-list subset refuses by name, never a guess. */
+/** A share entry whose filter reads outside the title-list subset refuses by name, never a guess. */
 export class ShareConfigRefusal extends Error {
   override readonly name = "ShareConfigRefusal";
   constructor(readonly reason: "share-filter-unsupported" | "share-slug-malformed" | "share-file-malformed" | "share-face-private" | "share-workspace-malformed" | "share-kind-standing", detail: string) { super(`${reason}: ${detail}`); }
@@ -84,33 +84,33 @@ export class ShareConfigRefusal extends Error {
 
 const SLUG = /^[a-z0-9][a-z0-9._-]*$/;
 
-/** The row title for a slug. The daemon wiki (and each face's `daemon-<F>`) refuses `share-face-private`: it never shares. */
+/** The entry title for a slug. The daemon wiki (and each face's `daemon-<F>`) refuses `share-face-private`: it never shares. */
 export function shareEntryTitle(slug: string): string {
   if (!SLUG.test(slug)) throw new ShareConfigRefusal("share-slug-malformed", `"${slug}" names no bag or wiki slug`);
-  if (isFacePrivateSlug(slug)) throw new ShareConfigRefusal("share-face-private", `"${slug}" holds one face's memory (the daemon wiki), a named exception: it takes no share row`);
+  if (isFacePrivateSlug(slug)) throw new ShareConfigRefusal("share-face-private", `"${slug}" holds one face's memory (the daemon wiki), a named exception: it takes no share entry`);
   return `${SHARE_CONFIG_PREFIX}${slug}`;
 }
 
 /**
- * ONE ROW PER SLUG, ONE KIND PER ROW: a share of a kind other than the row standing for the slug would overwrite that row (a
- * wiki row's owner and its private cabal among it), so it refuses `share-kind-standing` and names the unshare. The same kind
- * replaces its row. `standing` reads the kind the row for the slug carries, or null where none stands.
+ * ONE ENTRY PER SLUG, ONE KIND PER ENTRY: a share of a kind other than the entry standing for the slug would overwrite that entry (a
+ * wiki entry's owner and its private cabal among it), so it refuses `share-kind-standing` and names the unshare. The same kind
+ * replaces its entry. `standing` reads the kind the entry for the slug carries, or null where none stands.
  */
 export function assertShareKindFree(slug: string, kind: ShareEntry["kind"], standing: ShareEntry["kind"] | null | undefined): void {
   if (standing === null || standing === undefined || standing === kind) return;
-  throw new ShareConfigRefusal("share-kind-standing", `"${slug}" stands shared as a ${standing} row, and a ${kind} share would overwrite it (one row per slug): unshare it first (\`lares ${standing} share ${slug} remove=true\`), then share the ${kind}`);
+  throw new ShareConfigRefusal("share-kind-standing", `"${slug}" stands shared as a ${standing} entry, and a ${kind} share would overwrite it (one entry per slug): unshare it first (\`lares ${standing} share ${slug} remove=true\`), then share the ${kind}`);
 }
 
-/** A row's workspace name, checked: empty or absent reads none; a name outside the grammar refuses `share-workspace-malformed`. */
-export function shareEntryWorkspace(row: Pick<ShareEntry, "workspace">): string | null {
-  const name = (row.workspace ?? "").trim();
+/** An entry's workspace name, checked: empty or absent reads none; a name outside the grammar refuses `share-workspace-malformed`. */
+export function shareEntryWorkspace(entry: Pick<ShareEntry, "workspace">): string | null {
+  const name = (entry.workspace ?? "").trim();
   if (name === "") return null;
   if (!WORKSPACE_NAME_RE.test(name)) throw new ShareConfigRefusal("share-workspace-malformed", `"${name}" names no workspace (lower-case letters, digits, '.', '_' and '-')`);
   return name;
 }
 
-/** The bag a row shares: a wiki's row shares its canon bag. */
-export function shareEntryBag(row: Pick<ShareEntry, "slug">): string { return bagUri(row.slug); }
+/** The bag an entry shares: a wiki's entry shares its canon bag. */
+export function shareEntryBag(entry: Pick<ShareEntry, "slug">): string { return bagUri(entry.slug); }
 
 /**
  * Read a share filter as the title list a TW5 filter of bare titles reads as: bare words, `[[bracketed names]]`, and `*` for
@@ -147,26 +147,26 @@ export interface ShareAnswer {
   readonly bag: string;
   readonly read: readonly number[];
   readonly write: readonly number[];
-  /** Pet-names a row names that no face here carries: each waits, named, until a face carries it. */
+  /** Pet-names an entry names that no face here carries: each waits, named, until a face carries it. */
   readonly waiting: readonly string[];
-  /** Why the answer reads as it does: `house-canon` (every face reads the floor, no face writes by a row: the Kahu steward's
-   *  reach decides), `row` (the row decides), `private` (no row: the owner alone). */
-  readonly source: "house-canon" | "row" | "private";
+  /** Why the answer reads as it does: `house-canon` (every face reads the floor, no face writes by an entry: the Kahu steward's
+   *  reach decides), `entry` (the entry decides), `private` (no entry: the owner alone). */
+  readonly source: "house-canon" | "entry" | "private";
 }
 
 /**
- * THE ONE RESOLVER. A house canon bag reads for every face (its floor snapshot) and writes for none by a row, whatever a row
- * names: the Kahu steward's reach alone writes it. A bag with a row reads and writes for the faces its filters name, the owner always among them;
- * a bag with no row stays the owner's alone. A face that writes also reads.
+ * THE ONE RESOLVER. A house canon bag reads for every face (its floor snapshot) and writes for none by an entry, whatever an entry
+ * names: the Kahu steward's reach alone writes it. A bag with an entry reads and writes for the faces its filters name, the owner always among them;
+ * a bag with no entry stays the owner's alone. A face that writes also reads.
  */
 export function resolveShare(input: {
   readonly bag: string;
-  readonly rows: readonly ShareEntry[];
+  readonly entries: readonly ShareEntry[];
   readonly faces: readonly ShareFace[];
   readonly owner?: number | null;
   readonly houseCanon?: boolean;
 }): ShareAnswer {
-  const row = input.rows.find((r) => shareEntryBag(r) === input.bag) ?? null;
+  const entry = input.entries.find((r) => shareEntryBag(r) === input.bag) ?? null;
   const every = input.faces.map((f) => f.handleIndex);
   const owner = input.owner ?? null;
   const pick = (filter: string, waiting: Set<string>): number[] => {
@@ -181,31 +181,31 @@ export function resolveShare(input: {
   };
   const sorted = (xs: Iterable<number>): number[] => [...new Set(xs)].sort((a, b) => a - b);
   if (input.houseCanon === true) return { bag: input.bag, read: every, write: [], waiting: [], source: "house-canon" };
-  if (row === null) {
+  if (entry === null) {
     const own = owner !== null ? [owner] : [];
     return { bag: input.bag, read: own, write: own, waiting: [], source: "private" };
   }
   const waiting = new Set<string>();
-  const write = sorted([...pick(row.write, waiting), ...(owner !== null ? [owner] : [])]);
-  const read = sorted([...pick(row.read, waiting), ...write]);
-  return { bag: input.bag, read, write, waiting: [...waiting].sort(), source: "row" };
+  const write = sorted([...pick(entry.write, waiting), ...(owner !== null ? [owner] : [])]);
+  const read = sorted([...pick(entry.read, waiting), ...write]);
+  return { bag: input.bag, read, write, waiting: [...waiting].sort(), source: "entry" };
 }
 
 /**
  * HOUSEHOLD SCOPE BY DEFAULT (operator ruling 2026-12-09): every face of the one human seats in every household realm. Each
- * realm wiki `household` names (the slugs the house's realm labels hold) with no row of its own takes the default row, every
+ * realm wiki `household` names (the slugs the house's realm labels hold) with no entry of its own takes the default entry, every
  * face reading and writing it (`*`), so the one landing seats its working layer for each face by the road a share walks. The
- * default row names its OWNER (`ownerOf`: the pet name of the face whose realm binds the wiki's working layer), so a grantee
- * whose own half names the wiki by reference never reads as its owner; where no owner answers, the wiki takes no default row
- * this landing. A row the share config holds stands as the exception and narrows it; a face-private or malformed slug takes no default.
+ * default entry names its OWNER (`ownerOf`: the pet name of the face whose realm binds the wiki's working layer), so a grantee
+ * whose own half names the wiki by reference never reads as its owner; where no owner answers, the wiki takes no default entry
+ * this landing. An entry the share config holds stands as the exception and narrows it; a face-private or malformed slug takes no default.
  */
-export function householdShareRows(rows: readonly ShareEntry[], household: readonly string[], ownerOf: (slug: string) => string | null): ShareEntry[] {
-  const out = [...rows];
+export function householdShareEntries(entries: readonly ShareEntry[], household: readonly string[], ownerOf: (slug: string) => string | null): ShareEntry[] {
+  const out = [...entries];
   for (const slug of [...new Set(household)].sort()) {
     if (!SLUG.test(slug) || isFacePrivateSlug(slug) || out.some((r) => r.slug === slug)) continue;
     const owner = ownerOf(slug);
     if (owner === null || owner === "") continue;
-    out.push({ slug, kind: "wiki", read: "*", write: "*", owner, note: "household scope: every face of the one human (the default; a row in config/share.tid narrows it)" });
+    out.push({ slug, kind: "wiki", read: "*", write: "*", owner, note: "household scope: every face of the one human (the default; an entry in config/share.tid narrows it)" });
   }
   return out;
 }
@@ -214,17 +214,17 @@ export function householdShareRows(rows: readonly ShareEntry[], household: reado
 export interface OwedGrant { readonly bag: string; readonly owner: number; readonly grantee: number; readonly access: "read" | "edit" }
 
 /**
- * THE GRANTS A ROW OWES: for each custom bag a row shares, every face its answer names other than the owner takes a
+ * THE GRANTS AN ENTRY OWES: for each custom bag an entry shares, every face its answer names other than the owner takes a
  * delegation from the owner's hive (`edit` for a writer, else `read`). A house canon bag owes none: it rests in the Kahu realm.
  */
-export function owedGrants(input: { readonly rows: readonly ShareEntry[]; readonly faces: readonly ShareFace[]; readonly ownerOf: (bag: string) => number | null; readonly houseCanon: (bag: string) => boolean }): OwedGrant[] {
+export function owedGrants(input: { readonly entries: readonly ShareEntry[]; readonly faces: readonly ShareFace[]; readonly ownerOf: (bag: string) => number | null; readonly houseCanon: (bag: string) => boolean }): OwedGrant[] {
   const out: OwedGrant[] = [];
-  for (const row of input.rows) {
-    const bag = shareEntryBag(row);
+  for (const entry of input.entries) {
+    const bag = shareEntryBag(entry);
     if (input.houseCanon(bag)) continue;
     const owner = input.ownerOf(bag);
     if (owner === null) continue;
-    const answer = resolveShare({ bag, rows: input.rows, faces: input.faces, owner });
+    const answer = resolveShare({ bag, entries: input.entries, faces: input.faces, owner });
     for (const grantee of answer.read) {
       if (grantee === owner) continue;
       out.push({ bag, owner, grantee, access: answer.write.includes(grantee) ? "edit" : "read" });
@@ -239,23 +239,23 @@ export function sharePendingTitle(grant: OwedGrant, vesselSalt: string): string 
   return `${SHARE_PENDING_PREFIX}${hex(digest).slice(0, 32)}`;
 }
 
-/** A row as its vessel-state record's fields. */
-export function shareEntryFields(row: ShareEntry): Record<string, string> {
+/** An entry as its vessel-state record's fields. */
+export function shareEntryFields(entry: ShareEntry): Record<string, string> {
   return {
-    title: shareEntryTitle(row.slug), kind: row.kind, read: row.read, write: row.write,
-    ...(shareEntryWorkspace(row) !== null ? { workspace: shareEntryWorkspace(row)! } : {}),
-    ...(row.owner ? { owner: row.owner } : {}),
-    ...(row.note ? { text: row.note } : {}), type: "text/vnd.tiddlywiki",
+    title: shareEntryTitle(entry.slug), kind: entry.kind, read: entry.read, write: entry.write,
+    ...(shareEntryWorkspace(entry) !== null ? { workspace: shareEntryWorkspace(entry)! } : {}),
+    ...(entry.owner ? { owner: entry.owner } : {}),
+    ...(entry.note ? { text: entry.note } : {}), type: "text/vnd.tiddlywiki",
   };
 }
 
-/** Read a row back off its record's fields; null for a title outside the share prefix. */
+/** Read an entry back off its record's fields; null for a title outside the share prefix. */
 export function shareEntryOf(fields: Readonly<Record<string, unknown>>): ShareEntry | null {
   const title = typeof fields["title"] === "string" ? fields["title"] : "";
   if (!title.startsWith(SHARE_CONFIG_PREFIX)) return null;
   const slug = title.slice(SHARE_CONFIG_PREFIX.length);
   if (!SLUG.test(slug)) return null;
-  // A face-private slug reads as no row: whatever a hand wrote under its title shares nothing.
+  // A face-private slug reads as no entry: whatever a hand wrote under its title shares nothing.
   if (isFacePrivateSlug(slug)) return null;
   const str = (k: string): string => (typeof fields[k] === "string" ? fields[k] as string : "");
   const note = str("text");
@@ -264,11 +264,11 @@ export function shareEntryOf(fields: Readonly<Record<string, unknown>>): ShareEn
 }
 
 /**
- * THE FILE (`$LAR_ROOT/config/share.tid`): each row as a TW5 `.tid` record (field lines, a blank line, the note), records
+ * THE FILE (`$LAR_ROOT/config/share.tid`): each entry as a TW5 `.tid` record (field lines, a blank line, the note), records
  * apart by a line of three dashes. A person edits it by hand; the boot reads it whole and the file wins.
  */
-export function serializeShareFile(rows: readonly ShareEntry[]): string {
-  const sorted = [...rows].sort((a, b) => (a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0));
+export function serializeShareFile(entries: readonly ShareEntry[]): string {
+  const sorted = [...entries].sort((a, b) => (a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0));
   return sorted.map((r) => {
     const f = shareEntryFields(r);
     const head = ["title", "kind", "read", "write", ...(f["workspace"] ? ["workspace"] : []), ...(f["owner"] ? ["owner"] : []), "type"].map((k) => `${k}: ${f[k] ?? ""}`).join("\n");
@@ -278,7 +278,7 @@ export function serializeShareFile(rows: readonly ShareEntry[]): string {
 
 /** Parse the file; a record that names no share title refuses `share-file-malformed` by its place. */
 export function parseShareFile(text: string): ShareEntry[] {
-  const rows: ShareEntry[] = [];
+  const entries: ShareEntry[] = [];
   const records = text.split(/^---\s*$/m).map((r) => r.replace(/^\n+/, "")).filter((r) => r.trim().length > 0);
   records.forEach((record, n) => {
     const blank = record.search(/\n\s*\n/);
@@ -292,21 +292,21 @@ export function parseShareFile(text: string): ShareEntry[] {
     if (body) fields["text"] = body;
     const title = fields["title"] ?? "";
     if (title.startsWith(SHARE_CONFIG_PREFIX) && isFacePrivateSlug(title.slice(SHARE_CONFIG_PREFIX.length))) {
-      throw new ShareConfigRefusal("share-face-private", `record ${n + 1} shares "${title.slice(SHARE_CONFIG_PREFIX.length)}", the daemon wiki: it holds one face's memory and takes no share row`);
+      throw new ShareConfigRefusal("share-face-private", `record ${n + 1} shares "${title.slice(SHARE_CONFIG_PREFIX.length)}", the daemon wiki: it holds one face's memory and takes no share entry`);
     }
-    const row = shareEntryOf(fields);
-    if (row === null) throw new ShareConfigRefusal("share-file-malformed", `record ${n + 1} names no share row (a title under ${SHARE_CONFIG_PREFIX})`);
-    parseShareFilter(row.read);
-    parseShareFilter(row.write);
-    shareEntryWorkspace(row);
-    rows.push(row);
+    const entry = shareEntryOf(fields);
+    if (entry === null) throw new ShareConfigRefusal("share-file-malformed", `record ${n + 1} names no share entry (a title under ${SHARE_CONFIG_PREFIX})`);
+    parseShareFilter(entry.read);
+    parseShareFilter(entry.write);
+    shareEntryWorkspace(entry);
+    entries.push(entry);
   });
-  return rows;
+  return entries;
 }
 
 /**
- * THE BOOT'S RECONCILE: the file wins. Answers the rows the vessel state must hold and each title to remove (a row the
- * vessel state holds that the file does not name). With no file standing, the vessel state's rows stand.
+ * THE BOOT'S RECONCILE: the file wins. Answers the entries the vessel state must hold and each title to remove (an entry the
+ * vessel state holds that the file does not name). With no file standing, the vessel state's entries stand.
  */
 export function reconcileShareEntries(file: readonly ShareEntry[] | null, held: readonly ShareEntry[]): { readonly put: readonly ShareEntry[]; readonly remove: readonly string[] } {
   if (file === null) return { put: [], remove: [] };

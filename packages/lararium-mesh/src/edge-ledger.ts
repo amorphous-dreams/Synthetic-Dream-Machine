@@ -14,9 +14,9 @@
  * It holds signed acts and signed rolls, and nothing compiled about anyone. It crosses to no peer: the vessel classes
  * it `vessel-private` under the `device` owner, which no relation opens (road `T33`).
  *
- * A ROLL MARK COUNTS ONLY UNDER ITS RECEIPT (road `T33`). Each `rolled/<raise>` row holds the whole roll this vessel's
- * own island signed, and every reader counts a row only where that receipt verifies under the ledger's own key and
- * the roll answers that raise. A row a hand planted answers nothing, and never blocks the genuine mark.
+ * A ROLL MARK COUNTS ONLY UNDER ITS RECEIPT (road `T33`). Each `rolled/<raise>` entry holds the whole roll this vessel's
+ * own island signed, and every reader counts an entry only where that receipt verifies under the ledger's own key and
+ * the roll answers that raise. An entry a hand planted answers nothing, and never blocks the genuine mark.
  *
  * `readLedgeredEdgeBoard` gives every shore the ONE read a door takes: the board replica and the ledger, in one
  * call, keeping what counted and restoring what the board lost. A node and a browser leaf compose the same call.
@@ -40,19 +40,19 @@ import {
 } from "./edge-kapae.js";
 import { ownEntry } from "./stored-value.js";
 
-/** The tiddler-key prefix every ledger row rides under: `<prefix><scope>/<act|anchor|rolled>/<cid>`. */
+/** The tiddler-key prefix every ledger entry rides under: `<prefix><scope>/<act|anchor|rolled>/<cid>`. */
 export const EDGE_LEDGER_PREFIX = "lar:///ha.ka.ba/dreamnet/edge-ledger/" as const;
 
-const rowKey = (scope: string, kind: "act" | "anchor" | "rolled" | "seen" | "realm" | "vouch" | "nexus", cid: string): string =>
+const entryKey = (scope: string, kind: "act" | "anchor" | "rolled" | "seen" | "realm" | "vouch" | "nexus", cid: string): string =>
   `${EDGE_LEDGER_PREFIX}${scope}/${kind}/${cid}`;
 
-/** The ledger's stored rows of one kind for one board. */
-function rowsOf(ledger: LarDoc | undefined | null, scope: string, kind: "act" | "anchor") {
+/** The ledger's stored entries of one kind for one board. */
+function entriesOf(ledger: LarDoc | undefined | null, scope: string, kind: "act" | "anchor") {
   const prefix = `${EDGE_LEDGER_PREFIX}${scope}/${kind}/`;
   return Object.entries(ledger?.tiddlers ?? {}).filter(([key]) => key.startsWith(prefix)).map(([, record]) => record);
 }
 
-/** The `<cid> → text` rows of one marker kind for one board. */
+/** The `<cid> → text` entries of one marker kind for one board. */
 function marksOf(ledger: LarDoc | undefined | null, scope: string, kind: "rolled" | "seen"): Map<string, string> {
   const prefix = `${EDGE_LEDGER_PREFIX}${scope}/${kind}/`;
   const out = new Map<string, string>();
@@ -67,8 +67,8 @@ function marksOf(ledger: LarDoc | undefined | null, scope: string, kind: "rolled
 /** What this vessel kept for one board. Shape only: `readEdgeBoard` counts every kept act again. */
 export function keptFromLedger(ledger: LarDoc | undefined | null, scope: string): KeptEdgeEntries {
   return {
-    acts:       edgeKapaeActsFromRecords(rowsOf(ledger, scope, "act")),
-    anchors:    edgeRollAnchorsFromRecords(rowsOf(ledger, scope, "anchor")),
+    acts:       edgeKapaeActsFromRecords(entriesOf(ledger, scope, "act")),
+    anchors:    edgeRollAnchorsFromRecords(entriesOf(ledger, scope, "anchor")),
     seenAtHead: marksOf(ledger, scope, "seen"),
   };
 }
@@ -86,13 +86,13 @@ export function keptFromLedger(ledger: LarDoc | undefined | null, scope: string)
  */
 export function noteRealm(draft: LarDoc, realm: string, nexusAid?: string): void {
   const scope = realm.trim().toLowerCase();
-  const key = rowKey(scope, "realm", "known");
+  const key = entryKey(scope, "realm", "known");
   if (ownEntry(draft.tiddlers, key) === undefined) draft.tiddlers[key] = storedLarRecord(key, { text: "realm" }, "edge-ledger");
   if (nexusAid === undefined) return;
   const aid = nexusAid.trim().toLowerCase();
   if (!NEXUS_AID_PATTERN.test(aid)) throw new Error(`edge-ledger: a realm stands under a Nexus AID, and "${nexusAid}" reads as none`);
   if (ledgerRealmNexuses(draft, scope).length > 0) return;
-  const pin = rowKey(scope, "nexus", aid);
+  const pin = entryKey(scope, "nexus", aid);
   draft.tiddlers[pin] = storedLarRecord(pin, { text: aid }, "edge-ledger");
 }
 
@@ -141,7 +141,7 @@ export function ledgerScopes(ledger: LarDoc | undefined | null): string[] {
 }
 
 /**
- * Keep what a read counted. Call INSIDE a `handle.change()` callback. Returns how many rows it added.
+ * Keep what a read counted. Call INSIDE a `handle.change()` callback. Returns how many entries it added.
  *
  * `headEpochCid` names the charter head this vessel held at the read. A quorum act of that same epoch gets
  * marked as SEEN AT HEAD, once and for good: after a roll the mark lets this vessel keep counting a raise it
@@ -155,8 +155,8 @@ export function keepInLedger(draft: LarDoc, scope: string, counted: CountedEdgeB
     added++;
   };
   for (const a of counted.acts) {
-    // One row per act, its signatures gathered: a row grows when a read counted more signatures than it holds.
-    const key = rowKey(scope, "act", a.actCid);
+    // One entry per act, its signatures gathered: an entry grows when a read counted more signatures than it holds.
+    const key = entryKey(scope, "act", a.actCid);
     const [have] = ownEntry(draft.tiddlers, key) !== undefined ? edgeKapaeActsFromRecords([ownEntry(draft.tiddlers, key)!]) : [];
     if (have === undefined) put(key, a);
     else {
@@ -164,11 +164,11 @@ export function keepInLedger(draft: LarDoc, scope: string, counted: CountedEdgeB
       if (merged!.signatures.length > have.signatures.length) { draft.tiddlers[key] = storedLarRecord(key, { text: JSON.stringify(merged) }, scope); added++; }
     }
     if (headEpochCid === undefined || a.hand !== "quorum" || a.epochCid !== headEpochCid) continue;
-    const seen = rowKey(scope, "seen", a.actCid);
+    const seen = entryKey(scope, "seen", a.actCid);
     if (ownEntry(draft.tiddlers, seen) === undefined) draft.tiddlers[seen] = storedLarRecord(seen, { text: headEpochCid }, scope);
   }
   for (const a of counted.anchors) {
-    const key = rowKey(scope, "anchor", edgeRollAnchorCid(a));
+    const key = entryKey(scope, "anchor", edgeRollAnchorCid(a));
     const [have] = ownEntry(draft.tiddlers, key) !== undefined ? edgeRollAnchorsFromRecords([ownEntry(draft.tiddlers, key)!]) : [];
     if (have === undefined) put(key, a);
     else {
@@ -187,35 +187,35 @@ export function restoreToBoard(draft: LarDoc, missing: CountedEdgeBoard): number
 }
 
 /**
- * The roll marks one board holds that THIS vessel signed: raise cid → the roll, receipt and all. A row counts only
+ * The roll marks one board holds that THIS vessel signed: raise cid → the roll, receipt and all. An entry counts only
  * where its receipt verifies under `vesselKey` (the key the ledger is named by), its scope names this board, and its
- * raises name the row's own raise. Every other row (no receipt, another key's, one altered after signing) reads as
+ * raises name the entry's own raise. Every other entry (no receipt, another key's, one altered after signing) reads as
  * no mark at all.
  */
 export function verifiedRollMarks(ledger: LarDoc | undefined | null, scope: string, vesselKey: string): Map<string, SignedSeatRoll> {
   const out = new Map<string, SignedSeatRoll>();
   const board = scope.trim().toLowerCase();
   for (const [raiseCid, text] of marksOf(ledger, scope, "rolled")) {
-    const roll = rowRollOf(text, board, raiseCid, vesselKey);
+    const roll = entryRollOf(text, board, raiseCid, vesselKey);
     if (roll !== null) out.set(raiseCid, roll);
   }
   return out;
 }
 
 /**
- * THE ONE ROW-VALIDITY PREDICATE, read by every reader and by the writer alike (train t4's Sol read): a row's text counts
+ * THE ONE ENTRY-VALIDITY PREDICATE, read by every reader and by the writer alike (train t4's Sol read): an entry's text counts
  * as this vessel's mark for `raiseCid` on board `scope` only where its receipt verifies under `vesselKey`, its scope names
  * that board, and its raises name that raise. This vessel's own receipt replayed from another scope or raise holds
  * nothing here, so it neither answers the raise nor keeps the genuine mark out.
  */
-function rowRollOf(text: string, scope: string, raiseCid: string, vesselKey: string): SignedSeatRoll | null {
+function entryRollOf(text: string, scope: string, raiseCid: string, vesselKey: string): SignedSeatRoll | null {
   const roll = signedRollOf(text, vesselKey);
   if (roll === null) return null;
   if (roll.scope.trim().toLowerCase() !== scope.trim().toLowerCase()) return null;
   return roll.raiseCids.some((c) => c.toLowerCase() === raiseCid.toLowerCase()) ? roll : null;
 }
 
-/** One row's text as a roll this vessel signed, or null. */
+/** One entry's text as a roll this vessel signed, or null. */
 function signedRollOf(text: string, vesselKey: string): SignedSeatRoll | null {
   let parsed: unknown = null;
   try { parsed = JSON.parse(text); } catch { return null; }
@@ -229,25 +229,25 @@ export function rolledRaises(ledger: LarDoc | undefined | null, scope: string, v
 }
 
 /**
- * Remember that this vessel answered one raise on the key side, and HOW. The row holds the signed roll itself, so the
+ * Remember that this vessel answered one raise on the key side, and HOW. The entry holds the signed roll itself, so the
  * ledger doubles as the roll's durable record: a subscriber that stands later reads every roll this vessel kept
  * (`keptSeatRolls`), whether or not anyone listened when the key act ran. Call INSIDE a `handle.change()` callback,
  * with a roll whose receipt the caller already verified under this vessel's key (`verifiedSeatRoll`).
  *
  * The first SIGNED answer stands, with one step up: a seat this vessel could not revoke may leave later under the hand
- * that seated it, and the row then takes that later answer. A row standing there that fails the readers' predicate
- * (`rowRollOf`: another key's receipt, or this vessel's own replayed from another scope or raise) holds nothing, so the
+ * that seated it, and the entry then takes that later answer. An entry standing there that fails the readers' predicate
+ * (`entryRollOf`: another key's receipt, or this vessel's own replayed from another scope or raise) holds nothing, so the
  * genuine answer lands over it.
  */
 export function markRaiseRolled(draft: LarDoc, scope: string, raiseCid: string, roll: SignedSeatRoll, vesselKey: string): void {
-  const key = rowKey(scope, "rolled", raiseCid);
+  const key = entryKey(scope, "rolled", raiseCid);
   const text = JSON.stringify({
     kind: roll.kind, scope: roll.scope, edgeId: roll.edgeId, raiseCids: [...roll.raiseCids], how: roll.how,
     ...(roll.seat ? { seat: { group: roll.seat.group, member: roll.seat.member } } : {}), receipt: roll.receipt,
   });
-  // The incoming roll passes the readers' own predicate for this row, or nothing is written (it would read as no mark).
-  if (rowRollOf(text, scope, raiseCid, vesselKey) === null) return;
-  const had = ownEntry(draft.tiddlers, key) !== undefined ? rowRollOf(tiddlerText(ownEntry(draft.tiddlers, key)!) ?? "", scope, raiseCid, vesselKey) : null;
+  // The incoming roll passes the readers' own predicate for this entry, or nothing is written (it would read as no mark).
+  if (entryRollOf(text, scope, raiseCid, vesselKey) === null) return;
+  const had = ownEntry(draft.tiddlers, key) !== undefined ? entryRollOf(tiddlerText(ownEntry(draft.tiddlers, key)!) ?? "", scope, raiseCid, vesselKey) : null;
   if (had !== null && (had.how !== "no-authority" || roll.how === "no-authority")) return;
   draft.tiddlers[key] = storedLarRecord(key, { text }, scope);
 }
@@ -291,13 +291,13 @@ export interface LedgeredEdgeBoardRead extends EdgeBoardRead {
 }
 
 /**
- * Read one edge board as one vessel: union the replica with the ledger's rows for `scope`, count, fold, keep
+ * Read one edge board as one vessel: union the replica with the ledger's entries for `scope`, count, fold, keep
  * what counted, and restore what the board lost. A REALM's board gets noted in the ledger, so the vessel's gates
  * read it from then on.
  */
 export async function readLedgeredEdgeBoard(opts: {
   readonly repo:         Repo;
-  /** The board's scope: a realm id, or a fleet root. It keys the ledger's rows and binds the anchors. */
+  /** The board's scope: a realm id, or a fleet root. It keys the ledger's entries and binds the anchors. */
   readonly scope:        string;
   readonly kind:         "realm" | "fleet";
   readonly boardUrl:     AutomergeUrl;
@@ -349,8 +349,8 @@ export async function readLedgeredVouches(opts: {
   const ledger = await materializeSharedLarDoc(opts.repo, edgeLedgerDocUrl(opts.vesselKey), "ledger:edge");
   const onBoard = await verifiedVouchesFromBoard(handle.doc(), realm, throughTheDoor);
   const prefix = `${EDGE_LEDGER_PREFIX}${realm}/vouch/`;
-  const keptRows = Object.entries(ledger.doc()?.tiddlers ?? {}).filter(([key]) => key.startsWith(prefix)).map(([, record]) => record);
-  const kept = await verifiedVouchesFromRecords(keptRows, realm, throughTheDoor);
+  const keptEntries = Object.entries(ledger.doc()?.tiddlers ?? {}).filter(([key]) => key.startsWith(prefix)).map(([, record]) => record);
+  const kept = await verifiedVouchesFromRecords(keptEntries, realm, throughTheDoor);
   const byEdge = new Map<string, CabalInvite>();
   for (const i of [...onBoard, ...kept]) if (!byEdge.has(vouchEdgeId(i))) byEdge.set(vouchEdgeId(i), i);
   const keptEdges = new Set(kept.map(vouchEdgeId)), boardEdges = new Set(onBoard.map(vouchEdgeId));
@@ -360,7 +360,7 @@ export async function readLedgeredVouches(opts: {
     ledger.change((d) => {
       noteRealm(d, realm);
       for (const i of toKeep) {
-        const key = rowKey(realm, "vouch", vouchEdgeId(i));
+        const key = entryKey(realm, "vouch", vouchEdgeId(i));
         if (ownEntry(d.tiddlers, key) === undefined) d.tiddlers[key] = storedLarRecord(key, { text: JSON.stringify(i) }, realm);
       }
     });

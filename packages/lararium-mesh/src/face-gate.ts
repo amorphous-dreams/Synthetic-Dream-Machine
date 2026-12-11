@@ -408,7 +408,7 @@ interface AcceptState { closed: boolean; attached: boolean; standDown: () => voi
 /** Did any gate already run its exchange on this socket? One socket carries one first flight. */
 const ACCEPTED = new WeakSet<GateSocket>();
 
-/** The classes each arm may sort to. A sorter's answer outside its arm's row draws nothing. */
+/** The classes each arm may sort to. A sorter's answer outside its arm's entry draws nothing. */
 const ARM_CLASSES: Readonly<Record<"none" | PresentationArm["kind"] | PlaceArm["kind"], readonly PeerClass[]>> = Object.freeze({
   none:  ["stranger"],
   admit: ["same-operator", "contracted"],
@@ -658,10 +658,13 @@ export function makeFaceGate(deps: FaceGateDeps): FaceGate {
       let placed = false;
       const leave = (): void => { if (placed) { placed = false; pending--; } };
       state.standDown = leave;
-      const closed = socket.closed.then((): GateOutcome => {
+      // Closure answers the accept only before the verdict leaves; once it has left, the run's own reading stands (a session
+      // the table could not open reads `session-unopened`, even where the gate's own cut closes the socket first).
+      const closed = socket.closed.then((): GateOutcome | Promise<GateOutcome> => {
         state.closed = true;
         leave();
-        if (!state.attached) state.release?.();
+        if (state.attached) return new Promise<GateOutcome>(() => {});
+        state.release?.();
         return { outcome: "silence", reason: "socket-before-verdict" };
       });
       let outcome: GateOutcome;

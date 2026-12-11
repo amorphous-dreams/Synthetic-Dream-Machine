@@ -10,37 +10,37 @@ module-type: startup
  *
  *   resolve  the leading word reaches an address: an address in either spelling, a verb word (`get`), or any skin's spelling
  *            (`oracle cast`, `tiddler_get`), through `routesOf` over the live stack; a shared word (`get`) chooses by the
- *            `by/` param its skin rows name (`by/title`, `by/filter`), so the choice rests in carrier rows a layer may move.
- *   bind     the params meet the live `#/takes` rows of the carrier the stack seats (`carrierOf`): `needs/required`,
+ *            `by/` param its skin lines name (`by/title`, `by/filter`), so the choice rests in carrier records a layer may move.
+ *   bind     the params meet the live `#/takes` lines of the carrier the stack seats (`carrierOf`): `needs/required`,
  *            `needs/one-of`, `needs/all-of`, `default/` (the container default, fork 5, rides the shared
- *            `#/takes/container` row like any other); an unknown param refuses by name with the nearest name and a cure.
+ *            `#/takes/container` line like any other); an unknown param refuses by name with the nearest name and a cure.
  *   dispatch the address meets one address-to-reactor registry (`VerbTable.answer` in `verb-dispatcher.ts`); a carrier whose
- *            door the host runs (`handler/host` on a skin row) answers its bound params for the host to run; an address with
+ *            door the host runs (`handler/host` on a skin line) answers its bound params for the host to run; an address with
  *            neither refuses `affordance-unhandled` with a cure.
  *   stamp    every answer names the carrier that shaped it: `carrier/<title> bag/<bag> base/<hash>` on the has line, and
  *            `carrier: {carrier, bag, base}` beside it (fork 4).
  *
- * MUTABILITY AT THE ROOT: every row the plan reads (`#/skins`, `#/takes` with its defaults) resolves through the caller's
+ * MUTABILITY AT THE ROOT: every line the plan reads (`#/skins`, `#/takes` with its defaults) resolves through the caller's
  * whole stack, working layers included; no fence guards a carrier. A CARRIER DESCRIBES; IT NEVER GRANTS (DAM law 1): the
  * reactor's own door checks the ocap, the base and the hand. `base` stands as the one guard name.
  *
  * A SIGIL GOES IN, A SIGIL COMES OUT (landing 5): a whole call sigil (``<<~ lares get=`Room 4`>>``) reads through TiddlyWiki's own
  * macro-call parser in the VM (`callOfSigil`), and every cure renders as a call sigil a reader runs as written (`cureCall`), the
- * triple quote carrying any value that holds a substitution mark (`sigilQuote` in `affordance-rows`).
+ * triple quote carrying any value that holds a substitution mark (`sigilQuote` in `affordance-lines`).
  *
  * TWO DIALS (landing 6, re-cut by the keyword head to the boot seed's own values): `mu` names the LENS (`modules/mu.ts`: a
  * tool-carry, `?0` `*!` `00`, a lone glyph or the seed's word reading pono), meets the cells the carrier's `#/takes` tables,
  * and rides the plan as its canonical carry for the seat to turn into its reactor's args; Rest (`00`) needs no cell. A
  * conflict carry answers its first tool and names the second as the next call (`mu.then`); a carry outside the table refuses
  * `mu-cell-empty` with the nearest cell as a cure sigil. `aperture` names the RANGE (`modules/aperture.ts`: `N/rank`, the
- * rank or the number) and rides the plan as its rank: the card at `measure`, the whole at `arc`. A carrier's `default/` rows
+ * rank or the number) and rides the plan as its rank: the card at `measure`, the whole at `arc`. A carrier's `default/` lines
  * seat each dial's default (reads `00`, writes `?0`; the bare door `beat`); every answer echoes the carry and the `N/rank` it
  * read, a defaulted Rest left silent.
  *
  * DRY PREVIEWS EVERY WRITE AND ACT (landing 7): a carry holding `_` reaches a seat that walks its door's law to the last step
- * and lands nothing (`CallSeat.dry`), and the answer carries the carrier's seat hints (`hints`: its `#/gate` rows and any
- * `signs` row). A registry seat that walks no dry path refuses the dry carry `mu-cell-empty` and names the plain call
- * (`dryUnwalked`); a host or seat door takes the carry only where its row names `dry/walks`, and the door's own code decides
+ * and lands nothing (`CallSeat.dry`), and the answer carries the carrier's seat hints (`hints`: its `#/gate` lines and any
+ * `signs` line). A registry seat that walks no dry path refuses the dry carry `mu-cell-empty` and names the plain call
+ * (`dryUnwalked`); a host or seat door takes the carry only where its line names `dry/walks`, and the door's own code decides
  * past that (the terminal's `HostDoor.dry`, the seat's `SEAT_DRY`), refusing `mu-cell-empty` where it walks none. So a preview
  * never lands as a write, whatever a layer above tables.
  *
@@ -51,11 +51,11 @@ module-type: startup
  * In the VM the call dispatches through `$tw.lares.callDoor`, the host's seat of the registry; where no host seats one, the
  * call answers its plan (`handler/host`, the bound params), so a reader sees what would run.
  *
- * WHO RUNS THE DOOR (landings 9 and 11): a skin row's `handler/` names it per surface. `handler/host` (a terminal's door, which
+ * WHO RUNS THE DOOR (landings 9 and 11): a skin line's `handler/` names it per surface. `handler/host` (a terminal's door, which
  * reads host files or asks y/N) and `handler/seat` (an act whose handler rests in the MCP seat's own process) answer the bound
- * params for that host or seat to run; a row naming neither reaches the registry. The call's own surface row decides, and a
- * surface with no row of its own takes `handler/host` where any row names it. A host door that walks a dry path says so on its
- * row (`dry/walks`), and only then does the plan carry a `_` to it; the row is testimony, never the gate. Whether a host or seat
+ * params for that host or seat to run; a line naming neither reaches the registry. The call's own surface line decides, and a
+ * surface with no line of its own takes `handler/host` where any line names it. A host door that walks a dry path says so on its
+ * line (`dry/walks`), and only then does the plan carry a `_` to it; the line is testimony, never the gate. Whether a host or seat
  * door previews is a fact of its own code: the terminal's door (`HostDoor.dry`) and the seat (`SEAT_DRY`) refuse a `_` carry
  * `mu-cell-empty` at any door whose code walks none, as `runPlan` reads `CallSeat.dry` for the registry.
  *
@@ -70,9 +70,9 @@ import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import type { LaresCallDoor, LaresTw5Extension } from "../types/lares-globals.js";
 import type { TW5Instance } from "../types/tiddlywiki.js";
-import { AFFORDANCE_TAG, AFFORD_SURFACES, type AffordSurface, type HasRow, addressOfTitle, bareAddressOf, renderCall, sigilQuote, skinOmits, skinRow } from "../affordance-rows.js";
+import { AFFORDANCE_TAG, AFFORD_SURFACES, type AffordSurface, type HasLine, addressOfTitle, bareAddressOf, renderCall, sigilQuote, skinOmits, skinLine } from "../affordance-lines.js";
 import { baseWikiOf, changeCountOf } from "../wiki-change-count.js";
-import { argOnSurface, carrierOf, routeOfCall, routesOf, seatHintRows, skinRows, takesRows, type AffordRoutes, type CarrierView, type TextOf } from "../affordance-read.js";
+import { argOnSurface, carrierOf, routeOfCall, routesOf, seatHintLines, skinLines, takesLines, type AffordRoutes, type CarrierView, type TextOf } from "../affordance-read.js";
 import { param } from "../has-line.js";
 import { HOUSE_FILTERS_FLOOR, filtersTextOfWiki, houseBlocksOf } from "../house-filters.js";
 import { isDryCarry, isMuFault, lookupMu, muCellsOf, muWordsOf, readMu, type MuFault, type MuReading } from "./mu.js";
@@ -111,9 +111,9 @@ export interface CallPlan {
   readonly carrier: string;
   readonly surface: AffordSurface;
   readonly params: Readonly<Record<string, unknown>>;
-  /** True where a skin row names `handler/host` or `handler/seat`: the host (the CLI) or the seat runs the door, never the registry. */
+  /** True where a skin line names `handler/host` or `handler/seat`: the host (the CLI) or the seat runs the door, never the registry. */
   readonly host: boolean;
-  /** True where the call's own surface row names `handler/seat`: the MCP seat's own process runs the act (fork 10). */
+  /** True where the call's own surface line names `handler/seat`: the MCP seat's own process runs the act (fork 10). */
   readonly seat?: boolean | undefined;
   /** True where the host or seat door names `dry/walks`: a `_` carry reaches it, and it lands nothing. */
   readonly dryWalks?: boolean | undefined;
@@ -121,13 +121,13 @@ export interface CallPlan {
   readonly mu?: MuCall | undefined;
   /** The range an `aperture` param asked, read to its band (the keyword head); absent where the call names none. */
   readonly aperture?: Aperture | undefined;
-  /** True where the `mu` came from a carrier's `default/` row rather than the call. */
+  /** True where the `mu` came from a carrier's `default/` line rather than the call. */
   readonly muDefaulted?: boolean | undefined;
-  /** The action tiddler a skin row names (`acts/<title>`, landing 13): the carrier brings its own act. */
+  /** The action tiddler a skin line names (`acts/<title>`, landing 13): the carrier brings its own act. */
   readonly act?: string | undefined;
 }
 
-/** One seat hint a carrier tables: a `gate` row (who may ask, the ocap the door checks) or a `signs` row. */
+/** One seat hint a carrier tables: a `gate` line (who may ask, the ocap the door checks) or a `signs` line. */
 export interface SeatHint { readonly entity: string; readonly name: string; readonly params: Readonly<Record<string, string>>; readonly role: string }
 
 /** A plan's depth: the cell's reading, the next call a conflict names (a call sigil), and a dry carry's seat hints. */
@@ -152,17 +152,17 @@ const bare = (address: string): string => bareAddressOf(address) ?? address.repl
 
 /** The edit distance between two names, for the nearest-name cure. */
 function distance(a: string, b: string): number {
-  const row = Array.from({ length: b.length + 1 }, (_, j) => j);
+  const line = Array.from({ length: b.length + 1 }, (_, j) => j);
   for (let i = 1; i <= a.length; i++) {
-    let prev = row[0]!;
-    row[0] = i;
+    let prev = line[0]!;
+    line[0] = i;
     for (let j = 1; j <= b.length; j++) {
-      const held = row[j]!;
-      row[j] = Math.min(row[j]! + 1, row[j - 1]! + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+      const held = line[j]!;
+      line[j] = Math.min(line[j]! + 1, line[j - 1]! + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
       prev = held;
     }
   }
-  return row[b.length]!;
+  return line[b.length]!;
 }
 
 /** The nearest of `names` to `word`, or null where none stands. */
@@ -564,9 +564,9 @@ export function laresActOf(given: Readonly<Record<string, unknown>> | CallNode, 
   return { word: key, params: { title: value, ...params } };
 }
 
-/** The members a `needs/<kind>:a,b` param names on one row, or null. */
-function groupOf(row: HasRow, kind: "one-of" | "all-of"): string[] | null {
-  const needs = row.params["needs"] ?? "";
+/** The members a `needs/<kind>:a,b` param names on one line, or null. */
+function groupOf(line: HasLine, kind: "one-of" | "all-of"): string[] | null {
+  const needs = line.params["needs"] ?? "";
   return needs.startsWith(`${kind}:`) ? needs.slice(kind.length + 1).split(",").map((s) => s.trim()).filter(Boolean) : null;
 }
 
@@ -600,16 +600,16 @@ export function resolveCall(reader: CallReader, word: string, params: Readonly<R
 }
 
 /**
- * A TERMINAL'S VALUES ARRIVE AS WORDS (landing 8): on the cli surface each string value turns by its row's stated kind before the
- * bind reads it. A row stating `kind/switch` (`create`, `family`, `tree`) reads `true` or `false` alone, and a word there refuses
- * with the cure `name=true`. A value row turns by its `takes/` shape: `takes/json` parses to the value it spells, `takes/count`
- * to a whole number, `takes/names` splits on commas, and every other shape rides as written. The kind rides the row as stated
+ * A TERMINAL'S VALUES ARRIVE AS WORDS (landing 8): on the cli surface each string value turns by its line's stated kind before the
+ * bind reads it. A line stating `kind/switch` (`create`, `family`, `tree`) reads `true` or `false` alone, and a word there refuses
+ * with the cure `name=true`. A value line turns by its `takes/` shape: `takes/json` parses to the value it spells, `takes/count`
+ * to a whole number, `takes/names` splits on commas, and every other shape rides as written. The kind rides the line as stated
  * carrier law, never inferred from a missing `takes/`. A value its kind refuses answers `param-malformed` with the call's cure.
- * The conversion runs here, in the VM, so a layer that re-tables a row's kind moves what a terminal's word means.
+ * The conversion runs here, in the VM, so a layer that re-tables a line's kind moves what a terminal's word means.
  */
-export function cliValuesOf(address: string, word: string, params: Readonly<Record<string, unknown>>, rows: readonly HasRow[]): Record<string, unknown> {
+export function cliValuesOf(address: string, word: string, params: Readonly<Record<string, unknown>>, lines: readonly HasLine[]): Record<string, unknown> {
   const kinds = new Map<string, { readonly switch: boolean; readonly shape: string }>();
-  for (const row of rows) if (!kinds.has(row.name)) kinds.set(row.name, { switch: row.params["kind"] === "switch", shape: row.params["takes"] ?? "" });
+  for (const line of lines) if (!kinds.has(line.name)) kinds.set(line.name, { switch: line.params["kind"] === "switch", shape: line.params["takes"] ?? "" });
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(params)) {
     const kind = kinds.get(key);
@@ -634,15 +634,15 @@ export function cliValuesOf(address: string, word: string, params: Readonly<Reco
 }
 
 /**
- * BIND: the params against the live `#/takes` rows of the carrier, on one surface (an arg whose `skins/` leaves the surface out,
- * or that its skin row `omits/`, takes no value there). Defaults fill first (a `one-of` member's default only where no member
+ * BIND: the params against the live `#/takes` lines of the carrier, on one surface (an arg whose `skins/` leaves the surface out,
+ * or that its skin line `omits/`, takes no value there). Defaults fill first (a `one-of` member's default only where no member
  * rides); then `needs/` holds. Answers the params in neutral names, defaults filled.
  */
 export function bindCall(reader: CallReader, address: string, carrier: string, word: string, params: Readonly<Record<string, unknown>>, surface: AffordSurface = "console", now?: () => string): Record<string, unknown> {
-  const omitted = skinOmits(skinRow(skinRows(reader.textOf, carrier), surface));
-  const all = takesRows(reader.textOf, carrier);
-  const rows = all.filter((r) => argOnSurface(r, surface, omitted));
-  const names = new Set(rows.map((r) => r.name));
+  const omitted = skinOmits(skinLine(skinLines(reader.textOf, carrier), surface));
+  const all = takesLines(reader.textOf, carrier);
+  const lines = all.filter((r) => argOnSurface(r, surface, omitted));
+  const names = new Set(lines.map((r) => r.name));
   for (const key of Object.keys(params)) {
     if (names.has(key)) continue;
     // THE CURE NAMES A PARAM THE CALLER NEVER WROTE: a name already riding the call stays out of the candidates, so the cure
@@ -654,26 +654,26 @@ export function bindCall(reader: CallReader, address: string, carrier: string, w
     throw new CallRefusal("param-unknown", `${bare(address)} takes no param "${key}"${near ? `; the nearest: ${near}` : ""} (its takes: ${[...names].join(" · ")})`,
       near ? cureCall(word, { ...rest, [near]: params[key] }) : undefined);
   }
-  const bound: Record<string, unknown> = surface === "cli" ? cliValuesOf(address, word, params, rows) : { ...params };
+  const bound: Record<string, unknown> = surface === "cli" ? cliValuesOf(address, word, params, lines) : { ...params };
   const present = (n: string): boolean => bound[n] !== undefined;
-  for (const row of rows) {
-    const fallback = row.params["default"];
-    if (fallback === undefined || present(row.name)) continue;
-    const choice = groupOf(row, "one-of");
+  for (const line of lines) {
+    const fallback = line.params["default"];
+    if (fallback === undefined || present(line.name)) continue;
+    const choice = groupOf(line, "one-of");
     if (choice !== null && choice.some((m) => present(m) || params[m] !== undefined)) continue;
-    bound[row.name] = fallback;
+    bound[line.name] = fallback;
   }
   // THE TIME OF THE ACT (the call host's clock seam): a `takes/time needs/always` arg the caller leaves unnamed reads the
   // host's `now` once, on any surface, as testimony of when the act happened; the core reads no clock and the time decides nothing.
   if (now !== undefined) {
-    for (const row of all) {
-      if (row.params["takes"] === "time" && row.params["needs"] === "always" && !present(row.name) && params[row.name] === undefined) bound[row.name] = now();
+    for (const line of all) {
+      if (line.params["takes"] === "time" && line.params["needs"] === "always" && !present(line.name) && params[line.name] === undefined) bound[line.name] = now();
     }
   }
   const seen = new Set<string>();
-  for (const row of rows) {
-    if (seen.has(row.name)) continue;
-    const choice = groupOf(row, "one-of");
+  for (const line of lines) {
+    if (seen.has(line.name)) continue;
+    const choice = groupOf(line, "one-of");
     if (choice !== null) {
       for (const m of choice) seen.add(m);
       const riding = choice.filter(present);
@@ -686,7 +686,7 @@ export function bindCall(reader: CallReader, address: string, carrier: string, w
       }
       continue;
     }
-    const together = groupOf(row, "all-of");
+    const together = groupOf(line, "all-of");
     if (together !== null) {
       for (const m of together) seen.add(m);
       const riding = together.filter(present);
@@ -697,52 +697,52 @@ export function bindCall(reader: CallReader, address: string, carrier: string, w
       }
       continue;
     }
-    seen.add(row.name);
-    const needs = row.params["needs"];
-    if ((needs === "required" || needs === "always") && !present(row.name)) {
-      throw new CallRefusal("param-needed", `${bare(address)} needs ${row.name}`, cureCall(word, { ...bound, [row.name]: `<${row.name}>` }));
+    seen.add(line.name);
+    const needs = line.params["needs"];
+    if ((needs === "required" || needs === "always") && !present(line.name)) {
+      throw new CallRefusal("param-needed", `${bare(address)} needs ${line.name}`, cureCall(word, { ...bound, [line.name]: `<${line.name}>` }));
     }
   }
   return bound;
 }
 
 /**
- * THE ACT A CARRIER BRINGS (landing 13): the action tiddler a skin row of the carrier names (`acts/<title>`), the tw5 row's
- * first, else any row's; null where none names one. The registry's `carrier-act` runs it live on the engine.
+ * THE ACT A CARRIER BRINGS (landing 13): the action tiddler a skin line of the carrier names (`acts/<title>`), the tw5 line's
+ * first, else any line's; null where none names one. The registry's `carrier-act` runs it live on the engine.
  */
 export function carrierActOf(reader: CallReader, carrier: string): string | null {
-  const rows = skinRows(reader.textOf, carrier).filter((r) => (r.params["acts"] ?? "").trim() !== "");
-  const row = rows.find((r) => r.name === "tw5") ?? rows[0];
-  return row ? (row.params["acts"] ?? "").trim() : null;
+  const lines = skinLines(reader.textOf, carrier).filter((r) => (r.params["acts"] ?? "").trim() !== "");
+  const line = lines.find((r) => r.name === "tw5") ?? lines[0];
+  return line ? (line.params["acts"] ?? "").trim() : null;
 }
 
-/** True where a skin row of the carrier names `handler/host`: the host runs the door, outside the registry. */
+/** True where a skin line of the carrier names `handler/host`: the host runs the door, outside the registry. */
 export function hostHandled(reader: CallReader, carrier: string): boolean {
-  return skinRows(reader.textOf, carrier).some((r) => r.params["handler"] === "host");
+  return skinLines(reader.textOf, carrier).some((r) => r.params["handler"] === "host");
 }
 
 /**
- * WHO RUNS A CARRIER'S DOOR ON ONE SURFACE: the surface's own skin row names it (`handler/host` or `handler/seat`); a row naming
- * neither, or no row at all, takes `host` where any row of the carrier names `handler/host`, else the registry (null).
+ * WHO RUNS A CARRIER'S DOOR ON ONE SURFACE: the surface's own skin line names it (`handler/host` or `handler/seat`); a line naming
+ * neither, or no line at all, takes `host` where any line of the carrier names `handler/host`, else the registry (null).
  */
 export function handlerOf(reader: CallReader, carrier: string, surface: AffordSurface): "host" | "seat" | null {
-  const rows = skinRows(reader.textOf, carrier);
-  const named = rows.find((r) => r.name === surface)?.params["handler"];
+  const lines = skinLines(reader.textOf, carrier);
+  const named = lines.find((r) => r.name === surface)?.params["handler"];
   if (named === "host" || named === "seat") return named;
-  return rows.some((r) => r.params["handler"] === "host") ? "host" : null;
+  return lines.some((r) => r.params["handler"] === "host") ? "host" : null;
 }
 
-/** True where the door that runs the carrier on this surface says it walks a dry path (`dry/walks` on its skin row). */
+/** True where the door that runs the carrier on this surface says it walks a dry path (`dry/walks` on its skin line). */
 export function walksDry(reader: CallReader, carrier: string, surface: AffordSurface): boolean {
-  const rows = skinRows(reader.textOf, carrier);
-  const own = rows.find((r) => r.name === surface);
-  const door = own?.params["handler"] === "host" || own?.params["handler"] === "seat" ? own : rows.find((r) => r.params["handler"] === "host");
+  const lines = skinLines(reader.textOf, carrier);
+  const own = lines.find((r) => r.name === surface);
+  const door = own?.params["handler"] === "host" || own?.params["handler"] === "seat" ? own : lines.find((r) => r.params["handler"] === "host");
   return door?.params["dry"] === "walks";
 }
 
 /**
  * THE DEPTH A CALL ASKS (landing 6): the bound `mu` read to a carry and looked up against the cells the carrier's `#/takes`
- * tables (`cell` rows, the shared slots it calls by `kahea` read in place). A fault refuses with its cure as a call sigil: the
+ * tables (`cell` lines, the shared slots it calls by `kahea` read in place). A fault refuses with its cure as a call sigil: the
  * nearest cell's words in `mu`, or the plain call with no `mu` (the read gradient).
  */
 export function muOfCall(reader: CallReader, carrier: string, word: string, bound: Readonly<Record<string, unknown>>): MuCall {
@@ -757,13 +757,13 @@ export function muOfCall(reader: CallReader, carrier: string, word: string, boun
   if (isMuFault(reading)) return refuse(reading);
   const next = reading.then === null ? null : cureCall(word, { ...bound, mu: muWordsOf(reading.then) });
   if (!isDryCarry(reading.carry)) return { ...reading, next };
-  const hints = seatHintRows(reader.textOf, carrier).map(({ entity, name, params, role }): SeatHint => ({ entity, name, params, role }));
+  const hints = seatHintLines(reader.textOf, carrier).map(({ entity, name, params, role }): SeatHint => ({ entity, name, params, role }));
   return { ...reading, next, hints };
 }
 
-/** The `cell` rows of a carrier's `#/takes`, the shared slots it calls by `kahea` read in place. */
-function takesCells(reader: CallReader, carrier: string): HasRow[] {
-  return takesRows(reader.textOf, carrier, "cell");
+/** The `cell` lines of a carrier's `#/takes`, the shared slots it calls by `kahea` read in place. */
+function takesCells(reader: CallReader, carrier: string): HasLine[] {
+  return takesLines(reader.textOf, carrier, "cell");
 }
 
 /** RESOLVE AND BIND: the whole plan, read over the live stack; a `mu` param meets the carrier's cells. */
@@ -882,7 +882,7 @@ export function stampAnswer(answer: Record<string, unknown>, address: string, re
 
 /** The answer a host-run (or seat-run) door gives: the plan itself, so that host runs the door with the bound params. */
 export function hostAnswer(plan: CallPlan, receipt: CallReceipt): Record<string, unknown> {
-  // THE HOST RUNS ITS DOOR WITH THE BOUND PARAMS: a dry carry reaches only a door whose row names `dry/walks`, and refuses here
+  // THE HOST RUNS ITS DOOR WITH THE BOUND PARAMS: a dry carry reaches only a door whose line names `dry/walks`, and refuses here
   // otherwise, before the host sees a plan.
   if (isDryPlan(plan) && plan.dryWalks !== true) throw dryUnwalked(plan);
   return muAnswer(stampAnswer({ handler: plan.seat === true ? "seat" : "host", address: plan.address, params: plan.params }, plan.address, receipt), plan);
@@ -944,7 +944,7 @@ export async function voicedRefusal(fault: unknown, reader: CallReader, voice: C
 
 /** The refusal an address with no reactor and no host door answers. */
 export function unhandled(plan: CallPlan): CallRefusal {
-  return new CallRefusal("affordance-unhandled", `no reactor answers ${plan.address} and no skin row of ${plan.carrier} names handler/host or an acts/ tiddler`,
+  return new CallRefusal("affordance-unhandled", `no reactor answers ${plan.address} and no skin line of ${plan.carrier} names handler/host or an acts/ tiddler`,
     cureCall("get", { title: `${plan.carrier}#/skins` }));
 }
 

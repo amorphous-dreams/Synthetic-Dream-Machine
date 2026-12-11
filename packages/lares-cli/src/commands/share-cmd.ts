@@ -4,26 +4,26 @@
  *   lares bag share <bag> [read=<names>] [write=<names>] [read-remove=<names>] [write-remove=<names>] [note=<why>] [face=N]
  *   lares wiki share <wiki> [read=<names>] [write=<names>] [read-remove=<names>] [write-remove=<names>] [note=<why>] [workspace=<name>]
  *
- * A LINE NAMES ITS DELTA: `read=`/`write=` add names beside the row's standing ones, `read-remove=`/`write-remove=` take
+ * A LINE NAMES ITS DELTA: `read=`/`write=` add names beside the entry's standing ones, `read-remove=`/`write-remove=` take
  * names out, and what the line leaves unnamed (the other list, the note, the workspace, the owner) stands. The same line run
- * twice writes the same row; the echo prints the resolved row.
- *   lares bag share list=true        every row, and the one resolver's answer per bag: who reads, who writes, who waits
- *   lares bag share list=true json=true each row AS WRITTEN (its read and write title lists, `*` kept, its note, workspace and
- *                                 owner), beside the resolver's answer (`resolved`): a re-grant reads the row's own policy here
- *   lares bag share <bag> remove=true · lares wiki share <wiki> remove=true   unshare: the row leaves the file and the vessel state
+ * twice writes the same entry; the echo prints the resolved entry.
+ *   lares bag share list=true        every entry, and the one resolver's answer per bag: who reads, who writes, who waits
+ *   lares bag share list=true json=true each entry AS WRITTEN (its read and write title lists, `*` kept, its note, workspace and
+ *                                 owner), beside the resolver's answer (`resolved`): a re-grant reads the entry's own policy here
+ *   lares bag share <bag> remove=true · lares wiki share <wiki> remove=true   unshare: the entry leaves the file and the vessel state
  *
- * ONE ROW PER SLUG: a share of the other kind over a standing row refuses `share-kind-standing` and writes nothing; unshare
- * that row first through its own kind's door (`remove=true`).
+ * ONE ENTRY PER SLUG: a share of the other kind over a standing entry refuses `share-kind-standing` and writes nothing; unshare
+ * that entry first through its own kind's door (`remove=true`).
  *
  * Names are face PET-NAMES as a title list (`a b [[c d]]`), `*` for every face, or empty; `hN` (and `face=N`, which adds
- * face N to the readers) resolve to that face's pet-name, so a row always names faces by pet-name. The row writes through
+ * face N to the readers) resolve to that face's pet-name, so an entry always names faces by pet-name. The entry writes through
  * to `$LAR_ROOT/config/share.tid` (it survives a re-founding; a person edits it by hand, and the next boot reconciles it in,
  * the file winning) and, with a vessel standing, into the vessel's fixed-title state (`share-set`); then the operator's hand lands it
- * (`share-apply`): each lit grantee takes the bag's row by reference and a delegation from the owner's hive, and a grant whose
+ * (`share-apply`): each lit grantee takes the bag's entry by reference and a delegation from the owner's hive, and a grant whose
  * face stands shut waits behind an opaque flag until it lights.
  *
  * A WIKI'S SHARE RIDES A PRIVATE CABAL (cabal-realm#/the-working-layer): the landing founds (once) a cabal realm of the faces the
- * row names, whose working layer (the wiki's shared working layer, one CRDT) every member face syncs. `workspace=<name>` rests
+ * entry names, whose working layer (the wiki's shared working layer, one CRDT) every member face syncs. `workspace=<name>` rests
  * the working layer's plaintext mirror in the operator-configured directory the host shim binds at `/lar/workspaces/<name>`, else
  * under `<root>/realms/<pet name>/wikis/<slug>`. The daemon wiki refuses (`share-face-private`).
  *
@@ -75,44 +75,44 @@ export function shareDelta(standing: string, add: string, drop: string): string 
 }
 
 /**
- * What `list=true json=true` prints: each row as `config/share.tid` holds it (the policy a re-grant keeps: `*` stays `*`, a pet-name
+ * What `list=true json=true` prints: each entry as `config/share.tid` holds it (the policy a re-grant keeps: `*` stays `*`, a pet-name
  * no face carries yet stays named, the note, workspace and owner ride), and beside it the resolver's answer by handle index.
  */
-export function shareListJson(rows: readonly ShareEntry[], faces: readonly ShareFace[]): { rows: Array<ShareEntry & { resolved: { read: number[]; write: number[]; waiting: string[] } }> } {
+export function shareListJson(entries: readonly ShareEntry[], faces: readonly ShareFace[]): { entries: Array<ShareEntry & { resolved: { read: number[]; write: number[]; waiting: string[] } }> } {
   return {
-    rows: rows.map((row) => {
-      const a = resolveShare({ bag: shareEntryBag(row), rows, faces });
-      return { ...row, resolved: { read: [...a.read], write: [...a.write], waiting: [...a.waiting] } };
+    entries: entries.map((entry) => {
+      const a = resolveShare({ bag: shareEntryBag(entry), entries: entries, faces });
+      return { ...entry, resolved: { read: [...a.read], write: [...a.write], waiting: [...a.waiting] } };
     }),
   };
 }
 
-/** The lines `list=true` prints: each row and the one resolver's answer. */
+/** The lines `list=true` prints: each entry and the one resolver's answer. */
 /**
- * THE FACES A LINE TOOK OUT: each face the standing row reads for that the narrowed row leaves out of its readers, and each it
- * writes for that the narrowed row leaves out of its writers (a writer demoted to a reader), by handle index. The row's owner
+ * THE FACES A LINE TOOK OUT: each face the standing entry reads for that the narrowed entry leaves out of its readers, and each it
+ * writes for that the narrowed entry leaves out of its writers (a writer demoted to a reader), by handle index. The entry's owner
  * never counts.
  */
-export function retractedFaces(prior: ShareEntry, row: ShareEntry, priorRows: readonly ShareEntry[], nextRows: readonly ShareEntry[], faces: readonly ShareFace[]): number[] {
-  const before = resolveShare({ bag: shareEntryBag(prior), rows: priorRows, faces });
-  const after = resolveShare({ bag: shareEntryBag(row), rows: nextRows, faces });
-  const owner = faces.find((f) => f.petname !== null && f.petname === row.owner)?.handleIndex;
+export function retractedFaces(prior: ShareEntry, entry: ShareEntry, priorEntries: readonly ShareEntry[], nextEntries: readonly ShareEntry[], faces: readonly ShareFace[]): number[] {
+  const before = resolveShare({ bag: shareEntryBag(prior), entries: priorEntries, faces });
+  const after = resolveShare({ bag: shareEntryBag(entry), entries: nextEntries, faces });
+  const owner = faces.find((f) => f.petname !== null && f.petname === entry.owner)?.handleIndex;
   return before.read.filter((i) => i !== owner && (!after.read.includes(i) || (before.write.includes(i) && !after.write.includes(i))));
 }
 
-/** The resolver's answer for one row, each face by pet-name and handle (`the referee (h2)`). */
-function resolvedOf(row: ShareEntry, rows: readonly ShareEntry[], faces: readonly ShareFace[]): { read: string; write: string; waiting: readonly string[] } {
+/** The resolver's answer for one entry, each face by pet-name and handle (`the referee (h2)`). */
+function resolvedOf(entry: ShareEntry, entries: readonly ShareEntry[], faces: readonly ShareFace[]): { read: string; write: string; waiting: readonly string[] } {
   const label = (i: number): string => { const f = faces.find((x) => x.handleIndex === i); return f?.petname ? `${f.petname} (h${i})` : `h${i}`; };
-  const a = resolveShare({ bag: shareEntryBag(row), rows, faces });
+  const a = resolveShare({ bag: shareEntryBag(entry), entries: entries, faces });
   return { read: a.read.map(label).join(", ") || "(none named)", write: a.write.map(label).join(", ") || "(none named)", waiting: a.waiting };
 }
 
-export function shareListLines(rows: readonly ShareEntry[], faces: readonly ShareFace[]): string[] {
-  if (rows.length === 0) return ["share: no entry stands; house canon reads the floor for every face, and every other bag stays its owner's"];
+export function shareListLines(entries: readonly ShareEntry[], faces: readonly ShareFace[]): string[] {
+  if (entries.length === 0) return ["share: no entry stands; house canon reads the floor for every face, and every other bag stays its owner's"];
   const out: string[] = [];
-  for (const row of rows) {
-    const a = resolvedOf(row, rows, faces);
-    out.push(`${row.kind} ${row.slug}: read ${a.read} · write ${a.write}${row.note ? ` · ${row.note}` : ""}`);
+  for (const entry of entries) {
+    const a = resolvedOf(entry, entries, faces);
+    out.push(`${entry.kind} ${entry.slug}: read ${a.read} · write ${a.write}${entry.note ? ` · ${entry.note}` : ""}`);
     for (const w of a.waiting) out.push(`  waits: "${w}" names no face here; it lands when a face carries that pet-name`);
   }
   return out;
@@ -121,43 +121,43 @@ export function shareListLines(rows: readonly ShareEntry[], faces: readonly Shar
 export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DOORS): (args: ParsedArgs) => Promise<number> {
   return async (args) => {
     const text = doors.file.read();
-    let rows: ShareEntry[];
-    try { rows = text === null ? [] : parseShareFile(text); }
+    let entries: ShareEntry[];
+    try { entries = text === null ? [] : parseShareFile(text); }
     catch (e) { doors.err(`lares ${kind} share: ${e instanceof Error ? e.message : String(e)} (in ${SHARE_CONFIG_FILE})`); return 2; }
     const faces = await doors.faces().catch(() => [] as ShareFace[]);
     if (args.flags["list"] === true) {
-      if (args.flags["json"] === true) { doors.out(JSON.stringify(shareListJson(rows, faces))); return 0; }
-      for (const line of shareListLines(rows, faces)) doors.out(line);
+      if (args.flags["json"] === true) { doors.out(JSON.stringify(shareListJson(entries, faces))); return 0; }
+      for (const line of shareListLines(entries, faces)) doors.out(line);
       return 0;
     }
     const slug = args.positional[0];
     if (!slug) { doors.err(`lares ${kind} share: name the ${kind} (\`lares ${kind} share <${kind}> read=<names> [write=<names>]\`), or list=true`); return 2; }
     // A SHARE IS A PERSON'S ACT (sealed-store#/the-share-config): the gate reads the hand behind this run off its own branch, so
-    // an AI seat and a chain nothing attests alike write no row, in the file or the vessel state. A mark alone decides nothing.
+    // an AI seat and a chain nothing attests alike write no entry, in the file or the vessel state. A mark alone decides nothing.
     const hand = (doors.hand ?? (() => readOwnHand({ proveRoute: false })))();
     if ("refusal" in hand) {
       const refused = handRefusalOf(hand.refusal, { act: "a share", reads: "branch", line: `lares ${kind} share ${slug} …` });
       doors.err(`lares ${kind} share: ${handCodeOf("share-set")!}: ${refused.message} Nothing was written.`);
       return 1;
     }
-    const standing = rows.find((r) => r.slug === slug);
+    const standing = entries.find((r) => r.slug === slug);
     if (args.flags["remove"] === true) {
-      if (!standing) { doors.err(`lares ${kind} share: no row stands for ${slug}; nothing to unshare`); return 2; }
-      if (standing.kind !== kind) { doors.err(`lares ${kind} share: ${slug} stands shared as a ${standing.kind} row; unshare it through its door (\`lares ${standing.kind} share ${slug} remove=true\`)`); return 2; }
-      // THE UNSHARE TAKES THE LANDED GRANTS BACK, with the row still standing in the vessel state (the landing reads it
-      // there): the owner's hive revokes each reader the row delegated to. A grant it cannot revoke here (an owner or grantee
-      // face stands shut) still reads, so the door refuses to answer "unshared", names the slug, and leaves the row where it stands.
+      if (!standing) { doors.err(`lares ${kind} share: no entry stands for ${slug}; nothing to unshare`); return 2; }
+      if (standing.kind !== kind) { doors.err(`lares ${kind} share: ${slug} stands shared as a ${standing.kind} entry; unshare it through its door (\`lares ${standing.kind} share ${slug} remove=true\`)`); return 2; }
+      // THE UNSHARE TAKES THE LANDED GRANTS BACK, with the entry still standing in the vessel state (the landing reads it
+      // there): the owner's hive revokes each reader the entry delegated to. A grant it cannot revoke here (an owner or grantee
+      // face stands shut) still reads, so the door refuses to answer "unshared", names the slug, and leaves the entry where it stands.
       const taken = await doors.verb("share-apply", { faces: faces.map((f) => ({ handleIndex: f.handleIndex, petname: f.petname })), unshare: [slug] });
       const stillReads = Array.isArray(taken?.["standing"]) ? taken["standing"] as string[] : [];
       if (stillReads.includes(slug)) {
-        doors.err(`lares ${kind} share: ${slug} stays shared. A grant its row landed still reads, and this vessel cannot revoke it while the owner's face or a grantee's face stands shut here.`);
-        doors.err(`  The row stays in config/${SHARE_CONFIG_FILE} and the vessel state. Light the faces (\`lares pulama light N\`), then run \`lares ${kind} share ${slug} remove=true\` again.`);
+        doors.err(`lares ${kind} share: ${slug} stays shared. A grant its entry landed still reads, and this vessel cannot revoke it while the owner's face or a grantee's face stands shut here.`);
+        doors.err(`  The entry stays in config/${SHARE_CONFIG_FILE} and the vessel state. Light the faces (\`lares pulama light N\`), then run \`lares ${kind} share ${slug} remove=true\` again.`);
         return 1;
       }
-      const rest = rows.filter((r) => r.slug !== slug);
+      const rest = entries.filter((r) => r.slug !== slug);
       doors.file.write(serializeShareFile(rest));
-      doors.out(`share: ${kind} ${slug} unshared; its row leaves config/${SHARE_CONFIG_FILE}`);
-      if (taken !== null) doors.out(`  revoked: ${Number(taken["revoked"] ?? 0)} grant(s) the row had landed`);
+      doors.out(`share: ${kind} ${slug} unshared; its entry leaves config/${SHARE_CONFIG_FILE}`);
+      if (taken !== null) doors.out(`  revoked: ${Number(taken["revoked"] ?? 0)} grant(s) the entry had landed`);
       const removed = await doors.verb("share-set", { slug, remove: true });
       if (removed === null) doors.out("  no vessel stands: the next boot reconciles the file into the vessel state, the file winning");
       return 0;
@@ -165,10 +165,10 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
     try { assertShareKindFree(slug, kind, standing?.kind); } catch (e) { doors.err(`lares ${kind} share: ${e instanceof Error ? e.message : String(e)}`); return 2; }
     // A SHARE NAMES ITS DELTA (idempotent and isomorphic by intent): `read=`/`write=` add names beside the standing ones,
     // `read-remove=`/`write-remove=` take names out, and every part the line leaves unnamed (the other list, the note, the
-    // workspace, the owner) stands as the row held it. The same line run again writes the same row.
-    const prior = rows.find((r) => r.slug === slug && r.kind === kind);
+    // workspace, the owner) stands as the entry held it. The same line run again writes the same entry.
+    const prior = entries.find((r) => r.slug === slug && r.kind === kind);
     const removing = args.options["read-remove"] !== undefined || args.options["write-remove"] !== undefined;
-    if (removing && !prior) { doors.err(`lares ${kind} share: no row stands for ${slug}; read-remove= and write-remove= take names out of a standing row`); return 2; }
+    if (removing && !prior) { doors.err(`lares ${kind} share: no entry stands for ${slug}; read-remove= and write-remove= take names out of a standing entry`); return 2; }
     let read: string, write: string;
     try {
       const faceOpt = args.options["face"];
@@ -179,19 +179,19 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
     const note = args.options["note"] ?? prior?.note;
     const workspace = kind === "wiki" ? args.options["workspace"] ?? prior?.workspace : undefined;
     if (kind === "bag" && args.options["workspace"] !== undefined) { doors.err("lares bag share: workspace= names where a WIKI's working layer rests; a bag takes none"); return 2; }
-    const row: ShareEntry = { slug, kind, read, write, ...(workspace ? { workspace } : {}), ...(prior?.owner ? { owner: prior.owner } : {}), ...(note ? { note } : {}) };
-    // The row keeps its place in the file, so a line that changes nothing writes the very bytes it read.
-    const next = prior ? rows.map((r) => (r === prior ? row : r)) : [...rows.filter((r) => r.slug !== slug), row];
+    const entry: ShareEntry = { slug, kind, read, write, ...(workspace ? { workspace } : {}), ...(prior?.owner ? { owner: prior.owner } : {}), ...(note ? { note } : {}) };
+    // The entry keeps its place in the file, so a line that changes nothing writes the very bytes it read.
+    const next = prior ? entries.map((r) => (r === prior ? entry : r)) : [...entries.filter((r) => r.slug !== slug), entry];
     try { serializeShareFile(next); } catch (e) { doors.err(`lares ${kind} share: ${e instanceof Error ? e.message : String(e)}`); return 2; }
-    const unchanged = prior !== undefined && serializeShareFile([prior]) === serializeShareFile([row]);
-    // A NAME TAKEN OUT TAKES ITS GRANT BACK: each face the standing row reads for (or writes for) that the narrowed row leaves out
+    const unchanged = prior !== undefined && serializeShareFile([prior]) === serializeShareFile([entry]);
+    // A NAME TAKEN OUT TAKES ITS GRANT BACK: each face the standing entry reads for (or writes for) that the narrowed entry leaves out
     // rides the landing as a retraction, and the owner's hive revokes its landed grant (a demoted writer's read lands again).
-    const retract = prior ? retractedFaces(prior, row, rows, next, faces) : [];
-    // THE FILE FOLLOWS THE DOOR: the row rests in the file only after the vessel took it (or none stands), so a refusal leaves the bytes as they were.
-    const set = await doors.verb("share-set", shareSetArgs(row));
+    const retract = prior ? retractedFaces(prior, entry, entries, next, faces) : [];
+    // THE FILE FOLLOWS THE DOOR: the entry rests in the file only after the vessel took it (or none stands), so a refusal leaves the bytes as they were.
+    const set = await doors.verb("share-set", shareSetArgs(entry));
     doors.file.write(serializeShareFile(next));
-    // THE ECHO READS THE RESOLVED ROW, each face once (the answer `list=true` gives). A narrowing echoes once its grants left.
-    const resolved = resolvedOf(row, next, faces);
+    // THE ECHO READS THE RESOLVED ENTRY, each face once (the answer `list=true` gives). A narrowing echoes once its grants left.
+    const resolved = resolvedOf(entry, next, faces);
     const echo = `share: ${kind} ${slug} reads for ${resolved.read}, writes for ${resolved.write}; ${unchanged ? "unchanged in" : "written to"} config/${SHARE_CONFIG_FILE}`;
     if (retract.length === 0) doors.out(echo);
     if (set === null) {
@@ -200,20 +200,20 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
       if (retract.length > 0) doors.err(`  a grant a taken-out name had landed stays until a landing revokes it: run this line again with the vessel standing`);
       return 0;
     }
-    // THE OPERATOR'S HAND LANDS IT: each lit grantee takes the row by reference and a delegation from the owner's hive.
+    // THE OPERATOR'S HAND LANDS IT: each lit grantee takes the entry by reference and a delegation from the owner's hive.
     const applied = await landShares(doors, faces, retract.length > 0 ? { retract: retract.map((grantee) => ({ slug, grantee })) } : undefined);
     if (retract.length > 0 && applied !== null) {
       const still = (Array.isArray(applied["stillGranted"]) ? applied["stillGranted"] as Array<{ slug?: unknown; grantee?: unknown }> : [])
         .filter((g) => g.slug === slug && typeof g.grantee === "number").map((g) => g.grantee as number);
       if (still.length > 0) {
-        // THE ROW STANDS AS IT STOOD: the file and the vessel state take the standing row back, its grants land again, and
+        // THE ENTRY STANDS AS IT STOOD: the file and the vessel state take the standing entry back, its grants land again, and
         // the same line retries once the faces stand lit.
         if (text !== null) doors.file.write(text);
         await doors.verb("share-set", shareSetArgs(prior!));
         await landShares(doors, faces);
         const label = (i: number): string => { const f = faces.find((x) => x.handleIndex === i); return f?.petname ? `${f.petname} (h${i})` : `h${i}`; };
-        for (const i of still) doors.err(`lares ${kind} share: ${label(i)} still reads ${slug}: the grant its row landed stands, and this vessel cannot revoke it while the owner's face or that face stands shut here.`);
-        doors.err(`  The row stands as it stood in config/${SHARE_CONFIG_FILE} and the vessel state. Light the faces (\`lares pulama light N\`), then run the same line again.`);
+        for (const i of still) doors.err(`lares ${kind} share: ${label(i)} still reads ${slug}: the grant its entry landed stands, and this vessel cannot revoke it while the owner's face or that face stands shut here.`);
+        doors.err(`  The entry stands as it stood in config/${SHARE_CONFIG_FILE} and the vessel state. Light the faces (\`lares pulama light N\`), then run the same line again.`);
         return 1;
       }
       doors.out(echo);
@@ -247,7 +247,7 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
           doors.err(`lares ${kind} share: ${who} holds a seat in the working layer of ${String(w["slug"])} and took no lockbox: ${String(u.cause ?? "refused")}`);
         }
       }
-      // THE ROW KEEPS ITS OWNER, by pet-name, in the vessel-local file: after a re-founding the seed re-stands the wiki at
+      // THE ENTRY KEEPS ITS OWNER, by pet-name, in the vessel-local file: after a re-founding the seed re-stands the wiki at
       // that face's wear. The name is the human's own label, so it rests here and in the vessel state.
       const landedOwners = new Map<string, string>();
       for (const w of Array.isArray(applied["workingLayers"]) ? applied["workingLayers"] as Array<Record<string, unknown>> : []) {
@@ -270,7 +270,7 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
         } else doors.out(`  waits: "${unownedSlug}" stands in no catalog the daemon mount reads: run the daemon mount under the face that owns it (\`lares wear N\`) and share again, or stand it first (\`lares wiki init ${unownedSlug}\`)`);
       }
     }
-    for (const w of resolveShare({ bag: shareEntryBag(row), rows: next, faces }).waiting) doors.err(`  "${w}" names no face here; the entry keeps it, and it lands when a face carries that pet-name`);
+    for (const w of resolveShare({ bag: shareEntryBag(entry), entries: next, faces }).waiting) doors.err(`  "${w}" names no face here; the entry keeps it, and it lands when a face carries that pet-name`);
     return unhandedSeats > 0 ? 1 : 0;
   };
 }

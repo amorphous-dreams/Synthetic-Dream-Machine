@@ -130,14 +130,14 @@ class _Chain:
         self.next: dict = {}
         self.lexicon: list = []
 
-    def train(self, token_rows: list) -> None:
-        """Feed the scope's babbleable token rows (one row per line, kept slots removed)."""
-        for row in token_rows:
-            if not row:
+    def train(self, token_entries: list) -> None:
+        """Feed the scope's babbleable token entries (one entry per line, kept slots removed)."""
+        for entry in token_entries:
+            if not entry:
                 continue
-            self.starts.append(row[0])
-            self.lexicon.extend(row)
-            for a, b in zip(row, row[1:]):
+            self.starts.append(entry[0])
+            self.lexicon.extend(entry)
+            for a, b in zip(entry, entry[1:]):
                 self.next.setdefault(a, []).append(b)
 
     def draw_line(self, n: int, rng: random.Random) -> list:
@@ -214,7 +214,7 @@ def placebo_text(real_text: str, basename: str, seed: int = DEFAULT_SEED) -> str
                          "#source-text block — nothing to babble")
     scope_of, n_scopes = _scopes(lines, span)
 
-    # Train one chain per scope on the babbleable token rows (kept slots excluded, so the
+    # Train one chain per scope on the babbleable token entries (kept slots excluded, so the
     # lexicon carries words, never skeleton).
     chains = [_Chain() for _ in range(n_scopes)]
     for i, line in enumerate(lines):

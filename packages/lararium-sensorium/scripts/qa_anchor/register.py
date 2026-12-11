@@ -226,27 +226,27 @@ def scan_artifacts(root: Path, *, text_keys=DEFAULT_TEXT_KEYS) -> list[dict]:
     """Scan every *.json artifact under a directory tree (or a single file)."""
     root = Path(root)
     files = [root] if root.is_file() else sorted(root.rglob("*.json"))
-    rows = []
+    entries = []
     for f in files:
         try:
             sc = scan_artifact(f, text_keys=text_keys)
         except (json.JSONDecodeError, OSError):
             continue
         if sc is not None:
-            rows.append(sc)
-    return rows
+            entries.append(sc)
+    return entries
 
 
-def aggregate(rows: list[dict]) -> dict:
+def aggregate(entries: list[dict]) -> dict:
     """Median (right-skew-safe) of the separated densities across scanned artifacts."""
-    if not rows:
+    if not entries:
         return {"n": 0}
 
     def med(key):
-        return round(statistics.median([r[key] for r in rows]), 3)
+        return round(statistics.median([r[key] for r in entries]), 3)
 
     return {
-        "n": len(rows),
+        "n": len(entries),
         "med_words": med("words"),
         "med_hedge_per100": med("hedge_per100"),
         "med_booster_per100": med("booster_per100"),
@@ -289,8 +289,8 @@ def main():
     if not args.path:
         ap.error("give a path or --selftest")
     keys = tuple(args.text_keys) if args.text_keys else DEFAULT_TEXT_KEYS
-    rows = scan_artifacts(Path(args.path), text_keys=keys)
-    print(json.dumps({"aggregate": aggregate(rows), "rows": rows}, indent=2))
+    entries = scan_artifacts(Path(args.path), text_keys=keys)
+    print(json.dumps({"aggregate": aggregate(entries), "entries": entries}, indent=2))
 
 
 if __name__ == "__main__":

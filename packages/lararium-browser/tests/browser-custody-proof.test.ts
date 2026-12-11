@@ -9,12 +9,12 @@
  *            LOCKED answers the very same two readings (the proof never reads this thread's held keys); a store that holds
  *            a face's tree alone (a joined face, no place passphrase) proves by that face's own route.
  *            CONTROL: the locked store's own readers refuse `sealed-locked`, so the lock stood while the proof answered.
- *   CP2 RED  THE PROOF WRITES NOTHING AND UNLOCKS NOTHING: a census of every keystore row reads byte-identical across a
+ *   CP2 RED  THE PROOF WRITES NOTHING AND UNLOCKS NOTHING: a census of every keystore record reads byte-identical across a
  *            wrong try and a right one, and the store's custody reads locked after both.
- *   CP3      TORN CUSTODY: a sealed row with no tree reads `torn`; a tree whose bytes do not decode counts as standing and
+ *   CP3      TORN CUSTODY: a sealed record with no tree reads `torn`; a tree whose bytes do not decode counts as standing and
  *            unreadable, and proves `unverifiable` for any route. CONTROL: the same store read `held` and readable before
  *            the fault was planted.
- *   CP4      THE WELD: the proof module's row names equal the two custody modules' own.
+ *   CP4      THE WELD: the proof module's record names equal the two custody modules' own.
  *   CP5      A DATABASE WITH NO KEYSTORE reads bare, and the read creates no store in it (the open names no version).
  */
 import { expect, test } from "vitest";
@@ -32,7 +32,7 @@ const RIGHT = { kind: "passphrase", passphrase: "the holder's own passphrase" } 
 const WRONG = { kind: "passphrase", passphrase: "somebody else's guess" } as const;
 const fresh = (): string => `lares:proof-${crypto.randomUUID()}`;
 
-/** Every keystore row as its bytes or JSON, so a refusal can prove it wrote nothing. */
+/** Every keystore record as its bytes or JSON, so a refusal can prove it wrote nothing. */
 async function census(idbName: string): Promise<Record<string, string>> {
   const db = await openVesselIdb(idbName);
   try {
@@ -46,11 +46,11 @@ async function census(idbName: string): Promise<Record<string, string>> {
     return out;
   } finally { db.close(); }
 }
-async function put(idbName: string, row: string, value: Uint8Array): Promise<void> {
+async function put(idbName: string, record: string, value: Uint8Array): Promise<void> {
   const db = await openVesselIdb(idbName);
   try {
     const tx = db.transaction("keystore", "readwrite");
-    tx.objectStore("keystore").put(value, row);
+    tx.objectStore("keystore").put(value, record);
     await new Promise<void>((resolve, reject) => { tx.oncomplete = () => resolve(); tx.onerror = () => reject(tx.error); });
   } finally { db.close(); }
 }
@@ -109,10 +109,10 @@ test("CP2 RED the proof writes nothing and unlocks nothing: the keystore reads b
   expect(await readBrowserCustody(idbName), "and unlocked nothing").toMatchObject({ reading: "sealed", unlocked: false });
 });
 
-test("CP3 torn custody: a sealed row with no tree reads torn; an undecodable tree stands unreadable and proves unverifiable; CONTROL: it read held and readable first", { timeout: 120_000 }, async () => {
+test("CP3 torn custody: a sealed record with no tree reads torn; an undecodable tree stands unreadable and proves unverifiable; CONTROL: it read held and readable first", { timeout: 120_000 }, async () => {
   const torn = fresh();
   await put(torn, `${SEALED_RECORD_PREFIX}floor-rest`, new Uint8Array([1, 2, 3]));
-  expect(await readCustodyStanding(torn)).toEqual({ reading: "torn", rows: 1 });
+  expect(await readCustodyStanding(torn)).toEqual({ reading: "torn", records: 1 });
   expect(await readCustodyTrees(torn)).toEqual({ trees: 0, readable: 0 });
 
   const idbName = fresh();
@@ -121,19 +121,19 @@ test("CP3 torn custody: a sealed row with no tree reads torn; an undecodable tre
   expect(await readCustodyTrees(idbName)).toEqual({ trees: 1, readable: 1 });
   expect((await proveCustodyRoute(idbName, [RIGHT])).reading).toBe("opens");
   await put(idbName, CUSTODY_TREE_RECORD, new TextEncoder().encode("{ not a slot tree"));
-  expect(await readCustodyStanding(idbName), "the row still stands").toEqual({ reading: "held", trees: 1 });
+  expect(await readCustodyStanding(idbName), "the record still stands").toEqual({ reading: "held", trees: 1 });
   expect(await readCustodyTrees(idbName)).toEqual({ trees: 1, readable: 0 });
   expect(await proveCustodyRoute(idbName, [RIGHT])).toEqual({ reading: "unverifiable", trees: 0 });
 });
 
-test("CP4 the weld: the proof's row names equal the custody modules' own", () => {
+test("CP4 the weld: the proof's record names equal the custody modules' own", () => {
   expect(PROOF_PLACE_TREE_RECORD).toBe(CUSTODY_TREE_RECORD);
   expect(PROOF_FACE_TREE_PREFIX).toBe(FACE_TREE_PREFIX);
   expect([...PROOF_SEALED_PREFIXES].sort()).toEqual([SEALED_RECORD_PREFIX, FACE_SEALED_PREFIX, WARD_RECORD_PREFIX].sort());
   expect(PROOF_KEYSTORE).toBe("keystore");
   expect(custodyStandingOf(["catalog-url", "face-index"])).toEqual({ reading: "bare" });
   expect(custodyStandingOf(["catalog-url", `${FACE_TREE_PREFIX}00ff`, `${FACE_SEALED_PREFIX}00ff/anchor`])).toEqual({ reading: "held", trees: 1 });
-  expect(custodyStandingOf([`${WARD_RECORD_PREFIX}root/00ff/tree`])).toEqual({ reading: "torn", rows: 1 });
+  expect(custodyStandingOf([`${WARD_RECORD_PREFIX}root/00ff/tree`])).toEqual({ reading: "torn", records: 1 });
 });
 
 test("CP5 a database with no keystore reads bare, and the read creates no store in it", async () => {

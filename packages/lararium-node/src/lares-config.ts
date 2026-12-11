@@ -1,20 +1,13 @@
 /**
  * lares-config — the per-daemon resource-override reader + the composable daemon resource caps.
  *
- * An operator sites ONE daemon's corpus resources (bags · genesis · cas) away from the repo-relative
- * default by writing `<root>/config/config.json`. Genesis artifacts ride the repo checkout BY DEFAULT (tracked
- * seed), so the base stays repo-relative and a fresh clone with no config boots exactly as before; the
- * config file OVERRIDES a resource to a `~`-derived dir when the operator sites one.
+ * An operator sites corpus resources through `<root>/config/config.json` or each resource's existing
+ * environment setting. Each resource resolves independently: environment, config, then its corpus default.
+ * `LAR_ROOT` supplies the corpus root when present; otherwise `daemonCorpusRoot` names the checkout.
+ * House-state resolvers separately require a named `LAR_ROOT`.
  *
- * The reader stays PURE + well-guarded: a missing file yields an empty config (the repo-relative defaults
- * stand), a malformed file THROWS a clear error naming the path (a typo SURFACES, never silently degrades
- * the boot). The composable caps below resolve THROUGH it — each resource sites INDEPENDENTLY (a #has cap
- * the daemon carries): its OWN env var first, the config file next, else it derives off the corpus root.
- * No silent global-tree fallback — the base names the repo checkout EXPLICITLY, never $HOME.
- *
- * This mirrors the CLI env-contract shape (lares-cli `env.ts`), on the daemon side: the CLI corpus-root
- * THROWS when unsited (an operator points each daemon), whereas the daemon DEFAULTS repo-relative because
- * the genesis seed lives in the checkout — so a headless boot needs no config to stand.
+ * Genesis resolves through `genesis-resolve`: explicit/configured locations, a corpus seed, then shipped
+ * genesis read in place. An absent config supplies no overrides; malformed config throws with its path.
  */
 
 import { existsSync, readFileSync } from "node:fs";
@@ -83,7 +76,7 @@ function projectionMap(cfg: LaresConfig, key: "temp"): Readonly<Record<string, u
 }
 
 /** The wiki slugs whose user temp layer the operator consents to project: each `projection.temp.<slug>` set true.
- *  A non-boolean row throws. */
+ *  A non-boolean entry throws. */
 export function tempConsentedSlugs(cfg: LaresConfig): string[] {
   const out: string[] = [];
   for (const [slug, value] of Object.entries(projectionMap(cfg, "temp"))) {
@@ -162,7 +155,7 @@ export function loadLaresConfig(given?: string): LaresConfig {
     if (err instanceof HouseRootUnnamed) return {};   // no house root named — no house config to read
     throw err;
   }
-  if (!existsSync(path)) return {};   // no override sited — the repo-relative defaults stand
+  if (!existsSync(path)) return {};   // no override sited — the resource resolvers choose their defaults
   let raw: string;
   try {
     raw = readFileSync(path, "utf8");
@@ -215,12 +208,12 @@ export function originDeclaration(cfg: LaresConfig = loadLaresConfig()): Explici
 
 // ── The composable daemon resource caps ───────────────────────────────────────────────────────────
 // Each resource sites INDEPENDENTLY: its OWN env var (ephemeral) → the config file (per-daemon) →
-// derives off the repo-relative corpus root (genesis artifacts stay checked-in by default). Precedence:
-// env > config > repo-default. The config arg stays injectable so a caller reads the file ONCE per boot
+// derives off the corpus root (genesis separately permits shipped fallback). Precedence:
+// env > config > corpus-default. The config arg stays injectable so a caller reads the file ONCE per boot
 // and threads it, and so the resolvers test deterministically.
 
-/** The daemon corpus root — `LAR_ROOT` (isolated instance) else the repo checkout. Genesis artifacts
- *  ride the repo BY DEFAULT, so the base stays repo-relative; per-resource overrides sit BELOW it. */
+/** The daemon corpus root — `LAR_ROOT` when present, else the repo checkout. Resource resolvers follow it;
+ *  genesis separately permits the shipped seed fallback. */
 export function daemonCorpusRoot(): string {
   return process.env["LAR_ROOT"] ?? repoRoot;
 }

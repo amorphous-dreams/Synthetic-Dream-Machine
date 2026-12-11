@@ -15,9 +15,9 @@ import { ContentKeyNotHeld, InMemoryEventStore, KeyhiveProvider, PrekeySecretAbs
 const BAG = "lar:///probe.recard.bag";
 const text = (s: string): Uint8Array => new TextEncoder().encode(s);
 
-function ledgerOf(): BagDocLedger & { readonly rows: Map<string, string> } {
-  const rows = new Map<string, string>();
-  return { rows, get: async (bag) => rows.get(bag) ?? null, put: async (bag, docId) => { rows.set(bag, docId); } };
+function ledgerOf(): BagDocLedger & { readonly entries: Map<string, string> } {
+  const entries = new Map<string, string>();
+  return { entries, get: async (bag) => entries.get(bag) ?? null, put: async (bag, docId) => { entries.set(bag, docId); } };
 }
 
 /** One before-the-card stand: restore, replay, register, Archive taken BEFORE its card. */

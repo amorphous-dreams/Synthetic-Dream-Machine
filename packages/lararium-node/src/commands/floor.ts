@@ -10,10 +10,10 @@
  *                  the rest's own (a key that stands answers null); a refusal gates every write and no read;
  *   · `genesis`  — the oracle island at its deterministic address (`floorGenesisDocUrl`, the address the boot materializes it
  *                  under): no file names it, so this door reads the same source the standing vessel's composition reads;
- *   · `rows`     — the Nexus's publication board, as this vessel's replica carries it (a member holding the charter reads it);
+ *   · `records`     — the Nexus's publication board, as this vessel's replica carries it (a member holding the charter reads it);
  *   · `fetchCas` — this vessel's own CAS, then a porch where the person names one (`porch=<origin>`: `<origin>/cas/<cid>`);
  *   · `stage`    — this vessel's own CAS, so the next island boot resolves the accepted floor locally;
- *   · `mount`    — the standing vessel rewrites each recipe's floor row in the floor document (`floorSwap`), and the daemon
+ *   · `mount`    — the standing vessel rewrites each recipe's floor record in the floor document (`floorSwap`), and the daemon
  *                  island and every live wiki swap on that document's change; an island the floor moved code under carries
  *                  the reboot alert. A direct act holds no live island: the accepted floor mounts at the next boot.
  *
@@ -62,7 +62,7 @@ import { nodeNexusIsland } from "../nexus-standing.js";
 import { larBootstrapPath } from "../vessel-paths.js";
 import { daemonGenesisDir } from "../lares-config.js";
 import { foundingRecordLine, readFoundingRecordTruths, type FoundingRecordTruths } from "../genesis-truths.js";
-import { readFloorDrifts, type FloorDriftRow } from "../floor-card.js";
+import { readFloorDrifts, type FloorDriftEntry } from "../floor-card.js";
 import { readFloorShadowFileTold } from "../floor-shadow-file.js";
 import { adoptFloorSeed, settleLocalFloor, type FloorAdoptOutcome, type FloorLocalAct, type FloorPin } from "@lararium/mesh/floor-pin";
 
@@ -104,12 +104,12 @@ export interface NodeFloorOptions {
   readonly aid?:     string;
   /** A porch origin to fetch floor bytes from where this vessel's CAS lacks them. */
   readonly porch?:   string;
-  /** The standing vessel's floor rows, answering each row it moved; absent on a direct act (no live island). */
+  /** The standing vessel's floor records, answering each record it moved; absent on a direct act (no live island). */
   readonly floorSwap?: (manifest: string) => Promise<readonly FloorMountMove[]>;
   readonly fetchFn?: typeof fetch;
   /** The genesis dir whose seed reads as the offer; absent, the daemon's own resolution (`daemonGenesisDir`). */
   readonly genesisDir?: string;
-  /** The vessel store dir whose floor shadow tally the shadow row reads; absent, the row reads no tally. */
+  /** The vessel store dir whose floor shadow tally the shadow record reads; absent, the record reads no tally. */
   readonly storageDir?: string | undefined;
   /** The standing composition's floor key answer; absent (a direct act), the Repo's rest answers. */
   readonly floorKey?: (() => FloorKeyRefusal | null) | undefined;
@@ -142,7 +142,7 @@ export async function nodeFloorPorts(opts: NodeFloorOptions): Promise<FloorPinPo
     home: daemon, nexus, genesisManifest,
     floorKey: opts.floorKey ?? (() => floorKeyStandsOn(opts.repo) ? null : "vessel-locked"),
     requiredBlobIds: floorRequiredBlobIds(island?.blobs),
-    rows: async () => floorReleaseEntriesFromBoard(board.doc()),
+    entries: async () => floorReleaseEntriesFromBoard(board.doc()),
     boardHeads: () => { const d = board.doc(); return d ? A.getHeads(d as never) : []; },
     fetchCas: async (cid) => {
       const local = readVerifiedCasBlobFromFs(cid, opts.casDir);
@@ -169,8 +169,8 @@ export type FloorStatusRead = Partial<FloorStatus> & {
   readonly genesis: FoundingRecordTruths & { readonly line: string };
   /** The Nexus part's refusal, by name, where this place stands in no charter. */
   readonly nexusRefused?: { readonly refusal: string; readonly message: string };
-  /** The four drifts, each by its own word (`floor-card`): the lay's lag rows read at the CLI, which holds the disk. */
-  readonly drifts: readonly FloorDriftRow[];
+  /** The four drifts, each by its own word (`floor-card`): the lay's lag records read at the CLI, which holds the disk. */
+  readonly drifts: readonly FloorDriftEntry[];
   /** The floor shadow tally the vessel's boots kept; null where none stands. */
   readonly floorShadow: FloorShadowTally | null;
   /** Why the tally reads nowhere where its file stands corrupt; absent where it reads or no file stands. */
@@ -219,7 +219,7 @@ export async function runFloorStatus(opts: NodeFloorOptions): Promise<FloorStatu
     : { ...status!, genesis, drifts, floorShadow, ...("corrupt" in shadowRead && shadowRead.corrupt ? { floorShadowWhy: shadowRead.corrupt } : {}) };
 }
 
-/** `lares vessel floor accept [<release-cid>]`: the outcome, and each island floor row it moved. A shut floor key refuses by name. */
+/** `lares vessel floor accept [<release-cid>]`: the outcome, and each island floor record it moved. A shut floor key refuses by name. */
 export async function runFloorAccept(opts: NodeFloorOptions & { readonly target?: string }): Promise<FloorAcceptOutcome & { readonly swapped: readonly FloorMountMove[] }> {
   const ports = await nodeFloorPorts(opts);
   const out = await acceptFloorRelease(ports, opts.target);
@@ -237,7 +237,7 @@ export async function runFloorAdopt(opts: NodeFloorOptions & { readonly seedCid:
   return { ...out, swapped: ports.swapped };
 }
 
-/** `floor adopt confirm=true | revert=true`: the local floor settles by the hand's act, a forward row either way. */
+/** `floor adopt confirm=true | revert=true`: the local floor settles by the hand's act, a forward record either way. */
 export async function runFloorSettle(opts: NodeFloorOptions & { readonly act: "confirm" | "revert" }): Promise<FloorLocalAct & { readonly prior?: FloorPin }> {
   const ports = await nodeFloorPorts(opts);
   return settleLocalFloor(ports, opts.act);

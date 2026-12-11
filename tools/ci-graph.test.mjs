@@ -35,12 +35,12 @@ jobs:
     needs: [a, gate]
 `;
 
-test("G0 CONTROL: the reader counts a planted graph's width and total (a, three b rows and the gate; c waits on both)", () => {
+test("G0 CONTROL: the reader counts a planted graph's width and total (a, three b vectors and the gate; c waits on both)", () => {
   const n = graphNumbers("x.yml", { "x.yml": planted });
   assert.equal(n.total, 6);
-  // a, b#1..3 stand free of each other: 4 wide. The gate waits on the b rows, so {a, gate} is 2; c waits on all.
+  // a, b#1..3 stand free of each other: 4 wide. The gate waits on the b vectors, so {a, gate} is 2; c waits on all.
   assert.equal(n.concurrent, 4);
-  assert.deepEqual(readJobs(planted).map((j) => [j.id, j.rows, j.needs]), [["a", 1, []], ["b", 3, []], ["gate", 1, ["b"]], ["c", 1, ["a", "gate"]]]);
+  assert.deepEqual(readJobs(planted).map((j) => [j.id, j.vectors, j.needs]), [["a", 1, []], ["b", 3, []], ["gate", 1, ["b"]], ["c", 1, ["a", "gate"]]]);
   assert.equal(widestConcurrent([]), 0);
 });
 
@@ -91,7 +91,7 @@ test("G2c RED: the merge queue raises ONE full CI run per group, and held-out wa
   assert.ok(!triggers(heldOut).includes("merge_group"), "held-out rides the queue: its container cells would hold every group past the CI verdict");
 });
 
-test("G3a CONTROL: held-out holds its cells to the cap already (the row retires: it read green at the cut)", () => {
+test("G3a CONTROL: held-out holds its cells to the cap already (the vector retires: it read green at the cut)", () => {
   const text = readFileSync(join(ROOT, ".github/workflows/held-out.yml"), "utf8");
   const parallel = Number(/^ {6}max-parallel:\s*(\d+)\s*$/m.exec(text)?.[1]);
   assert.ok(Number.isInteger(parallel) && parallel <= CAP, `held-out cells run ${parallel} at once (cap ${CAP})`);

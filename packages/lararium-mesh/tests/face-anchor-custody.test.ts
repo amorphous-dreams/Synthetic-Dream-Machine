@@ -8,14 +8,14 @@ describe("face anchor custody", () => {
   };
   const anchor = mintFaceAnchor({ personaGroup: "group-a", personaKelPrefix: "kel-a", personaRootDid: "0xabc", edge: { id: "edge-a" }, leaseEpoch: 2 });
 
-  it("RED: a malformed held row refuses by name, while an absent row stays absent", async () => {
+  it("RED: a malformed held record refuses by name, while an absent record stays absent", async () => {
     const custody = records();
     expect(await loadFaceAnchor(custody, "group-a")).toBeNull();
     await custody.write("group-a", new TextEncoder().encode("{"));
-    await expect(loadFaceAnchor(custody, "group-a")).rejects.toThrow(/malformed row for group-a/);
+    await expect(loadFaceAnchor(custody, "group-a")).rejects.toThrow(/malformed record for group-a/);
   });
 
-  it("CONTROL: a valid anchor returns from its PersonaGroup row", async () => {
+  it("CONTROL: a valid anchor returns from its PersonaGroup record", async () => {
     const custody = records();
     await keepFaceAnchor(custody, anchor);
     expect(await requireFaceAnchor(custody, "group-a")).toEqual(anchor);

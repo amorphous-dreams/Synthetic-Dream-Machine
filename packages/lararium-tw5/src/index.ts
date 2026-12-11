@@ -172,8 +172,9 @@ export type { DaemonBehaviorOptions } from "./daemon-behavior.js";
 export { seedDaemonUiTiddlers, makeSwitcherStateReactor, DAEMON_UI_TIDDLERS, SWITCHER_STATE_TITLE, LARES_SURFACE_STATE, LARES_SURFACE_TAG } from "./daemon-ui-tiddlers.js";
 export { KAHUA_SHADOW_PREFIX, kahuaShadowTitle, kahuaShadowOf, type KahuaShadow } from "./kahua-shadow.js";
 export { librarySlotUrl, kahuaLayerStore, liveKahuaFace, type LiveKahuaFace } from "./kahua-layer.js";
+export { makeHandStateReactor, HAND_STATE_PREFIX, HAND_STATES, type HandState } from "./daemon-hand-tiddlers.js";
 export { seedDaemonPersonaTiddlers, makePersonaStateReactor, DAEMON_PERSONA_TIDDLERS, PERSONA_STATE_TITLE } from "./daemon-persona-tiddlers.js";
-export { seedDaemonCircleTiddlers, makeCircleStateReactor, DAEMON_CIRCLE_TIDDLERS, CIRCLE_STATE_TITLE } from "./daemon-circle-tiddlers.js";
+export { seedDaemonCircleTiddlers, DAEMON_CIRCLE_TIDDLERS, CIRCLE_STATE_TITLE } from "./daemon-circle-tiddlers.js";
 export { seedDaemonFlowTiddlers } from "./daemon-flow-tiddlers.js";
 export { seedDaemonProtocol } from "./daemon-protocol-seed.js";
 export { seedDaemonLawTiddlers, DAEMON_LAW_TIDDLERS, LAW_PINS_TITLE, LAW_PINS_DEFAULT, LAW_CANON_BAG_PATTERN, LAW_PINS_FILTER, LAW_INDEX_FILTER, lawStandsFilter, LAW_BOOT_SEED, LAW_MU_ROOT } from "./daemon-law-tiddlers.js";
@@ -219,7 +220,7 @@ export type { CabalRealmVerbOptions, ResolveDaemonStore } from "./cabal-realm-ve
 export { makeInitWikiReactor, makeRetireWikiReactor, WikiRetireRefusal } from "./wiki-mint-handlers.js";
 export { makeDraftReactor, makePruneStaleReactor }    from "./wiki-draft-handlers.js";
 export { makeMemeGetReactor, makeMemeListReactor, makeMemeProjectReactor, memeVerbOptions } from "./meme-verbs.js";
-export { READ_PAGE_BYTES, rankAsked, hasLine, param, pagePlaneRows, tagTokens, carrierSlots, carrierSlotText, pageCarrier, memeGradient, slotHasLines, type ApertureEcho, type CarrierSlot, type MemeGradient } from "./read-gradient.js";
+export { READ_PAGE_BYTES, rankAsked, hasLine, param, pagePlaneEntries, tagTokens, carrierSlots, carrierSlotText, pageCarrier, memeGradient, slotHasLines, type ApertureEcho, type CarrierSlot, type MemeGradient } from "./read-gradient.js";
 export type { MemeVerbOptions } from "./meme-verbs.js";
 // The tiddler door: every TiddlyWiki act over one record or one wiki's engine, on the anchor (wiki-surface-scout, lane 1).
 export {

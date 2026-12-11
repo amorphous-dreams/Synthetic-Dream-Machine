@@ -11,10 +11,10 @@
 
 import { describe, test, expect, vi } from "vitest";
 import { createHash } from "node:crypto";
-import { installLazyResolver, skinnyCid, type CarrierResolver } from "../src/lazy-resolver.js";
+import { LAZY_RESOLVES_IN_FLIGHT, installLazyResolver, skinnyCid, type CarrierResolver } from "../src/lazy-resolver.js";
 import { cidUri } from "@lararium/mesh/lar-uris";
 import type { LarTiddlerChange } from "@lararium/mesh/tiddler-store";
-import { FLOOR_CID_FIELD, SKINNY_FIELD, floorBagOfRows } from "@lararium/mesh/floor-bag";
+import { FLOOR_CID_FIELD, SKINNY_FIELD, floorBagOfTiddlers } from "@lararium/mesh/floor-bag";
 import { floorEnvelopeBytes } from "@lararium/mesh/floor-envelope";
 import { FLOOR_HYDRATOR, wikiMemeSink } from "../src/place-meme.js";
 
@@ -23,7 +23,7 @@ const bytesOf = (s: string) => new TextEncoder().encode(s);
 const flush = () => new Promise<void>((r) => setImmediate(r));
 
 /** A minimal wiki + $tw.lares stand-in — enough surface for the resolver, no TW5 boot. `config`
- *  carries TW5's registry rows a suite needs (the base64 re-encode reads `contentTypeInfo`). */
+ *  carries TW5's registry entries a suite needs (the base64 re-encode reads `contentTypeInfo`). */
 function makeFakeEngine(config: { contentTypeInfo?: Record<string, { encoding?: string }> } = {}) {
   const tiddlers = new Map<string, { fields: Record<string, unknown> }>();
   let lazyHandler: ((t: string) => void) | null = null;
@@ -219,11 +219,11 @@ describe("installLazyResolver — rehydrate on lazyLoad", () => {
 
 describe("a floor header opens its envelope (floor-design §18 G2/G3)", () => {
   const T = "lar:///ha.ka.ba/lares/api/floor-lazy";
-  const row = { tiddler: { title: T, text: "the floor body", tags: ["a"] } };
+  const entry = { tiddler: { title: T, text: "the floor body", tags: ["a"] } };
 
   test("a skinny floor header splices the envelope's text and drops the VM markers; the raw decoder never reads the envelope", async () => {
-    const bag = floorBagOfRows("lares", { [T]: row });
-    const envelope = floorEnvelopeBytes(row);
+    const bag = floorBagOfTiddlers("lares", { [T]: entry });
+    const envelope = floorEnvelopeBytes(entry);
     const cid = bag.cidOf(T)!;
     const { engine, enqueued, setTiddler, fireLazyLoad } = makeFakeEngine();
     setTiddler({ title: T, tags: ["a"], [FLOOR_CID_FIELD]: cid, [SKINNY_FIELD]: "" });
@@ -239,14 +239,14 @@ describe("a floor header opens its envelope (floor-design §18 G2/G3)", () => {
 
   test("a reply that opens after a floor swap lands nothing (the header names a new envelope), and the new header hydrates afresh", async () => {
     const moved = { tiddler: { title: T, text: "the pulled body", tags: ["a"] } };
-    const oldCid = floorBagOfRows("lares", { [T]: row }).cidOf(T)!;
-    const newCid = floorBagOfRows("lares", { [T]: moved }).cidOf(T)!;
+    const oldCid = floorBagOfTiddlers("lares", { [T]: entry }).cidOf(T)!;
+    const newCid = floorBagOfTiddlers("lares", { [T]: moved }).cidOf(T)!;
     const { engine, enqueued, setTiddler, fireLazyLoad } = makeFakeEngine();
     setTiddler({ title: T, tags: ["a"], [FLOOR_CID_FIELD]: oldCid, [SKINNY_FIELD]: "" });
     let release!: () => void;
     const held = new Promise<void>((r) => { release = r; });
     installLazyResolver(engine, async (c) => {
-      if (c === oldCid) { await held; return floorEnvelopeBytes(row); }
+      if (c === oldCid) { await held; return floorEnvelopeBytes(entry); }
       return c === newCid ? floorEnvelopeBytes(moved) : null;
     });
     fireLazyLoad(T);
@@ -263,7 +263,7 @@ describe("a floor header opens its envelope (floor-design §18 G2/G3)", () => {
   });
 
   test("PENDING keeps the header; bytes that fail the envelope CID never splice; the wiki's hydrator reads the same road", async () => {
-    const cid = floorBagOfRows("lares", { [T]: row }).cidOf(T)!;
+    const cid = floorBagOfTiddlers("lares", { [T]: entry }).cidOf(T)!;
     const { engine, enqueued, setTiddler, fireLazyLoad } = makeFakeEngine();
     setTiddler({ title: T, [FLOOR_CID_FIELD]: cid, [SKINNY_FIELD]: "" });
     let answer: Uint8Array | null = null;
@@ -274,19 +274,64 @@ describe("a floor header opens its envelope (floor-design §18 G2/G3)", () => {
     fireLazyLoad(T); await flush();
     quiet.mockRestore();
     expect(enqueued).toHaveLength(0);
-    answer = floorEnvelopeBytes(row);
+    answer = floorEnvelopeBytes(entry);
     const hydrate = ((engine as { $tw: { wiki: Record<string, unknown> } }).$tw.wiki[FLOOR_HYDRATOR]) as (f: Record<string, unknown>) => Promise<Record<string, unknown> | null>;
     expect((await hydrate({ title: T, [FLOOR_CID_FIELD]: cid, [SKINNY_FIELD]: "" }))?.["text"]).toBe("the floor body");
   });
 
   test("a meme placement read over the island's wiki (`wikiMemeSink`) reads a floor header whole", async () => {
-    const cid = floorBagOfRows("lares", { [T]: row }).cidOf(T)!;
+    const cid = floorBagOfTiddlers("lares", { [T]: entry }).cidOf(T)!;
     const { engine, setTiddler } = makeFakeEngine();
     setTiddler({ title: T, tags: ["a"], [FLOOR_CID_FIELD]: cid, [SKINNY_FIELD]: "" });
-    installLazyResolver(engine, async (c) => (c === cid ? floorEnvelopeBytes(row) : null));
+    installLazyResolver(engine, async (c) => (c === cid ? floorEnvelopeBytes(entry) : null));
     const sink = wikiMemeSink((engine as { $tw: { wiki: never } }).$tw.wiki);
     const read = await sink.read(T);
     expect(read?.["text"]).toBe("the floor body");
     expect(read).not.toHaveProperty(FLOOR_CID_FIELD);
+  });
+});
+
+describe("installLazyResolver — the drain holds a count", () => {
+  test("a whole list asked at once resolves at most LAZY_RESOLVES_IN_FLIGHT deep, each title once, and every body lands", async () => {
+    const { engine, enqueued, setTiddler, fireLazyLoad } = makeFakeEngine();
+    const many = LAZY_RESOLVES_IN_FLIGHT * 4;
+    const bodies = new Map<string, string>();
+    for (let i = 0; i < many; i++) {
+      const body = `body ${i}`;
+      bodies.set(cidOf(body), body);
+      setTiddler({ title: `lar:///t/many/${i}`, _is_skinny: "", textCid: cidOf(body) });
+    }
+    let inFlight = 0, deepest = 0, asked = 0;
+    const gates: Array<() => void> = [];
+    installLazyResolver(engine, async (cid) => {
+      asked += 1; inFlight += 1; deepest = Math.max(deepest, inFlight);
+      await new Promise<void>((open) => gates.push(open));
+      inFlight -= 1;
+      return bytesOf(bodies.get(cid)!);
+    });
+    for (let i = 0; i < many; i++) { fireLazyLoad(`lar:///t/many/${i}`); fireLazyLoad(`lar:///t/many/${i}`); }
+    await flush();
+    expect(inFlight).toBe(LAZY_RESOLVES_IN_FLIGHT);
+    while (gates.length > 0) { gates.splice(0).forEach((open) => open()); await flush(); }
+    expect(deepest).toBe(LAZY_RESOLVES_IN_FLIGHT);
+    expect(asked).toBe(many);
+    expect(new Set(enqueued.map((c) => c.title)).size).toBe(many);
+  });
+
+  test("one silent CAS read among 32 never stalls the other 31: each lane frees on its own completion", async () => {
+    const { engine, enqueued, setTiddler, fireLazyLoad } = makeFakeEngine();
+    const bodies = new Map<string, string>();
+    for (let i = 0; i < 32; i++) {
+      const body = `quiet body ${i}`;
+      bodies.set(cidOf(body), body);
+      setTiddler({ title: `lar:///t/quiet/${i}`, _is_skinny: "", textCid: cidOf(body) });
+    }
+    const silentCid = cidOf("quiet body 0");
+    installLazyResolver(engine, async (cid) => (cid === silentCid ? new Promise<Uint8Array | null>(() => {}) : bytesOf(bodies.get(cid)!)));
+    for (let i = 0; i < 32; i++) fireLazyLoad(`lar:///t/quiet/${i}`);
+    for (let i = 0; i < 8; i++) await flush();
+    const titles = new Set(enqueued.map((c) => c.title));
+    expect(titles.size).toBe(31);
+    expect(titles.has("lar:///t/quiet/0")).toBe(false);
   });
 });

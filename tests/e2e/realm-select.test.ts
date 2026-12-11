@@ -58,7 +58,7 @@ const bagsOf = (r: { json: Record<string, unknown> | null }): string[] =>
 /** The bags a listing names, minus the live system canon the Kahu realm (the charter-derived realm) always lists. */
 const userBagsOf = (r: { json: Record<string, unknown> | null }): string[] =>
   bagsOf(r).filter((bag) => bag !== "lar:///ha.ka.ba/bags/lares" && bag !== "lar:///ha.ka.ba/bags/lararium");
-const rowsOf = (r: { json: Record<string, unknown> | null }): Array<Record<string, unknown>> =>
+const entriesOf = (r: { json: Record<string, unknown> | null }): Array<Record<string, unknown>> =>
   (dataOf(r)["bags"] ?? []) as Array<Record<string, unknown>>;
 
 describe.skipIf(gaps.length > 0)("★ many realms under one Nexus — a verb names its realm ★", () => {
@@ -141,17 +141,17 @@ describe.skipIf(gaps.length > 0)("★ many realms under one Nexus — a verb nam
     expect(userBagsOf(await A!.cli(["nexus", "realm-bags", `realm=${charterRealm}`, "json=true"]))).toEqual([LARES_BAG]);
     expect(bagsOf(await A!.cli(["nexus", "realm-bags", `realm=${REALM_R}`, "json=true"]))).toEqual([LARES_BAG]);
     const unscoped = await A!.cli(["nexus", "realm-bags", "json=true"]);
-    const rows = rowsOf(unscoped).filter((row) => row["bag"] === LARES_BAG);
-    expect(rows.map((row) => row["realm"]).sort()).toEqual([charterRealm, REALM_R].sort());
-    expect(rows.every((row) => typeof row["realm"] === "string")).toBe(true);
-    expect(rows.map((row) => row["bag"])).toEqual([LARES_BAG, LARES_BAG]);
+    const entries = entriesOf(unscoped).filter((entry) => entry["bag"] === LARES_BAG);
+    expect(entries.map((entry) => entry["realm"]).sort()).toEqual([charterRealm, REALM_R].sort());
+    expect(entries.every((entry) => typeof entry["realm"] === "string")).toBe(true);
+    expect(entries.map((entry) => entry["bag"])).toEqual([LARES_BAG, LARES_BAG]);
     // A name that reads as no realm refuses by name.
     const bad = await A!.cli(["nexus", "realm-bag", "ford", "face=0", "realm=not-a-realm", "json=true"]);
     expect(bad.json?.["ok"], said(bad)).toBe(false);
     expect(said(bad)).toContain("realm-unreadable");
   }, 120_000);
 
-  test("★ K20: a face row's answer rides the socket alone — no daemon outcome pairs the face with its key at the Nexus ★", async () => {
+  test("★ K20: a face entry's answer rides the socket alone — no daemon outcome pairs the face with its key at the Nexus ★", async () => {
     // The face stands in the cabal realm R and the door prints its key at R's Nexus: a per-Nexus leaf.
     const stood = await A!.cli(["cabal", "face", `realm=${REALM_R}`, "face=0", "json=true"]);
     expect(stood.json?.["ok"], said(stood)).toBe(true);
@@ -166,15 +166,15 @@ describe.skipIf(gaps.length > 0)("★ many realms under one Nexus — a verb nam
     // face fleet syncs), never in the daemon document, so a census of one named document reads nothing.
     await A!.stopDaemonOnly();
     // The ledger rests SEALED under the face (sealed-store): a plain Repo over the raw rest reads a sealed pointer and no
-    // row, so the census reads every document the way the vessel opens it (tools/opened-store.mjs, in a child process).
+    // entry, so the census reads every document the way the vessel opens it (tools/opened-store.mjs, in a child process).
     const opened = await openedStoredApart(A!.root);
     expect(opened.docs.length, "the store rests documents").toBeGreaterThan(0);
     let ledgerDocs = 0;
     const out: Record<string, unknown> = {};
     for (const { doc } of opened.docs) {
-      const rows = Object.entries((doc as LarDoc | undefined)?.tiddlers ?? {}).filter(([t]) => t.startsWith(OUTCOME_URI_PREFIX));
-      if (rows.length > 0) ledgerDocs += 1;
-      for (const [t, r] of rows) out[t] = r;
+      const entries = Object.entries((doc as LarDoc | undefined)?.tiddlers ?? {}).filter(([t]) => t.startsWith(OUTCOME_URI_PREFIX));
+      if (entries.length > 0) ledgerDocs += 1;
+      for (const [t, r] of entries) out[t] = r;
     }
     const tiddlers = out as StoredTiddlers;
     console.error(`realm-select MEASURE ledger: ${ledgerDocs} document(s) of the store hold outcomes`);
@@ -189,13 +189,13 @@ describe.skipIf(gaps.length > 0)("★ many realms under one Nexus — a verb nam
     const planted = `${OUTCOME_URI_PREFIX}k20-planted`;
     // Planted as the document keeps a record: `{ tiddler, meta }`, its strings wrapped as Automerge hands them out.
     const wrap = (val: string) => ({ val, [Symbol.for("_am_immutableString")]: true });
-    // A session's outcome names its `face`; one beside the leaf, and one of a face row, each read linked.
-    const plantedRow = `${OUTCOME_URI_PREFIX}k20-planted-row`;
+    // A session's outcome names its `face`; one beside the leaf, and one of a face entry, each read linked.
+    const plantedEntry = `${OUTCOME_URI_PREFIX}k20-planted-tiddler`;
     const withPlant = { ...tiddlers,
       [planted]: { tiddler: { title: wrap(planted), verb: wrap("load"), status: wrap("done"), face: wrap("planted-proof-subject"),
         results: wrap(JSON.stringify({ summary: { ok: true, output: { writer: leaf } } })) }, meta: {} },
-      [plantedRow]: { tiddler: { title: wrap(plantedRow), verb: wrap("cabal-face"), status: wrap("done") }, meta: {} } } as unknown as StoredTiddlers;
+      [plantedEntry]: { tiddler: { title: wrap(plantedEntry), verb: wrap("cabal-face"), status: wrap("done") }, meta: {} } } as unknown as StoredTiddlers;
     expect(censusOutcomeLinkage(withPlant, { socketOnly: STORE_DOOR_FACE_VERBS, keys: [leaf] }).linked.map((l) => [l.title, l.why]))
-      .toEqual(expect.arrayContaining([[planted, "requester-beside-key"], [plantedRow, "socket-only-verb"]]));
+      .toEqual(expect.arrayContaining([[planted, "requester-beside-key"], [plantedEntry, "socket-only-verb"]]));
   }, 240_000);
 });

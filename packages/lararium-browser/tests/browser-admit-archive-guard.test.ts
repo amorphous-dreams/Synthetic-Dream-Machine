@@ -1,7 +1,7 @@
 /**
  * AN ADMIT INTO GROUP B NEVER RESTORES FROM GROUP A'S ATOM ARCHIVE.
  *
- * The veil-archive rows rest by PersonaGroup. An admit into B reads only B's row, while A's Archive stays under A.
+ * The veil-archive records rest by PersonaGroup. An admit into B reads only B's record, while A's Archive stays under A.
  *
  *   G1  RED: founded solo as A, then admitted into B, the ceremony meets B's own atom (not A's) and no Archive bytes
  *   G2  `archiveIsOf` reads a seed's own Archive as its own and another seed's as another's
@@ -43,7 +43,7 @@ async function archiveOf(seed: Uint8Array): Promise<Uint8Array> {
   return bytes;
 }
 
-describe("an admit and the archive row by PersonaGroup", () => {
+describe("an admit and the archive record by PersonaGroup", () => {
   test("G1 — founded solo as A, then admitted into B: the ceremony meets B's own atom and no byte of A's Archive", { timeout: 120_000 }, async () => {
     const idbName = `admit-guard-${crypto.randomUUID()}`;
     await bindSyntheticBrowserCustodySlot(idbName);
@@ -54,7 +54,7 @@ describe("an admit and the archive row by PersonaGroup", () => {
 
     seen.length = 0;
     const admit = admitNaming("cd".repeat(32), {});
-    await bindSyntheticFace(idbName, admit.personaGroupId);   // the join bound B's own tree before its first row
+    await bindSyntheticFace(idbName, admit.personaGroupId);   // the join bound B's own tree before its first record
     await expect(openBrowserVessel(halted({ idbName, admit }))).rejects.toBeInstanceOf(BootHalted);
     expect(seen).toHaveLength(1);
     const b = await readBrowserFaceAtom(idbName, admit.personaGroupId);

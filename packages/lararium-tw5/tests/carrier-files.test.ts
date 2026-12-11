@@ -154,7 +154,8 @@ describe("carrierFiles — the corpus, from the declarations that make it", () =
    * artifact — into the corpus and fail the gates on files nobody committed.
    */
   test("every file found is tracked", () => {
-    const tracked = new Set(execSync("git ls-files", { cwd: REPO, encoding: "utf8" }).split("\n").filter(Boolean));
+    // The whole tree outgrew execSync's 1 MiB default (ENOBUFS); read it with the buffer the shore itself reads with.
+    const tracked = new Set(execSync("git ls-files", { cwd: REPO, encoding: "utf8", maxBuffer: 1 << 28 }).split("\n").filter(Boolean));
     expect(found.filter((f) => !tracked.has(f))).toEqual([]);
   });
 });

@@ -29,16 +29,16 @@ export interface FaceLightPorts {
   readonly closingAtSource: () => readonly string[];
   /** A face's custody id, kept from its light past its dark. */
   readonly custodyIdOf: (ordinal: number) => string | undefined;
-  /** The ordinal whose kept custody id names `fcid`, or undefined. */
-  readonly ordinalOf?: (fcid: string) => number | undefined;
+  /** The ordinal whose kept custody id names `custodyId`, or undefined. */
+  readonly ordinalOf?: (custodyId: string) => number | undefined;
   /** The custody opening a face stands under now, or null. */
   readonly custodyOpeningNow: (ordinal: number) => string | null;
   /** Read and keep a face's custody id; its custody opening now. */
   readonly noteCustody: (ordinal: number) => Promise<string | null>;
   /** One face's standing at its custody, by ordinal or custody id; null where none reads. */
-  readonly faceStanding: (face: { readonly ordinal: number } | { readonly fcid: string }) => Promise<{ readonly ordinal: number; readonly fcid: string; readonly unlocked: boolean } | null>;
+  readonly faceStanding: (face: { readonly ordinal: number } | { readonly custodyId: string }) => Promise<{ readonly ordinal: number; readonly custodyId: string; readonly unlocked: boolean } | null>;
   /** The second phase: this vessel's face actor reached closed; the pūlama locks once every session it told answered. */
-  readonly faceClosed?: (fcid: string, opening: string | null) => Promise<void>;
+  readonly faceClosed?: (custodyId: string, opening: string | null) => Promise<void>;
   readonly lightFace: (ordinal: number) => Promise<void>;
   /** The mount closed at its custody's word: the vessel stands again (main recomposes, once). */
   readonly mountClosed: () => void;
@@ -87,7 +87,7 @@ export function settleFaceSaves(owned: readonly string[], why: "refused" | undef
  * refusal's cause clears when a relight begins (and stays cleared where that light was cut short), while the saves it left
  * still wait; such a face reads under `fallback`. A face whose saves sealed reads nowhere.
  */
-export function refusedHoldRows(ordinals: Iterable<number>, heldSavesOf: (ordinal: number) => number, causeOf: (ordinal: number) => string | null, fallback = "its light refused"): Array<{ readonly ordinal: number; readonly cause: string; readonly saves: number }> {
+export function refusedHoldEntries(ordinals: Iterable<number>, heldSavesOf: (ordinal: number) => number, causeOf: (ordinal: number) => string | null, fallback = "its light refused"): Array<{ readonly ordinal: number; readonly cause: string; readonly saves: number }> {
   return [...ordinals].sort((a, b) => a - b).flatMap((ordinal) => {
     const saves = heldSavesOf(ordinal);
     return saves > 0 ? [{ ordinal, cause: causeOf(ordinal) ?? fallback, saves }] : [];
@@ -98,7 +98,7 @@ export interface FaceLight {
   /** Read the served set once and send each face its message. */
   sweep(): Promise<void>;
   /** A pūlama asks a lit face to close: close it through its actor, then answer `face.closed`. */
-  closing(fcid: string, opening: string | null): Promise<void>;
+  closing(custodyId: string, opening: string | null): Promise<void>;
   /** A lock's hold lifted: a mount its close took dark reads lit again while its key stands open. */
   release(ordinal: number): Promise<void>;
 }
@@ -149,16 +149,16 @@ export function faceLight(ports: FaceLightPorts): FaceLight {
         }
       }
       for (const ordinal of unlitServedFaces(served, mount, new Set(faceLife.lit()))) {
-        const fcid = ports.custodyIdOf(ordinal);
-        if (fcid !== undefined && closingAtSource.has(fcid)) continue;
+        const custodyId = ports.custodyIdOf(ordinal);
+        if (custodyId !== undefined && closingAtSource.has(custodyId)) continue;
         if (faceLife.state(ordinal).kind !== "dark") continue;
         void ports.lightFace(ordinal).catch((e: unknown) => ports.log(`[lit-set] the served face h${ordinal} did not light: ${why(e)}`));
       }
     },
-    async closing(fcid, opening) {
+    async closing(custodyId, opening) {
       // THE FACE BY ITS KEPT CUSTODY ID FIRST, then the custody's read. A read that faults answers nothing: no `face.closed`
       // lands for a face this vessel could not name, so the key never locks over a life it may still hold.
-      const ordinal = ports.ordinalOf?.(fcid) ?? (await ports.faceStanding({ fcid }))?.ordinal ?? null;
+      const ordinal = ports.ordinalOf?.(custodyId) ?? (await ports.faceStanding({ custodyId }))?.ordinal ?? null;
       if (ordinal !== null) {
         // A LIFE UNDER A LATER OPENING answers nothing: the close names a life other than the one this vessel holds, and its answer could
         // lock the key under the life it does. A life under the named opening, an earlier one or one unread closes whole.
@@ -170,7 +170,7 @@ export function faceLight(ports: FaceLightPorts): FaceLight {
         // A drain that faults rejects here: the vessel answers no `face.closed`, so the key never locks over unsealed saves.
         await faceLife.close(ordinal, "the pūlama closes it");
       }
-      await ports.faceClosed?.(fcid, opening);
+      await ports.faceClosed?.(custodyId, opening);
       // THE MOUNT CLOSED AT ITS PŪLAMA'S WORD: its saves drained under its own session, and the vessel stands again.
       if (ordinal !== null && ordinal === mount) ports.mountClosed();
     },

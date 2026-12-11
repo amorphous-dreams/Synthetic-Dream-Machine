@@ -7,6 +7,7 @@
  */
 import type { BrowserConnectionListener, BrowserConnectionSnapshot, HearthFloorRead, PageLife, ProjectionSurfaceFrame } from "@lararium/browser/page";
 import type { LarMsg_ControlEvent, LarMsg_ControlResult } from "@lararium/mesh/lar-camera";
+import type { StandingWait } from "@lararium/mesh/nalu";
 import type { PortTransportDoors } from "./port-transport.js";
 import type { CeremonyAskKind } from "./ceremony-protocol.js";
 import { protocolSkew, VESSEL_PROTOCOL } from "./vessel-protocol.js";
@@ -49,6 +50,8 @@ export class VesselRefused extends Error {
 
 export interface VesselPortHandlers {
   onPhase?(phase: string): void;
+  /** The vessel's wait board as it stands: each wait a person may end with `vessel end <wait>` at the console door. */
+  onWaits?(waits: readonly StandingWait[]): void;
   onFrame?(frame: ProjectionSurfaceFrame): void;
   onControlResult?(surface: string, result: LarMsg_ControlResult): void;
   onControlPending?(surface: string, eventId: string): void;
@@ -122,6 +125,7 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
       }
       case "ping": post({ t: "pong", n: msg.n }); return;
       case "phase": handlers.onPhase?.(msg.phase); return;
+      case "waits": handlers.onWaits?.(msg.waits); return;
       case "frame": handlers.onFrame?.(msg.frame); return;
       case "control-result": handlers.onControlResult?.(msg.surface, msg.result); return;
       case "control-pending": handlers.onControlPending?.(msg.surface, msg.eventId); return;
@@ -191,7 +195,14 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
       faces: async () => (await call<FleetRootFacesReply>((callId) => ({ t: "fleet-root:faces", callId }))).faces,
       offer: async (personaGroup: string) => (await call<FleetRootFileReply>((callId) => ({ t: "fleet-root:offer", callId, personaGroup }))).text,
       answer: async (personaGroup: string, text: string) => (await call<FleetRootFileReply>((callId) => ({ t: "fleet-root:answer", callId, personaGroup, text }))).text,
-      seat: async (text: string) => (await call<FleetRootFileReply>((callId) => ({ t: "fleet-root:seat", callId, text }))).text,
+      /** The grant waits on the face's intent door; `signal` is the person's end, which asks the vessel to stop that wait by name. */
+      seat: async (text: string, signal?: AbortSignal) => {
+        let seatCall = "";
+        const answered = call<FleetRootFileReply>((callId) => { seatCall = callId; return { t: "fleet-root:seat", callId, text }; });
+        const end = (): void => post({ t: "fleet-root:seat-end", callId: seatCall });
+        if (signal?.aborted) end(); else signal?.addEventListener("abort", end, { once: true });
+        try { return (await answered).text; } finally { signal?.removeEventListener("abort", end); }
+      },
     },
     fleetSeat: {
       faces: async () => (await call<FleetRootFacesReply>((callId) => ({ t: "fleet-seat:faces", callId }))).faces,

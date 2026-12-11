@@ -1,8 +1,8 @@
 /**
- * working-slot-current (road row `L4f`, the batch's cold read) — when a running hearth's control row moves a face's daemon
+ * working-slot-current (road line `L4f`, the batch's cold read) — when a running hearth's control record moves a face's daemon
  * working slot from one document to another, the device table answers the CURRENT binding alone: the new document reads as
  * the face's working slot, and the replaced one no longer does, so neither the vessel-only exception nor the face's fleet
- * gate lets the replaced document through. Control: a slot the row never moved keeps answering.
+ * gate lets the replaced document through. Control: a slot the record never moved keeps answering.
  */
 import { VESSEL_STATE_HOME } from "../src/vessel-state.js";
 import { describe, expect, test } from "vitest";
@@ -26,7 +26,7 @@ describe("the working slot answers its current binding", () => {
     expect(docs.workingGroupOf("d1")).toBeNull();
     expect(docs.workingOf("g1")).toBe("d2");
   });
-  test("control: a slot the row never moved keeps answering", () => {
+  test("control: a slot the record never moved keeps answering", () => {
     const docs = deviceDaemonDocs({ enrollFloor: () => {} });
     docs.readState(control({ [slot("g1")]: "d1", [slot("g2")]: "e1" }));
     docs.readState(control({ [slot("g1")]: "d2", [slot("g2")]: "e1" }));

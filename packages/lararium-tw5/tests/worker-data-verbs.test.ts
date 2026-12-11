@@ -79,7 +79,7 @@ describe("where — registered wiki slot membership", () => {
 });
 
 describe("disk ward alert route", () => {
-  test("a refusal with no home wiki names the missing audience and writes no row", async () => {
+  test("a refusal with no home wiki names the missing audience and writes no entry", async () => {
     const composite = new CompositeStore();
     const result = await fileWardRefusal(composite, () => {}, { bagId: CANON, uri: "lar:///ward/test", reason: "test" });
     expect(result).toEqual({ alerted: "none", bagId: CANON, uri: "lar:///ward/test" });

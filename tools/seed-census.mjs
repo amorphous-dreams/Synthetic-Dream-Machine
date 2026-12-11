@@ -9,10 +9,10 @@ const SOURCE = /\.(?:ts|mts|cts|js|mjs|cjs)$/;
 // scoped doors over them. A key door skips the alias pass below, so its own loads must each name a receipt here.
 const TOKEN = /\b(?:loadVesselSigningSeed|loadBrowserSigningSeed|placeSignerFromSeed|vesselSeed|vesselFloorKeyDoor|floorKeyDoor)\b|signingSeedFromHex\(raw\.signingKey\)/;
 // Only the place key-file doors decode a place seed. PersonaVault decodes a distinct
-// persona-root row through the same generic helper.
+// persona-root member through the same generic helper.
 const SEED_ORIGIN = /\b(?:loadVesselSigningSeed|loadBrowserSigningSeed|vesselSeed)\b|signingSeedFromHex\(raw\.signingKey\)/;
 // A vessel-wide tag secret over a place seed links a person's faces (stable-founding-road#/rulings): any reach by this
-// name reads open, and no receipt allows it. A face's tag secret rests per face, random, in that face's own row.
+// name reads open, and no receipt allows it. A face's tag secret rests per face, random, in that face's own member.
 const TAG_SECRET = /\bvesselFaceTagSecret\b/;
 const PUBLIC_SPELLING = /\bvesselIdentity\.verifyingKey\b|\bvesselGateKey\b|\bloadVesselVerifyingKey\s*\(\s*\)|\bdaemonAuth\.placeVerifyingKey\b/;
 const FACE_FALLBACK = /activeAtom\?\.key\s*\?\?\s*(?:vesselIdentity\.verifyingKey|vesselGateKey|loadVesselVerifyingKey\s*\(\s*\)|daemonAuth\.placeVerifyingKey)/;
@@ -45,9 +45,9 @@ export const PUBLIC_PLACE_KEY = [
   { file: 'packages/lararium-browser/src/open-browser-vessel.ts', match: 'vesselIdentity.verifyingKey', count: 3, sort: 'place', reason: 'Browser place founding and daemon place check.' },
   { file: 'packages/lararium-browser/src/open-browser-vessel.ts', match: 'vesselVerifyingKey', count: 6, sort: 'place', reason: 'The browser carries its public place name into nexus placement (its own gradient, an admit\'s landing, a joined face\'s reload) and presence, and names it (never signs with it) in the two veil-lift links a face atom signs, at a join and at a founding.' },
   { file: 'packages/lararium-node/src/node-veil-lift.ts', match: 'loadVesselVerifyingKey()', count: 1, sort: 'place', reason: 'The veil-lift link names the vessel public key as its veil field; the face atom signs it, and the vessel key signs nothing of it.' },
-  { file: 'packages/lararium-keyhive/src/operator-daemon-behavior.ts', match: 'daemonAuth.placeVerifyingKey', count: 8, sort: 'place', reason: 'The veil floor\'s own wiki mint (the place asks as its DID, and labels the row and the canon document\'s control row it minted, the-veil-ladder#/the-base-model ruling 7), the faceless floor\'s document label (public place key), the floor label a lit face lifts, the face-owner mount comparison, the share-apply salt that keeps the pending-grant flag in the vessel\'s own control document opaque to every other vessel, and the vessel\'s own ledger (`edgeLedgerDocUrl`) that notes each wiki\'s realm working layer (cabal-realm#/the-working-layer).' },
+  { file: 'packages/lararium-keyhive/src/operator-daemon-behavior.ts', match: 'daemonAuth.placeVerifyingKey', count: 8, sort: 'place', reason: 'The veil floor\'s own wiki mint (the place asks as its DID, and labels the member and the canon document\'s control member it minted, the-veil-ladder#/the-base-model ruling 7), the faceless floor\'s document label (public place key), the floor label a lit face lifts, the face-owner mount comparison, the share-apply salt that keeps the pending-grant flag in the vessel\'s own control document opaque to every other vessel, and the vessel\'s own ledger (`edgeLedgerDocUrl`) that notes each wiki\'s realm working layer (cabal-realm#/the-working-layer).' },
   { file: 'packages/lararium-node/src/open-node-vessel.ts', match: 'vesselIdentity.verifyingKey', count: 10, sort: 'place', reason: 'Hosting names, carried nexus placement, floor carrier, daemon place check, and the vessel\'s own ledger the wire guard reads for each wiki\'s realm working layer.' },
-  { file: 'packages/lararium-node/src/open-node-vessel.ts', match: 'vesselGateKey', count: 6, sort: 'place', reason: 'Public mesh gate, cadence pin, and the address of the vessel\'s own meshpalace map (`meshPalaceDocUrl`), which the hearth\'s carriage and the herm each derive from the public place key.' },
+  { file: 'packages/lararium-node/src/open-node-vessel.ts', match: 'vesselGateKey', count: 5, sort: 'place', reason: 'Public mesh gate and the address of the vessel\'s own meshpalace map (`meshPalaceDocUrl`), which the hearth\'s carriage and the herm each derive from the public place key.' },
   { file: 'packages/lararium-node/src/commands/init.ts', match: 'vesselIdentity.verifyingKey', count: 2, sort: 'place', reason: 'Founding passes the public place check and carried placement.' },
   { file: 'packages/lararium-node/src/commands/host.ts', match: 'loadVesselVerifyingKey()', count: 3, sort: 'place', reason: 'Hosting names and gate public key.' },
   { file: 'packages/lararium-node/src/commands/nexus-contract.ts', match: 'loadVesselVerifyingKey()', count: 4, sort: 'place', reason: 'Nexus placement and floor carrier public key.' },
@@ -172,15 +172,15 @@ export function census(root, entries = ENTRIES, { aliases = true, handoffs = HAN
   const open = [];
   for (const finding of findings) {
     if (finding.kind === 'face' || finding.kind === 'tag-secret') { open.push(finding); continue; }
-    const rows = lists[finding.kind];
+    const members = lists[finding.kind];
     const count = used[finding.kind];
-    const index = rows.findIndex((row, i) => row.file === finding.file && finding.text.includes(row.match ?? row.name)
-      && row.reason?.trim() && count[i] < row.count);
+    const index = members.findIndex((member, i) => member.file === finding.file && finding.text.includes(member.match ?? member.name)
+      && member.reason?.trim() && count[i] < member.count);
     if (index < 0) open.push(finding);
     else count[index]++;
   }
-  const stale = Object.entries(lists).flatMap(([kind, rows]) => rows.filter((row, i) =>
-    used[kind][i] !== row.count || !row.reason?.trim() || (kind === 'seed' && row.rule !== 'allowed') || (kind === 'PUBLIC_PLACE_KEY' && row.sort !== 'place')));
+  const stale = Object.entries(lists).flatMap(([kind, members]) => members.filter((member, i) =>
+    used[kind][i] !== member.count || !member.reason?.trim() || (kind === 'seed' && member.rule !== 'allowed') || (kind === 'PUBLIC_PLACE_KEY' && member.sort !== 'place')));
   return { files: files.length, findings, open, stale, used: used.seed, handoffUsed: used.handoff, publicUsed: used.PUBLIC_PLACE_KEY };
 }
 

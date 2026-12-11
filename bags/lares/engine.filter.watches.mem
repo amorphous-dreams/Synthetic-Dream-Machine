@@ -52,8 +52,8 @@ A watch reads, lists and dies like any record: `lares get filter='[prefix[$:/sta
 <<has entity=`arg` name=`until` params=`takes/filter ~ the watch ends once this filter answers any title`>>
 <<has entity=`arg` name=`id` params=`takes/watch-id ~ the watch a prior answer named; absent, the call starts one`>>
 <<has entity=`arg` name=`as-of` params=`takes/digest ~ the digest a prior answer named; a stale one answers at once`>>
-<<has entity=`arg` name=`fields` params=`takes/text ~ comma-separated fields carried by newly entered rows`>>
-<<has entity=`arg` name=`render` params=`takes/text ~ render each newly entered row through this template as plain text; an empty value selects $:/lares/templates/ear-arrival`>>
+<<has entity=`arg` name=`fields` params=`takes/text ~ comma-separated fields carried by newly entered tiddlers`>>
+<<has entity=`arg` name=`render` params=`takes/text ~ render each newly entered tiddler through this template as plain text; an empty value selects $:/lares/templates/ear-arrival`>>
 <<has entity=`arg` name=`recipe` params=`takes/slug needs/required default/default ~ the wiki whose engine runs the watch; default names the worn face's daemon wiki`>>
 ```
 
@@ -147,6 +147,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;RYEQ3HA0TfkQI46NV1dVxMywIIyhuPjNvTzvRk9GpeY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;4UPw6iVGIUhb98-7Rsvn_pCXE7KRutIEGBlCdBKm_DE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

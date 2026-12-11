@@ -30,7 +30,7 @@ describe("scratch marker admission at the node floor", () => {
     expect(main).toMatch(/if \(scratchNotice\) console\.log\(scratchNotice\);/);
   });
 
-  test("a marked root announces TEST SCRATCH and still holds sealed rows shut", async () => {
+  test("a marked root announces TEST SCRATCH and still holds sealed records shut", async () => {
     const root = scratch();
     writeFileSync(join(root, ".lar-test-scratch"), "\n");
     process.env.LAR_ROOT = root;
@@ -40,7 +40,7 @@ describe("scratch marker admission at the node floor", () => {
 
     expect(testScratchNotice(root)).toMatch(/TEST SCRATCH ROOT.*\.lar-test-scratch/);
     expect(holder.isUnlocked()).toBe(false);
-    await expect(readCustodyRecord("identity", "missing-sealed-row")).rejects.toThrow(/key rests unopened/);
+    await expect(readCustodyRecord("identity", "missing-sealed-record")).rejects.toThrow(/key rests unopened/);
     expect(holder.isUnlocked()).toBe(false);
   });
 

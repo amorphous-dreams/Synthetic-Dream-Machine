@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "island message envelope schema: all vessel ↔ causal-island message types, the nine-clause Island Sovereignty Law, IslandGrants (typed ocap manifest capabilities), and envelope factories"
 source-file   = "packages/lararium-mesh/src/island-protocol.ts"
-source-sha256 = "sha256:32e46e59e57958e099c0942ed90db81adf4bab1da166764ecdce5097ec170c0f"
+source-sha256 = "sha256:e748a3074fc08e64755a6288adf9ce8fa9ebd503b560b5f0cd4f513be37fdaf3"
 title         = "lar:///ha.ka.ba/lararium/mesh/island-protocol"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/island-protocol"
@@ -50,7 +50,7 @@ The vessel keeps the documents; the island keeps its keys and what the keys seal
 
 | Grant | Vessel | Holds |
 |---|---|---|
-| `{ type: "nodefs", dir }` | node | the vessel's storage root: `sealed/` (holder lockboxes, signed records, index rows, and `sealed/keyhive-chunks/`), `cad/` (sealed values by `blake3:` address) and `cas/` (the cleartext-local tier). The island owns `sealed/` and `cad/`; the vessel reads a sealed value only through the island's door (`sealed-value`, `sealed-held`) |
+| `{ type: "nodefs", dir }` | node | the vessel's storage root: `sealed/` (holder lockboxes, signed records, index entries, and `sealed/keyhive-chunks/`), `cad/` (sealed values by `blake3:` address) and `cas/` (the cleartext-local tier). The island owns `sealed/` and `cad/`; the vessel reads a sealed value only through the island's door (`sealed-value`, `sealed-held`) |
 | `{ type: "idb", prefix }` | browser | the prefix its holder's IndexedDB database carries: `<prefix>:sealed-store:<atom>` (the holder's shelves) |
 
 ''The edge ledger rests with the vessel.'' The face's edge ledger, a document that seals nothing, rests in the vessel's Repo on both platforms, and no island keeps one. The daemon island asks its vessel for each device's standing (`dyad:ask`, answered `dyad:read` through the capability record's `dyad` member): the node vessel answers off its shadow ring (`ringDyadDoor`), the browser vessel off the fleet read its leaf already keeps (`browserDyadDoor`), and each island asks through the one island-side asker (`islandDyadAsker`). A browser origin that stood before this crossing keeps its `lares:island-edge-ledger:<atom>` database orphaned: no reader opens it, and the vessel's ledger counts the board's signed acts again at its next fold.
@@ -137,6 +137,6 @@ A wiki or session island takes no rest grant. Gate proof: `daemon-vm-dvr-documen
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;WsZwOpYWUZ7Y9AwgtEq0BFpy2i7kn92CbUDCkUCZPog`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;wWLboupZRxoUnYC_1PjqExoP-uhcG6QpuDQZ_OZBY7k`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -49,9 +49,9 @@ Verbatim wave-two handbacks of the Luna-6 YIN and YANG spirits (2026-10-18); onl
 
 # ''MEASURED · yours-alone — Recovery algorithm already lives at the mesh/Keyhive seam.'' `packages/lararium-mesh/src/recovery-keel-core.ts:95-105` reconstructs the root and zeroizes it in `finally`; node `packages/lararium-node/src/recovery-keel.ts:44-53` injects `runReadmitEdge`. Keep injection: moving Keyhive signing into mesh would invert the graph (`mesh -> keyhive` is forbidden). Provisioning cores likewise reside in mesh; node binds vault storage. The node docblock around `recovery-keel.ts:8-12` narrates a prior design rather than current behavior.
 
-# ''MEASURED · yours-alone — Persona roster operations have shared answers but different storage contracts.'' Mesh `listPersonaRoots`/`personaRootExists` in `packages/lararium-mesh/src/persona-vault.ts:173-188` operate through `PersonaVault`; node `packages/lararium-node/src/node-vessel-identity.ts:804-831` reads an explicit roster including verifying keys and avoids root-row reads. Reuse only if node preserves this one-read roster invariant and richer roster result; not a blind replacement.
+# ''MEASURED · yours-alone — Persona roster operations have shared answers but different storage contracts.'' Mesh `listPersonaRoots`/`personaRootExists` in `packages/lararium-mesh/src/persona-vault.ts:173-188` operate through `PersonaVault`; node `packages/lararium-node/src/node-vessel-identity.ts:804-831` reads an explicit roster including verifying keys and avoids root-record reads. Reuse only if node preserves this one-read roster invariant and richer roster result; not a blind replacement.
 
-# ''MEASURED · yours-alone — Same-name record readers are not an isomorphism.'' Mesh `readRecord` at `packages/lararium-mesh/src/sealed-records.ts:422-453` verifies signed/capability-bound content and returns refusal results. Node `readRecord` at `packages/lararium-node/src/guardian-enrolment.ts:98-104` decodes a guardian JSON row; `packages/lararium-node/src/roll-circle-record.ts:40-55` parses another format and returns null on malformed data. Distinct formats, trust checks, and failure contracts; do not make a shared `readRecord`.
+# ''MEASURED · yours-alone — Same-name record readers are not an isomorphism.'' Mesh `readRecord` at `packages/lararium-mesh/src/sealed-records.ts:422-453` verifies signed/capability-bound content and returns refusal results. Node `readRecord` at `packages/lararium-node/src/guardian-enrolment.ts:98-104` decodes a guardian JSON record; `packages/lararium-node/src/roll-circle-record.ts:40-55` parses another format and returns null on malformed data. Distinct formats, trust checks, and failure contracts; do not make a shared `readRecord`.
 
 # ''MEASURED · yours-alone — Refusal helpers need domain-specific contracts.'' Browser `isRefusal` at `packages/lararium-browser/src/browser-fleet-join.ts:45-47` tests only object/property presence. Inventory counterparts in mesh (`fleet-join.ts:212`, `content-key-holder.ts:211`) and node (`commands/fleet-join.ts:86`) must retain their precise result unions. A property-presence guard cannot establish an isomorphism. Inventory has many `refuse`/`bare` helpers; counts do not prove one refusal algebra.
 
@@ -112,7 +112,7 @@ My wave-one shape findings remain yours-alone where YANG did not address them: b
 !!! Tail of counts
 
 
-The cross-package-name inventory lists 68 shared-name rows (inventory itself, not 68 isomorphisms); `refuse` has 20 listed definitions, `bare` 12, `readBody` 3, `isRefusal` 4, `hexToBytes` 4, `sameBytes` 4, `bytesEqual` 4, `sha256Hex` 2, `splitHash` 2, and `readRecord` 3. Counts indicate search surface, not shared semantics. This ratchet re-opened the cited high-rank clock, version, codec, comparator, mount and recovery implementations; remaining noisy inventory hits stay leads. No suites, builds, or git writes ran. Only `out.md` in the handoff directory was written.
+The cross-package-name inventory lists 68 shared-name entries (inventory itself, not 68 isomorphisms); `refuse` has 20 listed definitions, `bare` 12, `readBody` 3, `isRefusal` 4, `hexToBytes` 4, `sameBytes` 4, `bytesEqual` 4, `sha256Hex` 2, `splitHash` 2, and `readRecord` 3. Counts indicate search surface, not shared semantics. This ratchet re-opened the cited high-rank clock, version, codec, comparator, mount and recovery implementations; remaining noisy inventory hits stay leads. No suites, builds, or git writes ran. Only `out.md` in the handoff directory was written.
 
 <<~/ahu>>
 
@@ -198,6 +198,6 @@ Measured here: 13 clock classifications (9 suspect, 3 lawful own-liveness groups
 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/research/evergreen-sweep-2026`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;4HeeyL5UvZvDqvHUB0aacls-4nTY0nVuRvW2PjkenpE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;qYABsMBMYml-uOjA-6hntadzF1cHtWFSdvxzStIX0eE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

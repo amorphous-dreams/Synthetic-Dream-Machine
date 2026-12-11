@@ -54,8 +54,8 @@ function sensoriaRoot(): string {
 
 // ── READ (out-of-loop) ───────────────────────────────────────────────────────────────────────────────
 
-/** One roster row — the lifecycle-relevant facets of a sensorium, read from its manifest. */
-export interface LifecycleRow {
+/** One roster entry — the lifecycle-relevant facets of a sensorium, read from its manifest. */
+export interface LifecycleEntry {
   readonly name: string;
   readonly dir: string;
   readonly lifecycle: SensoriumLifecycleState;
@@ -63,18 +63,18 @@ export interface LifecycleRow {
   readonly halfLife: number | null | undefined;
   readonly caps: readonly string[];
   readonly created: string;
-  /** the MUSTIE grounds — present only on a tombstone row. */
+  /** the MUSTIE grounds — present only on a tombstone entry. */
   readonly retiredGrounds?: MustieGround;
 }
 
 /** LIST every sensorium standing under `<root>/sensoriums`, each with its declared/derived lifecycle. */
-export function rosterSensoria(): LifecycleRow[] {
-  const rows: LifecycleRow[] = [];
+export function rosterSensoria(): LifecycleEntry[] {
+  const entries: LifecycleEntry[] = [];
   for (const name of sensoriumNames()) {
     const dir = sensoriumDir(name);
     const m = readManifest(dir);
     if (!m) continue; // a dir without a manifest is not yet a sensorium
-    rows.push({
+    entries.push({
       name, dir,
       lifecycle: m.lifecycle,
       ephemeral: m.ephemeral,
@@ -84,11 +84,11 @@ export function rosterSensoria(): LifecycleRow[] {
       ...(m.retirement ? { retiredGrounds: m.retirement.grounds } : {}),
     });
   }
-  return rows;
+  return entries;
 }
 
-/** INSPECT one sensorium — its row plus the full manifest facets (caps, coupling, apertures, retirement). */
-export function inspectSensorium(name: string): (LifecycleRow & {
+/** INSPECT one sensorium — its entry plus the full manifest facets (caps, coupling, apertures, retirement). */
+export function inspectSensorium(name: string): (LifecycleEntry & {
   readonly seat: string;
   readonly has: SensoriumManifest["has"];
   readonly coupling: SensoriumManifest["coupling"];

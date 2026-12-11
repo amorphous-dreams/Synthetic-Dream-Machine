@@ -150,9 +150,9 @@ describe("readRestingDoc: a sibling's plane reads from this replica's own store 
     let asked = 0;
     const answers: Array<(c: Chunk[]) => void> = [];
     const slow = { loadRange: () => { asked++; return new Promise<Chunk[]>((done) => { answers.push(done); }); } };
-    const first = readRestingDoc(slow, url, { scope: "fcid#1" });
-    const second = readRestingDoc(slow, url, { scope: "fcid#1" });
-    const other = readRestingDoc(slow, url, { scope: "fcid#2" });
+    const first = readRestingDoc(slow, url, { scope: "custodyId#1" });
+    const second = readRestingDoc(slow, url, { scope: "custodyId#1" });
+    const other = readRestingDoc(slow, url, { scope: "custodyId#2" });
     expect(asked).toBe(2);   // one read for opening 1, its own for opening 2
     answers[0]!(chunks); answers[1]!(chunks);
     expect(textOf(docOf(await first), "lar:///founding")).toBe("rests");

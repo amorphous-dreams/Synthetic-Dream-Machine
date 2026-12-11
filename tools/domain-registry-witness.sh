@@ -131,10 +131,10 @@ for p in sorted(set(files)):
             why = next((w for (ap, pre), w in ALLOW.items() if ap == s and lit.startswith(pre)), None)
             (allowed if why else stray).append(f"{s}:{i}  {lit[:60]}" + (f"\n        ↳ {why}" if why else ""))
 
-# An ALLOW row whose stray is gone must leave the list, or the list starts lying about what it covers.
+# An ALLOW entry whose stray is gone must leave the list, or the list starts lying about what it covers.
 for (ap, pre), _w in ALLOW.items():
     if not any(a.startswith(ap + ":") and f"  {pre}" in a for a in allowed):
-        fail.append(f"ALLOW row ({ap}, {pre!r}) matches nothing — the stray moved or registered; drop the row")
+        fail.append(f"ALLOW entry ({ap}, {pre!r}) matches nothing — the stray moved or registered; drop the entry")
 
 # ── USED — a domain nobody signs under is design-time language wearing protocol clothes ─────────
 # `delegation-edge` sat here exactly once: minted from a module filename, while that module takes its

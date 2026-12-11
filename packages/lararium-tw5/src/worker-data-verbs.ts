@@ -134,7 +134,7 @@ export function makeWhereReactor(composite: CompositeStore, reach?: RegistryReac
         }
       }
     }
-    // The house canon bags rest in the Kahu realm: no registry plane lists them, so each is reached by its realm row.
+    // The house canon bags rest in the Kahu realm: no registry plane lists them, so each is reached by its realm entry.
     // Its live wiki slots answer first (the layer a write lands in), then the canon document itself.
     if (reach?.repo && reach.systemCanonUrl) {
       for (const bagUri of houseCanonBagsSeated()) {
@@ -182,15 +182,15 @@ export function makeResolveReactor(composite: CompositeStore): VerbReactor {
  *  composite layer, so the accessor reads it directly, never through the composite. */
 export function makeListWikisReactor(catalog: CatalogAccessor, sysPlane?: CatalogAccessor, systemCanonUrl?: (bagUri: string) => Promise<string | null>): VerbReactor {
   return async () => {
-    // `canon: "floor"` names WHY a system row carries no document: no Kahu realm document answers this face (it holds no Kahu
-    // reach) and no catalog row names one, so the wiki reads its canon through the floor snapshot (`floorCanonAddress`), which
+    // `canon: "floor"` names WHY a system entry carries no document: no Kahu realm document answers this face (it holds no Kahu
+    // reach) and no catalog entry names one, so the wiki reads its canon through the floor snapshot (`floorCanonAddress`), which
     // no document stands behind. A house canon outside the Kahu cabal reads so by design, never as a seat gap.
     const wikis: Array<{ slug: string; uri: string; automergeUrl: string | null; kind: string; composition?: "own" | "default"; defaultDiffers?: boolean; canon?: "floor" }> = [];
     const cat = await catalog.handle();
     const catTiddlers: Record<string, LarTiddlerRecord> = Object.fromEntries(plainEntries(cat.doc()?.tiddlers));
     // System wikis — oracle-plane recipes (the lares/lararium quine system bags) carry the DEFAULT.
-    // The vessel's own catalog record for the same slug is its composition: the row lists ONCE, as
-    // the system row, and reads `composition: "own"` with whether the own stack differs from the default.
+    // The vessel's own catalog record for the same slug is its composition: the entry lists ONCE, as
+    // the system entry, and reads `composition: "own"` with whether the own stack differs from the default.
     const systemSlugs = new Set<string>();
     if (sysPlane) {
       const sys = await sysPlane.handle();
@@ -202,28 +202,28 @@ export function makeListWikisReactor(catalog: CatalogAccessor, sysPlane?: Catalo
         if (!slug || slug.includes("/")) continue;
         const bagUri = wikiBagUri(slug);
         const own = catTiddlers[recipeUri("catalog", slug)];
-        const automergeUrl = houseCanonUrl(await resolveHouseCanon<string>(bagUri, { realm: systemCanonUrl, row: () => catalog.urlOf(bagUri) }));
-        const row: (typeof wikis)[number] = { slug, uri: bagUri, automergeUrl, kind: "system", composition: "default", ...(automergeUrl === null ? { canon: "floor" as const } : {}) };
+        const automergeUrl = houseCanonUrl(await resolveHouseCanon<string>(bagUri, { realm: systemCanonUrl, entry: () => catalog.urlOf(bagUri) }));
+        const entry: (typeof wikis)[number] = { slug, uri: bagUri, automergeUrl, kind: "system", composition: "default", ...(automergeUrl === null ? { canon: "floor" as const } : {}) };
         if (own && !own.meta?.deleted) {
-          row.composition = "own";
-          row.defaultDiffers = bagStackFromRec(own).join(" ") !== bagStackFromRec(rec).join(" ");
+          entry.composition = "own";
+          entry.defaultDiffers = bagStackFromRec(own).join(" ") !== bagStackFromRec(rec).join(" ");
         }
         systemSlugs.add(slug);
-        wikis.push(row);
+        wikis.push(entry);
       }
     }
     // User wikis — the catalog RECIPE entries `wiki init` writes (`catalog/recipes/{slug}`).
     const userRecipePrefix = recipeUri("catalog", "");
-    const userRows: typeof wikis = [];
+    const userEntries: typeof wikis = [];
     for (const [title, rec] of Object.entries(catTiddlers)) {
       if (!title.startsWith(userRecipePrefix)) continue;
       if (rec.meta?.deleted) continue;               // skip tombstones (listVisible parity)
       const slug = title.slice(userRecipePrefix.length);
       if (!slug || slug.includes("/") || systemSlugs.has(slug)) continue;
       const bagUri = wikiBagUri(slug);
-      userRows.push({ slug, uri: bagUri, automergeUrl: await catalog.urlOf(bagUri), kind: "user" });
+      userEntries.push({ slug, uri: bagUri, automergeUrl: await catalog.urlOf(bagUri), kind: "user" });
     }
-    return { wikis: [...userRows, ...wikis] };
+    return { wikis: [...userEntries, ...wikis] };
   };
 }
 
@@ -273,7 +273,7 @@ export async function fileWardRefusal(
       : `${wardKind} refused a write (${bagId})`;
     // A KEYED ALERT CARRIES ITS KEY in the `key` field (a bag's pending-removal set names one, folded by the
     // projector). The wiki rewrites one alert title per key; memory suppresses duplicate posts during this process,
-    // and a resolution clears exactly its own. No audit row rests anywhere: the keyed alert carries the dedup.
+    // and a resolution clears exactly its own. No audit entry rests anywhere: the keyed alert carries the dedup.
     const key = typeof args["key"] === "string" && /^[0-9a-f]{8,64}$/.test(args["key"]) ? args["key"] : null;
     const slug = readHomeWikiSlug(await composite.get(HOME_WIKI_TITLE));
     let active = activeWardConflicts.get(composite);

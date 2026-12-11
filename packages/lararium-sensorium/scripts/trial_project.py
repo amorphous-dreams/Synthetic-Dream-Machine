@@ -20,31 +20,31 @@ def _block_cid(source_key: str, revision: str, index: int) -> str:
     return hashlib.sha256(address.encode()).hexdigest()
 
 
-def _content_digest(rows: list[tuple[str, str, str]]) -> str:
-    return hashlib.sha256(_canonical({"blocks": rows}).encode()).hexdigest()
+def _content_digest(entries: list[tuple[str, str, str]]) -> str:
+    return hashlib.sha256(_canonical({"blocks": entries}).encode()).hexdigest()
 
 
 def _positioned_lines(raw: bytes) -> tuple[list[str], list[tuple[int, int, int]]]:
-    """Keep native byte offsets while decoding only the parser's view of each JSONL row."""
+    """Keep native byte offsets while decoding only the parser's view of each JSONL entry."""
     lines: list[str] = []
     positions: list[tuple[int, int, int]] = []
     offset = 0
-    for row, line in enumerate(raw.splitlines(keepends=True)):
+    for entry, line in enumerate(raw.splitlines(keepends=True)):
         lines.append(line.decode("utf-8", errors="replace"))
-        positions.append((row, offset, len(line)))
+        positions.append((entry, offset, len(line)))
         offset += len(line)
     return lines, positions
 
 
 def _advance_frontier(conn: sqlite3.Connection, source_key: str) -> int:
-    rows = conn.execute(
+    entries = conn.execute(
         "SELECT o.frontier,o.observation_id,p.status,p.parser_version "
         "FROM observation o JOIN projection_intent p USING(observation_id) "
         "WHERE o.source_key=? ORDER BY o.frontier", (source_key,)
     ).fetchall()
     reached = 0
     reached_observation = None
-    for frontier, observation_id, status, parser_version in rows:
+    for frontier, observation_id, status, parser_version in entries:
         if frontier != reached + 1 or status != "landed" or parser_version != PARSER_VERSION:
             break
         reached, reached_observation = frontier, observation_id
@@ -57,12 +57,12 @@ def _advance_frontier(conn: sqlite3.Connection, source_key: str) -> int:
 
 
 def _verify_landed(conn: sqlite3.Connection, observation_id: int, receipt: dict) -> None:
-    rows = conn.execute(
+    entries = conn.execute(
         "SELECT t.cid,t.text,t.metadata_json FROM projection_block b "
         "JOIN typed_content t ON t.cid=b.cid WHERE b.observation_id=? ORDER BY b.block_index",
         (observation_id,),
     ).fetchall()
-    if len(rows) != receipt["typed_blocks"] or _content_digest(rows) != receipt["content_sha256"]:
+    if len(entries) != receipt["typed_blocks"] or _content_digest(entries) != receipt["content_sha256"]:
         raise ValueError("stored typed content disagrees with projection receipt")
 
 
@@ -75,15 +75,15 @@ def project_observation(state_root: Path | str, observation_id: int,
     cut = cut_hook or (lambda _stage: None)
     try:
         conn.execute("BEGIN IMMEDIATE")
-        row = conn.execute(
+        entry = conn.execute(
             "SELECT o.source_key,o.revision_sha256,o.frontier,p.parser_version,p.status,s.native_agent_id "
             "FROM observation o JOIN projection_intent p USING(observation_id) "
             "JOIN source s ON s.source_key=o.source_key WHERE o.observation_id=?",
             (observation_id,),
         ).fetchone()
-        if row is None:
+        if entry is None:
             raise ValueError("observation has no pending projection intent")
-        source_key, revision, source_frontier, parser_version, status, agent_id = row
+        source_key, revision, source_frontier, parser_version, status, agent_id = entry
         if parser_version != PARSER_VERSION:
             raise ValueError("projection intent uses a different parser version")
         raw = _verified_stored(conn, source_key, revision)
@@ -102,8 +102,8 @@ def project_observation(state_root: Path | str, observation_id: int,
             stats: dict = {}
             lines, positions = _positioned_lines(raw)
             parsed = _parse_claude_lines(lines, stats=stats, source_positions=positions)
-            if stats.get("invalid_json", 0) or stats.get("non_object_rows", 0):
-                raise ValueError("committed evidence contains malformed or non-object rows")
+            if stats.get("invalid_json", 0) or stats.get("non_object_entries", 0):
+                raise ValueError("committed evidence contains malformed or non-object entries")
             extra = {"lar_surface": "claude"}
             if agent_id:
                 extra.update({"lar_sidechain": 1, "lar_agent": agent_id})
@@ -124,7 +124,7 @@ def project_observation(state_root: Path | str, observation_id: int,
         for index, (_old_cid, text, metadata) in enumerate(blocks):
             cid = _block_cid(source_key, revision, index)
             native = parsed[index]
-            metadata.update({"lar_source_row": native["source_row"],
+            metadata.update({"lar_source_entry": native["source_entry"],
                              "lar_source_byte_start": native["byte_start"],
                              "lar_source_byte_length": native["byte_length"],
                              "lar_native_uuid": native["uuid"],
@@ -150,9 +150,9 @@ def project_observation(state_root: Path | str, observation_id: int,
                    "observation_id": observation_id, "source_key": source_key,
                    "revision_sha256": revision, "parser_version": PARSER_VERSION,
                    "source_frontier": source_frontier, "content_frontier": reached,
-                   "typed_blocks": len(kept), "source_rows": stats.get("source_rows", 0),
-                   "eligible_rows": stats.get("eligible_rows", 0),
-                   "unprojected_eligible_rows": stats.get("unprojected_eligible_rows", 0),
+                   "typed_blocks": len(kept), "source_entries": stats.get("source_entries", 0),
+                   "eligible_entries": stats.get("eligible_entries", 0),
+                   "unprojected_eligible_entries": stats.get("unprojected_eligible_entries", 0),
                    "unprojected_shapes": stats.get("unprojected_shapes", {}),
                    "content_sha256": _content_digest(kept),
                    "status": "landed"}

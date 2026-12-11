@@ -234,13 +234,13 @@ def _atomic_json_write(path: str, value: dict) -> None:
         raise
 
 
-def write_ndjson_atomically(path: str, rows) -> None:
+def write_ndjson_atomically(path: str, entries) -> None:
     """Replace one derived NDJSON projection only after its complete body reaches disk."""
     fd, temporary = tempfile.mkstemp(prefix=".projection-", suffix=".ndjson", dir=os.path.dirname(path))
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
-            for row in rows:
-                fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+            for entry in entries:
+                fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
             fh.flush()
             os.fsync(fh.fileno())
         os.replace(temporary, path)

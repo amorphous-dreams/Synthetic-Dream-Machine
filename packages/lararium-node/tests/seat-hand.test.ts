@@ -1,6 +1,6 @@
 /**
  * seat-hand — THE AI SEAT ACTS INSIDE THE LIT SET (the worn face alone where custody names no set), read off the seat kind its
- * request line carries (never off the absence of a session). A designation, not a proof (F7: authority by designation on one machine, for the dogfood).
+ * request line carries (never off the absence of a session). A designation, not a proof (F7: authority by designation on one machine, for the catfood).
  *
  *   SH1 — a seat-kind request naming another face refuses `face-hand-refused`; naming the worn face or none passes
  *   SH2 — no seat kind (the CLI's seed, import, share and vault doors) may name any open face

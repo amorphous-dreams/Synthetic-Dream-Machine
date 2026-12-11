@@ -1,9 +1,9 @@
 // census-drill — the instrument that reads two houses and answers `par`, or names every difference (missing, changed,
 // extra) per class. It must be able to fail, so this test plants the reds it owes:
 //
-//   P1  the comparison over census readings: equal readings read par; a missing, a changed and an extra row each name their
+//   P1  the comparison over census readings: equal readings read par; a missing, a changed and an extra entry each name their
 //       class and key; the classes a restore re-mints by design (face relations, kahua cids, CRDT heads, the Nexus AID, the
-//       floor pin) never decide the verdict; a new-base reading takes the new house's own founding rows out of `extra`.
+//       floor pin) never decide the verdict; a new-base reading takes the new house's own founding entries out of `extra`.
 //   P2  TWO REAL HOUSES: found a scratch house, write memory into its steward's daemon wiki (a free-titled record among it),
 //       found a second face after the stand, share one wiki with a page and one with none, `lares export`, take its census
 //       into a file and take it down (the rite's order: the two houses never stand at once), found a brand-new scratch house
@@ -80,7 +80,7 @@ test("P1 the census and its compare receipt name their format, never count it: `
   assert.throws(() => compareCensus([{ ...reading(), schema: "lar-census-foreign" }], [reading()]), /not lar-census/, "a reading under any other schema refuses: no back-compat reader");
 });
 
-test("P1 a missing, a changed and an extra row each read red under their class and key", () => {
+test("P1 a missing, a changed and an extra entry each read red under their class and key", () => {
   const old = reading();
   const fresh = reading({
     steward: {
@@ -137,10 +137,10 @@ test("P1 RED: a census of nothing never reads par: a side that read no face, or 
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test("P1 RED: the census reads the face row the vessel answers `mounted`, and a row that names no mount reads no face classes", async () => {
+test("P1 RED: the census reads the face entry the vessel answers `mounted`, and an entry that names no mount reads no face classes", async () => {
   const dir = mkdtempSync(join(tmpdir(), "lares-census-drill-mount-"));
   try {
-    // A stand-in `lares` answering each read door the census walks, its face row marked by the given word.
+    // A stand-in `lares` answering each read door the census walks, its face entry marked by the given word.
     const fake = join(dir, "lares.mjs");
     writeFileSync(fake, [
       "const [, , ...a] = process.argv; const s = a.join(' '); const out = (x) => console.log(JSON.stringify(x));",
@@ -148,7 +148,7 @@ test("P1 RED: the census reads the face row the vessel answers `mounted`, and a 
       "else if (s.startsWith('kahua get')) out({ [process.env.FAKE_FACE_WORD]: true, relation: 'rel-1', items: [] });",
       "else if (s.startsWith('wiki status')) out({ ok: true, data: { catalog: { wikis: [] } } });",
       "else if (s.startsWith('get meme=true')) out({ ok: true, data: { roots: [{ uri: 'lar:///ha.ka.ba/kahua/memory/state/heron', canonicalHash: 'sha256:aa' }] } });",
-      "else if (s.startsWith('get filter=')) out({ ok: true, data: { rows: [] } });",
+      "else if (s.startsWith('get filter=')) out({ ok: true, data: { entries: [] } });",
       "else { console.error('unread door: ' + s); process.exit(9); }",
     ].join("\n"));
     const root = join(dir, "root");
@@ -158,20 +158,20 @@ test("P1 RED: the census reads the face row the vessel answers `mounted`, and a 
     assert.deepEqual(Object.keys(r.face.steward.memes), ["default lar:///ha.ka.ba/kahua/memory/state/heron"]);
     process.env.FAKE_FACE_WORD = "lit";
     const none = await census({ root, lares: `${process.execPath} ${fake}`, label: "no mount" });
-    assert.deepEqual(Object.keys(none.face), [], `a row that names no mount reads no face classes: ${JSON.stringify(none.faces)}`);
+    assert.deepEqual(Object.keys(none.face), [], `an entry that names no mount reads no face classes: ${JSON.stringify(none.faces)}`);
     assert.equal(none.faces[0].mounted, false);
   } finally { delete process.env.FAKE_FACE_WORD; rmSync(dir, { recursive: true, force: true }); }
 });
 
-test("P1 a new-base reading takes the new house's own founding rows out of extra, and only those", () => {
-  const genesisRow = "default lar:///ha.ka.ba/kahua/memory/state/founding";
-  const base = reading({ steward: { memes: { [genesisRow]: "sha256:ff" }, index: {}, plain: {} }, house: { shares: {} } });
-  const fresh = reading({ steward: { memes: { ...reading().face.steward.memes, [genesisRow]: "sha256:ff", "default lar:///ha.ka.ba/x/stray": "sha256:ee" } } });
+test("P1 a new-base reading takes the new house's own founding entries out of extra, and only those", () => {
+  const genesisEntry = "default lar:///ha.ka.ba/kahua/memory/state/founding";
+  const base = reading({ steward: { memes: { [genesisEntry]: "sha256:ff" }, index: {}, plain: {} }, house: { shares: {} } });
+  const fresh = reading({ steward: { memes: { ...reading().face.steward.memes, [genesisEntry]: "sha256:ff", "default lar:///ha.ka.ba/x/stray": "sha256:ee" } } });
   const r = compareCensus([reading()], [fresh], [base]);
   assert.deepEqual(r.differences.map((d) => `${d.kind} ${d.key}`), ["extra default lar:///ha.ka.ba/x/stray"]);
 });
 
-test("P1 RED: a changed row whose new value equals the new-base reading stays red: at one revision a copy that lands as plain canon is a loss", () => {
+test("P1 RED: a changed entry whose new value equals the new-base reading stays red: at one revision a copy that lands as plain canon is a loss", () => {
   const copy = "lares lar:///ha.ka.ba/lares/docs/pond-law";
   const memes = (m) => ({ ...reading().face.steward.memes, ...m });
   const old = reading({ steward: { memes: memes({ [copy]: "sha256:w1" }) } });
@@ -335,11 +335,11 @@ test("P2 two real houses: export, import, par; then a deleted meme, a changed me
     await old.unlock();
     old.must(["wiki", "init", "notes", "json=true"]);
     old.must(["wiki", "share", "notes", "read=engineer"]);
-    // A wiki that holds no page carries by its catalog row, beside its share row.
+    // A wiki that holds no page carries by its catalog entry, beside its share entry.
     old.must(["wiki", "init", "quiet", "json=true"]);
     old.must(["wiki", "share", "quiet", "read=engineer"]);
     // The rite holds each working layer before the export (a cold wiki reads `document-unavailable`), and the wiki carries a page,
-    // so its working layer travels and the import re-stands it (an empty wiki carries its share row alone).
+    // so its working layer travels and the import re-stands it (an empty wiki carries its share entry alone).
     old.must(["wiki", "keep", "notes"]);
     old.must(["wiki", "keep", "quiet"]);
     const page = join(scratch, "page.mem");
@@ -390,12 +390,12 @@ test("P2 two real houses: export, import, par; then a deleted meme, a changed me
     const kiteFile = join(scratch, "kite-changed.mem");
     writeFileSync(kiteFile, memeText(KITE, "fly the kite high", ""));
     fresh.must(["put", `title=${KITE}`, `file=${kiteFile}`, `base=${kite.canonicalHash}`, "json=true"]);
-    // The share config's file is the person's own hand door (it wins at the next boot): drop the notes row from it.
+    // The share config's file is the person's own hand door (it wins at the next boot): drop the notes entry from it.
     const mesh = await import(pathToFileURL(join(repo, "packages/lararium-mesh/dist/index.js")).href);
     const shareFile = join(fresh.root, "config", mesh.SHARE_CONFIG_FILE);
-    const rows = mesh.parseShareFile(readFileSync(shareFile, "utf8"));
-    assert.ok(rows.some((r) => r.slug === "notes"), "the import wrote the notes share row");
-    writeFileSync(shareFile, mesh.serializeShareFile(rows.filter((r) => r.slug !== "notes")));
+    const entries = mesh.parseShareFile(readFileSync(shareFile, "utf8"));
+    assert.ok(entries.some((r) => r.slug === "notes"), "the import wrote the notes share entry");
+    writeFileSync(shareFile, mesh.serializeShareFile(entries.filter((r) => r.slug !== "notes")));
 
     const red = witness(snapshot, fresh);
     const redAnswer = red.answer;
@@ -406,8 +406,8 @@ test("P2 two real houses: export, import, par; then a deleted meme, a changed me
     assert.ok(said.includes(`memes changed default ${KITE}`), said.join("\n"));
     assert.ok(said.includes("shares missing wiki notes"), said.join("\n"));
     // The meme rests in the steward's working layer alone, so its delete leaves plainly (recipe-layer-model#/delete-reveals-or-shadows):
-    // no kāpae rises and no shadow reads as an extra row. The missing meme still reads red by name above.
-    assert.ok(!said.some((row) => row.startsWith("kapae ")), `a plain delete raises no kāpae:\n${said.join("\n")}`);
+    // no kāpae rises and no shadow reads as an extra entry. The missing meme still reads red by name above.
+    assert.ok(!said.some((entry) => entry.startsWith("kapae ")), `a plain delete raises no kāpae:\n${said.join("\n")}`);
     assert.equal(said.length, 3, `the three planted faults read red, and nothing else:\n${said.join("\n")}`);
   } finally {
     for (const h of houses) await h.stop();

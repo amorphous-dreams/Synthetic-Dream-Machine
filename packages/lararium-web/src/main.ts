@@ -28,7 +28,8 @@ import { phoneSeatExplanation, ambientPhoneSeatHost, seedRestStatus } from "./ph
 import { standVesselPort, vesselWorkerOfPort, VesselRefused, type VesselAsk, type VesselPort } from "./vessel-port.js";
 import type { VesselStatus } from "./vessel-protocol.js";
 import { paintCeremonyAsk, paintResetAsk, resetAskAnswer, settleCeremonyAsk, standCeremonyBroker, standingAsks } from "./ceremony-page.js";
-import { RESET_CHANNEL } from "./ceremony-protocol.js";
+import { OPFS_HOLD_LOCK, RESET_CHANNEL } from "./ceremony-protocol.js";
+import { OPFS_RELEASE } from "@lararium/browser/opfs-hold";
 import { originAskRecord } from "./ceremony/reset-core.js";
 import { standResetTab } from "./reset-tab.js";
 import type { GenesisSeed } from "@lararium/mesh/genesis-doc";
@@ -36,6 +37,8 @@ import { LAR_WHOLE_VALUE_MAX_CHARS } from "@lararium/mesh/lar-camera";
 import { readFloorCardCarriage, readHearthFloorCard } from "@lararium/mesh/hearth-floor-pins";
 import { createProjectionSink } from "./projection-sink.js";
 import { pageLifeOf, paintRest } from "./page-life.js";
+import { createWaits } from "./wait-glass.js";
+import { waitBoard, waitWords, type StandingWait } from "@lararium/mesh/nalu";
 import { pagePortDelivery, standPagePort } from "./page-port.js";
 import { standPageMirror } from "./page-mirror.js";
 import { pageReadings, toneOfClass } from "./console-readings.js";
@@ -92,10 +95,10 @@ const showPageInstruments = (): void => {
   const vessel = document.getElementById("vessel");
   if (!vessel || !firstPaintReported) return;
   const show = (label: string, value: string): void => {
-    const existing = [...vessel.querySelectorAll<HTMLElement>(".row")]
+    const existing = [...vessel.querySelectorAll<HTMLElement>(".line")]
       .find((item) => item.querySelector(".k")?.textContent === label)?.querySelector<HTMLElement>(".v");
     if (existing) existing.textContent = value;
-    else row(vessel, label, value);
+    else textLine(vessel, label, value);
     pageReadings.set(label, value);
   };
   show("LoAF", vesselLoafSupported ? `${vesselLoaf.observed()} observed` : "absent");
@@ -132,9 +135,9 @@ function paintAsk(ask: VesselAsk, vessel: VesselPort): void {
 
 function settleAsk(askId: string): void { settleCeremonyAsk(document, askId); }
 
-function row(parent: HTMLElement, k: string, v: string, cls = ""): void {
+function textLine(parent: HTMLElement, k: string, v: string, cls = ""): void {
   const d = document.createElement("div");
-  d.className = "row";
+  d.className = "line";
   const ke = document.createElement("span"); ke.className = "k"; ke.textContent = k;
   const ve = document.createElement("span"); ve.className = "v " + cls; ve.textContent = v;
   d.append(ke, ve);
@@ -162,16 +165,16 @@ async function readFloor(read: FloorReader): Promise<void> {
     const r = await read(readFace);
     if (r.ok) {
       const floorEl = $("floor"); floorEl.replaceChildren();
-      row(floorEl, "status", "✓ verified floor", "ok");
-      row(floorEl, "release", r.head.cid.slice(0, 16) + "…");
-      row(floorEl, "epoch", r.head.body.epoch.slice(0, 22) + "…");
+      textLine(floorEl, "status", "✓ verified floor", "ok");
+      textLine(floorEl, "release", r.head.cid.slice(0, 16) + "…");
+      textLine(floorEl, "epoch", r.head.body.epoch.slice(0, 22) + "…");
       pageReadings.set("floor", "✓ verified floor", "ok");
       pageReadings.set("floor release", r.head.cid.slice(0, 16) + "…");
       pageReadings.set("floor epoch", r.head.body.epoch.slice(0, 22) + "…");
-      row(floorEl, "prior", r.head.body.prior ? r.head.body.prior.slice(0, 16) + "…" : "(the Nexus's first release)");
-      row(floorEl, "manifest", r.head.body.manifest);
-      for (const [slug, rows] of Object.entries(r.rows).sort(([a], [b]) => (a < b ? -1 : 1))) row(floorEl, `${slug} rows`, String(Object.keys(rows).length));
-      for (const refused of r.refused) row(floorEl, "set aside", `${refused.keyCid.slice(0, 16)}… ${refused.reason}${refused.detail ? ` (${refused.detail})` : ""}`, "warn");
+      textLine(floorEl, "prior", r.head.body.prior ? r.head.body.prior.slice(0, 16) + "…" : "(the Nexus's first release)");
+      textLine(floorEl, "manifest", r.head.body.manifest);
+      for (const [slug, held] of Object.entries(r.entries).sort(([a], [b]) => (a < b ? -1 : 1))) textLine(floorEl, `${slug} entries`, String(Object.keys(held).length));
+      for (const refused of r.refused) textLine(floorEl, "set aside", `${refused.keyCid.slice(0, 16)}… ${refused.reason}${refused.detail ? ` (${refused.detail})` : ""}`, "warn");
     } else {
       say(`✗ ${r.reason}${r.detail ? ` — ${r.detail}` : ""}`, "warn");
     }
@@ -250,6 +253,28 @@ function mountFloorCarriageDoor(): void {
       if (!kept) { say("✗ this browser withholds storage, so nothing carried rests here.", "err"); return; }
       say(carried.kind === "card" ? "✓ floor card kept · booting under it" : "✓ place anchor kept · booting under it", "ok");
       location.reload();
+    },
+  });
+}
+
+/**
+ * THE INVITE DOOR (pulama-browser K5 slice 3): a Nexus's invite seed comes in here alone, pasted or opened as a file, never
+ * off the URL (the-veil-ladder #/the-base-model, ruling 5). The page hands the text to its keeper's hand, which reads the seed
+ * and admits its Nexus floor pin and bundle under the place tree; the anon floor stood first and stays. A tab that built no
+ * keeper says so.
+ */
+function mountInviteDoor(): void {
+  const host = document.getElementById("invite-carriage-door");
+  if (!host || host.dataset["larWired"]) return;
+  host.dataset["larWired"] = "1";
+  const said = document.getElementById("invite-carriage-status");
+  const say = (text: string, cls: string): void => { if (said) { said.textContent = text; said.className = cls; } };
+  takeCarriage(host, {
+    label: "a Nexus's invite seed",
+    onText: (text) => {
+      void keeperHand("invite", { seed: text }).then(
+        (v) => { const r = v as { nexus?: string }; say(`✓ invited · the keeper admits ${String(r.nexus ?? "the Nexus").slice(0, 18)}…'s floor pin and bundle`, "ok"); },
+        (e: unknown) => say(`✗ ${e instanceof Error ? e.message : String(e)}`, "err"));
     },
   });
 }
@@ -442,6 +467,7 @@ async function bootVessel(): Promise<void> {
   // without one the card files nothing and says so). The address bar carries neither: its fragment stays the wiki's permalink.
   const { floor, anchor: floorAnchor } = keptFloorOf({ card: keptFloorCard(), anchor: keptFloorAnchor() }, readHearthFloorCard);
   mountFloorCarriageDoor();
+  mountInviteDoor();
   // The fleet-join landing stashes the admit it carried; this boot takes it and the vessel opens on it.
   const admit = pendingAdmit ?? takeStashedAdmit();
   pendingAdmit = admit;
@@ -453,7 +479,7 @@ async function bootVessel(): Promise<void> {
   // The seed and its CAS blobs come off the hearth's own /genesis alone; no URL key chooses them.
   const genesisCasBaseUrl = genesisSeedBase(location.origin);
   // THE SEED, then THE ANCHOR, before any crossing: a served seed whose CID differs from the one the hearth's own descriptor
-  // names refuses by name, in the vessel's status row and the console, and the relay stays undialled.
+  // names refuses by name, in the vessel's status line and the console, and the relay stays undialled.
   let served: Awaited<ReturnType<typeof readServedSeed>>;
   try { served = await readServedSeed(genesisCasBaseUrl, (input) => fetch(input, { cache: "no-store" })); }
   catch (error) {
@@ -505,35 +531,136 @@ async function bootVessel(): Promise<void> {
       },
     },
     pageLife: pageLifeOf(window, document),
-    lead: () => { void lead(boot); return { mintPort: (w, s) => leading ? leading.vessel.mintPort(w, s) : Promise.resolve(null) }; },
+    // A FOLLOWER'S ASK WAITS ON THE STAND: the leader builds its vessel only once its keeper read the bundle (`keeperBundle`),
+    // so a port asked meanwhile answers from the vessel that stands then, never a null the follower would hold forever.
+    lead: () => { void lead(boot); return { mintPort: (w, s) => leading ? leading.vessel.mintPort(w, s) : vesselStands.then(() => leading ? leading.vessel.mintPort(w, s) : null) }; },
     follow: (port) => { void lead(boot, port); },
   });
 }
 
-/** The vessel this tab leads: its worker and the port the page talks to it through. A retry builds a fresh one. */
-let leading: { readonly vessel: VesselPort; readonly stopLife: () => void } | null = null;
+/** The vessel this tab leads: its worker and the port the page talks to it through. A retry builds a fresh one. `files` stands
+ *  where this tab built the worker itself: its release and the files' hold it keeps for it. */
+let leading: { readonly vessel: VesselPort; readonly stopLife: () => void; readonly files: OwnedFiles | null } | null = null;
+
+/**
+ * THE FILES A VESSEL WORKER MAY HOLD (`@lararium/browser/opfs-hold`). The tab holds `OPFS_HOLD_LOCK` shared for its worker, since
+ * the worker's own locks free at terminate before its OPFS handles do; `release` asks the worker (and the islands it spawned)
+ * to close every handle and open no more, and settles on its answer. `letGo` frees the hold. A worker that never answers keeps
+ * the hold, and the reset's burn names the wait.
+ */
+interface OwnedFiles { release(): Promise<void>; letGo(): void }
+/** The stood-down worker's cold end while its release still waits; null once it answered or the person ended it. */
+let endingHolder: (() => void) | null = null;
+/** THE PAGE'S OWN WAIT BOARD: the waits only this page holds (the stood-down worker's files), beside the vessel worker's board.
+ *  The glass lists both, and the page's console door ends its own as `vessel end <wait>`. */
+const pageWaits = waitBoard((err) => console.error("[page] a wait road failed", err));
+pageWaits.stand(() => endingHolder ? [{
+  wait: "files",
+  waitsOn: "this tab's vessel worker to let go of its files, which the reset's burn waits on",
+  blocker: null,
+  ends: "the worker ends cold and the files' hold frees; its lingering handles may refuse the burn once, and the burn then retries on your word",
+  end: () => { const end = endingHolder; endingHolder = null; end?.(); pageWaits.moved(); return { ended: "vessel worker" }; },
+}] : []);
+let vesselWaits: readonly StandingWait[] = [];
+/** THE BOARDS AS TIDDLERS: both boards' standing waits, which each mirror the page stands mounts (`wait-glass.ts`). */
+const glassWaits = createWaits();
+const paintBoards = (): void => glassWaits.set([...vesselWaits, ...pageWaits.standing()]);
+pageWaits.onMoved(paintBoards);
+function ownedFiles(worker: Worker): OwnedFiles {
+  let letGo = (): void => {};
+  const held = new Promise<void>((resolve) => { letGo = resolve; });
+  void navigator.locks?.request(OPFS_HOLD_LOCK, { mode: "shared" }, () => held).catch(() => { /* an engine that refuses the lock holds nothing */ });
+  return {
+    release: () => {
+      const { port1, port2 } = new MessageChannel();
+      const answered = new Promise<void>((resolve) => { port1.onmessage = () => { port1.close(); resolve(); }; });
+      worker.postMessage({ t: OPFS_RELEASE }, [port2]);
+      return answered;
+    },
+    letGo: () => letGo(),
+  };
+}
 
 /** THE KEEPER WORKER: one per page, standing beside every vessel worker the page builds, so a rebuilt vessel finds the store's
  *  keys where they rest (`@lararium/browser/keeper`). A tab that follows another's vessel builds none. */
 let keeperWorker: Worker | null = null;
 
+/** The faces the keeper's hand last read, by ordinal: the page's `pulama close h<N>` lines stand for these. */
+let keeperFaces: readonly number[] = [];
+
+/** THE KEEPER'S HAND DOOR, the page's own (never a vessel's): one verb, its answer or its refusal by reading. A page that built
+ *  no keeper (a tab following another's vessel) holds no hand. */
+function keeperHand(verb: "status" | "lock" | "admit" | "unadmit" | "invite", args: { readonly faces?: readonly number[]; readonly force?: boolean; readonly image?: string; readonly floor?: string; readonly nexus?: string | null; readonly seed?: string } = {}): Promise<unknown> {
+  const keeper = keeperWorker;
+  if (!keeper) return Promise.reject(new ConsoleRefused("keeper-absent", "this tab built no keeper: the tab that holds this browser's vessel holds its hand"));
+  const { port1, port2 } = new MessageChannel();
+  const answer = new Promise<unknown>((resolve, reject) => {
+    port1.onmessage = (e: MessageEvent) => {
+      port1.close();
+      const r = e.data as { ok: true; v: unknown } | { ok: false; reading: string; message: string };
+      if (r.ok) resolve(r.v); else reject(new ConsoleRefused(r.reading, r.message));
+    };
+  });
+  keeper.postMessage({ t: "hand", verb, args }, [port2]);
+  return answer.then(async (v) => {
+    const status = verb === "status" ? v : await keeperHand("status").catch(() => null);
+    const faces = (status as { faces?: { face: number }[] } | null)?.faces;
+    if (Array.isArray(faces)) keeperFaces = faces.map((f) => f.face);
+    return v;
+  });
+}
+
+/**
+ * THE BUNDLE THIS PAGE RUNS (pulama-browser K5): the keeper worker reads the closure record the build wrote and re-hashes every
+ * file it names on its own thread (the page's thread loads no vessel byte), then says so (`bundle`). The page builds its first
+ * vessel worker only after that word, so the worker loads from the cache the bytes the keeper verified; the keeper serves keys
+ * only to an admitted image (`@lararium/browser/keeper`), and a closure that fails to verify leaves every vessel at its floor.
+ */
+let servedImage: string | null = null;
+/** The floor manifest the origin's seed names, as the keeper read it (admission's second root); null where none read. */
+let servedFloor: string | null = null;
+let keeperBundle: Promise<void> | null = null;
+/** Settles once this tab's lead passed the bundle's read and builds its vessel (a follower's port ask waits on it). */
+let vesselStood!: () => void;
+const vesselStands = new Promise<void>((resolve) => { vesselStood = resolve; });
+function keeperBesidePage(): Worker {
+  if (keeperWorker) return keeperWorker;
+  const keeper = new Worker(keeperWorkerUrl, { type: "module", name: "lares-keeper" });
+  keeperBundle = new Promise<void>((read) => {
+    keeper.addEventListener("message", (e: MessageEvent) => {
+      const said = e.data as { t?: unknown; image?: unknown; reading?: unknown; why?: unknown } | null;
+      if (said?.t !== "bundle") return;
+      servedImage = typeof said.image === "string" ? said.image : null;
+      if (servedImage === null) console.warn(`[bundle] ${String(said.reading)}: ${String(said.why)}`);
+      const floor = (said as { floor?: unknown }).floor;
+      servedFloor = typeof floor === "string" ? floor : null;
+      if (servedFloor === null) console.warn(`[bundle] ${String((said as { floorReading?: unknown }).floorReading)}: ${String((said as { floorWhy?: unknown }).floorWhy)}`);
+      read();
+    });
+    keeper.addEventListener("error", () => read());
+  });
+  keeperWorker = keeper;
+  return keeper;
+}
+
 /** A vessel worker beside the page's keeper: the keeper's act door reaches it ahead of every page message. */
 function vesselWorkerBesideKeeper(): Worker {
-  keeperWorker ??= new Worker(keeperWorkerUrl, { type: "module", name: "lares-keeper" });
+  const keeper = keeperBesidePage();
   const worker = new Worker(vesselWorkerUrl, { type: "module", name: "lares-vessel" });
   const { port1, port2 } = new MessageChannel();
-  keeperWorker.postMessage({ t: "vessel" }, [port1]);
+  keeper.postMessage({ t: "vessel" }, [port1]);
   worker.postMessage({ t: "keeper:port" }, [port2]);
   return worker;
 }
 
 /** The vessel worker the page builds: the vessel's whole boot runs on that worker's own thread. */
 function standVessel(handlers: Parameters<typeof standVesselPort>[1], port?: MessagePort): VesselPort {
-  if (leading) { leading.stopLife(); leading.vessel.terminate(); leading = null; }
-  const vessel = standVesselPort(port ? vesselWorkerOfPort(port) : vesselWorkerBesideKeeper(), handlers);
+  if (leading) { leading.stopLife(); leading.vessel.terminate(); leading.files?.letGo(); leading = null; }
+  const owned = port ? null : vesselWorkerBesideKeeper();
+  const vessel = standVesselPort(owned ?? vesselWorkerOfPort(port!), handlers);
   // The page's life signals cross to the vessel (`page:life`): a hidden page asks the wiki islands to drain, a leaving one closes its vessel session.
   const stopLife = pageLifeOf(window, document)((life) => vessel.pageLife(life));
-  leading = { vessel, stopLife };
+  leading = { vessel, stopLife, files: owned ? ownedFiles(owned) : null };
   return vessel;
 }
 
@@ -551,6 +678,9 @@ function seedRestLine(status: VesselStatus): { readonly text: string; readonly o
 async function lead(boot: { paint: (p: string) => void; relayUrl: string | undefined; floor: ReturnType<typeof keptFloorOf>["floor"]; floorAnchor: ReturnType<typeof keptFloorOf>["anchor"];
   admit: string | null; founding: boolean; foundingAsk: FoundingAsk | null; genesisCasBaseUrl: string; genesisSeed: GenesisSeed }, port?: MessagePort): Promise<void> {
   const { paint, relayUrl, floor, floorAnchor, admit, founding, foundingAsk, genesisCasBaseUrl, genesisSeed } = boot;
+  // THE CLOSURE VERIFIES BEFORE THE FIRST VESSEL WORKER LOADS a byte of it (`keeperBesidePage`).
+  if (!port) { keeperBesidePage(); await keeperBundle; }
+  vesselStood();
   $("mirror").setAttribute("data-lar-tab", port ? "follower" : "owner");
   // The mirror stands once the first frame names the surface the page shows; the vessel's word that it stands comes after its open returns.
   let mirrorTrigger: (() => void) | null = null;
@@ -564,6 +694,7 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
   const stopped = new Promise<{ readonly why: string; readonly stage: "custody" | "open" }>((resolve) => { ended = resolve; });
   const vessel = standVessel({
     onPhase: (p) => { paint(p); projectionSink.setBreath("lares", { phase: p }); },
+    onWaits: (waits) => { vesselWaits = waits; paintBoards(); },
     onFrame: (frame) => { if (projectionSink.apply(frame) === "painted" && frame.keys.some((key) => key.key === "lar:surface")) { reportFirstPaint(); mirrorTrigger?.(); } mirrorShownSync?.(); },
     onControlResult: (_surface, result) => { projectionSink.applyResult(result); },
     onControlPending: (_surface, eventId) => { projectionSink.applyPending(eventId); },
@@ -658,7 +789,9 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
     mirrorStanding = true;
     mirrorSurface = shown;
     void standPageMirror({ port: pageBinding, host: $("mirror"), actor: did, surface: () => mirrorSurface,
-      mirrorInputs: vessel.mirrorInputs, readings: pageReadings, onState: (state) => console.warn(`[mirror] ${state.kind}`, state),
+      mirrorInputs: vessel.mirrorInputs, readings: pageReadings,
+      // The wait board's button ends a wait by the console door's own `vessel end <wait>`: one act, console or click.
+      waits: { model: glassWaits, end: (argv) => consoleDoor(...argv) }, onState: (state) => console.warn(`[mirror] ${state.kind}`, state),
       // Stock's "refresh" boots the mirror afresh from a new handoff; the page itself stays. A write still waiting holds it, as it holds a leave.
       reload: () => {
         if (!standingMirror) throw new Error("no mirror stands");
@@ -686,8 +819,8 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
     if (e.ctrlKey && e.shiftKey && (e.key === "D" || e.key === "d")) { e.preventDefault(); summon(); }
   });
   const vesselEl = $("vessel"); vesselEl.replaceChildren();
-  // Each row says its reading too; the model keeps the safe rows alone and words a document URL as standing or absent.
-  const vrow = (k: string, v: string, cls = "", reading: string | null = v): void => { row(vesselEl, k, v, cls); pageReadings.set(k, reading, toneOfClass(cls)); };
+  // Each line says its reading too; the model keeps the safe lines alone and words a document URL as standing or absent.
+  const vrow = (k: string, v: string, cls = "", reading: string | null = v): void => { textLine(vesselEl, k, v, cls); pageReadings.set(k, reading, toneOfClass(cls)); };
   vrow("status", "live — sovereign local island", "ok");
   vrow("did", did);
   vrow("origin", location.origin);
@@ -706,7 +839,7 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
     const floor = storageFloorReport(reading);
     if (floor) { console.log(floor); vrow("storage", floor.replace(/^\[vessel\] storage floor: /, ""), "warn"); }
     const offer = phoneSeatExplanation(ambientPhoneSeatHost(reading.persistence));
-    if (offer) row(vesselEl, "phone seat", offer, "warn");
+    if (offer) textLine(vesselEl, "phone seat", offer, "warn");
   }).catch(() => { /* an unreadable storage surface reports nothing — never a fault */ });
   // THE SEED AT REST — the vessel names its resting state (sealed under this browser's slot tree, a passkey wrap and its class,
   // or no wrap), and the page words it once the vessel reports it.
@@ -717,7 +850,7 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
 /**
  * THE CONSOLE DOOR (`console-door.ts`): `lares("vessel", "read")` from the browser's console answers what the CLI's `json=true`
  * prints. It seats before the boot, so it answers a vessel that stands locked, half-founded or not at all; the vessel's own
- * rows cross this tab's one port, and a tab whose vessel worker has not greeted it says so by name.
+ * lines cross this tab's one port, and a tab whose vessel worker has not greeted it says so by name.
  */
 const vesselAtDoor = {
   vessel: () => {
@@ -727,7 +860,7 @@ const vesselAtDoor = {
   vesselAbsent: () => leading ? "this tab's vessel worker has sent no greeting yet" : "no vessel worker stands for this tab yet",
 };
 /** What the page itself knows, public: its origin, its tab's place among the origin's tabs, the relay it dials, the boot's own
- *  status row, the asks it still shows, and the entry asset this page loaded (the build's own fingerprint; the page holds no revision). */
+ *  status line, the asks it still shows, and the entry asset this page loaded (the build's own fingerprint; the page holds no revision). */
 const pageReading = () => ({
   origin: location.origin,
   tab: resetTab?.stoodDown() ? "stood-down-for-reset" : floorTab?.role() ?? "alone",
@@ -747,7 +880,20 @@ const resetChannel = typeof BroadcastChannel === "function" ? new BroadcastChann
 const resetTab = resetChannel ? standResetTab({
   listen: (listener) => resetChannel.addEventListener("message", (e: MessageEvent) => listener(e.data)),
   // The keeper stands down beside its vessel: neither holds the store, or a key to it, while the burn runs.
-  standDown: () => { if (leading) { leading.stopLife(); leading.vessel.terminate(); leading = null; } keeperWorker?.terminate(); keeperWorker = null; },
+  // The vessel worker lets go of its files first and says so (`OPFS_RELEASE`); only then does the tab end it and free the files'
+  // hold the burn waits on, so no OPFS handle rides a dying worker's teardown.
+  standDown: () => {
+    const held = leading;
+    leading = null;
+    held?.stopLife();
+    const keeper = keeperWorker;
+    keeperWorker = null;
+    const end = (): void => { held?.vessel.terminate(); keeper?.terminate(); held?.files?.letGo(); };
+    // A worker that never answers holds the files until the person ends it on the page's board (`vessel end files`).
+    endingHolder = end;
+    pageWaits.moved();
+    void (held?.files?.release() ?? Promise.resolve()).then(() => { if (endingHolder === end) { endingHolder = null; pageWaits.moved(); } end(); });
+  },
   reload: () => location.reload(),
   session: (() => { try { return sessionStorage; } catch { return null; } })(),
   settle: settleAsk,
@@ -761,8 +907,38 @@ const resetTab = resetChannel ? standResetTab({
   shows: (askId) => standingAsks(document).some((ask) => ask.kind === "reset" && ask.askId === askId),
 }) : null;
 const pageVerbs = standConsoleVerbs(() => [
-  { path: ["vessel", "read"], summary: "read this browser vessel: its place, standing, faces, relay, floor pin, pending asks and custody at rest, beside what this page knows",
+  // EVERY WAIT ON THIS PAGE'S BOARD stands its end as a line while it stands, the vessel worker's lines beside it.
+  ...pageWaits.standing().map((wait) => ({ path: ["vessel", "end", ...waitWords(wait.wait)],
+    summary: `end ${wait.wait}, which waits on ${wait.waitsOn}: ${wait.ends}`,
+    run: async () => {
+      const ended = pageWaits.end(wait.wait, `a person ended ${wait.wait} at the console door`);
+      if (!ended) throw new ConsoleRefused("wait-settled", `${wait.wait} settled before the person's end reached it`);
+      return { ended: ended.wait, waitsOn: ended.waitsOn, blocker: ended.blocker, ends: ended.ends, outcome: ended.outcome };
+    } })),
+  { path: ["vessel", "read"], summary: "read this browser vessel: its place, standing, faces, relay, floor pin, pending asks, standing waits and custody at rest, beside what this page knows",
     run: () => readVesselBesidePage(pageReading, vesselAtDoor) },
+  { path: ["pulama", "status"], summary: "read this browser's keeper: the place's standing, each face by ordinal and whether it stands lit, each face closing with the sessions still to answer",
+    waits: () => keeperWorker ? null : ["keeper-absent", "this tab built no keeper: the tab that holds this browser's vessel holds its hand"] as const,
+    run: () => keeperHand("status") },
+  { path: ["pulama", "lock"], summary: "lock this browser's whole place at its keeper: every session drops, every face's key and the place key zero-fill; the next boot asks its unlock",
+    waits: () => keeperWorker ? null : ["keeper-absent", "this tab built no keeper: the tab that holds this browser's vessel holds its hand"] as const,
+    run: () => keeperHand("lock") },
+  { path: ["pulama", "admit"], summary: `admit the bundle this page runs (${servedImage ? `${servedImage.slice(0, 12)}…` : "no verified image"}) at this browser's keeper, so its vessel gets keys; the place stands unlocked first`,
+    waits: () => keeperWorker ? null : ["keeper-absent", "this tab built no keeper: the tab that holds this browser's vessel holds its hand"] as const,
+    run: () => keeperHand("admit") },
+  { path: ["pulama", "unadmit"], summary: "end the admission of the bundle this page runs at this browser's keeper: its vessel gets no keys at its next session",
+    waits: () => !keeperWorker ? ["keeper-absent", "this tab built no keeper: the tab that holds this browser's vessel holds its hand"] as const
+      : servedImage ? null : ["pulama-image-unverified", "this page verified no image for the bundle it runs"] as const,
+    run: () => keeperHand("unadmit", { image: servedImage! }) },
+  { path: ["pulama", "admit", "floor"], summary: `admit the floor this origin's seed names (${servedFloor ? `${servedFloor.slice(0, 12)}…` : "none read"}) as this browser's anon floor pin, the innermost; the place stands unlocked first`,
+    waits: () => !keeperWorker ? ["keeper-absent", "this tab built no keeper: the tab that holds this browser's vessel holds its hand"] as const
+      : servedFloor ? null : ["pulama-floor-unverified", "the keeper read no floor off this origin's seed"] as const,
+    run: () => keeperHand("admit", { floor: servedFloor!, nexus: null }) },
+  { path: ["pulama", "unadmit", "floor"], summary: "end this browser's anon floor pin at its keeper: a vessel on that floor gets no keys at its next session unless a Nexus pin names it",
+    waits: () => keeperWorker ? null : ["keeper-absent", "this tab built no keeper: the tab that holds this browser's vessel holds its hand"] as const,
+    run: () => keeperHand("unadmit", { nexus: null }) },
+  ...keeperFaces.map((face) => ({ path: ["pulama", "close", `h${face}`], summary: `close face h${face} live, in two phases: the vessel flushes its saves and drops the face, then the keeper locks its key`,
+    run: () => keeperHand("lock", { faces: [face] }) })),
   { path: ["vessel", "reset"], summary: "return this browser vessel to its anon floor: paints the reset ask, whose ceremony takes the holder's confirmation (this browser's passphrase where it holds custody, typed words where it holds none) and then burns every store this site holds here, in every tab",
     waits: () => resetChannel ? null : ["reset-channel-absent", "this engine carries no BroadcastChannel, so the ceremony cannot tell this site's tabs to let go; clear this site's data in the browser's own settings"] as const,
     run: async () => {

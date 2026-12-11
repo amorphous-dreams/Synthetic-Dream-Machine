@@ -3,7 +3,7 @@
  *
  * The isomorphic sibling of daemon-persona-tiddlers' persona panel: a SMALL born-from-source surface on the
  * daemon story river that LISTS a circle's follows (the nym under the recogniser's OWN names — private
- * petname + last-seen glamour) and UNFOLLOWS one (a click carries the row's own nym). "Adding to a circle IS
+ * petname + last-seen glamour) and UNFOLLOWS one (a click carries the entry's own nym). "Adding to a circle IS
  * the follow"; this surface reads that private graph and lets a human drop an edge.
  *
  * SOVEREIGNTY SPLIT (same rule as the switcher/persona panels):
@@ -13,7 +13,7 @@
  *           temp slot syncs to no bag, cross-device or peer. The ONE federated surface stays the glamour a
  *           human deliberately publishes, never this panel.
  *
- * WHAT THIS PANEL ACCEPTS. The UNFOLLOW button carries the row's own nym, known at render time. FOLLOWING a
+ * WHAT THIS PANEL ACCEPTS. The UNFOLLOW button carries the entry's own nym, known at render time. FOLLOWING a
  * new nym takes more than a string — a nym AND a self-certifying card — so it rides the `lares circle` door
  * or another off-surface affordance. The projection carries typed text; a follow simply needs material a
  * text field cannot supply.
@@ -24,7 +24,6 @@
 import { LARES_DISPATCH_FIELD, LARES_VERB_ARG_PREFIX } from "@lararium/mesh/lar-uris";
 import { LARES_SURFACE_STATE, LARES_SURFACE_TAG, seedShadows } from "./daemon-ui-tiddlers.js";
 import type { TW5Engine } from "./tw5-vm.js";
-import type { VerbReactor } from "./verb-dispatcher.js";
 
 // ── Titles ─────────────────────────────────────────────────────────────────
 /** LOCAL state: the live follow-view for the active circle (volatile temp slot, never synced). */
@@ -41,7 +40,7 @@ const VERB_PREFIX = "lar:///lararium.local.vm/verb/";
 //
 // Each member reads by POSITIONAL index: the follow-view rides $:/temp/lares/circles under `nym-<i>`,
 // `petname-<i>`, `glamour-<i>` (positional, so a long hex nym never becomes a field name). The unfollow
-// button carries the row's `nym-<i>` + the active `circle`.
+// button carries the entry's `nym-<i>` + the active `circle`.
 const SURFACE_BODY = `\\whitespace trim
 ! daemon · Following
 
@@ -51,7 +50,7 @@ const SURFACE_BODY = `\\whitespace trim
 <div class="lares-circle-list">
 <$list filter="[list[${CIRCLE_STATE_TITLE}]]" variable="i" emptyMessage="<p class='lares-empty' data-lares-empty='circles'>No follows in this circle yet — add one with the <code>lares circle</code> CLI.</p>">
 <$let nymField={{{ [[nym-]addsuffix<i>] }}} petField={{{ [[petname-]addsuffix<i>] }}} glamField={{{ [[glamour-]addsuffix<i>] }}} nym={{{ [[${CIRCLE_STATE_TITLE}]get<nymField>] }}} pet={{{ [[${CIRCLE_STATE_TITLE}]get<petField>] }}} glam={{{ [[${CIRCLE_STATE_TITLE}]get<glamField>] }}}>
-<div class="lares-circle-row" data-lares-follow=<<nym>>>
+<div class="lares-circle-entry" data-lares-follow=<<nym>>>
 <span class="lares-circle-petname"><$text text={{{ [<pet>!is[blank]] ~[[(unnamed)]] }}}/></span>
 <span class="lares-circle-glamour"><$list filter="[<glam>!is[blank]]" variable="_">~ &quot;<$text text=<<glam>>/>&quot;</$list></span>
 <$button class="lares-circle-unfollow" data-lares-unfollow=<<nym>>><$action-setfield $tiddler="${VERB_PREFIX}circle-remove" verb="circle-remove" ${LARES_DISPATCH_FIELD}="1" ${LARES_VERB_ARG_PREFIX}nym=<<nym>> ${LARES_VERB_ARG_PREFIX}circle={{${CIRCLE_STATE_TITLE}!!circle}}/>unfollow</$button>
@@ -95,27 +94,4 @@ export const DAEMON_CIRCLE_TIDDLERS: readonly TiddlerSpec[] = [
  */
 export function seedDaemonCircleTiddlers(tw5: TW5Engine): void {
   seedShadows(tw5, "circle", DAEMON_CIRCLE_TIDDLERS);
-}
-
-// ── The circle-state worker verb (the IN path: main → LOCAL push) ─────────────
-
-/**
- * makeCircleStateReactor — the `circle-state` worker verb. The main thread (which HOLDS the IDB follow-graph)
- * pushes the live follow-view (positional list · per-member nym/petname/glamour · the active circle id) and
- * this writes the LOCAL, volatile $:/temp/lares/circles tiddler so the projected follow surface re-renders.
- * Reactive (fired after a follow/unfollow + on summon), never a poll.
- *
- * The args arrive as a flat, string-only field bag. Every value copies straight to a field —
- * the tiddler stays in the volatile temp slot, so the follow-graph + petnames it carries never sync
- * cross-device (the never-federates wall).
- */
-export function makeCircleStateReactor(tw5: TW5Engine): VerbReactor {
-  return async (args) => {
-    const fields: Record<string, string> = { title: CIRCLE_STATE_TITLE, ts: new Date().toISOString() };
-    for (const [key, value] of Object.entries(args)) {
-      if (typeof value === "string") fields[key] = value;
-    }
-    tw5.setTiddler(fields);
-    return { seeded: true, title: CIRCLE_STATE_TITLE };
-  };
 }

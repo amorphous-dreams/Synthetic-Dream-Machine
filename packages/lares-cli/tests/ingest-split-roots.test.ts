@@ -30,17 +30,17 @@ describe("ingest scan against split mirror roots", () => {
     const tree = new SyncedTree(join(tmp, "synced.json"));
     const state = join(tmp, "state");
     const old = scanSource(state, src, TO, tree)!;
-    expect(old.rows.length).toBe(0); expect(old.skipped.length).toBe(1);          // today's defect
+    expect(old.entries.length).toBe(0); expect(old.skipped.length).toBe(1);          // today's defect
     const dirs = { bags: join(tmp, "workspace", "bags"), wikis: join(tmp, "workspace", "wikis") };
     const now = scanSource(state, src, TO, tree, fileToUriForSource(state, src, dirs))!;
-    expect(now.rows.map((r) => r.uri)).toEqual(["lar:///ha.ka.ba/x/y"]);
+    expect(now.entries.map((r) => r.uri)).toEqual(["lar:///ha.ka.ba/x/y"]);
   });
 
   test("CONTROL: the classic single-root layout still scans", () => {
     tmp = mkdtempSync(join(tmpdir(), "split-"));
     const src = carrier(join(tmp, "bags"));
     const tree = new SyncedTree(join(tmp, "synced.json"));
-    expect(scanSource(tmp, src, TO, tree)!.rows.length).toBe(1);
+    expect(scanSource(tmp, src, TO, tree)!.entries.length).toBe(1);
   });
 
   test("lares ingest exits non-zero and names the dirs when every carrier skipped", async () => {

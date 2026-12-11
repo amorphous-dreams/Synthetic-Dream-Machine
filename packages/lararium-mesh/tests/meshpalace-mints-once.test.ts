@@ -1,7 +1,7 @@
 /**
  * A COMPOSE MINTS NOTHING IT CANNOT FIND AGAIN: the meshpalace FLOW-map.
  *
- * The meshpalace cap stands the vessel's own public FLOW-map (one document holding its `dial` and `routes` rows). A cap
+ * The meshpalace cap stands the vessel's own public FLOW-map (one document holding its `dial` and `routes` entries). A cap
  * that mints a fresh document at every compose, with no pointer it can read back, leaves one orphan per boot in the root
  * store. The map's address derives from the vessel's own key (the
  * house's `deterministicDocUrl` road, the one `edgeLedgerDocUrl` takes for a vessel's own ledger), so every compose of one

@@ -78,7 +78,7 @@ Directly quoted from the **2020-2021 Annual Report** (`https://www.torproject.or
 I did **NOT REACH** an explicit "~85% in 2015" statement; the blog transparency posts (`blog.torproject.org/transparency-openness-and-our-*-finances`) all return 404 in 2026 — the blog was reorganized. The 2015 figure remains unverified here.
 
 ### 1d. Relay counts and bandwidth over time — MEASURED
-`https://metrics.torproject.org/networksize.csv?start=2007-01-01&end=2026-09-01`, `relayflags.csv`, `bandwidth.csv` (annual means computed from daily rows).
+`https://metrics.torproject.org/networksize.csv?start=2007-01-01&end=2026-09-01`, `relayflags.csv`, `bandwidth.csv` (annual means computed from daily lines).
 
 | Year | relays (mean) | bridges | Exit relays | Exit % of running | Advertised BW | Consumed BW |
 |---|---|---|---|---|---|---|
@@ -94,7 +94,7 @@ I did **NOT REACH** an explicit "~85% in 2015" statement; the blog transparency 
 | 2024 | 7,658 | 1,896 | 2,274 | 29.7% | 765.31 | 320.25 |
 | 2026 (to Sep 1) | 9,853 | 2,665 | 2,930 | 29.7% | 1,320.89 | 462.30 |
 
-Last row of the CSV: `2026-09-01,10137,2545`.
+Last line of the CSV: `2026-09-01,10137,2545`.
 
 **The scissors**: relay count grew 5.4× from 2007→2026 while advertised bandwidth grew **641×** (2.06 → 1,320.89 Gbit/s). The volunteer body count is nearly flat 2014–2023 (6.3k–7.1k) while carried traffic tripled. Growth came from *bigger* relays, not *more* volunteers.
 
@@ -330,6 +330,6 @@ The server count is *shrinking* while account count grows — i.e. consolidation
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;xk279vCa6Zlp6QgNt43scuZz67ui2UzCfzqP99Wae7o`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;n_53GdsrYoo85Bz6eT2cy0JfDb-i7KClcbEvEOdug5Q`>>
 
 <<^ code=`&#x0004;` to=`?`>>

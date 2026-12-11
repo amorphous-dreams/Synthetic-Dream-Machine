@@ -21,10 +21,10 @@
  *               gets planted in the page, reads the planted string.
  *   K2c         NO STORE HOLDS THE ROUTE: after that same walk, every IndexedDB database and store, localStorage,
  *               sessionStorage, Cache Storage and the origin-private file system read no byte of the route, as UTF-8 or as
- *               hex. CONTROL: the walk read rows (a zero count would prove nothing).
+ *               hex. CONTROL: the walk read lines (a zero count would prove nothing).
  *   K2d         NO CONSOLE LINE HOLDS THE ROUTE: the page's and its workers' console output through K2 reads none of it.
  *   K3 RED      THE CONSOLE DOOR AND THE RESET, on two tabs of one origin (browser-vessel-lift#/the-console-door, #/the-reset):
- *               `lares("help")` from the page's console lists the page's and the vessel's rows, and `lares("vessel", "read")`
+ *               `lares("help")` from the page's console lists the page's and the vessel's lines, and `lares("vessel", "read")`
  *               names the veil's standing and its key; `lares("vessel", "reset")` burns nothing by itself and paints the reset
  *               ask; the ceremony's wrong words burn nothing (the key reads unchanged); its typed confirmation returns BOTH
  *               tabs to a fresh anon floor under a NEW key, with no word from either tab. CONTROL: the door refuses a host
@@ -381,9 +381,9 @@ test("K3 RED — the console door reads the vessel, and the reset ceremony's typ
     second.on("pageerror", (e) => faults.push(`[second] ${e.message}`));
     await second.goto(`${baseUrl}/`);
 
-    // THE DOOR: help lists both holders' rows, and the read names the veil.
+    // THE DOOR: help lists both holders' lines, and the read names the veil.
     const help = await lares(first, "help");
-    assert.deepEqual(help.data?.entries?.map((e) => `${e.holder}:${e.verb}`), ["page:help", "vessel:vault status", "page:vessel read", "page:vessel reset"]);
+    assert.deepEqual(help.data?.entries?.map((e) => `${e.holder}:${e.verb}`), ["vessel:floor accept", "page:help", "page:pulama admit", "page:pulama admit floor", "page:pulama lock", "page:pulama status", "page:pulama unadmit", "page:pulama unadmit floor", "vessel:vault rekey", "vessel:vault status", "page:vessel read", "page:vessel reset"]);
     const before = await keyOf(first);
     assert.equal(await keyOf(second), before, "two tabs of one origin read one vessel's key");
     assert.equal((await lares(first, "vessel", "read")).data?.vessel?.standing, "lit");

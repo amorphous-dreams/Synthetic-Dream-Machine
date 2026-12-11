@@ -1,6 +1,6 @@
 /**
  * THE SHORE'S TOMBSTONE. A pending removal whose source file a commit on develop deleted leaves its bag with no hand: the
- * removal follows canon's own history. Any other pending row waits on `lares shore remove`.
+ * removal follows canon's own history. Any other pending entry waits on `lares shore remove`.
  *
  * Hermetic: a scratch git checkout under the temp dir stands for the canon source; no house, vessel or live store.
  */
@@ -51,7 +51,7 @@ async function stand(deleteOnDevelop: readonly string[], opts: { feature?: boole
   await projector.idle();
   for (const uri of [GONE, KEPT]) rmSync(fileOf(uri), { force: true });
   expect((await answerShore(projector, { op: "list" }))["pendingCount"]).toBe(2);
-  const ports = { deleted: (rows: ReadonlyArray<{ uri: string; path: string }>) => deletedOnDevelop(rows, [root]) };
+  const ports = { deleted: (entries: ReadonlyArray<{ uri: string; path: string }>) => deletedOnDevelop(entries, [root]) };
   return { projector, asked, ports };
 }
 

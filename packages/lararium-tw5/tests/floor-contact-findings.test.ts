@@ -14,7 +14,7 @@
 import { describe, test, expect } from "vitest";
 import { createHash } from "node:crypto";
 import { CompositeStore } from "@lararium/mesh/composite-store";
-import { floorBagOfRows, floorReadFace } from "@lararium/mesh/floor-bag";
+import { floorBagOfTiddlers, floorReadFace } from "@lararium/mesh/floor-bag";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import type { LarTiddlerChange, LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { installLazyResolver } from "../src/lazy-resolver.js";
@@ -56,12 +56,12 @@ describe.skipIf(wikiSkip)(`1 · the marker leaves when the body lands${skipNote}
 const FLOOR_BAG = bagUri("lares");
 const LIVE_BAG = "lar:///ha.ka.ba/wikis/test/working";
 const T = "lar:///ha.ka.ba/lares/test/floor-title";
-const floorRow: LarTiddlerRecord = { tiddler: { title: T, text: "the floor body", type: "text/vnd.tiddlywiki", tags: ["a", "b"] } };
+const floorTiddler: LarTiddlerRecord = { tiddler: { title: T, text: "the floor body", type: "text/vnd.tiddlywiki", tags: ["a", "b"] } };
 
-/** Two layers: the floor face below (read-only rows over an empty base), one live layer above. */
+/** Two layers: the floor face below (read-only entries over an empty base), one live layer above. */
 function twoLayer(): { composite: CompositeStore; live: MemoryTiddlerStore } {
   const composite = new CompositeStore();
-  composite.addLayer({ bagId: FLOOR_BAG, store: floorReadFace({ bags: [floorBagOfRows("lares", { [T]: floorRow })], base: new MemoryTiddlerStore(FLOOR_BAG) }), writable: false });
+  composite.addLayer({ bagId: FLOOR_BAG, store: floorReadFace({ bags: [floorBagOfTiddlers("lares", { [T]: floorTiddler })], base: new MemoryTiddlerStore(FLOOR_BAG) }), writable: false });
   const live = new MemoryTiddlerStore(LIVE_BAG);
   composite.addLayer({ bagId: LIVE_BAG, store: live, writable: true });
   return { composite, live };
@@ -70,16 +70,16 @@ function twoLayer(): { composite: CompositeStore; live: MemoryTiddlerStore } {
 describe("2 · a live entry equal to the floor reads as the floor", () => {
   test("CONTROL: a live entry that differs answers from the live layer", async () => {
     const { composite, live } = twoLayer();
-    await live.put({ tiddler: { ...floorRow.tiddler, text: "a steward's edit" } }, BOOT);
+    await live.put({ tiddler: { ...floorTiddler.tiddler, text: "a steward's edit" } }, BOOT);
     expect((await composite.resolveTopmost(T))?.bagId).toBe(LIVE_BAG);
   });
 
   // RED, standing (island-hunt#24): the composite answers the topmost layer holding the title, equal or not. The cure the
-  // research leans toward: a layer marked as floor answers a title whose live entry above `contentEquals` its row, so the
+  // research leans toward: a layer marked as floor answers a title whose live entry above `contentEquals` its entry, so the
   // entry reads as the floor and no retraction write runs. `test.fails` turns red the day the dedupe lands: drop the mark.
-  test.fails("RED: a live entry equal to the floor row answers from the floor's bag", async () => {
+  test.fails("RED: a live entry equal to the floor tiddler answers from the floor's bag", async () => {
     const { composite, live } = twoLayer();
-    await live.put({ tiddler: { ...floorRow.tiddler, tags: ["a", "b"] } }, BOOT);
+    await live.put({ tiddler: { ...floorTiddler.tiddler, tags: ["a", "b"] } }, BOOT);
     expect((await composite.resolveTopmost(T))?.bagId).toBe(FLOOR_BAG);
   });
 });

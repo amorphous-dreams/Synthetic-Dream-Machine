@@ -43,10 +43,11 @@ export interface GateNativeCarriagePullDeps {
 export const CARRIAGE_PIN_ABSENT = "pin-absent: this vessel holds no floor pin for the peer at any Nexus it stands in, so it knocks nowhere";
 
 /** Stand the pull. */
-export function gateNativeCarriagePull<T = unknown>(deps: GateNativeCarriagePullDeps): ((peer: string, publisherKey: string) => Promise<FlowPullResult<T>>) & { onChange(listener: () => void): () => void } {
+export function gateNativeCarriagePull<T = unknown>(deps: GateNativeCarriagePullDeps): ((peer: string, publisherKey: string, signal?: AbortSignal) => Promise<FlowPullResult<T>>) & { onChange(listener: () => void): () => void } {
   const listeners = new Set<() => void>();
   const channels = new Map<string, () => void>();
-  const pull = async (peer: string, publisherKey: string): Promise<FlowPullResult<T>> => {
+  // The asker's signal withdraws each dial it reaches (`pullAndVerifyFlow`): a gate that stays silent holds no pull past it.
+  const pull = async (peer: string, publisherKey: string, signal?: AbortSignal): Promise<FlowPullResult<T>> => {
     try { await deps.refresh?.(); } catch { /* a refresh that fails files nothing new; the held pins still answer */ }
     const hearth = publisherKey.toLowerCase();
     let last: FlowPullResult<T> | null = null;
@@ -70,10 +71,11 @@ export function gateNativeCarriagePull<T = unknown>(deps: GateNativeCarriagePull
         follow: {
           own: close => { channels.get(peer)?.(); if (listeners.size) channels.set(peer, close); else close(); },
           moved: () => { for (const l of listeners) l(); },
-        }, ...(deps.dialSocket ? { dialSocket: deps.dialSocket } : {}),
+        }, ...(deps.dialSocket ? { dialSocket: deps.dialSocket } : {}), ...(signal ? { signal } : {}),
       });
       if (read.ok) return read;
       last = read;
+      if (signal?.aborted) return read;
     }
     return last ?? { ok: false, reason: CARRIAGE_PIN_ABSENT };
   };

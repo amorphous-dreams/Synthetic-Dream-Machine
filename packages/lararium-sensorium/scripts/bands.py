@@ -57,6 +57,8 @@ import sys
 
 import numpy as np
 
+import named_job
+
 # ── the aperture ladder — the FFZ bands, FINE→COARSE (D1..D5) and the address order ──────
 # The MODWT detail levels map ONE-TO-ONE: D1=Pulse (finest) … D5=Theme (coarsest). The
 # lar_ffz address serializes COARSE→FINE (Theme first — mirrors mesh/ffz-project.ts
@@ -104,7 +106,7 @@ def _cosine(a: np.ndarray, b: np.ndarray) -> float:
 
 
 def cohesion_signal(planes: list[np.ndarray]) -> np.ndarray:
-    """The multivariate COHESION-DRIFT matrix (rows = chunks in sequence, cols = planes).
+    """The multivariate COHESION-DRIFT matrix (entries = chunks in sequence, cols = planes).
 
     For each plane's stacked embeddings `V` (N×dim, in corpus sequence order), the drift
     at chunk i is `1 − cosine(V[i], V[i-1])` (monotone: more drift = less cohesion; the
@@ -340,10 +342,8 @@ def _ecp_divisive_R(matrix: np.ndarray, min_size: int, sig_lvl: float) -> list[i
         "sig_lvl": float(sig_lvl),
     })
     try:
-        proc = subprocess.run(
-            ["Rscript", "--vanilla", r_script],
-            input=req, capture_output=True, text=True,   # the leg runs to its own exit; its size rides the matrix
-        )
+        # A named job a person can end (`named_job`): the leg runs to its own exit; its size rides the matrix.
+        proc = named_job.run("rscript e_divisive", ["Rscript", "--vanilla", r_script], input=req)
         if proc.returncode != 0:
             return None
         line = [ln for ln in proc.stdout.splitlines() if ln.strip().startswith("{")]
@@ -422,7 +422,7 @@ def _couple_ete_R(matrix: np.ndarray, lx: int = 1, ly: int = 1, shuffles: int = 
                   nboot: int = 100, seed: int = 1, names: list[str] | None = None,
                   q: float = 0.1, quantiles: tuple[int, int] = (5, 95)) -> dict | None:
     """Invoke the thin R leg (coupling.R) → `RTransferEntropy::calc_ete` over the N-signal
-    matrix (rows=time, cols=signals) → the pairwise DIRECTIONAL effective-transfer-entropy
+    matrix (samples=time, cols=signals) → the pairwise DIRECTIONAL effective-transfer-entropy
     matrix (ete[i][j] = flow i→j) + a source-permutation bootstrap p-value matrix. Returns the
     parsed verdict dict, or None when R / the leg / RTransferEntropy is unavailable (⇒ the
     caller degrades to a graceful skip — coupling has NO python fallback, TE is the R plane).
@@ -444,10 +444,8 @@ def _couple_ete_R(matrix: np.ndarray, lx: int = 1, ly: int = 1, shuffles: int = 
         "names": list(names) if names is not None else [f"s{i}" for i in range(M.shape[1])],
     })
     try:
-        proc = subprocess.run(
-            ["Rscript", "--vanilla", r_script],
-            input=req, capture_output=True, text=True,   # the leg runs to its own exit; shuffles and nboot bound it
-        )
+        # A named job a person can end (`named_job`): the leg runs to its own exit; shuffles and nboot bound its work.
+        proc = named_job.run("rscript couple", ["Rscript", "--vanilla", r_script], input=req)
         if proc.returncode != 0:
             return None
         line = [ln for ln in proc.stdout.splitlines() if ln.strip().startswith("{")]
@@ -587,7 +585,7 @@ def ffz_cells(order: list[int], band_counts: list[int], n: int,
     For each aperture band the segmentation uses the first `band_counts[b]` cuts (a PREFIX
     of the finer band's cuts → nesting), so the address is prefix-truncatable exactly like
     mesh/ffz-project.ts ffzMembershipAddress. Pulse = the chunk index (the finest block).
-    Returns one row per chunk: {"index", "cells": {Theme,Arc,Measure,Beat,Pulse},
+    Returns one entry per chunk: {"index", "cells": {Theme,Arc,Measure,Beat,Pulse},
     "lar_ffz": "<profile>/…", "repro_grade": reproduced|fragile}."""
     theme_n, arc_n, measure_n, beat_n = (band_counts + [0, 0, 0, 0])[:4]
     labels = {
@@ -598,17 +596,17 @@ def ffz_cells(order: list[int], band_counts: list[int], n: int,
         "Pulse": list(range(n)),
     }
     grades_map = grades or {}
-    rows = []
+    entries = []
     for i in range(n):
         cells = {b: labels[b][i] for b in FFZ_ADDRESS_ORDER}
         segs = [str(cells[b]) for b in FFZ_ADDRESS_ORDER]
-        rows.append({
+        entries.append({
             "index": i,
             "cells": cells,
             "lar_ffz": "corpus/" + ".".join(segs),
             "repro_grade": grades_map.get(i, "reproduced"),
         })
-    return rows
+    return entries
 
 
 # ── GATE — resampling-consensus: mark a cut REPRODUCED only where a bootstrap reproduces it ─────
@@ -881,8 +879,8 @@ def _ews_R(x: np.ndarray, window: int) -> dict | None:
     req = json.dumps({"op": "generic_ews", "x": np.asarray(x, dtype=float).ravel().tolist(),
                       "window": int(window)})
     try:
-        proc = subprocess.run(["Rscript", "--vanilla", r_script], input=req,
-                              capture_output=True, text=True)   # runs to its own exit; the series length bounds it
+        # A named job a person can end (`named_job`): it runs to its own exit; the series length bounds its work.
+        proc = named_job.run("rscript generic_ews", ["Rscript", "--vanilla", r_script], input=req)
         if proc.returncode != 0:
             return None
         line = [ln for ln in proc.stdout.splitlines() if ln.strip().startswith("{")]
@@ -1384,8 +1382,8 @@ def _read_sensorium_planes(sensorium: str, *, require_one_source: bool = False) 
 
 def _load_signal(path: str) -> np.ndarray:
     """Load a signal matrix from an NDJSON file/stdin. Each line is either a bare number, a
-    list (a multivariate row), or {"vector":[...]} / {"value":x}. Returns an N×P matrix."""
-    rows = []
+    list (a multivariate entry), or {"vector":[...]} / {"value":x}. Returns an N×P matrix."""
+    entries = []
     src = sys.stdin if path == "-" else open(path)
     try:
         for line in src:
@@ -1394,18 +1392,18 @@ def _load_signal(path: str) -> np.ndarray:
                 continue
             v = json.loads(line)
             if isinstance(v, (int, float)):
-                rows.append([float(v)])
+                entries.append([float(v)])
             elif isinstance(v, list):
-                rows.append([float(x) for x in v])
+                entries.append([float(x) for x in v])
             elif isinstance(v, dict):
                 if "vector" in v:
-                    rows.append([float(x) for x in v["vector"]])
+                    entries.append([float(x) for x in v["vector"]])
                 elif "value" in v:
-                    rows.append([float(v["value"])])
+                    entries.append([float(v["value"])])
     finally:
         if src is not sys.stdin:
             src.close()
-    return np.asarray(rows, dtype=float) if rows else np.zeros((0, 0))
+    return np.asarray(entries, dtype=float) if entries else np.zeros((0, 0))
 
 
 def cmd_decompose(args) -> None:
@@ -1435,10 +1433,10 @@ def analyze_ordered_vectors(ids: list[str], vectors, *, note: str, boot: int = 4
         return [], {"note": f"bands-skipped: flat signal ({note})", "cells": 0, "bands": 0}
     out = run_stack(tree_matrix, spine_signal=spine_signal, n_boot=boot, gate_method=gate)
     cells = []
-    for row in out["cells"]:
-        rec = {"lar_ffz": row["lar_ffz"], "repro_grade": row["repro_grade"], "cells": row["cells"]}
-        if row["index"] < len(ids):
-            rec["id"] = ids[row["index"]]
+    for entry in out["cells"]:
+        rec = {"lar_ffz": entry["lar_ffz"], "repro_grade": entry["repro_grade"], "cells": entry["cells"]}
+        if entry["index"] < len(ids):
+            rec["id"] = ids[entry["index"]]
         cells.append(rec)
     return cells, {
         "note": f"bands: {out['tree']['n_cuts']} cuts · {out['gate']['reproduced_cuts']} reproduced / {out['gate']['fragile_cuts']} fragile · engine {out['tree']['engine']} · {note}",
@@ -1485,10 +1483,10 @@ def cmd_analyze(args) -> None:
         return
     out = run_stack(tree_matrix, spine_signal=spine_signal, n_boot=args.boot, gate_method=args.gate)
     # Emit one NDJSON cell per chunk (keyed to the block id when the palace supplied ids).
-    for row in out["cells"]:
-        rec = {"lar_ffz": row["lar_ffz"], "repro_grade": row["repro_grade"], "cells": row["cells"]}
-        if ids is not None and row["index"] < len(ids):
-            rec["id"] = ids[row["index"]]
+    for entry in out["cells"]:
+        rec = {"lar_ffz": entry["lar_ffz"], "repro_grade": entry["repro_grade"], "cells": entry["cells"]}
+        if ids is not None and entry["index"] < len(ids):
+            rec["id"] = ids[entry["index"]]
         sys.stdout.write(json.dumps(rec) + "\n")
     # The authoritative final summary line (the TS caller parses the LAST JSON object).
     summary = {
@@ -1503,7 +1501,7 @@ def cmd_analyze(args) -> None:
 
 
 def cmd_couple(args) -> None:
-    """Run the cross-stream COUPLING plane over an N-signal matrix (NDJSON, rows=time,
+    """Run the cross-stream COUPLING plane over an N-signal matrix (NDJSON, samples=time,
     cols=signals) → one JSON verdict on stdout: the directional ete/p matrices + the
     who-leads-whom edge list. The R-plane VERIFY face (RTransferEntropy::calc_ete); a
     graceful `coupling-skipped` note when R is absent (TE has no python fallback)."""
@@ -1621,7 +1619,7 @@ def main() -> None:
     a.set_defaults(fn=cmd_analyze)
 
     c = sub.add_parser("couple", help="N-signal matrix (NDJSON) → directional transfer-entropy lead-lag + p-values")
-    c.add_argument("--signal", required=True, help="NDJSON N-signal matrix (rows=time, cols=signals), or - for stdin")
+    c.add_argument("--signal", required=True, help="NDJSON N-signal matrix (samples=time, cols=signals), or - for stdin")
     c.add_argument("--lx", type=int, default=1, help="source (x) Markov order")
     c.add_argument("--ly", type=int, default=1, help="target (y) Markov order")
     c.add_argument("--shuffles", type=int, default=100, help="calc_ete bias-correction shuffles")
@@ -1632,7 +1630,7 @@ def main() -> None:
     c.set_defaults(fn=cmd_couple)
 
     f = sub.add_parser("forecast", help="early-warning signals → forecast an approaching bifurcation (critical slowing down)")
-    f.add_argument("--signal", required=True, help="NDJSON signal (rows=time), or - for stdin")
+    f.add_argument("--signal", required=True, help="NDJSON signal (samples=time), or - for stdin")
     f.add_argument("--window", type=int, default=50, help="rolling-indicator window")
     f.add_argument("--nsurr", type=int, default=200, help="AR(1)-surrogate ensemble size")
     f.add_argument("--alpha", type=float, default=0.05, help="surrogate-significance gate")
@@ -1641,14 +1639,14 @@ def main() -> None:
     f.set_defaults(fn=cmd_forecast)
 
     cr = sub.add_parser("criticality", help="two-point-MI criticality signature (power-law=critical vs exponential=markov, NOT Zipf)")
-    cr.add_argument("--signal", required=True, help="NDJSON signal (rows=time), or - for stdin")
+    cr.add_argument("--signal", required=True, help="NDJSON signal (samples=time), or - for stdin")
     cr.add_argument("--bins", type=int, default=4, help="symbolization quantile-bin count")
     cr.add_argument("--shuffle", type=int, default=20, help="shuffle-null replicate count (the MI floor)")
     cr.add_argument("--seed", type=int, default=1)
     cr.set_defaults(fn=cmd_criticality)
 
     sl = sub.add_parser("slaving", help="order-parameter / slaving leg — top-down band-pair prediction (Haken)")
-    sl.add_argument("--signal", required=True, help="NDJSON signal (rows=time), or - for stdin")
+    sl.add_argument("--signal", required=True, help="NDJSON signal (samples=time), or - for stdin")
     sl.set_defaults(fn=cmd_slaving)
 
     s = sub.add_parser("selftest", help="synthetic multi-scale self-check (no chroma)")

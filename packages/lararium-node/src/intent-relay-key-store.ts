@@ -1,4 +1,4 @@
-/** The intent-admission service's vessel-owned cold S row. */
+/** The intent-admission service's vessel-owned cold S record. */
 import { createPrivateKey, createPublicKey, randomFillSync, sign } from "node:crypto";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -20,7 +20,7 @@ function requireSecret(secret: Uint8Array): Uint8Array {
   if (secret.length !== 32) throw new CustodyRecordUnavailable("identity", INTENT_RELAY_KEY_FILE, "malformed");
   return secret;
 }
-/** Name the row without opening custody; this works at the floor. */
+/** Name the record without opening custody; this works at the floor. */
 export function heldIntentRelayKey(): boolean { return existsSync(join(larIdentityDir(), INTENT_RELAY_KEY_FILE)); }
 export async function mintIntentRelayKey(): Promise<{ key: string }> {
   const secret = randomFillSync(new Uint8Array(32));
@@ -34,7 +34,7 @@ export async function mintIntentRelayKey(): Promise<{ key: string }> {
 export async function intentRelayPublicKey(): Promise<string> {
   return openColdCustodyRecord("identity", INTENT_RELAY_KEY_FILE, (secret) => publicOf(requireSecret(secret)));
 }
-/** Sign exactly the supplied image through this row's scoped custody door. */
+/** Sign exactly the supplied image through this record's scoped custody door. */
 export async function signAsIntentRelay(image: Uint8Array): Promise<string> {
   return openColdCustodyRecord("identity", INTENT_RELAY_KEY_FILE, (secret) =>
     Buffer.from(sign(null, Buffer.from(image), privateOf(requireSecret(secret)))).toString("hex"));

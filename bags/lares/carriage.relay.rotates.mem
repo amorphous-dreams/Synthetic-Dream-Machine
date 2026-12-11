@@ -16,7 +16,7 @@ uri-path  = "carriage.relay.rotates"
 
 ! carriage.relay.rotates ~ a fresh relay gate seed, and the pin hearths adopt after restart
 
-`lares herm relay-rotate` replaces the herm's relay gate seed in its own durable identity-home row and prints the new gate key. The standing herm keeps the old gate until it restarts; hand every dialing hearth the new pin, then restart the herm.
+`lares herm relay-rotate` replaces the herm's relay gate seed in its own durable identity-home record and prints the new gate key. The standing herm keeps the old gate until it restarts; hand every dialing hearth the new pin, then restart the herm.
 
 <<~/ahu>>
 
@@ -43,7 +43,7 @@ uri-path  = "carriage.relay.rotates"
 Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
-<<has entity=`gate` name=`local` params=`who/hand ~ rewrites this host's own relay gate row; this handler checks no ocap`>>
+<<has entity=`gate` name=`local` params=`who/hand ~ rewrites this host's own relay gate record; this handler checks no ocap`>>
 ```
 
 <<~/ahu>>
@@ -83,6 +83,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;t5Z7XzIgjV4fAFP4y-6e4JOWL1a2746CzH_rRAT1Of8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;UemsEQchuc30oMliH4Vuo6412Gf70oem0CiNT4nlV9g`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -1,4 +1,4 @@
-/** The relay service's one durable S row and its relay-only opener. */
+/** The relay service's one durable S record and its relay-only opener. */
 import { createPrivateKey, createPublicKey, randomBytes } from "node:crypto";
 import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, unlinkSync, writeSync } from "node:fs";
 import { join } from "node:path";
@@ -18,10 +18,10 @@ function publicKeyHex(seed: Uint8Array): string {
   return Buffer.from(createPublicKey(priv).export({ format: "jwk" }).x as string, "base64url").toString("hex");
 }
 
-function rowPath(): string { return join(larIdentityDir(), RELAY_GATE_SEED_FILE); }
-function readRow(path: string): Uint8Array {
+function recordPath(): string { return join(larIdentityDir(), RELAY_GATE_SEED_FILE); }
+function readRecord(path: string): Uint8Array {
   const raw = readFileSync(path, "utf8");
-  if (!/^[0-9a-f]{64}\n?$/.test(raw)) throw new RelayGateSeedRefused("relay-gate-seed: malformed 32-byte hex row");
+  if (!/^[0-9a-f]{64}\n?$/.test(raw)) throw new RelayGateSeedRefused("relay-gate-seed: malformed 32-byte hex record");
   return Uint8Array.from(Buffer.from(raw.slice(0, 64), "hex"));
 }
 
@@ -31,9 +31,9 @@ function writeNew(path: string, bytes: Uint8Array): void {
   finally { closeSync(fd); }
 }
 
-/** Open no other row; a relay receives a fresh copy solely for its gate handshake. */
+/** Open no other record; a relay receives a fresh copy solely for its gate handshake. */
 export function openRelayGateSeed(): Uint8Array {
-  const path = rowPath();
+  const path = recordPath();
   if (!existsSync(path)) {
     mkdirSync(larIdentityDir(), { recursive: true, mode: 0o700 });
     const minted = randomBytes(32);
@@ -41,13 +41,13 @@ export function openRelayGateSeed(): Uint8Array {
     catch (e) { if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e; }
     finally { minted.fill(0); }
   }
-  return readRow(path);
+  return readRecord(path);
 }
 
-/** Replace the row intentionally; the next relay standing publishes the new address pin. */
+/** Replace the record intentionally; the next relay standing publishes the new address pin. */
 export function rotateRelayGateSeed(): string {
-  const path = rowPath();
-  if (existsSync(path)) readRow(path).fill(0); // malformed custody never silently rotates away
+  const path = recordPath();
+  if (existsSync(path)) readRecord(path).fill(0); // malformed custody never silently rotates away
   else mkdirSync(larIdentityDir(), { recursive: true, mode: 0o700 });
   const next = randomBytes(32);
   const stage = `${path}.${process.pid}.${randomBytes(8).toString("hex")}.next`;

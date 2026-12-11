@@ -245,7 +245,7 @@ export const PRECOMPACT_CHARS = 9_800;
 /**
  * The PreCompact text, in the crossing's order: the card's #/open and #/kulana read to the outgoing instance first (the CLI cuts
  * them short enough that the ask still lands), then the carry ask in fixed slots, a manual /compact's own instructions
- * echoed, then the rows in play.
+ * echoed, then the entries in play.
  */
 export function precompactText({ pet, shape = null, inherits = null, card = "", instructions = "", carry = "" }) {
   const parts = [

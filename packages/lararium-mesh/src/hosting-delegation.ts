@@ -22,7 +22,7 @@
  * Two keys derive per epoch from the hosting key's seed and from nothing else: the POPRF key the token path
  * evaluates under (`hostingKeyPair`, keyed by the parent, so the act can carry its public key), and the Ed25519 key
  * that signs walker grants (HKDF under `hosting-grant-key`, over the Nexus and the epoch's own CID). The grant key's
- * public half stays OFF the act: a serving row holds it, and a seized walker's grant proves "this hearth hosts G"
+ * public half stays OFF the act: a serving entry holds it, and a seized walker's grant proves "this hearth hosts G"
  * to no reader of the hosting doc (`walker-grant`).
  *
  * WHO CALLS IT. `walker-grant` alone; no live route calls it yet, and it stands for the walker route's signed-byte
@@ -92,7 +92,7 @@ export interface DelegatedHostingEpoch {
   readonly oprfSecret:  Uint8Array;
   /** The Ed25519 seed that signs walker grants at this epoch. A minting secret. */
   readonly grantSecret: Uint8Array;
-  /** The grant key's public half (hex): what a serving row holds. */
+  /** The grant key's public half (hex): what a serving entry holds. */
   readonly grantKey:    string;
 }
 

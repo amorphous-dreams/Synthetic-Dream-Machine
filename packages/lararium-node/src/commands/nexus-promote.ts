@@ -17,7 +17,7 @@
  *   · `runPromoteCheck` — the verdict over a file's bytes against this vessel's charter head.
  *
  * A PERSON CARRIES THE APPROVAL as text, by any road. A PERSON SIGNS: each signature comes from a seat key
- * this vessel holds as a sealed row, on a person's own command; no active persona signs.
+ * this vessel holds as a sealed record, on a person's own command; no active persona signs.
  *
  * Meme: lar:///ha.ka.ba/lares/docs/stable-founding-road
  */

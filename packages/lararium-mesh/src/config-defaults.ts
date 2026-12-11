@@ -1,17 +1,17 @@
 /**
  * config-defaults — the house's `$:/config/lares/…` settings: one table of shipped defaults, one pure reader.
  *
- * A setting rides a tiddler. The plugin build writes each row's default into the house skin as a shadow
+ * A setting rides a tiddler. The plugin build writes each entry's default into the house skin as a shadow
  * (`config-<slug>.tid`), so a wiki with no override answers the shipped text and a deleted override lets the shadow
  * answer again. Every reader takes the tiddler's text and hands it to {@link configValue}: a wiki VM hands it
  * `wiki.getTiddlerText(title)`, the vessel hands it a `tiddler-get` answer (`makeConfigCell`), and a host tool with no
  * house standing hands it the body of `$LAR_ROOT/config/<slug>.tid` (`readHouseConfig`). Blank or absent text leaves the
- * default standing; text the row's kind cannot read falls to the default and the note names the title.
+ * default standing; text the entry's kind cannot read falls to the default and the note names the title.
  *
  * Imports nothing: the plugin build and every vessel read it.
  */
 
-/** How a row's text reads: one whole non-negative number, one non-negative number, a list of words, or text verbatim. */
+/** How an entry's text reads: one whole non-negative number, one non-negative number, a list of words, or text verbatim. */
 export type ConfigKind = "whole" | "number" | "list" | "text";
 
 export interface ConfigDefault {
@@ -47,7 +47,7 @@ export const CONFIG_DEFAULTS: Readonly<Record<string, ConfigDefault>> = {
   [DISK_MAX_CODEX_TITLE]: { text: "12", kind: "number" },
 };
 
-/** The file a row rests in, as a plugin shadow source and under `$LAR_ROOT/config/`: `config-<path joined by ->.tid`. */
+/** The file an entry rests in, as a plugin shadow source and under `$LAR_ROOT/config/`: `config-<path joined by ->.tid`. */
 export function configFileName(title: string): string {
   if (!title.startsWith(PREFIX)) throw new Error(`[config] ${title} stands outside ${PREFIX}`);
   return `config-${title.slice(PREFIX.length).replace(/\//g, "-")}.tid`;
@@ -75,13 +75,13 @@ const reads = (kind: ConfigKind, text: string): boolean => {
  * the default stands and the note carries that cause.
  */
 export function configValue(title: string, text: string | undefined | null, unreadable?: string): ConfigReading {
-  const row = CONFIG_DEFAULTS[title];
-  if (row === undefined) throw new Error(`[config] ${title} names no shipped setting`);
-  if (unreadable !== undefined) return { text: row.text, source: "default", note: unreadable };
+  const entry = CONFIG_DEFAULTS[title];
+  if (entry === undefined) throw new Error(`[config] ${title} names no shipped setting`);
+  if (unreadable !== undefined) return { text: entry.text, source: "default", note: unreadable };
   const live = (text ?? "").trim();
-  if (live === "" || live === row.text) return { text: row.text, source: "default", note: null };
-  if (!reads(row.kind, live)) {
-    return { text: row.text, source: "default", note: `${title} reads "${live}", which names no ${row.kind === "whole" ? "whole number" : "number"}; the default stands` };
+  if (live === "" || live === entry.text) return { text: entry.text, source: "default", note: null };
+  if (!reads(entry.kind, live)) {
+    return { text: entry.text, source: "default", note: `${title} reads "${live}", which names no ${entry.kind === "whole" ? "whole number" : "number"}; the default stands` };
   }
   return { text: live, source: "live", note: null };
 }
@@ -96,11 +96,11 @@ export function configList(reading: ConfigReading): string[] {
   return reading.text.split(/[\n,]/).map((w) => w.trim()).filter((w) => w.length > 0);
 }
 
-/** The `.tid` bytes a row's shadow source carries. */
+/** The `.tid` bytes an entry's shadow source carries. */
 export function configShadowBody(title: string): string {
-  const row = CONFIG_DEFAULTS[title];
-  if (row === undefined) throw new Error(`[config] ${title} names no shipped setting`);
-  return row.text.length > 0
-    ? `title: ${title}\ntype: text/vnd.tiddlywiki\n\n${row.text}\n`
+  const entry = CONFIG_DEFAULTS[title];
+  if (entry === undefined) throw new Error(`[config] ${title} names no shipped setting`);
+  return entry.text.length > 0
+    ? `title: ${title}\ntype: text/vnd.tiddlywiki\n\n${entry.text}\n`
     : `title: ${title}\ntype: text/vnd.tiddlywiki\n`;
 }

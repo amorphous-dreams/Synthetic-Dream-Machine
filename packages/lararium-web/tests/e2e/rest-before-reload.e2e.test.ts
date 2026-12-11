@@ -38,12 +38,12 @@ const wiki = (p: Page) => p.locator("#mirror");
 const bodyEditor = (p: Page) => p.frameLocator("#mirror iframe").first().locator("textarea");
 
 async function awaitLive(p: Page): Promise<void> {
-  const row = await p.waitForFunction(() => {
-    const rows = [...document.querySelectorAll("#vessel .row")];
-    const t = rows.find((r) => r.querySelector(".k")?.textContent === "status")?.querySelector(".v")?.textContent ?? "";
+  const line = await p.waitForFunction(() => {
+    const lines = [...document.querySelectorAll("#vessel .line")];
+    const t = lines.find((r) => r.querySelector(".k")?.textContent === "status")?.querySelector(".v")?.textContent ?? "";
     return t.startsWith("live") || t.startsWith("boot failed") ? t : false;
   }, undefined, { timeout: WAIT }).then((h) => h.jsonValue()).catch(() => "never live");
-  expect(row, `${logs.slice(-60).join("\n")}\n--- hearth ---\n${hearth?.bootLog().slice(-2000)}`).toMatch(/^live/);
+  expect(line, `${logs.slice(-60).join("\n")}\n--- hearth ---\n${hearth?.bootLog().slice(-2000)}`).toMatch(/^live/);
   await p.waitForFunction(() => document.querySelector("#mirror")?.getAttribute("data-lar-shown") === "mirror" && (document.querySelector("#mirror")?.shadowRoot?.querySelector(".lar-mirror")?.childElementCount ?? 0) > 0, undefined, { timeout: WAIT });
   // The person reads and edits once the mirror stands at full: a mirror the tab's evidence holds at skinny omits each body.
   await p.waitForFunction(() => document.querySelector("#mirror")?.getAttribute("data-lar-mirror") === "full", undefined, { timeout: WAIT });

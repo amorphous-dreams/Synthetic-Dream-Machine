@@ -57,9 +57,9 @@ export function faceIntentVerbs(): IntentVerbRegistry {
   return registry;
 }
 /** Test fixtures receive their own registry and never change production declarations. */
-export function fixtureIntentVerbs(rows: Readonly<Record<string, IntentVerbClass | IntentVerbDeclaration>>): IntentVerbRegistry {
+export function fixtureIntentVerbs(entries: Readonly<Record<string, IntentVerbClass | IntentVerbDeclaration>>): IntentVerbRegistry {
   const registry = faceIntentVerbs();
-  for (const [verb, classification] of Object.entries(rows)) registry.declareIntentVerb(verb, classification);
+  for (const [verb, classification] of Object.entries(entries)) registry.declareIntentVerb(verb, classification);
   return registry;
 }
 export type IssueRefusal = "unclassified-verb" | "single-effect-unpinned" | "cosign-needs-asks";

@@ -16,7 +16,7 @@ import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
-/** A face standing in the bootstrap reads as its plane-entry membership row; no row pins one face as worn. */
+/** A face standing in the bootstrap reads as its plane-entry membership entry; no entry pins one face as worn. */
 const membershipOf = (group: string): string => `lar:///ha.ka.ba/bags/persona/membership/${group}`;
 const seam = vi.hoisted(() => ({ bootstrapPath: "", writes: [] as string[], charterPath: "", outcome: "landed" as "landed" | "same" | "extended", takeFails: false }));
 
@@ -89,8 +89,9 @@ vi.mock("@lararium/mesh/fleet-join", async (real) => { const all = await meshStu
 
 import { existsSync } from "node:fs";
 import { runFleetJoinLand } from "../src/commands/fleet-join.js";
+import { encodeSocialBootstrap } from "../src/social-bootstrap.js";
 
-const bootstrapNaming = (group: string | null) => writeFileSync(seam.bootstrapPath, JSON.stringify({ text: JSON.stringify({ tiddlers: group === null ? {} : { [membershipOf(group)]: { text: group } } }) }));
+const bootstrapNaming = (group: string | null) => writeFileSync(seam.bootstrapPath, encodeSocialBootstrap(group === null ? {} : { [membershipOf(group)]: { text: group } } as never));
 
 describe("a refused take keeps no charter its landing imported", () => {
   beforeEach(() => {

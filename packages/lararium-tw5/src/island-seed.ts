@@ -14,8 +14,8 @@
  * (`nalu-form.ts`, the applier's own builder) -> `$tw.preloadTiddlers`. One form above and below.
  *
  * THE SEED TEACHES THE SHORE WHAT STANDS. The same read keeps, per preloaded title, the bag, the heads and the record it resolved
- * (`stands`, a tombstoned title's row included) and each layer's heads at the read (`layerHeads`). The shore names each seed
- * title's bag from them at mount (`IslandAdaptor.standFromSeed`) and stands a row for every other synced title, the way TW5's
+ * (`stands`, a tombstoned title's entry included) and each layer's heads at the read (`layerHeads`). The shore names each seed
+ * title's bag from them at mount (`IslandAdaptor.standFromSeed`) and stands an entry for every other synced title, the way TW5's
  * syncer reads every tiddler in memory as synced when it stands after the boot pass (`Syncer.readTiddlerInfo`): no replay
  * re-lands a title the wiki already holds, so a startup action's write over a preload stands in the VM, unsaved, as native TW5
  * keeps it.

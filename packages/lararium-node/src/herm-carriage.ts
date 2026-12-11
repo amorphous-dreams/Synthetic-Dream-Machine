@@ -11,7 +11,7 @@
  *     the path. The carrying Nexus's charter posture governs that Nexus's own hearths, never the waystone.
  *   · THE PIN A READER DIALS (lar:///ha.ka.ba/lararium/mesh/place-floor-pin). The herm signs its FLOOR PIN CLAIM at each carrying
  *     Nexus: the pin, at the head of its own place KEL, under the signer the KEL seats there (the key the quorum's act names). It
- *     lays the claim and its KEL rows on its own replica of that Nexus's carriage board; a reader files the claim only where
+ *     lays the claim and its KEL entries on its own replica of that Nexus's carriage board; a reader files the claim only where
  *     its own replica counts the signer at the head as a carrier, and KEL descent orders the claims it files
  *     (`place-floor-pin`, `admit-gate-pin`). A herm that rotated its place is carried again under its new signer.
  *   · WHAT A READER PRESENTS (lar:///ha.ka.ba/lararium/mesh/carriage-pull#/what-it-presents). A place carried at that Nexus presents the quorum's
@@ -65,9 +65,9 @@ export interface VesselCarriagePullDeps {
   readonly openBoard:   (url: AutomergeUrl) => Promise<LarDoc | undefined>;
   /** A herm only: the floor pin its own gate stands at `nexus` on the flow route. */
   readonly ownFloorPin?: (nexus: string) => Promise<GateBundlePin | null>;
-  /** A herm only: its own place KEL, inception first (the chain whose head signs the claim and whose rows readers fold). */
+  /** A herm only: its own place KEL, inception first (the chain whose head signs the claim and whose entries readers fold). */
   readonly ownPlaceChain?: () => Promise<readonly PlaceKelEvent[]>;
-  /** A herm only: lay its signed claim and its KEL rows on its own replica of the board at `url` (written once; again when moved). */
+  /** A herm only: lay its signed claim and its KEL entries on its own replica of the board at `url` (written once; again when moved). */
   readonly layStatement?: (url: AutomergeUrl, statement: PlaceFloorPinStatement, kel: readonly PlaceKelEvent[]) => Promise<void>;
   /** A lararium only: the mounted face's presentation at the Nexus `pin` names, or null. */
   readonly facePresentation?: (pin: GateBundlePin) => Promise<FacePresentation | null>;
@@ -84,7 +84,7 @@ export function flowFloorPinAt(nexus: string, door: FloorKeyDoor): GateBundlePin
 }
 
 /**
- * Lay a herm's claim and the KEL rows that fold to its head onto a board handle's doc, once: a claim and a row already on the
+ * Lay a herm's claim and the KEL entries that fold to its head onto a board handle's doc, once: a claim and an entry already on the
  * board (keyed by the head and the event digest) write nothing, and a claim at a new head lays beside the older ones, since KEL
  * descent orders them.
  */
@@ -92,11 +92,11 @@ export function layStatementOn(handle: { doc(): LarDoc | undefined; change(fn: (
   const tiddlers = handle.doc()?.tiddlers ?? {};
   const claimKey = placeFloorPinKey(statement);
   const claimStands = tiddlerText(ownEntry(tiddlers, claimKey)) === JSON.stringify(statement);
-  const rows = kel.filter((event) => tiddlerText(ownEntry(tiddlers, placeKelKey(statement.aid, event))) === null);
-  if (claimStands && rows.length === 0) return false;
+  const entries = kel.filter((event) => tiddlerText(ownEntry(tiddlers, placeKelKey(statement.aid, event))) === null);
+  if (claimStands && entries.length === 0) return false;
   handle.change((d) => {
     if (!claimStands) writePlaceFloorPin(d, statement);
-    for (const event of rows) writePlaceKelEvent(d, statement.aid, event);
+    for (const event of entries) writePlaceKelEvent(d, statement.aid, event);
   });
   return true;
 }

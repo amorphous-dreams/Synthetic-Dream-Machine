@@ -1,7 +1,7 @@
 /**
  * THE AI SEAT PROPOSES; THE OPERATOR'S HAND LIFTS. A session opened by the `seat` hand (a spirit: the MCP surface, an
- * agent) carries the `seat` profile, and the vessel refuses it every kahua row that pins, lifts or withdraws, before the
- * row runs and before any grant out of custody loads. A seat proposes and reads. The cryptographic split (a hand-only key
+ * agent) carries the `seat` profile, and the vessel refuses it every kahua entry that pins, lifts or withdraws, before the
+ * entry runs and before any grant out of custody loads. A seat proposes and reads. The cryptographic split (a hand-only key
  * the AI cannot reach) stays owed to the operator; this gate refuses the declared hand.
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage#/caps
@@ -26,7 +26,7 @@ import { shoreHandCode, stampUnattendedIngest } from "../src/shore-verb.js";
 import { claimStore } from "../src/owned-store.js";
 import { answersFor, landAnswer } from "./answer-fixture.js";
 
-const KAHUA_ROWS = ["kahua-propose", "kahua-lift", "kahua-withdraw", "kahua-carry", "kahua-read",
+const KAHUA_ENTRIES = ["kahua-propose", "kahua-lift", "kahua-withdraw", "kahua-carry", "kahua-read",
   "promote-prepare", "promote-commit", "promote-drop", "promote-orphan", "promote-list", "kapae-raise", "kapae-lower", "kapae-flag",
   "swarm-show", "swarm-lei-kui", "swarm-lei-unstring", "swarm-lei-restring",
   "rite-land", "rite-abandon"] as const;
@@ -76,17 +76,17 @@ async function stand() {
   const placed: Array<{ verb: string; requestId: string; args?: unknown }> = [];
   const ran: Array<{ act: string; args: Record<string, unknown>; worn: unknown }> = [];
   const settled: Array<{ act: string; args: Record<string, unknown> }> = [];
-  const sessionActs = { names: new Set([...KAHUA_ROWS]), settled: (act: string, args: Record<string, unknown>) => { settled.push({ act, args }); }, run: async (act: string, args: Record<string, unknown>, worn?: unknown) => {
+  const sessionActs = { names: new Set([...KAHUA_ENTRIES]), settled: (act: string, args: Record<string, unknown>) => { settled.push({ act, args }); }, run: async (act: string, args: Record<string, unknown>, worn?: unknown) => {
     ran.push({ act, args, worn });
     return { verb: act, ran: true };
   } };
   const front = serveUdsFront({ claim });
   // The client runs in this process, so its peer reads `hand`; the suite says so, and needs no `ss` on the host.
   front.attach(makeUdsSeat({ peerKind: async () => "hand", standing: null, answers: answersFor(daemonHandle), claim, repo: { flush: (ids) => repo.flush(ids) }, sessions: door,
-    switchActs: { write: async () => {} }, sessionVerbs: new Set([...KAHUA_ROWS]), handOnlyActs: STORE_DOOR_HAND_ONLY_ACTS, handOnlyCodes: STORE_DOOR_HAND_CODES, handOnlyOp: shoreHandCode, unattendedIngest: stampUnattendedIngest,
-    socketVerbs: new Set([...KAHUA_ROWS]), sessionActs: sessionActs as never,
+    switchActs: { write: async () => {} }, sessionVerbs: new Set([...KAHUA_ENTRIES]), handOnlyActs: STORE_DOOR_HAND_ONLY_ACTS, handOnlyCodes: STORE_DOOR_HAND_CODES, handOnlyOp: shoreHandCode, unattendedIngest: stampUnattendedIngest,
+    socketVerbs: new Set([...KAHUA_ENTRIES]), sessionActs: sessionActs as never,
     placeVerb: (o) => {
-      // The old route: the island runs the row and its outcome body rests in the daemon document beside its requester.
+      // The old route: the island runs the entry and its outcome body rests in the daemon document beside its requester.
       placed.push(o);
       const outcome = concludeVerb({ requestId: o.requestId, verb: o.verb, status: "done", cause: "test-worker",
         batchMode: "best-effort", results: { summary: { ok: true, output: {} } } });
@@ -129,7 +129,7 @@ test("RED: a seat session's kahua lift, withdraw and carry refuse beyond-profile
   expect(v.ran.map((r) => r.act)).toEqual(["kahua-propose", "kahua-read"]);
 });
 
-test("CONTROL: the operator's hand (a cli session) runs the kahua lift row", async () => {
+test("CONTROL: the operator's hand (a cli session) runs the kahua lift entry", async () => {
   const v = await stand();
   const env = await v.open("hint-a", "cli");
   expect(await v.peer.ask({ op: "session:act", ...env, requestId: "cli-lift", act: "kahua-lift", args: { title: "t", text: "x", taint: [] } }))
@@ -137,7 +137,7 @@ test("CONTROL: the operator's hand (a cli session) runs the kahua lift row", asy
   expect(KAHUA_OPERATOR_VERBS).toEqual(new Set(["kahua-lift", "kahua-withdraw", "kahua-carry"]));
 });
 
-test("RED: a seat session's promote commit, drop and orphan refuse `promote-needs-hand`, its kapae raise and lower refuse `kapae-needs-hand`, and nothing runs; CONTROL: the seat prepares, flags and reads, and the kahua rows keep `beyond-profile`", async () => {
+test("RED: a seat session's promote commit, drop and orphan refuse `promote-needs-hand`, its kapae raise and lower refuse `kapae-needs-hand`, and nothing runs; CONTROL: the seat prepares, flags and reads, and the kahua entries keep `beyond-profile`", async () => {
   const v = await stand();
   const env = await v.open("hint-a", "seat");
   for (const act of ["promote-commit", "promote-drop", "promote-orphan"]) {
@@ -157,7 +157,7 @@ test("RED: a seat session's promote commit, drop and orphan refuse `promote-need
   }
 });
 
-test("RED: a seat session's swarm lei rows refuse `swarm-needs-hand` and run nothing; CONTROL: the seat reads swarm-show, and the cli hand runs all four", async () => {
+test("RED: a seat session's swarm lei entries refuse `swarm-needs-hand` and run nothing; CONTROL: the seat reads swarm-show, and the cli hand runs all four", async () => {
   const v = await stand();
   const seat = await v.open("hint-a", "seat");
   for (const act of ["swarm-lei-kui", "swarm-lei-unstring", "swarm-lei-restring"]) {
@@ -198,7 +198,7 @@ test("CONTROL: the operator's hand (a cli session) runs the promote commit and t
     expect(await v.peer.ask({ op: "session:act", ...env, requestId: `cli-${act}`, act, args: { digest: "d".repeat(64) } }), act)
       .toMatchObject({ kind: "session:act-result", answer: { verb: act, ran: true } });
   }
-  expect([...PROMOTE_HAND_CODES]).toEqual([["promote-commit", "promote-needs-hand"], ["promote-drop", "promote-needs-hand"], ["promote-orphan", "promote-needs-hand"], ["kapae-raise", "kapae-needs-hand"], ["kapae-lower", "kapae-needs-hand"]]);
+  expect([...PROMOTE_HAND_CODES]).toEqual([["promote-commit", "promote-needs-hand"], ["promote-drop", "promote-needs-hand"], ["promote-orphan", "promote-needs-hand"], ["nexus-approve-open", "promote-needs-hand"], ["nexus-approve-sign", "promote-needs-hand"], ["kapae-raise", "kapae-needs-hand"], ["kapae-lower", "kapae-needs-hand"]]);
 });
 
 test("RED: the session act's `settled` hook fires once per RUN act, after its reply is written, with the very args `run` took; CONTROL: a refused act runs nothing and settles nothing", async () => {

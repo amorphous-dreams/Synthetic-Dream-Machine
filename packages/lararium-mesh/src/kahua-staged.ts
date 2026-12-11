@@ -1,11 +1,11 @@
 /**
- * kahua-staged — the row a kahua lift names: one record of the face's LOCAL canon `bags/daemon-<F>`, read by title and
+ * kahua-staged — the tiddler a kahua lift names: one record of the face's LOCAL canon `bags/daemon-<F>`, read by title and
  * bound by its content digest, so a signed lift carries exactly what the local canon held and nothing a hand typed in.
  *
  * Memory climbs in two crossings (kahua-memory-stage#/the-recipe): working -> `daemon-<F>` (the AI or the hand stages
  * through the wiki's own put, local and unsigned), then `daemon-<F>` -> `kahua-<F>` (the human lifts, signed). The lift names the
- * staged row by title and `kahuaMemeDigest`; the door reads the row back, refuses `kahua-lift-unstaged` where none stands
- * and `kahua-lift-digest-moved` where the row moved since the person read it, and lifts the row's own body and fields.
+ * staged tiddler by title and `kahuaMemeDigest`; the door reads the tiddler back, refuses `kahua-lift-unstaged` where none stands
+ * and `kahua-lift-digest-moved` where the tiddler moved since the person read it, and lifts the tiddler's own body and fields.
  * The digest rides the signed act as one of its `sources` (`kahuaStagedSource`), so the grant covers it.
  *
  * Platform-blind: node and browser read and stage through these same functions.
@@ -18,7 +18,7 @@ import { ownEntry, plainRecord, storedDeleted, isPrototypeKey } from "./stored-v
 import type { KahuaSource } from "./kahua-stage.js";
 import { BOOT_FIELD_FORMS, fieldString, readValue } from "./field-form.js";
 
-/** One staged row as a lift reads it: its body, the fields a lift may carry, and its content digest. */
+/** One staged tiddler as a lift reads it: its body, the fields a lift may carry, and its content digest. */
 export interface KahuaStagedMeme {
   readonly title: string;
   readonly text: string;
@@ -27,16 +27,16 @@ export interface KahuaStagedMeme {
   readonly digest: string;
 }
 
-/** The `sources` revision prefix that names a staged row's digest on a signed lift. */
+/** The `sources` revision prefix that names a staged tiddler's digest on a signed lift. */
 export const KAHUA_STAGED_REVISION_PREFIX = "staged:";
 
-/** A field a staged row carries onto a lift: the stage law's own (`liftField`, kahua-stage.ts), string-valued alone. */
+/** A field a staged tiddler carries onto a lift: the stage law's own (`liftField`, kahua-stage.ts), string-valued alone. */
 const carriedName = (k: string): boolean => k !== "title" && k !== "text" && !k.startsWith("kahua-");
 
 /**
  * A carried field in TW5's one string form (`Tiddler.getFieldString`, via `readValue` then `fieldString`), or null where it
  * carries none. The store rests a members or instant field in its own form (a list, a timestamp), staging hands a string:
- * both read as the same string here, so one row holds one digest on every side.
+ * both read as the same string here, so one tiddler holds one digest on every side.
  */
 export function kahuaFieldString(k: string, v: unknown): string | null {
   if (!carriedName(k)) return null;
@@ -46,7 +46,7 @@ export function kahuaFieldString(k: string, v: unknown): string | null {
   return s === "" && v !== "" ? null : s;
 }
 
-/** The content digest of a row: sha-256 over its body and its carried fields, key-sorted. A field that moves moves it. */
+/** The content digest of a tiddler: sha-256 over its body and its carried fields, key-sorted. A field that moves moves it. */
 export function kahuaMemeDigest(meme: { readonly text: string; readonly fields: Readonly<Record<string, string>> }): string {
   const fields = Object.fromEntries(Object.entries(meme.fields).map(([k, v]): [string, string | null] => [k, kahuaFieldString(k, v)]).filter((e): e is [string, string] => e[1] !== null).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
   return sha256HexBytesSync(canonicalJsonBytes({ text: meme.text, fields }));
@@ -62,10 +62,10 @@ export type KahuaFieldsReader = (title: string) => Record<string, unknown> | und
 export type KahuaRecompose = (read: KahuaFieldsReader, root: string) => string | null;
 
 /**
- * The row `title` of a local canon document, or null where none stands live (absent, a tombstone, or no body).
+ * The tiddler `title` of a local canon document, or null where none stands live (absent, a tombstone, or no body).
  *
  * ONE SHAPE IN THE WIKI (ruling A, yin-collapse#17): a framed meme rests as a family, root plus slots, wherever it rests,
- * staged or not. Where `recompose` reads the root as a carrier, the row's body is the family reassembled into the canonical
+ * staged or not. Where `recompose` reads the root as a carrier, the tiddler's body is the family reassembled into the canonical
  * meme, so the digest, the preview and the signed lift all cover the whole, and a slot that moves moves the digest.
  */
 export function readKahuaStagedMeme(doc: LarDoc | null | undefined, title: string, recompose?: KahuaRecompose): KahuaStagedMeme | null {
@@ -83,7 +83,7 @@ export function readKahuaStagedMeme(doc: LarDoc | null | undefined, title: strin
   return { title, text, fields, digest: kahuaMemeDigest({ text, fields }) };
 }
 
-/** The source a lift of this row names: the row's title beside its digest, so the signed act covers the digest. */
+/** The source a lift of this tiddler names: the tiddler's title beside its digest, so the signed act covers the digest. */
 export function kahuaStagedSource(meme: Pick<KahuaStagedMeme, "title" | "digest">): KahuaSource {
   return { title: meme.title, revision: `${KAHUA_STAGED_REVISION_PREFIX}${meme.digest}` };
 }

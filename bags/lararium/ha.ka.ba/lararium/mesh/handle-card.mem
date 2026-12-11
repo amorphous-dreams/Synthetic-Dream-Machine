@@ -156,16 +156,16 @@ directions must agree// separately reads as convergent evidence, never as borrow
 ''GAP 1 — the RETURN DIRECTION carries a field, and its conventions stay unwritten.'' Every
 `HandleClaim` member holds an optional `returnLocator`, so a card states //where the far side answers//
 and a surface verify knows where to look. What each surface must //publish there// — the record type, the
-field, the exact bytes naming the prefix back — remains unstated per row. The cure rhymes and the type
+field, the exact bytes naming the prefix back — remains unstated per line. The cure rhymes and the type
 makes room for it: ''the surface names the prefix back''.
 
 ''GAP 2 — CLOSED. The claim reads STRUCTURED.'' `HandleClaim` stands as a discriminated union on
-`surface`, one member per row of the adapter family below, each carrying ''its own subject field''
+`surface`, one member per line of the adapter family below, each carrying ''its own subject field''
 (`dns-control`/`domain` · `atproto-account`/`account` · `kowloon-actor`/`actorId` ·
-`loopback-address`/`address`). A member per row rather than one shape with a tag, because the type must
+`loopback-address`/`address`). A member per line rather than one shape with a tag, because the type must
 ''refuse the cross-product'': a `dns-control` claim carrying an `actorId` never compiles, and a reader
 switching on `surface` reaches a subject the type already guaranteed. A fifth adapter costs one member and
-one table row; every existing member's signed bytes stay byte-identical, and a reader meeting an unknown
+one table line; every existing member's signed bytes stay byte-identical, and a reader meeting an unknown
 surface ''refuses'' rather than half-recognising a field it half-knows.
 
 ''The signature covers the WHOLE claim or the claim mints nothing.'' Normalization projects exactly the
@@ -197,7 +197,7 @@ a join point rather than a wall'' — and nothing about it compiles a directory,
 reader-local at read time (`registry-filter`).
 
 ''The same interface reaches the Kowloon server standing beside the Nexuses.'' Kowloon addresses
-`@<domain>` and keeps circles user-owned, so a Kowloon actorId claim slots in as one more row: a foreign
+`@<domain>` and keeps circles user-owned, so a Kowloon actorId claim slots in as one more member: a foreign
 surface with its own authority, verified the one way every surface gets verified.
 
 ''Its return direction stands CHECKED rather than assumed.'' The vendored source carries
@@ -295,6 +295,6 @@ forgery rides it too and dies at the recogniser, and the writer's arity itself s
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/persona-circle`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/registry-filter`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;GwxWbNypKIfD3YqhazogJR02h4NiowNdxuUiZy9t3BU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;YW9hMeoLVMu5MgSUi2ZiJ3Cj-qxw8LzVNDGABrAyS6M`>>
 
 <<^ code=`&#x0004;` to=`?`>>

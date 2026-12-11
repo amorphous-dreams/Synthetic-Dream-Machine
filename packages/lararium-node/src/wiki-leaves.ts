@@ -64,7 +64,7 @@ export function faceLeafShelf(root: string, slug: string, plane: "wikis" | "bags
  * THE WIKI LEAVES A FACE'S POUR READS under the house root `root`: each `faces/<face>/wikis/<slug>/` but the daemon wiki's
  * (its pool's watch carries that one), then each `realms/<pet>/wikis/<slug>/` under every realm root standing on disk, realm
  * by realm. `face` null (no face worn) reads the realm leaves alone. Every face of the one human belongs to every household
- * realm (operator ruling 2026-12-09); a share row that narrows a realm wiki decides otherwise at the pour. This reads the disk alone.
+ * realm (operator ruling 2026-12-09); a share entry that narrows a realm wiki decides otherwise at the pour. This reads the disk alone.
  */
 export function wikiLeavesOf(root: string, face: string | null): WikiLeaf[] {
   const out: WikiLeaf[] = [];

@@ -108,7 +108,7 @@ export class FoundingResumeRefused extends Error {
 
 /**
  * Open the standing tree for this founding one-shot, by the operator's route, up to the holder's bound. It runs at the first
- * sealed row the founding touches, so an idempotent re-run (the bootstrap stands, nothing to finish) asks nobody anything.
+ * sealed record the founding touches, so an idempotent re-run (the bootstrap stands, nothing to finish) asks nobody anything.
  */
 /** The route a resumed founding opened its tree by, kept for the keeper's one light; null where the founding asked none. */
 let resumedRoute: readonly Credential[] | null = null;
@@ -157,7 +157,7 @@ function foundingRefusal(err: unknown): { name: string; advice: string } | null 
     return { name: "OccupiedStoreRefusal", advice: "nothing was written and no route was asked. This store holds carriers no slot tree commits to; found into an empty root (LAR_ROOT)." };
   }
   if (err instanceof HearthFoundingRefused) {
-    return { name: "HearthFoundingRefused", advice: err.restoreRefusal ? "a restore refuses before its commit row; one that stopped after it completes when the same founding runs again with the same bundle." : "" };
+    return { name: "HearthFoundingRefused", advice: err.restoreRefusal ? "a restore refuses before its commit entry; one that stopped after it completes when the same founding runs again with the same bundle." : "" };
   }
   // The card printer loads at the act, so its refusal reads by name here.
   if (err instanceof Error && err.name === "CardReadBackRefused") {
@@ -264,7 +264,7 @@ export async function cmdFound(args: ParsedArgs): Promise<number> {
       console.error(`[lares found] refused: ${refused.message} The act writes nothing.`);
       return 1;
     }
-    // `force=true` re-seeds over a sealed tree and opens nothing: its sealed rows refuse `CustodyLocked` as before.
+    // `force=true` re-seeds over a sealed tree and opens nothing: its sealed records refuse `CustodyLocked` as before.
     if (stands && args.flags["force"] !== true) seatCustodyWhenNeeded(() => makeCustodyHolder({ io, homes }), openStoppedFounding);
     if (!stands) {
       // THE STORE'S SHAPE, READ BEFORE ANY ROUTE GETS ASKED: the sealed writer's own founding check, as a read. A
@@ -301,7 +301,7 @@ export async function cmdFound(args: ParsedArgs): Promise<number> {
 }
 
 /**
- * A FACE AFTER THE FOUNDING founds whole in this process, which holds the store (no vessel stands): the first sealed row it touches
+ * A FACE AFTER THE FOUNDING founds whole in this process, which holds the store (no vessel stands): the first sealed record it touches
  * opens the vessel's tree by the person's route, read ONCE (`openStoppedFounding`), and that proved route seals face N's own tree
  * and ward, each its own wrapped key, so the pūlama's `rekey N` moves it alone. Its label lands as an aid where the config home
  * takes a write (a keeper's container binds it read-only, so `persona new N name=` names it on the standing vessel).
@@ -418,7 +418,7 @@ async function foundHearth(args: ParsedArgs, at: { storageDir: string; genesisDi
       for (const f of beside) console.log(`  face h${f.handleIndex}       "${f.petname}"${f.created ? "" : " (it stood from an earlier run)"}; sealed under this same route, in a tree of its own`);
       console.log("  stand it:     `lares up` stands the vessel: under a pūlama it composes over the keeper this founding lit and asks no route, else it unlocks on this terminal; face 0 mounts, and its pool pours: the disk declares each realm and each wiki leaf, so a leaf whose wiki stands nowhere yet mints at that pour (no `wiki init` by hand)");
       console.log("  its canon:    the vessel cuts the checkout's canon into its floor at each boot, so every carrier binds at the first `up` with no lay; live edits rest above it");
-      console.log("  its realms:   each `realms/<pet>/wikis/<slug>/` leaf names its realm by its folder and mints its wiki at face 0's pour; every face of the one human seats in each by default, and `config/share.tid` carries only the rows that narrow it");
+      console.log("  its realms:   each `realms/<pet>/wikis/<slug>/` leaf names its realm by its folder and mints its wiki at face 0's pour; every face of the one human seats in each by default, and `config/share.tid` carries only the entries that narrow it");
       console.log("  its faces:    `lares persona new <N> name=<pet>` names and pours each face (one this founding sealed asks no route), then wears face 0 again, and that mount pours face 0's realm leaves; inside the pūlama, whose container reads config read-only and writes the founding's face labels nowhere, it names face 0 too");
       console.log(`  its pour:     \`lares wear 0 pour=true\` reads face 0's pour (faces/${name}/ and its realms' wiki leaves) and exits non-zero where a leaf did not land; then \`lares vessel census\``);
     },

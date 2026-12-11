@@ -326,12 +326,15 @@ export interface PersonaKelPull {
 }
 
 /**
- * Pull the successors of `kel` from every herm at once and fold them in through the one reader (`foldPersonaContests`).
- * It asks from the folded head and from the predecessor of every provisional on the lineage, folds again, and asks
- * again from the new head until no name it has not asked remains. A transport failure names the herm
- * in `unanswered`; a hanging request keeps holding on that herm alone.
+ * Walk one herm's successors of `kel` and fold them in through the one reader (`foldPersonaContests`). It asks from the
+ * folded head and from the predecessor of every provisional on the lineage; EACH answer folds the moment it lands and
+ * asks from whatever new name that fold opens, so a name whose request hangs holds only itself, never the herm's other
+ * names. `onProgress` hears the walk's reading after each answer that adds events folds, while other requests still fly. A transport failure names the herm in
+ * `unanswered` and asks it nothing further; the walk ends once no request flies and no name stays unasked.
  */
-async function pullFromHerms(kel: readonly PersonaKelEvent[], herms: readonly PersonaKelDropHerm[]): Promise<PersonaKelPull> {
+function pullFromHerms(
+  kel: readonly PersonaKelEvent[], herms: readonly PersonaKelDropHerm[], onProgress?: (pull: PersonaKelPull) => void,
+): Promise<PersonaKelPull> {
   const refused: string[] = [];
   const events: PersonaKelEvent[] = [...kel];
   const seen = new Set(events.map((e) => canonicalJson(e)));
@@ -339,26 +342,32 @@ async function pullFromHerms(kel: readonly PersonaKelEvent[], herms: readonly Pe
   const asked = new Set<string>();
   const silent = new Set<string>();
   const reported = new Set<string>();
-  for (;;) {
-    const fold = foldPersonaContests(events);
-    for (const { event, reason } of fold.setAside) {
-      const label = servedBy.get(canonicalJson(event));
-      if (!label || reported.has(label + reason)) continue;
-      reported.add(label + reason);
-      refused.push(`${label} an event that does not verify: ${reason}`);
-    }
-    const open = new Set<string>();
-    const head = fold.kel[fold.kel.length - 1];
-    if (head && !fold.fork) open.add(head.eventCid);
-    for (const e of fold.kel) if (e.provisional && e.prevEventCid !== null) open.add(e.prevEventCid);
-    const names = [...open].filter((cid) => !asked.has(cid));
-    if (names.length === 0) return { kel: fold.kel, refused, unanswered: [...silent], fork: fold.fork };
-    for (const cid of names) asked.add(cid);
-    const answers = await Promise.all(names.flatMap((cid) => herms.filter((h) => !silent.has(h.gatePubKey)).map(async (herm) => {
-      try { return { cid, herm, values: (await herm.pull(personaKelDropName(cid, herm.gatePubKey))).slice(0, PERSONA_KEL_DROP_READ_CAP) }; }
-      catch { silent.add(herm.gatePubKey); return { cid, herm, values: [] as readonly unknown[] }; }
-    })));
-    for (const { cid, herm, values } of answers) {
+  let flying = 0;
+  return new Promise<PersonaKelPull>((resolve) => {
+    const step = (moved: boolean): PersonaKelPull | null => {
+      const fold = foldPersonaContests(events);
+      for (const { event, reason } of fold.setAside) {
+        const label = servedBy.get(canonicalJson(event));
+        if (!label || reported.has(label + reason)) continue;
+        reported.add(label + reason);
+        refused.push(`${label} an event that does not verify: ${reason}`);
+      }
+      const open = new Set<string>();
+      const head = fold.kel[fold.kel.length - 1];
+      if (head && !fold.fork) open.add(head.eventCid);
+      for (const e of fold.kel) if (e.provisional && e.prevEventCid !== null) open.add(e.prevEventCid);
+      for (const cid of open) {
+        if (asked.has(cid)) continue;
+        asked.add(cid);
+        for (const herm of herms) if (!silent.has(herm.gatePubKey)) ask(cid, herm);
+      }
+      const reading: PersonaKelPull = { kel: fold.kel, refused: [...refused], unanswered: [...silent], fork: fold.fork };
+      if (flying === 0) return reading;
+      if (moved) onProgress?.(reading);                   // only an answer that added events speaks before the end
+      return null;
+    };
+    const land = (cid: string, herm: PersonaKelDropHerm, values: readonly unknown[]): boolean => {
+      const before = events.length;
       const label = `the herm ${herm.gatePubKey.slice(0, 8)}… served under the successors of ${cid.slice(0, 16)}…`;
       for (const raw of values) {
         const event = coercePersonaKelEvent(raw);
@@ -370,11 +379,26 @@ async function pullFromHerms(kel: readonly PersonaKelEvent[], herms: readonly Pe
         servedBy.set(key, label);
         events.push(event);
       }
+      return events.length > before;
+    };
+    function ask(cid: string, herm: PersonaKelDropHerm): void {
+      flying++;
+      void (async () => {
+        let values: readonly unknown[] = [];
+        try { values = (await herm.pull(personaKelDropName(cid, herm.gatePubKey))).slice(0, PERSONA_KEL_DROP_READ_CAP); }
+        catch { silent.add(herm.gatePubKey); }
+        flying--;
+        const done = step(land(cid, herm, values));
+        if (done) resolve(done);
+      })();
     }
-  }
+    const done = step(false);
+    if (done) resolve(done);
+  });
 }
 
-/** Each herm walks independently. Later answers still land through onUpdate, including conflicting successors. */
+/** Each herm walks independently, and each answer it serves folds as it lands: a herm still walking reads in `pending`
+ *  beside what it already served. Later answers land through onUpdate, including conflicting successors. */
 export async function pullPersonaKelSuccessors(
   kel: readonly PersonaKelEvent[], herms: readonly PersonaKelDropHerm[], onUpdate?: (pull: PersonaKelPull) => void,
 ): Promise<PersonaKelPull> {
@@ -388,7 +412,7 @@ export async function pullPersonaKelSuccessors(
     return { kel: fold.kel, fork: fold.fork, refused: values.flatMap(r => r.refused), unanswered: values.flatMap(r => r.unanswered), pending: [...pending] };
   };
   const jobs = herms.map(async herm => {
-    const result = await pullFromHerms(kel, [herm]);
+    const result = await pullFromHerms(kel, [herm], partial => { results.set(herm.gatePubKey, partial); onUpdate?.(read()); });
     results.set(herm.gatePubKey, result);
     pending.delete(herm.gatePubKey);
     onUpdate?.(read());

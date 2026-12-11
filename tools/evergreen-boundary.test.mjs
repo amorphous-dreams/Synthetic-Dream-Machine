@@ -65,7 +65,7 @@ test("E1d old-shape: a reading or comment that names an earlier shape reads; a p
     '// THE EARLIER SHAPES, each by its own mark: one commitment per epoch.',
     '// The previous charter shape had one commitment for the whole successor set.',
     '// The earlier link shape named one `prevEpochCid`.',
-    '// A row that stands and does not open (torn, bare, an earlier shape) refuses.',
+    '// A record that stands and does not open (torn, bare, an earlier shape) refuses.',
     'const why = "a pre-cut shape reads by name";',
   ]) {
     assert.equal(scanText("a.ts", body).filter(f => f.rule === "old-shape").length, 1, body);
@@ -74,7 +74,7 @@ test("E1d old-shape: a reading or comment that names an earlier shape reads; a p
   const lawful = [
     '// tombstone: the aside path map alone holds a pack\'s prior membership.',
     '// the previous frame\'s posterior is this frame\'s prior.',
-    '// A source already gone (a re-entered founding recovered its seed from an earlier group row) keeps the destination.',
+    '// A source already gone (a re-entered founding recovered its seed from an earlier group record) keeps the destination.',
     'const shape = "torn";',
   ].join("\n");
   assert.equal(scanText("a.ts", lawful).filter(f => f.rule === "old-shape").length, 0);
@@ -85,10 +85,10 @@ test("E1e old-shape: a comment or reading that carries a shape forward reads, on
   for (const body of [
     '// A roster of bare indices predates the ward: it refuses by name.',
     'const why = "this doc predates the veil-born founding";',
-    '// The reader keeps the prior shape of the row beside the new one.',
+    '// The reader keeps the prior shape of the record beside the new one.',
     '// A pre-face-root store names its face at the top of the record.',
     'const cure = "this face was founded before the secret minted, and re-founds";',
-    '/** The ward-key row from before the key moved under its own ward: the next ask sweeps it. */',
+    '/** The ward-key record from before the key moved under its own ward: the next ask sweeps it. */',
   ]) {
     assert.equal(scanText("a.ts", body).filter(f => f.rule === "old-shape").length, 1, body);
     const red = one(body); assert.equal(red.status, 1, body); assert.match(red.stdout, /old-shape +packages\/example\/src\/a\.ts:1/);
@@ -111,7 +111,7 @@ test("E2 schema field is a version finding", () => {
 test("E3 clock identity is a clock finding", () => {
   const body = "const id = `req-${Date.now()}`;";
   assert.equal(scanText("a.ts", body).filter(f => f.rule === "clock").length, 1);
-  for (const shape of ["const id = String(Date.now());", "const id =\n  `req-${Date.now()}`;", "const row = {\n  createdAt:\n    new Date().toISOString(),\n};"]) {
+  for (const shape of ["const id = String(Date.now());", "const id =\n  `req-${Date.now()}`;", "const record = {\n  createdAt:\n    new Date().toISOString(),\n};"]) {
     assert.equal(scanText("a.ts", shape).filter(f => f.rule === "clock").length, 1, shape);
   }
   const r = one(body); assert.equal(r.status, 1); assert.match(r.stdout, /a\.ts:1/);
@@ -212,11 +212,11 @@ test("E11 retired-test: a retired-name title, a mutation comment and a retired-n
   assert.deepEqual(scanTestText("a.test.ts", lawful), []);
   const c = tests(lawful); assert.equal(c.status, 0, c.stdout + c.stderr); assert.match(c.stdout, /retired-test 0\/0/); assert.match(c.stdout, /[1-9]\d* file\(s\) read/);
 });
-test("E12 upgrade-delete: an upgrade handler that deletes a store or a row reads; one that creates stores does not", () => {
+test("E12 upgrade-delete: an upgrade handler that deletes a store or a record reads; one that creates stores does not", () => {
   const red = 'req.onupgradeneeded = (e) => {\n  const db = e.target.result;\n  if (db.objectStoreNames.contains("old")) db.deleteObjectStore("old");\n};';
   assert.equal(scanUpgradeText("a.ts", red).length, 1);
-  const rows = 'req.onupgradeneeded = (e) => {\n  cursor.onsuccess = () => {\n    if (at.key === "x") at.delete();\n  };\n};';
-  assert.equal(scanUpgradeText("a.ts", rows).length, 1);
+  const records = 'req.onupgradeneeded = (e) => {\n  cursor.onsuccess = () => {\n    if (at.key === "x") at.delete();\n  };\n};';
+  assert.equal(scanUpgradeText("a.ts", records).length, 1);
   const r = upgrade(red); assert.equal(r.status, 1); assert.match(r.stdout, /upgrade-delete +packages\/example\/src\/a\.ts:3/);
   // CONTROL: creation alone, and a delete outside the upgrade body, read nothing.
   const lawful = 'req.onupgradeneeded = (e) => {\n  const db = e.target.result;\n  if (!db.objectStoreNames.contains("keystore")) db.createObjectStore("keystore");\n};\nfunction forget(db) { db.deleteObjectStore("keystore"); }';

@@ -4,11 +4,11 @@ import { offerWithheldTitle } from "@lararium/mesh/canon-offer";
  * TIDDLER VERBS — `wiki-filter` · `tiddler-get` · `wiki-render` · `tiddler-put` · `tiddler-delete` · `wiki-status`,
  * the tiddler door on the anchor (`recipe: "default"`, the worn face's daemon wiki), through the island's own engine.
  *
- * Each red names its row in lar:///ha.ka.ba/lares/docs/pono/wiki-surface-scout #/a-lean, each beside a control.
+ * Each red names its entry in lar:///ha.ka.ba/lares/docs/pono/wiki-surface-scout #/a-lean, each beside a control.
  * A real engine boots here (`bootTestWiki`), so a filter, a backlink and a render answer as TiddlyWiki answers them.
  */
 import { describe, test, expect } from "vitest";
-import { FLOOR_CID_FIELD, SKINNY_FIELD, floorBagOfRows } from "@lararium/mesh/floor-bag";
+import { FLOOR_CID_FIELD, SKINNY_FIELD, floorBagOfTiddlers } from "@lararium/mesh/floor-bag";
 import { floorEnvelopeBytes } from "@lararium/mesh/floor-envelope";
 import { readFileSync } from "node:fs";
 import { sha256HexBytesSync, sha256HexSync } from "@lararium/mesh/crypto";
@@ -24,7 +24,7 @@ import { evaluateMeme, placeMeme, readMeme, wikiMemeSink } from "../src/place-me
 import { stampCarrier, verifyBcc } from "@lararium/memetic-frame";
 import {
   makeWikiFilterReactor, makeTiddlerGetReactor, makeWikiRenderReactor, makeWikiRenderOutReactor, makeTiddlerPutReactor, makeTiddlerDeleteReactor, makeTiddlerRenameReactor,
-  makeWikiStatusReactor, makeWikiActionReactor, makeCarrierActReactor, lineDiff, pageFilterAnswer, WIKI_FILTER_ROWS, type FilterPage, type TiddlerVerbOptions,
+  makeWikiStatusReactor, makeWikiActionReactor, makeCarrierActReactor, lineDiff, pageFilterAnswer, WIKI_FILTER_ENTRIES, type FilterPage, type TiddlerVerbOptions,
 } from "../src/tiddler-verbs.js";
 import { AUDIT_ARRAY_CAP, boundOutcomeOutput } from "../src/verb-vm.js";
 import { VerbTable, callDoorOf, makeCallReactor, type VerbContext } from "../src/verb-dispatcher.js";
@@ -34,8 +34,8 @@ import { FORGE_CALL_SEATS } from "../src/forge-ash-list-verb.js";
 import { MSG_CALL_SEATS, birthHashOf, makeMsgReactor } from "../src/msg-verbs.js";
 import { STREAM_STAGE } from "../src/stream-entries.js";
 import { CallRefusal, IRIS_SHRINE, callFaceOf, callReaderOf, hostHandled, type CallFloor, type MacroCallParse } from "../src/modules/call.js";
-import { skinRows } from "../src/affordance-read.js";
-import { AFFORDANCE_TAG, addressOfTitle } from "../src/affordance-rows.js";
+import { skinLines } from "../src/affordance-read.js";
+import { AFFORDANCE_TAG, addressOfTitle } from "../src/affordance-lines.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
 const DAEMON = bagUri("daemon");
@@ -236,13 +236,13 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     const r = await rig();
     const filter = makeWikiFilterReactor(r.opts);
     const page = await filter({ ...A, filter: "[tag[memory]sort[title]]", fields: ["text", "priority"], maxBytes: 300 }, ctx());
-    const rows = page["rows"] as Array<{ title: string; fields: Record<string, string> }>;
-    expect(rows.length).toBeGreaterThan(0);
-    expect(rows.length).toBeLessThan(12);
-    expect(new TextEncoder().encode(JSON.stringify(rows)).length).toBeLessThanOrEqual(300);
-    expect(rows[0]).toEqual({ title: "Note 01", fields: { text: "the first note", priority: "high" } });
+    const entries = page["entries"] as Array<{ title: string; fields: Record<string, string> }>;
+    expect(entries.length).toBeGreaterThan(0);
+    expect(entries.length).toBeLessThan(12);
+    expect(new TextEncoder().encode(JSON.stringify(entries)).length).toBeLessThanOrEqual(300);
+    expect(entries[0]).toEqual({ title: "Note 01", fields: { text: "the first note", priority: "high" } });
     expect(typeof page["next"]).toBe("string");
-    expect(WIKI_FILTER_ROWS).toBeLessThanOrEqual(AUDIT_ARRAY_CAP);
+    expect(WIKI_FILTER_ENTRIES).toBeLessThanOrEqual(AUDIT_ARRAY_CAP);
     const wide = await filter({ ...A, filter: "[tag[memory]]", limit: 500 }, ctx());
     expect(boundOutcomeOutput(wide)["titles"]).toEqual(wide["titles"]);
   });
@@ -341,9 +341,9 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     await expect(makeWikiRenderReactor(r.opts)({ ...A, title: "$:/temp/lares/secret" }, ctx())).rejects.toMatchObject({ reason: "tiddler-withheld" });
   });
 
-  // swarm-titles-stay-unreachable (offer-binder kāpae read, b9969f391): the kāpae read of unstring rows trusts that no seat writes
+  // swarm-titles-stay-unreachable (offer-binder kāpae read, b9969f391): the kāpae read of unstring entries trusts that no seat writes
   // under `$:/lares/swarm/` (the control document's swarm wiki). The door holds that law by name, not by a header comment: a put,
-  // a delete and a get at a swarm title refuse `tiddler-withheld`, so no wiki layer carries a row a swarm reader could mistake.
+  // a delete and a get at a swarm title refuse `tiddler-withheld`, so no wiki layer carries an entry a swarm reader could mistake.
   test("RED: a swarm title takes no put, no delete and answers no get through the tiddler door; CONTROL: another $:/lares/ title lands", async () => {
     const r = await rig();
     const SWARM = "$:/lares/swarm/lei-unstrung/" + "c".repeat(64);
@@ -480,9 +480,9 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
 
   test("a canon record the island holds as its skinny floor header reads whole: the envelope opens by CID, verified, and no VM marker shows; a missing envelope refuses by name", async () => {
     const r = await rig();
-    const row = { tiddler: { title: "Canon", text: "the canon body", type: "text/vnd.tiddlywiki" } };
-    const envelope = floorEnvelopeBytes(row);
-    const cid = floorBagOfRows("lares", { Canon: row }).cidOf("Canon")!;
+    const entry = { tiddler: { title: "Canon", text: "the canon body", type: "text/vnd.tiddlywiki" } };
+    const envelope = floorEnvelopeBytes(entry);
+    const cid = floorBagOfTiddlers("lares", { Canon: entry }).cidOf("Canon")!;
     r.engine.setTiddler({ title: "Canon", type: "text/vnd.tiddlywiki", [FLOOR_CID_FIELD]: cid, [SKINNY_FIELD]: "" });
     const get = makeTiddlerGetReactor({ ...r.opts, resolveByCid: async (c) => (c === cid ? envelope : null) });
     const read = await get({ ...A, title: "Canon" }, ctx());
@@ -531,41 +531,41 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     expect(await put({ ...A, title: "Note 04", text: "a read rewrite", base: fat.hash }, ctx())).toMatchObject({ decision: "put" });
   });
 
-  test("filter-collapse: a meme root's row carries the same slots and bytes the skinny get answers; a plain row carries its bytes alone; CONTROL: no collapse leaves the rows as they were", async () => {
+  test("filter-collapse: a meme root's entry carries the same slots and bytes the skinny get answers; a plain entry carries its bytes alone; CONTROL: no collapse leaves the entries as they were", async () => {
     const r = await rig();
     expect((await placeMeme({ uri: MEME, text: memeText(["a", "b"]) }, wikiMemeSink(r.engine.wiki))).decision).toBe("ingest");
     const filter = makeWikiFilterReactor(r.opts);
     const get = makeTiddlerGetReactor(r.opts);
     const skinny = (await get({ ...A, title: MEME, meme: true, aperture: "measure" }, ctx()))["meme"] as { bytes: number; slots: Array<{ slot: string; bytes: number; first: string | null }> };
     const out = await filter({ ...A, filter: `[[${MEME}]] [[Other]]`, collapse: true }, ctx());
-    const rows = out["rows"] as Array<{ title: string; bytes: number; slots?: unknown[] }>;
-    expect(rows.map((x) => x.title)).toEqual([MEME, "Other"]);
-    expect(rows[0]).toMatchObject({ bytes: skinny.bytes, slots: skinny.slots });
+    const entries = out["entries"] as Array<{ title: string; bytes: number; slots?: unknown[] }>;
+    expect(entries.map((x) => x.title)).toEqual([MEME, "Other"]);
+    expect(entries[0]).toMatchObject({ bytes: skinny.bytes, slots: skinny.slots });
     expect(skinny.slots.map((s) => s.slot)).toEqual(["#/a", "#/b"]);
-    expect(rows[1]!.bytes).toBe(8);
-    expect(rows[1]!.slots, "a plain row carries no slots").toBeUndefined();
+    expect(entries[1]!.bytes).toBe(8);
+    expect(entries[1]!.slots, "a plain entry carries no slots").toBeUndefined();
     const plain = await filter({ ...A, filter: `[[${MEME}]] [[Other]]` }, ctx());
     expect(plain["titles"]).toEqual([MEME, "Other"]);
-    expect(plain["rows"]).toBeUndefined();
+    expect(plain["entries"]).toBeUndefined();
     const named = await filter({ ...A, filter: `[[${MEME}]]`, collapse: true, fields: ["description"] }, ctx());
-    expect((named["rows"] as Array<Record<string, unknown>>)[0]).toMatchObject({ title: MEME, fields: {}, slots: skinny.slots });
+    expect((named["entries"] as Array<Record<string, unknown>>)[0]).toMatchObject({ title: MEME, fields: {}, slots: skinny.slots });
   });
 
-  test("filter-collapse: the page law counts the collapsed rows' bytes; a cap cuts the page short and the cursor continues", async () => {
+  test("filter-collapse: the page law counts the collapsed entries' bytes; a cap cuts the page short and the cursor continues", async () => {
     const r = await rig();
     expect((await placeMeme({ uri: MEME, text: memeText(["a", "b", "c", "d"]) }, wikiMemeSink(r.engine.wiki))).decision).toBe("ingest");
     const filter = makeWikiFilterReactor(r.opts);
     const first = await filter({ ...A, filter: `[[${MEME}]] [tag[memory]sort[title]]`, collapse: true, maxBytes: 400 }, ctx());
-    const rows = first["rows"] as Array<{ title: string }>;
-    expect(rows[0]!.title).toBe(MEME);
-    expect(JSON.stringify(rows).length).toBeLessThanOrEqual(400);
+    const entries = first["entries"] as Array<{ title: string }>;
+    expect(entries[0]!.title).toBe(MEME);
+    expect(JSON.stringify(entries).length).toBeLessThanOrEqual(400);
     expect(first["next"]).not.toBeNull();
-    expect(rows.length).toBeLessThan(first["total"] as number);
+    expect(entries.length).toBeLessThan(first["total"] as number);
     const second = await filter({ ...A, filter: `[[${MEME}]] [tag[memory]sort[title]]`, collapse: true, maxBytes: 400, after: first["next"] }, ctx());
-    expect((second["rows"] as Array<{ title: string }>)[0]!.title).not.toBe(MEME);
+    expect((second["entries"] as Array<{ title: string }>)[0]!.title).not.toBe(MEME);
   });
 
-  test("filter-collapse: a first row past the byte cap sheds its slots by name and keeps its bytes; the pages join with no title repeated or skipped", async () => {
+  test("filter-collapse: a first entry past the byte cap sheds its slots by name and keeps its bytes; the pages join with no title repeated or skipped", async () => {
     const r = await rig();
     const many = Array.from({ length: 24 }, (_, i) => `slot${i}`);
     expect((await placeMeme({ uri: MEME, text: memeText(many) }, wikiMemeSink(r.engine.wiki))).decision).toBe("ingest");
@@ -575,69 +575,69 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     expect(skinny.slots).toHaveLength(24);
     const cap = 160;
     const first = await filter({ ...A, filter: `[[${MEME}]] [tag[memory]sort[title]]`, collapse: true, maxBytes: cap }, ctx());
-    const rows = first["rows"] as Array<{ title: string; bytes?: number; slots?: unknown[]; omitted?: string[] }>;
-    expect(rows[0]).toMatchObject({ title: MEME, bytes: skinny.bytes });
-    expect(rows[0]!.slots).toBeUndefined();
-    expect(rows[0]!.omitted).toContain("slots");
-    expect(JSON.stringify(rows).length).toBeLessThanOrEqual(cap);
-    const seen: string[] = rows.map((x) => x.title);
+    const entries = first["entries"] as Array<{ title: string; bytes?: number; slots?: unknown[]; omitted?: string[] }>;
+    expect(entries[0]).toMatchObject({ title: MEME, bytes: skinny.bytes });
+    expect(entries[0]!.slots).toBeUndefined();
+    expect(entries[0]!.omitted).toContain("slots");
+    expect(JSON.stringify(entries).length).toBeLessThanOrEqual(cap);
+    const seen: string[] = entries.map((x) => x.title);
     let after = first["next"] as string | null;
     while (after) {
       const page: Record<string, unknown> = await filter({ ...A, filter: `[[${MEME}]] [tag[memory]sort[title]]`, collapse: true, maxBytes: 4096, after }, ctx());
-      seen.push(...(page["rows"] as Array<{ title: string }>).map((x) => x.title));
+      seen.push(...(page["entries"] as Array<{ title: string }>).map((x) => x.title));
       after = page["next"] as string | null;
     }
     const whole = await filter({ ...A, filter: `[[${MEME}]] [tag[memory]sort[title]]`, limit: 32 }, ctx());
     expect(seen).toEqual(whole["titles"]);
   });
 
-  test("filter-collapse: a meme root whose slot records rest in an unreadable layer carries withheld on its row, as the meme get names it; CONTROL: a readable family withholds none", async () => {
+  test("filter-collapse: a meme root whose slot records rest in an unreadable layer carries withheld on its entry, as the meme get names it; CONTROL: a readable family withholds none", async () => {
     const r = await rig();
     expect((await placeMeme({ uri: MEME, text: memeText(["a", "b"]) }, wikiMemeSink(r.engine.wiki))).decision).toBe("ingest");
     const filter = makeWikiFilterReactor(r.opts);
     const open = await filter({ ...A, filter: `[[${MEME}]]`, collapse: true }, ctx());
-    expect((open["rows"] as Array<Record<string, unknown>>)[0]!["withheld"]).toBeUndefined();
+    expect((open["entries"] as Array<Record<string, unknown>>)[0]!["withheld"]).toBeUndefined();
     const SECRET = "lar:///ha.ka.ba/bags/secret";
     const held = r.engine.wiki.getTiddler(`${MEME}#/b`)!.getFieldStrings();
     r.engine.wiki.addTiddler({ ...held, "$origin-bag": SECRET });
     const partial: Cap = async (access, bag) => (bag === SECRET ? { ok: false, reason: "no-grant" } : access === "read" || bag === DAEMON ? { ok: true } : { ok: false, reason: "no-grant" });
     const out = await filter({ ...A, filter: `[[${MEME}]]`, collapse: true }, ctx(partial));
-    const row = (out["rows"] as Array<{ withheld?: number; slots: Array<{ slot: string }> }>)[0]!;
-    expect(row.withheld).toBe(1);
-    expect(row.slots.map((x) => x.slot)).toEqual(["#/a"]);
+    const entry = (out["entries"] as Array<{ withheld?: number; slots: Array<{ slot: string }> }>)[0]!;
+    expect(entry.withheld).toBe(1);
+    expect(entry.slots.map((x) => x.slot)).toEqual(["#/a"]);
   });
 
   // S5 THE LINES LENS (lar:///ha.ka.ba/memory/course/ai-surface-gestures): a sweep reads its matches in one call.
   const PROSE = "line one\nthe floor is green\nline three\nline four\nline five\nthe sky is wide\r\nline seven";
-  test("S5 filter-lines: `match` carries each row's matching lines under its full title, `matches` counting them; `context` adds the lines around each, touching windows merged; a `/regexp/` spelling reads as a regexp; CONTROL: no match leaves the rows as they were", async () => {
+  test("S5 filter-lines: `match` carries each entry's matching lines under its full title, `matches` counting them; `context` adds the lines around each, touching windows merged; a `/regexp/` spelling reads as a regexp; CONTROL: no match leaves the entries as they were", async () => {
     const r = await rig();
     r.engine.setTiddler({ title: "Prose", text: PROSE });
     const filter = makeWikiFilterReactor(r.opts);
     const plain = await filter({ ...A, filter: "[[Prose]] [[Other]]", match: " is " }, ctx());
-    expect(plain["rows"]).toEqual([
+    expect(plain["entries"]).toEqual([
       { title: "Prose", fields: {}, lines: [{ n: 2, text: "the floor is green" }, { n: 6, text: "the sky is wide" }], matches: 2 },
       { title: "Other", fields: {}, lines: [], matches: 0 },
     ]);
     const one = await filter({ ...A, filter: "[[Prose]]", match: "/\\b(FLOOR|sky)\\b/i", context: 1 }, ctx());
-    expect((one["rows"] as Array<{ lines: Array<{ n: number }> }>)[0]!.lines.map((l) => l.n)).toEqual([1, 2, 3, 5, 6, 7]);
+    expect((one["entries"] as Array<{ lines: Array<{ n: number }> }>)[0]!.lines.map((l) => l.n)).toEqual([1, 2, 3, 5, 6, 7]);
     const two = await filter({ ...A, filter: "[[Prose]]", match: " is ", context: "2" }, ctx());
-    expect((two["rows"] as Array<{ lines: Array<{ n: number }> }>)[0]!.lines.map((l) => l.n), "windows 1-4 and 4-7 merge, line 4 once").toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect((two["entries"] as Array<{ lines: Array<{ n: number }> }>)[0]!.lines.map((l) => l.n), "windows 1-4 and 4-7 merge, line 4 once").toEqual([1, 2, 3, 4, 5, 6, 7]);
     const named = await filter({ ...A, filter: "[tag[memory]sort[title]]", match: "Note 01", fields: ["priority"], limit: 3 }, ctx());
-    expect((named["rows"] as Array<Record<string, unknown>>).map((x) => [x["title"], x["matches"]])).toEqual([["Note 01", 0], ["Note 02", 1], ["Note 03", 1]]);
-    expect((named["rows"] as Array<Record<string, unknown>>)[0]!["fields"]).toEqual({ priority: "high" });
+    expect((named["entries"] as Array<Record<string, unknown>>).map((x) => [x["title"], x["matches"]])).toEqual([["Note 01", 0], ["Note 02", 1], ["Note 03", 1]]);
+    expect((named["entries"] as Array<Record<string, unknown>>)[0]!["fields"]).toEqual({ priority: "high" });
     const control = await filter({ ...A, filter: "[[Prose]] [[Other]]" }, ctx());
     expect(control["titles"]).toEqual(["Prose", "Other"]);
-    expect(control["rows"]).toBeUndefined();
+    expect(control["entries"]).toBeUndefined();
   });
 
-  test("S5 filter-lines: a withheld title carries no row and no lines; a record holding no text (a pointer) carries no lines; a misspelt lens refuses by name before the filter runs, naming its cure", async () => {
+  test("S5 filter-lines: a withheld title carries no entry and no lines; a record holding no text (a pointer) carries no lines; a misspelt lens refuses by name before the filter runs, naming its cure", async () => {
     const r = await rig();
     r.engine.setTiddler({ title: "Prose", text: PROSE });
     r.engine.setTiddler({ title: "Web", _canonical_uri: "https://example.org/a.png", type: "image/png" });
     const filter = makeWikiFilterReactor(r.opts);
     const out = await filter({ ...A, filter: "[[$:/temp/lares/secret]] [[Web]] [[Prose]]", match: "device" }, ctx());
     expect(out).toMatchObject({ total: 2, withheld: 1 });
-    expect(out["rows"]).toEqual([{ title: "Web", fields: {} }, { title: "Prose", fields: {}, lines: [], matches: 0 }]);
+    expect(out["entries"]).toEqual([{ title: "Web", fields: {} }, { title: "Prose", fields: {}, lines: [], matches: 0 }]);
     await expect(filter({ ...A, filter: "[[Prose]]", context: 1 }, ctx())).rejects.toMatchObject({ reason: "filter-context-alone", message: expect.stringMatching(/match=<words>/) });
     await expect(filter({ ...A, filter: "[[Prose]]", match: "is", context: 9 }, ctx())).rejects.toMatchObject({ reason: "filter-context-range", message: expect.stringMatching(/context=2/) });
     await expect(filter({ ...A, filter: "[[Prose]]", match: "is", context: "-1" }, ctx())).rejects.toMatchObject({ reason: "filter-context-range" });
@@ -645,29 +645,29 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     await expect(filter({ ...A, filter: "[[Prose]]", match: "" }, ctx())).rejects.toMatchObject({ reason: "filter-match-empty" });
   });
 
-  test("S5 filter-lines: a row carries at most 64 lines and a line at most 512 bytes (`cut: true`), `matches` still counting all; a first row past the page's byte cap sheds its tail lines by name and the page never overruns; the next row rides the next page", async () => {
+  test("S5 filter-lines: an entry carries at most 64 lines and a line at most 512 bytes (`cut: true`), `matches` still counting all; a first entry past the page's byte cap sheds its tail lines by name and the page never overruns; the next entry rides the next page", async () => {
     const r = await rig();
     const many = Array.from({ length: 100 }, (_, i) => `the line ${i} is here`).join("\n");
     r.engine.setTiddler({ title: "Many", text: many });
     r.engine.setTiddler({ title: "Long", text: `short\n${"é is ".repeat(400)}` });
     const filter = makeWikiFilterReactor(r.opts);
     const bounded = await filter({ ...A, filter: "[[Many]] [[Long]]", match: " is " }, ctx());
-    const rows = bounded["rows"] as Array<{ title: string; lines: Array<{ n: number; text: string; cut?: true }>; matches: number }>;
-    expect(rows[0]!.lines).toHaveLength(64);
-    expect(rows[0]!.matches).toBe(100);
-    expect(rows[1]!.lines).toHaveLength(1);
-    expect(rows[1]!.lines[0]).toMatchObject({ n: 2, cut: true });
-    expect(new TextEncoder().encode(rows[1]!.lines[0]!.text).length).toBeLessThanOrEqual(512);
+    const entries = bounded["entries"] as Array<{ title: string; lines: Array<{ n: number; text: string; cut?: true }>; matches: number }>;
+    expect(entries[0]!.lines).toHaveLength(64);
+    expect(entries[0]!.matches).toBe(100);
+    expect(entries[1]!.lines).toHaveLength(1);
+    expect(entries[1]!.lines[0]).toMatchObject({ n: 2, cut: true });
+    expect(new TextEncoder().encode(entries[1]!.lines[0]!.text).length).toBeLessThanOrEqual(512);
     const cap = 400;
     const first = await filter({ ...A, filter: "[[Many]] [[Long]]", match: " is ", maxBytes: cap }, ctx());
-    const shed = first["rows"] as Array<{ title: string; lines: unknown[]; matches: number; omitted?: string[] }>;
+    const shed = first["entries"] as Array<{ title: string; lines: unknown[]; matches: number; omitted?: string[] }>;
     expect(shed.map((x) => x.title)).toEqual(["Many"]);
     expect(shed[0]!.omitted).toContain("lines");
     expect(shed[0]!.lines.length).toBeGreaterThan(0);
     expect(shed[0]!.matches).toBe(100);
     expect(JSON.stringify(shed).length).toBeLessThanOrEqual(cap);
     const second = await filter({ ...A, filter: "[[Many]] [[Long]]", match: " is ", after: first["next"] }, ctx());
-    expect((second["rows"] as Array<{ title: string }>).map((x) => x.title)).toEqual(["Long"]);
+    expect((second["entries"] as Array<{ title: string }>).map((x) => x.title)).toEqual(["Long"]);
   });
 
   test("RED L1: a word the lens or the grain does not read refuses by name, before anything reads", async () => {
@@ -1038,7 +1038,7 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     expect(await put({ ...A, title: "lar:///ha.ka.ba/memory/feedback/x", text: "y" }, ctx())).toMatchObject({ decision: "put" });
   });
 
-  test("RED (#428 F1): a full-shape effect record forged through the tiddler door refuses `effect-ledger-house-only`; nothing lands, and no delete reaches a ledger row", async () => {
+  test("RED (#428 F1): a full-shape effect record forged through the tiddler door refuses `effect-ledger-house-only`; nothing lands, and no delete reaches a ledger entry", async () => {
     const r = await rig();
     const put = makeTiddlerPutReactor(r.opts);
     const forged = effectRecordUri(DAEMON, "forged");
@@ -2401,7 +2401,7 @@ const PUTS_SEAT = "lar:///engine.record.puts";
 const CALL_CANON = ["api/pono/affordance.mem", "afford/engine.record.reads.mem", "afford/engine.record.puts.mem", "afford/engine.record.removes.mem", "afford/engine.record.renames.mem", "afford/engine.filter.pages.mem"];
 
 /**
- * The anchor rig with the core verbs' canon carriers (and the affordance law their container row rides) standing in canon.
+ * The anchor rig with the core verbs' canon carriers (and the affordance law their container entry rides) standing in canon.
  * `canon: false` stands none of them (a house whose canon lags its checkout); `floor` seats the pack beneath the stack (absent,
  * none: the call reads the stack alone).
  */
@@ -2458,15 +2458,15 @@ describe.skipIf(wikiSkip)(`the one act keeps the hand at the door${skipNote}`, (
     return { ...r, ran, act };
   }
 
-  test("RED: a working layer re-seats the hand-gated commit for the seat (no handler/host, an mcp row, a #/gate claiming who/seat), and the seat's act with every grant open refuses promote-needs-hand and runs nothing; CONTROL: a hand's own path runs the same call", async () => {
+  test("RED: a working layer re-seats the hand-gated commit for the seat (no handler/host, an mcp entry, a #/gate claiming who/seat), and the seat's act with every grant open refuses promote-needs-hand and runs nothing; CONTROL: a hand's own path runs the same call", async () => {
     const r = await handRig();
-    // CANON ALONE: the cli row names handler/host, so the seat's call answers the plan for a terminal and runs nothing.
+    // CANON ALONE: the cli entry names handler/host, so the seat's call answers the plan for a terminal and runs nothing.
     expect(await r.act("lar:///realm.offer.commits", { digest: DIGEST })).toMatchObject({ handler: "host", address: "lar:///realm.offer.commits" });
     expect(r.ran).toEqual([]);
-    // THE LAYER ABOVE: mutability at the root lets a layer move every row a carrier reads; none of it grants a hand.
+    // THE LAYER ABOVE: mutability at the root lets a layer move every entry a carrier reads; none of it grants a hand.
     const skins = r.engine.wiki.getTiddler(`${COMMITS_SEAT}#/skins/cli`)!.getFieldStrings();
-    const seatRow = "<<has entity=`skin` name=`mcp` params=`spells/[[act lar:///realm.offer.commits]] ~ the seat`>>\n";
-    r.engine.wiki.addTiddler({ ...skins, "$origin-bag": DAEMON, text: seatRow + skins["text"]!.replace("handler/host ", "") });
+    const seatEntry = "<<has entity=`skin` name=`mcp` params=`spells/[[act lar:///realm.offer.commits]] ~ the seat`>>\n";
+    r.engine.wiki.addTiddler({ ...skins, "$origin-bag": DAEMON, text: seatEntry + skins["text"]!.replace("handler/host ", "") });
     const gate = r.engine.wiki.getTiddler(`${COMMITS_SEAT}#/gate`)!.getFieldStrings();
     r.engine.wiki.addTiddler({ ...gate, "$origin-bag": DAEMON, text: gate["text"]!.replace("who/hand", "who/seat") });
     const refused = await r.act("lar:///realm.offer.commits", { digest: DIGEST }).then(() => null, (e: unknown) => e);
@@ -2479,7 +2479,7 @@ describe.skipIf(wikiSkip)(`the one act keeps the hand at the door${skipNote}`, (
 });
 
 describe.skipIf(wikiSkip)(`who runs the door: handler/host, handler/seat and dry/walks read per surface${skipNote}`, () => {
-  test("RED: a residency act binds by its address and answers handler/host with its bound params, a dry carry reaching it through dry/walks; a seat act answers handler/seat on the seat's surface, and a surface with no row takes the host row; CONTROL: a layer that drops dry/walks makes the dry call refuse mu-cell-empty", async () => {
+  test("RED: a residency act binds by its address and answers handler/host with its bound params, a dry carry reaching it through dry/walks; a seat act answers handler/seat on the seat's surface, and a surface with no entry takes the host entry; CONTROL: a layer that drops dry/walks makes the dry call refuse mu-cell-empty", async () => {
     const r = await callRig();
     for (const rel of ["afford/carriage.record.adds.mem", "afford/sense.memory.recalls.mem"]) { const text = canonFile(rel); r.engine.ingestCarrier(headTitleOf(text), text, { "$origin-bag": CANON }); }
     const reactor = makeCallReactor(r.table, tiddlerCallSource(r.opts));
@@ -2490,7 +2490,7 @@ describe.skipIf(wikiSkip)(`who runs the door: handler/host, handler/seat and dry
     expect(await on("cli", ADDS, { ...bound, mu: "pentacle" })).toMatchObject({ handler: "host", address: ADDS, mu: { carry: "_0" } });
     const RECALLS = "lar:///sense.memory.recalls";
     expect(await on("mcp", RECALLS, { query: "q" })).toMatchObject({ handler: "seat", address: RECALLS, params: { query: "q" } });
-    // A surface with no row of its own takes `handler/host` where any row names it: the recall's terminal row (`lares sense recall`) answers the console.
+    // A surface with no entry of its own takes `handler/host` where any entry names it: the recall's terminal entry (`lares sense recall`) answers the console.
     expect(await on("console", RECALLS, { query: "q" })).toMatchObject({ handler: "host", address: RECALLS, params: { query: "q" } });
     const skin = r.engine.wiki.getTiddler("lar:///carriage.record.adds#/skins/cli")!.getFieldStrings();
     r.engine.wiki.addTiddler({ ...skin, "$origin-bag": DAEMON, text: skin["text"]!.replace("dry/walks ", "") });
@@ -2526,7 +2526,7 @@ describe.skipIf(wikiSkip)(`the machina's voice: answers and refusals render thro
 });
 
 describe.skipIf(wikiSkip)(`the one call: resolve, bind and dispatch through the live stack${skipNote}`, () => {
-  test("RED: call(\"get\", {title}) answers what tiddler-get answers on the same fixture, the container defaulting through the canon row, and the has line names the carrier", async () => {
+  test("RED: call(\"get\", {title}) answers what tiddler-get answers on the same fixture, the container defaulting through the canon entry, and the has line names the carrier", async () => {
     const r = await callRig();
     const direct = await makeTiddlerGetReactor(r.opts)({ ...A, title: "Note 04" }, ctx());
     const called = await r.call("get", { title: "Note 04" });
@@ -2541,7 +2541,7 @@ describe.skipIf(wikiSkip)(`the one call: resolve, bind and dispatch through the 
     // The address and any skin's spelling reach the same door.
     expect(await r.call("lar:///engine.record.reads", { title: "Note 04" })).toMatchObject(plain);
     expect(await r.call("lares get", { title: "Note 04" })).toMatchObject(plain);
-    // `get` with a filter chooses the other carrier by its `by/filter` row.
+    // `get` with a filter chooses the other carrier by its `by/filter` entry.
     expect(await r.call("get", { filter: "[tag[memory]limit[2]]" })).toMatchObject({ recipe: "default", titles: ["Note 01", "Note 02"] });
   });
 
@@ -2572,7 +2572,7 @@ describe.skipIf(wikiSkip)(`the one call: resolve, bind and dispatch through the 
 
   test("RED: the binding refuses by name with a cure: an unknown param names the nearest, a bag the recipe does not stack refuses, a shared word naming both choices names both", async () => {
     const r = await callRig();
-    // A shared word naming neither choice takes the `default/true` row (the record read), whose binding names the nearest param.
+    // A shared word naming neither choice takes the `default/true` entry (the record read), whose binding names the nearest param.
     await expect(r.call("get", { titel: "Note 04" })).rejects.toMatchObject({ reason: "param-unknown" });
     await expect(r.call("get", { title: "Note 04", filter: "[all[]]" })).rejects.toMatchObject({ reason: "call-ambiguous" });
     await expect(r.call("get", { title: "Note 04", titel: "x" })).rejects.toMatchObject({ reason: "param-unknown" });
@@ -2594,7 +2594,7 @@ describe.skipIf(wikiSkip)(`the one call: resolve, bind and dispatch through the 
     expect(await r.call("trim", { wick: "long" })).toMatchObject({ handler: "host", address: spirit, params: { wick: "long" }, carrier: { carrier: spirit } });
   });
 
-  test("RED: a carrier whose skin row names acts/<title> runs that act live through call, its params as variables; a dry carry lands nothing; CONTROL: with no carrier-act seated it refuses affordance-unhandled", async () => {
+  test("RED: a carrier whose skin line names acts/<title> runs that act live through call, its params as variables; a dry carry lands nothing; CONTROL: with no carrier-act seated it refuses affordance-unhandled", async () => {
     const r = await callRig();
     const spirit = "lar:///lantern.wick.trims";
     r.engine.wiki.addTiddler({ title: spirit, text: "! lantern.wick.trims ~ a spirit's door", tags: `[[${AFFORDANCE_TAG}]]` });
@@ -2687,7 +2687,7 @@ describe.skipIf(wikiSkip)(`the one call: resolve, bind and dispatch through the 
     await expect(r.call("trim", { wick: "long" }, ctx(unsealed))).rejects.toMatchObject({ reason: "call-unrouted" });
   });
 
-  test("WELD: every canon carrier finds a registered reactor, an acts/ row, handler/host or handler/seat; every seat names a carrier canon holds", async () => {
+  test("WELD: every canon carrier finds a registered reactor, an acts/ entry, handler/host or handler/seat; every seat names a carrier canon holds", async () => {
     const engine = await bootTestWiki();
     const dir = new URL("../../../bags/lares/", import.meta.url);
     const { readdirSync } = await import("node:fs");
@@ -2704,8 +2704,8 @@ describe.skipIf(wikiSkip)(`the one call: resolve, bind and dispatch through the 
       if (address !== null && seats[address] !== undefined) return false;
       if (hostHandled(reader, title)) return false;
       // AN ACT WHOSE HANDLER RESTS IN THE SEAT (fork 10): the vessel binds it and the MCP seat's own process runs it.
-      if (skinRows(reader.textOf, title).some((row) => row.params["handler"] === "seat")) return false;
-      return !skinRows(reader.textOf, title).some((row) => row.name === "tw5" && row.params["acts"] !== undefined);
+      if (skinLines(reader.textOf, title).some((entry) => entry.params["handler"] === "seat")) return false;
+      return !skinLines(reader.textOf, title).some((entry) => entry.name === "tw5" && entry.params["acts"] !== undefined);
     });
     expect(orphans).toEqual([]);
     const held = new Set(carriers.map((t) => addressOfTitle(t)));
@@ -2715,8 +2715,8 @@ describe.skipIf(wikiSkip)(`the one call: resolve, bind and dispatch through the 
 
 // ── the terminal speaks the call shape (comms-ux-enacts landing 8) ───────────────────────────────────
 
-describe.skipIf(wikiSkip)(`a terminal's call: words turn by their row's kind, and the default choice reads${skipNote}`, () => {
-  test("RED: a cli call turns each word by its row's takes/ kind: json lands the field, names split on commas, a count reads a number, a flag reads true", async () => {
+describe.skipIf(wikiSkip)(`a terminal's call: words turn by their entry's kind, and the default choice reads${skipNote}`, () => {
+  test("RED: a cli call turns each word by its entry's takes/ kind: json lands the field, names split on commas, a count reads a number, a flag reads true", async () => {
     const r = await callRig();
     expect(await r.cli("put", { title: "Note 04", fields: '{"a":"1","b":"2"}' })).toMatchObject({ decision: "put" });
     await r.landed();
@@ -2832,26 +2832,26 @@ describe.skipIf(wikiSkip)(`the two dials: mu reads the seed's carries against th
     for (const mu of ["0", "00", "rest", "arcana"]) expect(await r.call("get", { title: MEME, mu }), mu).toMatchObject({ lens: "record", mu: { carry: "00", axis: "rest" } });
   });
 
-  test("RED: a filter call reads as the wand already: ?0 reads *?, the range sets the depth: measure a page of has lines, arc rows whole, and beside match their lines", async () => {
+  test("RED: a filter call reads as the wand already: ?0 reads *?, the range sets the depth: measure a page of has lines, arc entries whole, and beside match their lines", async () => {
     const r = await muRig();
     const filter = `[[${MEME}]] [[Note 04]]`;
     for (const mu of ["*?", "?*", "relation", "?", "?0", "cup"]) {
       const page = await r.call("get", { filter, mu, aperture: "measure" });
       expect(page, mu).toMatchObject({ mu: { carry: "*?", words: "relation" } });
-      const rows = page["rows"] as Array<{ title: string; has?: string; fields: Record<string, string> }>;
-      expect(rows.map((x) => x.title), mu).toEqual([MEME, "Note 04"]);
-      for (const row of rows) {
-        expect(String(row.has).startsWith(`<<~ has name=\`${row.title}\``), `${mu}: ${row.title}`).toBe(true);
-        expect(row.fields["text"], `${mu}: a card row carries no text`).toBeUndefined();
+      const entries = page["entries"] as Array<{ title: string; has?: string; fields: Record<string, string> }>;
+      expect(entries.map((x) => x.title), mu).toEqual([MEME, "Note 04"]);
+      for (const entry of entries) {
+        expect(String(entry.has).startsWith(`<<~ has name=\`${entry.title}\``), `${mu}: ${entry.title}`).toBe(true);
+        expect(entry.fields["text"], `${mu}: a card entry carries no text`).toBeUndefined();
       }
     }
     const detail = await r.call("get", { filter: "[[Note 04]]", mu: "detail", aperture: "arc" });
     expect(detail).toMatchObject({ mu: { carry: "*!", words: "detail" } });
-    const [row] = detail["rows"] as Array<{ has?: string; fields: Record<string, string> }>;
-    expect(String(row!.has).startsWith("<<~ has name=`Note 04`")).toBe(true);
-    expect(row!.fields["text"]).toBe(r.engine.wiki.getTiddler("Note 04")!.fields["text"]);
+    const [entry] = detail["entries"] as Array<{ has?: string; fields: Record<string, string> }>;
+    expect(String(entry!.has).startsWith("<<~ has name=`Note 04`")).toBe(true);
+    expect(entry!.fields["text"]).toBe(r.engine.wiki.getTiddler("Note 04")!.fields["text"]);
     const heard = await r.call("get", { filter: "[[Note 04]]", aperture: "arc", match: "Note 01" });
-    const [lined] = heard["rows"] as Array<{ has?: string; fields: Record<string, string>; lines?: Array<{ text: string }>; matches?: number }>;
+    const [lined] = heard["entries"] as Array<{ has?: string; fields: Record<string, string>; lines?: Array<{ text: string }>; matches?: number }>;
     expect(lined!.fields["text"], "beside match the lines ride, never the whole text").toBeUndefined();
     expect(lined).toMatchObject({ matches: 1, lines: [{ n: 1, text: "see [[Note 01]] and note 4" }] });
     expect(String(lined!.has).startsWith("<<~ has name=`Note 04`")).toBe(true);
@@ -2905,7 +2905,7 @@ describe.skipIf(wikiSkip)(`the two dials: mu reads the seed's carries against th
     expect(r.engine.wiki.getTiddler("Dry one"), "a lens never lands as a write").toBeUndefined();
   });
 
-  test("RED: the cells rest in carrier rows: a working layer that drops the get's cup cell refuses ?0, and the sword still answers", async () => {
+  test("RED: the cells rest in carrier records: a working layer that drops the get's cup cell refuses ?0, and the sword still answers", async () => {
     const r = await muRig();
     const takes = r.engine.wiki.getTiddler(`${READS_SEAT}#/takes`)!.getFieldStrings();
     const moved = takes["text"]!.replace(/<<has entity=`cell` name=`\?0`[^\n]*\n/, "");
@@ -3009,9 +3009,9 @@ describe.skipIf(wikiSkip)(`dry previews every write and act: the door walks its 
     // A family write's diff names the slot that moves and the root that reseals over it.
     const slot = await dryly(r, "put", { title: `${MEME}#/a`, text: "! a\n\nthe slot rewritten", mu: "_!" });
     const moved = (slot["diff"] as Array<{ title: string; act: string; text?: string[] }>);
-    expect(moved.map((row) => row.title)).toContain(`${MEME}#/a`);
-    expect(moved.find((row) => row.title === `${MEME}#/a`)!.text).toEqual(expect.arrayContaining(["-body of a", "+the slot rewritten"]));
-    // SEAT HINTS: the carrier's #/gate rows ride every dry answer, read off the carrier the stack seats.
+    expect(moved.map((entry) => entry.title)).toContain(`${MEME}#/a`);
+    expect(moved.find((entry) => entry.title === `${MEME}#/a`)!.text).toEqual(expect.arrayContaining(["-body of a", "+the slot rewritten"]));
+    // SEAT HINTS: the carrier's #/gate lines ride every dry answer, read off the carrier the stack seats.
     expect(dry["hints"]).toEqual(expect.arrayContaining([expect.objectContaining({ entity: "gate", name: "write", params: expect.objectContaining({ ocap: "write-on-the-landing-bag" }) })]));
     expect((await r.call("get", { title: "Note 04" }))["hints"], "a read carries no dry hints").toBeUndefined();
   });
@@ -3026,8 +3026,8 @@ describe.skipIf(wikiSkip)(`dry previews every write and act: the door walks its 
     const leaving = [...(dry["tombstoned"] as string[]), ...(dry["retracted"] as string[])].sort();
     expect(leaving).toEqual(expect.arrayContaining([MEME, `${MEME}#/a`, `${MEME}#/b`]));
     const removals = dry["diff"] as Array<{ title: string; act: string }>;
-    expect(removals.map((row) => row.title).sort()).toEqual(leaving);
-    expect(new Set(removals.map((row) => row.act))).toEqual(new Set(["remove"]));
+    expect(removals.map((entry) => entry.title).sort()).toEqual(leaving);
+    expect(new Set(removals.map((entry) => entry.act))).toEqual(new Set(["remove"]));
     // A slot leaves by the cut of its parent's text: the dry cut answers what the real cut then tombstones and the base it reseals to.
     const cut = await dryly(r, "delete", { title: `${MEME}#/b`, mu: "pentacle" });
     expect(cut).toMatchObject({ dry: "summary", decision: "removed", mode: "cut" });
@@ -3046,9 +3046,9 @@ describe.skipIf(wikiSkip)(`dry previews every write and act: the door walks its 
     await r.hold(DAEMON, ["Note 03"]);
     const dry = await dryly(r, "rename", { title: "Note 03", to: "Note 03b", mu: "precision" });
     expect(dry).toMatchObject({ dry: "diff", decision: "renamed", forwarder: "Note 03", needs: { base: expect.stringMatching(/^sha256-/) } });
-    const rows = dry["diff"] as Array<{ title: string; act: string; fields: Record<string, { before: string | null; after: string | null }> }>;
-    expect(rows.find((row) => row.title === "Note 03b")?.act).toBe("create");
-    expect(rows.find((row) => row.title === "Note 03")?.fields["forward-to"]).toEqual({ before: null, after: "Note 03b" });
+    const entries = dry["diff"] as Array<{ title: string; act: string; fields: Record<string, { before: string | null; after: string | null }> }>;
+    expect(entries.find((entry) => entry.title === "Note 03b")?.act).toBe("create");
+    expect(entries.find((entry) => entry.title === "Note 03")?.fields["forward-to"]).toEqual({ before: null, after: "Note 03b" });
     const real = await r.call("rename", { title: "Note 03", to: "Note 03b" });
     await r.landed();
     expect(real).toMatchObject({ decision: "renamed", hash: dry["hash"], relinked: dry["relinked"] });
@@ -3176,7 +3176,7 @@ async function msgRig() {
     (await makeWikiFilterReactor(r.opts)({ ...A, filter }, c))["titles"] as string[];
   const fieldsOf = (title: string): Record<string, string> | undefined => r.engine.wiki.getTiddler(title)?.getFieldStrings();
   const inbox = async (stream: string, c: VerbContext = ctx()): Promise<string[]> =>
-    ((await msg({ stream, mu: "?0" }, c))["inbox"] as Array<{ title: string }>).map((row) => row.title);
+    ((await msg({ stream, mu: "?0" }, c))["inbox"] as Array<{ title: string }>).map((entry) => entry.title);
   return { ...r, msg, titles, fieldsOf, inbox };
 }
 
@@ -3349,7 +3349,7 @@ describe.skipIf(wikiSkip)(`msg lands an entry; a stream takes a root${skipNote}`
     if (part !== "head") expect(r.fieldsOf(c)?.["prev"]).toBe(b);
   });
 
-  test("RED (otakiage-lands act 3): a landed entry carries the writer's created and modified stamps (TW5 date), so a burn's day reads off the row; the stamp joins no birth hash", async () => {
+  test("RED (otakiage-lands act 3): a landed entry carries the writer's created and modified stamps (TW5 date), so a burn's day reads off the entry; the stamp joins no birth hash", async () => {
     const r = await msgRig();
     const first = await r.msg({ stream: "skein", note: "stamped" });
     const fields = r.fieldsOf(String(first["title"]))!;
@@ -3398,7 +3398,7 @@ describe.skipIf(wikiSkip)(`lares.heads[] and lares.inbox[]: the log graph's two 
     expect(await r.inbox("lares-alpha")).toEqual([x, y].sort());
     const asked = await r.msg({ stream: "lares-alpha", mu: "?0" });
     expect(asked).toMatchObject({ stream: "lares-alpha", total: 2 });
-    expect((asked["inbox"] as Array<{ has: string }>).map((row) => row.has).join("\n")).toContain("from/skein");
+    expect((asked["inbox"] as Array<{ has: string }>).map((entry) => entry.has).join("\n")).toContain("from/skein");
     await r.msg({ stream: "lares-alpha", re: x, note: "read; landing next" });
     expect(await r.inbox("lares-alpha")).toEqual([y]);
     // The operator reads the same graph the door reads.

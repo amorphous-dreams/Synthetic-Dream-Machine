@@ -70,7 +70,7 @@ async function stand(opts: { readonly publish?: boolean; readonly signerKey?: st
 
 describe("the hand signs one plugin offering at the pūlama's hand door", () => {
   // #576 cold read: the signer-key mismatch branch rode no test.
-  test("RED: a root signer that opens under the route naming another key than the roster row signs nothing and answers publish-offeror-mismatch; CONTROL: the roster's own key signs", async () => {
+  test("RED: a root signer that opens under the route naming another key than the roster record signs nothing and answers publish-offeror-mismatch; CONTROL: the roster's own key signs", async () => {
     const other = (await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(9))).toLowerCase();
     const s = await stand({ signerKey: other });
     await s.light();

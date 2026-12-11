@@ -1,7 +1,7 @@
 /**
- * The declare act re-stamps the standing catalog row at once (sealed-store U1, public-only F).
+ * The declare act re-stamps the standing catalog entry at once (sealed-store U1, public-only F).
  *
- * RED: a bag declared public stamps its row onto F; re-declared private through the declare path's verb, a reader of
+ * RED: a bag declared public stamps its entry onto F; re-declared private through the declare path's verb, a reader of
  * F alone stops listing it with no re-registration between. private -> public MAY wait for the next registration
  * (it fails toward the face, never toward F); the reactor stamps it at once anyway and the test pins that it does.
  */
@@ -30,39 +30,39 @@ async function stand() {
   return { floor, face, view, accessor };
 }
 const ctx = {} as VerbContext;
-const row = (title: string, tier?: string) => storedLarRecord(title, { text: "automerge:x", kind: "registry", ...(tier ? { "cap-tier": tier } : {}) }, "test");
+const entry = (title: string, tier?: string) => storedLarRecord(title, { text: "automerge:x", kind: "registry", ...(tier ? { "cap-tier": tier } : {}) }, "test");
 
-describe("the declare act re-stamps the catalog row", () => {
+describe("the declare act re-stamps the catalog entry", () => {
   test("RED — public -> private leaves F at once, the F-only reader stops listing it", async () => {
     const { floor, face, view, accessor } = await stand();
     const book = bagUri("turning"), other = bagUri("other-public");
-    view.change((d) => { d.tiddlers[book] = row(book, "public"); d.tiddlers[other] = row(other, "public"); });
+    view.change((d) => { d.tiddlers[book] = entry(book, "public"); d.tiddlers[other] = entry(other, "public"); });
     expect(catalogNamedBags(floor.doc())).toContain(book);
     const declared = new Map<string, CapTier>([[book, "private" as CapTier], [other, "public" as CapTier]]);
     const out = await makeRestampBagTierReactor({ catalog: accessor, bagTier: (u) => declared.get(u) ?? null })({ bagUrl: book }, ctx);
     expect(out).toMatchObject({ status: "restamped", tier: null });
     expect(catalogNamedBags(floor.doc())).not.toContain(book);
     expect(catalogNamedBags(face.doc())).toContain(book);
-    // CONTROL: an unrelated row's half stays put.
+    // CONTROL: an unrelated entry's half stays put.
     expect(catalogNamedBags(floor.doc())).toContain(other);
   });
 
   test("private -> public stamps at once too (it could wait for registration: it fails toward the face)", async () => {
     const { floor, view, accessor } = await stand();
     const book = bagUri("opening");
-    view.change((d) => { d.tiddlers[book] = row(book, "private"); });
+    view.change((d) => { d.tiddlers[book] = entry(book, "private"); });
     expect(catalogNamedBags(floor.doc())).not.toContain(book);
     const out = await makeRestampBagTierReactor({ catalog: accessor, bagTier: () => "public" as CapTier })({ bagUrl: book }, ctx);
     expect(out).toMatchObject({ status: "restamped", tier: "public" });
     expect(catalogNamedBags(floor.doc())).toContain(book);
   });
 
-  test("CONTROL — a bag with no row, and a row already true, change nothing", async () => {
+  test("CONTROL — a bag with no entry, and an entry already true, change nothing", async () => {
     const { view, accessor } = await stand();
     const book = bagUri("steady");
     const reactor = makeRestampBagTierReactor({ catalog: accessor, bagTier: () => "public" as CapTier });
-    expect(await reactor({ bagUrl: book }, ctx)).toMatchObject({ status: "no-row" });
-    view.change((d) => { d.tiddlers[book] = row(book, "public"); });
+    expect(await reactor({ bagUrl: book }, ctx)).toMatchObject({ status: "no-entry" });
+    view.change((d) => { d.tiddlers[book] = entry(book, "public"); });
     expect(await reactor({ bagUrl: book }, ctx)).toMatchObject({ status: "unchanged" });
   });
 });

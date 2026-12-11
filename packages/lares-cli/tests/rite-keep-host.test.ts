@@ -33,7 +33,7 @@
  *        CRLF, or escaped `\n` inside JSONL): a header named in prose passes; the other shapes read as before;
  *   KH18 both guards (the sessions and the bundle) pass a header named in prose and refuse a planted header with its body.
  *
- * Real git over scratch repos; the vessel's rows answer from a recorded fake.
+ * Real git over scratch repos; the vessel's entries answer from a recorded fake.
  */
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { spawnSync } from "node:child_process";
@@ -87,7 +87,7 @@ function writeBundle(dest: string, notes: Readonly<Record<string, string>>): str
   }
   files.sort((a, b) => (a.path < b.path ? -1 : 1));
   const bundleId = bundleIdOf(files);
-  writeFileSync(join(dest, MANIFEST_FILE), `${JSON.stringify({ schema: BUNDLE_SCHEMA, bundleId, faces: [{ key: "f0" }], files, rows: [], counts: zeroCounts(), tempBytes: {}, omissions: [] }, null, 2)}\n`);
+  writeFileSync(join(dest, MANIFEST_FILE), `${JSON.stringify({ schema: BUNDLE_SCHEMA, bundleId, faces: [{ key: "f0" }], files, entries: [], counts: zeroCounts(), tempBytes: {}, omissions: [] }, null, 2)}\n`);
   return bundleId;
 }
 
@@ -109,7 +109,7 @@ function fakeSessions(at: string): { sources: SessionSources; claude: string; pu
   return { sources: { ...sessionSources({ HOME: home, LARES_MACHINE_ID_FILE: join(scratch, "machine-id") }), hostname: () => "hale" }, claude, put };
 }
 
-/** The scratch remote, the workspace clone of it (guarded with `* -text` unless told not to), the device's sessions, and the vessel's rows. */
+/** The scratch remote, the workspace clone of it (guarded with `* -text` unless told not to), the device's sessions, and the vessel's entries. */
 function rig(over: { guard?: boolean; at?: string } = {}) {
   const at = over.at ?? scratch;
   if (at !== scratch) mkdirSync(at, { recursive: true });
@@ -132,9 +132,9 @@ function rig(over: { guard?: boolean; at?: string } = {}) {
     workspaceDir: (name) => { expect(name).toBe("backup"); return ws; },
     git: async (dir, argv) => runGit(dir, argv),
     say: (line) => { said.push(line); },
-    row: async (verb, args) => {
+    entry: async (verb, args) => {
       calls.push(`${verb} ${JSON.stringify(args)}`);
-      if (state.down) return { ok: false, code: "rite-row-unreached", message: "the row answered no reading (exit 3)" };
+      if (state.down) return { ok: false, code: "rite-entry-unreached", message: "the entry answered no reading (exit 3)" };
       if (verb === "begin") {
         // The vessel reads the staged bundle itself and returns the keep lei at the id it derives.
         const standing = JSON.parse(readFileSync(join(ws, String(args["staging"]), MANIFEST_FILE), "utf8")).bundleId as string;
@@ -527,7 +527,7 @@ describe("the keep rite, host half", () => {
     r.state.down = true;
     for (const ifDue of [false, true]) {
       const out = await riteKeepHost(watched, { workspace: "backup", ifDue });
-      expect(out).toMatchObject({ code: 1, data: { refusal: "rite-row-unreached", stopped: "keep" } });
+      expect(out).toMatchObject({ code: 1, data: { refusal: "rite-entry-unreached", stopped: "keep" } });
       expect(String(out.data["message"])).toContain("the keep lei lives in the vessel; up, then keep");
     }
     expect(argv.filter((a) => ["add", "commit", "fetch", "rebase", "push"].includes(a))).toEqual([]);
@@ -549,7 +549,7 @@ describe("the keep rite, host half", () => {
       ...r.ports, leiShow: lei(standing),
       sessions: { ...r.sessions.sources, unzstd: (f) => { touched.push("scan"); return r.sessions.sources.unzstd(f); } },
       flush: async () => { touched.push("flush"); return null; },
-      row: async (verb, args) => { touched.push(`row:${verb}`); return r.ports.row(verb, args); },
+      entry: async (verb, args) => { touched.push(`entry:${verb}`); return r.ports.entry(verb, args); },
     });
     const out = await riteKeepHost(watched(false), { workspace: "backup", face: 0 });
     expect(out).toMatchObject({ code: 1, data: { refusal: "swarm-lei-returns-spent" } });
@@ -636,11 +636,11 @@ describe("the keep rite, host half", () => {
     expect(keepSessionsOn(false, {}, null)).toBe(false);
   });
 
-  test("KH17 keep-acts-as-the-keep-face: with no face named, the host half carries the face the vessel half acted as into every row after the cut, and names it", async () => {
+  test("KH17 keep-acts-as-the-keep-face: with no face named, the host half carries the face the vessel half acted as into every entry after the cut, and names it", async () => {
     const r = rig();
-    const row = r.ports.row;
-    const ports: KeepHostPorts = { ...r.ports, sessions: null, row: async (verb, args) => {
-      const a = await row(verb, args);
+    const entry = r.ports.entry;
+    const ports: KeepHostPorts = { ...r.ports, sessions: null, entry: async (verb, args) => {
+      const a = await entry(verb, args);
       return verb === "keep-cut" && a.ok ? { ok: true, output: { ...a.output, face: 0, faceBy: "keep" } } : a;
     } };
     const out = await riteKeepHost(ports, { workspace: "backup" });
@@ -658,9 +658,9 @@ describe("the keep rite, host half", () => {
 
   test("KH17b land-names-its-face: a push that fails after a keep acting as the keep's face names that face in the by-hand landing, so a terminal wearing another face lands it", async () => {
     const r = rig();
-    const row = r.ports.row;
-    const ports: KeepHostPorts = { ...r.ports, sessions: null, row: async (verb, args) => {
-      const a = await row(verb, args);
+    const entry = r.ports.entry;
+    const ports: KeepHostPorts = { ...r.ports, sessions: null, entry: async (verb, args) => {
+      const a = await entry(verb, args);
       return verb === "keep-cut" && a.ok ? { ok: true, output: { ...a.output, face: 0, faceBy: "keep" } } : a;
     } };
     must(r.ws, "remote", "set-url", "origin", join(scratch, "nowhere-face.git"));
@@ -671,26 +671,26 @@ describe("the keep rite, host half", () => {
   });
 
   test("KH19 spent-lei-offers-its-refill: a keep stopped on a spent lei strings the refill the refusal names (its returns, its face) through the refill port and goes on once; declined or on a pipe it keeps today's refusal", async () => {
-    const spentRow = (r: ReturnType<typeof rig>, strung: { n: number }): KeepHostPorts["row"] => async (verb, args) => {
+    const spentEntry = (r: ReturnType<typeof rig>, strung: { n: number }): KeepHostPorts["entry"] => async (verb, args) => {
       if (verb === "keep-cut" && strung.n === 0) { r.calls.push(`${verb} ${JSON.stringify(args)}`); return { ok: false, code: "swarm-lei-returns-spent", message: "no keep lei stands for the workspace \"backup\" (returns-spent); the hand strings one: `lares lei kui rite=keep branch=backup returns=6 face=0`" }; }
-      return r.ports.row(verb, args);
+      return r.ports.entry(verb, args);
     };
     const r = rig(); const strung = { n: 0 }; const asked: unknown[] = [];
-    const yes = await riteKeepHost({ ...r.ports, sessions: null, row: spentRow(r, strung), refill: async (req) => { asked.push(req); strung.n++; return { strung: true, remedy: "unused" }; } }, { workspace: "backup" });
+    const yes = await riteKeepHost({ ...r.ports, sessions: null, entry: spentEntry(r, strung), refill: async (req) => { asked.push(req); strung.n++; return { strung: true, remedy: "unused" }; } }, { workspace: "backup" });
     expect(asked).toEqual([{ rite: "keep", branch: "backup", returns: 6, face: 0 }]);
     expect(yes.code).toBe(0);
     expect(r.calls.filter((c) => c.startsWith("keep-cut"))).toHaveLength(2);
     const n = rig({ at: join(scratch, "declined") }); const none = { n: 0 };
-    const no = await riteKeepHost({ ...n.ports, sessions: null, row: spentRow(n, none), refill: async () => ({ strung: false, remedy: "lares lei kui rite=keep branch=backup returns=6 face=0" }) }, { workspace: "backup" });
+    const no = await riteKeepHost({ ...n.ports, sessions: null, entry: spentEntry(n, none), refill: async () => ({ strung: false, remedy: "lares lei kui rite=keep branch=backup returns=6 face=0" }) }, { workspace: "backup" });
     expect(no).toMatchObject({ code: 1, data: { refusal: "swarm-lei-returns-spent" } });
     expect(n.calls.filter((c) => c.startsWith("keep-cut"))).toHaveLength(1);
   });
 
   test("KH18 keep-names-its-code-once: a vessel half refused under a message that already leads with its code says the code once", async () => {
     const r = rig();
-    const ports: KeepHostPorts = { ...r.ports, sessions: null, row: async (verb, args) => {
+    const ports: KeepHostPorts = { ...r.ports, sessions: null, entry: async (verb, args) => {
       if (verb === "keep-cut") { r.calls.push(`${verb} ${JSON.stringify(args)}`); return { ok: false, code: "vessel-locked", message: "vessel-locked: run `lares wear`, then run again" }; }
-      return r.ports.row(verb, args);
+      return r.ports.entry(verb, args);
     } };
     const out = await riteKeepHost(ports, { workspace: "backup" });
     expect(out).toMatchObject({ code: 1, data: { refusal: "vessel-locked" } });
@@ -713,8 +713,8 @@ describe("the keep rite flushes every shore before the cut", () => {
   test("KF1 RED: the keep asks `lares shore flush` before the vessel cuts and says what every island wrote, a resident wiki beyond the active one among them; no reach gap rides the lines", async () => {
     const r = rig();
     const order: string[] = [];
-    const row = r.ports.row;
-    const out = await riteKeepHost({ ...r.ports, flush: async () => { order.push("flush"); return reading(); }, row: async (verb, args) => { order.push(verb); return row(verb, args); } }, { workspace: "backup" });
+    const entry = r.ports.entry;
+    const out = await riteKeepHost({ ...r.ports, flush: async () => { order.push("flush"); return reading(); }, entry: async (verb, args) => { order.push(verb); return entry(verb, args); } }, { workspace: "backup" });
     expect(out.code).toBe(0);
     expect(order.slice(0, 2)).toEqual(["flush", "keep-cut"]);
     const said = r.said.join("\n");

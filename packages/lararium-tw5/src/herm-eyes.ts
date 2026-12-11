@@ -5,7 +5,7 @@
  * proposal alone. A proposal whose cause left the house withdraws, so the herm's store returns near its baseline.
  *
  * Records read: seat/<lane>/<n> (the seat mirror; `status=revoked` names a closed reach), lane-head/<lane> (the host gate's fact
- * of a pushed head), the held-out map (the next Spirits in order), the dial rows. A leaf over any wiki that gets, puts, removes
+ * of a pushed head), the held-out map (the next Spirits in order), the dial entries. A leaf over any wiki that gets, puts, removes
  * and opens a title on the river: a Map in a test, a TW5 wiki behind `modules/herm-eyes` in an island.
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage
@@ -55,8 +55,8 @@ function seatsOf(wiki: HermWiki): { seated: string[]; seen: Set<string>; revoked
   return { seated: [...seated].sort(), seen, revoked };
 }
 
-/** The slugs of the map's nearby rows, in order: each `# [[...work/<slug>]]` row under the `Held off, nearby` heading. */
-export function nearbyRows(map: string): string[] {
+/** The slugs of the map's nearby entries, in order: each `# [[...work/<slug>]]` entry under the `Held off, nearby` heading. */
+export function nearbyEntries(map: string): string[] {
   const out: string[] = [];
   let inside = false;
   for (const line of map.split("\n")) {
@@ -69,11 +69,11 @@ export function nearbyRows(map: string): string[] {
 
 const landedLane = (wiki: HermWiki, lane: string): boolean => wiki.get(`${LANE_HEAD}${lane}`)?.["ancestry"] === "in-develop";
 
-/** MOVE 1: a circle with fewer seated Spirits than the reach dial proposes the next map row no seat or landing holds. */
+/** MOVE 1: a circle with fewer seated Spirits than the reach dial proposes the next map entry no seat or landing holds. */
 function circleWants(wiki: HermWiki, seated: string[], seen: Set<string>): Want[] {
   const reach = settleDials(dialsOf({ get: (t) => wiki.get(t) }), {}).reach;
   if (seated.length >= reach) return [];
-  const next = nearbyRows(wiki.get(HELD_OUT_MAP)?.["text"] ?? "").find((slug) => !seen.has(slug) && !landedLane(wiki, slug));
+  const next = nearbyEntries(wiki.get(HELD_OUT_MAP)?.["text"] ?? "").find((slug) => !seen.has(slug) && !landedLane(wiki, slug));
   if (next === undefined) return [];
   return [{
     title: `${PROPOSAL}summon/${next}`,
@@ -126,10 +126,10 @@ function waveWants(wiki: HermWiki): Want[] {
 }
 
 /**
- * MOVE 4: one gauge row per Spirit per cycle (beats, commits, closes) beside the ledger's own fields. A cycle reads as the closes
- * the house holds (kairos: no clock), so a pass that moves nothing writes nothing. The row's other fields (burn, pace) stay.
+ * MOVE 4: one gauge entry per Spirit per cycle (beats, commits, closes) beside the ledger's own fields. A cycle reads as the closes
+ * the house holds (kairos: no clock), so a pass that moves nothing writes nothing. The entry's other fields (burn, pace) stay.
  */
-function gaugeRows(wiki: HermWiki): void {
+function gaugeEntries(wiki: HermWiki): void {
   const beats = new Map<string, number>(), closes = new Map<string, number>(), commits = new Map<string, number>();
   for (const title of wiki.titles(STREAM)) {
     const f = wiki.get(title);
@@ -146,10 +146,10 @@ function gaugeRows(wiki: HermWiki): void {
   }
   const cycle = [...closes.values()].reduce((a, b) => a + b, 0);
   for (const pet of new Set([...beats.keys(), ...closes.keys(), ...commits.keys()])) {
-    const row = { arm: pet, beats: String(beats.get(pet) ?? 0), commits: String(commits.get(pet) ?? 0), closes: String(closes.get(pet) ?? 0), cycle: String(cycle) };
+    const entry = { arm: pet, beats: String(beats.get(pet) ?? 0), commits: String(commits.get(pet) ?? 0), closes: String(closes.get(pet) ?? 0), cycle: String(cycle) };
     const title = gaugeTitle(pet), was = wiki.get(title);
-    if (was && Object.entries(row).every(([k, v]) => was[k] === v)) continue;
-    wiki.put({ ...(was ?? {}), ...row, title });
+    if (was && Object.entries(entry).every(([k, v]) => was[k] === v)) continue;
+    wiki.put({ ...(was ?? {}), ...entry, title });
   }
 }
 
@@ -157,7 +157,7 @@ function gaugeRows(wiki: HermWiki): void {
 export function hermPass(wiki: HermWiki): string[] {
   const { seated, seen, revoked } = seatsOf(wiki);
   const wants: Want[] = [...circleWants(wiki, seated, seen), ...stallWants(wiki, seated, revoked), ...questionWants(wiki), ...waveWants(wiki)];
-  gaugeRows(wiki);
+  gaugeEntries(wiki);
   const standing = new Set<string>();
   for (const want of wants) {
     standing.add(want.title);

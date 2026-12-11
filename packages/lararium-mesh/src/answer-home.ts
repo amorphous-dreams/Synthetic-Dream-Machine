@@ -1,7 +1,7 @@
 /**
  * answer-home — where a verb's answer waits for its caller: the vessel's memory, and nowhere else.
  *
- * THE ANSWER FAMILIES BELONG TO THE ACT. A verb's outcome (its verdict row and its whole body) and the effect index a
+ * THE ANSWER FAMILIES BELONG TO THE ACT. A verb's outcome (its verdict entry and its whole body) and the effect index a
  * done outcome writes beside it serve the caller that waits on that act, in the life of the process that ran it. Nothing
  * here must outlive the process (the crucible test): a restart begins with an empty home, a caller whose wait ended reads
  * `unknown` (the honest "no idea"), and what the act changed rests where the act wrote it, under that layer's own rest.
@@ -61,7 +61,7 @@ export function placeFacelessRefusal(why: string = FACELESS_WHY): VesselUnavaila
 
 /**
  * READ THE VESSEL'S STANDING off the secret home's custody: null where the vessel's key stands (or stands on demand), the
- * refusal by name where it does not. A holder that stands its key on demand (`standKey`) opens the custody row first: a
+ * refusal by name where it does not. A holder that stands its key on demand (`standKey`) opens the custody entry first: a
  * custody that names no secret home holds no face (`place-faceless`), any other refusal kept the key shut
  * (`vessel-locked`). A Repo bound to no sealed rest stands open where it rests nothing (a suite's storage-less Repo) and
  * faceless where it rests bytes (a place that holds no face).
@@ -82,9 +82,9 @@ export async function vesselStandingOf(repo: Repo): Promise<VesselUnavailable | 
   }
 }
 
-// ── The answer store: verdict rows and the effect index, in memory ─────────────────────────────────
+// ── The answer store: verdict entries and the effect index, in memory ─────────────────────────────────
 
-/** How many answers (verdict rows and effect rows) an answer store holds before the oldest leaves. */
+/** How many answers (verdict entries and effect entries) an answer store holds before the oldest leaves. */
 export const ANSWER_STORE_RING = 1024;
 
 /** Whether `title` names a verb's answer (its outcome, or the effect index a done outcome writes beside it). */
@@ -102,7 +102,7 @@ export class AnswerTitleForeign extends Error {
 }
 
 /**
- * THE ANSWER STORE: one realm's verdict rows and effect rows, held in memory for the callers that wait on them.
+ * THE ANSWER STORE: one realm's verdict entries and effect entries, held in memory for the callers that wait on them.
  *
  * A put lands an answer title and the oldest leaves once {@link ANSWER_STORE_RING} wait; a foreign title refuses
  * `answer-title-foreign` by name. A listing answers what the store holds now; a removal takes one answer out. `onAnswer`
@@ -140,7 +140,7 @@ export function answerStore(onAnswer?: (record: LarTiddlerRecord, origin: Change
     remove: async (title: string, origin: ChangeOrigin) => { take(title, origin); },
     writeFamily: async (puts, removes, origin, options) => {
       for (const title of [...removes, ...(options?.retracts ?? [])]) take(title, origin);
-      for (const row of puts) await store.put(row, origin);
+      for (const entry of puts) await store.put(entry, origin);
     },
     subscribe: (fn) => { listeners.add(fn); return () => { listeners.delete(fn); }; },
   };
@@ -159,12 +159,12 @@ export const ANSWER_RING_BYTES = 16 * 1024 * 1024;
 /**
  * THE ANSWER RING: the whole outcomes of the verbs a vessel ran, in memory alone, for the callers that wait on them.
  *
- * The answer store holds a VERDICT ROW per write (`verb-tiddler` `verdictRowOf`) and no body. The body (the `results`
+ * The answer store holds a VERDICT ENTRY per write (`verb-tiddler` `verdictEntryOf`) and no body. The body (the `results`
  * map, the `touched` report) rides here: the island puts each whole outcome into its ring, the ring's hand-off carries it
  * to the vessel's ring across the island's own message, and the door answers its caller from it. Two bounds hold it, and
  * neither reads a clock: {@link ANSWER_RING_COUNT} answers or {@link ANSWER_RING_BYTES} bytes, whichever binds first; the
  * oldest leaves, and the answer just put stays through its own put, so its waiter reads it. An id whose body left answers
- * from its verdict row (`releasedBodyOf`), or, for a read that left no row, runs again.
+ * from its verdict entry (`releasedBodyOf`), or, for a read that left no entry, runs again.
  */
 export interface AnswerRing {
   /** Hold one whole outcome under its request id; a second put under one id replaces the first. */

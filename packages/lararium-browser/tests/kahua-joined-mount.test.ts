@@ -13,7 +13,7 @@
  *
  * SECURITY CLASS. Reds: the joinee obtains the founder's stage url from the verified bundle and mounts it; a page
  * draft over a stage title casts the shadow mark; a page write lands in the top, never the stage. Controls: a catalog
- * row naming another stage refuses by name and mounts nothing; a face with no pin boots with the layer absent and the
+ * entry naming another stage refuses by name and mounts nothing; a face with no pin boots with the layer absent and the
  * page stands on top + canon; a raw tiddler a member writes into the stage doc never reads in the page.
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
@@ -23,7 +23,7 @@ import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { KAHUA_BAG, FLOOR_BAG, kahuaRecipe, wikiSlotUri, type SlotUri } from "@lararium/mesh/wiki-recipe";
 import { KAHUA_PLANE, kahuaStageDocUrl, signKahuaLift, writeKahuaAct } from "@lararium/mesh/kahua-stage";
 import { actCid } from "@lararium/mesh/signed-act";
-import { adoptKahuaPlane, adoptedKahuaUrl, kahuaCatalogRow } from "@lararium/mesh/kahua-adopt";
+import { adoptKahuaPlane, adoptedKahuaUrl, kahuaCatalogEntry } from "@lararium/mesh/kahua-adopt";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { faceRecordsOf, readFace } from "@lararium/mesh/face-reading";
@@ -51,8 +51,8 @@ const origin: ChangeOrigin = { kind: "canon-hydrate", receipt: "system" };
 const rec = (title: string, text: string) => ({ tiddler: { title, text } });
 const TOP = wikiSlotUri("daemon", "working");
 
-/** A founder pins (or not) a stage, admits the joinee, and the joinee's page boots its daemon recipe under `catalogRow`. */
-async function joinedPage(opts: { readonly pin: boolean; readonly catalogRow?: (stageUrl: string) => string }) {
+/** A founder pins (or not) a stage, admits the joinee, and the joinee's page boots its daemon recipe under `catalogEntry`. */
+async function joinedPage(opts: { readonly pin: boolean; readonly catalogEntry?: (stageUrl: string) => string }) {
   const founderRepo = newRepo(), joineeRepo = newRepo();
   const founderSeed = new Uint8Array(32).fill(71), signerSeed = new Uint8Array(32).fill(72);
   const atomSeed = new Uint8Array(32).fill(73), joineeAtom = new Uint8Array(32).fill(74);
@@ -92,10 +92,10 @@ async function joinedPage(opts: { readonly pin: boolean; readonly catalogRow?: (
     deviceKey: key(joineeAtom), planes: { intents: applied.intentsUrl, kahua: applied.kahuaUrl } });
   if (!proof.ok) throw new Error(`face proof refused: ${proof.refusal.why}`);
   const catalog = emptyLarDoc();
-  if (opts.catalogRow) (catalog.tiddlers as Record<string, unknown>)[KAHUA_BAG] = storedLarRecord(KAHUA_BAG, { text: opts.catalogRow(stage.url), kind: "registry" }, "vessel-boot");
-  const adoption = adoptKahuaPlane(proof.projection, face.personaGroupId, kahuaCatalogRow(catalog));
+  if (opts.catalogEntry) (catalog.tiddlers as Record<string, unknown>)[KAHUA_BAG] = storedLarRecord(KAHUA_BAG, { text: opts.catalogEntry(stage.url), kind: "registry" }, "vessel-boot");
+  const adoption = adoptKahuaPlane(proof.projection, face.personaGroupId, kahuaCatalogEntry(catalog));
   const asked: string[] = [];
-  const kahuaUrl = await librarySlotUrl(KAHUA_BAG, { kahuaUrl: adoptedKahuaUrl(adoption) }, async (slot) => { asked.push(slot); return kahuaCatalogRow(catalog); });
+  const kahuaUrl = await librarySlotUrl(KAHUA_BAG, { kahuaUrl: adoptedKahuaUrl(adoption) }, async (slot) => { asked.push(slot); return kahuaCatalogEntry(catalog); });
   // The daemon recipe: the device's own top, the stage when granted, the canon floor.
   const handles = new Map<SlotUri, DocHandle<LarDoc>>([[FLOOR_BAG, joineeRepo.create<LarDoc>(emptyLarDoc())], [TOP, joineeRepo.create<LarDoc>(emptyLarDoc())]]);
   await new AutomergeDocStore(handles.get(FLOOR_BAG)!, FLOOR_BAG).put(rec("Both", "canon-both"), origin);
@@ -123,7 +123,7 @@ describe("a joined browser mounts the face's kahua stage", () => {
   });
 
   test("RED: a page draft over a stage title casts the shadow mark; a page write lands in the top, never in the stage doc", async () => {
-    const p = await joinedPage({ pin: true, catalogRow: (url) => url });
+    const p = await joinedPage({ pin: true, catalogEntry: (url) => url });
     await p.composite.put(rec("Item", "page-draft"), origin);
     await p.composite.put(rec("Both", "page-edit"), origin, { bag: KAHUA_BAG });
     expect(await kahuaShadowOf(p.composite, "Item")).toEqual({ draftBag: TOP, shared: "kahua-item" });
@@ -143,9 +143,9 @@ describe("a joined browser mounts the face's kahua stage", () => {
     expect((await p.composite.get("Item"))?.tiddler.text).toBe("kahua-item");
   });
 
-  test("RED: a stale catalog row (the joinee's floor face named another stage) never blocks the pin: the page mounts the pinned stage", async () => {
-    const p = await joinedPage({ pin: true, catalogRow: () => "automerge:2fgQ6TqcYk8m4v8T1oS8kqvW7Lm" });
-    expect(p.adoption).toEqual({ mount: p.stageUrl, staleRow: "automerge:2fgQ6TqcYk8m4v8T1oS8kqvW7Lm" });
+  test("RED: a stale catalog entry (the joinee's floor face named another stage) never blocks the pin: the page mounts the pinned stage", async () => {
+    const p = await joinedPage({ pin: true, catalogEntry: () => "automerge:2fgQ6TqcYk8m4v8T1oS8kqvW7Lm" });
+    expect(p.adoption).toEqual({ mount: p.stageUrl, staleEntry: "automerge:2fgQ6TqcYk8m4v8T1oS8kqvW7Lm" });
     expect(p.kahuaUrl).toBe(p.stageUrl);
     expect(p.composite.hasBag(KAHUA_BAG)).toBe(true);
   });

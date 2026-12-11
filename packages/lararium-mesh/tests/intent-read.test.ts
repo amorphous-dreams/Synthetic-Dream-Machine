@@ -31,7 +31,7 @@ describe("intent fold", () => {
     const view = f.fold([call, first, second]);
     expect(view.intents[0]!.slots[0]!.winner).not.toBeNull();
     expect(view.intents[0]!.slots[0]!.duplicates).toHaveLength(1);
-    expect(intentPaneModel(view).rows[0]!.outcomeCount).toBe(1);
+    expect(intentPaneModel(view).entries[0]!.outcomeCount).toBe(1);
     const effect = vi.fn(); if (mayAct(view, id, f.b.key).act) effect();
     expect(effect).not.toHaveBeenCalled();
   });
@@ -66,7 +66,7 @@ describe("intent fold", () => {
     expect(mayAct(f.fold([bounded]), f.id("per", "fresh"), f.b.key)).toEqual({ act: false, reason: "void" });
     const unknown = f.fold([every, x], (atom) => atom === f.a.key ? "unknown" : "stands");
     expect(unknown.intents[0]!.slots[0]!.winner).toBeNull();
-    expect(intentPaneModel(unknown).rows[0]!.outcomeCount).toBe("unknown");
+    expect(intentPaneModel(unknown).entries[0]!.outcomeCount).toBe("unknown");
   });
 
   test("RED: root release clears a claim, foreign release refuses; CONTROL: claimant fences a single effect without reading a clock", async () => {
@@ -179,7 +179,7 @@ describe("intent plane under re-pin, re-target and id collision", () => {
 });
 
 describe("the pane names the entry a refusal concerns", () => {
-  test("RED: an id-collision row carries both cids in the pane; CONTROL: a lone body draws no refusal row", async () => {
+  test("RED: an id-collision entry carries both cids in the pane; CONTROL: a lone body draws no refusal entry", async () => {
     const f = await fixture();
     const x = await f.intent({ mode: "every" }), y = await f.intent({ mode: "class", capability: "x" });
     expect(intentPaneModel(f.fold([x, y])).refusals).toEqual([intentEntryCid(x), intentEntryCid(y)].sort().map((cid) => ({ refusal: "id-collision", cid })));

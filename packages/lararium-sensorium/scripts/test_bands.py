@@ -201,10 +201,10 @@ def test_run_stack_emits_five_band_cells():
     out = bs.run_stack(E, spine_signal=coh.mean(axis=1), n_boot=30)
     assert out["n"] == 90
     assert len(out["cells"]) == 90
-    row = out["cells"][45]
-    assert set(row["cells"]) == set(bs.FFZ_ADDRESS_ORDER)
-    assert row["lar_ffz"].startswith("corpus/")
-    assert row["repro_grade"] in ("reproduced", "fragile")
+    entry = out["cells"][45]
+    assert set(entry["cells"]) == set(bs.FFZ_ADDRESS_ORDER)
+    assert entry["lar_ffz"].startswith("corpus/")
+    assert entry["repro_grade"] in ("reproduced", "fragile")
     # the finest band (Pulse) is the chunk index itself
     assert out["cells"][45]["cells"]["Pulse"] == 45
     assert out["spine"]["levels"] >= 1
@@ -245,7 +245,7 @@ def test_couple_streams_directional_lead_lag():
         return
     assert out["engine"] == "RTransferEntropy-calc_ete"
     ete = out["ete"]
-    # A→B (row 0, col 1) ≫ B→A (row 1, col 0): the lead direction dominates.
+    # A→B (entry 0, col 1) ≫ B→A (entry 1, col 0): the lead direction dominates.
     assert ete[0][1] > ete[1][0], f"A must lead B, got ete={ete}"
     assert out["lead_lag"][0][1] > 0 and out["lead_lag"][1][0] < 0
     # the significant edge list carries A→B (p ≤ alpha), not the reverse.
@@ -290,13 +290,13 @@ def test_cli_decompose_stdin():
     assert r.returncode == 0, r.stderr
     summary = json.loads(r.stdout.strip().splitlines()[-1])
     assert summary["spine"]["levels"] >= 1
-    assert summary["cells"] >= 1  # decompose reports the CELL COUNT, not the rows
+    assert summary["cells"] >= 1  # decompose reports the CELL COUNT, not the entries
 
 
 def test_cli_analyze_signal_emits_cells():
     """`analyze --signal` (chroma-bypass) emits NDJSON lar_ffz cells + a final summary."""
     E = _blocks()
-    lines = "\n".join(json.dumps(row.tolist()) for row in E)
+    lines = "\n".join(json.dumps(entry.tolist()) for entry in E)
     r = _run_cli(["analyze", "--signal", "-", "--boot", "10"], stdin=lines)
     assert r.returncode == 0, r.stderr
     out_lines = [ln for ln in r.stdout.strip().splitlines() if ln.strip()]
@@ -311,7 +311,7 @@ def test_cli_couple_stdin():
     """`couple --signal -` runs the transfer-entropy plane over an NDJSON N-signal matrix and
     emits one JSON verdict. R present ⇒ the A→B edge leads; R absent ⇒ a graceful skip note."""
     M = _lead_lag_fixture(n=400)
-    lines = "\n".join(json.dumps(row.tolist()) for row in M)
+    lines = "\n".join(json.dumps(entry.tolist()) for entry in M)
     r = _run_cli(["couple", "--signal", "-", "--nboot", "40", "--shuffles", "40",
                   "--names", "A,B"], stdin=lines)
     assert r.returncode == 0, r.stderr
@@ -819,18 +819,22 @@ def test_pink_noise_reads_critical_property():
 
 def test_the_r_legs_await_their_own_exit_with_no_deadline(monkeypatch):
     # RED before: the three R legs ran under 120 s / 600 s / 180 s wall-clock budgets, so a slow host turned a
-    # healthy leg into the fallback path. Now each leg's own exit answers, and a nonzero exit still falls back.
+    # healthy leg into the fallback path. Now each leg's own exit answers, and a nonzero exit still falls back. Each leg
+    # rides a named job a person can end (`named_job`, lar:///waits.end-by-a-hand/named-job), never a clock.
     import types
     seen = []
 
-    def fake(argv, **kw):
-        seen.append(kw)
+    def fake(name, argv, **kw):
+        seen.append((name, kw))
         return types.SimpleNamespace(returncode=0, stdout=json.dumps({"ok": True, "order": [3, 1]}) + "\n", stderr="")
 
     monkeypatch.setattr(bs, "_r_available", lambda: True)
-    monkeypatch.setattr(bs.subprocess, "run", fake)
+    monkeypatch.setattr(bs.named_job, "run", fake)
     assert bs._ecp_divisive_R(np.zeros((8, 2)), 2, 0.05) == [3, 1]
     assert bs._ews_R(np.zeros(16), 4) == {"ok": True, "order": [3, 1]}
-    assert len(seen) == 2 and all("timeout" not in kw for kw in seen)
-    monkeypatch.setattr(bs.subprocess, "run", lambda argv, **kw: types.SimpleNamespace(returncode=1, stdout="", stderr="boom"))
+    assert [n for n, _ in seen] == ["rscript e_divisive", "rscript generic_ews"] and all("timeout" not in kw for _, kw in seen)
+    # A person's end of a hung leg falls to the named fallback, never a success.
+    monkeypatch.setattr(bs.named_job, "run", lambda name, argv, **kw: (_ for _ in ()).throw(bs.named_job.JobEnded("a person ended it")))
+    assert bs._ecp_divisive_R(np.zeros((8, 2)), 2, 0.05) is None
+    monkeypatch.setattr(bs.named_job, "run", lambda name, argv, **kw: types.SimpleNamespace(returncode=1, stdout="", stderr="boom"))
     assert bs._ecp_divisive_R(np.zeros((8, 2)), 2, 0.05) is None

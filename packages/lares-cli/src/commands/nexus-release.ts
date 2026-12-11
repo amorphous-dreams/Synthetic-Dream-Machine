@@ -61,7 +61,7 @@ export async function cmdNexusRelease(args: ParsedArgs): Promise<number> {
   }
 }
 
-/** `cut=true`: the floor-cut row, then the next steps named. */
+/** `cut=true`: the floor-cut entry, then the next steps named. */
 async function cutRelease(args: ParsedArgs, out: string, aid: string | undefined): Promise<number> {
   try {
     const { output } = await storeVerb("floor-cut", { out, ...(aid !== undefined ? { aid } : {}) }, NexusCabalError);

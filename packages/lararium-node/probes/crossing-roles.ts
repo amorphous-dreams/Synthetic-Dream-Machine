@@ -141,7 +141,7 @@ export async function crossRole(role: CrossRole, at: { host: string; coordinates
   const locallyRefused = new Promise<"denied">(resolve => { refusedHere = () => resolve("denied"); });
   const cancellation = new AbortController();
   const before = (JSON.parse(readFileSync(at.coordinates.receipts, "utf8")) as { refused: string[] }).refused.length;
-  const refused = fixtureReceipt(at.coordinates.receipts, row => row.refused.length > before, cancellation.signal).then(() => "denied" as const);
+  const refused = fixtureReceipt(at.coordinates.receipts, entry => entry.refused.length > before, cancellation.signal).then(() => "denied" as const);
   const adapter = new LarWSClientAdapter({
     url: `ws://${at.host}:${String(port)}${pin.route}`, pins, hearth: "hearth-crossing", nexus: pin.nexus, audience,
 
@@ -171,7 +171,7 @@ export async function crossRole(role: CrossRole, at: { host: string; coordinates
     else if (got !== opts.greet) verdict = { role, outcome, ok: false, detail: `content mismatch: "${String(got)}"` };
     else {
       h!.change((d) => { d.tiddlers[REPLY_KEY] = { text: "a citizen answers" }; });
-      await fixtureReceipt(at.coordinates.receipts, row => row.replied, cancellation.signal);
+      await fixtureReceipt(at.coordinates.receipts, entry => entry.replied, cancellation.signal);
       verdict = { role, outcome, ok: true, detail: `crossed + read the mesh: "${got}"` };
     }
   } else {
@@ -186,7 +186,7 @@ export async function crossRole(role: CrossRole, at: { host: string; coordinates
 }
 
 /** The private fixture channel supplies positive refusal/reply evidence; subscribe before reading. */
-function fixtureReceipt(path: string, accepts: (row: { refused: string[]; replied: boolean }) => boolean, signal: AbortSignal): Promise<void> {
+function fixtureReceipt(path: string, accepts: (entry: { refused: string[]; replied: boolean }) => boolean, signal: AbortSignal): Promise<void> {
   return new Promise(resolve => {
     const done = () => { watcher.close(); signal.removeEventListener("abort", done); resolve(); };
     const read = () => {

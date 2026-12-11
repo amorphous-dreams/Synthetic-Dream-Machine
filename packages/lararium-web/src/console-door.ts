@@ -7,7 +7,7 @@
  * door answers a Promise of the CLI's `json=true` shape and never rejects, so a console prints the refusal as it prints the
  * answer. `json=true` names what the door always answers and changes nothing.
  *
- * THE DOOR HOLDS NO LIST. Its rows come from two tables read at the call (`console-verbs.ts`): the page's own and the vessel
+ * THE DOOR HOLDS NO LIST. Its lines come from two tables read at the call (`console-verbs.ts`): the page's own and the vessel
  * worker's, asked over the page's one port (`verb`, answered by `reply`). `help` prints both. A verb neither table holds
  * refuses by name; where the house knows why a browser vessel cannot hold it (the host shim's verbs, a verb that needs an
  * inbound socket, a verb that takes a hand), the refusal carries that reason.
@@ -19,7 +19,7 @@
 import { ConsoleRefused, type ConsoleHelp, type ConsoleResult, type ConsoleVerbTable } from "./console-verbs.js";
 
 export interface ConsoleDoorEnv {
-  /** The rows the page itself runs. A page row at a path the vessel also holds answers for both (the page composes). */
+  /** The lines the page itself runs. A page line at a path the vessel also holds answers for both (the page composes). */
   readonly page: ConsoleVerbTable;
   /** The vessel worker's `verb` call over the page's port, or null where no vessel worker greets this tab. */
   readonly vessel: () => ((argv: readonly string[]) => Promise<unknown>) | null;
@@ -30,11 +30,11 @@ export interface ConsoleDoorEnv {
 export type ConsoleDoor = (...argv: unknown[]) => Promise<ConsoleResult>;
 
 const FORM = "lares(\"vessel\", \"read\")";
-const HELP_ROW = { verb: "help", summary: "list the verbs this browser vessel answers now, and the ones it holds and cannot run yet", holder: "page" } as const;
+const HELP_LINE = { verb: "help", summary: "list the verbs this browser vessel answers now, and the ones it holds and cannot run yet", holder: "page" } as const;
 
 /**
- * WHY A BROWSER VESSEL HOLDS NO SUCH VERB, where the house knows. Each row names CLI paths and the one reason they share; a
- * path absent here refuses under the generic `verb-not-held`. A table's own row always answers first, so a verb the vessel
+ * WHY A BROWSER VESSEL HOLDS NO SUCH VERB, where the house knows. Each line names CLI paths and the one reason they share; a
+ * path absent here refuses under the generic `verb-not-held`. A table's own line always answers first, so a verb the vessel
  * learns to hold needs no edit here to start answering.
  */
 const NOT_HELD: readonly { readonly paths: readonly string[]; readonly code: string; readonly reason: (path: string) => string }[] = [
@@ -61,8 +61,8 @@ export function standConsoleDoor(env: ConsoleDoorEnv): ConsoleDoor {
     const refusal = (err as { refusal?: unknown } | null)?.refusal;
     return { ok: false, error: { code: typeof refusal === "string" ? refusal : "error", message: err instanceof Error ? err.message : String(err) } };
   };
-  /** The vessel's own rows as it stands now, or why it names none. */
-  const vesselRows = async (): Promise<{ readonly help: ConsoleHelp; readonly why: null } | { readonly help: null; readonly why: string }> => {
+  /** The vessel's own lines as it stands now, or why it names none. */
+  const vesselLines = async (): Promise<{ readonly help: ConsoleHelp; readonly why: null } | { readonly help: null; readonly why: string }> => {
     const verb = env.vessel();
     if (!verb) return { help: null, why: env.vesselAbsent() };
     try {
@@ -81,19 +81,19 @@ export function standConsoleDoor(env: ConsoleDoorEnv): ConsoleDoor {
       }
       const words = argv.filter((word) => word !== "json=true");
       const verb = words.join(" ");
-      const held = await vesselRows();
+      const held = await vesselLines();
       const page = await env.page.help();
-      const pagePaths = new Set([...page.entries, ...page.waits].map((row) => row.verb));
-      const vesselPaths = new Set(held.help ? [...held.help.entries, ...held.help.waits].map((row) => row.verb) : []);
+      const pagePaths = new Set([...page.entries, ...page.waits].map((line) => line.verb));
+      const vesselPaths = new Set(held.help ? [...held.help.entries, ...held.help.waits].map((line) => line.verb) : []);
 
       if (words.length === 0 || verb === "help") {
-        const fromVessel = <T extends { readonly verb: string }>(rows: readonly T[]): (T & { holder: string })[] =>
-          rows.filter((row) => !pagePaths.has(row.verb)).map((row) => ({ ...row, holder: "vessel" }));
+        const fromVessel = <T extends { readonly verb: string }>(lines: readonly T[]): (T & { holder: string })[] =>
+          lines.filter((line) => !pagePaths.has(line.verb)).map((line) => ({ ...line, holder: "vessel" }));
         const byVerb = (a: { readonly verb: string }, b: { readonly verb: string }): number => a.verb.localeCompare(b.verb);
         return { ok: true, data: {
           form: FORM,
-          entries: [HELP_ROW, ...page.entries.map((row) => ({ ...row, holder: "page" })), ...fromVessel(held.help?.entries ?? [])].sort(byVerb),
-          waits: [...page.waits.map((row) => ({ ...row, holder: "page" })), ...fromVessel(held.help?.waits ?? [])].sort(byVerb),
+          entries: [HELP_LINE, ...page.entries.map((line) => ({ ...line, holder: "page" })), ...fromVessel(held.help?.entries ?? [])].sort(byVerb),
+          waits: [...page.waits.map((line) => ({ ...line, holder: "page" })), ...fromVessel(held.help?.waits ?? [])].sort(byVerb),
           vessel: held.why ?? "answers",
         } };
       }
@@ -103,11 +103,11 @@ export function standConsoleDoor(env: ConsoleDoorEnv): ConsoleDoor {
 
       const under = ["help", ...pagePaths, ...vesselPaths].find((path) => verb.startsWith(`${path} `));
       if (under) return refuse("usage", `\`${under}\` takes no argument here. A secret never rides the console: a verb that needs one raises its ask on the page, and the ceremony document takes it.`);
-      for (const row of NOT_HELD) {
-        const path = row.paths.find((p) => verb === p || verb.startsWith(`${p} `));
-        if (path) return refuse(row.code, row.reason(path));
+      for (const line of NOT_HELD) {
+        const path = line.paths.find((p) => verb === p || verb.startsWith(`${p} `));
+        if (path) return refuse(line.code, line.reason(path));
       }
-      return refuse("verb-not-held", `this browser vessel holds no such verb${held.why ? ` (${held.why}, so its own rows read absent)` : ""}; lares("help") lists what it answers.`);
+      return refuse("verb-not-held", `this browser vessel holds no such verb${held.why ? ` (${held.why}, so its own lines read absent)` : ""}; lares("help") lists what it answers.`);
     } catch (err) {
       return refusalOf(err);
     }

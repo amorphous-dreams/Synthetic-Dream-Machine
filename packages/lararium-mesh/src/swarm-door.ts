@@ -10,7 +10,7 @@
  * A HAND RECORD LANDS (`lei-land`): under a pūlama the vessel holds no face root, so the hand signs a lei or an unstring at the
  * pūlama's hand door, sign-only, and the vessel lands that record here. The door verifies it against the face's grant and group,
  * then runs the act it names (`lei-kui`, `lei-unstring`) over the record's own signature: the same checks, the same co-sign gate
- * (a push lei waits on a second device here, at landing), the same row. The vessel signs nothing of its own.
+ * (a push lei waits on a second device here, at landing), the same tiddler. The vessel signs nothing of its own.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness
  */
 import {
@@ -47,7 +47,7 @@ export type SwarmRequest =
    *  `lei-unstrung/<lei cid>` and nothing gets deleted; no co-sign waits, since a revoke only narrows. */
   | { readonly action: "lei-unstring"; readonly rite: SwarmLeiRite; readonly branch: string; readonly lei: string }
   /** RESTRING: supersede the standing lei with a newer one. The door reads the line's tip and strings the new lei after it (a
-   *  `lei-kui` whose `after` the door fills), so the newer lei's own signed row names the one it supersedes. */
+   *  `lei-kui` whose `after` the door fills), so the newer lei's own signed tiddler names the one it supersedes. */
   | { readonly action: "lei-restring"; readonly rite: SwarmLeiRite; readonly branch: string;
       readonly reach?: SwarmLeiReach; readonly returns?: number; readonly head?: string; readonly confirm?: boolean }
   /** LAND A HAND RECORD: a lei (a kui, or a restring the hand signed after the tip it read) or an unstring the hand signed apart,
@@ -91,7 +91,7 @@ function leiFollowRefusal(chain: Awaited<ReturnType<typeof readLeiChain>>, branc
 
 /**
  * The hand record a landing names, verified against the face: its body a lei or an unstring, its group the face's, its signature
- * over its own body by a key the face trusts as its hand, at the row its body names. Anything else refuses
+ * over its own body by a key the face trusts as its hand, at the tiddler its body names. Anything else refuses
  * `swarm-hand-record-unverified` by the reading it failed.
  */
 function verifiedHandRecord(raw: unknown, deps: SwarmDoorDeps): SignedSwarmAct {
@@ -176,12 +176,12 @@ export async function swarmCommand(req: SwarmRequest, deps: SwarmDoorDeps): Prom
     if (typeof req.branch !== "string" || req.branch.length === 0) throw new SwarmRefused("swarm-lei-malformed", "a lei names a branch");
     if (typeof req.lei !== "string" || !/^[0-9a-f]{64}$/.test(req.lei)) throw new SwarmRefused("swarm-lei-malformed", "an unstring names its lei by cid");
     const { rite, branch } = req, cid = req.lei;
-    const row = (await readLeiChain(wiki, { rite, branch }, deps.trust, deps.group, await lineWitness(rite))).resting.find((g) => g.cid === cid);
-    if (!row) throw new SwarmRefused("swarm-lei-absent", `no lei ${cid} rests on the ${rite} line at "${branch}"`);
+    const tiddler = (await readLeiChain(wiki, { rite, branch }, deps.trust, deps.group, await lineWitness(rite))).resting.find((g) => g.cid === cid);
+    if (!tiddler) throw new SwarmRefused("swarm-lei-absent", `no lei ${cid} rests on the ${rite} line at "${branch}"`);
     // An unstring undoes a kui for the returns still held: a lei with none left holds nothing to revoke.
-    const returns = row.body.reach === "wide" ? row.body.returns : 1;
+    const returns = tiddler.body.reach === "wide" ? tiddler.body.returns : 1;
     if ((await wiki.list(swarmLeiReturnedPrefix(cid))).length >= returns) {
-      throw row.body.reach === "wide" ? new SwarmRefused("swarm-lei-returns-spent", "this lei's returns ran out; nothing stays to unstring") : new SwarmRefused("swarm-lei-returned", "this lei was already returned; nothing stays to unstring");
+      throw tiddler.body.reach === "wide" ? new SwarmRefused("swarm-lei-returns-spent", "this lei's returns ran out; nothing stays to unstring") : new SwarmRefused("swarm-lei-returned", "this lei was already returned; nothing stays to unstring");
     }
     const act = await signSwarmAct({ act: "lei-unstrung", group: deps.group, rite, branch, lei: cid }, deps.signer);
     if (!(await wiki.writeNew(swarmLeiUnstrungTitle(cid), JSON.stringify(act)))) throw new SwarmRefused("swarm-lei-unstrung", "this lei already reads unstrung");
@@ -231,7 +231,7 @@ export async function swarmCommand(req: SwarmRequest, deps: SwarmDoorDeps): Prom
       if (refused) throw refused;
       const act = await signSwarmAct({ act: "lei", group: deps.group, rite, branch, after, ...terms }, deps.signer);
       const cid = swarmActCid(act);
-      // Each lei claims its own row: a second writer of the same lei lands nothing more.
+      // Each lei claims its own tiddler: a second writer of the same lei lands nothing more.
       if (!(await wiki.writeNew(swarmLeiRecordTitle(rite, branch, cid), JSON.stringify(act)))) throw replay();
       // `lei`: the strung lei's cid, the line's tip a next lei follows.
       return { rite, branch, ...terms, lei: cid };
@@ -243,7 +243,7 @@ export async function swarmCommand(req: SwarmRequest, deps: SwarmDoorDeps): Prom
 
 /**
  * Kui: string a lei. The hand grants one rite at one branch under one reach, and the door's `lei-kui` act runs it: the same
- * checks, the same co-sign gate, the same row. A caller that holds the lei's terms names them here without spelling the action.
+ * checks, the same co-sign gate, the same tiddler. A caller that holds the lei's terms names them here without spelling the action.
  */
 /** Unstring: revoke a lei that still holds returns (the door's `lei-unstring` act). */
 export const unstringLei = (lei: Omit<Extract<SwarmRequest, { readonly action: "lei-unstring" }>, "action">, deps: SwarmDoorDeps): Promise<Record<string, unknown>> =>

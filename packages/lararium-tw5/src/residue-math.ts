@@ -79,7 +79,7 @@ export function ratioOf(standing: number, written: number): string {
 
 export interface Gem { readonly id: string; readonly kind: string; readonly home: string; readonly bytes: number }
 
-/** What one burn did (work/burn-resumes act 3): whole, partial, or refused before any row left; the rows and bytes it took. */
+/** What one burn did (work/burn-resumes act 3): whole, partial, or refused before any entry left; the entries and bytes it took. */
 export interface BurnFacts { readonly state: "whole" | "partial" | "refused"; readonly burned: number; readonly freed: number; readonly held: number; readonly slug: string }
 
 /**
@@ -92,7 +92,7 @@ export function residueRecordFields(a: { lane: string; crest: string; written: n
     lane: a.lane, crest: a.crest, "written-bytes": a.written === null ? "unknown" : String(a.written), "standing-bytes": String(a.standing), ratio: a.written === null ? "" : ratioOf(a.standing, a.written),
     gems: String(a.gems.length), "gem-bytes": String(a.gems.reduce((n, g) => n + g.bytes, 0)), "gem-list": a.gems.map((g) => `${g.id}:${g.kind}`).join(" "),
     ...wiki,
-    ...(a.burn === undefined ? {} : { burn: a.burn.state, "rows-burned": String(a.burn.burned), "bytes-freed": String(a.burn.freed), "rows-held": String(a.burn.held), "ash-slug": a.burn.slug }),
+    ...(a.burn === undefined ? {} : { burn: a.burn.state, "tiddlers-burned": String(a.burn.burned), "bytes-freed": String(a.burn.freed), "tiddlers-held": String(a.burn.held), "ash-slug": a.burn.slug }),
     "memory-kind": "working",
   };
 }
@@ -111,17 +111,17 @@ export function deltaOfRecord(f: Readonly<Record<string, unknown>>): ReturnType<
   return Number.isFinite(a) && Number.isFinite(b) ? wikiDelta(a, b) : null;
 }
 
-/** A crest's key reads as a git sha (a hum's own stamp reads as a timestamp), so the sha-keyed rows stay apart from the hum rows they claim. */
+/** A crest's key reads as a git sha (a hum's own stamp reads as a timestamp), so the sha-keyed entries stay apart from the hum entries they claim. */
 export const isCrestSha = (crest: string): boolean => /^[0-9a-f]{40,64}$/.test(crest);
 
 /**
  * ONE LANE'S SHARE AT ONE CREST (work/residue-gauge, goalpost 1): the bytes the lane wrote since its last crest (the open tally plus
- * each unclaimed hum row's written bytes) and the bytes of them still standing after the burn (those hum rows' standing plus the
- * touched rows that still read now). The hum rows it consumed come back as `claims`, so the next crest counts none of them twice.
+ * each unclaimed hum entry's written bytes) and the bytes of them still standing after the burn (those hum entries' standing plus the
+ * touched entries that still read now). The hum entries it consumed come back as `claims`, so the next crest counts none of them twice.
  * The record keys by the crest sha (`<ROOT>/<lane>/<sha>`) and carries `at`, the stamp the view orders by.
  */
-export function crestGaugeOf(a: { lane: string; sha: string; at: string; tally: number | null; rows: ReadonlyArray<{ title: string; fields: Readonly<Record<string, string>> }>; standingNow: number }): { title: string; fields: Record<string, string>; claims: string[] } {
-  const mine = a.rows.filter((r) => r.fields["lane"] === a.lane && !isCrestSha(r.fields["crest"] ?? "") && r.fields["claimed-by"] === undefined && Number.isFinite(Number(r.fields["written-bytes"])));
+export function crestGaugeOf(a: { lane: string; sha: string; at: string; tally: number | null; entries: ReadonlyArray<{ title: string; fields: Readonly<Record<string, string>> }>; standingNow: number }): { title: string; fields: Record<string, string>; claims: string[] } {
+  const mine = a.entries.filter((r) => r.fields["lane"] === a.lane && !isCrestSha(r.fields["crest"] ?? "") && r.fields["claimed-by"] === undefined && Number.isFinite(Number(r.fields["written-bytes"])));
   const written = a.tally === null && mine.length === 0 ? null : (a.tally ?? 0) + mine.reduce((n, r) => n + Number(r.fields["written-bytes"]), 0);
   const standing = a.standingNow + mine.reduce((n, r) => n + (Number(r.fields["standing-bytes"]) || 0), 0);
   return { title: recordTitleOf(a.lane, a.sha), fields: { ...residueRecordFields({ lane: a.lane, crest: a.sha, written, standing, gems: [] }), at: a.at }, claims: mine.map((r) => r.title) };

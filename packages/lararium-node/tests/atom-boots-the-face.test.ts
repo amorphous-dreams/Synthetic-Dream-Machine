@@ -69,9 +69,9 @@ describe("the atom boots the face", () => {
     expect(verifyEd25519(await selected.sign(image), image, selected.key)).toBe(true);
   });
 
-  test("the atom row is face-key sealed and a locked custody seat opens none", async () => {
-    const row = groupRecordPath(group, faceAtomGroupFile(group));
-    expect(readFckCarrier(readFileSync(row))).toBe("sealed");
+  test("the atom record is face-key sealed and a locked custody seat opens none", async () => {
+    const record = groupRecordPath(group, faceAtomGroupFile(group));
+    expect(readFckCarrier(readFileSync(record))).toBe("sealed");
     const holder = seatedCustody()!;
     await holder.lock();
     await expect(loadFaceAtomOfGroup(group)).rejects.toThrow(/CustodyLocked|locked|rests unopened/i);
@@ -79,10 +79,10 @@ describe("the atom boots the face", () => {
     await holder.unlockFaces([{ kind: "passphrase", passphrase: "test-founding-passphrase" }]);
   });
 
-  test("a worn face with no atom refuses by name; the row present opens", async () => {
-    const row = groupRecordPath(group, faceAtomGroupFile(group));
+  test("a worn face with no atom refuses by name; the record present opens", async () => {
+    const record = groupRecordPath(group, faceAtomGroupFile(group));
     expect(await loadLeafIdentity({ handleIndex: 0, personaGroupId: group })).toMatchObject({ arm: "face" });
-    unlinkSync(row);
+    unlinkSync(record);
     await expect(loadLeafIdentity({ handleIndex: 0, personaGroupId: group })).rejects.toThrow("this face holds no atom; re-found or re-admit it");
   }, 180_000);
 });

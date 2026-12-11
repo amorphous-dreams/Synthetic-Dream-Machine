@@ -112,8 +112,8 @@ export interface TrajectoryStubLite {
  *  lar_ffz address → filed_at → chunk_index → drawer id (the stable last resort). Absent keys sort
  *  as empty/0, so within ONE handle (where the present keys are consistent) the order is total. */
 function compareHandleTurns(a: HandleTurn, b: HandleTurn): number {
-  // Absent ffz sorts LAST (sentinel) so a stamped row leads an unstamped one; within a handle the
-  // stamping is uniform, so all-absent rows tie here and fall through to filed_at.
+  // Absent ffz sorts LAST (sentinel) so a stamped entry leads an unstamped one; within a handle the
+  // stamping is uniform, so all-absent entries tie here and fall through to filed_at.
   const af = a.ffz || "￿", bf = b.ffz || "￿";
   if (af !== bf) return af < bf ? -1 : 1;
   const at = a.filedAt ?? "", bt = b.filedAt ?? "";
@@ -140,12 +140,22 @@ export function orderHandleTurnsToStubs(turns: readonly HandleTurn[]): Trajector
 interface Pending {
   resolve: (value: unknown) => void;
   reject: (err: Error) => void;
+  /** What the call asks, in words, for `waits()`. */
+  what: string;
+}
+
+/** One call's own end: its asker's signal withdraws it alone (the holder may still run it; its answer then lands nowhere). */
+export interface CallOptions {
+  readonly signal?: AbortSignal;
 }
 
 export class MempalaceClient {
   private proc: ChildProcess | null = null;
   private nextId = 1;
   private readonly pending = new Map<number, Pending>();
+  /** Hear each move of `waits()`: a wait board's road re-reads on it. */
+  private readonly waitListeners = new Set<() => void>();
+  private waitsMoved(): void { for (const l of [...this.waitListeners]) { try { l(); } catch (err) { console.error("[mempalace] a waits listener failed", err); } } }
   private stdoutBuf = "";
   /** Last ~4KB of stderr — a ChromaDB permission/disk-full/import fault surfaces here, never swallowed
    *  to a bare timeout. Folded into faults (and timeouts) by {@link withStderr}. */
@@ -201,13 +211,22 @@ export class MempalaceClient {
     // ONE DOWN, ONCE. `exit` "may or may not fire after an error has occurred", so both handlers can run
     // for a single death; the latch keeps one death from rejecting every waiter twice with two different
     // messages.
-    let died = false;
+    //
+    // EXIT ENDS THE CALLS; CLOSE ENRICHES THEM (sol-deep B-H15). A descendant that inherited the holder's stdout or stderr keeps
+    // those streams open after the holder itself exits, so `close` may never come. The calls end at `exit`, by name, with the
+    // tail heard so far; the stderr that still arrives folds into that same error at `close`, so a reader of it later reads
+    // the last words too.
+    let died: { err: Error; base: string } | null = null;
     const goesDown = (err: Error): void => {
       if (died) return;
-      died = true;
+      died = { err, base: err.message };
       this.rejectAll(this.withStderr(err));
     };
-    proc.on("close", (code) => goesDown(new Error(`mempalace holder exited (code ${code ?? "null"})`)));
+    proc.on("exit", (code, signal) => goesDown(new Error(`mempalace holder exited (code ${code ?? "null"}${signal ? `, signal ${signal}` : ""})`)));
+    proc.on("close", (code) => {
+      if (died) { died.err.message = died.base; this.withStderr(died.err); return; }
+      goesDown(new Error(`mempalace holder exited (code ${code ?? "null"})`));
+    });
     proc.on("error", (err: Error) => goesDown(err));
 
     await this.request("initialize", {
@@ -242,6 +261,7 @@ export class MempalaceClient {
       const p = this.pending.get(msg.id);
       if (!p) continue;
       this.pending.delete(msg.id);
+      this.waitsMoved();
       if (msg.error) {
         p.reject(new Error(`JSON-RPC ${msg.error.code ?? "?"}: ${msg.error.message ?? "error"}`));
       } else {
@@ -273,23 +293,35 @@ export class MempalaceClient {
     return err;
   }
 
-  private request(method: string, params: unknown): Promise<unknown> {
+  private request(method: string, params: unknown, opts: CallOptions & { what?: string } = {}): Promise<unknown> {
     const id = this.nextId++;
     return new Promise<unknown>((resolve, reject) => {
-      // A call waits on the holder's answer or the holder's exit (rejectAll); no timer decides a busy holder dead.
-      this.pending.set(id, { resolve, reject });
+      // A call waits on the holder's answer, the holder's exit (rejectAll), its asker's withdrawal or the person's `end`; no
+      // timer decides a busy holder dead. A withdrawn call leaves `pending`, so the holder's late answer finds no entry.
+      const { signal } = opts;
+      if (signal?.aborted) { reject(new Error(`the asker withdrew ${method} #${id} before it crossed`)); return; }
+      const withdraw = (): void => {
+        if (!this.pending.delete(id)) return;
+        this.waitsMoved();
+        reject(new Error(`the asker withdrew ${method} #${id}; the holder may still run it, and its answer lands nowhere`));
+      };
+      const off = (): void => signal?.removeEventListener("abort", withdraw);
+      signal?.addEventListener("abort", withdraw, { once: true });
+      this.pending.set(id, { resolve: (v) => { off(); resolve(v); }, reject: (e) => { off(); reject(e); }, what: opts.what ?? method });
+      this.waitsMoved();
       try {
         this.send({ jsonrpc: "2.0", id, method, params });
       } catch (err) {
         this.pending.delete(id);
+        this.waitsMoved();
         reject(err as Error);
       }
     });
   }
 
   /** tools/call with the double-parse (envelope -> content[0].text) + tool-level error check. */
-  private async callTool(name: string, args: Record<string, unknown>): Promise<unknown> {
-    const result = (await this.request("tools/call", { name, arguments: args })) as {
+  private async callTool(name: string, args: Record<string, unknown>, opts: CallOptions = {}): Promise<unknown> {
+    const result = (await this.request("tools/call", { name, arguments: args }, { ...opts, what: name })) as {
       content?: Array<{ type?: string; text?: string }>;
     };
     const text = result?.content?.[0]?.text;
@@ -303,12 +335,12 @@ export class MempalaceClient {
     return payload;
   }
 
-  listDrawers(args: ListDrawersArgs = {}): Promise<ListDrawersResult> {
-    return this.callTool("mempalace_list_drawers", { ...args }) as Promise<ListDrawersResult>;
+  listDrawers(args: ListDrawersArgs = {}, opts: CallOptions = {}): Promise<ListDrawersResult> {
+    return this.callTool("mempalace_list_drawers", { ...args }, opts) as Promise<ListDrawersResult>;
   }
 
-  getDrawer(drawerId: string): Promise<DrawerContent> {
-    return this.callTool("mempalace_get_drawer", { drawer_id: drawerId }) as Promise<DrawerContent>;
+  getDrawer(drawerId: string, opts: CallOptions = {}): Promise<DrawerContent> {
+    return this.callTool("mempalace_get_drawer", { drawer_id: drawerId }, opts) as Promise<DrawerContent>;
   }
 
   /**
@@ -371,13 +403,13 @@ export class MempalaceClient {
 
   /** Semantic recall — read-only `mempalace_search`. Returns verbatim hits with
    *  similarity/distance. The query carries ONLY keywords (the holder embeds it). */
-  search(args: SearchArgs): Promise<SearchResult> {
+  search(args: SearchArgs, opts: CallOptions = {}): Promise<SearchResult> {
     const payload: Record<string, unknown> = { query: args.query };
     if (args.wing !== undefined) payload["wing"] = args.wing;
     if (args.room !== undefined) payload["room"] = args.room;
     if (args.limit !== undefined) payload["limit"] = args.limit;
     if (args.maxDistance !== undefined) payload["max_distance"] = args.maxDistance;
-    return this.callTool("mempalace_search", payload) as Promise<SearchResult>;
+    return this.callTool("mempalace_search", payload, opts) as Promise<SearchResult>;
   }
 
   /** True while the holder process is spawned and has not exited — for pooling. */
@@ -390,6 +422,32 @@ export class MempalaceClient {
       p.reject(err);
     }
     this.pending.clear();
+    this.waitsMoved();
+  }
+
+  /** Hears each move of `waits()`; answers its unsubscribe. */
+  onWaits(listener: () => void): () => void {
+    this.waitListeners.add(listener);
+    return () => { this.waitListeners.delete(listener); };
+  }
+
+  /** What the holder stands answering, in words (each call still waiting on it); null while no call waits. A holder wedged
+   *  alive (a native deadlock in Chroma or SQLite) answers none of them and never exits, so a supervisor shows these. */
+  waits(): string | null {
+    const calls = [...this.pending.entries()].map(([id, p]) => `${p.what} #${id}`);
+    return calls.length ? `${calls.length} call${calls.length === 1 ? "" : "s"} on the mempalace holder (${calls.join(", ")})` : null;
+  }
+
+  /**
+   * THE PERSON ENDS A WEDGED HOLDER (clockless pattern P; sol-deep B-H15): every call ends at once by `why`, and the holder dies
+   * by SIGKILL, which a holder wedged in native code cannot refuse. The holder reads only, so no write rests owed; a call it
+   * already ran still ran. The next ask through the pool starts a fresh holder.
+   */
+  end(why: string): void {
+    this.rejectAll(new Error(why));
+    this.proc?.stdin?.end();
+    this.proc?.kill("SIGKILL");
+    this.proc = null;
   }
 
   async stop(): Promise<void> {

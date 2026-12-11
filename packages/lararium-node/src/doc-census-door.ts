@@ -20,11 +20,11 @@ import {
   type DocCensusReading,
   type DocContent,
   type DocRef,
-  type StoreDocRow,
+  type StoreDocEntry,
 } from "@lararium/mesh/doc-census";
 import { derivedDocAddresses } from "@lararium/mesh/deterministic-doc";
 
-/** The root store's name in every census row. */
+/** The root store's name in every census entry. */
 export const ROOT_STORE = "(root)";
 /** Automerge's chunk magic: a chunk that opens with it rests clear. */
 const AUTOMERGE_MAGIC = [0x85, 0x6f, 0x4a, 0x83] as const;
@@ -48,8 +48,8 @@ export function censusStores(storageDir: string): Array<{ readonly name: string;
 }
 
 /** One store's documents: counts and bytes per document, read off the files at rest. */
-export function walkStore(name: string, dir: string): StoreDocRow[] {
-  const rows: StoreDocRow[] = [];
+export function walkStore(name: string, dir: string): StoreDocEntry[] {
+  const items: StoreDocEntry[] = [];
   for (const a of list(dir).sort()) {
     if (!isShard(a) || !stat(join(dir, a))?.isDirectory()) continue;
     for (const b of list(join(dir, a)).sort()) {
@@ -70,10 +70,10 @@ export function walkStore(name: string, dir: string): StoreDocRow[] {
           if (readsClear(head)) clearChunks++; else sealedChunks++;
         }
       }
-      rows.push({ id: a + b, store: name, bytes, clearChunks, sealedChunks, syncStates, temps });
+      items.push({ id: a + b, store: name, bytes, clearChunks, sealedChunks, syncStates, temps });
     }
   }
-  return rows;
+  return items;
 }
 
 /** The clear chunks a document rests in one store, as bytes (snapshots and incrementals, temps passed over). */
@@ -113,23 +113,23 @@ function answered<T>(p: Promise<T>): Promise<T | null> {
 export async function readDocCensus(door: DocCensusDoor): Promise<DocCensusReading> {
   const stores = censusStores(door.storageDir);
   const dirOf = new Map(stores.map((s) => [s.name, s.dir]));
-  const rows = stores.flatMap((s) => walkStore(s.name, s.dir));
+  const items = stores.flatMap((s) => walkStore(s.name, s.dir));
   const named: Array<{ id: string } & DocRef> = [...(door.pointers?.() ?? [])];
   for (const [url, label] of derivedDocAddresses()) named.push({ id: idOfUrl(url), kind: "derived", by: label });
   for (const m of capMintsAll(door.repo)) named.push({ id: idOfUrl(m.url), kind: "cap-mint", by: m.cap });
   for (const [id, handle] of Object.entries(door.repo.handles)) if (handle) named.push({ id, kind: "live-handle", by: "the live Repo" });
-  const read = async (row: StoreDocRow): Promise<DocContent> => {
-    const handle = door.repo.handles[row.id];
+  const read = async (item: StoreDocEntry): Promise<DocContent> => {
+    const handle = door.repo.handles[item.id];
     if (handle?.isReady()) {
-      try { return { doc: handle.doc() ?? null, read: row.sealedChunks > 0 ? "opened" : "clear" }; } catch { /* read the rest */ }
+      try { return { doc: handle.doc() ?? null, read: item.sealedChunks > 0 ? "opened" : "clear" }; } catch { /* read the rest */ }
     }
-    if (row.sealedChunks === 0) {
-      const chunks = clearChunksAt(dirOf.get(row.store)!, row.id);
+    if (item.sealedChunks === 0) {
+      const chunks = clearChunksAt(dirOf.get(item.store)!, item.id);
       return chunks.length > 0 ? { doc: decodeChunks(chunks), read: "clear" } : { read: "unreadable" };
     }
-    const opened = door.openSealed ? await answered(door.openSealed(row.id)) : null;
+    const opened = door.openSealed ? await answered(door.openSealed(item.id)) : null;
     if (opened === null || opened.length === 0) return { read: "sealed-unread" };
     try { return { doc: decodeChunks(opened), read: "opened" }; } catch { return { read: "sealed-unread" }; }
   };
-  return censusDocuments({ rows, rootStore: ROOT_STORE, stores: stores.map((s) => s.name), named, roles: door.roles(), read });
+  return censusDocuments({ entries: items, rootStore: ROOT_STORE, stores: stores.map((s) => s.name), named, roles: door.roles(), read });
 }

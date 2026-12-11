@@ -109,10 +109,10 @@ describe("CREATE — born with its cap", () => {
 
 describe("CREATE — designates only after the cap stands", () => {
   const bag = "lar:///ha.ka.ba/bags/cap-first";
-  const registryRow = async (repo: Repo): Promise<unknown> =>
+  const registryEntry = async (repo: Repo): Promise<unknown> =>
     (await repo.find(CATALOG_URL)).doc()!.tiddlers[bag];
 
-  test("a registerBag that throws leaves no registry row, and the caller reads the cap's own error", async () => {
+  test("a registerBag that throws leaves no registry entry, and the caller reads the cap's own error", async () => {
     const { repo } = makeFakeRepo();
     const reactor = makeActionReactorFor("CREATE", {
       composite: new CompositeStore(),
@@ -120,10 +120,10 @@ describe("CREATE — designates only after the cap stands", () => {
       registerBag: async () => { throw new Error("cap-register-refused"); },
     });
     await expect(reactor({ bag }, makeContext())).rejects.toThrow(/cap-register-refused/);
-    expect(await registryRow(repo)).toBeUndefined();
+    expect(await registryEntry(repo)).toBeUndefined();
   });
 
-  test("a re-run after the refusal mints again and stands one row, not alreadyStood", async () => {
+  test("a re-run after the refusal mints again and stands one entry, not alreadyStood", async () => {
     const { repo } = makeFakeRepo();
     let calls = 0;
     const reactor = makeActionReactorFor("CREATE", {
@@ -134,20 +134,20 @@ describe("CREATE — designates only after the cap stands", () => {
     await expect(reactor({ bag }, makeContext())).rejects.toThrow(/cap-register-refused/);
     const ok = await reactor({ bag }, makeContext());
     expect(ok.alreadyStood).toBeUndefined();
-    expect(await registryRow(repo)).toBeDefined();
+    expect(await registryEntry(repo)).toBeDefined();
   });
 
-  test("registerBag runs before the registry row stands", async () => {
+  test("registerBag runs before the registry entry stands", async () => {
     const { repo } = makeFakeRepo();
     const seen: unknown[] = [];
     const reactor = makeActionReactorFor("CREATE", {
       composite: new CompositeStore(),
       reach: { repo, catalogUrl: CATALOG_URL, floorUrl: null },
-      registerBag: async () => { seen.push(await registryRow(repo)); },
+      registerBag: async () => { seen.push(await registryEntry(repo)); },
     });
     await reactor({ bag }, makeContext());
     expect(seen).toEqual([undefined]);
-    expect(await registryRow(repo)).toBeDefined();
+    expect(await registryEntry(repo)).toBeDefined();
   });
 
   test("a fresh bag counts zero, live and dry-run", async () => {
@@ -159,7 +159,7 @@ describe("CREATE — designates only after the cap stands", () => {
     const dry = await reactor({ bag, "dry-run": true }, makeContext());
     expect(dry.dryRun).toBe(true);
     expect(dry.count).toBe(0);
-    expect(await registryRow(repo)).toBeUndefined();
+    expect(await registryEntry(repo)).toBeUndefined();
     const live = await reactor({ bag }, makeContext());
     expect(live.count).toBe(0);
   });
@@ -223,22 +223,22 @@ describe("CREATE — declarative idempotency (bag state, never a request key)", 
     expect(first.alreadyStood).toBeUndefined();
     expect(mintedUrls.length).toBe(1);
 
-    // Run the REAL DROP — never a hand-deleted registry row. DROP tombstones
+    // Run the REAL DROP — never a hand-deleted registry entry. DROP tombstones
     // the (empty) bag's contents and writes the `bag-retired` disposition
-    // effect-record into the bag's OWN doc; the catalog registry row is left
+    // effect-record into the bag's OWN doc; the catalog registry entry is left
     // standing, still pointing at the now-retired doc.
     const dropInvocation = { action: "DROP", args: {}, requestId: "req-drop-1", requestedBy: "did:key:test" } as unknown as Verb;
     await dropReactor({ bag }, { daemon: new CompositeStore(), invocation: dropInvocation, cap: async () => ({ ok: true }) });
 
     // CREATE reads the RETIRED doc as absent: a FRESH mint, re-pointing the
-    // SAME registry row — never a double-mint, never a second row, never
+    // SAME registry entry — never a double-mint, never a second entry, never
     // `alreadyStood`.
     const second = await createReactor({ bag }, makeContext());
     expect(second.alreadyStood).toBeUndefined();
     expect(second.docUrl).not.toBe(first.docUrl);
     expect(mintedUrls.length).toBe(2);
 
-    // The registry row now names the FRESH doc — a third CREATE answers
+    // The registry entry now names the FRESH doc — a third CREATE answers
     // alreadyStood against the NEW doc, never the retired one.
     const third = await createReactor({ bag }, makeContext());
     expect(third.alreadyStood).toBe(true);

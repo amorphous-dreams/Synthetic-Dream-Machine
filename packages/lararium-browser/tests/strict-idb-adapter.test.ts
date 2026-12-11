@@ -3,7 +3,7 @@
  * acknowledge only after durable). A fake IndexedDB records each transaction's arguments; reads keep the stock call.
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { StrictIndexedDBStorageAdapter, STRICT_DURABILITY } from "../src/strict-idb-adapter.js";
+import { StrictIndexedDBStorageAdapter, STRICT_DURABILITY, idbOpenBlocked } from "../src/strict-idb-adapter.js";
 
 interface Opened { readonly store: unknown; readonly mode: unknown; readonly options: unknown; readonly args: number }
 
@@ -60,5 +60,27 @@ describe("StrictIndexedDBStorageAdapter", () => {
     const read = opened[opened.length - 1]!;
     expect(read.args).toBe(1);
     expect(read.mode).toBeUndefined();
+  });
+});
+
+describe("the open names its blocker (lar:///waits.end-by-a-hand/teardown)", () => {
+  const g = globalThis as { indexedDB?: unknown };
+  let before: unknown;
+  beforeEach(() => { before = g.indexedDB; });
+  afterEach(() => { g.indexedDB = before; });
+
+  it("RED: an open another connection blocks names that blocker, and the words leave once the open settles", async () => {
+    const db = { close: () => {}, transaction: () => { throw new Error("unused"); } };
+    let request: { onblocked?: () => void; onsuccess?: (e: unknown) => void } = {};
+    let openedName = "";
+    g.indexedDB = { open(name: string) { openedName = name; request = {}; return request; } };
+    const adapter = new StrictIndexedDBStorageAdapter("lares:vessel:replica");
+    expect(openedName, "the adapter opens its database itself, once").toBe("lares:vessel:replica");
+    expect(idbOpenBlocked(adapter), "an open that waits on nothing named names nothing").toBeNull();
+    request.onblocked?.();
+    expect(idbOpenBlocked(adapter)).toContain("\"lares:vessel:replica\" stands blocked");
+    request.onsuccess?.({ target: { result: db } });
+    await (adapter as unknown as { dbPromise: Promise<unknown> }).dbPromise;
+    expect(idbOpenBlocked(adapter), "the open settled, so nothing blocks it").toBeNull();
   });
 });

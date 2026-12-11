@@ -11,10 +11,10 @@
  * same codec a node's pūlama speaks (`keeperPortChannel`).
  *
  * ── THE SESSION FOLLOWS THE KEEPER ───────────────────────────────────────────────────────────────
- * A hello the keeper holds pending (its place rests locked) seats no session: the row doors then run on this thread, which
+ * A hello the keeper holds pending (its place rests locked) seats no session: the record doors then run on this thread, which
  * holds no key. The held hello passes once the keeper unlocks, and its session frame seats the session. A face the keeper names
- * anew (an act moved its face index) stands outside the lit set an older session carries, so the next row door dials afresh;
- * a session whose channel drops dials afresh the same way. The keeper's keys never cross: a row's plaintext crosses as its
+ * anew (an act moved its face index) stands outside the lit set an older session carries, so the next record door dials afresh;
+ * a session whose channel drops dials afresh the same way. The keeper's keys never cross: a record's plaintext crosses as its
  * reading, as on node.
  *
  * ── ROUTES REST AT THE KEEPER ───────────────────────────────────────────────────────────────────
@@ -27,7 +27,7 @@
  * keeper names that one as holding the store, so a close waiting on the ended life clears.
  * Meme: lar:///ha.ka.ba/lararium/browser/browser-custody
  */
-import { PulamaRefused, keeperPortChannel, unpackRefusal, type KeeperChannel, type KeeperFrame, type KeeperPort, type PackedRefusal, type RefusalTable } from "@lararium/mesh/keeper-wire";
+import { KEEPER_PROTOCOL, PulamaRefused, keeperPortChannel, unpackRefusal, type KeeperChannel, type KeeperFrame, type KeeperPort, type PackedRefusal, type RefusalTable } from "@lararium/mesh/keeper-wire";
 import { WardRefused } from "@lararium/mesh/ward-slots";
 import { BrowserCustodyRefused, BrowserWardRefused, tellPlaceStanding, type BrowserCustodyRefusalReading } from "./browser-custody.js";
 import { FaceCustodyRefused, tellFaceSeats, type FaceCustodyRefusalReading } from "./browser-face-custody.js";
@@ -58,14 +58,14 @@ export type VesselToKeeper =
 export interface KeeperMirrorWire extends KeeperMirror { readonly index: number }
 
 /** An act's refusal as it crosses: its class, its message, and each field its class carries. */
-export interface ActRefusal { readonly name: string; readonly message: string; readonly reading?: string; readonly row?: string; readonly attemptsLeft?: number }
+export interface ActRefusal { readonly name: string; readonly message: string; readonly reading?: string; readonly record?: string; readonly attemptsLeft?: number }
 
 export const EMPTY_MIRROR: KeeperMirrorWire = { place: false, slot: null, faces: [], index: 0 };
 
 /** A refusal raised by the class it named, carrying its own message, so a caller's `instanceof` and `.reading` read true. */
 export function actRefusalError(idbName: string, e: ActRefusal): Error {
-  const made = e.name === "BrowserCustodyRefused" ? new BrowserCustodyRefused((e.reading ?? "row-unopened") as BrowserCustodyRefusalReading, idbName, e.row)
-    : e.name === "FaceCustodyRefused" ? new FaceCustodyRefused((e.reading ?? "face-locked") as FaceCustodyRefusalReading, e.row)
+  const made = e.name === "BrowserCustodyRefused" ? new BrowserCustodyRefused((e.reading ?? "record-unopened") as BrowserCustodyRefusalReading, idbName, e.record)
+    : e.name === "FaceCustodyRefused" ? new FaceCustodyRefused((e.reading ?? "face-locked") as FaceCustodyRefusalReading, e.record)
     : e.name === "BrowserWardRefused" ? new BrowserWardRefused(e.reading ?? "ward-refused", e.message, e.attemptsLeft)
     : e.name === "WardRefused" ? new WardRefused(e.reading ?? "ward-refused", e.message, e.attemptsLeft)
     : e.name === "PulamaRefused" ? new PulamaRefused(e.reading ?? "refused")
@@ -76,7 +76,7 @@ export function actRefusalError(idbName: string, e: ActRefusal): Error {
 
 /** The refusal classes a session's answers raise on this vessel kind (`unpackRefusal`). */
 function sessionRefusals(idbName: string): RefusalTable {
-  const of = (p: Partial<PackedRefusal>): ActRefusal => ({ name: p.name ?? "Error", message: p.message ?? "", ...(p.reading ? { reading: p.reading } : {}), ...(p.file ? { row: p.file } : {}) });
+  const of = (p: Partial<PackedRefusal>): ActRefusal => ({ name: p.name ?? "Error", message: p.message ?? "", ...(p.reading ? { reading: p.reading } : {}), ...(p.file ? { record: p.file } : {}) });
   return {
     BrowserCustodyRefused: (p) => actRefusalError(idbName, of(p)),
     FaceCustodyRefused: (p) => actRefusalError(idbName, of(p)),
@@ -120,11 +120,13 @@ export function dialBrowserKeeper(a: { readonly idbName: string; readonly port: 
     if (typeof raw === "object" && raw !== null) for (const [k, v] of Object.entries(raw)) if (v instanceof Uint8Array) children[k] = v;
   };
 
+  const floorListeners = new Set<() => void>();
   const setMirror = (next: KeeperMirrorWire): void => {
     const before = mirror;
     mirror = next;
     tellPlaceStanding(idbName, before, next);
     tellFaceSeats(idbName, before, next);
+    if (JSON.stringify(before.floors ?? null) !== JSON.stringify(next.floors ?? null)) for (const listener of [...floorListeners]) listener();
   };
   const post = (msg: VesselToKeeper, transfer: Transferable[] = []): void => port.postMessage(msg, transfer);
 
@@ -169,6 +171,7 @@ export function dialBrowserKeeper(a: { readonly idbName: string; readonly port: 
       if (f.t === "ev") { if (state.kind === "live" && state.channel === channel) takeChildren(f["derived"]); return; }
       if (f.t === "pending") { state = { kind: "pending", channel, index, moved: movedOnce }; first(); return; }
       if (f.t === "refused") { state = { kind: "none" }; first(); moved(); return; }
+      if (f.t === "closing" && typeof f["custodyId"] === "string" && (f["opening"] === null || typeof f["opening"] === "string")) { void closeFace(channel, door, f["custodyId"], f["opening"]); return; }
       if (f.t === "res") {
         const held = reqs.get(f["id"] as number);
         if (!held) return;
@@ -183,8 +186,18 @@ export function dialBrowserKeeper(a: { readonly idbName: string; readonly port: 
       first();
       moved();
     });
-    channel.send({ t: "hello", offer: {}, life: { id: life } });
+    channel.send({ t: "hello", protocol: KEEPER_PROTOCOL, offer: {}, life: { id: life } });
     return ready;
+  };
+
+  /** The keeper named a lit face closing on `channel`: every listener stops serving it, then this session answers `face.closed`
+   *  with the opening the keeper named, unless that session dropped meanwhile (the keeper then reads the drop). */
+  const closingListeners = new Set<(custodyId: string) => Promise<void> | void>();
+  const closeFace = async (channel: KeeperChannel, door: KeeperSessionDoor, custodyId: string, opening: string | null): Promise<void> => {
+    await Promise.allSettled([...closingListeners].map(async (l) => { await l(custodyId); }));
+    if (state.kind !== "live" || state.channel !== channel) return;
+    try { await door.ask("face.closed", { custodyId, opening }); }
+    catch (e) { console.warn(`[keeper-client] the keeper refused face.closed: ${e instanceof Error ? e.message : String(e)}`); }
   };
 
   const session = async (): Promise<KeeperSessionDoor | null> => {
@@ -233,11 +246,13 @@ export function dialBrowserKeeper(a: { readonly idbName: string; readonly port: 
     session,
     act,
     actNow: (name, args, next) => {
-      setMirror({ ...next(mirror), index: mirror.index });
+      setMirror({ ...(mirror.floors ? { floors: mirror.floors } : {}), ...next(mirror), index: mirror.index });
       void act(name, args).catch((e: unknown) => console.warn(`[keeper-client] the keeper refused ${name}:`, e instanceof Error ? e.message : e));
     },
     mirror: () => mirror,
     route,
+    onClosing: (listener) => { closingListeners.add(listener); return () => { closingListeners.delete(listener); }; },
+    onFloors: (listener) => { floorListeners.add(listener); return () => { floorListeners.delete(listener); }; },
     derived: async (domain) => {
       if ((await session()) === null) return null;
       const child = children[domain];
@@ -253,6 +268,8 @@ export function dialBrowserKeeper(a: { readonly idbName: string; readonly port: 
       takeChildren(null);
       for (const held of acts.values()) held.reject(new PulamaRefused("pulama-keeper-left", "this vessel left its keeper"));
       acts.clear();
+      closingListeners.clear();
+      floorListeners.clear();
       setMirror(EMPTY_MIRROR);
       try { port.close(); } catch { /* already closed */ }
     },

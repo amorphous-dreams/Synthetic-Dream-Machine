@@ -2,7 +2,7 @@
  * realm-labels — A REALM HOLDS ITS WIKIS UNDER THE PET NAME THE OPERATOR GIVES IT (operator ruling 2026-11-19: "The filepath for
  * realms should include their 'pet-name' to match faces."). The label rests local beside the face labels, at
  * `<root>/config/realm-labels/<pet name>.json` (0600), and names the canon realms it holds (`{ id, slug }`: the realm id the
- * vessel's working layer ledger binds for the slug, null until read) and the domain bags beside them. Never a share row, never a
+ * vessel's working layer ledger binds for the slug, null until read) and the domain bags beside them. Never a share entry, never a
  * replicated document. EVERY REALM CARRIES A PET NAME: one minted with none takes its slug, so nothing waits.
  *
  *   RL1 a label round-trips: name, place a wiki (its canon bag rides with it), read back; a second naming says "already"

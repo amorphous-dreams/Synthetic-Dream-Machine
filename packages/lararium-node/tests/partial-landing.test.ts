@@ -26,7 +26,7 @@ describe("judgeStillBeforeWrite", () => {
   test("RED: a mark that moves through every pass refuses after the bounded count", async () => {
     let world = 0, judged = 0;
     const run = judgeStillBeforeWrite({ mark: () => String(world), judge: async () => { judged += 1; world += 1; return reads("complete"); }, refuse });
-    await expect(run).rejects.toThrow(`the board moved through ${LANDING_PASSES} judgements in a row`);
+    await expect(run).rejects.toThrow(`the board moved through ${LANDING_PASSES} judgements in an entry`);
     expect(judged).toBe(LANDING_PASSES);
   });
 

@@ -77,7 +77,7 @@ def test_recall_pairs_blocks_into_exchanges(tmp_path):
 
 
 def _live_turn_keys(coord):
-    # the turn-keys RECALL surfaces (search excludes kapae-muted; taxonomy counts physical rows, so the
+    # the turn-keys RECALL surfaces (search excludes kapae-muted; taxonomy counts physical records, so the
     # kapae contract reads through recall, not status).
     return {m["metadata"].get("lar_turn_key") for m in coord.recall("turn", 20)["matches"]}
 
@@ -681,7 +681,7 @@ def test_analyze_lens_routes_each_lens_to_its_own_wire_verb(monkeypatch):
     _, tool, calls = _routed_tools(monkeypatch)
     for lens, wire in ANALYZE_LENSES.items():
         calls.clear()
-        out = tool("analyze")(lens=lens, **({"rows": [[1.0, 2.0]]} if "signal" in ANALYZE_LENS_READS[lens] else {}))
+        out = tool("analyze")(lens=lens, **({"samples": [[1.0, 2.0]]} if "signal" in ANALYZE_LENS_READS[lens] else {}))
         assert out["lens"] == lens                                  # every answer echoes the lens it applied
         assert calls[-1][0].replace("-", "_") == wire               # the lens chooses; the wire verb stays its own
 
@@ -746,7 +746,7 @@ def test_analyze_refuses_an_argument_its_lens_never_reads(monkeypatch):
     # The lens reads only its own arguments (the CLI refuses a stray flag by name); the seat reads the same table.
     from lares_mcp import SeatArgumentRefused
     _, tool, calls = _routed_tools(monkeypatch)
-    for lens, stray in (("couple", {"spectral": True}), ("changes", {"rows": [[1.0]]}),
+    for lens, stray in (("couple", {"spectral": True}), ("changes", {"samples": [[1.0]]}),
                         ("forecast", {"names": ["a"]}), ("rhythm", {"halves": "4,8"}), ("square", {"repour": True})):
         with pytest.raises(SeatArgumentRefused) as refused:
             tool("analyze")(lens=lens, **stray)
@@ -944,7 +944,7 @@ def test_act_runs_a_seat_act_with_no_new_tool_and_returns_a_plain_answer_unchang
     # its Python spelling; a shared default the handler takes no word for stays at the vessel); an address the vessel
     # answers itself comes back as spoken, one line on the wire; the tool list stays five.
     dates, render, follows = "lar:///oracle.calendar.dates", "lar:///engine.wiki.renders", "lar:///engine.status.follows"
-    plain = {"has": f"<<~ has name=`{follows}`>>", "rows": []}
+    plain = {"has": f"<<~ has name=`{follows}`>>", "entries": []}
 
     def answer(verb, args):
         if verb == "call" and args["verb"] == dates:

@@ -5,24 +5,26 @@ import {
   readFloorManifest, resolveFloor, type FloorManifest,
 } from "../src/floor-manifest.js";
 import { restFloor } from "./floor-cut-fixture.js";
+import { canonText } from "../src/floor-envelope.js";
+import { FLOOR_MANIFEST_BLOB_ID, FLOOR_MANIFEST_FORMAT, FLOOR_MANIFEST_MIME } from "../src/floor-manifest.js";
 
-const rows = {
+const entries = {
   "lar:///ha.ka.ba/lares/api/probe": { tiddler: { title: "lar:///ha.ka.ba/lares/api/probe", text: "probe" } },
   "lar:///ha.ka.ba/lares/api/second": { tiddler: { title: "lar:///ha.ka.ba/lares/api/second", text: "second" } },
 };
-const manifest: FloorManifest = { format: "lararium-floor", engine: "engine", plugins: "f".repeat(64), records: { lararium: "b".repeat(64), lares: "a".repeat(64), sdm: "c".repeat(64) } };
+const manifest: FloorManifest = { format: "lararium-floor-manifest", engine: "engine", plugins: "f".repeat(64), records: { lararium: "b".repeat(64), lares: "a".repeat(64), sdm: "c".repeat(64) } };
 
 describe("floor manifest and record indexes", () => {
-  test("cuts one canonical index per bag whatever the row order, and refuses a key/title split", () => {
-    const a = cutFloorBag(rows), b = cutFloorBag(Object.fromEntries(Object.entries(rows).reverse()));
+  test("cuts one canonical index per bag whatever the entry order, and refuses a key/title split", () => {
+    const a = cutFloorBag(entries), b = cutFloorBag(Object.fromEntries(Object.entries(entries).reverse()));
     expect(a.index.bytes).toEqual(b.index.bytes); expect(a.index.cid).toBe(b.index.cid);
     expect(JSON.parse(new TextDecoder().decode(a.index.bytes))).toMatchObject({ format: "lararium-floor-index" });
     expect(a.envelopes.map((e) => e.cid)).toEqual(b.envelopes.map((e) => e.cid));
-    expect(() => cutFloorBag({ wrong: rows["lar:///ha.ka.ba/lares/api/probe"]! })).toThrow();
+    expect(() => cutFloorBag({ wrong: entries["lar:///ha.ka.ba/lares/api/probe"]! })).toThrow();
   });
   test("an index reads back by its CID and never throws on malformed bytes", () => {
-    const { index } = cutFloorBag(rows);
-    expect(Object.keys((readFloorIndex(index.bytes, index.cid) as { index: object }).index).sort()).toEqual(Object.keys(rows).sort());
+    const { index } = cutFloorBag(entries);
+    expect(Object.keys((readFloorIndex(index.bytes, index.cid) as { index: object }).index).sort()).toEqual(Object.keys(entries).sort());
     const flipped = index.bytes.slice(); flipped[0]! ^= 1;
     expect(readFloorIndex(flipped, index.cid)).toMatchObject({ refusal: "floor-index-cid-mismatch" });
     // Garbage under its OWN cid passes the rehash and fails the read: malformed, never a mismatch.
@@ -30,12 +32,25 @@ describe("floor manifest and record indexes", () => {
     expect(readFloorIndex(garbage, sha256HexBytesSync(garbage))).toMatchObject({ refusal: "floor-index-malformed" });
     expect(readFloorIndex(garbage, "0".repeat(64))).toMatchObject({ refusal: "floor-index-cid-mismatch" });
   });
+  test("★ the manifest encodes as its index and envelopes encode — one canonical encoding, keys sorted at every depth ★", () => {
+    const text = new TextDecoder().decode(floorManifestBytes(manifest));
+    expect(text).toBe(canonText(manifest));
+    expect(text.startsWith('{"engine":')).toBe(true);
+    // The fixed-order spelling (format first) reads as other bytes, so it refuses.
+    const fixedOrder = JSON.stringify({ format: manifest.format, engine: manifest.engine, plugins: manifest.plugins, records: manifest.records });
+    expect(readFloorManifest(new TextEncoder().encode(fixedOrder))).toMatchObject({ refusal: "floor-manifest-malformed" });
+  });
+  test("one word names the manifest's shape: its format, its mime and its seed blob id all read floor-manifest", () => {
+    expect(FLOOR_MANIFEST_FORMAT).toBe("lararium-floor-manifest");
+    expect(FLOOR_MANIFEST_BLOB_ID).toBe("floor-manifest");
+    expect(FLOOR_MANIFEST_MIME).toBe("application/vnd.lararium.floor-manifest+json");
+  });
   test("round-trips canonical manifest bytes and names each refusal", () => {
     const bytes = floorManifestBytes(manifest);
     expect(readFloorManifest(bytes)).toEqual({ manifest }); expect(floorManifestCid(manifest)).toMatch(/^[0-9a-f]{64}$/);
     const cases = [
       ['{"format":"unknown"}', "floor-manifest-format"],
-      ['{"format":"lararium-floor"}', "floor-manifest-malformed"],
+      ['{"format":"lararium-floor-manifest"}', "floor-manifest-malformed"],
       // A house canon without the system canon reads malformed: lares and lararium stand in every floor.
       [JSON.stringify({ ...manifest, records: { sdm: "c".repeat(64) } }), "floor-manifest-malformed"],
       // Unsorted slugs differ from the canonical bytes.
@@ -65,12 +80,12 @@ describe("floor manifest and record indexes", () => {
     }
   });
   test("resolves a floor by its indexes and envelopes, naming a pending envelope and corrupt content", async () => {
-    const sdmRows = { "lar:///ha.ka.ba/sdm/probe": { tiddler: { title: "lar:///ha.ka.ba/sdm/probe", text: "sdm" } } };
+    const sdmEntries = { "lar:///ha.ka.ba/sdm/probe": { tiddler: { title: "lar:///ha.ka.ba/sdm/probe", text: "sdm" } } };
     const map = new Map<string, Uint8Array>();
-    const cut = restFloor(map, { engine: "engine", plugins: "f".repeat(64), bags: { lares: rows, lararium: {}, sdm: sdmRows } });
+    const cut = restFloor(map, { engine: "engine", plugins: "f".repeat(64), bags: { lares: entries, lararium: {}, sdm: sdmEntries } });
     const read = (key: string) => Promise.resolve(map.get(key) ?? null);
     // One bag per house-canon slug: sdm reads beside the system canon, every record opened from its own envelope.
-    expect(await resolveFloor(cut.manifestCid, read)).toMatchObject({ rows: { lares: rows, lararium: {}, sdm: sdmRows } });
+    expect(await resolveFloor(cut.manifestCid, read)).toMatchObject({ entries: { lares: entries, lararium: {}, sdm: sdmEntries } });
     const envelope = cut.bags["sdm"]!.envelopes[0]!;
     map.delete(envelope.cid);
     expect(await resolveFloor(cut.manifestCid, read)).toMatchObject({ refusal: "floor-envelope-pending", reason: expect.stringContaining("lar:///ha.ka.ba/sdm/probe") });

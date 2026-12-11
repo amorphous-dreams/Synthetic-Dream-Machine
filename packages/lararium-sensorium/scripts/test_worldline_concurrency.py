@@ -73,11 +73,11 @@ def test_fork_conflict_guard_holds_under_concurrent_processes():
         # …and the STORE agrees: the child holds exactly one OPEN fork-parent. This is the invariant
         # `_up_parent` depends on — two open fork-parents make worldline membership nondeterministic.
         store = WorldlineStore(palace)
-        rows = store._conn.execute(
+        entries = store._conn.execute(
             "SELECT frm FROM worldline_edges WHERE to_node=? AND relation='fork' AND valid_to IS NULL",
             ("shared-child",),
         ).fetchall()
-        assert len(rows) == 1, f"child must hold exactly ONE open fork-parent, holds {len(rows)}: {rows}"
+        assert len(entries) == 1, f"child must hold exactly ONE open fork-parent, holds {len(entries)}: {entries}"
 
 
 def test_cycle_guard_holds_under_concurrent_processes():

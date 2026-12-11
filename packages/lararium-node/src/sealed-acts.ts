@@ -1,36 +1,36 @@
 /**
- * sealed-acts — THE TABLE OF ACTS that read or write a vessel's sealed rows on behalf of a command.
+ * sealed-acts — THE TABLE OF ACTS that read or write a vessel's sealed records on behalf of a command.
  *
  * ── WHY AN ACT NEVER RIDES A STORE VERB ─────────────────────────────────────────────────────────
  * A store verb's output lands in the daemon's document as an outcome, in the clear, and the digest of its
- * arguments lands in its verdict row. A roster key, a pet-name or a handle-book snapshot on that road would leave
- * its sealed row and rest in an unsealed document. So these acts ride the CUSTODY DOOR (`custody-frames`, the
+ * arguments lands in its verdict record. A roster key, a pet-name or a handle-book snapshot on that road would leave
+ * its sealed record and rest in an unsealed document. So these acts ride the CUSTODY DOOR (`custody-frames`, the
  * `act` frame): the vessel's main thread runs the act against the holder a person already unlocked, and the
  * answer returns to the one caller on the owner-only socket and nowhere else.
  *
  * ── ONE TABLE, TWO CALLERS ──────────────────────────────────────────────────────────────────────
- * A standing vessel runs an act from its custody door. A command with no vessel standing runs the SAME row in
- * its own process, and its own key session opens at the first sealed row the act touches. Either way the row
+ * A standing vessel runs an act from its custody door. A command with no vessel standing runs the SAME record in
+ * its own process, and its own key session opens at the first sealed record the act touches. Either way the record
  * below decides what the act reads, writes and answers; no caller holds a second copy of the law.
  *
  * ── WHAT BOUNDS AN ACT ──────────────────────────────────────────────────────────────────────────
  *   · The table names every act. A name outside it refuses `unknown-act`, by name.
- *   · Each row names its arguments and their types. An argument the row does not name refuses `bad-args`, so a
- *     frame carries nothing a row did not ask for; no row asks for a credential of this vessel, and nothing a row
- *     takes opens the vessel key. A row that reads a face's root takes that face's WARD route for its one act (`ward`),
- *     which opens the face's ward key alone and refuses by name where it does not. The restore's two rows take a BUNDLE's own key, which a person's route already
+ *   · Each record names its arguments and their types. An argument the record does not name refuses `bad-args`, so a
+ *     frame carries nothing a record did not ask for; no record asks for a credential of this vessel, and nothing a record
+ *     takes opens the vessel key. A record that reads a face's root takes that face's WARD route for its one act (`ward`),
+ *     which opens the face's ward key alone and refuses by name where it does not. The restore's two records take a BUNDLE's own key, which a person's route already
  *     opened in the command's process: it opens that one bundle's body and nothing this vessel holds.
  *   · An act answers a plain record for its caller to print. The door logs the act's name and how it ended, and
  *     never an argument, an answer or a refusal's own words.
- *   · No row hands out a root seed, a vessel key, the vessel's key session, or anything that rebuilds one: the
+ *   · No record hands out a root seed, a vessel key, the vessel's key session, or anything that rebuilds one: the
  *     recovery split, whose shares rebuild a root, runs in a command's own process alone and never here. A
  *     backup's cut, which does hand a root off the vessel sealed, rides a frame of its own that asks the vessel's
- *     route again (`custody-frames`, `backup`). The restore's two rows take a root IN, sealed; neither answers one.
- *   · No row signs whatever it gets handed. The row that signs a charter roll as a seat (`seal.sign`) reads the
- *     charter that stands and signs only a roll its standing head licenses; the crossing rows take no image at
+ *     route again (`custody-frames`, `backup`). The restore's two records take a root IN, sealed; neither answers one.
+ *   · No record signs whatever it gets handed. The record that signs a charter roll as a seat (`seal.sign`) reads the
+ *     charter that stands and signs only a roll its standing head licenses; the crossing records take no image at
  *     all, and sign the crossing that stands open.
- *   · No row answers a seat's key. The genesis arming mints a chair's key behind this door and answers its public
- *     half; the retirement row removes only a seat key nothing needs. ONE STATED EXCEPTION takes a key IN: the roll's
+ *   · No record answers a seat's key. The genesis arming mints a chair's key behind this door and answers its public
+ *     half; the retirement record removes only a seat key nothing needs. ONE STATED EXCEPTION takes a key IN: the roll's
  *     arming takes the cold keys a person typed back from their cards, each of which the standing head committed,
  *     adopts each as its chair's seat key, and answers public halves alone.
  *
@@ -146,7 +146,7 @@ export interface PersonaSelvesPlane {
 
 export type SealedActRefusalReason = "unknown-act" | "bad-args" | "act-refused" | "face-provisional";
 
-/** An act that refuses: the table names no such act, the arguments miss the row's shape, or the row said no. */
+/** An act that refuses: the table names no such act, the arguments miss the record's shape, or the record said no. */
 export class SealedActRefused extends Error {
   override readonly name = "SealedActRefused";
   /** The refusal's own class where the act names one (`none-worn`, `name-one`): the one log line carries it, never the message. */
@@ -162,11 +162,11 @@ type Kind<T> = { readonly label: string; readonly read: (v: unknown) => T | unde
 const HEX = /^(?:[0-9a-fA-F]{2})+$/;
 /** The longest image `seal.sign` takes, in bytes: a charter roll or a crossing record, never a document. */
 export const SIGN_IMAGE_LIMIT = 64 * 1024;
-/** The longest text argument any row takes, in characters: a carriage fits well inside. */
+/** The longest text argument any record takes, in characters: a carriage fits well inside. */
 export const TEXT_ARG_LIMIT = 256 * 1024;
-/** The longest label a row takes (a pet-name, a Handle, a chair, a witness's note), in characters. */
+/** The longest label a record takes (a pet-name, a Handle, a chair, a witness's note), in characters. */
 export const LABEL_ARG_LIMIT = 512;
-/** The largest handle-book snapshot a row takes, as the characters of its JSON spelling. */
+/** The largest handle-book snapshot a record takes, as the characters of its JSON spelling. */
 export const SNAPSHOT_ARG_LIMIT = 4 * 1024 * 1024;
 
 const label: Kind<string> = { label: `a non-empty string, ${LABEL_ARG_LIMIT} characters at most`, read: (v) => (typeof v === "string" && v.length > 0 && v.length <= LABEL_ARG_LIMIT ? v : undefined) };
@@ -209,7 +209,7 @@ const selfName: Kind<PersonaSelfNameKind> = {
 };
 const flag: Kind<boolean> = { label: "true or false", read: (v) => (typeof v === "boolean" ? v : undefined) };
 const HEX64 = /^[0-9a-f]{64}$/;
-/** The most seat keys one row takes: a roster and the set beside it fit well inside. */
+/** The most seat keys one record takes: a roster and the set beside it fit well inside. */
 export const SEAT_KEYS_ARG_LIMIT = 128;
 /** The most cards one roll takes: one per chair of a charter. */
 export const COLD_CARDS_ARG_LIMIT = 64;
@@ -223,7 +223,7 @@ const seatKeys: Kind<string[]> = {
   label: `a list of seats' public keys, each 64 lower hex, ${SEAT_KEYS_ARG_LIMIT} at most`,
   read: (v) => (Array.isArray(v) && v.length <= SEAT_KEYS_ARG_LIMIT && v.every((k) => typeof k === "string" && HEX64.test(k)) ? [...(v as string[])] : undefined),
 };
-/** The largest sealed bundle body a row takes, as the characters of its base64 spelling. */
+/** The largest sealed bundle body a record takes, as the characters of its base64 spelling. */
 export const BUNDLE_BODY_ARG_LIMIT = 16 * 1024 * 1024;
 const BASE64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
 const sealedBody: Kind<Uint8Array> = {
@@ -253,7 +253,7 @@ const heardSeats: Kind<string[]> = {
 };
 const optional = <T>(k: Kind<T>): Kind<T> & { readonly optional: true } => ({ ...k, optional: true });
 /** A face's WARD route for this one act (seat-harness#/the-ward): a passphrase or paper credentials. It opens the face's ward key for
- *  the act and nothing else; no vessel key, no face key. A row that reads the root seed takes it, and refuses by name without it. */
+ *  the act and nothing else; no vessel key, no face key. A record that reads the root seed takes it, and refuses by name without it. */
 const ward: Kind<WardCredential> = { label: "the face's ward route for this act (passphrase or paper credentials)", read: (v) => wardCredentialOfArgs(v) };
 
 type Shape = Readonly<Record<string, Kind<unknown>>>;
@@ -263,18 +263,18 @@ type ArgsOf<S extends Shape> = {
   readonly [K in keyof S as S[K] extends { optional: true } ? K : never]?: S[K] extends Kind<infer T> ? T : never;
 };
 
-interface ActRow {
+interface ActEntry {
   readonly shape: Shape;
   readonly run: (args: never, ctx: SealedActContext) => Promise<Answer>;
 }
 
-const act = <S extends Shape>(shape: S, run: (args: ArgsOf<S>, ctx: SealedActContext) => Promise<Answer>): ActRow =>
-  Object.freeze({ shape, run: run as ActRow["run"] });
+const act = <S extends Shape>(shape: S, run: (args: ArgsOf<S>, ctx: SealedActContext) => Promise<Answer>): ActEntry =>
+  Object.freeze({ shape, run: run as ActEntry["run"] });
 
-/** A row's own refusal: what the act found, in words its caller prints. */
+/** A record's own refusal: what the act found, in words its caller prints. */
 const refuse = (message: string): SealedActRefused => new SealedActRefused("act-refused", message);
 
-/** The persona plane an act writes, or the refusal that names why no plane stands. A plane stands before any row opens. */
+/** The persona plane an act writes, or the refusal that names why no plane stands. A plane stands before any record opens. */
 function planeOf(ctx: SealedActContext): PersonaSelvesPlane {
   if (!ctx.personaSelves) throw refuse("no persona plane stands here: the names rest on this vessel alone until a vessel with a lit face stands unlocked");
   return ctx.personaSelves;
@@ -287,7 +287,7 @@ async function heldFace(handleIndex: number): Promise<void> {
   }
 }
 
-/** One of a face's two riding names as its sealed row holds it; undefined where the row holds none (or an empty one). */
+/** One of a face's two riding names as its sealed record holds it; undefined where the record holds none (or an empty one). */
 async function sealedSelfName(handleIndex: number, name: PersonaSelfNameKind): Promise<string | undefined> {
   const held = name === "petname"
     ? await (await makeNodePersonaPetnameStore()).get(handleIndex)
@@ -321,10 +321,10 @@ async function hostOrRefuse<T>(run: Promise<T>): Promise<T> {
 
 /**
  * A ROLL WAITS ON ITS PRIOR ANCHOR at this door too (operator ruling 2026-10-15). The roll's two opens, `seat.arm-roll`
- * and `roll-circle.open`, ask the check the store row answers, against the store the composition lends, before any
+ * and `roll-circle.open`, ask the check the store record answers, against the store the composition lends, before any
  * card reads; so a caller who drives either act straight through this door meets the same refusal the command's own
  * open meets. A door that lends no store (a herm floor, a vector's bare context) reads no board, and the command's
- * open still asks its store row.
+ * open still asks its store record.
  */
 async function priorAnchorOrRefuse(ctx: SealedActContext, aid?: string): Promise<void> {
   const store = ctx.hosting;
@@ -357,7 +357,7 @@ async function enrolOrRefuse<T>(run: Promise<T>): Promise<T> {
  * the custody door's own `act` frame refuses them `face-act-rides-a-session`. Every other act stays at the custody
  * door, acting as the place under a human unlock (hands-spine-lane#/watch names each and why):
  * `face.resolve` chooses the face and cannot ride the session it chooses; the seat, seal, cofound and roll-circle
- * acts are the charter's seats; petname.* and declaration.* write the place's sealed rows naming its faces (the face's
+ * acts are the charter's seats; petname.* and declaration.* write the place's sealed records naming its faces (the face's
  * plane takes a name only by `selves.carry`); the persona reads (`roots`, `recovery-contact.show`, `provisional`, `head`) and
  * `selves.read`, `walk.state`, `host.state`, `carriage.readings` and `crossing.state` sign no face's key, and
  * `persona.view` signs as a held chair (a seat key), never as a face; crossing.open/bind/seal are the charter's rite; `walk.invite` and `host.invite` hand the place's wallet;
@@ -372,11 +372,11 @@ export const SESSION_ACTS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * THE TABLE. Each row: the arguments it takes, and the act. A row answers what its command prints.
+ * THE TABLE. Each record: the arguments it takes, and the act. A record answers what its command prints.
  *
  *   persona.roots         the roster: each held handle-index with its root's public key, and the orphans
  *   face.resolve          the face a command acts as: the one named, else the one face standing open (`worn`: else the mounted face)
- *   seat.held             which of the public keys asked this vessel holds a seat key for: a reading of row names
+ *   seat.held             which of the public keys asked this vessel holds a seat key for: a reading of record names
  *   seat.arm-genesis      give each chair that stands a seat key minted behind this door, and answer the roster;
  *                         the command mints each chair's next key as a card in its own process; it writes no charter
  *   seat.arm-roll         take the cards a person typed back, adopt each revealed key the standing head committed
@@ -404,17 +404,17 @@ export const SESSION_ACTS: ReadonlySet<string> = new Set([
  *   roll-circle.abandon   drop this vault's open circle for one Nexus, and retire the seats it contributed
  *   roll-circle.file      file the rolled charter a complete circle mints, beside the seed, and retire the closed seats
  *   crossing.*            the growth rite's steps over the crossing that stands open: state, open, bind, sign,
- *                         witness, seal. A hand names itself; the row reads what it signs off its own sealed row
+ *                         witness, seal. A hand names itself; the record reads what it signs off its own sealed record
  *   carriage.accept       sign this operator's own consent to one Nexus's carriage, under the face's leaf for it
  *   carriage.readings     one reading per charter this vessel holds: whether a kept consent or a seated chair carries it
  *   petname.*             this vessel's own private labels for its faces
  *   declaration.*         each face's declared Handle, seat claim and chair label
  *   selves.read           each carried face as its own selves record names it, and where those records rest
- *   selves.carry          carry ONE name of one held face from its sealed row up to that face's own selves record; the
+ *   selves.carry          carry ONE name of one held face from its sealed record up to that face's own selves record; the
  *                         frame names the face and which name, and never the name itself, so a record takes only what a
- *                         sealed row holds. `fill` lands it only where the record never held that name. A record that
+ *                         sealed record holds. `fill` lands it only where the record never held that name. A record that
  *                         rests clear, or stays shut until its face lifts, takes no name, and the carry refuses by that rest
- *   selves.clear          clear ONE name of one held face in its record, once its sealed row holds that name no more
+ *   selves.clear          clear ONE name of one held face in its record, once its sealed record holds that name no more
  *   island.state          read the standing daemon island
  *   island.restart        reopen the standing daemon island
  *   walk.state            where this vessel walks: per hearth, the Nexus, the grant it holds and its wallet's count
@@ -424,9 +424,9 @@ export const SESSION_ACTS: ReadonlySet<string> = new Set([
  *   host.roll             roll the hosting epoch in one Nexus and land the new act on this hearth's hosting doc
  *   host.invite           mint this hearth's own invite at the current epoch; the answer returns to the one caller
  *   handle-book.load|save the recogniser's private memory, as one snapshot
- *   bundle.restore        bring ONE face back from its backup bundle, as a recovery act: the row takes the bundle's
+ *   bundle.restore        bring ONE face back from its backup bundle, as a recovery act: the record takes the bundle's
  *                         body still sealed and the bundle key, opens the body behind this door, and lands the face
- *                         at a NEW seat (`face-bundle-restore`). A root comes IN through this row; nothing of it
+ *                         at a NEW seat (`face-bundle-restore`). A root comes IN through this record; nothing of it
  *                         answers. A refusal answers its own name (`refused`) and moves nothing
  *   bundle.import         land a bundle's memory section on the restored seat: the standing vessel, wearing that
  *                         face, hands the section to its daemon island's import door. A command running the act in
@@ -436,7 +436,7 @@ export const SESSION_ACTS: ReadonlySet<string> = new Set([
 export const SEALED_ACTS = Object.freeze({
   "persona.roots": act({}, async () => {
     const lines = await listPersonaRosterLines();
-    // EACH ROOT NAMES ITS PERSONAGROUP where its face stands open (its anchors row reads); a shut face names none, so a rite
+    // EACH ROOT NAMES ITS PERSONAGROUP where its face stands open (its anchors record reads); a shut face names none, so a rite
     // reads a group off `persona list json=true` and never off a projection.
     const groupOf = async (handleIndex: number): Promise<string | null> =>
       (await loadIdentityAnchors(handleIndex).catch(() => null))?.personaGroupId ?? null;
@@ -456,8 +456,8 @@ export const SEALED_ACTS = Object.freeze({
     catch (err) { if (err instanceof FaceNotNamed) throw new SealedActRefused("act-refused", err.message, err.klass); throw err; }
   }),
   // THE SEATS' OWN KEYS (`seal-ceremony`, `seat-key-store`). A chair's keys mint behind this door and never cross
-  // it: the arming rows answer public halves, the roster to write and a digest, and the charter's own writer stays
-  // with the rite. The retirement row removes only what its licence allows, whatever a caller names.
+  // it: the arming records answer public halves, the roster to write and a digest, and the charter's own writer stays
+  // with the rite. The retirement record removes only what its licence allows, whatever a caller names.
   "seat.held": act({ keys: seatKeys }, async (a) => ({ held: heldSeatsAmong(a.keys) })),
   "seat.arm-genesis": act({ threshold: optional(count) }, async (a) => ({
     ...(await ceremonyOrRefuse(armGenesis(a.threshold !== undefined ? { threshold: a.threshold } : {}))),
@@ -471,8 +471,8 @@ export const SEALED_ACTS = Object.freeze({
   "seat.readback-stand-in": act({}, async () => ({ standIn: await readBackStandsIn() })),
   "seat.retire": act({ keys: seatKeys }, async (a) => ({ ...(await ceremonyOrRefuse(retireSeats(a.keys))) })),
   // THE SEAL CEREMONY'S HANDS (`seal-ceremony`). A seat signs a roll only when the charter that stands licenses
-  // it, and marks a crossing only through the rite's own steps, which read the crossing that stands open. No row
-  // takes a crossing record's bytes from its caller, and the roll row reads the standing head before it signs.
+  // it, and marks a crossing only through the rite's own steps, which read the crossing that stands open. No record
+  // takes a crossing record's bytes from its caller, and the roll record reads the standing head before it signs.
   "seal.sign": act({ seat: seatKey, image }, async (a) => ({
     ...(await ceremonyOrRefuse(signLicensedSealRoll(a.seat, Uint8Array.from(Buffer.from(a.image, "hex"))))),
   })),
@@ -562,15 +562,15 @@ export const SEALED_ACTS = Object.freeze({
     return {};
   }),
 
-  // THE FLEET MIRROR. A face's two own names rest on their sealed rows on this vessel and ride that face's own selves
+  // THE FLEET MIRROR. A face's two own names rest on their sealed records on this vessel and ride that face's own selves
   // record to its other vessels (persona-selves-sealed): a document of its own beside the clear plane, sealed under the
   // face's key group. The record lives in this thread's own Repo, so the write needs no vessel key and no worker; it
   // rides THIS door because a pet-name on a store verb would rest in the daemon's document as an outcome and a receipt
-  // digest, and because a locked vessel shuts every fleet lane. A carry reads the name off its sealed row itself: a frame
-  // names a face and which name, and no name. Each row acts for a face this vessel holds a root for and on that face's
-  // own record alone; a carry needs the row to hold the name and a clear needs it gone, so neither act moves a record
-  // past what the sealed row says. A carry lands only in a record whose rest seals: a name on a clear rest would leave
-  // its sealed row for a document any holder of the disk reads, and a shut record opens for no one until its face lifts.
+  // digest, and because a locked vessel shuts every fleet lane. A carry reads the name off its sealed record itself: a frame
+  // names a face and which name, and no name. Each record acts for a face this vessel holds a root for and on that face's
+  // own record alone; a carry needs the record to hold the name and a clear needs it gone, so neither act moves a record
+  // past what the sealed record says. A carry lands only in a record whose rest seals: a name on a clear rest would leave
+  // its sealed record for a document any holder of the disk reads, and a shut record opens for no one until its face lifts.
   "selves.read": act({}, async (_a, ctx) => {
     const plane = planeOf(ctx);
     return { selves: (await plane.read()).map((s) => ({ ...s })), rest: plane.rest };
@@ -579,10 +579,10 @@ export const SEALED_ACTS = Object.freeze({
     const plane = planeOf(ctx);
     await heldFace(a.handleIndex);
     const rest = await plane.restOf(a.handleIndex);
-    if (rest === "shut") throw refuse(`h${a.handleIndex}'s selves record stays sealed until its face lifts on this vessel, so its names stay on their sealed rows; they ride once it lifts`);
-    if (rest === "clear") throw refuse(`h${a.handleIndex}'s selves record rests in the clear on this vessel's disk, so its names stay on their sealed rows; they ride once that rest seals`);
+    if (rest === "shut") throw refuse(`h${a.handleIndex}'s selves record stays sealed until its face lifts on this vessel, so its names stay on their sealed records; they ride once it lifts`);
+    if (rest === "clear") throw refuse(`h${a.handleIndex}'s selves record rests in the clear on this vessel's disk, so its names stay on their sealed records; they ride once that rest seals`);
     const held = await sealedSelfName(a.handleIndex, a.name);
-    if (held === undefined) throw refuse(`the sealed row holds no ${a.name} for h${a.handleIndex}, so nothing carries; a name cleared here clears on the plane by \`selves.clear\``);
+    if (held === undefined) throw refuse(`the sealed record holds no ${a.name} for h${a.handleIndex}, so nothing carries; a name cleared here clears on the plane by \`selves.clear\``);
     const { written, plane: stands } = await plane.write(a.handleIndex, a.name, held, a.fill === true ? { fill: true } : {});
     if (!stands) throw refuse(`this vessel carries no selves record for h${a.handleIndex}, so its names rest here alone`);
     return { carried: written };
@@ -590,7 +590,7 @@ export const SEALED_ACTS = Object.freeze({
   "selves.clear": act({ handleIndex: index, name: selfName }, async (a, ctx) => {
     const plane = planeOf(ctx);
     await heldFace(a.handleIndex);
-    if ((await sealedSelfName(a.handleIndex, a.name)) !== undefined) throw refuse(`the sealed row still holds a ${a.name} for h${a.handleIndex}; clear it there first`);
+    if ((await sealedSelfName(a.handleIndex, a.name)) !== undefined) throw refuse(`the sealed record still holds a ${a.name} for h${a.handleIndex}; clear it there first`);
     const { written, plane: stands } = await plane.write(a.handleIndex, a.name, "");
     if (!stands) throw refuse(`this vessel carries no selves record for h${a.handleIndex}, so nothing clears beyond it`);
     return { cleared: written };
@@ -618,7 +618,7 @@ export const SEALED_ACTS = Object.freeze({
   }),
   "walk.invite": act({}, async () => ({ ...(await walkOrRefuse(runWalkInvite())) })),
 
-  // THE HEARTH'S HOSTING. Its state, its spend rows and its carriage rest sealed (`hosting-store`,
+  // THE HEARTH'S HOSTING. Its state, its spend records and its carriage rest sealed (`hosting-store`,
   // `hosting-carry`), so its three doors ride this door: a bearer invite as a verb's outcome would rest in the
   // daemon's document in the clear. A roll lands its act on the store the composition lends, and tells it so.
   "host.state": act({}, async () => ({ nexuses: (await runHostState({ sealHome: larSealHome() })).map((n) => ({ ...n })) })),
@@ -719,7 +719,7 @@ export const SEALED_ACTS = Object.freeze({
       throw err;
     } finally { a.key.fill(0); }
   }),
-} satisfies Record<string, ActRow>);
+} satisfies Record<string, ActEntry>);
 
 export type SealedActName = keyof typeof SEALED_ACTS;
 
@@ -730,7 +730,7 @@ export function isSealedActName(name: unknown): name is SealedActName {
   return typeof name === "string" && Object.prototype.hasOwnProperty.call(SEALED_ACTS, name);
 }
 
-/** Read `raw` against a row's shape: every named argument typed, none beside them. */
+/** Read `raw` against a record's shape: every named argument typed, none beside them. */
 function readArgs(name: string, shape: Shape, raw: unknown): Record<string, unknown> {
   if (raw !== undefined && (raw === null || typeof raw !== "object" || Array.isArray(raw))) {
     throw new SealedActRefused("bad-args", `${name}: the arguments read as no record`);
@@ -753,19 +753,19 @@ function readArgs(name: string, shape: Shape, raw: unknown): Record<string, unkn
 }
 
 /**
- * Run one act of the table. An unknown name refuses `unknown-act`; arguments that miss the row's shape refuse
- * `bad-args`; both refuse before any row opens. A custody refusal (`CustodyLocked`, `CustodyRecordUnavailable`) passes
+ * Run one act of the table. An unknown name refuses `unknown-act`; arguments that miss the record's shape refuse
+ * `bad-args`; both refuse before any record opens. A custody refusal (`CustodyLocked`, `CustodyRecordUnavailable`) passes
  * through under its own name.
  */
 export async function runSealedAct(name: unknown, rawArgs: unknown, ctx: SealedActContext): Promise<Answer> {
   if (!isSealedActName(name)) {
     throw new SealedActRefused("unknown-act", `the custody door names no act "${typeof name === "string" ? name.slice(0, 64) : typeof name}"`);
   }
-  const row: ActRow = SEALED_ACTS[name];
-  const args = readArgs(name, row.shape, rawArgs);
-  // A RESTORED FACE that still stands provisional refuses every authority-changing act by one name, from any row.
+  const entry: ActEntry = SEALED_ACTS[name];
+  const args = readArgs(name, entry.shape, rawArgs);
+  // A RESTORED FACE that still stands provisional refuses every authority-changing act by one name, from any record.
   // An act that resolves no face among several refuses by that name too: the command names one (`face=N`).
-  try { return await row.run(args as never, ctx); }
+  try { return await entry.run(args as never, ctx); }
   catch (err) {
     if (err instanceof FaceProvisional) throw new SealedActRefused("face-provisional", err.message);
     if (err instanceof FaceNotNamed) throw refuse(err.message);

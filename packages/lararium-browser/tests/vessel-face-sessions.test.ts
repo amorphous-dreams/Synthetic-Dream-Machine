@@ -15,7 +15,7 @@
  *       another face refuses `face-not-worn`, and `h<N>` never names a face.
  *   VF6 RED `no-custody-slot`: a face with no slot tree admits nothing until a secret's mint binds one (asked as
  *       `bind-first`, naming the face).
- *   VF7 RED the face switch's fence (row `B8`): the switch freezes the session's calls, admits the target face by the
+ *   VF7 RED the face switch's fence (line `B8`): the switch freezes the session's calls, admits the target face by the
  *       session's OWN unlock, fences the old generation (its bookings retire, its acts end), advances the generation and
  *       moves the face; a refused preflight leaves the old face and generation live.
  *   VF8 RED an admission a lock overtakes while it asks refuses `lock-ended` by name: the lock overwrote what it would seat.
@@ -53,7 +53,7 @@ function tab(route: typeof PASS_A | null) {
   const asked: HouseAsk[] = [];
   return { asked, ask: (q: HouseAsk) => { asked.push(q); return Promise.resolve(route); } };
 }
-/** A store with faces A and B founded, each under its own tree and a row of its own, both locked as a fresh worker stands. */
+/** A store with faces A and B founded, each under its own tree and a record of its own, both locked as a fresh worker stands. */
 async function twoFaces(tag: string): Promise<{ idbName: string; a: string; b: string }> {
   const idbName = `face-sessions-${tag}-${crypto.randomUUID()}`;
   const a = face("a"), b = face("b");
@@ -133,7 +133,7 @@ describe("the asker's session seals", () => {
     expect(await house.seal(a1.sessionId, a, async (sealer) => sealer.sessionId), "the sibling of the same face seals").toBe(a2.sessionId);
     await house.close(a2.sessionId, "pagehide");
     let ran = false;
-    await expect(house.seal(a1.sessionId, a, async () => { ran = true; }), "B stands, and B never seals A's row").rejects.toMatchObject({ refusal: "seal-awaits-session" });
+    await expect(house.seal(a1.sessionId, a, async () => { ran = true; }), "B stands, and B never seals A's record").rejects.toMatchObject({ refusal: "seal-awaits-session" });
     expect(ran).toBe(false);
   }, SLOW);
 
@@ -184,7 +184,7 @@ describe("the face on every ask, and the clear that names one", () => {
   }, SLOW);
 });
 
-describe("the face switch (row B8)", () => {
+describe("the face switch (record B8)", () => {
   test("VF7 RED the switch admits the target by the session's own unlock, fences the old generation and advances — a refused preflight leaves A live", async () => {
     const { idbName, a, b } = await twoFaces("switch");
     const p = providers();

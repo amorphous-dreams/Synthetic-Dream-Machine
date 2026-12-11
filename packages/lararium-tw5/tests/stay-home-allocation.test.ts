@@ -8,7 +8,7 @@ const oldLocal = (title: string): boolean => title === "$:/StoryList" || title =
   ["$:/state", "$:/temp", "$:/status", "$:/info/browser"].some((p) => title === p || title.startsWith(`${p}/`));
 
 const store = Array.from({ length: 8000 }, (_, i) =>
-  i % 4 === 0 ? `A plain note ${i}` : i % 4 === 1 ? `$:/config/lares/row-${i}` : `lar:///ha.ka.ba/memory/stream/spirit.${i}`);
+  i % 4 === 0 ? `A plain note ${i}` : i % 4 === 1 ? `$:/config/lares/entry-${i}` : `lar:///ha.ka.ba/memory/stream/spirit.${i}`);
 
 describe("the read door's title check", () => {
   it("answers the device-local filter as before", () => {

@@ -102,7 +102,7 @@ describe("multi-persona-per-vessel (#63)", () => {
     // The roster is the store's OWN explicit written record (no dir-scan), and the mint recorded index 0.
     expect(await listPersonaRoots()).toEqual([0]);
 
-    // No selector row lands; a command naming no face resolves the sole unlocked one.
+    // No selector record lands; a command naming no face resolves the sole unlocked one.
     expect(existsSync(join(idDir, ".active-persona.json")) || readdirSync(idDir).some((f) => f.startsWith(".active-persona"))).toBe(false);
     expect(await resolveFace()).toBe(0);
   });

@@ -16,9 +16,9 @@
  *   A2  an act at a locked holder refuses `custody-locked` and never runs.                           control: unlocked, it runs
  *   A3  an act the table does not name refuses `unknown-act` by name, and the caller's text reaches no log.
  *   A4  a frame that carries any key beside `op`, `act` and `args` (a credential, say) refuses whole, and nothing runs.
- *   A5  arguments outside an act's own shape refuse `bad-args` before any row opens.
+ *   A5  arguments outside an act's own shape refuse `bad-args` before any record opens.
  *   A6  the door logs an act's name and how it ended, and never an argument, an answer or a refusal's words.
- *   A7  an act's fault answers its caller by name (a row that reads torn carries its home, file and reading) and the
+ *   A7  an act's fault answers its caller by name (a record that reads torn carries its home, file and reading) and the
  *       door serves the next frame.
  *   A8  an act waits its turn behind an unlock in flight, and a lock that follows waits behind the act.
  *
@@ -28,7 +28,7 @@
  *   B3  a route that opens no slot refuses `no-slot-opens` with the attempts left, and nothing gets cut; spent
  *       attempts refuse `attempts-spent` carrying `attemptsLeft: 0` and the spent words.                                     control: the right route cuts
  *   B4  a frame that misses its shape, or carries any key beside its four, refuses whole before the holder hears.
- *   B5  a cut that refuses answers its own name; a custody fault answers the row it met.
+ *   B5  a cut that refuses answers its own name; a custody fault answers the record it met.
  *   B6  the door logs how the cut ended and never the route, the bundle key or the sealed body.
  *   B7  a door with no cut wired refuses `backup-unavailable`.
  *
@@ -84,7 +84,7 @@ function harness(opts: {
       return { reading: "no-slot-opens", attemptsLeft: BOUND - spent };
     },
     lock: async () => { unlocked = false; },
-    unlockFace: async (_face: unknown) => ({ reading: "opens", fcid: "00".repeat(16), ordinal: 0, slot: "face-slot" }),
+    unlockFace: async (_face: unknown) => ({ reading: "opens", custodyId: "00".repeat(16), ordinal: 0, slot: "face-slot" }),
     unlockFaces: async () => [],
     unlockedFaces: () => [],
     faceStanding: async () => null,
@@ -227,7 +227,7 @@ describe("the custody door", () => {
 });
 
 describe("the custody door's act frame", () => {
-  /** A door whose acts get counted and answered by a stand-in: the frame's own law, apart from any row. */
+  /** A door whose acts get counted and answered by a stand-in: the frame's own law, apart from any record. */
   function acting(run?: (act: string, args: unknown) => Promise<Record<string, unknown>>) {
     const ran: Array<{ act: string; args: unknown }> = [];
     const h = harness({ runAct: async (act, args) => { ran.push({ act, args }); return run ? run(act, args) : { held: "ANSWER-CANARY" }; } });
@@ -285,13 +285,13 @@ describe("the custody door's act frame", () => {
     expect(h.logs.join("\n")).not.toContain("a-credential-on-an-act");
   });
 
-  test("A5 — arguments outside an act's own shape refuse bad-args before any row opens", async () => {
+  test("A5 — arguments outside an act's own shape refuse bad-args before any record opens", async () => {
     const h = harness({ runAct: (act, args) => runSealedAct(act, args, { kelHead: null, personaSelves: null, walk: null }) });
     await h.send(unlockFrame(RIGHT)).answer;
-    for (const args of [{ handleIndex: 0, petname: "x", passphrase: "an-argument-no-row-named" }, { handleIndex: -1, petname: "x" }, { handleIndex: 0 }, "not-a-record", [1]]) {
+    for (const args of [{ handleIndex: 0, petname: "x", passphrase: "an-argument-no-record-named" }, { handleIndex: -1, petname: "x" }, { handleIndex: 0 }, "not-a-record", [1]]) {
       expect(await h.send({ op: "act", act: "petname.set", args }).answer).toMatchObject({ op: "act", status: "error", refusal: { reason: "bad-args" } });
     }
-    // The harness holder answers every row `locked`: a refusal that reached a row would read otherwise.
+    // The harness holder answers every record `locked`: a refusal that reached a record would read otherwise.
     expect(await h.send({ op: "act", act: "petname.set", args: { handleIndex: 0, petname: "x" } }).answer).not.toMatchObject({ refusal: { reason: "bad-args" } });   // CONTROL: a sound shape passes the table
   });
 
@@ -309,11 +309,11 @@ describe("the custody door's act frame", () => {
     expect(h.logs.slice(-2)).toEqual(["act petname.entries: done", "act petname.set: refused (act-failed)"]);   // CONTROL: the door did log both
   });
 
-  test("A7 — an act's fault answers by name with the row it met, and the door serves the next frame", async () => {
+  test("A7 — an act's fault answers by name with the record it met, and the door serves the next frame", async () => {
     const h = acting(async () => { throw new CustodyRecordUnavailable("identity", ".persona-roster.json", "torn"); });
     await h.send(unlockFrame(RIGHT)).answer;
     expect(await h.send({ op: "act", act: "persona.roots", args: {} }).answer).toMatchObject({
-      op: "act", status: "error", refusal: { reason: "row-unavailable", home: "identity", file: ".persona-roster.json", reading: "torn" },
+      op: "act", status: "error", refusal: { reason: "record-unavailable", home: "identity", file: ".persona-roster.json", reading: "torn" },
     });
     expect(await h.send({ op: "custody" }).answer).toMatchObject({ op: "custody", unlocked: true });
   });
@@ -403,13 +403,13 @@ describe("the custody door's backup frame", () => {
     expect(h.cuts).toEqual([]);
   });
 
-  test("B5 — a cut that refuses answers its own name; a custody fault answers the row it met; the door serves on", async () => {
+  test("B5 — a cut that refuses answers its own name; a custody fault answers the record it met; the door serves on", async () => {
     let fault: Error = new BackupRefused("face-not-worn", "this vessel wears h0");
     const h = cutting(async () => { throw fault; });
     await h.send(unlockFrame(RIGHT)).answer;
     expect(await h.send(backupFrame(RIGHT)).answer).toMatchObject({ op: "backup", status: "error", errorMessage: "this vessel wears h0", refusal: { reason: "face-not-worn" } });
     fault = new CustodyRecordUnavailable("identity", ".persona-roster.json", "torn");
-    expect(await h.send(backupFrame(RIGHT)).answer).toMatchObject({ refusal: { reason: "row-unavailable", home: "identity", file: ".persona-roster.json", reading: "torn" } });
+    expect(await h.send(backupFrame(RIGHT)).answer).toMatchObject({ refusal: { reason: "record-unavailable", home: "identity", file: ".persona-roster.json", reading: "torn" } });
     fault = new Error("the port closed");
     expect(await h.send(backupFrame(RIGHT)).answer).toMatchObject({ refusal: { reason: "backup-failed" } });
     expect(await h.send({ op: "custody" }).answer).toMatchObject({ op: "custody", unlocked: true });
@@ -537,17 +537,26 @@ describe("the census frame", () => {
   // The mount lives for the process: an earlier suite's unlock may leave one, and the census names it (`worn`), so each
   // census here starts with none worn.
   beforeEach(() => { setMountedFace(undefined); });
-  // A held key opens every standing face unless the row names otherwise (`allFacesOpen: false`): the census reads the
+  // A held key opens every standing face unless the record names otherwise (`allFacesOpen: false`): the census reads the
   // standing faces off this house's identity store, so the fake's open set follows that store.
-  const door = (heldSaves?: () => readonly import("@lararium/mesh/sealed-doc-store").HeldSaves[] | null, unlocked = false, allFacesOpen = true) => custodyFrameHandler({
+  const door = (heldSaves?: () => readonly import("@lararium/mesh/sealed-doc-store").HeldSaves[] | null, unlocked = false, allFacesOpen = true, floorStanding?: () => string | null) => custodyFrameHandler({
     holder: {
       isUnlocked: () => unlocked, openedSlot: () => null, attemptsLeft: () => 3,
-      unlockedFaces: () => (unlocked && allFacesOpen ? listFaceCustodyIds().map((f) => f.fcid) : []),
+      unlockedFaces: () => (unlocked && allFacesOpen ? listFaceCustodyIds().map((f) => f.custodyId) : []),
     } as unknown as CustodyHolder,
     testScratch: false, standing: () => "hearth", recompose: async () => ({ standing: "hearth" }), onLog: () => {},
     ...(heldSaves ? { heldSaves } : {}),
+    ...(floorStanding ? { floorStanding } : {}),
   });
   const ask = (handle: ReturnType<typeof door>) => { const { sock, answer } = fakeSock(); expect(handle({ op: "census" }, sock)).toBe(true); return answer; };
+
+  test("the census names the mounted floor and keeps a refused cut visible", async () => {
+    let floor = "last verified checkout floor cid-last stands; checkout cut refused: torn carrier";
+    const read = door(() => [], false, true, () => floor);
+    expect(await ask(read)).toMatchObject({ floor });
+    floor = "verified checkout floor cid-new stands";
+    expect(await ask(read)).toMatchObject({ floor });
+  });
 
   test("N1 — each held document answers by id, refusal, count and bag, and never a body", async () => {
     const held = [{ documentId: "doc-a", refusal: "save-unbooked" as const, saves: 2, bagId: "lar:///ha.ka.ba/bags/notes" }];

@@ -27,9 +27,9 @@ export function seedFloorOf(genesisDir: string): { readonly seedCid: string; rea
   try { bytes = readFileSync(join(genesisDir, "seed.json")); } catch { return { why: `no seed.json reads at ${genesisDir}` }; }
   let seed: Partial<GenesisSeed> | null;
   try { seed = JSON.parse(bytes.toString("utf8")) as Partial<GenesisSeed> | null; } catch { return { why: `the seed at ${genesisDir} reads as no JSON` }; }
-  // The seed stands as plain data (genesis-doc builds it so): its floor row reads as an own entry, never through the prototype.
-  const row = ownEntry(seed?.tiddlers, GENESIS_FLOOR_TIDDLER) as { readonly tiddler?: { readonly cid?: unknown } } | undefined;
-  const floor = row?.tiddler?.cid;
+  // The seed stands as plain data (genesis-doc builds it so): its floor entry reads as an own entry, never through the prototype.
+  const entry = ownEntry(seed?.tiddlers, GENESIS_FLOOR_TIDDLER) as { readonly tiddler?: { readonly cid?: unknown } } | undefined;
+  const floor = entry?.tiddler?.cid;
   if (typeof floor !== "string" || !/^[0-9a-f]{64}$/.test(floor)) return { why: `the seed at ${genesisDir} names no floor (${GENESIS_FLOOR_TIDDLER})` };
   return { seedCid: genesisSeedCid(new Uint8Array(bytes)), seedFloor: floor };
 }

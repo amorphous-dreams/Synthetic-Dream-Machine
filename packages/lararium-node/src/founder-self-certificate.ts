@@ -20,7 +20,7 @@
  * never keeps a record under group A), a vessel that holds no root (a joiner is certified by its root holder, never
  * by itself), a record kept under another root,
  * a face key this vessel does not hold at the scope, a history that does not fold, an issue the mesh refuses, a
- * certificate that names another key than this vessel's custody row, and a grant the root's own key does not read.
+ * certificate that names another key than this vessel's custody record, and a grant the root's own key does not read.
  * Nothing is kept until every check passed. The chain itself (the face key's signature, the withdrawal memory) is
  * checked again at the session open by `openJoinedFaceSession`.
  *
@@ -52,7 +52,7 @@ export const FOUNDER_CERTIFICATE_REFUSALS = [
   "face-key-absent",            // no face key at the scope in custody, or one that answers another key
   "history-unfolded",           // the face's withdrawal history does not fold
   "certificate-refused",        // the mesh refused the request or the issue
-  "certificate-other-vessel",   // a certificate stands at the scope over a key this vessel's custody row does not hold
+  "certificate-other-vessel",   // a certificate stands at the scope over a key this vessel's custody record does not hold
   "grant-unread",               // the root's grant over the face key does not read under the root key
 ] as const;
 export type FounderCertificateRefusal = (typeof FOUNDER_CERTIFICATE_REFUSALS)[number];
@@ -162,7 +162,7 @@ export async function ensureFounderCertificate(
       const issued = await issueCertificate({ request: requested.request, history: fold.memory, apart, custody: nodeFaceKeyCustody });
       if (!("certificate" in issued)) throw new FounderCertificateRefused("certificate-refused", `no certificate issued: ${issued.refusal}.`);
       if (issued.certificate.vesselFaceKey.toLowerCase() !== vesselFaceKey.toLowerCase()) {
-        throw new FounderCertificateRefused("certificate-other-vessel", "the issued certificate names another key than this vessel's custody row.");
+        throw new FounderCertificateRefused("certificate-other-vessel", "the issued certificate names another key than this vessel's custody record.");
       }
       certificate = issued.certificate;
     }

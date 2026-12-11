@@ -62,12 +62,12 @@ async function story(): Promise<string[]> {
 }
 
 async function awaitLive(p: Page): Promise<void> {
-  const row = await p.waitForFunction(() => {
-    const rows = [...document.querySelectorAll("#vessel .row")];
-    const t = rows.find((r) => r.querySelector(".k")?.textContent === "status")?.querySelector(".v")?.textContent ?? "";
+  const line = await p.waitForFunction(() => {
+    const lines = [...document.querySelectorAll("#vessel .line")];
+    const t = lines.find((r) => r.querySelector(".k")?.textContent === "status")?.querySelector(".v")?.textContent ?? "";
     return t.startsWith("live") || t.startsWith("boot failed") ? t : false;
   }, undefined, { timeout: WAIT }).then((h) => h.jsonValue()).catch(() => "never live");
-  expect(row, `${consoleLines.slice(-80).join("\n")}\n--- hearth ---\n${hearth?.bootLog().slice(-3000)}`).toMatch(/^live/);
+  expect(line, `${consoleLines.slice(-80).join("\n")}\n--- hearth ---\n${hearth?.bootLog().slice(-3000)}`).toMatch(/^live/);
   await p.waitForFunction(() => {
     const pane = document.querySelector("#projection")?.shadowRoot?.querySelector(".lar-projection");
     return pane !== null && pane !== undefined && pane.childElementCount > 0;
@@ -119,11 +119,20 @@ async function raiseSentinel(): Promise<void> {
   await closeTiddler(title);
 }
 
+/**
+ * CLOSE ONE TIDDLER, ENDED BY THE ISLAND'S ANSWER. The close button relays an act against the render target the page shows, and
+ * a repaint after an earlier act may retire that target first (the island answers `stale-target`, the race W3 names): the close
+ * then clicks the fresh button the newer frame painted. Any other refusal fails by name.
+ */
 async function closeTiddler(title: string): Promise<void> {
-  await wiki().evaluate((host, t) => (host.shadowRoot!.querySelector(`.tc-tiddler-frame[data-tiddler-title="${t}"] button[title="Close this tiddler"]`) as HTMLElement).click(), title);
-  await page!.waitForFunction((t) => !document.querySelector("#projection")?.shadowRoot
-    ?.querySelector(`.tc-story-river .tc-tiddler-frame[data-tiddler-title="${t}"]`), title, { timeout: WAIT })
-    .catch(told(`the closed ${title} never left the river`));
+  const button = wiki().locator(`.tc-tiddler-frame[data-tiddler-title="${title}"] button[title="Close this tiddler"]`);
+  let answer = "";
+  for (let n = 0; n < 3; n++) {
+    answer = await clickEndedByAnswer(button, title, "absent")
+      .catch(told(`the closed ${title} never left the river`));
+    if (answer !== "stale-target") break;
+  }
+  expect(answer, `the island closed ${title} (a refusal names its reason)`).toBe("arrived");
 }
 
 /** Record `defaultPrevented` of each click as it reaches the document, after the sink's handler ran. */
@@ -145,14 +154,20 @@ async function armDefaultProbe(): Promise<void> {
  */
 async function clickInternalLink(): Promise<"arrived" | string> {
   const link = wiki().locator(".tc-story-river a.tc-tiddlylink-resolves").first();
-  const target = await link.evaluate((a) => {
+  return clickEndedByAnswer(link, BETA, "present")
+    .catch(async (e) => { throw new Error(`${e}\nstory=${JSON.stringify(await story())}\n${consoleLines.filter((l) => !l.startsWith("Warning: Global assignment")).slice(-40).join("\n")}`); });
+}
+
+/** One relayed click, ended by the island's answer: `arrived` once `title` stands in the river as `want` reads, else the refusal's reason. */
+async function clickEndedByAnswer(control: ReturnType<typeof wiki>, title: string, want: "present" | "absent"): Promise<"arrived" | string> {
+  const target = await control.first().evaluate((a) => {
     for (let node: Element | null = a; node; node = node.parentElement) {
       const id = node.getAttribute("data-control-id") ?? node.getAttribute("data-lar-rid");
       if (id) return id;
     }
     return null;
   });
-  expect(target, "CONTROL: the internal link names the render target its click relays").not.toBeNull();
+  expect(target, "CONTROL: the control names the render target its click relays").not.toBeNull();
   await wiki().evaluate((host, t) => {
     const w = globalThis as unknown as { __refused: string[]; __refusalWatch?: MutationObserver };
     w.__refused = [];
@@ -165,12 +180,12 @@ async function clickInternalLink(): Promise<"arrived" | string> {
     });
     w.__refusalWatch.observe(host.shadowRoot!, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-lar-reason"] });
   }, target!);
-  await link.click();
-  const answer = await page!.waitForFunction((t) => {
-    if (document.querySelector("#projection")?.shadowRoot?.querySelector(`.tc-story-river .tc-tiddler-frame[data-tiddler-title="${t}"]`)) return "arrived";
+  await control.first().click();
+  const answer = await page!.waitForFunction(({ t, w }) => {
+    const stands = Boolean(document.querySelector("#projection")?.shadowRoot?.querySelector(`.tc-story-river .tc-tiddler-frame[data-tiddler-title="${t}"]`));
+    if (stands === (w === "present")) return "arrived";
     return (globalThis as unknown as { __refused: string[] }).__refused[0] ?? false;
-  }, BETA, { timeout: WAIT }).then((h) => h.jsonValue() as Promise<string>)
-    .catch(async (e) => { throw new Error(`${e}\nstory=${JSON.stringify(await story())}\n${consoleLines.filter((l) => !l.startsWith("Warning: Global assignment")).slice(-40).join("\n")}`); });
+  }, { t: title, w: want }, { timeout: WAIT }).then((h) => h.jsonValue() as Promise<string>);
   await wiki().evaluate(() => { (globalThis as unknown as { __refusalWatch?: MutationObserver }).__refusalWatch?.disconnect(); });
   return answer;
 }

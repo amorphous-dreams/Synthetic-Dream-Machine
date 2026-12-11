@@ -72,8 +72,8 @@ describe("the browser's veil floor stands first, and a face lands over it", () =
     expect(await keystoreRecords(idbName)).toContain("floor-rest");
     expect(await keystoreRecords(idbName), "the vessel key rests outside custody").not.toContain("vessel-key");
     // RED (the 2026-11-09 ruling, whole on the browser): a veil boot mints NO secret home.
-    expect(await keystoreRecords(idbName), "no secret-home row at the floor").not.toContain("secret-home");
-    expect((await keystoreRecords(idbName)).some((row) => row.startsWith("sealed/"))).toBe(false);
+    expect(await keystoreRecords(idbName), "no secret-home record at the floor").not.toContain("secret-home");
+    expect((await keystoreRecords(idbName)).some((record) => record.startsWith("sealed/"))).toBe(false);
     expect(await loadBrowserPlaceKel(idbName)).toBeNull();
     // A SECOND BOOT READS THE SAME FLOOR (it founds nothing twice).
     await boot({ idbName });
@@ -95,7 +95,7 @@ describe("the browser's veil floor stands first, and a face lands over it", () =
     expect(await readBrowserVesselFaces(idbName)).toEqual([faced!.personaGroupId]);
   }, SLOW);
 
-  test("VF2b RED a second face founds through the door with its own root and atom, and neither row names the other — CONTROL: the founding ask run again founds nothing twice", async () => {
+  test("VF2b RED a second face founds through the door with its own root and atom, and neither record names the other — CONTROL: the founding ask run again founds nothing twice", async () => {
     const idbName = `veil-second-${crypto.randomUUID()}`;
     await boot({ idbName });
     const floor = await recordOf(idbName);
@@ -126,7 +126,7 @@ describe("the browser's veil floor stands first, and a face lands over it", () =
     // TWO ROOTS, EACH UNDER ITS OWN FACE'S TREE; TWO ATOMS, EACH UNDER ITS OWN GROUP.
     const wards = await wardsOf();
     expect(wards.length, "two wards stand").toBe(6);
-    expect(wards.filter((r) => firstWard.includes(r)), "the first face's ward rows stand where they stood").toEqual(firstWard);
+    expect(wards.filter((r) => firstWard.includes(r)), "the first face's ward records stand where they stood").toEqual(firstWard);
     expect(await readBrowserVesselFaces(idbName)).toEqual(expect.arrayContaining([first, second]));
     const atomOne = await readBrowserFaceAtom(idbName, first), atomTwo = await readBrowserFaceAtom(idbName, second);
     expect(atomOne, "each face holds an atom").toBeDefined();
@@ -193,7 +193,7 @@ describe("the browser's veil floor stands first, and a face lands over it", () =
     lockFaceCustody(idbName, second.personaGroupId);
     await boot({ idbName });
     expect((await recordOf(idbName))?.personaGroupId).toBe(second.personaGroupId);
-    // THE BURN: the person clears the booted face's custody. Its tree and every row under it leave this browser.
+    // THE BURN: the person clears the booted face's custody. Its tree and every record under it leave this browser.
     const cleared = await clearFaceCustody(idbName, second.personaGroupId, [{ kind: "passphrase", passphrase: "browser fixture custody slot" }], () => true);
     expect(cleared.reading).toBe("cleared");
     await boot({ idbName });
@@ -237,10 +237,10 @@ describe("the browser's veil floor stands first, and a face lands over it", () =
     expect(a.atom).not.toBe(a.veil);
     expect(JSON.stringify(a)).not.toContain(second.personaGroupId);
     expect(JSON.stringify(b)).not.toContain(first.personaGroupId);
-    // EACH RESTS UNDER ITS OWN FACE'S TREE ALONE: no clear row, no row under the place tree, none in the boot record.
-    const rows = await keystoreRecords(idbName);
-    expect(rows.filter((row) => row.includes("veil-lift") && !row.startsWith("face-sealed/"))).toEqual([]);
-    expect(rows.filter((row) => row.startsWith("face-sealed/") && row.endsWith("/veil-lift"))).toHaveLength(2);
+    // EACH RESTS UNDER ITS OWN FACE'S TREE ALONE: no clear record, no record under the place tree, none in the boot record.
+    const records = await keystoreRecords(idbName);
+    expect(records.filter((record) => record.includes("veil-lift") && !record.startsWith("face-sealed/"))).toEqual([]);
+    expect(records.filter((record) => record.startsWith("face-sealed/") && record.endsWith("/veil-lift"))).toHaveLength(2);
     expect(JSON.stringify(await recordOf(idbName))).not.toContain(a.signature);
     // A REPLAYED LANDING KEEPS THE LINK IT HOLDS (the rig's admit carries no real Archive, so the replay runs at the keep itself).
     { const again = await standBrowserFaceAtomSeed(idbName, second.personaGroupId); expect(await keepBrowserVeilLift(idbName, second.personaGroupId, b.veil, again)).toEqual(b); }

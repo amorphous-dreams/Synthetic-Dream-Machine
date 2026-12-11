@@ -1,8 +1,8 @@
 /**
  * genesis-region-cid — the engine/plugins content-CID split, and the false-schism cure.
  *
- * The engine CID reads as the hearth's TRUE-NAME and a pure function of the core BLOB's bytes; a plugin
- * change must never perturb it. The plugins CID tracks the composition and stays order-blind.
+ * The engine CID folds the core BLOB's bytes alone (the hearth's true name binds the seed-charter Nexus AID,
+ * never the engine); a plugin change must never perturb it. The plugins CID tracks the composition and stays order-blind.
  *
  * THE LOAD-BEARING PROPERTY HERE READS AS A REFUSAL. Neither preimage carries a VERSION LABEL, because a
  * label makes a pure re-tag — identical bytes, renamed — mint a fresh identity, and any system that
@@ -13,8 +13,9 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { computeEngineCid, computePluginsCid, buildGenesisDoc, isStockTw5PluginTitle, type GenesisPluginEntry, type GenesisInputs } from "../src/genesis-doc.js";
-import { LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "../src/lar-uris.js";
+import { computeEngineCid, computePluginsCid, buildGenesisDoc, isStockTw5PluginTitle, GENESIS_CID_ENGINE_TIDDLER, type GenesisPluginEntry, type GenesisInputs } from "../src/genesis-doc.js";
+import { HOUSE_PLUGINS_PREFIX, LARES_LARARIUM_PLUGIN_URI, LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "../src/lar-uris.js";
+import { blobDescriptorUri } from "../src/base-doc.js";
 
 describe("genesis region content-CIDs — bytes name the region, labels never do", () => {
   const plugins = [
@@ -28,14 +29,14 @@ describe("genesis region content-CIDs — bytes name the region, labels never do
   });
 
   it("★ the engineCid preimage holds byte-identical — the core's sha256 alone names the engine ★", () => {
-    // The true-name is a pinned value, never a recomputation: a preimage that grew a label (a version, a
+    // The engine CID pins a value, never a recomputation: a preimage that grew a label (a version, a
     // packager's tag) would move these digests, and every hearth named under the old preimage would split
     // off over an editorial act. The label takes no part in the signature at all, so no re-tag can reach it.
-    expect(computeEngineCid("abcd")).toBe("bafkreif5tbhh4tdiqcve7lrtcdlmcv6or7tqhvxr7jvpn7t7wzlyxy3fhe");
+    expect(computeEngineCid("abcd")).toBe("bd984e7e4c6880aa4fae3310d6c157ce8fe703d6f1fa6af6fe7fb6578be36539");
     expect(computeEngineCid("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"))
-      .toBe("bafkreif2htmpnuqvkeoarexaeaduwvady5oazo6537c3jjyo2wq7b427z4");
+      .toBe("ba3cd8f6d215511c0892e020074b5403c75c0cbbdddfc5b4a70ed5a1f0f35fcf");
     // CONTROL: the pin is not a constant — other core bytes name another engine.
-    expect(computeEngineCid("abce")).not.toBe("bafkreif5tbhh4tdiqcve7lrtcdlmcv6or7tqhvxr7jvpn7t7wzlyxy3fhe");
+    expect(computeEngineCid("abce")).not.toBe("bd984e7e4c6880aa4fae3310d6c157ce8fe703d6f1fa6af6fe7fb6578be36539");
   });
 
   it("pluginsCid stays order-independent (sorted by id) and deterministic", () => {
@@ -51,7 +52,7 @@ describe("genesis region content-CIDs — bytes name the region, labels never do
     expect(computePluginsCid(rebuilt)).not.toBe(computePluginsCid(plugins));
   });
 
-  it("a plugin change NEVER perturbs the engineCid — the true-name holds through composition", () => {
+  it("a plugin change NEVER perturbs the engineCid — the engine CID holds through composition", () => {
     const engineBefore = computeEngineCid("abcd");
     const rebuilt = plugins.map((p) => (p.id === "lar:///plugins/a" ? { ...p, sha256: "zz" } : p));
     expect(computePluginsCid(rebuilt)).not.toBe(computePluginsCid(plugins));
@@ -65,17 +66,13 @@ describe("genesis region content-CIDs — bytes name the region, labels never do
 });
 
 /**
- * THE GRAMMAR REGION — kāhuli's fast ratchet, and what it deliberately EXCLUDES.
+ * THE REGIONS' SELECTION — what each fold deliberately EXCLUDES.
  *
- * Ruled: kāhuli overturns exactly two tiers, ENGINE and GRAMMAR. Every other plugin is CONTENT — offered
- * peer-to-peer as an `@cad` cap by any operator — so it ships in the island's blobs but stands OUTSIDE the
- * ratchet's identity. Folding it into the grammar epoch would make one operator's extra plugin overturn
- * everybody's grammar, which is precisely the schism the region CIDs exist to prevent.
- *
- * `computePluginsCid` keeps its general contract (fold whatever entries you hand it); the SELECTION is the
- * ruling, and it lives at one site so the mint and the verify can never disagree about what the region is.
+ * The grammar names no epoch (it drifts by use), so the seed bakes no grammar witness; the grammar blob ships and
+ * moves no region the seed records. `computePluginsCid` keeps its general contract (fold whatever entries you hand
+ * it); the SELECTION is the ruling, and it lives at one site so the mint and the verify can never disagree.
  */
-describe("the GRAMMAR region — the ratchet folds the grammar alone", () => {
+describe("the regions' selection — what ships and what folds", () => {
   const blobOf = (s: string): Uint8Array => new TextEncoder().encode(s);
   const entry = (id: string, sha: string): GenesisPluginEntry =>
     ({ id, version: "1.0", sha256: sha, mimeType: "application/json", blob: blobOf(id) });
@@ -96,7 +93,6 @@ describe("the GRAMMAR region — the ratchet folds the grammar alone", () => {
 
     const without = buildGenesisDoc(inputsWith([grammar, operatorPlugin]));
     const withBase = buildGenesisDoc(inputsWith([grammar, operatorPlugin, base]));
-    expect(withBase.grammarCid, "base seed is not grammar").toBe(without.grammarCid);
     expect(withBase.pluginsCid, "base seed is not an operator plugin").toBe(without.pluginsCid);
     expect(withBase.engineCid,  "base seed is not the engine").toBe(without.engineCid);
     // …and it SHIPS regardless: a required blob, carried and attested, naming no epoch.
@@ -113,7 +109,6 @@ describe("the GRAMMAR region — the ratchet folds the grammar alone", () => {
     const without = buildGenesisDoc(inputsWith([grammar, operatorPlugin]));
     const withStock = buildGenesisDoc(inputsWith([grammar, operatorPlugin, stock]));
     expect(withStock.pluginsCid, "a stock theme is not an operator plugin").toBe(without.pluginsCid);
-    expect(withStock.grammarCid).toBe(without.grammarCid);
     expect(withStock.engineCid).toBe(without.engineCid);
     expect(withStock.casEntries.length).toBeGreaterThan(without.casEntries.length);
     const asPlugin = buildGenesisDoc(inputsWith([grammar, operatorPlugin, { ...stock, kind: "plugin" }]));
@@ -125,53 +120,58 @@ describe("the GRAMMAR region — the ratchet folds the grammar alone", () => {
     expect(isStockTw5PluginTitle("$:/themes/someone/dark")).toBe(false);
   });
 
-  it("★ the two regions are INDEPENDENT — an operator's collection never overturns the grammar ★", () => {
-    const grammar = entry(GRAMMAR, "11".repeat(32));
-    const alone = buildGenesisDoc(inputsWith([grammar]));
-    const withPlugin = buildGenesisDoc(inputsWith([grammar, entry("$:/plugins/sq/streams", "22".repeat(32))]));
-    // The operator's collection moved; the grammar epoch did not. This is the whole point of the split:
-    // any operator offers their own plugins ON TOP of the required base without overturning anyone's grammar.
-    expect(withPlugin.pluginsCid, "the operator's own region moves with their collection").not.toBe(alone.pluginsCid);
-    expect(withPlugin.grammarCid, "the grammar epoch is theirs to keep").toBe(alone.grammarCid);
-    expect(withPlugin.engineCid).toBe(alone.engineCid);
-  });
-
-  it("CONTROL — the GRAMMAR's own bytes DO overturn it, and the engine true-name holds throughout", () => {
+  it("★ the grammar's own bytes move no region the seed records — the grammar holds no epoch ★", () => {
     const alone = buildGenesisDoc(inputsWith([entry(GRAMMAR, "11".repeat(32))]));
     const moved = buildGenesisDoc(inputsWith([entry(GRAMMAR, "33".repeat(32))]));
-    expect(moved.grammarCid, "the grammar's bytes are its ratchet").not.toBe(alone.grammarCid);
-    expect(moved.engineCid, "the true-name never moves with the grammar").toBe(alone.engineCid);
+    expect(moved.pluginsCid, "the grammar is no operator plugin").toBe(alone.pluginsCid);
+    expect(moved.engineCid).toBe(alone.engineCid);
+    expect(Object.keys(moved.seed.tiddlers).some((t) => t.endsWith("/genesis-cid-grammar")), "the seed bakes no grammar witness").toBe(false);
+    expect(moved.casEntries.length).toBe(alone.casEntries.length);
   });
 
-  /**
-   * THE CAS MANIFEST WITNESSES EVERY REGION, INCLUDING THE ONE THAT MOVES.
-   *
-   * The manifest is the CAS plane's record of a genesis composition — what was baked, addressed by hash.
-   * It carried the engine true-name and the operator's plugin region and NOT the grammar, which is the one
-   * region kāhuli actually overturns. So a manifest could not tell two bakes apart by exactly the fact the
-   * fast ratchet exists to move, and a reader reconciling a peer's CAS plane against its own would find the
-   * grammar epoch simply absent from the record. The omission dates from before the split, when grammar and
-   * plugins were one region and `pluginsCid` covered both.
-   */
   describe("the genesis CAS manifest", () => {
-    it("★ carries all THREE region CIDs — the fast ratchet is in the record that ships ★", () => {
+    it("★ carries the two region CIDs and no grammar ★", () => {
       const built = buildGenesisDoc(inputsWith([
         entry(GRAMMAR, "11".repeat(32)),
         entry("$:/plugins/sq/streams", "22".repeat(32)),
       ]));
       const m = built.casManifest;
       expect(m.engineCid).toBe(built.engineCid);
-      expect(m.grammarCid, "the manifest omits the region kāhuli overturns").toBe(built.grammarCid);
       expect(m.pluginsCid).toBe(built.pluginsCid);
+      expect(m).not.toHaveProperty("grammarCid");
+      expect(built).not.toHaveProperty("grammarCid");
     });
+  });
+});
 
-    it("CONTROL — a grammar overturn MOVES the manifest, where before it could not", () => {
-      const before = buildGenesisDoc(inputsWith([entry(GRAMMAR, "11".repeat(32))]));
-      const after  = buildGenesisDoc(inputsWith([entry(GRAMMAR, "33".repeat(32))]));
-      expect(after.casManifest.grammarCid).not.toBe(before.casManifest.grammarCid);
-      // The other two regions hold, so the manifest moved for the grammar ALONE.
-      expect(after.casManifest.engineCid).toBe(before.casManifest.engineCid);
-      expect(after.casManifest.pluginsCid).toBe(before.casManifest.pluginsCid);
-    });
+describe("the seed's descriptors and witness notes say what the bytes hold", () => {
+  const blobOf = (s: string): Uint8Array => new TextEncoder().encode(s);
+  const built = buildGenesisDoc({
+    actorSeed: "00".repeat(32), coreBlob: blobOf("tw5-core"), coreVersion: "5.5.0", coreSha256: "ab".repeat(32),
+    plugins: [
+      { id: LARES_MEMETIC_WIKITEXT_PLUGIN_URI, version: "1.0", sha256: "11".repeat(32), mimeType: "application/json", blob: blobOf("g") },
+      { id: LARES_LARARIUM_PLUGIN_URI, version: "1.0", sha256: "22".repeat(32), mimeType: "application/json", blob: blobOf("h") },
+      { id: "lararium-boot-shadows", version: "1.0", sha256: "44".repeat(32), mimeType: "application/json", blob: blobOf("b"), kind: "base" },
+    ],
+  });
+  const fields = (title: string): Record<string, unknown> =>
+    ((built.seed.tiddlers[title] as { tiddler: Record<string, unknown> }).tiddler);
+
+  it("★ each house plugin's descriptor reads plugin-descriptor and installable; a base blob reads neither ★", () => {
+    for (const id of [LARES_MEMETIC_WIKITEXT_PLUGIN_URI, LARES_LARARIUM_PLUGIN_URI]) {
+      expect(id.startsWith(HOUSE_PLUGINS_PREFIX)).toBe(true);
+      const d = fields(blobDescriptorUri(id));
+      expect(d.tags).toBe("blob-descriptor plugin-descriptor");
+      expect(d.pluginInstallable).toBe("true");
+    }
+    const base = fields(blobDescriptorUri("lararium-boot-shadows"));
+    expect(base.tags).toBe("blob-descriptor");
+    expect(base.pluginInstallable).toBeUndefined();
+  });
+
+  it("the engine witness note names the core's sha256 alone, and no true name", () => {
+    const note = String(fields(GENESIS_CID_ENGINE_TIDDLER).note);
+    expect(note).not.toMatch(/version|true-name|true name/);
+    expect(note).toMatch(/sha256/);
   });
 });

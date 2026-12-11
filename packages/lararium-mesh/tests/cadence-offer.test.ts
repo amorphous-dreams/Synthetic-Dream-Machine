@@ -5,7 +5,7 @@
  */
 import { describe, expect, test } from "vitest";
 import * as ed from "@noble/ed25519";
-import { cidV1Sha256, hex } from "../src/crypto.js";
+import { hex, sha256HexBytesSync } from "../src/crypto.js";
 import {
   cadenceInceptionBytes, cadenceInceptionDigest, cadenceInceptionImage, cadenceNextDigest,
   type CadenceInception,
@@ -20,7 +20,7 @@ const seedOf = (n: number): Uint8Array => new Uint8Array(32).fill(n);
 const keyOf = async (n: number): Promise<string> => hex(await ed.getPublicKeyAsync(seedOf(n)));
 const holder = async (n: number) => ({ key: await keyOf(n), next: cadenceNextDigest(await keyOf(n + 1)) });
 const signOf = async (n: number, bytes: Uint8Array) => ({ signer: await keyOf(n), sig: hex(await ed.signAsync(bytes, seedOf(n))) });
-const engineOf = (name: string): string => cidV1Sha256(new TextEncoder().encode(`engine:${name}`));
+const engineOf = (name: string): string => sha256HexBytesSync(new TextEncoder().encode(`engine:${name}`));
 
 /** Three hearths under t = 2: seeds 101, 111, 121. */
 async function inceptionOf(seeds: readonly number[], t: number): Promise<CadenceInception> {

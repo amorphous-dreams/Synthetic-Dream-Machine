@@ -24,8 +24,8 @@ function seed() {
   writeFileSync(file, "! note\n\nbody\n");
   const tree = new SyncedTree(join(root, "synced.json"));
   const files = listCarriers(join(root, "bags", "@x"))!;
-  const { rows } = scanFiles(root, files, BAG, tree, bagsFileToUri);
-  return { file, tree, files, candidates: candidatesOf(rows) };
+  const { entries: entries } = scanFiles(root, files, BAG, tree, bagsFileToUri);
+  return { file, tree, files, candidates: candidatesOf(entries) };
 }
 
 describe("a landed carrier records its observation", () => {
@@ -34,9 +34,9 @@ describe("a landed carrier records its observation", () => {
     const uri = candidates[0]!.uri;
     expect(recordLandedCarriers(tree, BAG, candidates, [{ uri, decision: "ingest" }])).toBe(1);
     unlinkSync(file);
-    const { rows } = scanFiles(root, [file], BAG, tree, bagsFileToUri);
+    const { entries: entries } = scanFiles(root, [file], BAG, tree, bagsFileToUri);
     expect(files.length).toBe(1);
-    expect(rows[0]!.status).toBe("deleted");
+    expect(entries[0]!.status).toBe("deleted");
   });
 
   test("noop records; conflict and refuse record nothing; an unmatched uri records nothing", () => {
@@ -52,7 +52,7 @@ describe("a landed carrier records its observation", () => {
 
   test("a base the projector already pinned at this agreement keeps the document and the heads it names", () => {
     // The projector pins the agreement first, with the document and heads its records side read; the gesture then
-    // records the same agreement. A row the gesture rewrote would name neither, and the next boot could no longer tell
+    // records the same agreement. An entry the gesture rewrote would name neither, and the next boot could no longer tell
     // records that fell behind the agreement from records that moved on (`disk-projector.ts`, `pastRecords`).
     const { file, tree, candidates } = seed();
     const uri = candidates[0]!.uri;
@@ -60,7 +60,7 @@ describe("a landed carrier records its observation", () => {
     tree.set(key, file, candidates[0]!.diskHash, candidates[0]!.diskHash, "automerge:working", ["h2"]);
     expect(recordLandedCarriers(tree, BAG, candidates, [{ uri, decision: "ingest" }])).toBe(1);
     expect(tree.baseAt(key, file)).toMatchObject({ disk: candidates[0]!.diskHash, doc: "automerge:working", heads: ["h2"] });
-    // CONTROL: an agreement the row does not name yet moves the row, as before.
+    // CONTROL: an agreement the entry does not name yet moves the entry, as before.
     tree.set(key, file, "sha256:an-older-disk", "sha256:an-older-render", "automerge:working", ["h1"]);
     expect(recordLandedCarriers(tree, BAG, candidates, [{ uri, decision: "ingest" }])).toBe(1);
     expect(tree.baseAt(key, file)?.disk).toBe(candidates[0]!.diskHash);

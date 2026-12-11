@@ -7,7 +7,7 @@ export interface FaceAnchorRecords {
 }
 
 function groupOf(personaGroup: string): void {
-  if (!personaGroup) throw new Error("face-anchor: a row names its PersonaGroup");
+  if (!personaGroup) throw new Error("face-anchor: an entry names its PersonaGroup");
 }
 
 export async function loadFaceAnchor(records: FaceAnchorRecords, personaGroup: string): Promise<FaceAnchor | null> {
@@ -16,9 +16,9 @@ export async function loadFaceAnchor(records: FaceAnchorRecords, personaGroup: s
   if (bytes === undefined) return null;
   let raw: unknown;
   try { raw = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)); }
-  catch { throw new Error(`face-anchor: malformed row for ${personaGroup}`); }
+  catch { throw new Error(`face-anchor: malformed record for ${personaGroup}`); }
   const anchor = readFaceAnchor(raw);
-  if (!anchor || anchor.personaGroup !== personaGroup) throw new Error(`face-anchor: malformed row for ${personaGroup}`);
+  if (!anchor || anchor.personaGroup !== personaGroup) throw new Error(`face-anchor: malformed record for ${personaGroup}`);
   return anchor;
 }
 

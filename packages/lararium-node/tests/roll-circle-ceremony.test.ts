@@ -1,7 +1,7 @@
 /**
  * roll-circle-ceremony — a joint Nexus rolls across its vaults: each holder contributes its own chair, each signs the
  * one image, and each files the rolled charter. Every vault stands under its own scratch root and custody; every
- * file crosses as JSON text; every step runs through the custody door's rows, as the command drives them.
+ * file crosses as JSON text; every step runs through the custody door's records, as the command drives them.
  *
  *   W1  ROLL WITH FRESH SUCCESSORS: A and B found 2-of-2; A opens the circle with its card, B joins with its card,
  *       both sign, both file. Both hold one head; the closed seats retire; and the roll anchor crosses after it.
@@ -198,7 +198,7 @@ describe("a joint Nexus rolls across its vaults as a circle", () => {
     const head0 = charterAt(A, aid).head;
 
     at(A);
-    const rowsBefore = listSeatKeys().length;
+    const recordsBefore = listSeatKeys().length;
     // A card the head never committed; a successor the founding already spent; the household seed.
     expect(await refusal(act("roll-circle.open", { aid, face: 0, cards: card(stray), next: aNext.digest, threshold: 2 }))).toMatch(/card answers no successor the head committed/);
     expect(await refusal(act("roll-circle.open", { aid, face: 0, cards: card(aCard), next: bCard.digest, threshold: 2 }))).toMatch(/already stands in a charter or a circle/);
@@ -207,8 +207,8 @@ describe("a joint Nexus rolls across its vaults as a circle", () => {
     const seed = primaryNexusAid(larSealHome());
     expect(seed).toMatch(/^nexus-/);
     expect(await refusal(act("roll-circle.open", { aid: seed, face: 0, next: aNext.digest, threshold: 1 }))).toMatch(/rolls by `lares nexus seal rotate`/);
-    // CENSUS: no refusal above stored a seat row or recorded a circle.
-    expect(listSeatKeys().length).toBe(rowsBefore);
+    // CENSUS: no refusal above stored a seat record or recorded a circle.
+    expect(listSeatKeys().length).toBe(recordsBefore);
     expect(readRollCircleRecord(aid)).toBeNull();
 
     const opened = await act("roll-circle.open", { aid, face: 0, cards: card(aCard), next: aNext.digest, threshold: 2 });

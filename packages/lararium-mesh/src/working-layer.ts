@@ -6,20 +6,20 @@
  * "Personal can absorb the new caps."; "Unpono, rip out old code, enact the full new design, early-alpha law holds." One path
  * stands: a wiki's first stand under a face founds a private cabal of one (a glamour-less, announce-less cabal realm under the
  * seed charter whose Keyhive Document, minted per vessel, seats the owning face's hive (its Keyhive individual on that vessel) alone), and the wiki's working slot
- * (`wikis/<slug>/working`) resolves to that realm's working layer. A share row seats more faces in the same Document; it never
+ * (`wikis/<slug>/working`) resolves to that realm's working layer. A share entry seats more faces in the same Document; it never
  * moves the address or the layer. A face's own overlay over the shared layer rests in `personal`.
  *
  * WHAT THIS MODULE HOLDS (platform-blind, no key, no Keyhive):
  *   · the working layer's ADDRESS (`realmWorkingLayerDocUrl`, deterministic-doc): a sibling of the realm's vouch board, derived
  *     from the realm id and the slug, so no member change moves it;
- *   · the vessel LEDGER rows that bind a slug to its realm, and the seats this vessel's own hand made there;
+ *   · the vessel LEDGER entries that bind a slug to its realm, and the seats this vessel's own hand made there;
  *   · the REFUSALS: the daemon wiki stays face-private, a sourced slug's working layer names no workspace, a face that holds no
  *     seat founds no second realm for a slug the vessel's ledger already binds, and no face mounts one wiki under two realms;
  *   · the wire DECIDER the protected-document guard asks for a working layer document (`realm-working-layer`).
  *
  * WHY THE LEDGER, AND WHY NOT `noteRealm`. The vessel's own ledger (`edgeLedgerDocUrl`) keeps the relations this vessel
  * entered, where no other operator reads them. `noteRealm` stands a realm PLANE and reads its boards; a private cabal keeps
- * no vouch board, no announce row and no registration, so its slug notes under a `working layer` row of its own and the realm
+ * no vouch board, no announce entry and no registration, so its slug notes under a `working layer` entry of its own and the realm
  * planes never stand for it.
  *
  * NO GLOBAL NOW. Membership rides the realm Document's convergent add and revoke (Keyhive): no lease, no epoch, no counter.
@@ -44,7 +44,7 @@ export { realmWorkingLayerDocUrl };
 /**
  * THE PRIVATE CABAL OF ONE'S NAME: a realm id derived from the owning face (its PersonaGroup, which every device of the face
  * seats under) and the wiki's NFC slug, under `PRIVATE_CABAL_REALM_DOMAIN`. Two devices of one face that stand one wiki
- * offline derive one realm, so their ledgers merge on one row and their working layers on one document: an island converges and
+ * offline derive one realm, so their ledgers merge on one entry and their working layers on one document: an island converges and
  * never stalls on a tie. A share seats more faces in that realm and never renames it; a hard cut forks to a fresh name.
  */
 export function privateCabalRealmId(face: string, slug: string): string {
@@ -82,7 +82,7 @@ export function isFacePrivateSlug(slug: string): boolean {
   return slug === DAEMON_WIKI_SLUG || slug.startsWith(`${DAEMON_WIKI_SLUG}-`);
 }
 
-/** A workspace name: what the host shim binds under `/lar/workspaces/<name>` and a share row names. */
+/** A workspace name: what the host shim binds under `/lar/workspaces/<name>` and a share entry names. */
 export const WORKSPACE_NAME_RE = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 
 /**
@@ -102,7 +102,7 @@ export function requireWorkingLayerShareable(input: { readonly slug: string; rea
   }
 }
 
-// ── THE LEDGER ROWS ─────────────────────────────────────────────────────────────────────────────
+// ── THE LEDGER ENTRIES ─────────────────────────────────────────────────────────────────────────────
 
 const realmScope = (realmId: string): string => {
   const id = realmId.trim().toLowerCase();
@@ -112,27 +112,27 @@ const realmScope = (realmId: string): string => {
 const slugKey = (slug: string): string => encodeURIComponent(slug.normalize("NFC"));
 
 // THE STORED BYTES. These spellings rest in every ledger a founding writes and syncs: they spell stored data, so a rename
-// of any of them orphans those rows and lands only through a re-founding.
-const STORED_ROW = "working";
-const STORED_KEY_ROW = "working-key";
-const STORED_SEAT_ROW = "working-seat";
-const STORED_REMOVAL_ROW = "working-removal";
+// of any of them orphans those entries and lands only through a re-founding.
+const STORED_ENTRY = "working";
+const STORED_KEY_ENTRY = "working-key";
+const STORED_SEAT_ENTRY = "working-seat";
+const STORED_REMOVAL_ENTRY = "working-removal";
 const STORED_AUTHORITY = "working";
-const workingLayerKey = (realm: string, slug: string): string => `${EDGE_LEDGER_PREFIX}${realm}/${STORED_ROW}/${slugKey(slug)}`;
-const WORKING_LAYER_ROW = new RegExp(`^([0-9a-f]{64})/${STORED_ROW}/([^/]+)$`);
+const workingLayerKey = (realm: string, slug: string): string => `${EDGE_LEDGER_PREFIX}${realm}/${STORED_ENTRY}/${slugKey(slug)}`;
+const WORKING_LAYER_ENTRY = new RegExp(`^([0-9a-f]{64})/${STORED_ENTRY}/([^/]+)$`);
 
 /** One slug the ledger binds to one realm's working layer. */
 export interface WorkingLayerBinding { readonly slug: string; readonly realmId: string; readonly docUrl: string }
 
-/** Every working layer row the ledger holds, sorted by slug then realm: one per slug on a vessel (two only where two ledgers merged). */
+/** Every working layer entry the ledger holds, sorted by slug then realm: one per slug on a vessel (two only where two ledgers merged). */
 export function ledgerWorkingLayers(ledger: LarDoc | undefined | null): WorkingLayerBinding[] {
   const out: WorkingLayerBinding[] = [];
   for (const [key, record] of Object.entries(ledger?.tiddlers ?? {})) {
     if (!key.startsWith(EDGE_LEDGER_PREFIX)) continue;
-    const m = WORKING_LAYER_ROW.exec(key.slice(EDGE_LEDGER_PREFIX.length));
+    const m = WORKING_LAYER_ENTRY.exec(key.slice(EDGE_LEDGER_PREFIX.length));
     if (!m) continue;
     const slug = decodeURIComponent(m[2]!);
-    // A row reads only where its key and its text name the same slug: a stray write under the prefix binds nothing.
+    // An entry reads only where its key and its text name the same slug: a stray write under the prefix binds nothing.
     if (tiddlerText(record) !== slug) continue;
     out.push({ slug, realmId: m[1]!, docUrl: realmWorkingLayerDocUrl(m[1]!, slug) });
   }
@@ -142,7 +142,7 @@ export function ledgerWorkingLayers(ledger: LarDoc | undefined | null): WorkingL
 /**
  * Every realm the ledger binds a slug under, sorted: none or ONE on a vessel (the first face that stood the wiki founded it,
  * and a share seats the others there). Two read only where two ledgers merged; a face MOUNTS by its seat in a realm's key
- * Document (keyhive `seatedWorkingLayers`), never by the row count.
+ * Document (keyhive `seatedWorkingLayers`), never by the entry count.
  */
 export function ledgerWorkingLayerRealms(ledger: LarDoc | undefined | null, slug: string): string[] {
   const want = slug.normalize("NFC");
@@ -161,7 +161,7 @@ export function noteWorkingLayer(draft: LarDoc, realmId: string, slug: string): 
 // ── THE KEY DOCUMENT ON THIS VESSEL ─────────────────────────────────────────────────────────────
 
 const keyDocKey = (realm: string, slug: string, docIdHex: string): string =>
-  `${EDGE_LEDGER_PREFIX}${realm}/${STORED_KEY_ROW}/${slugKey(slug)}/${docIdHex.trim().toLowerCase().replace(/^0x/, "")}`;
+  `${EDGE_LEDGER_PREFIX}${realm}/${STORED_KEY_ENTRY}/${slugKey(slug)}/${docIdHex.trim().toLowerCase().replace(/^0x/, "")}`;
 
 /**
  * Note the Keyhive Document that keys a realm's working layer on THIS vessel. Keyhive mints a Document's identity from a fresh key
@@ -176,7 +176,7 @@ export function noteWorkingLayerKey(draft: LarDoc, realmId: string, slug: string
 
 /** The Keyhive Documents this vessel's ledger names for a realm's working layer, sorted (one, on a vessel that founded once). */
 export function workingLayerKeyDocs(ledger: LarDoc | undefined | null, realmId: string, slug: string): string[] {
-  const prefix = `${EDGE_LEDGER_PREFIX}${realmScope(realmId)}/${STORED_KEY_ROW}/${slugKey(slug)}/`;
+  const prefix = `${EDGE_LEDGER_PREFIX}${realmScope(realmId)}/${STORED_KEY_ENTRY}/${slugKey(slug)}/`;
   const out: string[] = [];
   for (const [key, record] of Object.entries(ledger?.tiddlers ?? {})) {
     if (!key.startsWith(prefix)) continue;
@@ -189,13 +189,13 @@ export function workingLayerKeyDocs(ledger: LarDoc | undefined | null, realmId: 
 // ── THE SEATS THIS VESSEL'S HAND MADE ───────────────────────────────────────────────────────────
 
 const seatKey = (realm: string, slug: string, face: string): string =>
-  `${EDGE_LEDGER_PREFIX}${realm}/${STORED_SEAT_ROW}/${slugKey(slug)}/${encodeURIComponent(face)}`;
+  `${EDGE_LEDGER_PREFIX}${realm}/${STORED_SEAT_ENTRY}/${slugKey(slug)}/${encodeURIComponent(face)}`;
 
 /**
- * THE ROSTER'S PROJECTION, ONE OWNER. A seat row names a face (its PersonaGroup) and the Keyhive agent seated for it, and only
+ * THE ROSTER'S PROJECTION, ONE OWNER. A seat entry names a face (its PersonaGroup) and the Keyhive agent seated for it, and only
  * the roster projection (`projectWorkingLayerRoster`, keyhive) writes or drops one, from what the realm's Keyhive Document answers
- * on this vessel's replica: Keyhive owns membership, and the row mirrors it for a thread that holds no hive (the wire guard).
- * Each act that reads the roster re-projects, so a revoke a replica has ingested drops the row; a row that reads absent
+ * on this vessel's replica: Keyhive owns membership, and the entry mirrors it for a thread that holds no hive (the wire guard).
+ * Each act that reads the roster re-projects, so a revoke a replica has ingested drops the entry; an entry that reads absent
  * withholds (fail closed). It never crosses: the ledger reaches no other operator. Call INSIDE `handle.change()`.
  */
 export function noteWorkingLayerSeat(draft: LarDoc, realmId: string, slug: string, face: string, agentHex: string): void {
@@ -203,14 +203,14 @@ export function noteWorkingLayerSeat(draft: LarDoc, realmId: string, slug: strin
   if (tiddlerText(ownEntry(draft.tiddlers, key) as never) !== agentHex) draft.tiddlers[key] = storedLarRecord(key, { text: agentHex }, STORED_AUTHORITY);
 }
 
-/** Drop a seat note (the face left the row; its revoke ran). Call INSIDE `handle.change()`. */
+/** Drop a seat note (the face left the entry; its revoke ran). Call INSIDE `handle.change()`. */
 export function dropWorkingLayerSeat(draft: LarDoc, realmId: string, slug: string, face: string): void {
   delete draft.tiddlers[seatKey(realmScope(realmId), slug, face)];
 }
 
 /** Every seat this vessel noted for a slug's working layer: face → the agent its owner's hive seated. */
 export function workingLayerSeats(ledger: LarDoc | undefined | null, realmId: string, slug: string): ReadonlyMap<string, string> {
-  const prefix = `${EDGE_LEDGER_PREFIX}${realmScope(realmId)}/${STORED_SEAT_ROW}/${slugKey(slug)}/`;
+  const prefix = `${EDGE_LEDGER_PREFIX}${realmScope(realmId)}/${STORED_SEAT_ENTRY}/${slugKey(slug)}/`;
   const out = new Map<string, string>();
   for (const [key, record] of Object.entries(ledger?.tiddlers ?? {})) {
     if (!key.startsWith(prefix)) continue;
@@ -221,16 +221,16 @@ export function workingLayerSeats(ledger: LarDoc | undefined | null, realmId: st
 }
 
 /**
- * UNBIND a slug's working layer from one realm (`lares wiki retire`, the owner face's hand): the binding row, every key-Document row
- * and every seat row this vessel noted for the realm and the slug leave the ledger, so the ledger binds the slug under no realm
- * of that face and another face's first stand founds its own. Rows of any other realm or slug stay. Call INSIDE
+ * UNBIND a slug's working layer from one realm (`lares wiki retire`, the owner face's hand): the binding entry, every key-Document entry
+ * and every seat entry this vessel noted for the realm and the slug leave the ledger, so the ledger binds the slug under no realm
+ * of that face and another face's first stand founds its own. Entries of any other realm or slug stay. Call INSIDE
  * `handle.change()`. Returns the titles it dropped (none where nothing stood).
  */
 export function dropWorkingLayer(draft: LarDoc, realmId: string, slug: string): string[] {
   const realm = realmScope(realmId);
   const key = slugKey(slug);
   const binding = workingLayerKey(realm, slug);
-  const under = [`${EDGE_LEDGER_PREFIX}${realm}/${STORED_KEY_ROW}/${key}/`, `${EDGE_LEDGER_PREFIX}${realm}/${STORED_SEAT_ROW}/${key}/`, `${EDGE_LEDGER_PREFIX}${realm}/${STORED_REMOVAL_ROW}/${key}/`];
+  const under = [`${EDGE_LEDGER_PREFIX}${realm}/${STORED_KEY_ENTRY}/${key}/`, `${EDGE_LEDGER_PREFIX}${realm}/${STORED_SEAT_ENTRY}/${key}/`, `${EDGE_LEDGER_PREFIX}${realm}/${STORED_REMOVAL_ENTRY}/${key}/`];
   const dropped: string[] = [];
   for (const title of Object.keys(draft.tiddlers)) {
     if (title !== binding && !under.some((prefix) => title.startsWith(prefix))) continue;
@@ -242,14 +242,14 @@ export function dropWorkingLayer(draft: LarDoc, realmId: string, slug: string): 
 
 // ── THE REMOVALS THE ROSTER'S PROJECTION READ ──────────────────────────────────────────────────
 
-const removalPrefix = (realm: string, slug: string): string => `${EDGE_LEDGER_PREFIX}${realm}/${STORED_REMOVAL_ROW}/${slugKey(slug)}/`;
+const removalPrefix = (realm: string, slug: string): string => `${EDGE_LEDGER_PREFIX}${realm}/${STORED_REMOVAL_ENTRY}/${slugKey(slug)}/`;
 
 /** One removal the projection read: the face, the agent its seat named, and the act a content-key roll answers. */
 export interface WorkingLayerRemoval { readonly face: string; readonly agent: string; readonly act: string }
 
 /**
- * NOTE A REMOVAL (the rest seals for the roster): the roster's projection drops a seat row the realm's key Document
- * holds nowhere now, and notes ONE removal row beside it, naming the act a content-key roll of the working layer's bag answers (a digest of
+ * NOTE A REMOVAL (the rest seals for the roster): the roster's projection drops a seat entry the realm's key Document
+ * holds nowhere now, and notes ONE removal entry beside it, naming the act a content-key roll of the working layer's bag answers (a digest of
  * the realm, the slug, the agent and how many removals of that agent this ledger already holds, so a face seated again and
  * removed again owes a roll of its own). The vessel's own ledger counts it: it carries the evidence a removal version counts by.
  * Call INSIDE `handle.change()`. Answers the act.
@@ -258,7 +258,7 @@ export function noteWorkingLayerRemoval(draft: LarDoc, realmId: string, slug: st
   const realm = realmScope(realmId);
   const agent = agentHex.trim().toLowerCase().replace(/^0x/, "");
   const prior = workingLayerRemovals(draft, realm, slug).filter((r) => r.agent === agent).length;
-  const act = `${STORED_REMOVAL_ROW}:${sha256HexBytesSync(utf8Bytes(`${realm}\n${slug.normalize("NFC")}\n${agent}\n${prior}`))}`;
+  const act = `${STORED_REMOVAL_ENTRY}:${sha256HexBytesSync(utf8Bytes(`${realm}\n${slug.normalize("NFC")}\n${agent}\n${prior}`))}`;
   const key = `${removalPrefix(realm, slug)}${agent}/${prior}`;
   if (ownEntry(draft.tiddlers, key) === undefined) draft.tiddlers[key] = storedLarRecord(key, { text: `${act}\n${face}` }, STORED_AUTHORITY);
   return act;
@@ -272,7 +272,7 @@ export function workingLayerRemovals(ledger: LarDoc | undefined | null, realmId:
     if (!key.startsWith(prefix)) continue;
     const agent = key.slice(prefix.length).split("/")[0] ?? "";
     const [act, face] = (tiddlerText(record as never) ?? "").split("\n");
-    if (/^[0-9a-f]+$/.test(agent) && act !== undefined && act.startsWith(`${STORED_REMOVAL_ROW}:`) && face !== undefined) out.push({ face, agent, act });
+    if (/^[0-9a-f]+$/.test(agent) && act !== undefined && act.startsWith(`${STORED_REMOVAL_ENTRY}:`) && face !== undefined) out.push({ face, agent, act });
   }
   return out;
 }
@@ -281,7 +281,7 @@ export function workingLayerRemovals(ledger: LarDoc | undefined | null, realmId:
 export function workingLayerSeatHolds(ledger: LarDoc | undefined | null, realmId: string, face: string): boolean {
   const realm = realmScope(realmId);
   const tail = `/${encodeURIComponent(face)}`;
-  return Object.keys(ledger?.tiddlers ?? {}).some((k) => k.startsWith(`${EDGE_LEDGER_PREFIX}${realm}/${STORED_SEAT_ROW}/`) && k.endsWith(tail));
+  return Object.keys(ledger?.tiddlers ?? {}).some((k) => k.startsWith(`${EDGE_LEDGER_PREFIX}${realm}/${STORED_SEAT_ENTRY}/`) && k.endsWith(tail));
 }
 
 /** The working layer documents the ledger names, by document id → realm id: the id map the protected-document guard classes. */
@@ -299,7 +299,7 @@ export function workingLayerDocIds(ledger: LarDoc | undefined | null): ReadonlyM
 /**
  * THE `realm-working-layer` DECIDER the protected-document guard asks: a working layer document crosses to a peer only where the face
  * that peer proved stands a member of that working layer's realm NOW (the realm Document's roster, read live). A peer that proved
- * no face, a document no ledger row names, and a roster read that throws all withhold (fail closed).
+ * no face, a document no ledger entry names, and a roster read that throws all withhold (fail closed).
  */
 export function workingLayerDecider(opts: {
   readonly realmOfDoc: (documentId: string) => string | null | undefined;

@@ -4,7 +4,7 @@
  * writes nothing and leaves the pointer; a moved carrier moves its envelope CID and the pointer.
  */
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -14,15 +14,17 @@ vi.mock("@lararium/tw5", async (importOriginal) => {
   return { ...actual, carrierFiles: () => [...fixtureFiles] };
 });
 import { forgetCarrierFiles } from "@lararium/tw5";
+import { frameCarrier } from "@lararium/memetic-frame";
 import { readFloorIndex, readFloorManifest } from "@lararium/mesh/floor-manifest";
 import { openFloorEnvelope } from "@lararium/mesh/floor-envelope";
 import { cutGenesisFloor } from "../src/genesis-floor.js";
 import { CheckoutMovedMidCut, lastVerifiedCheckoutFloor, checkoutFloorPorts, cutCheckoutFloor, readCheckoutFloorMember, readCheckoutFloorPointer, type CheckoutFloorCut } from "../src/checkout-floor.js";
 
-const REPO = new URL("../../..", import.meta.url).pathname;
-const realA = readFileSync(join(REPO, "bags/lares/ha.ka.ba/lares/ref/RFC-2119.mem"), "utf8");
-const realC = readFileSync(join(REPO, "bags/lararium/ha.ka.ba/lararium/keyhive/event-store.mem"), "utf8");
+/** A fixture carrier framed by the house's own frame hand (`frameCarrier`), never canon bytes read off the checkout. */
+const carrierOf = (uri: string, body: string): string => frameCarrier({ head: { uri }, body: ["```toml meta", `title = "${uri}"`, 'type  = "text/memetic-wikitext+tiddlywiki"', "```", "", "<<~ ahu slot=`#/head`>>", "", body, "", "<<~/ahu>>"].join("\n") });
 const A = "lar:///ha.ka.ba/lares/ref/RFC-2119";
+const realA = carrierOf(A, "A reference meme.");
+const realC = carrierOf("lar:///ha.ka.ba/lararium/keyhive/event-store", "The keyhive's event store.");
 let root = "";
 afterEach(() => { if (root) rmSync(root, { recursive: true, force: true }); root = ""; fixtureFiles = []; forgetCarrierFiles(); });
 
@@ -153,7 +155,7 @@ describe("the checkout floor cut", () => {
     writeFileSync(join(root, fixtureFiles[0]!), "no frame here\n");
     expect(() => cutCheckoutFloor({ repoRoot, floorDir, ...code, known: first.paths })).toThrow(/no longer declares/);
     expect(readCheckoutFloorPointer(floorDir)).toBe(first.manifestCid);
-    // Gone from disk and from the tracked walk: the rows withdraw and the floor moves.
+    // Gone from disk and from the tracked walk: the entries withdraw and the floor moves.
     const [gone, kept] = fixtureFiles as [string, string];
     rmSync(join(root, gone));
     fixtureFiles = [kept];

@@ -1,22 +1,22 @@
 /**
- * catalog-view — the catalog splits by face (sealed-store#/owed, U1): a floor catalog naming public rows alone,
- * readable at the floor (F), and a per-face catalog naming that face's own rows, at the face's derived address (D).
+ * catalog-view — the catalog splits by face (sealed-store#/owed, U1): a floor catalog naming public entries alone,
+ * readable at the floor (F), and a per-face catalog naming that face's own entries, at the face's derived address (D).
  *
  *   V1 — two faces over one floor: face A's private bag lands in A's catalog alone; face B's view lists none of A's bags,
  *        and the floor names none of them either
  *   V2 — a raw read of A's catalog under B refuses by name: B's secret derives another address (`face-catalog-foreign`)
- *   V3 — one change that rewrites a canon row and a wiki row (bag-compact's and rotate-recipe's shape) lands each row on
+ *   V3 — one change that rewrites a canon entry and a wiki entry (bag-compact's and rotate-recipe's shape) lands each entry on
  *        its own half, and the view reads both back merged
- *   V4 — the lift: the rows a floor wrote before the face stood move into the face's catalog and leave the floor, which
- *        then names public rows alone; the lift runs twice with one effect
+ *   V4 — the lift: the entries a floor wrote before the face stood move into the face's catalog and leave the floor, which
+ *        then names public entries alone; the lift runs twice with one effect
  *   V5 — the face expected (a lit face proved, its sealed catalog not yet open, since the island's holder stands later):
- *        a face row written in that span rests in memory alone, never in the floor's document nor its history; the view
- *        reads it, and binding the face carries it into the face's catalog; a floor row still lands on the floor
+ *        a face entry written in that span rests in memory alone, never in the floor's document nor its history; the view
+ *        reads it, and binding the face carries it into the face's catalog; a floor entry still lands on the floor
  *   V6 — two lit faces, the worn one and a sibling lit beside it: each reads through its OWN view (F with its own D), so a
- *        row registered under one never reads under the other, the worn face's catalog holds none of the sibling's rows
+ *        entry registered under one never reads under the other, the worn face's catalog holds none of the sibling's entries
  *        and the floor holds neither's; the book's union names both, for the vessel's own bridge reading
  *   CONTROL — a view with no face lit (the anon floor, a herm) reads and writes the floor as it always did
- *   NONSENSE — every face row class routes D: an address nothing classes F never lands on the floor once a face stands
+ *   NONSENSE — every face entry class routes D: an address nothing classes F never lands on the floor once a face stands
  */
 import { describe, expect, test } from "vitest";
 import { Repo } from "@automerge/automerge-repo";
@@ -29,7 +29,7 @@ import { personaScopedBagIds } from "../src/persona-scope.js";
 import { wikiSlotUri, wikiDraftDocKey } from "../src/wiki-recipe.js";
 import { catalogNamedBags } from "../src/register-bags.js";
 import {
-  catalogRowHalf, faceCatalogDocUrl, openFaceCatalog, FaceCatalogRefusal, FloorWikiRefusal, facelessWikiWaits, makeCatalogView, liftFaceCatalogRows, faceViewBook,
+  catalogEntryHalf, faceCatalogDocUrl, openFaceCatalog, FaceCatalogRefusal, FloorWikiRefusal, facelessWikiWaits, makeCatalogView, liftFaceCatalogEntries, faceViewBook,
 } from "../src/catalog-view.js";
 import { seatHouseCanon } from "../src/kahu-canon-reach.js";
 import { composeSealedRest, sealedBagMap } from "../src/sealed-rest.js";
@@ -37,7 +37,7 @@ import type { Chunk, StorageAdapterInterface, StorageKey } from "@automerge/auto
 
 const secretA = new Uint8Array(32).fill(0xa1);
 const secretB = new Uint8Array(32).fill(0xb2);
-const row = (title: string, text: string) => storedLarRecord(title, { text, kind: "registry" }, "test");
+const entry = (title: string, text: string) => storedLarRecord(title, { text, kind: "registry" }, "test");
 const titlesOf = (doc: LarDoc | undefined): string[] => Object.keys(doc?.tiddlers ?? {}).sort();
 
 function stand() {
@@ -54,7 +54,7 @@ describe("the catalog splits by face (U1)", () => {
     const viewA = makeCatalogView(floor, await faceA);
     const viewB = makeCatalogView(floor, await faceB);
     const privateBag = bagUri("ledger-a");
-    viewA.change((doc) => { doc.tiddlers[privateBag] = row(privateBag, "automerge:ledgerA"); });
+    viewA.change((doc) => { doc.tiddlers[privateBag] = entry(privateBag, "automerge:ledgerA"); });
     // Assert the setup took: A's own view reads its bag.
     expect(catalogNamedBags(viewA.doc())).toContain(privateBag);
     expect(catalogNamedBags(viewB.doc())).not.toContain(privateBag);
@@ -73,7 +73,7 @@ describe("the catalog splits by face (U1)", () => {
     await expect(openFaceCatalog(repo, urlA, secretA)).resolves.toBeTruthy();
   });
 
-  test("V3 — one change over a canon row and a wiki row lands each on its own half, read back merged", async () => {
+  test("V3 — one change over a canon entry and a wiki entry lands each on its own half, read back merged", async () => {
     const { floor, faceA } = stand();
     const face = await faceA;
     const view = makeCatalogView(floor, face);
@@ -81,9 +81,9 @@ describe("the catalog splits by face (U1)", () => {
     const wiki = bagUri("notes");
     const recipe = recipeUri("catalog", "notes");
     view.change((doc) => {
-      doc.tiddlers[canon] = row(canon, "automerge:corpus");
-      doc.tiddlers[wiki] = row(wiki, "automerge:notes");
-      doc.tiddlers[recipe] = row(recipe, "");
+      doc.tiddlers[canon] = entry(canon, "automerge:corpus");
+      doc.tiddlers[wiki] = entry(wiki, "automerge:notes");
+      doc.tiddlers[recipe] = entry(recipe, "");
     });
     expect(titlesOf(floor.doc())).toEqual([canon]);
     expect(titlesOf(face.doc())).toEqual([wiki, recipe].sort());
@@ -93,35 +93,35 @@ describe("the catalog splits by face (U1)", () => {
     expect(titlesOf(face.doc())).toEqual([recipe]);
   });
 
-  test("V4 — the lift moves the floor's face rows into the face's catalog; the floor then names public rows alone", async () => {
+  test("V4 — the lift moves the floor's face entries into the face's catalog; the floor then names public entries alone", async () => {
     const { floor, faceA } = stand();
     const priv = bagUri("diary");
     const plane = personaScopedBagIds("ab".repeat(32)).persona;
     const kahua = bagUri("kahua");
     const slot = wikiSlotUri("notes", "working");
-    // The draft floor's row, keyed by the vessel's DID: it rests on the floor half (a wiki's working layer rests in its realm
-    // working layer and takes no catalog row).
+    // The draft floor's entry, keyed by the vessel's DID: it rests on the floor half (a wiki's working layer rests in its realm
+    // working layer and takes no catalog entry).
     const workingFloor = wikiDraftDocKey("notes", `0x${"cd".repeat(32)}` as never);
-    // The floor stood alone first: every row it wrote rests there.
+    // The floor stood alone first: every entry it wrote rests there.
     floor.change((doc) => {
-      for (const t of [FLOOR_DOC_URI, CROSSROADS_DOC_URI, CATALOG_DOC_URI, priv, plane, kahua, slot, workingFloor]) doc.tiddlers[t] = row(t, `automerge:${t.length}`);
+      for (const t of [FLOOR_DOC_URI, CROSSROADS_DOC_URI, CATALOG_DOC_URI, priv, plane, kahua, slot, workingFloor]) doc.tiddlers[t] = entry(t, `automerge:${t.length}`);
     });
     const face = await faceA;
-    const moved = liftFaceCatalogRows(floor, face);
+    const moved = liftFaceCatalogEntries(floor, face);
     expect(moved.sort()).toEqual([priv, plane, kahua, slot].sort());
     expect(titlesOf(floor.doc())).toEqual([FLOOR_DOC_URI, CROSSROADS_DOC_URI, CATALOG_DOC_URI, workingFloor].sort());
-    expect(catalogNamedBags(floor.doc()).every((b) => catalogRowHalf(b) === "floor")).toBe(true);
+    expect(catalogNamedBags(floor.doc()).every((b) => catalogEntryHalf(b) === "floor")).toBe(true);
     expect(titlesOf(face.doc())).toEqual([priv, plane, kahua, slot].sort());
     // Twice, one effect.
-    expect(liftFaceCatalogRows(floor, face)).toEqual([]);
-    // A row the face already holds keeps the face's value; the floor's copy leaves.
-    floor.change((doc) => { doc.tiddlers[priv] = row(priv, "automerge:stale"); });
-    liftFaceCatalogRows(floor, face);
+    expect(liftFaceCatalogEntries(floor, face)).toEqual([]);
+    // An entry the face already holds keeps the face's value; the floor's copy leaves.
+    floor.change((doc) => { doc.tiddlers[priv] = entry(priv, "automerge:stale"); });
+    liftFaceCatalogEntries(floor, face);
     expect(tiddlerText(ownEntry(face.doc()?.tiddlers, priv))).toBe(`automerge:${priv.length}`);
     expect(titlesOf(floor.doc())).not.toContain(priv);
   });
 
-  test("V4b — a lift whose face catalog seal refuses leaves the floor's rows standing: a stand-down drops the face's held change, and the floor still names every row; CONTROL: a seal that rests lifts them", async () => {
+  test("V4b — a lift whose face catalog seal refuses leaves the floor's entries standing: a stand-down drops the face's held change, and the floor still names every entry; CONTROL: a seal that rests lifts them", async () => {
     const memory = (): StorageAdapterInterface => {
       const bytes = new Map<string, Uint8Array>();
       const name = (key: StorageKey): string => key.join("\u0000");
@@ -138,7 +138,7 @@ describe("the catalog splits by face (U1)", () => {
     const floorRepo = new Repo({ storage: floorRest, network: [] });
     const floor = floorRepo.create<LarDoc>(emptyLarDoc());
     const priv = bagUri("diary"), slot = wikiSlotUri("notes", "working");
-    floor.change((doc) => { for (const t of [CATALOG_DOC_URI, priv, slot]) doc.tiddlers[t] = row(t, `automerge:${t.length}`); });
+    floor.change((doc) => { for (const t of [CATALOG_DOC_URI, priv, slot]) doc.tiddlers[t] = entry(t, `automerge:${t.length}`); });
     await floorRepo.flush();
     // The face's catalog rests sealed, and its holder refuses every seal (the boot's refused seal).
     const face = "face-subject";
@@ -156,13 +156,13 @@ describe("the catalog splits by face (U1)", () => {
     rest.wrote(faceDocId, session);
     const faceCatalog = await openFaceCatalog(faceRepo, faceCatalogDocUrl(secretA), secretA);
     const restsSealed = async (): Promise<boolean> => { await faceRepo!.flush(); await rest.store.flush(); return rest.store.waiting(faceDocId) === 0; };
-    const moved = await liftFaceCatalogRows(floor, faceCatalog, { restsSealed });
+    const moved = await liftFaceCatalogEntries(floor, faceCatalog, { restsSealed });
     // The setup took: the face's change waits unsealed in memory, never at rest.
     await faceRepo.flush();
     await rest.store.flush();
     expect(rest.store.waiting(faceDocId)).toBeGreaterThan(0);
     expect(moved).toEqual([]);
-    // THE STAND-DOWN: the face's held change drops with the process; the floor's rest still names every row.
+    // THE STAND-DOWN: the face's held change drops with the process; the floor's rest still names every entry.
     await rest.standDown([]);
     await faceRepo.shutdown();
     await floorRepo.flush();
@@ -170,10 +170,10 @@ describe("the catalog splits by face (U1)", () => {
     const again = new Repo({ storage: floorRest, network: [] });
     const back = await again.find<LarDoc>(floor.url);
     expect(titlesOf(back.doc())).toEqual([CATALOG_DOC_URI, priv, slot].sort());
-    // CONTROL: a seal that rests lifts the rows off the floor.
+    // CONTROL: a seal that rests lifts the entries off the floor.
     const { floor: floor2, faceA } = stand();
-    floor2.change((doc) => { for (const t of [CATALOG_DOC_URI, priv]) doc.tiddlers[t] = row(t, "automerge:x"); });
-    expect(await liftFaceCatalogRows(floor2, await faceA, { restsSealed: async () => true })).toEqual([priv]);
+    floor2.change((doc) => { for (const t of [CATALOG_DOC_URI, priv]) doc.tiddlers[t] = entry(t, "automerge:x"); });
+    expect(await liftFaceCatalogEntries(floor2, await faceA, { restsSealed: async () => true })).toEqual([priv]);
     expect(titlesOf(floor2.doc())).toEqual([CATALOG_DOC_URI]);
     await again.shutdown();
   });
@@ -182,33 +182,33 @@ describe("the catalog splits by face (U1)", () => {
     const { floor } = stand();
     const view = makeCatalogView(floor, null);
     const priv = bagUri("anon-bag");
-    view.change((doc) => { doc.tiddlers[priv] = row(priv, "automerge:anon"); });
+    view.change((doc) => { doc.tiddlers[priv] = entry(priv, "automerge:anon"); });
     expect(titlesOf(floor.doc())).toEqual([priv]);
     expect(view.url).toBe(floor.url);
     expect(view.documentId).toBe(floor.documentId);
     expect(catalogNamedBags(view.doc())).toEqual([priv]);
   });
 
-  test("NONSENSE — the classifier: floor rows name public, signed infrastructure alone; everything else routes D", () => {
+  test("NONSENSE — the classifier: floor entries name public, signed infrastructure alone; everything else routes D", () => {
     for (const t of [CATALOG_DOC_URI, FLOOR_DOC_URI, CROSSROADS_DOC_URI, catalogCorpusEntryUri("x"), bagUri("lares"), bagUri("lararium"),
       bagUri("daemon"), recipeUri("catalog", "daemon"), `${bagUri("realm")}/realm-id`, wikiDraftDocKey("w", `0x${"cd".repeat(32)}` as never)]) {
-      expect([t, catalogRowHalf(t)]).toEqual([t, "floor"]);
+      expect([t, catalogEntryHalf(t)]).toEqual([t, "floor"]);
     }
     for (const t of [bagUri("anything"), bagUri("kahua"), recipeUri("catalog", "notes"), wikiSlotUri("daemon", "working"), "lar:///nowhere/at/all", ""]) {
-      expect([t, catalogRowHalf(t)]).toEqual([t, "face"]);
+      expect([t, catalogEntryHalf(t)]).toEqual([t, "face"]);
     }
   });
 
-  test("V5 — the face expected: a face row waits in memory, never in the floor's document or history, and binds into the face's catalog", async () => {
+  test("V5 — the face expected: a face entry waits in memory, never in the floor's document or history, and binds into the face's catalog", async () => {
     const { floor, faceA } = stand();
     const view = makeCatalogView(floor);
     const privateBag = bagUri("ledger-expected");
     view.expectFace();
     view.change((doc) => {
-      doc.tiddlers[privateBag] = row(privateBag, "automerge:ledgerExpected");
-      doc.tiddlers[FLOOR_DOC_URI] = row(FLOOR_DOC_URI, "automerge:publicRowExpected");
+      doc.tiddlers[privateBag] = entry(privateBag, "automerge:ledgerExpected");
+      doc.tiddlers[FLOOR_DOC_URI] = entry(FLOOR_DOC_URI, "automerge:publicEntryExpected");
     });
-    // The view reads both; the floor holds the public row alone, and no byte of its history names the face row.
+    // The view reads both; the floor holds the public entry alone, and no byte of its history names the face entry.
     expect(tiddlerText(ownEntry(view.doc()?.tiddlers, privateBag))).toBe("automerge:ledgerExpected");
     expect(titlesOf(floor.doc())).toContain(FLOOR_DOC_URI);
     expect(titlesOf(floor.doc())).not.toContain(privateBag);
@@ -220,29 +220,29 @@ describe("the catalog splits by face (U1)", () => {
     expect(titlesOf(floor.doc())).not.toContain(privateBag);
   });
 
-  test("V6 — two lit faces each read through their own view: neither reads the other's rows, the worn catalog and the floor hold none of the sibling's", async () => {
+  test("V6 — two lit faces each read through their own view: neither reads the other's entries, the worn catalog and the floor hold none of the sibling's", async () => {
     const { floor, faceA } = stand();
     const worn = makeCatalogView(floor, await faceA);
     const book = faceViewBook(floor, { group: "group-a", view: worn });
-    const rowA = bagUri("plane-of-a"), rowB = bagUri("plane-of-b");
-    book.viewOf("group-a").change((doc) => { doc.tiddlers[rowA] = row(rowA, "automerge:planeA"); });
-    book.viewOf("group-b").change((doc) => { doc.tiddlers[rowB] = row(rowB, "automerge:planeB"); });
+    const entryA = bagUri("plane-of-a"), entryB = bagUri("plane-of-b");
+    book.viewOf("group-a").change((doc) => { doc.tiddlers[entryA] = entry(entryA, "automerge:planeA"); });
+    book.viewOf("group-b").change((doc) => { doc.tiddlers[entryB] = entry(entryB, "automerge:planeB"); });
     expect(book.viewOf("group-a"), "the worn face reads through the worn view").toBe(worn);
-    expect(titlesOf(book.viewOf("group-a").doc())).toContain(rowA);
-    expect(titlesOf(book.viewOf("group-a").doc())).not.toContain(rowB);
-    expect(titlesOf(book.viewOf("group-b").doc())).toContain(rowB);
-    expect(titlesOf(book.viewOf("group-b").doc())).not.toContain(rowA);
-    expect(titlesOf((await faceA).doc())).not.toContain(rowB);
-    expect(titlesOf(floor.doc())).not.toContain(rowA);
-    expect(titlesOf(floor.doc())).not.toContain(rowB);
-    expect(titlesOf(book.everyEntry())).toEqual(expect.arrayContaining([rowA, rowB]));
+    expect(titlesOf(book.viewOf("group-a").doc())).toContain(entryA);
+    expect(titlesOf(book.viewOf("group-a").doc())).not.toContain(entryB);
+    expect(titlesOf(book.viewOf("group-b").doc())).toContain(entryB);
+    expect(titlesOf(book.viewOf("group-b").doc())).not.toContain(entryA);
+    expect(titlesOf((await faceA).doc())).not.toContain(entryB);
+    expect(titlesOf(floor.doc())).not.toContain(entryA);
+    expect(titlesOf(floor.doc())).not.toContain(entryB);
+    expect(titlesOf(book.everyEntry())).toEqual(expect.arrayContaining([entryA, entryB]));
   });
 });
 
 describe("the floor catalog names public books alone (U1, public-only F)", () => {
   const tiered = (title: string, text: string, tier?: string) => storedLarRecord(title, { text, kind: "registry", ...(tier ? { "cap-tier": tier } : {}) }, "test");
 
-  test("RED 1 — a public-declared bag's row lands on F, and a herm reading F alone lists it", async () => {
+  test("RED 1 — a public-declared bag's entry lands on F, and a herm reading F alone lists it", async () => {
     const { floor, faceA } = stand();
     const view = makeCatalogView(floor, await faceA);
     const pub = bagUri("open-book");
@@ -250,10 +250,10 @@ describe("the floor catalog names public books alone (U1, public-only F)", () =>
     expect(titlesOf(floor.doc())).toContain(pub);
     expect(titlesOf((await faceA).doc())).not.toContain(pub);
     expect(catalogNamedBags(floor.doc())).toContain(pub);
-    expect(catalogRowHalf(pub, ownEntry(floor.doc()?.tiddlers, pub) as never)).toBe("floor");
+    expect(catalogEntryHalf(pub, ownEntry(floor.doc()?.tiddlers, pub) as never)).toBe("floor");
   });
 
-  test("RED 2 — a private or tier-less bag's row never reaches F", async () => {
+  test("RED 2 — a private or tier-less bag's entry never reaches F", async () => {
     const { floor, faceA } = stand();
     const view = makeCatalogView(floor, await faceA);
     const priv = bagUri("closed-book"), bare = bagUri("bare-book"), contract = bagUri("contract-book"), odd = bagUri("odd-book");
@@ -273,7 +273,7 @@ describe("the floor catalog names public books alone (U1, public-only F)", () =>
     expect(titlesOf(floor.doc())).not.toContain(wiki);
   });
 
-  test("RED 3 — re-declaring a bag from public to private moves its row off F", async () => {
+  test("RED 3 — re-declaring a bag from public to private moves its entry off F", async () => {
     const { floor, faceA } = stand();
     const view = makeCatalogView(floor, await faceA);
     const book = bagUri("turning-book");
@@ -285,16 +285,16 @@ describe("the floor catalog names public books alone (U1, public-only F)", () =>
     expect(catalogNamedBags(view.doc())).toContain(book);
   });
 
-  test("RED 3b — the lift leaves a public row on F and carries a private one to the face", async () => {
+  test("RED 3b — the lift leaves a public entry on F and carries a private one to the face", async () => {
     const { floor, faceA } = stand();
     const pub = bagUri("lift-open"), priv = bagUri("lift-closed");
     floor.change((doc) => { doc.tiddlers[pub] = tiered(pub, "automerge:o", "public"); doc.tiddlers[priv] = tiered(priv, "automerge:c", "private"); });
     const face = await faceA;
-    expect(liftFaceCatalogRows(floor, face)).toEqual([priv]);
+    expect(liftFaceCatalogEntries(floor, face)).toEqual([priv]);
     expect(titlesOf(floor.doc())).toEqual([pub]);
   });
 
-  test("CONTROL — the face half still lists every row the face owns", async () => {
+  test("CONTROL — the face half still lists every entry the face owns", async () => {
     const { floor, faceA } = stand();
     const view = makeCatalogView(floor, await faceA);
     const a = bagUri("own-a"), b = bagUri("own-b"), pub = bagUri("own-pub");
@@ -318,15 +318,15 @@ describe("a vessel that wears no face boots no user wiki", () => {
     expect({ reason: waits?.reason, wikiId: waits?.wikiId, source: waits?.source }).toEqual({ reason: "wiki-awaits-face", wikiId: "floor-user", source: "boot-arg" });
     expect(waits?.message).toMatch(/floor-user.*awaits your face.*lares wear/);
   });
-  test("controls: a worn face, a floor row's wiki and a public bag's wiki wait for nothing", () => {
+  test("controls: a worn face, a floor entry's wiki and a public bag's wiki wait for nothing", () => {
     expect(facelessWikiWaits({ wikiId: "floor-user", source: "boot-arg", wikiBagId: user, faceWorn: true, catalog })).toBeNull();
     expect(facelessWikiWaits({ wikiId: "lares", source: "boot-arg", wikiBagId: bagUri("lares"), faceWorn: false, catalog })).toBeNull();
     expect(facelessWikiWaits({ wikiId: "shelf", source: "boot-arg", wikiBagId: pub, faceWorn: false, catalog })).toBeNull();
   });
 });
 
-describe("house canon takes no row in any face's catalog (cap-tier.mem, house canon)", () => {
-  const row = (title: string, text: string) => storedLarRecord(title, { text, kind: "registry" }, "test");
+describe("house canon takes no entry in any face's catalog (cap-tier.mem, house canon)", () => {
+  const entry = (title: string, text: string) => storedLarRecord(title, { text, kind: "registry" }, "test");
   const seated = <T>(run: () => T): T => { seatHouseCanon(["crossroads", "elyncia", "elyncia-referee", "sdm"]); try { return run(); } finally { seatHouseCanon([]); } };
 
   test("HC-D1 — a house canon title classes to F, never D: a write through face A's view never lands in A's catalog", async () => {
@@ -336,20 +336,20 @@ describe("house canon takes no row in any face's catalog (cap-tier.mem, house ca
       const viewA = makeCatalogView(floor, a);
       for (const slug of ["sdm", "elyncia", "elyncia-referee", "lares", "lararium"]) {
         const canon = bagUri(slug);
-        expect(catalogRowHalf(canon)).toBe("floor");
-        viewA.change((doc) => { doc.tiddlers[canon] = row(canon, `automerge:${slug}`); });
+        expect(catalogEntryHalf(canon)).toBe("floor");
+        viewA.change((doc) => { doc.tiddlers[canon] = entry(canon, `automerge:${slug}`); });
         expect(titlesOf(a.doc())).not.toContain(canon);
         expect(titlesOf(b.doc())).not.toContain(canon);
       }
       // CONTROL: the public board stays an ordinary title, and a user bag rests on the face.
-      expect(catalogRowHalf(bagUri("ledger"))).toBe("face");
+      expect(catalogEntryHalf(bagUri("ledger"))).toBe("face");
     });
   });
 
   test("HC-D2 — the sealed map seals no house canon bag under a lit face, and still seals its sibling user bag", () => {
     seated(() => {
       const canon = bagUri("elyncia"), user = bagUri("ledger");
-      const catalog = { tiddlers: { [user]: row(user, "automerge:userDoc") } } as unknown as LarDoc;
+      const catalog = { tiddlers: { [user]: entry(user, "automerge:userDoc") } } as unknown as LarDoc;
       const map = sealedBagMap({ face: () => "face:h1", bags: () => [canon, user], catalog: () => catalog, docsOf: (b) => [b === canon ? "canonDoc" : "userDoc"] });
       expect(map.bagOf("canonDoc")).toBeNull();
       expect(map.bagOf("userDoc")).toEqual({ bagId: user, face: "face:h1" });
@@ -357,8 +357,8 @@ describe("house canon takes no row in any face's catalog (cap-tier.mem, house ca
   });
 
   test("CONTROL — unseated, sdm is an ordinary bag title and rests on the face", () => {
-    expect(catalogRowHalf(bagUri("sdm"))).toBe("face");
-    expect(catalogRowHalf(bagUri("lares"))).toBe("floor");
+    expect(catalogEntryHalf(bagUri("sdm"))).toBe("face");
+    expect(catalogEntryHalf(bagUri("lares"))).toBe("floor");
   });
 
   test("RED VEIL — a wiki the vessel itself minted at its floor (`face-reach = vessel-only`) mounts with no face; a face-sealed one still waits", () => {
@@ -368,13 +368,13 @@ describe("house canon takes no row in any face's catalog (cap-tier.mem, house ca
       [sealed]: storedLarRecord(sealed, { text: "automerge:sealed", kind: "registry" }, "test"),
     };
     // The vessel's own content rests on the floor's half: no face ever sealed it.
-    expect(catalogRowHalf(veil, catalog[veil])).toBe("floor");
-    expect(catalogRowHalf(sealed, catalog[sealed])).toBe("face");
+    expect(catalogEntryHalf(veil, catalog[veil])).toBe("floor");
+    expect(catalogEntryHalf(sealed, catalog[sealed])).toBe("face");
     expect(facelessWikiWaits({ wikiId: "tabs", source: "boot-arg", wikiBagId: veil, faceWorn: false, catalog }), "the veil floor mounts its own wiki").toBeNull();
     expect(facelessWikiWaits({ wikiId: "journal", source: "boot-arg", wikiBagId: sealed, faceWorn: false, catalog })?.reason).toBe("wiki-awaits-face");
     // The mark alone decides, and only its exact value: any other value fails toward the face.
-    expect(catalogRowHalf(veil, storedLarRecord(veil, { text: "automerge:x", "face-reach": "face" }, "test"))).toBe("face");
-    // A title alone (no row in hand) still classes a user bag to the face.
-    expect(catalogRowHalf(veil)).toBe("face");
+    expect(catalogEntryHalf(veil, storedLarRecord(veil, { text: "automerge:x", "face-reach": "face" }, "test"))).toBe("face");
+    // A title alone (no entry in hand) still classes a user bag to the face.
+    expect(catalogEntryHalf(veil)).toBe("face");
   });
 });

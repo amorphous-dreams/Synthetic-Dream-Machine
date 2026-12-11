@@ -65,7 +65,7 @@ export async function startRecipeWatch(ctx: IslandContext): Promise<(() => void)
   const sysHandle = sysPlane ? await sysPlane.handle() : null;
 
   // Every bag document pointer resolves from the vessel catalog.
-  // `bags/kahua` answers from the island's grant alone (`kahua-layer`): a catalog row any holder rewrites moves no stage.
+  // `bags/kahua` answers from the island's grant alone (`kahua-layer`): a catalog entry any holder rewrites moves no stage.
   const urlOfBag = async (bagId: string): Promise<string | null> =>
     librarySlotUrl(bagId, { kahuaUrl: ctx.kahuaUrl ?? null }, catalog ? (s) => libraryDocUrl(catalog, s) : null);
 

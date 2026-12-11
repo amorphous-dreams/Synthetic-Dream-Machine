@@ -29,7 +29,7 @@ export async function fleetFaceChainOf(repo: Repo, fleetRoot: string, islands: r
   let prefix: string | null = null;
   try {
     for (const index of await listAnchoredPersonas()) {
-      // A malformed sibling row leaves its own face unread and no other: only a locked custody ends the walk.
+      // A malformed sibling record leaves its own face unread and no other: only a locked custody ends the walk.
       let anchors: Awaited<ReturnType<typeof loadIdentityAnchors>>;
       try { anchors = await loadIdentityAnchors(index); }
       catch (e) { if (e instanceof CustodyLocked) throw e; continue; }

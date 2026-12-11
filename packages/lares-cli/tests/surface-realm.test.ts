@@ -2,10 +2,10 @@
  * surface-realm — `lares surface` over a REALM pool: one disk copy per shared document (face-pools #/one-copy).
  *
  * A wiki several of the operator's own faces share (a cabal of one) rests ONCE, in its realm's folder, named by the realm's local
- * pet name (operator ruling 2026-11-19): `realms/<realm pet name>/wikis/<slug>/`, or the workspace its share row names.
+ * pet name (operator ruling 2026-11-19): `realms/<realm pet name>/wikis/<slug>/`, or the workspace its share entry names.
  * ONE TREE PER ENTITY (operator ruling 2026-11-20): `init --realm <realm pet name>` makes the realm's ROOT, `realms/<pet>/`, its one
  * git working tree under the realm's identity (`<pet> <pet folded>@realm.invalid`), never a face's, and every wiki folder inside
- * it a capability of that tree, never a tree of its own; a workspace a share row names holds its own tree. `check` run from the
+ * it a capability of that tree, never a tree of its own; a workspace a share entry names holds its own tree. `check` run from the
  * realm refuses a face root inside it and a tree nested below it (naming the realm root as the one place); an index file, an
  * author naming a face and a remote pass (a pet name binds nothing); `commit --realm <realm pet name>` stages by the synced base
  * as the face commit does, ONE commit over the realm.
@@ -26,7 +26,7 @@ let works: string;
 let stub: ReturnType<typeof stubLaresOnPath>;
 
 const run = (positional: string[], options: Record<string, string> = {}) => cmdSurface(surfaceArgs(positional, options), rig.doors);
-const shares = (rows: ShareEntry[]) => writeFileSync(join(rig.config, "share.tid"), serializeShareFile(rows));
+const shares = (entries: ShareEntry[]) => writeFileSync(join(rig.config, "share.tid"), serializeShareFile(entries));
 
 beforeEach(() => {
   rig = openSurfaceRig();
@@ -83,7 +83,7 @@ describe("lares surface init realm=true", () => {
     expect(existsSync(works)).toBe(false);
   });
 
-  test("a share row naming a workspace: the pool rests in that workspace, not under the realm's folder", async () => {
+  test("a share entry naming a workspace: the pool rests in that workspace, not under the realm's folder", async () => {
     const ws = join(rig.scratch.root, "workspaces", "works-bench");
     mkdirSync(ws, { recursive: true });
     shares([{ slug: "works", kind: "wiki", read: "[[Heron Lantern]]", write: "[[Heron Lantern]]", workspace: "works-bench" }]);
@@ -145,7 +145,7 @@ describe("lares surface check, from a realm pool", () => {
     expect(await run(["check"])).toBe(0);
   });
 
-  test("★ a remote passes on a realm no share row opens past the house, and on a cabal of one's ★", async () => {
+  test("★ a remote passes on a realm no share entry opens past the house, and on a cabal of one's ★", async () => {
     git(notes, "remote", "add", "origin", "git@example.invalid:notes.git");
     expect(await run(["check"])).toBe(0);
     rig.wear({ index: 1, petname: "Moth" });
@@ -229,7 +229,7 @@ describe("realm pools on the host", () => {
     expect(git(notes, "show", "--name-only", "--format=", "HEAD").out.trim()).toBe("wikis/notes/Journal.tid");
   });
 
-  test("★ a share row's workspace resolves through LARES_WORKSPACES, its bases spelled under /lar/workspaces ★", async () => {
+  test("★ a share entry's workspace resolves through LARES_WORKSPACES, its bases spelled under /lar/workspaces ★", async () => {
     const ws = join(rig.scratch.home, "works-clone");
     mkdirSync(ws, { recursive: true });
     writeFileSync(envFile, `LARES_HOUSE=${house}\nLARES_WORKSPACES=works-bench=${ws}\n`);

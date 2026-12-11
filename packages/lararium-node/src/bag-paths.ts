@@ -37,7 +37,7 @@ export interface BagMirrorConfig {
    */
   readonly titlePaths?: boolean;
   /**
-   * The wiki's USER temp layer (`wikis/{slug}/temp`), granted under the operator's consent row: a recovery-class mirror
+   * The wiki's USER temp layer (`wikis/{slug}/temp`), granted under the operator's consent entry: a recovery-class mirror
    * whose bag also carries the house's own volatile state, so the projector bars that state by namespace
    * ({@link isTempLayerInternalTitle}) and projects only what a hand or a verb set down in the layer on purpose.
    */
@@ -186,7 +186,7 @@ export function namedBagMirror(
  * plural shelf per kind of thing they hold, each holding slugs (`ENTITY_SHELVES`), so a face root reads as a realm root does.
  *
  * A face root holds ONLY the face's private planes: a shared wiki's workspace and every domain bag rest in their realm pool
- * (`realms/<realm pet name>/wikis/<slug>/` and `/bags/<slug>/`, or the workspace a share row names), one disk copy whichever
+ * (`realms/<realm pet name>/wikis/<slug>/` and `/bags/<slug>/`, or the workspace a share entry names), one disk copy whichever
  * face wears. No index file that maps one face to another
  * (`face-labels/`, `kahua-index.toml`, `share.tid`, `kahua-pending.json`) ever rests under `faces/`, so a face pool that syncs
  * or pushes carries its own planes alone.
@@ -367,7 +367,7 @@ export function daemonDiskMirrors(opts: {
   readonly face: FaceSite | null;
   /** True where the daemon recipe mounts the face's daemon canon (`canonBag`): the list then carries its mirror. */
   readonly canon?: boolean;
-  /** True where the daemon recipe designates its temp layer AND the operator's consent row names the `daemon` slug:
+  /** True where the daemon recipe designates its temp layer AND the operator's consent entry names the `daemon` slug:
    *  the list then carries the temp layer's mirror (`daemonTempMirror`). */
   readonly temp?: boolean;
 }): readonly DaemonDiskMirror[] {
@@ -435,7 +435,7 @@ export interface ProjectionRoots {
  *
  * A bag whose source dir stands under the canon source (`canonBags`, the vessel's `LAR_BAGS`) projects back there, and the
  * wiki it composes projects to `wikis/` beside that source. Every other bag and wiki (house-minted, a person's own) and every
- * private plane projects under the house's projections root (`<root>/projections`, outside the hearth a re-founding
+ * private plane projects under the house root (outside the hearth a re-founding
  * clears): a shared wiki and its canon bag in the realm that holds them (`realms/<pet name>/`, `realm-labels.ts`), a face's
  * private planes in its face root. Membership reads the source tree once, here: no bag is listed.
  */
@@ -730,11 +730,11 @@ function within(child: string, parent: string): boolean {
   return child === parent || child.startsWith(p);
 }
 
-/** One wiki row's workspace as the vessel reads it: the slug, and the workspace name the row names. */
+/** One wiki entry's workspace as the vessel reads it: the slug, and the workspace name the entry names. */
 export interface WorkspaceEntry { readonly slug: string; readonly kind: "bag" | "wiki"; readonly workspace?: string }
 
 /**
- * THE WORKSPACE ROOTS a shared wiki's workspace mirror may rest in: each `kind: "wiki"` share row naming a workspace maps its
+ * THE WORKSPACE ROOTS a shared wiki's workspace mirror may rest in: each `kind: "wiki"` share entry naming a workspace maps its
  * slug to `<root>/workspaces/<name>` (the host shim binds `/lar/workspaces/<name>`), where that directory stands. The operator
  * names each workspace, and one resting inside the repository checkout binds: the checkout counts as the cabal's working
  * surface (founding road rank 4j). A workspace that resolves inside the house's state refuses by name (the hearth, and the
@@ -744,7 +744,7 @@ export interface WorkspaceEntry { readonly slug: string; readonly kind: "bag" | 
  * workspace with no directory standing (no bind) waits by name, and its workspace lays in the realm that holds the slug.
  */
 export function workspaceRootsOf(opts: {
-  readonly rows: readonly WorkspaceEntry[];
+  readonly entries: readonly WorkspaceEntry[];
   readonly workspacesHome: string;
   readonly hearth: string;
   readonly sourcedSlugs: readonly string[];
@@ -758,17 +758,17 @@ export function workspaceRootsOf(opts: {
   const real = (p: string): string | null => { try { return realpathSync(p); } catch { return null; } };
   const hearth = real(opts.hearth) ?? resolvePath(opts.hearth);
   const houseState = [hearth, ...HOUSE_STATE_SIBLINGS.map((d) => { const at = joinPath(dirname(hearth), d); return real(at) ?? at; })];
-  for (const row of opts.rows) {
-    const name = row.workspace?.trim();
-    if (row.kind !== "wiki" || !name) continue;
-    if (!/^[a-z0-9][a-z0-9._-]{0,63}$/.test(name) || name === "." || name === "..") { refused.push(`${row.slug}: workspace "${name}" names no workspace`); closed.push(row.slug); continue; }
-    if (opts.sourcedSlugs.includes(row.slug)) { refused.push(`${row.slug}: working-layer-checkout-sourced (its one workspace folder rests beside its canon source, in the working surface)`); closed.push(row.slug); continue; }
+  for (const entry of opts.entries) {
+    const name = entry.workspace?.trim();
+    if (entry.kind !== "wiki" || !name) continue;
+    if (!/^[a-z0-9][a-z0-9._-]{0,63}$/.test(name) || name === "." || name === "..") { refused.push(`${entry.slug}: workspace "${name}" names no workspace`); closed.push(entry.slug); continue; }
+    if (opts.sourcedSlugs.includes(entry.slug)) { refused.push(`${entry.slug}: working-layer-checkout-sourced (its one workspace folder rests beside its canon source, in the working surface)`); closed.push(entry.slug); continue; }
     const dir = real(joinPath(opts.workspacesHome, name));
-    if (dir === null) { unbound.push(`${row.slug}: workspace "${name}" stands unbound (no ${joinPath(opts.workspacesHome, name)})`); closed.push(row.slug); continue; }
+    if (dir === null) { unbound.push(`${entry.slug}: workspace "${name}" stands unbound (no ${joinPath(opts.workspacesHome, name)})`); closed.push(entry.slug); continue; }
     const state = houseState.find((closedRoot) => within(dir, closedRoot) || within(closedRoot, dir));
-    if (state !== undefined) { refused.push(`${row.slug}: workspace "${name}" resolves inside the ${state === hearth ? "hearth" : "house's state"} (${dir})`); closed.push(row.slug); continue; }
-    roots[row.slug] = dir;
-    names[row.slug] = name;
+    if (state !== undefined) { refused.push(`${entry.slug}: workspace "${name}" resolves inside the ${state === hearth ? "hearth" : "house's state"} (${dir})`); closed.push(entry.slug); continue; }
+    roots[entry.slug] = dir;
+    names[entry.slug] = name;
   }
   return { roots, names, refused, unbound, closed };
 }
@@ -782,7 +782,7 @@ export const HOUSE_STATE_SIBLINGS = ["config", "sensoriums"] as const;
 export interface WorkspaceFolder { readonly slug: string; readonly dir: string; readonly name: string; readonly tree: string }
 
 /**
- * THE WORKSPACE FOLDERS a vessel watches as pools: each workspace a share row binds (`workspaceRootsOf`), then each wiki a named
+ * THE WORKSPACE FOLDERS a vessel watches as pools: each workspace a share entry binds (`workspaceRootsOf`), then each wiki a named
  * realm holds, at `<root>/realms/<realm pet name>/wikis/<slug>/` (`realms`: the realm labels' placement,
  * `realmPlacement(...).realms()`), that no workspace takes. ONE FOLDER PER WORKSPACE, so a bound slug's realm folder takes no
  * second seat. Every realm carries a pet name (its default, the slug, minted on first read), so no wiki waits for one, and no

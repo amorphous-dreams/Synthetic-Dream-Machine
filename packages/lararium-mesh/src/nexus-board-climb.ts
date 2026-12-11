@@ -10,7 +10,7 @@
  * with them, and the destination's fold judges them exactly as the source's did. A quorum-signed ban carries.
  *
  * A board whose entries PROJECT a record kept elsewhere takes a RE-ANNOUNCE: the projection re-derives from
- * the record's current state onto the new address. Copying such a row launders it, since the row carries no
+ * the record's current state onto the new address. Copying such an entry launders it, since the entry carries no
  * signature to re-check. The realm announce reads as this kind.
  *
  * ── TWO PER-NEXUS BOARDS TAKE NEITHER ──────────────────────────────────────────────────────────────
@@ -174,12 +174,12 @@ export function carryAntigenUpTheGradient(opts: {
  *
  * The announce carries NO signature: `realmBagAnnounceOf` strips the record down to `{kind, bagUri, keptBy}`
  * plus, for a PUBLIC-tier book alone, its `docUrl`. The n-of-n-signed registration stays on the REALM doc.
- * So a copied row has nothing a reader could re-check, and three different stale rows would arrive wearing
+ * So a copied entry has nothing a reader could re-check, and three different stale entries would arrive wearing
  * the same clothes as a live one:
- *   · a row whose registration was later replaced or EQUIVOCATED (two counted records naming different docs
- *     fold to UNREGISTERED — a carried row would keep announcing the ford the fold withdrew),
- *   · a row whose registration LAPSED past its lease,
- *   · and the sharp one — a row belonging to ANOTHER REALM. The realm doc's id is the charter's genesis
+ *   · an entry whose registration was later replaced or EQUIVOCATED (two counted records naming different docs
+ *     fold to UNREGISTERED — a carried entry would keep announcing the ford the fold withdrew),
+ *   · an entry whose registration LAPSED past its lease,
+ *   · and the sharp one — an entry belonging to ANOTHER REALM. The realm doc's id is the charter's genesis
  *     epoch, which is the same value as the CHARTER ISLAND scope, so an island below that was a different
  *     charter was a different realm. `RealmBagRegistration.realmId` exists because "a record carried onto
  *     another realm's doc never counts"; a carried ANNOUNCE would carry exactly what the record refuses to.

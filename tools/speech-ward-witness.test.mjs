@@ -1,5 +1,5 @@
 // speech-ward-witness self-tests: the ward's instrument reads red on a planted copula, and its pattern-integrity
-// exemptions (a quoted span, a code span, a reference-table row, an identifier) read clear.
+// exemptions (a quoted span, a code span, a reference-table item, an identifier) read clear.
 //
 // The fixtures below plant the forbidden copula on purpose: each one stands as a pattern integrity (a fixture the
 // instrument must catch), never a claim the house makes.
@@ -71,7 +71,7 @@ test('SILENT ZERO: a package that speaks nothing reads red unless the baseline n
   assert.equal(walk(tree(src, {}, { silent: ['q', 'r'] })).status, 0);
 });
 
-test('CONTROL: a quoted span, a code span, a table row and an identifier count nothing', () => {
+test('CONTROL: a quoted span, a code span, a table item and an identifier count nothing', () => {
   const src = [
     `throw new Error('the seed reads "the door ${COP} shut" back');`,
     'console.error(`run \\`lares ' + COP + '\\` first`);',
@@ -96,7 +96,7 @@ test('wardCount: every conjugation counts, a contraction counts, the quote tally
   assert.equal(wardCount("the door's shut").breaches, 1);
   assert.equal(wardCount("the door's not open, and the face's a stranger").breaches, 2);
   assert.equal(wardCount("the door's lock holds the face's name").breaches, 0);
-  assert.equal(wardCount("the vessel's held key and the row's (a copy) and the vault's open circle").breaches, 0, 'attributive');
+  assert.equal(wardCount("the vessel's held key and the item's (a copy) and the vault's open circle").breaches, 0, 'attributive');
   assert.equal(wardCount("the vessel's open, and the gate's shut").breaches, 2);
   assert.deepEqual(wardCount("the door's closed"), { breaches: 0, quoted: 0, aux: 1, spans: [] });
   assert.equal(wardCount(`  | ${COP} | are |`).breaches, 0);
@@ -107,7 +107,7 @@ test('speechOfTs: speech positions speak, code positions stay silent', () => {
     `throw new VesselRefused("a ${COP} b", { cause });`,
     `const k = "c ${COP} d";`,
     'say(`e ${x ? "f ' + COP + ' g" : "h"} i`);',
-    `const row = { description: "j ${COP} k", kind: "l ${COP} m" };`,
+    `const item = { description: "j ${COP} k", kind: "l ${COP} m" };`,
     '// "n ' + COP + ' o" in a comment',
     'const re = /"p/; console.warn("q");',
     `export const SEAL_HAND_ACT = "lares seal";`,

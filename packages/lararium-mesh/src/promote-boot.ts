@@ -14,7 +14,7 @@ export function promoteBoot(opts: {
   cas: PromotionPorts["cas"];
   board: PromotionPorts["board"];
   itemsOf: (wiki: string) => Promise<readonly PromoteItem[]>;
-  /** The face whose grant a bound row's ward signature answers to (seat-harness#/the-ward); absent, every daemon or kahua row voids. */
+  /** The face whose grant a bound record's ward signature answers to (seat-harness#/the-ward); absent, every daemon or kahua record voids. */
   face?: PromotionPorts["face"];
   /** This device's atom key (the ledger's owner) and the door that lands an owed drop floor at boot (road `L23`). */
   owner?: string;

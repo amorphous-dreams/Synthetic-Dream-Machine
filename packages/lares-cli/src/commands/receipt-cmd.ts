@@ -3,7 +3,7 @@
  * operator to check a request (outcome-unknown, `request-abandoned`), and the one that withdraws it.
  *
  *   request <requestId>            — a READ (`queryReceipt`). Never dispatches anything; answers from what
- *                           the vessel holds for the id (its answer ring, a write's verdict row, its ask
+ *                           the vessel holds for the id (its answer ring, a write's verdict record, its ask
  *                           book) exactly as a `runVerb` read-back would, without running a second attempt.
  *   request <requestId> cancel=true  — the OPERATOR's own explicit withdrawal (`cancelRequest`). Marks the id
  *                           abandoned in the vessel's ask book so a LATER line under the same id in that

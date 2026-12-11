@@ -8,8 +8,8 @@
  *
  * ── A GAP STANDS ONLY WHERE THE TREE DECLARES IT ────────────────────────────────────────────────
  * The stock theme, the palette pointer and the house landing reach a browser vessel through genesis (the boot-set blobs) and
- * its floor release. Where `genesis/unbaked.json` declares the source that carries a reading, a red reading names that row
- * as a gap; once the bake folds the row away, the same reading fails. A reading with no declared source behind it fails.
+ * its floor release. Where `genesis/unbaked.json` declares the source that carries a reading, a red reading names that entry
+ * as a gap; once the bake folds the entry away, the same reading fails. A reading with no declared source behind it fails.
  *
  * Every function here runs in node, and `settleOf` also runs in the page (the weld hands its source to the page's wait), so
  * one implementation decides the settle on both sides.
@@ -32,7 +32,7 @@ export function settleOf(words) {
 export function unbakedSources(text) {
   if (text === null || text === undefined) return [];
   const marker = JSON.parse(text);
-  return Array.isArray(marker.unbaked) ? marker.unbaked.map((row) => String(row.source)) : [];
+  return Array.isArray(marker.unbaked) ? marker.unbaked.map((entry) => String(entry.source)) : [];
 }
 
 const STOCK_THEME = /^packages\/lararium-tw5\/plugins\/tiddlywiki-[^/]+\.json$/;
@@ -41,9 +41,9 @@ const GRAMMAR = "packages/lararium-tw5/plugins/lares-memetic-wikitext.json";
 // The landing shadow ($:/DefaultTiddlers) and the story module ride the house skin; the grammar carries the render.
 const HOUSE = "packages/lararium-tw5/plugins/lares-lararium.json";
 
-/** A red reading: a gap naming the declared row where the tree declares the source behind it, else a failure. */
-function red(name, message, declared, row) {
-  return declared ? { name, status: "gap", message: `${message} — declared unbaked (${row}); the controller's bake carries it` }
+/** A red reading: a gap naming the declared entry where the tree declares the source behind it, else a failure. */
+function red(name, message, declared, entry) {
+  return declared ? { name, status: "gap", message: `${message} — declared unbaked (${entry}); the controller's bake carries it` }
     : { name, status: "bad", message };
 }
 

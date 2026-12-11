@@ -41,7 +41,7 @@ async function seam(): Promise<void> {
 export async function main(): Promise<void> {
   const argv = bearingArgv(process.argv.slice(2));
   if (jalanOf(argv) === "hand") return seam();
-  // A help no carrier spells: the dispatcher names the cure (a shim verb's row, an unknown door).
+  // A help no carrier spells: the dispatcher names the cure (a shim verb's entry, an unknown door).
   if (argv[0] === "help") {
     if (await (await import("./command-help.js")).renderCommandHelp(argv.slice(1))) return;
     return seam();

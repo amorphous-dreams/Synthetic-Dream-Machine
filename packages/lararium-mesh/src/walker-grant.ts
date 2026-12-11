@@ -6,14 +6,14 @@
  * `{kind, nexusAid, epoch, leaf, lineage, survived, from, sig}`, where the epoch's GRANT KEY (seeded by the hosting
  * key, `hosting-delegation`) signs the rest under `hosting-walker-grant`. The keyed POPRF tag it supersedes let only
  * a holder of the epoch secret check a grant; a serving tier that held that secret could mint as well as check. The
- * signature splits the two: the minting tier holds the grant key's seed, and a serving row holds its public half
+ * signature splits the two: the minting tier holds the grant key's seed, and a serving record holds its public half
  * alone (`grantPublicHalf`). Renewal stays deterministic (Ed25519 signs deterministically): a grant at the previous
  * epoch renews to `{L, e_cur, s+1}`, the same grant in yielding the same grant out.
  *
  * ── WHO CAN CHECK ONE ──────────────────────────────────────────────────────────────────────────────
  * The grant key's public half rides no public record: the hosting act carries the POPRF key and never the grant key,
  * so a seized phone's grant still proves "this hearth hosts G" to no reader of the hosting doc, only to a holder of
- * the hearth's serving rows. (An Ed25519 signature names no key a reader could recover from it.)
+ * the hearth's serving records. (An Ed25519 signature names no key a reader could recover from it.)
  *
  * ── THE READER ─────────────────────────────────────────────────────────────────────────────────────
  * `readWalkerGrant(half, grant, {revokedLeaves})` refuses by name: a malformed grant or half, a grant of another
@@ -23,7 +23,7 @@
  *
  * WHAT WAITS FOR THE LIVE CUT. The keyed tag (`issueGrant`, `grantVerifiesAt`, `renewGrant` in `hosting.ts`) still
  * stands, with no production caller yet; the one signed-byte cut moves the issuer, the sorter's check and the serving
- * rows onto this shape together, and E's walker arm waits on that cut.
+ * records onto this shape together, and E's walker arm waits on that cut.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/ember#/the-tiers
  * Sketch: lar:///ha.ka.ba/lararium/mesh/ember · awaits dreamnet
@@ -56,7 +56,7 @@ export interface WalkerGrant {
   readonly sig:      string;
 }
 
-/** What a SERVING row holds to check grants at one epoch: three public fields, no minting secret. */
+/** What a SERVING record holds to check grants at one epoch: three public fields, no minting secret. */
 export interface GrantPublicHalf {
   readonly nexusAid: string;
   readonly epoch:    string;
@@ -66,7 +66,7 @@ export interface GrantPublicHalf {
 
 /** Why a grant refuses. */
 export type WalkerGrantRefusal =
-  | "half-malformed"            // the serving row's half reads out of shape, or its key fails the Ed25519 door
+  | "half-malformed"            // the serving record's half reads out of shape, or its key fails the Ed25519 door
   | "grant-malformed"           // a field missing, extra, or out of shape
   | "grant-nexus-foreign"       // the grant names another Nexus than the half
   | "grant-epoch-foreign"       // the grant names another epoch: a roll passed, or it went unrenewed
@@ -120,7 +120,7 @@ export function walkerGrantBytes(parts: Omit<WalkerGrant, "kind" | "sig">): Uint
   });
 }
 
-/** The public half a SERVING row keeps for one epoch — derived at the roll, by the tier that holds the hosting key. */
+/** The public half a SERVING record keeps for one epoch — derived at the roll, by the tier that holds the hosting key. */
 export function grantPublicHalf(epoch: DelegatedHostingEpoch): GrantPublicHalf {
   return Object.freeze({ nexusAid: normAid(epoch.act.nexusAid), epoch: epoch.cid, grantKey: epoch.grantKey });
 }
@@ -147,7 +147,7 @@ export function renewWalkerGrant(current: DelegatedHostingEpoch, grant: WalkerGr
   return issueWalkerGrant(current, { leaf: grant.leaf, lineage: grant.lineage, survived: grant.survived + 1, from: grant.from });
 }
 
-/** Read a grant under a serving row's public half. Pure; never throws. Hands back the frozen copy it read. */
+/** Read a grant under a serving record's public half. Pure; never throws. Hands back the frozen copy it read. */
 export function readWalkerGrant(
   half: GrantPublicHalf, v: unknown, opts: { readonly revokedLeaves?: ReadonlySet<string> } = {},
 ): WalkerGrantReading {

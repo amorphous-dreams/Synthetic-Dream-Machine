@@ -18,8 +18,8 @@ async function stand(store: InMemoryEventStore, seed: number, archive?: Uint8Arr
 
 async function runBoots(withLedger: boolean): Promise<{ ids: string[]; added: Array<Record<string, number>> }> {
   const store = new InMemoryEventStore();
-  const rows = new Map<string, string>();
-  const ledger: BagDocLedger = { get: async (b) => rows.get(b) ?? null, put: async (b, d) => { rows.set(b, d); } };
+  const entries = new Map<string, string>();
+  const ledger: BagDocLedger = { get: async (b) => entries.get(b) ?? null, put: async (b, d) => { entries.set(b, d); } };
   // The face's audience: a second Individual whose card the face knows.
   const audienceStore = new InMemoryEventStore();
   const audience = await stand(audienceStore, 0x33);

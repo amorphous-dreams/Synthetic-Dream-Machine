@@ -51,7 +51,7 @@ const nearHome = homes.flatMap((h) => [
 ]);
 
 const store = Array.from({ length: 8000 }, (_, i) =>
-  i % 4 === 0 ? `A plain note ${i}` : i % 4 === 1 ? `$:/config/lares/row-${i}` : `lar:///ha.ka.ba/memory/stream/spirit.${i}`);
+  i % 4 === 0 ? `A plain note ${i}` : i % 4 === 1 ? `$:/config/lares/entry-${i}` : `lar:///ha.ka.ba/memory/stream/spirit.${i}`);
 
 /** Bytes allocated while `run` runs, collected objects included (V8's sampling heap profiler). */
 async function allocatedBy(run: () => void): Promise<number> {

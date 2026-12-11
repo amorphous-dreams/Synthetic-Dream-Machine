@@ -163,8 +163,8 @@ export interface BagSighting {
 /**
  * Survey every bag under a directory — what stands there, and whether each sits where it says it belongs.
  *
- * `adrift` names the interesting row. A bag whose bytes sit somewhere its declaration does not point at
- * lets a Nexus seal live in a repository with nothing lying and nothing checked; this row gives that
+ * `adrift` names the interesting tiddler. A bag whose bytes sit somewhere its declaration does not point at
+ * lets a Nexus seal live in a repository with nothing lying and nothing checked; this tiddler gives that
  * mismatch its surface.
  */
 export function surveyBags(dir: string, roots: BagHomeRoots = bagHomeRoots()): BagSighting[] {
@@ -181,7 +181,7 @@ export function surveyBags(dir: string, roots: BagHomeRoots = bagHomeRoots()): B
       bag: name, dir: bagDir, manifest,
       // BOTH SIDES RESOLVED. `declared.dir` comes from the roots and is always absolute; `bagDir` is
       // whatever the caller handed in. Compared as raw strings, a caller passing a RELATIVE directory
-      // reads every bag in it as adrift — seven false alarms about the one condition this row exists to
+      // reads every bag in it as adrift — seven false alarms about the one condition this tiddler exists to
       // report, and the survey has no way to be right about a path it never normalized.
       adrift: declared.ok ? resolve(declared.dir, name) !== resolve(bagDir) : false,
     });

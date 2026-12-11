@@ -75,7 +75,7 @@ function emitAnchor(args: ParsedArgs, step: string, r: AnchorAnswer, written: Pa
 const edgeOutPath = (out: string, realm: string): string => `${out.replace(/\.json$/, "")}-${realm.slice(0, 12)}.json`;
 
 /**
- * THE FACE AN EDGE STEP ACTS AS, read before any row runs: the face named, else the one standing open, else null where
+ * THE FACE AN EDGE STEP ACTS AS, read before any entry runs: the face named, else the one standing open, else null where
  * no face stands open. Several open with none named refuse here by name (`face=N`).
  */
 async function edgeFace(args: ParsedArgs): Promise<number | null> {
@@ -140,9 +140,9 @@ export async function cmdSealAnchor(args: ParsedArgs): Promise<number> {
     let partial: unknown;
     try { partial = JSON.parse(readFileSync(from, "utf8")); }
     catch { throw new NexusContractError(`cannot read ${from} as a partial file`); }
-    // EACH FAMILY RIDES ITS AUTHORITY: a carriage partial is the place's act (a place row); a realm edge partial is a
-    // face's act (a face row), and it refuses `no-face-open` by name where no face stands open to take it. Every face
-    // resolves before any row runs.
+    // EACH FAMILY RIDES ITS AUTHORITY: a carriage partial is the place's act (a place entry); a realm edge partial is a
+    // face's act (a face entry), and it refuses `no-face-open` by name where no face stands open to take it. Every face
+    // resolves before any entry runs.
     const read = readNexusActPartial(partial);
     let r: AnchorAnswer;
     if (read?.act.family === "edge-roll-anchor") {

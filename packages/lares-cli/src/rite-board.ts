@@ -96,16 +96,16 @@ export function liveBoardReaders(checkout: string, houseRoot: string): BoardRead
     benches: () => {
       const out = safe(() => execFileSync("git", ["-C", checkout, "worktree", "list", "--porcelain"], { encoding: "utf8" }), "");
       const dirs = out.split("\n").filter((l) => l.startsWith("worktree ")).map((l) => l.slice(9));
-      const rows: BoardBench[] = [];
+      const entries: BoardBench[] = [];
       for (const dir of dirs) {
         // The forge's held log opens on `== body start <pet>:<grant>/<bearing> …`: the address names the holder, its head the pet.
         const logs = safe(() => readdirSync(join(dir, ".lares")).filter((n) => /^body-.*\.log$/.test(n)), [] as string[]);
         for (const log of logs) {
           const address = /^== body start (\S+)/m.exec(safe(() => readFileSync(join(dir, ".lares", log), "utf8"), ""))?.[1] ?? "";
-          if (address !== "") rows.push({ dir, holder: address, pet: address.replace(/[:/].*$/, "") });
+          if (address !== "") entries.push({ dir, holder: address, pet: address.replace(/[:/].*$/, "") });
         }
       }
-      return rows;
+      return entries;
     },
     procs: () => safe(() => readdirSync("/proc").filter((n) => /^\d+$/.test(n)).flatMap((n): BoardProc[] => {
       const pid = Number(n);

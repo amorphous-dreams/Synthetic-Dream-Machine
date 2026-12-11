@@ -44,3 +44,18 @@ test("a hanging herm holds only its own request; late successors still reach the
   release([chain[1]!]);
   expect((await landed as { kel: unknown[] }).kel).toHaveLength(2);
 });
+test("one herm silent, the rest land; a herm that answers once and then hangs still lands what it served", async () => {
+  const { rotatedKeeping, SEEDS, DROP_GATES } = await import("./fixtures/sibling-fleet.js");
+  const chain = await rotatedKeeping([SEEDS.deviceX]);
+  const silent = { gatePubKey: DROP_GATES[0], deposit: async () => {}, pull: () => new Promise<readonly unknown[]>(() => {}) };
+  let asks = 0;
+  // Serves the rotation under inception, then never answers the next name (the rotation's successors).
+  const halfway = { gatePubKey: DROP_GATES[1], deposit: async () => {}, pull: () => (++asks === 1 ? Promise.resolve([chain[1]!]) : new Promise<readonly unknown[]>(() => {})) };
+  let update!: (v: { kel: unknown[]; pending?: readonly string[] }) => void;
+  const landed = new Promise<{ kel: unknown[]; pending?: readonly string[] }>(r => { update = r; });
+  void pullPersonaKelSuccessors([chain[0]!], [silent, halfway], p => { if (p.kel.length > 1) update(p as never); });
+  const read = await landed;
+  expect(read.kel).toHaveLength(2);
+  expect([...(read.pending ?? [])].sort()).toEqual([DROP_GATES[0], DROP_GATES[1]].sort());
+  expect(asks).toBe(2);
+});

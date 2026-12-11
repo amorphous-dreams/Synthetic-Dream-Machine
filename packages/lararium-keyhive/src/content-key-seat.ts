@@ -68,7 +68,7 @@ const NO_PROOF: SessionProof = Object.freeze({ signer: () => null, standing: Obj
 export interface ContentKeySeatInput {
   /** This island's identities, in wrap order: the identity that holds the face's key group first. */
   readonly providers: readonly ContentKeyProvider[];
-  /** Durable rest for lockboxes, records and index rows (the node answers it over files). */
+  /** Durable rest for lockboxes, records and index entries (the node answers it over files). */
   readonly rest: SealedStoreRest;
   /** The sealed values' own rest: bytes by address. */
   readonly values: ContentKeyHolderPorts["values"];

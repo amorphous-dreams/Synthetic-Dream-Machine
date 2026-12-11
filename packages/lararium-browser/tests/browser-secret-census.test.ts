@@ -1,11 +1,11 @@
 /**
  * browser-secret-census — a face's secrets rest nowhere in this vessel's IndexedDB as plaintext once a slot binds.
  *
- * The census walks EVERY object store and every row of the vessel's database and names each place a secret's bytes
- * stand: as typed bytes, as UTF-8 text, or as lowercase hex, inside any nested value. A sealed row holds ciphertext
+ * The census walks EVERY object store and every record of the vessel's database and names each place a secret's bytes
+ * stand: as typed bytes, as UTF-8 text, or as lowercase hex, inside any nested value. A sealed record holds ciphertext
  * alone, so any hit counts. The secrets come from the production doors (a walk leaf, a fleet-join request and its
  * landed answer, a walk record); a needle the test cannot learn from a return value reads off whichever home the
- * row stands in (the clear store or the custody row), so the census measures where the bytes rest, never assumes it.
+ * record stands in (the clear store or the custody record), so the census measures where the bytes rest, never assumes it.
  *
  *   CONTROL  on a clear keystore before any slot, the census FINDS the device seed's signing key: a census that
  *            cannot find this one proves nothing.
@@ -45,7 +45,7 @@ const name = () => `lares:test-secret-census:${Date.now()}:${serial++}`;
 const bytesEqual = (a: Uint8Array, b: Uint8Array) => a.length === b.length && a.every((v, i) => v === b[i]);
 const hex = (bytes: Uint8Array) => Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 
-/** Walk every row and find exact bytes as typed bytes, UTF-8 text, or lowercase hex, recursively. */
+/** Walk every record and find exact bytes as typed bytes, UTF-8 text, or lowercase hex, recursively. */
 async function census(idbName: string, needle: Uint8Array): Promise<string[]> {
   const db = await openVesselIdb(idbName);
   try {
@@ -70,7 +70,7 @@ async function census(idbName: string, needle: Uint8Array): Promise<string[]> {
     for (const storeName of Array.from(db.objectStoreNames)) {
       const tx = db.transaction(storeName, "readonly");
       const store = tx.objectStore(storeName);
-      const rows = await new Promise<Array<{ key: IDBValidKey; value: unknown }>>((resolve, reject) => {
+      const records = await new Promise<Array<{ key: IDBValidKey; value: unknown }>>((resolve, reject) => {
         const out: Array<{ key: IDBValidKey; value: unknown }> = [];
         const cursor = store.openCursor();
         cursor.onerror = () => reject(cursor.error);
@@ -80,7 +80,7 @@ async function census(idbName: string, needle: Uint8Array): Promise<string[]> {
           out.push({ key: c.key, value: c.value }); c.continue();
         };
       });
-      rows.forEach(({ key, value }) => visit(value, `${storeName}[${String(key)}]`));
+      records.forEach(({ key, value }) => visit(value, `${storeName}[${String(key)}]`));
     }
     return places;
   } finally { db.close(); }
@@ -137,8 +137,8 @@ describe("browser secret census", () => {
   });
 });
 
-/** A secret's value from its clear store row, else from its custody row: the census then reads where it rests. */
-async function secretAt(idbName: string, [store, key]: [string, string], custodyRow: string): Promise<unknown> {
+/** A secret's value from its clear store record, else from its custody record: the census then reads where it rests. */
+async function secretAt(idbName: string, [store, key]: [string, string], custodyRecord: string): Promise<unknown> {
   const db = await openVesselIdb(idbName);
   try {
     if (db.objectStoreNames.contains(store)) {
@@ -146,8 +146,8 @@ async function secretAt(idbName: string, [store, key]: [string, string], custody
       if (clear !== undefined) return clear;
     }
   } finally { db.close(); }
-  const held = await readKeystoreRecord(idbName, custodyRow);
-  if (held === undefined) throw new Error(`no ${custodyRow} stands in either home`);
+  const held = await readKeystoreRecord(idbName, custodyRecord);
+  if (held === undefined) throw new Error(`no ${custodyRecord} stands in either home`);
   return held;
 }
 

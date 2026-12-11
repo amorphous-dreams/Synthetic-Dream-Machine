@@ -1,5 +1,5 @@
 /**
- * browser-seed-zero — row 7's S2b custody read (C1): every seed-deriving browser act zeroes the root seed bytes it opened. A test-only
+ * browser-seed-zero — line 7's S2b custody read (C1): every seed-deriving browser act zeroes the root seed bytes it opened. A test-only
  * watch over each Uint8Array the act constructs reads whether a buffer still holds the seed after the act. Every red pairs a CONTROL:
  * the act still signs, and the watch itself finds a planted copy.
  */

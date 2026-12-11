@@ -42,7 +42,7 @@ import { gateReadingsFor, layStatementOn, vesselCarriagePull } from "../src/herm
 import { foundPlace } from "../../lararium-mesh/tests/place-claim-fixture.js";
 import { ownPlacePosture } from "../src/socket-sorter.js";
 import type { CarriedNexusReading } from "../src/nexus-carriage.js";
-import { dialer, AUDIENCE } from "./flow-floor-rig.js";
+import { dialer, withdrawOnSilence, AUDIENCE } from "./flow-floor-rig.js";
 import { rootOf, world, type World } from "../../lararium-mesh/tests/face-gate-fixture.js";
 
 const BEARING = "lar:///ha.ka.ba/@flow/node/alpha";
@@ -98,12 +98,12 @@ async function stand(h: Herm, w: World, readings: () => Promise<readonly Carried
       const bundle = deriveGateBundle(floorGateRoot(door), new TextEncoder().encode(r.aid), floorRoute(FLOW_SOCKET_ROUTE));
       return {
         pin: bundle.pin,
-        gate: vesselGate({
+        gate: withdrawOnSilence(vesselGate({
           readings, posture: () => ownPlacePosture("herm", null),
           shadows: { consult: () => ({ aside: false, fleetAside: true }), consultPlace: () => ({ aside: false }) },
           grants: { grantFor: () => null }, withdrawals: memoryBackedWithdrawals(),  audience: AUDIENCE,
           onRefuse: (_at, reason) => refusals.push(reason),
-        }, { bundle, nexus: r.aid, sessions }),
+        }, { bundle, nexus: r.aid, sessions })),
       };
     }),
   });
@@ -234,7 +234,7 @@ describe("the herm relay and carriage peering, gate-native, at one explicit Nexu
     expect(forced.pointer).toBeUndefined();
   }, 30_000);
 
-  /** relay two's pin as the last hop's index filed it off the board: the claims through the one fold, with the board's KEL rows and counted carriers. */
+  /** relay two's pin as the last hop's index filed it off the board: the claims through the one fold, with the board's KEL records and counted carriers. */
   function lastHopPin() {
     const pins = hearthPinIndex();
     const carriers = new Set(acts.map((act) => act.nym));

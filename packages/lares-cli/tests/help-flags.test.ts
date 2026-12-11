@@ -54,8 +54,8 @@ describe("help flags", () => {
     // (`lares help <door>`, then a slot, then the whole), so the list names each door on one line and caps no terminal width.
     const r = await run(["help"]);
     for (const c of COMMANDS) {
-      const rows = r.out.split("\n").filter((l) => new RegExp(`^\\s+(✍ )?${c.name}\\s`).test(l));
-      expect(rows.length, c.name).toBe(1);
+      const entries = r.out.split("\n").filter((l) => new RegExp(`^\\s+(✍ )?${c.name}\\s`).test(l));
+      expect(entries.length, c.name).toBe(1);
     }
   });
 

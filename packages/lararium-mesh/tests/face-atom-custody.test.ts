@@ -19,7 +19,7 @@ function memoryRecords() {
 }
 
 describe("face atom custody", () => {
-  test("an absent row reads as no atom and require refuses by name", async () => {
+  test("an absent entry reads as no atom and require refuses by name", async () => {
     const { records } = memoryRecords();
     expect(await readFaceAtom(records, A)).toBeUndefined();
     await expect(requireFaceAtomSeed(records, A)).rejects.toMatchObject({
@@ -41,14 +41,14 @@ describe("face atom custody", () => {
     second.fill(0);
   });
 
-  test("keep writes once, accepts the same bytes and refuses another seed without changing the row", async () => {
+  test("keep writes once, accepts the same bytes and refuses another seed without changing the entry", async () => {
     const { records, held } = memoryRecords();
     const first = mintFaceAtomSeed();
     const other = mintFaceAtomSeed();
     expect(await keepFaceAtomSeed(records, A, first)).toBe("minted");
-    const row = held.get(A);
+    const entry = held.get(A);
     expect(await keepFaceAtomSeed(records, A, Uint8Array.from(first))).toBe("kept");
-    expect(held.get(A)).toBe(row);
+    expect(held.get(A)).toBe(entry);
     await expect(keepFaceAtomSeed(records, A, other)).rejects.toMatchObject({
       name: "FaceAtomConflict", personaGroup: A, message: expect.stringMatching(/another seed/),
     } satisfies Partial<FaceAtomConflict>);

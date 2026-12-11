@@ -1,4 +1,4 @@
-/** The relay service owns a random durable gate row, independent of the place and face. */
+/** The relay service owns a random durable gate entry, independent of the place and face. */
 import { afterEach, describe, test, expect } from "vitest";
 import { createHmac } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -20,7 +20,7 @@ import { larIdentityDir } from "../src/vessel-paths.js";
 const previous = process.env.LAR_ROOT;
 const roots: string[] = [];
 function home(): string {
-  const root = mkdtempSync(join(tmpdir(), "relay-row-")); roots.push(root); process.env.LAR_ROOT = root; return root;
+  const root = mkdtempSync(join(tmpdir(), "relay-entry-")); roots.push(root); process.env.LAR_ROOT = root; return root;
 }
 afterEach(() => {
   if (previous === undefined) delete process.env.LAR_ROOT; else process.env.LAR_ROOT = previous;
@@ -30,7 +30,7 @@ afterEach(() => {
 /** The label a thief keys an HMAC of the place seed under, to guess a derived relay key: and must not reach the relay's pin. */
 const OLD_RELAY_DERIVATION_TAG = "relay-gate";
 
-describe("relay service S row", () => {
+describe("relay service S entry", () => {
   test("thief: place and face seeds cannot reconstruct the random pin; restart retains it", async () => {
     home();
     const place = new Uint8Array(32).fill(31), atom = new Uint8Array(32).fill(41);
@@ -55,7 +55,7 @@ describe("relay service S row", () => {
     restarted.fill(0);
   });
 
-  test("explicit rotation changes the public pin; malformed row refuses by name", async () => {
+  test("explicit rotation changes the public pin; malformed entry refuses by name", async () => {
     home();
     const old = openRelayGateSeed();
     const oldPin = hex(await ed.getPublicKeyAsync(old));
@@ -103,7 +103,7 @@ describe("relay service S row", () => {
     try {
       expect(restarted.gatePubKey).toBe(oldPin);
       const address = `ws://127.0.0.1:${restarted.port}#${oldPin}`;
-      expect((await pullPersonaKelSuccessors([start], [httpPersonaKelDropHerm(address)])).kel.map((row) => row.eventCid))
+      expect((await pullPersonaKelSuccessors([start], [httpPersonaKelDropHerm(address)])).kel.map((entry) => entry.eventCid))
         .toEqual([start.eventCid, rotated.event.eventCid]);
     } finally { await restarted.close(); }
     const newPin = rotateRelayGateSeed();
@@ -113,10 +113,10 @@ describe("relay service S row", () => {
       expect(next.gatePubKey).not.toBe(oldPin);
       const oldAddressAtNewPort = `ws://127.0.0.1:${next.port}#${oldPin}`;
       const newAddress = `ws://127.0.0.1:${next.port}#${newPin}`;
-      expect((await pullPersonaKelSuccessors([start], [httpPersonaKelDropHerm(oldAddressAtNewPort)])).kel.map((row) => row.eventCid))
+      expect((await pullPersonaKelSuccessors([start], [httpPersonaKelDropHerm(oldAddressAtNewPort)])).kel.map((entry) => entry.eventCid))
         .toEqual([start.eventCid]);
       expect((await depositPersonaKelChain([start, rotated.event], [httpPersonaKelDropHerm(newAddress)])).unanswered).toEqual([]);
-      expect((await pullPersonaKelSuccessors([start], [httpPersonaKelDropHerm(newAddress)])).kel.map((row) => row.eventCid))
+      expect((await pullPersonaKelSuccessors([start], [httpPersonaKelDropHerm(newAddress)])).kel.map((entry) => entry.eventCid))
         .toEqual([start.eventCid, rotated.event.eventCid]);
     } finally { await next.close(); }
   }, 20_000);

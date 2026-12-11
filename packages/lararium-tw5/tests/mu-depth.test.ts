@@ -2,10 +2,10 @@
  * THE TWO DIALS — mu the lens, aperture the range (lar:///ha.ka.ba/memory/course/comms-ux-enacts landing 6, re-cut by the
  * keyword head to the boot seed's own values: lar:///ha.ka.ba/lares/api/noosphere-boot #/mu-five-tools and #/aperture). A
  * `lares` call and a `set` firing share one param set, so every carry and every rank reads here character for character as the
- * seed writes it. Pure; the call's own suite (`tiddler-verbs.test.ts`) drives the same rows through a booted engine.
+ * seed writes it. Pure; the call's own suite (`tiddler-verbs.test.ts`) drives the same entries through a booted engine.
  */
 import { describe, test, expect } from "vitest";
-import { parseHasRows } from "../src/affordance-rows.js";
+import { parseHasLines } from "../src/affordance-lines.js";
 import { MU_CARRIES, MU_CARRY_ORDER, canonicalCarry, dryDepthOf, isDryCarry, isMuFault, lookupMu, muCellsOf, muWordsOf, readMu, type MuCarry } from "../src/modules/mu.js";
 import { APERTURE_BANDS, APERTURE_RANKS, apertureWords, filterRangeArgs, isApertureFault, rankOf, reachesWhole, readAperture, readRangeArgs, type Aperture } from "../src/modules/aperture.js";
 
@@ -19,7 +19,7 @@ const range = (raw: string): Aperture => {
   if (isApertureFault(read)) throw new Error(`${raw}: ${read.message}`);
   return read;
 };
-const cells = (text: string) => muCellsOf(parseHasRows(text));
+const cells = (text: string) => muCellsOf(parseHasLines(text));
 const READS = cells("<<has entity=`cell` name=`?0` params=`mu/cup ~ relations`>>\n<<has entity=`cell` name=`!0` params=`mu/sword ~ asserted`>>");
 const PAGES = cells("<<has entity=`cell` name=`*0` params=`mu/wand implied/true ~ titles`>>\n<<has entity=`cell` name=`*?` params=`mu/relation ~ has lines`>>\n<<has entity=`cell` name=`*!` params=`mu/detail ~ lines`>>");
 const PUTS = cells("<<has entity=`cell` name=`?0` params=`mu/cup ~ receipt`>>\n<<has entity=`cell` name=`_0` params=`mu/pentacle ~ dry`>>\n<<has entity=`cell` name=`_?` params=`mu/overview owed/[[a later landing]] ~ summary`>>\n<<has entity=`cell` name=`_!` params=`mu/precision ~ diff`>>");
@@ -153,7 +153,7 @@ describe("aperture takes the set panel's N/rank", () => {
     }
   });
 
-  test("RED: the filter door's range per rank: measure a page of has lines, arc and theme rows whole, pulse and beat the titles", () => {
+  test("RED: the filter door's range per rank: measure a page of has lines, arc and theme entries whole, pulse and beat the titles", () => {
     expect(filterRangeArgs("pulse")).toEqual({});
     expect(filterRangeArgs("beat")).toEqual({});
     expect(filterRangeArgs("measure")).toEqual({ depth: "card" });

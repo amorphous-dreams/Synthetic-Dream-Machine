@@ -16,13 +16,13 @@ uri-path  = "carriage.disk.reads"
 
 ! carriage.disk.reads ~ what stands for a hand at the disk shore
 
-The vessel looks at the disk first, so the list stands true to the bytes at that instant, then names every row the shore holds: each PENDING REMOVAL (a file vanished where a base stands; nothing writes back and nothing tombstones). A file a hand moved never waits here: the projector hands it to the island's capture door, which lands its words or stands them as parallel drafts. Both islands read as one shore, every page of each, each row naming its island (`wiki`, the active wiki's mirrors; `daemon`, the daemon wiki's and the crossroads). A bare `lares shore` lists.
+The vessel looks at the disk first, so the list stands true to the bytes at that instant, then names every entry the shore holds: each PENDING REMOVAL (a file vanished where a base stands; nothing writes back and nothing tombstones). A file a hand moved never waits here: the projector hands it to the island's capture door, which lands its words or stands them as parallel drafts. Both islands read as one shore, every page of each, each entry naming its island (`wiki`, the active wiki's mirrors; `daemon`, the daemon wiki's and the crossroads). A bare `lares shore` lists.
 
-`face=N` names a LIT SIBLING's shore by handle index: its own projector answers in the daemon island with no wear, and a face that stands no projection refuses `face-unprojected`. `bag=` narrows to one bag. The list refuses to state a shore nobody measured: rows with no count, a page with no mark, a cursor that stands still, or rows short of the counts refuse `shore-list-unpaged`, and a mark that moves mid-read refuses `shore-list-moved`. Where a commit took a pending removal's file from its checkout, the row names that commit beside it (short sha, subject, PR, and the ashes git keeps) as `retiredBy`.
+`face=N` names a LIT SIBLING's shore by handle index: its own projector answers in the daemon island with no wear, and a face that stands no projection refuses `face-unprojected`. `bag=` narrows to one bag. The list refuses to state a shore nobody measured: entries with no count, a page with no mark, a cursor that stands still, or entries short of the counts refuse `shore-list-unpaged`, and a mark that moves mid-read refuses `shore-list-moved`. Where a commit took a pending removal's file from its checkout, the entry names that commit beside it (short sha, subject, PR, and the ashes git keeps) as `retiredBy`.
 
 Start with `lares shore settle`: one whole preview, counts per bag and one yes. `lares shore list` names each deferred reason and current count; `settle=unobserved` beside yes records testimony for unwatched deletions. Restore and remove remain explicit steps.
 
-A seat reads the shore through `shore`; the answers that settle a row stay a person's hand at a terminal, so a seat names the command for the operator.
+A seat reads the shore through `shore`; the answers that settle an entry stay a person's hand at a terminal, so a seat names the command for the operator.
 
 <<~/ahu>>
 
@@ -68,7 +68,7 @@ Testimony: the door checks; this slot grants nothing.
 ```memetic-wikitext
 <<has entity=`refusal` name=`face-malformed` params=`cure/[[carriage.disk.reads face/2]] ~ face= names a handle index, a whole number from 0`>>
 <<has entity=`refusal` name=`face-unprojected` params=`cure/[[carriage.disk.reads]] ~ the named face stands no projection; read the worn face's shore`>>
-<<has entity=`refusal` name=`shore-list-unpaged` params=`cure/[[carriage.disk.reads]] ~ the island answered an unpaged list, a page with no mark, or rows short of its counts; read it again`>>
+<<has entity=`refusal` name=`shore-list-unpaged` params=`cure/[[carriage.disk.reads]] ~ the island answered an unpaged list, a page with no mark, or entries short of its counts; read it again`>>
 <<has entity=`refusal` name=`shore-list-moved` params=`cure/[[carriage.disk.reads]] ~ the island's shore moved while the read walked its pages; read it again`>>
 ```
 
@@ -79,7 +79,7 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ listed
 
 ```memetic-wikitext
-<<has entity=`band` name=`listed` params=`exit/0 fields/[[pending pendingCount face]] ~ every row, each naming its island; a pending removal names the commit that took its file, where one did`>>
+<<has entity=`band` name=`listed` params=`exit/0 fields/[[pending pendingCount face]] ~ every entry, each naming its island; a pending removal names the commit that took its file, where one did`>>
 ```
 
 <<~/ahu>>
@@ -118,6 +118,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;gf2sEpnKf0LFoFJgzaUD9Oe5YQ-gt74OXpb1oxVLSDY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;W2LFUahP4TF_SdpV-71VSgJx3foxJ_h8oiO7J37gumg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

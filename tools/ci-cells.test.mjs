@@ -97,21 +97,21 @@ test("C6 RED: every workspace package with a test script rides exactly its shard
   const withTest = dirs.filter((d) => existsSync(join(ROOT, d, "package.json")) && JSON.parse(readFileSync(join(ROOT, d, "package.json"), "utf8")).scripts?.test);
   assert.ok(withTest.length >= 11, `only ${withTest.length} packages carry a test script`);
   for (const dir of withTest) {
-    const rows = TEST_CELLS.flatMap((c) => c.packages.filter((p) => p.dir === dir));
-    assert.ok(rows.length > 0, `${dir} carries a test script and no cell runs it`);
-    // A package rides vitest shards (`i/n`) or dealt parts (`part` of `parts`, files dealt by weight); the rows of one package never mix the two.
-    const dealtRows = rows.filter((p) => p.deal);
-    assert.ok(dealtRows.length === 0 || dealtRows.length === rows.length, `${dir}: its rows mix dealt parts and vitest shards`);
+    const vectors = TEST_CELLS.flatMap((c) => c.packages.filter((p) => p.dir === dir));
+    assert.ok(vectors.length > 0, `${dir} carries a test script and no cell runs it`);
+    // A package rides vitest shards (`i/n`) or dealt parts (`part` of `parts`, files dealt by weight); the vectors of one package never mix the two.
+    const dealtVectors = vectors.filter((p) => p.deal);
+    assert.ok(dealtVectors.length === 0 || dealtVectors.length === vectors.length, `${dir}: its vectors mix dealt parts and vitest shards`);
     const shape = (p) => (p.deal ? { i: p.part, n: p.parts } : { i: Number(p.shard?.split("/")[0] ?? 1), n: Number(p.shard?.split("/")[1] ?? 1) });
-    const counts = new Set(rows.map((p) => shape(p).n));
-    assert.equal(counts.size, 1, `${dir}: its rows disagree on the shard count`);
+    const counts = new Set(vectors.map((p) => shape(p).n));
+    assert.equal(counts.size, 1, `${dir}: its vectors disagree on the shard count`);
     const n = [...counts][0];
-    assert.deepEqual(rows.map((p) => shape(p).i).sort((a, b) => a - b), Array.from({ length: n }, (_, i) => i + 1), `${dir}: its shards do not deal 1..${n} once each`);
+    assert.deepEqual(vectors.map((p) => shape(p).i).sort((a, b) => a - b), Array.from({ length: n }, (_, i) => i + 1), `${dir}: its shards do not deal 1..${n} once each`);
   }
   for (const c of TEST_CELLS) for (const p of c.packages) assert.ok(withTest.includes(p.dir), `cell ${c.cell} runs ${p.dir}, which carries no test script`);
 });
 
-test("C7 RED: ci.yml carries one matrix row per cell, and a gate job named Test that fails closed over them", () => {
+test("C7 RED: ci.yml carries one matrix vector per cell, and a gate job named Test that fails closed over them", () => {
   const yml = code(ci());
   const tests = [...yml.matchAll(/^ {10}- cell: (\S+)$/gm)].map((m) => m[1]);
   assert.deepEqual(tests.filter((id) => cellIds(TEST_CELLS).includes(id)).sort(), cellIds(TEST_CELLS).sort());

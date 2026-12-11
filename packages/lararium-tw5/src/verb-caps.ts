@@ -44,8 +44,8 @@ export type VerbContribution = (registry: VerbTable) => void;
 
 /**
  * THE HAND A SENSE HAND VERB READS (hitl-reads-a-hand): the asker the vessel's door booked, never an argument. A terminal's ask
- * (`cli`: the door read no harness on the peer's branch) reads `"hand"`; a seat, a tab, the watcher and an ask no door read
- * refuse `sense-needs-hand`, naming the command the operator runs on their own terminal (`guardHitl`).
+ * (`cli`: the door read no harness on the peer's branch) or a glass's pass-booked `tab` reads `"hand"`; a seat, the watcher and
+ * an ask no door read refuse `sense-needs-hand`, naming the command the person runs on their own terminal (`guardHitl`).
  */
 function senseHandOf(verb: string, ctx: VerbContext | undefined): SenseHand {
   const hand: SenseHand | undefined = askerRefusal(ctx?.asker, { terminal: true }) === null ? "hand" : undefined;
@@ -133,7 +133,7 @@ export interface SpiritEdges {
 
 /**
  * A session's spirit feed: the run the spawns fork from, each placed spirit's edges, and the agent ids of
- * spirits whose transcript stands but whose launch row the main transcript lacks (no edges ride for them).
+ * spirits whose transcript stands but whose launch entry the main transcript lacks (no edges ride for them).
  */
 export interface SpiritFeed {
   readonly run: string;
@@ -163,23 +163,23 @@ export interface DaemonVerbProvider {
    *  round-trip). `sensoriumRoot` addresses a child-hosting sensorium (absent → the mesh default: the
    *  who/authority/flow lobes the node federates onto DreamNet). Coheres ⟺ the round-trip is the identity. */
   jing(input: { sensoriumRoot?: string }): Promise<Record<string, unknown>>;
-  /** The R effective-TE coupling reference (coupling.R RTransferEntropy::calc_ete) over an N-signal `rows`
+  /** The R effective-TE coupling reference (coupling.R RTransferEntropy::calc_ete) over an N-signal `samples`
    *  matrix — the py/R twin of `ki`, computed py-side behind the causal-island boundary. Stateless
    *  matrix→verdict; graceful coupling-skipped when R is absent. */
-  coupleR(input: { sensoriumRoot?: string; rows?: number[][]; names?: string[]; shuffles?: number; nboot?: number; seed?: number; alpha?: number }): Promise<Record<string, unknown>>;
-  /** The R early-warning plane (ews.R critical-slowing-down forecast) over an N-signal `rows` matrix →
+  coupleR(input: { sensoriumRoot?: string; samples?: number[][]; names?: string[]; shuffles?: number; nboot?: number; seed?: number; alpha?: number }): Promise<Record<string, unknown>>;
+  /** The R early-warning plane (ews.R critical-slowing-down forecast) over an N-signal `samples` matrix →
    *  the fired/WATCH/QUIET verdict. Computed py-side behind the causal-island boundary. */
-  forecast(input: { sensoriumRoot?: string; rows?: number[][]; window?: number; nsurr?: number; alpha?: number; minbands?: number; seed?: number }): Promise<Record<string, unknown>>;
+  forecast(input: { sensoriumRoot?: string; samples?: number[][]; window?: number; nsurr?: number; alpha?: number; minbands?: number; seed?: number }): Promise<Record<string, unknown>>;
   /** The ki↔R coupling COMPARATOR — run the TS-hull Gaussian-CMI coupling (coupleMesh) beside the R
-   *  effective-TE (couple_r) over the SAME `rows` signals and diff the directed edges. The daemon is the one
+   *  effective-TE (couple_r) over the SAME `samples` signals and diff the directed edges. The daemon is the one
    *  place that reaches both hulls; a disagreement is the parity check the RUN-arc owed, made live. */
-  mismatch(input: { sensoriumRoot?: string; rows?: number[][]; names?: string[] }): Promise<Record<string, unknown>>;
+  mismatch(input: { sensoriumRoot?: string; samples?: number[][]; names?: string[] }): Promise<Record<string, unknown>>;
   /** THE FLOW RUNNER — run a PET-NAMED composed cap-stack (crystal · rhythm · couple) against an explicit
-   *  `rows` signal, routing each cap-step by hull (crystallize/couple TS · phase py · mismatch daemon). Bare
+   *  `samples` signal, routing each cap-step by hull (crystallize/couple TS · phase py · mismatch daemon). Bare
    *  (no `petname`) lists the flow-set. The anti-verb-sprawl surface: new capability arrives as a new FLOW,
    *  never another raw verb. A `target=` without a signal auto-extracts one from the target's child streams
    *  (feature-gated: the projector runs now, empty until the re-pour lands child signals). */
-  flow(input: { petname?: string; rows?: number[][]; names?: string[]; targets?: string[]; sensoriumRoot?: string }): Promise<Record<string, unknown>>;
+  flow(input: { petname?: string; samples?: number[][]; names?: string[]; targets?: string[]; sensoriumRoot?: string }): Promise<Record<string, unknown>>;
   /** RE-DERIVE the sensorium's whole derived layer (rejim rhythm · mempalace projection · worldline slots) in
    *  ONE command, THROUGH the serialized capture holder — so it queues between capture passes and never races
    *  the writer. `which` narrows to a single enrichment; `sensoriumRoot` addresses a sensorium (absent → memory). */
@@ -482,38 +482,38 @@ export function captureVerbCap(): CapModule {
         registry.register("couple-r", async (args) => {
           // The R effective-TE coupling reference (coupling.R) over the passed signal matrix — the py/R twin
           // of `ki`, computed py-side behind the causal-island boundary (Rscript shells from the serve-op).
-          const rows = Array.isArray(args["rows"]) ? (args["rows"] as number[][]) : [];
+          const samples = Array.isArray(args["samples"]) ? (args["samples"] as number[][]) : [];
           const names = Array.isArray(args["names"]) ? (args["names"] as string[]) : undefined;
           const sensoriumRoot = typeof args["sensoriumRoot"] === "string" ? (args["sensoriumRoot"] as string) : undefined;
-          return await daemon.coupleR({ rows, ...(names ? { names } : {}), ...(sensoriumRoot ? { sensoriumRoot } : {}) });
+          return await daemon.coupleR({ samples, ...(names ? { names } : {}), ...(sensoriumRoot ? { sensoriumRoot } : {}) });
         });
         registry.register("forecast", async (args) => {
           // The R early-warning plane (ews.R critical-slowing-down forecast) over the passed signal matrix —
           // computed py-side behind the causal-island boundary (Rscript shells from the serve-op).
-          const rows = Array.isArray(args["rows"]) ? (args["rows"] as number[][]) : [];
+          const samples = Array.isArray(args["samples"]) ? (args["samples"] as number[][]) : [];
           const sensoriumRoot = typeof args["sensoriumRoot"] === "string" ? (args["sensoriumRoot"] as string) : undefined;
-          return await daemon.forecast({ rows, ...(sensoriumRoot ? { sensoriumRoot } : {}) });
+          return await daemon.forecast({ samples, ...(sensoriumRoot ? { sensoriumRoot } : {}) });
         });
         registry.register("mismatch", async (args) => {
           // The ki↔R comparator — the daemon runs the TS-hull coupling (coupleMesh) beside the R couple_r
           // serve-op over the same signals and diffs the directed edges (the parity check made live).
-          const rows = Array.isArray(args["rows"]) ? (args["rows"] as number[][]) : [];
+          const samples = Array.isArray(args["samples"]) ? (args["samples"] as number[][]) : [];
           const names = Array.isArray(args["names"]) ? (args["names"] as string[]) : undefined;
           const sensoriumRoot = typeof args["sensoriumRoot"] === "string" ? (args["sensoriumRoot"] as string) : undefined;
-          return await daemon.mismatch({ rows, ...(names ? { names } : {}), ...(sensoriumRoot ? { sensoriumRoot } : {}) });
+          return await daemon.mismatch({ samples, ...(names ? { names } : {}), ...(sensoriumRoot ? { sensoriumRoot } : {}) });
         });
         registry.register("flow", async (args) => {
           // THE FLOW RUNNER verb — run a pet-named composed cap-stack (crystal · rhythm · couple) against an
           // explicit signal, routing each cap-step by hull. Bare (no petname) lists the flow-set. The anti-
           // verb-sprawl surface: new capability arrives as a new FLOW, never another raw verb.
           const petname = typeof args["petname"] === "string" ? (args["petname"] as string) : undefined;
-          const rows = Array.isArray(args["rows"]) ? (args["rows"] as number[][]) : undefined;
+          const samples = Array.isArray(args["samples"]) ? (args["samples"] as number[][]) : undefined;
           const names = Array.isArray(args["names"]) ? (args["names"] as string[]) : undefined;
           const targets = Array.isArray(args["targets"]) ? (args["targets"] as string[]) : undefined;
           const sensoriumRoot = typeof args["sensoriumRoot"] === "string" ? (args["sensoriumRoot"] as string) : undefined;
           return await daemon.flow({
             ...(petname ? { petname } : {}),
-            ...(rows ? { rows } : {}),
+            ...(samples ? { samples } : {}),
             ...(names ? { names } : {}),
             ...(targets ? { targets } : {}),
             ...(sensoriumRoot ? { sensoriumRoot } : {}),
@@ -668,7 +668,7 @@ export function worldlineVerbCap(): CapModule {
           for (const handle of [a, b]) {
             const agent = feed?.unplaced.find((id) => handle === `${feed.run}.${id}`);
             if (agent) {
-              throw new Error(`worldline-compare: ${handle} stands unplaced — its spirit transcript exists, but the main transcript holds no launch row for agent ${agent}, so the feed carries no edges for it (compare a placed spirit, or capture the session that launched it)`);
+              throw new Error(`worldline-compare: ${handle} stands unplaced — its spirit transcript exists, but the main transcript holds no launch entry for agent ${agent}, so the feed carries no edges for it (compare a placed spirit, or capture the session that launched it)`);
             }
           }
           const opens = (feed?.spirits ?? []).flatMap((s) => [s.spawn, ...s.handbacks, ...s.messages]);

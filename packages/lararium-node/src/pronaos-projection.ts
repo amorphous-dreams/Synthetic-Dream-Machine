@@ -12,6 +12,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { isAbsolute, join, sep } from "node:path";
 import { genesisCasManifestFromSeed, type GenesisSeed } from "@lararium/mesh/genesis-doc";
+import { FLOOR_INDEX_MIME, floorIndexEnvelopeCids } from "@lararium/mesh/floor-manifest";
 import { validatePronaosArtifactRecord, type PronaosArtifactRecord } from "@lararium/mesh/pronaos";
 import {
   pronaosRouteInventoryForProjection,
@@ -52,7 +53,7 @@ function jsonObject(bytes: Uint8Array, label: string): Record<string, unknown> {
   return parsed as Record<string, unknown>;
 }
 
-function seedCids(seedBytes: Uint8Array): readonly string[] {
+function seedCids(seedBytes: Uint8Array): { readonly cids: readonly string[]; readonly indexes: readonly string[] } {
   const seed = jsonObject(seedBytes, "seed.json");
   let manifest;
   try {
@@ -66,7 +67,8 @@ function seedCids(seedBytes: Uint8Array): readonly string[] {
     return cid;
   });
   if (new Set(cids).size !== cids.length) fail("seed-derived inventory names a duplicate CID");
-  return cids;
+  const indexes = manifest.blobs.filter((entry: { readonly mimeType?: string }) => entry.mimeType === FLOOR_INDEX_MIME).map((entry: { readonly cid: string }) => entry.cid);
+  return { cids, indexes };
 }
 
 /**
@@ -115,6 +117,8 @@ export function buildPronaosProjection(
   };
   const ceremonyBytes = fixedOf("/ceremony.html", "ceremony.html");
   const brokerBytes = fixedOf("/ceremony-broker.js", "ceremony-broker.js");
+  // THE BUNDLE'S CLOSURE: the record the page re-hashes its code against before it hands its keeper an image.
+  const closureBytes = fixedOf("/bundle-closure.json", "bundle-closure.json");
   if (ceremonyBytes) {
     for (const referenced of new TextDecoder().decode(ceremonyBytes).matchAll(/\/assets\/([A-Za-z0-9._-]+)/g)) {
       const route = `/assets/${referenced[1]}`;
@@ -133,13 +137,19 @@ export function buildPronaosProjection(
   if (![...assets.keys()].some((route) => WORKER_ASSET.test(route))) fail("artifact record must name a prepared worker asset");
 
   const seedBytes = exactFile(genesisRoot, "seed.json", "seed.json");
-  const cids = seedCids(seedBytes);
+  const { cids, indexes } = seedCids(seedBytes);
   const cas = new Map<string, PronaosFile>();
-  for (const cid of cids) {
+  const serve = (cid: string, what: string): void => {
     const bytes = exactFile(genesisRoot, `cas/${cid}`, `CAS ${cid}`);
     const actual = createHash("sha256").update(bytes).digest("hex");
-    if (actual !== cid) fail(`CAS bytes do not match seed-derived inventory CID ${cid}`);
+    if (actual !== cid) fail(`CAS bytes do not match ${what} CID ${cid}`);
     cas.set(cid, file(bytes, "application/octet-stream"));
+  };
+  for (const cid of cids) serve(cid, "seed-derived inventory");
+  // THE FLOOR'S ENVELOPES: each envelope a genesis record index names rides genesis/cas by its own CID, and the browser's
+  // genesis fetch asks for it there (browser-genesis.ts), as the node CAS mirror copies it.
+  for (const index of indexes) {
+    for (const envelope of floorIndexEnvelopeCids(cas.get(index)!.bytes, index)) if (!cas.has(envelope)) serve(envelope, "record-index envelope");
   }
 
   const prepared = {
@@ -148,6 +158,7 @@ export function buildPronaosProjection(
     ...(manifestBytes ? { manifest: file(manifestBytes, "application/manifest+json") } : {}),
     ...(ceremonyBytes ? { ceremony: file(ceremonyBytes, "text/html; charset=utf-8") } : {}),
     ...(brokerBytes ? { ceremonyBroker: file(brokerBytes, "application/javascript") } : {}),
+    ...(closureBytes ? { bundleClosure: file(closureBytes, "application/json") } : {}),
     genesisSeed: file(seedBytes, "application/json"),
     cas,
   };

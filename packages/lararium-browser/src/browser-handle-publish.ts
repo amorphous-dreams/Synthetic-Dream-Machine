@@ -2,7 +2,7 @@
  * browser-handle-publish — a browser/phone vessel publishes a Handle (the public "here I am"), with no node
  * CLI in reach. The browser twin of node's `runHandlePublish`: the ACT is one and platform-blind
  * (`publishHandleForFace`, @lararium/mesh); only the shores differ. Here they read the ORIGIN's own
- * IndexedDB — the persona-vault for the seed and the selected face's anchors, the sealed face-anchor row, the browser
+ * IndexedDB — the persona-vault for the seed and the selected face's anchors, the sealed face-anchor record, the browser
  * public-handle store for the vessel's own published faces — while the caller supplies the resolved WHO board and
  * the per-Nexus persona-KEL board its boot already holds. The owner comes from the selected face's sealed anchor through
  * `readFaceOwner` (the one door); a face with no anchor or no verified chain REFUSES, so a browser face never self-owns
@@ -20,7 +20,7 @@ import { loadBrowserFaceAnchor } from "./browser-face-anchor.js";
 import type { WardRoute } from "./ward-core.js";
 
 /**
- * The owner of the face the verb selects: the sealed anchor of persona `handleIndex` (its PersonaGroup names the anchor row),
+ * The owner of the face the verb selects: the sealed anchor of persona `handleIndex` (its PersonaGroup names the anchor record),
  * read against the verified persona-KEL chain beneath the anchor's prefix on `kelBoard`. Refuses by name on a missing anchor,
  * a missing or forked chain, or a chain under another prefix.
  */

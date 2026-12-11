@@ -60,7 +60,7 @@ import { MIN_MESSAGE1_BYTES, NOISE_MAX_MESSAGE_BYTES } from "./noise-ik.js";
  * carry gate-to-dialer frames. A new frame takes the next unassigned tag in its direction's block
  * and moves no assigned tag. Tags 0x00, 0x10, and 0x20–0xff require a version rite. Every byte
  * outside this table's values reads RESERVED: no frame leads with it, readers refuse it, and no
- * table row reuses a retired value.
+ * table line reuses a retired value.
  */
 export const GATE_FRAME = Object.freeze({
   presentationPart: 0x01, presentationEnd: 0x02, finish: 0x03,

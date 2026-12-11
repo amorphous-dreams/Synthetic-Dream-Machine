@@ -541,7 +541,7 @@
       "required": true,
       "types": [
         {
-          "type": "table_row",
+          "type": "table_line",
           "named": true
         }
       ]
@@ -698,7 +698,7 @@
     "named": true
   },
   {
-    "type": "table_row",
+    "type": "table_line",
     "named": true
   },
   {

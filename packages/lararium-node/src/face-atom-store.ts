@@ -1,4 +1,4 @@
-/** Each face's atom rests in an identity row named by its PersonaGroup digest. */
+/** Each face's atom rests in an identity record named by its PersonaGroup digest. */
 import { createHash } from "node:crypto";
 import { keepFaceAtomSeed, readFaceAtom, standFaceAtomSeed, type FaceAtomRecords } from "@lararium/mesh/face-atom-custody";
 import { mintFaceAtomSeed } from "@lararium/mesh/face-atom";
@@ -17,7 +17,7 @@ export const FACE_ATOM_ASK_FILE = /^face-atom-ask-([0-9a-f]{64})\.bin$/;
 
 const digest = (value: string): string => createHash("sha256").update(value).digest("hex");
 export const faceAtomGroupFile = (group: string): string => {
-  if (!group) throw new Error("face atom row names no PersonaGroup");
+  if (!group) throw new Error("face atom record names no PersonaGroup");
   return `face-atom-g${personaGroupDigest(group)}.bin`;
 };
 
@@ -36,7 +36,7 @@ export function foundingAskDigest(ask: FoundingAtomAsk): string {
 
 export const pendingFoundingFile = (ask: FoundingAtomAsk): string => `face-atom-ask-${foundingAskDigest(ask)}.bin`;
 
-/** Retire an ask only when a group row already holds its exact seed. */
+/** Retire an ask only when a group record already holds its exact seed. */
 export async function sweepFoundingSeeds(): Promise<void> {
   await withCustodyRecords(async (records) => {
     const groupsByAsk = new Map<string, Set<string>>();
@@ -47,8 +47,8 @@ export async function sweepFoundingSeeds(): Promise<void> {
       groups.add(faceAtomGroupFile(anchors.personaGroupId));
       groupsByAsk.set(anchors.foundingAskDigest, groups);
     }
-    // The sweep walks the faces this seat names open (a face resting locked, or outside a pūlama session's lei, holds its rows
-    // shut to it) and leaves the rest alone; a face that locks while the sweep reads holds its rows shut the same way.
+    // The sweep walks the faces this seat names open (a face resting locked, or outside a pūlama session's lei, holds its records
+    // shut to it) and leaves the rest alone; a face that locks while the sweep reads holds its records shut the same way.
     const names = await openFaceFileNames();
     const held = new Map<string, Uint8Array>();
     const readOpen = async (file: string): Promise<Uint8Array | null> => {
@@ -82,7 +82,7 @@ export async function loadPendingFoundingSeed(ask: FoundingAtomAsk): Promise<Uin
   return seed;
 }
 
-/** Adapt the custody seat's synchronous decision to the mesh row's asynchronous step. */
+/** Adapt the custody seat's synchronous decision to the mesh record's asynchronous step. */
 export const nodeFaceAtomRecords: FaceAtomRecords = {
   async read(group) { return (await readCustodyRecord("identity", faceAtomGroupFile(group))) ?? undefined; },
   async withRecord<T>(group: string, step: (standing: Uint8Array | undefined, write: (seed: Uint8Array) => Promise<void>) => Promise<T>): Promise<T> {
@@ -92,7 +92,7 @@ export const nodeFaceAtomRecords: FaceAtomRecords = {
       let next: Uint8Array | null = null;
       deciding = true;
       result = step(standing ?? undefined, async (seed) => {
-        if (!deciding) throw new Error("face atom row write left its custody decision");
+        if (!deciding) throw new Error("face atom record write left its custody decision");
         next = Uint8Array.from(seed);
       });
       void result.catch(() => undefined);
@@ -106,7 +106,7 @@ export const nodeFaceAtomRecords: FaceAtomRecords = {
 /** Read a group's held seed; the caller zeroes its copy. */
 export async function loadFaceAtomOfGroup(group: string): Promise<Uint8Array | null> {
   const seed = await nodeFaceAtomRecords.read(group);
-  if (seed && seed.length !== 32) throw new Error(`the atom row for ${group} holds no 32-byte seed`);
+  if (seed && seed.length !== 32) throw new Error(`the atom record for ${group} holds no 32-byte seed`);
   return seed ?? null;
 }
 
@@ -128,7 +128,7 @@ export async function loadFaceAtom(handleIndex: number): Promise<Uint8Array | nu
 
 /** Mint or read the seed for this exact founding ask before a group exists. */
 export async function standPendingFoundingSeed(ask: FoundingAtomAsk): Promise<Uint8Array> {
-  // THE FACE'S CUSTODY STANDS BEFORE ITS FIRST ROW, under the route the face asks for; the ask names it until a group exists.
+  // THE FACE'S CUSTODY STANDS BEFORE ITS FIRST RECORD, under the route the face asks for; the ask names it until a group exists.
   await ensureFaceCustodyOfAsk(foundingAskDigest(ask), `h${ask.handleIndex}`, ask.handleIndex);
   return updateCustodyRecord("identity", pendingFoundingFile(ask), (standing) => {
     if (standing) {
@@ -140,19 +140,19 @@ export async function standPendingFoundingSeed(ask: FoundingAtomAsk): Promise<Ui
   });
 }
 
-/** Clear the ask row after the group row keeps its seed. */
+/** Clear the ask record after the group record keeps its seed. */
 export async function retirePendingFoundingSeed(ask: FoundingAtomAsk): Promise<void> {
   await removeCustodyRecord("identity", pendingFoundingFile(ask));
 }
 
-/** Hand the founding seed from its ask row to its group row under one custody claim. */
+/** Hand the founding seed from its ask record to its group record under one custody claim. */
 export async function keepAndRetireFoundingSeed(group: string, ask: FoundingAtomAsk, seed: Uint8Array): Promise<void> {
   if (seed.length !== 32) throw new Error("founding atom holds no 32-byte seed");
   await moveCustodyRecord("identity", pendingFoundingFile(ask), faceAtomGroupFile(group), seed);
 }
 
 /**
- * An interrupted handoff leaves its seed in a group row before anchors land. Open the founding checkpoint
+ * An interrupted handoff leaves its seed in a group record before anchors land. Open the founding checkpoint
  * with each unanchored group seed; its authenticated scope and group id select the one this ask can resume.
  */
 export async function recoverFoundingSeedFromGroup(
@@ -196,7 +196,7 @@ export async function recoverFoundingGroup(
     if (anchors) anchored.add(anchors.personaGroupId);
   }
   let matched: { seed: Uint8Array; group: string } | null = null;
-  // The group rows of the faces this seat serves alone (`openFaceFileNames`): a face outside the lit set holds its rows shut.
+  // The group records of the faces this seat serves alone (`openFaceFileNames`): a face outside the lit set holds its records shut.
   for (const file of (await openFaceFileNames()).filter((name) => FACE_ATOM_GROUP_FILE.test(name))) {
     const seed = await readCustodyRecord("identity", file);
     if (!seed || seed.length !== 32) throw new Error(`group atom ${file} holds no 32-byte seed`);

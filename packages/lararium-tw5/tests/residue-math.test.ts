@@ -12,8 +12,8 @@ import { bootTestWiki, wikiSkip, skipNote, GLOBAL_IMPORT } from "./test-wiki.js"
 describe("a crest's share per lane (residue-gauge goalpost 1)", () => {
   const sha = "a".repeat(40);
   const hum = (crest: string, w: string, st: string, extra: Record<string, string> = {}) => ({ title: `${RESIDUE_ROOT}/ferry/${crest}`, fields: { lane: "ferry", crest, "written-bytes": w, "standing-bytes": st, ...extra } });
-  test("RED: written sums the open tally and the unclaimed hum rows; standing sums theirs plus what still stands; the hum rows come back as claims", () => {
-    const g = crestGaugeOf({ lane: "ferry", sha, at: "20261204T1", tally: 100, standingNow: 30, rows: [
+  test("RED: written sums the open tally and the unclaimed hum entries; standing sums theirs plus what still stands; the hum entries come back as claims", () => {
+    const g = crestGaugeOf({ lane: "ferry", sha, at: "20261204T1", tally: 100, standingNow: 30, entries: [
       hum("20261203T1", "1000", "250"), hum("20261203T2", "unknown", "0"), hum("20261202T1", "500", "500", { "claimed-by": "b".repeat(40) }), hum("c".repeat(40), "9", "9"),
     ] })!;
     expect(g.title).toBe(`${RESIDUE_ROOT}/ferry/${sha}`);
@@ -22,8 +22,8 @@ describe("a crest's share per lane (residue-gauge goalpost 1)", () => {
     expect(isCrestSha(sha)).toBe(true);
     expect(isCrestSha("20261203T1")).toBe(false);
   });
-  test("RED: a lane with no tally and no hum rows still lands a record, written unknown", () => {
-    const g = crestGaugeOf({ lane: "ferry", sha, at: "x", tally: null, standingNow: 42, rows: [] });
+  test("RED: a lane with no tally and no hum entries still lands a record, written unknown", () => {
+    const g = crestGaugeOf({ lane: "ferry", sha, at: "x", tally: null, standingNow: 42, entries: [] });
     expect(g).not.toBeNull();
     expect(g!.fields["written-bytes"]).toBe("unknown");
     expect(g!.fields["standing-bytes"]).toBe(String(42));
@@ -31,7 +31,7 @@ describe("a crest's share per lane (residue-gauge goalpost 1)", () => {
 });
 
 describe("the pure residue kernel", () => {
-  test("titles key lane then crest with no row/ segment", () => {
+  test("titles key lane then crest with no entry/ segment", () => {
     expect(RESIDUE_ROOT).toBe("lar:///ha.ka.ba/herm/residue");
     expect(recordTitleOf("ferry", "20261203T1")).toBe(`${RESIDUE_ROOT}/ferry/20261203T1`);
     expect(tallyTitleOf("ferry")).toBe(`${RESIDUE_ROOT}/tally/ferry`);
@@ -62,14 +62,14 @@ describe("the pure residue kernel", () => {
     expect(wikiDelta(100, 135)).toEqual({ "wiki-bytes-at-om": "100", "wiki-bytes-after": "135", "net-delta": "35", churn: "-35" });
   });
   test("a fixture lane's record fields", () => {
-    const row = residueRecordFields({
+    const entry = residueRecordFields({
       lane: "ferry", crest: "20261203T1", written: 200, standing: 50, gems: [{ id: "a", kind: "ruling", home: "lar:///h", bytes: 30 }],
       burn: { state: "whole", burned: 3, freed: 90, held: 1, slug: "s" }, wikiBytesAtOm: 100, wikiBytesAfter: 135,
     });
-    expect(row).toEqual({
+    expect(entry).toEqual({
       lane: "ferry", crest: "20261203T1", "written-bytes": "200", "standing-bytes": "50", ratio: "0.2500", gems: "1", "gem-bytes": "30", "gem-list": "a:ruling",
       "wiki-bytes-at-om": "100", "wiki-bytes-after": "135", "net-delta": "35", churn: "-35",
-      burn: "whole", "rows-burned": "3", "bytes-freed": "90", "rows-held": "1", "ash-slug": "s", "memory-kind": "working",
+      burn: "whole", "tiddlers-burned": "3", "bytes-freed": "90", "tiddlers-held": "1", "ash-slug": "s", "memory-kind": "working",
     });
     expect(residueRecordFields({ lane: "l", crest: "c", written: null, standing: 5, gems: [] })).toMatchObject({ "written-bytes": "unknown", ratio: "" });
   });

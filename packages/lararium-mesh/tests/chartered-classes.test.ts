@@ -30,32 +30,32 @@ async function rosterOf(n: number, threshold: number): Promise<KahuQuorumSeats> 
   return { keys, threshold, sealEpochCid: EPOCH };
 }
 
-const row = (t: CharteredClassTable) => [t.ordinary.threshold, t.highImpact.threshold, t.emergency.threshold];
+const line = (t: CharteredClassTable) => [t.ordinary.threshold, t.highImpact.threshold, t.emergency.threshold];
 
 describe("the threshold table derives from the epoch's seats", () => {
   test("n=1: every class reads 1", async () => {
     const t = charteredClassTable(await rosterOf(1, 1))!;
     expect(t.seats).toBe(1);
-    expect(row(t)).toEqual([1, 1, 1]);
+    expect(line(t)).toEqual([1, 1, 1]);
   });
 
   test("n=2: every class reads 2 — no seat signs any Kahu act alone", async () => {
-    expect(row(charteredClassTable(await rosterOf(2, 2))!)).toEqual([2, 2, 2]);
-    expect(row(charteredClassTable(await rosterOf(2, 1))!)).toEqual([2, 2, 2]);
+    expect(line(charteredClassTable(await rosterOf(2, 2))!)).toEqual([2, 2, 2]);
+    expect(line(charteredClassTable(await rosterOf(2, 1))!)).toEqual([2, 2, 2]);
   });
 
   test("n=3: ordinary 1, high-impact 2-of-3, emergency 2", async () => {
-    expect(row(charteredClassTable(await rosterOf(3, 2))!)).toEqual([1, 2, 2]);
+    expect(line(charteredClassTable(await rosterOf(3, 2))!)).toEqual([1, 2, 2]);
   });
 
   test("n=4: high-impact takes a majority, 3", async () => {
-    expect(row(charteredClassTable(await rosterOf(4, 2))!)).toEqual([1, 3, 2]);
+    expect(line(charteredClassTable(await rosterOf(4, 2))!)).toEqual([1, 3, 2]);
   });
 
   test("n=5: high-impact 3-of-5; a higher roster threshold lifts it, capped at n", async () => {
-    expect(row(charteredClassTable(await rosterOf(5, 3))!)).toEqual([1, 3, 2]);
-    expect(row(charteredClassTable(await rosterOf(5, 4))!)).toEqual([1, 4, 2]);
-    expect(row(charteredClassTable(await rosterOf(5, 5))!)).toEqual([1, 5, 2]);
+    expect(line(charteredClassTable(await rosterOf(5, 3))!)).toEqual([1, 3, 2]);
+    expect(line(charteredClassTable(await rosterOf(5, 4))!)).toEqual([1, 4, 2]);
+    expect(line(charteredClassTable(await rosterOf(5, 5))!)).toEqual([1, 5, 2]);
   });
 
   test("emergency owes a review at every n; ordinary and high-impact owe none", async () => {
@@ -87,7 +87,7 @@ describe("the threshold table derives from the epoch's seats", () => {
 });
 
 describe("classThreshold", () => {
-  test("each class answers its row; revocation answers the revoked act's threshold", async () => {
+  test("each class answers its line; revocation answers the revoked act's threshold", async () => {
     const t = charteredClassTable(await rosterOf(5, 3))!;
     expect(classThreshold(t, "ordinary")).toBe(1);
     expect(classThreshold(t, "high-impact")).toBe(3);

@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/disk-projector-dropped"
 role          = "code-meme: unlinks a dropped carrier and keeps its kāpae shadow"
 source-file   = "packages/lararium-node/src/disk-projector/dropped.ts"
-source-sha256 = "sha256:83e7d9ad7472991f4aee17f11efa2539a6d8b3f43e9e473bff5483bbd0e6b7d7"
+source-sha256 = "sha256:ddedea8567dd9c0eca6b032437e6b80f9fdedb6f00ba80f091f418fa4541cadb"
 title         = "lar:///ha.ka.ba/lararium/mesh/disk-projector-dropped"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-dropped"
@@ -29,6 +29,6 @@ uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-dropped"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;I5b4ThSDWNpI9dMLnty88rXjnm6ivafGn7Snd3I77I4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;vIr0wNGCW05Kap4niAK909BaW5QsU2cvufjl87AbvCk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

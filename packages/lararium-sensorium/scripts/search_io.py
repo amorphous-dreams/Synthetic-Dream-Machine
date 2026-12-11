@@ -116,7 +116,7 @@ class Searcher:
 
         Upstream `develop` flattens a hit to its display fields, so the root handle, turn ordinal and every
         other stamp the capture engine wrote never ride the hit itself, and a consumer that filters or
-        re-ranks on them reads blind. The stored row still holds them, in the same default collection
+        re-ranks on them reads blind. The stored entry still holds them, in the same default collection
         content_io writes; a hit that already carries its own `metadata` keeps it untouched."""
         ids = [h["drawer_id"] for h in hits if "metadata" not in h and h.get("drawer_id")]
         if not ids:

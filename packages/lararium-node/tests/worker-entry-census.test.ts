@@ -51,10 +51,8 @@ const readyGated: Record<string, string> = {
   "packages/lararium-web/src/workers/daemon.worker.ts": "packages/lararium-browser/src/browser-daemon-island.ts",
   "packages/lararium-web/src/workers/wiki.worker.ts": "packages/lararium-browser/src/browser-wiki-worker.ts",
 };
-const sharedWorkers = new Set([
-  "packages/lararium-browser/tests/fixtures/buffered-shared.worker.ts",
-]);
-// Discover SharedWorker targets at their source sites as well as the known direct entry and fixtures.
+const sharedWorkers = new Set<string>();
+// SharedWorker targets read off their source sites alone: the buffered-shared fixture burned with its model (826f095be).
 for (const pkg of readdirSync(packages, { withFileTypes: true }).filter((entry) => entry.isDirectory())) {
   let files: string[];
   try { files = walk(resolve(packages, pkg.name, "src")); } catch (error) {

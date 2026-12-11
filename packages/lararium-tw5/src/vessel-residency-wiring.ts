@@ -94,7 +94,7 @@ export interface VesselResidencyConfig {
   /** Idle threshold in rolls, read with `clock`. */
   idle?: number;
   /**
-   * THE VESSEL'S PRIVATE DOCUMENTS (lane `ralias`): a cause where this vessel classes the document a wiki's catalog row
+   * THE VESSEL'S PRIVATE DOCUMENTS (lane `ralias`): a cause where this vessel classes the document a wiki's catalog entry
    * names as private (its daemon document, a face's plane, its catalog), else null. An island stands inside the house, past
    * the share guard, so a catalog pointer never resolves a wiki onto one: the resolution refuses `no-read-grant` and
    * teaches the pool nothing. A consult that throws refuses too. Absent, no document reads as private here.
@@ -175,11 +175,11 @@ export function makeVesselResidency(
     const resolveWikiSpec: ResolveWikiSpec = async (wikiId) => {
       const slug    = slugFromUri(wikiId);
       // The wiki's canon address by the one order (`wikiCanonAddress`): a house canon wiki keys on the Kahu realm's standing
-      // document, or on its floor address where the vessel holds none; a user wiki keys on its catalog row.
-      const row = ownEntry(catalogHandle.doc()?.tiddlers, wikiBagUri(slug));
-      const wikiUrl = plainField(row, "kind") === "private-synced" ? null : await wikiCanonAddress(wikiBagUri(slug), {
+      // document, or on its floor address where the vessel holds none; a user wiki keys on its catalog entry.
+      const entry = ownEntry(catalogHandle.doc()?.tiddlers, wikiBagUri(slug));
+      const wikiUrl = plainField(entry, "kind") === "private-synced" ? null : await wikiCanonAddress(wikiBagUri(slug), {
         realm: (bag) => realmStandingDocUrl(catalogHandle.doc(), bag),
-        row: () => tiddlerText(row) ?? null,
+        entry: () => tiddlerText(entry) ?? null,
       });
       // The libraries AND the plugin offerings the wiki's recipe record names lay at boot
       // (`recipeFromRecord`) — R3: this grain's OWN recipe, never the vessel-wide floor.

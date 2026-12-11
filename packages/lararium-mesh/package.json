@@ -804,6 +804,10 @@
       "import": "./dist/intent-view.js",
       "types": "./dist/intent-view.d.ts"
     },
+    "./island-verb-ask": {
+      "import": "./dist/island-verb-ask.js",
+      "types": "./dist/island-verb-ask.d.ts"
+    },
     "./island-protocol": {
       "import": "./dist/island-protocol.js",
       "types": "./dist/island-protocol.d.ts"

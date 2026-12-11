@@ -21,7 +21,7 @@
  * wave at the seam reads the whole pool once (the catch-up), since no event ever proved the backend names what moves.
  *
  * A SHARED WIKI'S WORKSPACE TAKES THE SAME SEAT (`armWorkspaceWatch`): its one disk copy whichever face wears
- * (`<root>/realms/<realm pet name>/wikis/<slug>`, or the workspace its share row names), watched whole and committed at each close
+ * (`<root>/realms/<realm pet name>/wikis/<slug>`, or the workspace its share entry names), watched whole and committed at each close
  * (`workspaceCommitSeam`, naming no face) into the one tree of the entity root that holds it (the realm root, or the workspace's own
  * top); with none standing, a plain mirror.
  *
@@ -408,7 +408,7 @@ export function armFacePoolWatch(o: FacePoolWatchOptions): FacePoolWatch {
 
 /**
  * A SHARED WIKI'S WORKSPACE SERVES AS A POOL (cabal-realm#/the-working-layer). A wiki's workspace mirror rests in ONE folder whichever
- * face wears: `<root>/realms/<realm pet name>/wikis/<slug>/` in the realm that holds it, or the workspace its share row names (`<root>/workspaces/<name>`, bound by
+ * face wears: `<root>/realms/<realm pet name>/wikis/<slug>/` in the realm that holds it, or the workspace its share entry names (`<root>/workspaces/<name>`, bound by
  * the host shim: `workspace=<name>=<dir>`, `LARES_WORKSPACES`). The vessel holds the face pool's seat over that folder: the whole
  * folder watched, each settle an unattended INGEST wave in the wiki's own working layer, the commit seam at each sitting's close.
  *
@@ -450,7 +450,7 @@ export async function workspaceCommitSeam(dir: string, close: SittingClose, git:
 }
 
 export interface WorkspaceWatchOptions {
-  /** The workspace folder: `<root>/realms/<realm pet name>/wikis/<slug>`, or `<root>/workspaces/<name>` where a share row names one. */
+  /** The workspace folder: `<root>/realms/<realm pet name>/wikis/<slug>`, or `<root>/workspaces/<name>` where a share entry names one. */
   readonly workspace: string;
   /** How the log names the folder: the workspace's name, or the wiki's slug for a default workspace. */
   readonly name: string;

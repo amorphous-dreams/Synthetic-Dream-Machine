@@ -1,18 +1,18 @@
 /**
- * fleet-join-custody — THE FLEET-JOIN DOOR'S THREE ROWS on a node vessel.
+ * fleet-join-custody — THE FLEET-JOIN DOOR'S THREE RECORDS on a node vessel.
  *
  *   face-address-secret  HOT. One face's address secret: 32 random bytes minted ONCE per face on the
  *                        root-holding vessel, sealed on each of that face's vessels, and carried to a joining
  *                        vessel by the fleet-join door alone. Its file names a digest of the face's PersonaGroup,
- *                        so the root holder and every joined vessel spell one row alike, and a listing names no
+ *                        so the root holder and every joined vessel spell one record alike, and a listing names no
  *                        face. Neither a per-Nexus key's re-issue nor a vessel key touches it; only a deliberate
  *                        rotation act moves it (stable-founding-road#/rulings, the working address).
  *   fleet-join-pending   HOT. The joining vessel's half-done join: the request it sent and the X25519 secret the
  *                        answer seals to. One join stands pending at a time; the landing removes it.
- *   face-join-record     HOT. What a joined vessel keeps of its answer, one row per face: the PersonaGroup, its
+ *   face-join-record     HOT. What a joined vessel keeps of its answer, one record per face: the PersonaGroup, its
  *                        root key, the certificates over this vessel's face-scoped keys and the root's grants. A
  *                        session's face reads them (`session-face`); the grants form the face's private record.
- *                        On the ROOT HOLDER the same row also keeps THE ISSUED BOOK (`issued`): for each
+ *                        On the ROOT HOLDER the same record also keeps THE ISSUED BOOK (`issued`): for each
  *                        certificate a fleet-join answer issued, the scope, the certified face-scoped key and the
  *                        device it was issued to. The device comes off the answer the root signed, never off the
  *                        certificate (whose fields name no device): the request's `vesselKey`, which the answer
@@ -42,23 +42,23 @@ export const FACE_JOIN_RECORD_FILE = /^face-join-record-g([0-9a-f]{64})\.json$/;
 const utf8 = new TextEncoder();
 const PERSONA_GROUP = /^(?:0x)?(?:[0-9a-f]{2}){4,64}$/;
 
-/** The row name's digest IS the group digest the floor index holds, so the face that owns the row is found by it before any face opens. */
-function faceRecordName(_row: string, personaGroup: string): string {
+/** The record name's digest IS the group digest the floor index holds, so the face that owns the record is found by it before any face opens. */
+function faceRecordName(_record: string, personaGroup: string): string {
   if (!PERSONA_GROUP.test(personaGroup)) throw new RangeError("fleet-join-custody: a PersonaGroup id reads as lower-case hex");
   return `g${personaGroupDigest(personaGroup)}`;
 }
 
-/** The row a face's address secret rests in, named by a digest of its PersonaGroup. */
+/** The record a face's address secret rests in, named by a digest of its PersonaGroup. */
 export function faceAddressSecretFile(personaGroup: string): string {
   return `face-address-secret-${faceRecordName("face-address-secret", personaGroup)}.bin`;
 }
 
-/** The row a face's pending join rests in, named by a digest of its PersonaGroup: two faces' joins never share a row. */
+/** The record a face's pending join rests in, named by a digest of its PersonaGroup: two faces' joins never share a record. */
 export function fleetJoinPendingFile(personaGroup: string): string {
   return `fleet-join-pending-${faceRecordName("fleet-join-pending", personaGroup)}.json`;
 }
 
-/** The row a joined face's record rests in, named by a digest of its PersonaGroup. */
+/** The record a joined face's record rests in, named by a digest of its PersonaGroup. */
 export function faceJoinRecordFile(personaGroup: string): string {
   return `face-join-record-${faceRecordName("face-join-record", personaGroup)}.json`;
 }
@@ -142,7 +142,7 @@ export async function readPendingFleetJoin(personaGroup: string): Promise<Pendin
 /** Every face with a join pending here: the PersonaGroup each kept offer names. */
 export async function listPendingFleetJoinGroups(): Promise<string[]> {
   const out: string[] = [];
-  // The faces this seat serves alone (`openFaceFileNames`): a face resting locked, or outside the lit set, holds its rows shut.
+  // The faces this seat serves alone (`openFaceFileNames`): a face resting locked, or outside the lit set, holds its records shut.
   for (const file of (await openFaceFileNames()).filter((n) => FLEET_JOIN_PENDING_FILE.test(n)).sort()) {
     const bytes = await readCustodyRecord("identity", file);
     if (bytes === null) continue;
@@ -242,9 +242,9 @@ export async function keepFaceJoinRecord(record: FaceJoinRecord): Promise<void> 
 }
 
 /**
- * THE ROOT HOLDER notes the certificates one answer issued to `device`, before the answer leaves. A row that stands
- * keeps its certificates and grants; a face with no row yet stands one with none. An entry for the same scope and
- * face-scoped key is replaced, so a re-answered request notes once. A row under another root key refuses.
+ * THE ROOT HOLDER notes the certificates one answer issued to `device`, before the answer leaves. A record that stands
+ * keeps its certificates and grants; a face with no record yet stands one with none. An entry for the same scope and
+ * face-scoped key is replaced, so a re-answered request notes once. A record under another root key refuses.
  */
 export async function noteIssuedFaceKeys(args: {
   readonly personaGroup: string;

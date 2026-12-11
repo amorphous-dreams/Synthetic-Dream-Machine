@@ -3,7 +3,7 @@
  * hearth; operator rulings 2026-11-09: a locked hearth fails closed, the secret home mints with the face).
  *
  * Two kinds pass the verb door's standing check, and only on the maintenance frame (a one-shot; a session belongs to a
- * face): the READ-ONLY QUERIES below, and every ROW OF THE PLACE the store door names (`STORE_DOOR_VERBS` less the rows
+ * face): the READ-ONLY QUERIES below, and every ENTRY OF THE PLACE the store door names (`STORE_DOOR_VERBS` less the entries
  * that act as a face): a herm taking a carry bundle, a lift's founding answering its own refusal. Each runs unledgered and
  * its answer waits in the answer store's memory alone (`answerStore`). Every other verb refuses at the door by the
  * standing's name: `place-faceless` on a faceless place, `vessel-locked` on a locked hearth.

@@ -4,13 +4,13 @@
  *
  * Two named refusals, each with exit 1:
  *   InsecureContext  the page reads isSecureContext !== true (a browser withholds Web Locks and crypto.subtle there)
- *   VesselNotLive    the vessel panel's status row never reads "live — …"; the row's own text prints
+ *   VesselNotLive    the vessel panel's status reading never reads "live — …"; the reading's own text prints
  * `join` mode (`tools/browser-ci.sh qa-join node tools/browser-ci-smoke.mjs join`): after the page boots, join the
  * node's face through the fleet-join door over the join exchange (the node offers, the page mints its request, the
- * node answers), paste the answer, and wait on DOM state. It prints `joined: …` with the status row when the vessel
+ * node answers), paste the answer, and wait on DOM state. It prints `joined: …` with the status reading when the vessel
  * reboots live on the face the answer named, else a named stop and exit 1:
  *   JoinRefused      the host or the page refused a leg of the exchange
- *   JoinNotTaken     the page's admit line or status row names a refusal; the page's own text prints
+ *   JoinNotTaken     the page's admit line or status reading names a refusal; the page's own text prints
  * Every wait ends on the page's own DOM or an exchange file landing. A run its outer runner cancels reads INCOMPLETE:
  * the cancel says only that the page had not yet said, never that it refused.
  */
@@ -21,11 +21,11 @@ import { armTestCustody } from "../packages/lararium-node/dist/probes/browser-te
 
 const URL_ = process.env.LARES_URL ?? "http://localhost:4321";
 
-/** In the page: the vessel panel's status row once it reads live or names a boot failure, else false. */
-const settledStatusRow = () => {
-  const row = [...document.querySelectorAll(".row")].find((r) => (r.querySelector(":scope > .k")?.textContent ?? "").trim() === "status");
-  const text = (row?.querySelector(":scope > .v")?.textContent ?? "").trim();
-  return text.startsWith("live") || text.includes("boot failed:") ? { row: text } : false;
+/** In the page: the vessel panel's status reading once it reads live or names a boot failure, else false. */
+const settledStatusReading = () => {
+  const reading = [...document.querySelectorAll(".line")].find((r) => (r.querySelector(":scope > .k")?.textContent ?? "").trim() === "status");
+  const text = (reading?.querySelector(":scope > .v")?.textContent ?? "").trim();
+  return text.startsWith("live") || text.includes("boot failed:") ? { reading: text } : false;
 };
 
 /** Join the node's face through the page's paste door, and report what the page did with the answer. */
@@ -45,8 +45,8 @@ async function join(page) {
     return line.startsWith("\u2717") ? { refused: line } : false;
   });
   if (landing.refused) { console.error(`JoinNotTaken: device=${key} admit-line="${landing.refused}"`); return 1; }
-  const { row } = await untilPage(page, settledStatusRow);
-  if (!row.startsWith("live")) { console.error(`JoinNotTaken: device=${key} status="${row}"`); return 1; }
+  const { reading } = await untilPage(page, settledStatusReading);
+  if (!reading.startsWith("live")) { console.error(`JoinNotTaken: device=${key} status="${reading}"`); return 1; }
   // The face the page persisted must match the one the answer's device edge named (the join TOOK, beyond a bare landing).
   const edge = answer.edge;
   const joined = await page.evaluate(async () => {
@@ -57,18 +57,18 @@ async function join(page) {
     } finally { db.close(); }
   }).catch(() => null);
   const faceJoined = joined?.personaKelPrefix === edge.personaKelPrefix && joined?.signerDid === edge.signerDid;
-  if (!faceJoined) { console.error(`JoinNotTaken: device=${key} status="${row}" the page persisted no face binding matching the answer`); for (const t of trace) console.error(t); return 1; }
-  // The connection row (a page build that paints one) reads connected or names a refusal; a build that paints none beside its
-  // live status row reports none. A painted row that has not yet said leaves the wait pending.
+  if (!faceJoined) { console.error(`JoinNotTaken: device=${key} status="${reading}" the page persisted no face binding matching the answer`); for (const t of trace) console.error(t); return 1; }
+  // The connection reading (a page build that paints one) reads connected or names a refusal; a build that paints none beside its
+  // live status reading reports none. A painted reading that has not yet said leaves the wait pending.
   const { conn } = await untilPage(page, () => {
     const el = document.querySelector('[data-live-status="connection"]');
     if (!el) return { conn: "" };
     const text = (el.textContent ?? "").trim();
     return /^connected/.test(text) || /gate-unreachable|disconnected|refus|denied/i.test(text) ? { conn: text } : false;
   });
-  if (/^connected/.test(conn)) { console.log(`joined: device=${key} status="${row}" face=joined connection="${conn}"`); return 0; }
-  if (conn === "") { console.log(`joined: device=${key} status="${row}" face=joined connection=unreported (this page build paints no connection row)`); return 0; }
-  console.error(`JoinNotTaken: device=${key} status="${row}" connection="${conn}"`);
+  if (/^connected/.test(conn)) { console.log(`joined: device=${key} status="${reading}" face=joined connection="${conn}"`); return 0; }
+  if (conn === "") { console.log(`joined: device=${key} status="${reading}" face=joined connection=unreported (this page build paints no connection reading)`); return 0; }
+  console.error(`JoinNotTaken: device=${key} status="${reading}" connection="${conn}"`);
   return 1;
 }
 
@@ -85,13 +85,13 @@ try {
     console.error(`InsecureContext: ${URL_} reads isSecureContext=${String(secure)}`);
     code = 1;
   } else {
-    // The arrival page may reload under us; the wait re-asks on each new document and ends on the row's own word.
-    const { row } = await untilPage(page, settledStatusRow);
-    if (!row.startsWith("live")) {
-      console.error(`VesselNotLive: status row reads "${row}"`);
+    // The arrival page may reload under us; the wait re-asks on each new document and ends on the reading's own word.
+    const { reading } = await untilPage(page, settledStatusReading);
+    if (!reading.startsWith("live")) {
+      console.error(`VesselNotLive: status reading reads "${reading}"`);
       code = 1;
     } else {
-      console.log(`live: ${URL_} isSecureContext=true status="${row}"`);
+      console.log(`live: ${URL_} isSecureContext=true status="${reading}"`);
       if (process.argv[2] === "join") code = await join(page);
     }
   }

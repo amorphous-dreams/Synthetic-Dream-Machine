@@ -2,7 +2,7 @@
  * @lararium/browser/page — what the page's main thread may load of this package (browser-vessel-lift#/the-shape).
  *
  * The page paints the DOM, asks the person, forwards the page-only `navigator.storage.persist()` request and builds Workers;
- * the vessel (the Repo, custody, identity, the ward's rows, the seed wrap) runs on the vessel worker's own thread and loads
+ * the vessel (the Repo, custody, identity, the ward's records, the seed wrap) runs on the vessel worker's own thread and loads
  * through the package's main entry there. Every module this entry reaches reads clear of `@automerge/automerge-repo`,
  * `@lararium/keyhive`, `browser-custody`, `browser-vessel-identity`, `ward-core` and `seed-wrap-prf`
  * (`tools/page-entry-witness.mjs` walks it from `lararium-web`'s `main.ts`).

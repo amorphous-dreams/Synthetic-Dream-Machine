@@ -72,12 +72,12 @@ async function recallIntoWake(): Promise<WakeRecall> {
     const r = await runVerb("recall", { wing, limit: 5 }, did);
     if (r.status !== "done") return { ok: false, wing, note: r.errorMessage ?? "recall error" };
     const out = summaryOutput(r) ?? {};
-    const rows = Array.isArray(out["imagines"]) ? (out["imagines"] as Array<Record<string, unknown>>) : [];
-    const recent = rows.slice(0, 5).map((d) => ({
+    const entries = Array.isArray(out["imagines"]) ? (out["imagines"] as Array<Record<string, unknown>>) : [];
+    const recent = entries.slice(0, 5).map((d) => ({
       room: typeof d["room"] === "string" ? d["room"] : "",
       preview: String(d["content_preview"] ?? d["content"] ?? d["preview"] ?? d["text"] ?? "").replace(/\s+/g, " ").trim().slice(0, 140),
     }));
-    return { ok: true, wing, drawers: typeof out["total"] === "number" ? out["total"] : rows.length, recent };
+    return { ok: true, wing, drawers: typeof out["total"] === "number" ? out["total"] : entries.length, recent };
   } catch (e) {
     return { ok: false, wing, note: e instanceof Error ? e.message : String(e) };
   }
@@ -349,7 +349,7 @@ export async function cmdStand(args: ParsedArgs): Promise<number> {
     "lares persona new 1 name='<private label>' handle='<Handle>' seat=true   # …one command per kahu",
     `Then seat the 2-of-3 quorum from the named personas: lares nexus seal seat`,
     `(These three name the founding KAHU QUORUM, never a limit on faces — this vessel's own slot ceiling rides $:/config/lares/persona/slots.)`,
-    // WHAT THE VAULT HOLDS, said HERE: the founding sealed every private row under the vessel key, so nothing waits
+    // WHAT THE VAULT HOLDS, said HERE: the founding sealed every private entry under the vessel key, so nothing waits
     // on a sealing movement, and each boot rests at the floor until a person unlocks it.
     "This vessel's private records rest sealed under its vessel key from the founding. Every boot stands at the floor until `lares wear`; `lares vault status` gives one reading of each file.",
   ];

@@ -1,17 +1,17 @@
 /**
  * ward-cosign-face-fold — the node's co-sign port at the act reads the face's signed admission fold first and its intents plane
- * second (row 7, S3b). A face whose intents plane cannot load still lowers on the unlock alone where its fold reads one device; a
+ * second (entry 7, S3b). A face whose intents plane cannot load still lowers on the unlock alone where its fold reads one device; a
  * fold that cannot be read refuses `ward-cosign-fold-unread` by name and runs nothing.
  *
- * The persona plane reads off the catalog row where one stands, else off the bootstrap the founding wrote (sealed-store#/owed,
- * U1); either url only locates the plane, whose records verify against the face's KEL lineage. So a catalog with no persona row
+ * The persona plane reads off the catalog entry where one stands, else off the bootstrap the founding wrote (sealed-store#/owed,
+ * U1); either url only locates the plane, whose records verify against the face's KEL lineage. So a catalog with no persona entry
  * still reads the fold through the bootstrap, and the fold reads unreadable only where neither names the plane, or where the
  * named doc holds no signed log.
  *
  * Reds: a one-device face with no intents plane in its catalog runs the act; a catalog and a bootstrap that name no persona plane
  * refuse `ward-cosign-fold-unread`; a bootstrap whose persona entry names a doc with no signed log refuses the same and runs
  * nothing. Controls: the whole catalog lowers one device on the unlock alone, and its plane takes no entry; a catalog with no
- * persona row lowers through the bootstrap's entry.
+ * persona entry lowers through the bootstrap's entry.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness#/the-swarm-slices
  */
 import { seatSuiteWard } from "./support/scratch-custody-setup.js";
@@ -35,6 +35,7 @@ import { riteFaceOf } from "../src/commands/rite.js";
 import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
 import { direct } from "./direct-store.js";
 import { foundDirect, openTestCustody, seatSeedCharter } from "./found-route.js";
+import { readSocialBootstrap, encodeSocialBootstrap } from "../src/social-bootstrap.js";
 
 const ROOT = mkdtempSync(join(tmpdir(), "lar-cosign-fold-"));
 const storage = join(ROOT, "hearth", "vessel"), genesis = join(ROOT, "genesis");
@@ -49,7 +50,7 @@ beforeAll(async () => {
   await withLarRoot(ROOT, () => seatSeedCharter({ name: "cosign-fold" }));
   await withLarRoot(ROOT, () => direct(runFoundTheFace)({ storageDir: storage, genesisDir: genesis }));
   await withLarRoot(ROOT, async () => {
-    const packed = JSON.parse((JSON.parse(readFileSync(larBootstrapPath(), "utf8")) as { text: string }).text) as { tiddlers: Record<string, { text?: string }> };
+    const packed = ({ tiddlers: readSocialBootstrap(larBootstrapPath()) }) as { tiddlers: Record<string, { text?: string }> };
     group = Object.entries(packed.tiddlers).find(([title]) => title.startsWith(`${PERSONA_MEMBERSHIP_PREFIX}/`))![1].text!;
     const bags = personaSiblingBagIds(personaBagIdFor(group))!;
     personaBag = bags.persona;
@@ -76,10 +77,10 @@ type PersonaEntry = "kept" | "dropped" | "unsigned";
 const withPersonaEntry = async <T>(how: PersonaEntry, run: () => Promise<T>): Promise<T> => {
   if (how === "kept") return run();
   const path = larBootstrapPath(), original = readFileSync(path, "utf8");
-  const plugin = JSON.parse(original) as { text: string }, packed = JSON.parse(plugin.text) as { tiddlers: Record<string, { title?: string; text?: string }> };
+  const packed = { tiddlers: readSocialBootstrap(path) as Record<string, { title?: string; text?: string }> };
   if (how === "dropped") delete packed.tiddlers[personaBag];
   else packed.tiddlers[personaBag] = { ...packed.tiddlers[personaBag], text: unsignedUrl };
-  writeFileSync(path, JSON.stringify({ ...plugin, text: JSON.stringify(packed) }));
+  writeFileSync(path, encodeSocialBootstrap(packed.tiddlers as never));
   try { return await run(); } finally { writeFileSync(path, original); }
 };
 
@@ -114,7 +115,7 @@ test("RED: a face whose intents plane cannot load still lowers on the unlock alo
   expect(await gated("no-intents")).toMatchObject({ ran: 1, code: null });
 }, 240_000);
 
-test("CONTROL: a catalog with no persona row reads the fold through the bootstrap's entry and lowers on the unlock alone", async () => {
+test("CONTROL: a catalog with no persona entry reads the fold through the bootstrap's entry and lowers on the unlock alone", async () => {
   expect(await gated("no-persona")).toMatchObject({ ran: 1, code: null });
 }, 240_000);
 

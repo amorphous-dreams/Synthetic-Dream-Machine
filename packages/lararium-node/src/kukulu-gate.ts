@@ -16,10 +16,10 @@
  * ── A VESSEL WITH NO OFFER ENTERS BY ITS IMAGE ──────────────────────────────────────────────────
  * A hello that carries neither lei nor vouch reads the admitted set (`pulama-admit`): where the image the host reports
  * stands admitted, the session spans every face founded at the pūlama (the faces it holds LIT serve, the dark ones wait; with
- * none lit it refuses `kukulu-face-locked`), spends no lei and rests one re-service row. ADMISSION TRUSTS THE IMAGE AND REACHES
+ * none lit it refuses `kukulu-face-locked`), spends no lei and rests one re-service entry. ADMISSION TRUSTS THE IMAGE AND REACHES
  * NO FACE: the hand narrows reach by locking a face at the pūlama and widens it by lighting one. A restart with no rebuild
  * therefore wakes standing. Any other image refuses `pulama-image-unadmitted`, and the refusal names the acts that admit one:
- * the hand's `pulama admit` (a route on a terminal), and the rite (`lares rite kukulu`). An admission row whose faces read no set
+ * the hand's `pulama admit` (a route on a terminal), and the rite (`lares rite kukulu`). An admission entry whose faces read no set
  * refuses by the set's own reading (`lit-faces-empty`, `lit-faces-malformed`), and one whose tesserae name no tessera per face
  * refuses `admission-tesserae-mismatch`.
  *
@@ -37,7 +37,7 @@
  * composed admits nothing.
  *
  * ── WHAT THE GATE READS OF AN OFFER, IN ORDER; EACH MISS REFUSES BY NAME ────────────────────────
- *   `kukulu-lei-shape`          the offer's lei reads as no array (`kukulu-unstrung-shape`: its unstrung rows)
+ *   `kukulu-lei-shape`          the offer's lei reads as no array (`kukulu-unstrung-shape`: its unstrung entries)
  *   `kukulu-unvouched`          the offer carries a lei and no vouch
  *   `kukulu-vouch-shape`        the offer's vouch reads as no array, or as an empty one
  *   `kukulu-vouch-<reading>`    a vouch reads no vouch, or another key than the custody root's vouch child signed it
@@ -60,7 +60,7 @@
  * carries no image field the gate trusts; the vouch's own digest must equal the host's.
  *
  * ── THE HAND'S KEY COMES OFF THE PŪLAMA'S OWN CUSTODY ───────────────────────────────────────────
- * `hand` reads the key the face's hand strings a lei under (the face's root key, off its roster row) through the pūlama's
+ * `hand` reads the key the face's hand strings a lei under (the face's root key, off its roster entry) through the pūlama's
  * own holder. The offer names no key the gate trusts.
  *
  * ── THE HOST HALF ───────────────────────────────────────────────────────────────────────────────
@@ -101,7 +101,7 @@ export interface KukuluRiteAt {
 /** What the gate asks of the lei family and its tessera, for the one rite `kukulu` (`kukulu-lei-seat`). */
 export interface KukuluRitePort {
   /**
-   * Begin the rite over what the vessel offered: the offered lei rows land where they verify as the hand's, the lei
+   * Begin the rite over what the vessel offered: the offered lei entries land where they verify as the hand's, the lei
    * returns once under the hand's own consent (no receipt weighs the tree), and the guest half rests.
    * Answers the tessera, or the family's own refusal reading.
    */
@@ -112,7 +112,7 @@ export interface KukuluRitePort {
 }
 
 /**
- * The cold rows a working vessel reads with nobody at a terminal: `face-proof-key`, the per-Nexus key a face presents at
+ * The cold entries a working vessel reads with nobody at a terminal: `face-proof-key`, the per-Nexus key a face presents at
  * each dial and stewards the Kahu canon under (a boot to composition reads it), and `intent-relay-key`, which signs each
  * entry the intent relay admits for a face that enabled it. A session reads these two and writes neither.
  */
@@ -145,8 +145,8 @@ export async function pulamaSignerOf(holder: Pick<CustodyHolder, "derive">): Pro
 }
 
 /** The lit set over faces the gate read off the pūlama's own custody; a set it built from standing faces always parses. */
-function litOf(faces: ReadonlyArray<{ readonly fcid: string; readonly ordinal: number }>): LitFaces {
-  const set = litFacesOf(faces.map((f) => ({ fcid: f.fcid, ordinal: f.ordinal })));
+function litOf(faces: ReadonlyArray<{ readonly custodyId: string; readonly ordinal: number }>): LitFaces {
+  const set = litFacesOf(faces.map((f) => ({ custodyId: f.custodyId, ordinal: f.ordinal })));
   if (!set.ok) throw new Error(set.message);
   return set.faces;
 }
@@ -176,9 +176,9 @@ export function kukuluGate(a: {
   return {
     async admit(offer) {
       const o = (typeof offer === "object" && offer !== null ? offer : {}) as { lei?: unknown; unstrung?: unknown; vouch?: unknown };
-      // THE OFFER'S ROWS RIDE ARRAYS: the lei the hands strung and the unstrung rows, each absent or an array.
-      if (o.lei !== undefined && !Array.isArray(o.lei)) return refuse("kukulu-lei-shape", "a kūkulu's lei reads as an array of strung rows");
-      if (o.unstrung !== undefined && !Array.isArray(o.unstrung)) return refuse("kukulu-unstrung-shape", "a kūkulu's unstrung rows read as an array");
+      // THE OFFER'S ENTRIES RIDE ARRAYS: the lei the hands strung and the unstrung entries, each absent or an array.
+      if (o.lei !== undefined && !Array.isArray(o.lei)) return refuse("kukulu-lei-shape", "a kūkulu's lei reads as an array of strung entries");
+      if (o.unstrung !== undefined && !Array.isArray(o.unstrung)) return refuse("kukulu-unstrung-shape", "a kūkulu's unstrung entries read as an array");
       const lei: readonly unknown[] = o.lei ?? [], unstrung: readonly unknown[] = o.unstrung ?? [];
       /** NO OFFER: the vessel enters by the image the host reports, where that image stands admitted. */
       const enterByImage = async (): Promise<Awaited<ReturnType<PulamaGate["admit"]>>> => {
@@ -192,14 +192,14 @@ export function kukuluGate(a: {
         // THE IMAGE STANDS ADMITTED, AND ADMISSION REACHES NO FACE: the session spans every face founded here, the faces the pūlama
         // holds LIT serve and the dark ones wait, so a face the hand lights later serves this session from its light on, and a face
         // the hand locks leaves it (`pulama lock <face…>`).
-        const founded = readFaceIndexSync(holder.homes.identity).faces.flatMap((f, ordinal) => ("fcid" in f ? [{ fcid: f.fcid, ordinal }] : []));
+        const founded = readFaceIndexSync(holder.homes.identity).faces.flatMap((f, ordinal) => ("custodyId" in f ? [{ custodyId: f.custodyId, ordinal }] : []));
         if (founded.length === 0) return refuse("kukulu-face-absent", "no face stands founded at this pūlama");
         const set = litOf(founded);
         // PARTIAL LIGHTING: the faces lit here serve and the dark ones wait; with none lit, nothing serves.
         const lit = [];
-        for (const f of set) if ((await holder.faceStanding({ fcid: f.fcid! }))?.unlocked) lit.push(f);
+        for (const f of set) if ((await holder.faceStanding({ custodyId: f.custodyId! }))?.unlocked) lit.push(f);
         if (lit.length === 0) return refuse("kukulu-face-locked", `every face founded here (${renderLitFaces(set)}) rests dark at this pūlama: \`lares pulama light <face…>\` lights one`);
-        // THE RE-SERVICE ROW RESTS FIRST: no lei spends, and the count of such wakes reads off the records.
+        // THE RE-SERVICE ENTRY RESTS FIRST: no lei spends, and the count of such wakes reads off the records.
         await a.admissions.reserved(reported, admittedWire(set), witness);
         return { ok: true, scope: { faces: set, coldReads: a.coldReads ?? KUKULU_COLD_READS } };
       };
@@ -236,7 +236,7 @@ export function kukuluGate(a: {
       const by = await pulamaSignerOf(holder);
       // Each face reads its own standing, its own hand and its own lei; a face whose reading misses waits by name.
       const readings: Array<{ readonly ordinal: number; readonly reading: string }> = [];
-      const begun: Array<{ readonly face: { readonly fcid: string; readonly ordinal: number }; readonly at: KukuluRiteAt; readonly tessera: string }> = [];
+      const begun: Array<{ readonly face: { readonly custodyId: string; readonly ordinal: number }; readonly at: KukuluRiteAt; readonly tessera: string }> = [];
       let first: { readonly ordinal: number; readonly reading: string } | null = null;
       for (const { vouch } of vouches) {
         const { body } = vouch;
@@ -249,7 +249,7 @@ export function kukuluGate(a: {
         const at: KukuluRiteAt = { group: body.group, branch: body.branch, head: body.head, tree: body.tree, image: raised, hand: (key) => key.toLowerCase() === handKey, by };
         // THE RETURN CLAIMS FIRST: from here a fault burns the return and serves nothing.
         const rite = await a.rite.begin({ lei, unstrung }, at);
-        if (rite.ok) { begun.push({ face: { fcid: face.fcid, ordinal: face.ordinal }, at, tessera: rite.tessera }); continue; }
+        if (rite.ok) { begun.push({ face: { custodyId: face.custodyId, ordinal: face.ordinal }, at, tessera: rite.tessera }); continue; }
         // A face no lei of its own hand lights waits; any other reading of the family refuses the whole kūkulu.
         if (rite.refusal !== "swarm-lei-absent") return refuse(rite.refusal);
         wait(rite.refusal);
@@ -306,7 +306,7 @@ export function keeperRiteOver(a: {
     const no = (refusal: string, detail: string) => ({ ok: false as const, refusal, detail: `${detail}; nothing vests, and the old fire still burns: light the successor by hand with \`lares rite kukulu\` on a terminal` });
     const o = (typeof offer === "object" && offer !== null && !Array.isArray(offer) ? offer : null) as { lei?: unknown; unstrung?: unknown; vouch?: unknown } | null;
     if (o === null || !Array.isArray(o.vouch) || o.vouch.length === 0) return no("vest-rite-absent", "a vest rides a live kūkulu rite, and this frame carries no offer with a vouch");
-    if ((o.lei !== undefined && !Array.isArray(o.lei)) || (o.unstrung !== undefined && !Array.isArray(o.unstrung))) return no("vest-rite-absent", "the offer's lei and unstrung rows read as arrays");
+    if ((o.lei !== undefined && !Array.isArray(o.lei)) || (o.unstrung !== undefined && !Array.isArray(o.unstrung))) return no("vest-rite-absent", "the offer's lei and unstrung entries read as arrays");
     const lei: readonly unknown[] = (o.lei as unknown[] | undefined) ?? [], unstrung: readonly unknown[] = (o.unstrung as unknown[] | undefined) ?? [];
     const vouchKey = await vouchKeyOf(a.holder);
     const raised = await a.image();

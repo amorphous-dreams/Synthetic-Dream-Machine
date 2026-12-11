@@ -19,7 +19,7 @@ const PANE_BODY = `\\whitespace trim
 <$list filter="[list[${INTENT_STATE_TITLE}]]" variable="n" emptyMessage="<p data-lares-intent-empty='1'>No face intents yet — press refresh.</p>">
 <$let idField={{{ [[id-]addsuffix<n>] }}} verbField={{{ [[verb-]addsuffix<n>] }}} statusField={{{ [[status-]addsuffix<n>] }}} countField={{{ [[count-]addsuffix<n>] }}} reasonField={{{ [[reason-]addsuffix<n>] }}} winnersField={{{ [[winners-]addsuffix<n>] }}} duplicatesField={{{ [[duplicates-]addsuffix<n>] }}} unknownField={{{ [[unknown-]addsuffix<n>] }}} voidField={{{ [[void-]addsuffix<n>] }}}>
 <$let winners={{{ [[${INTENT_STATE_TITLE}]get<winnersField>] }}} duplicates={{{ [[${INTENT_STATE_TITLE}]get<duplicatesField>] }}} unknowns={{{ [[${INTENT_STATE_TITLE}]get<unknownField>] }}} voids={{{ [[${INTENT_STATE_TITLE}]get<voidField>] }}}>
-<div class="lares-intent-row" data-lares-intent-row=<<n>>>
+<div class="lares-intent-entry" data-lares-intent-entry=<<n>>>
 <span class="lares-intent-id"><$text text={{{ [[${INTENT_STATE_TITLE}]get<idField>] }}}/></span>
 <span class="lares-intent-verb"><$text text={{{ [[${INTENT_STATE_TITLE}]get<verbField>] }}}/></span>
 <span class="lares-intent-status"><$text text={{{ [[${INTENT_STATE_TITLE}]get<statusField>] }}}/></span>
@@ -65,22 +65,22 @@ export function makeIntentViewReactor(tw5: TW5Engine, intentBag: string, describ
     }
     const pane = await describe();
     const fields: Record<string, string> = {
-      title: INTENT_STATE_TITLE, list: pane.rows.map((_, n) => String(n)).join(" "),
+      title: INTENT_STATE_TITLE, list: pane.entries.map((_, n) => String(n)).join(" "),
       strays: pane.strayAnswers.join(" "), refused: pane.refused.join(" "),
     };
-    pane.rows.forEach((row, n) => {
-      fields[`id-${n}`] = row.id.slice(0, 12);
-      fields[`verb-${n}`] = row.verb;
-      fields[`status-${n}`] = row.status;
-      fields[`count-${n}`] = String(row.outcomeCount);
-      fields[`reason-${n}`] = row.unknownReason ?? "";
-      fields[`winners-${n}`] = row.unknown ? "" : row.winners.join(" ");
-      fields[`duplicates-${n}`] = row.duplicates.join(" ");
-      fields[`unknown-${n}`] = row.unknownOutcomes.join(" ");
-      fields[`void-${n}`] = row.voidAfterAct.join(" ");
+    pane.entries.forEach((entry, n) => {
+      fields[`id-${n}`] = entry.id.slice(0, 12);
+      fields[`verb-${n}`] = entry.verb;
+      fields[`status-${n}`] = entry.status;
+      fields[`count-${n}`] = String(entry.outcomeCount);
+      fields[`reason-${n}`] = entry.unknownReason ?? "";
+      fields[`winners-${n}`] = entry.unknown ? "" : entry.winners.join(" ");
+      fields[`duplicates-${n}`] = entry.duplicates.join(" ");
+      fields[`unknown-${n}`] = entry.unknownOutcomes.join(" ");
+      fields[`void-${n}`] = entry.voidAfterAct.join(" ");
     });
     tw5.setTiddler(fields);
     tw5.setTiddler({ title: INTENT_VIEW_CAP, text: "1" });
-    return { title: INTENT_STATE_TITLE, rows: pane.rows.length };
+    return { title: INTENT_STATE_TITLE, entries: pane.entries.length };
   };
 }

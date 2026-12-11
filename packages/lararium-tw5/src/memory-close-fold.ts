@@ -6,15 +6,15 @@
  *
  * THE CLASSES (the work record's words):
  *   plain             claims, finding-less beats, touch, heard cursors, stream roots, invitations, requests: one line per stream
- *                     (and one for the other traces) lands in the shrine's slot, and each row takes `ash-ready`.
+ *                     (and one for the other traces) lands in the shrine's slot, and each entry takes `ash-ready`.
  *   finding-answered  a `finding:` entry another writer answered: its own line, with its answer, lands in the lane's
  *                     `finding/<lane>#/findings`, then the entry takes `ash-ready`.
  *   finding-open      a finding nobody answered: it stays.
  *   ruling · hand-back · operator-words   stay.
  *   lane-record       the work record and its slots: they stay through the live fold; the lane's final fold (`final: true`) marks
  *                     them once its findings lifted to `finding/<lane>`, so the whole lane sheds its bookkeeping.
- * A row that reads plain yet carries a protection mark (`memory-protection=human`, a protected kind in its tags or class) waits
- * on the face's named human: it joins ONE ask record per day (`aftermath-ask/<YYYY-MM-DD>`), one line per row, never refused alone.
+ * An entry that reads plain yet carries a protection mark (`memory-protection=human`, a protected kind in its tags or class) waits
+ * on the face's named human: it joins ONE ask record per day (`aftermath-ask/<YYYY-MM-DD>`), one line per entry, never refused alone.
  *
  * A LEAF, pure over the records a caller hands it; the hum door applies what `laneFold` answers, so a second hum folds nothing.
  *
@@ -27,7 +27,7 @@ import { entryIdOf, isFinding } from "./stream-hearing.js";
 
 const ROOT = STAGE_ROOT;
 const STREAM = `${ROOT}stream/`;
-/** The one batched ask per day: rows waiting on a named human yes. */
+/** The one batched ask per day: entries waiting on a named human yes. */
 export const ASK = `${ROOT}aftermath-ask/`;
 const SEAT = `${ROOT}seat/`;
 const LANE = /^[a-z0-9][a-z0-9.-]{0,79}$/;
@@ -148,11 +148,11 @@ export interface LaneFold {
   readonly classes: Partial<Record<FoldClass, number>>;
   /** The lines the shrine's slot takes: one per stream, one for the other traces. */
   readonly lines: string[];
-  /** The rows hum marks `ash-ready` once the lines land. */
+  /** The entries hum marks `ash-ready` once the lines land. */
   readonly ashReady: string[];
   /** The lane's `finding/<lane>#/findings` slot, whole, where an answered finding adds its line. */
   readonly findings: FoldWrite | null;
-  /** The day's ask record, whole, where a row waits on the face's named human. */
+  /** The day's ask record, whole, where an entry waits on the face's named human. */
   readonly ask: FoldWrite | null;
   readonly asked: string[];
   readonly bytes: { readonly before: number; readonly after: number };
@@ -163,36 +163,36 @@ export interface LaneFold {
 /**
  * THE LANE'S FOLD. The lane's own talk folds always; its other traces fold for a landed lane alone (`lane-head/<lane>` reads `in-develop` on its own branch or develop's merge).
  * `settled` names the stream entries hum's own law reads settled (`settledOf`): a plain or answered-finding
- * entry folds only once settled, and the other traces fold only once the lane lands. Rows already
+ * entry folds only once settled, and the other traces fold only once the lane lands. Entries already
  * marked `ash-ready` count in the bytes and fold no second time. `bytes.after` reads what stands once o-takiage burns the
- * rows this fold marks: the lane's bytes, less the marked rows, plus the lines the fold writes.
+ * entries this fold marks: the lane's bytes, less the marked entries, plus the lines the fold writes.
  */
 export function laneFold(world: FoldWorld, lane: string, opts: { readonly day: string; readonly settled: ReadonlySet<string>; /** The scale the lines speak at; unnamed reads measure. */ readonly span?: Span; /** True where the read reaches the pet's own talk alone, the lane's other traces left unread. */ readonly talkOnly?: boolean; /** The lane's final fold (the final hum, the landed sweep): git or the hum proved the landing, every stream entry counts settled, and the work record sheds with the rest. */ readonly final?: boolean; /** The shas the lane\'s branches stand at now. A continuing lane\'s earlier round never counts as landed: the lane-head fact must name every one. */ readonly heads?: readonly string[] }): LaneFold {
   const span: Span = opts.span ?? "measure";
   if (!LANE.test(lane)) throw new Error(`lane-malformed: "${lane}" reads no lane slug`);
-  const rows = classesOf(world, lane);
+  const entries = classesOf(world, lane);
   const classes: Partial<Record<FoldClass, number>> = {};
-  for (const r of rows) classes[r.cls] = (classes[r.cls] ?? 0) + 1;
+  for (const r of entries) classes[r.cls] = (classes[r.cls] ?? 0) + 1;
   const before = laneBytes(world, lane);
   // THE LANDED GATE: the ruling folds a landed lane's traces, so a head outside develop (or none) keeps every trace byte.
   const head = world.get(`${ROOT}lane-head/${lane}`);
   const headNamed = (opts.heads ?? []).every((sha) => text(head?.["about"]).endsWith(`@${sha}`));
   const landed = opts.final === true || (headNamed && laneLanded(head, lane));
   // The lane's own talk (a settled stream entry) folds by class always; every other trace waits on the landed gate.
-  const ready = rows.filter((r) => (ASHES.has(r.cls) || (opts.final === true && r.cls === "lane-record")) && !tagged(world.get(r.title)) && (r.title.startsWith(STREAM) && text(world.get(r.title)?.["note"]).trim() !== "" ? opts.final === true || opts.settled.has(r.title) : landed && opts.talkOnly !== true));
+  const ready = entries.filter((r) => (ASHES.has(r.cls) || (opts.final === true && r.cls === "lane-record")) && !tagged(world.get(r.title)) && (r.title.startsWith(STREAM) && text(world.get(r.title)?.["note"]).trim() !== "" ? opts.final === true || opts.settled.has(r.title) : landed && opts.talkOnly !== true));
   const asked = ready.filter((r) => marked(world.get(r.title) ?? {})).map((r) => r.title);
   const ashReady = ready.filter((r) => !asked.includes(r.title));
   // ONE LINE PER STREAM: its count and its last folded entry (the last one no other folded entry of the stream follows, by title), with its note.
   const lines: string[] = [];
-  const entries = ashReady.filter((r) => r.title.startsWith(STREAM) && text(world.get(r.title)?.["note"]).trim() !== "");
-  for (const stream of [...new Set(entries.map((r) => text(world.get(r.title)?.["stream"])))].sort()) {
-    const mine = entries.filter((r) => text(world.get(r.title)?.["stream"]) === stream).map((r) => r.title);
+  const streamEntries = ashReady.filter((r) => r.title.startsWith(STREAM) && text(world.get(r.title)?.["note"]).trim() !== "");
+  for (const stream of [...new Set(streamEntries.map((r) => text(world.get(r.title)?.["stream"])))].sort()) {
+    const mine = streamEntries.filter((r) => text(world.get(r.title)?.["stream"]) === stream).map((r) => r.title);
     const followed = new Set(mine.map((t) => text(world.get(t)?.["prev"])));
     const last = mine.filter((t) => !followed.has(t)).at(-1) ?? mine[mine.length - 1]!;
     const said = atSpan(text(world.get(last)?.["note"]).trim(), span);
     lines.push(`* ${stream} · ${mine.length} folded through [[${last}]]${said === "" ? "" : ` · ${said}`}`);
   }
-  const traces = ashReady.filter((r) => !entries.includes(r));
+  const traces = ashReady.filter((r) => !streamEntries.includes(r));
   if (traces.length > 0) {
     const kinds = new Map<string, number>();
     for (const r of traces) { const k = r.title.slice(ROOT.length).split("/")[0]!; kinds.set(k, (kinds.get(k) ?? 0) + 1); }
@@ -207,14 +207,14 @@ export function laneFold(world: FoldWorld, lane: string, opts: { readonly day: s
     return id === null || held.has(id) ? [] : [span === "pulse" ? `* ${id} · answered` : `* ${id} · ${atSpan(text(world.get(r.title)?.["note"]).trim(), span)} -> ${atSpan(r.answer!.note, span)}`];
   });
   const findings: FoldWrite | null = found.length === 0 ? null : { title: slotTitle, fields: { title: slotTitle, "memory-kind": "working", text: `${slot.trimEnd() || "!! Findings"}\n${found.join("\n")}\n` } };
-  // ONE ASK PER DAY: the day's record gathers every row a named human yes holds; a line already standing never doubles.
+  // ONE ASK PER DAY: the day's record gathers every entry a named human yes holds; a line already standing never doubles.
   let ask: FoldWrite | null = null;
   if (asked.length > 0) {
     const title = `${ASK}${opts.day}`;
     const was = text(world.get(title)?.["text"]);
-    const fresh = asked.map((t) => `* [[${t}]] · lane/${lane} · class/${rows.find((r) => r.title === t)!.cls}`).filter((l) => !was.includes(l));
+    const fresh = asked.map((t) => `* [[${t}]] · lane/${lane} · class/${entries.find((r) => r.title === t)!.cls}`).filter((l) => !was.includes(l));
     if (fresh.length > 0) {
-      const head = was.trimEnd() || `!! Aftermath ask · ${opts.day}\nOne named human yes answers the rows below (each carries a protection mark); a yes tags each row \`${ASH_READY}\` for o-takiage, and a row left unanswered stays.`;
+      const head = was.trimEnd() || `!! Aftermath ask · ${opts.day}\nOne named human yes answers the entries below (each carries a protection mark); a yes tags each entry \`${ASH_READY}\` for o-takiage, and an entry left unanswered stays.`;
       const body = `${head}\n${fresh.join("\n")}\n`;
       ask = { title, fields: { title, "memory-kind": "working", "ask-day": opts.day, asks: String(body.split("\n").filter((l) => l.startsWith("* [[")).length), text: body } };
     }
@@ -231,28 +231,28 @@ export const CATMAS = `${ROOT}reference/discordian-catmas#/entry`;
 /** A lane's lessons record, where a lifted lesson lands its line. */
 export const lessonsOf = (lane: string): string => `${ROOT}lesson/${lane}`;
 export type LiftKind = "ruling" | "finding" | "operator" | "catma" | "lesson";
-/** One gem the final hum lifts: its row, its id, its kind, its home, and the line it lands there. */
+/** One gem the final hum lifts: its entry, its id, its kind, its home, and the line it lands there. */
 export interface Lift { readonly title: string; readonly id: string; readonly kind: LiftKind; readonly home: string; readonly line: string }
 
 /**
  * THE GEMS A LANE HOLDS (the final hum's lift proposal). A ruling, the operator's words and a finding nobody answered land in the lane's
  * `finding/<lane>#/findings`; a `catma:` entry in the catma store; a `lesson:` entry in the lane's lessons record. Each line carries the
- * entry's id and its note whole (a gem keeps its words at every span) and never links its row, so the burn that follows finds
+ * entry's id and its note whole (a gem keeps its words at every span) and never links its entry, so the burn that follows finds
  * no link holding it. Operator words lift whole beside the rulings; hand-backs lift nowhere and stay. A home that already holds the id lifts no line twice.
  */
 export function liftsOf(world: FoldWorld, lane: string, homes: (home: string) => string = () => ""): Lift[] {
   const out: Lift[] = [];
-  for (const row of classesOf(world, lane)) {
-    if (!row.title.startsWith(STREAM)) continue;
-    const id = entryIdOf(row.title);
-    const note = text(world.get(row.title)?.["note"]).trim();
+  for (const entry of classesOf(world, lane)) {
+    if (!entry.title.startsWith(STREAM)) continue;
+    const id = entryIdOf(entry.title);
+    const note = text(world.get(entry.title)?.["note"]).trim();
     if (id === null || note === "") continue;
     const gem = /^\s*(catma|lesson)s?\s*:/i.exec(note)?.[1]?.toLowerCase() as "catma" | "lesson" | undefined;
-    const kind: LiftKind | null = gem ?? (row.cls === "ruling" ? "ruling" : row.cls === "finding-open" ? "finding" : row.cls === "operator-words" ? "operator" : null);
+    const kind: LiftKind | null = gem ?? (entry.cls === "ruling" ? "ruling" : entry.cls === "finding-open" ? "finding" : entry.cls === "operator-words" ? "operator" : null);
     if (kind === null) continue;
     const home = kind === "catma" ? CATMAS : kind === "lesson" ? lessonsOf(lane) : findingsOf(lane);
     if (foldedIds(homes(home)).has(id)) continue;
-    out.push({ title: row.title, id, kind, home, line: `* ${id} · ${note}${kind === "catma" ? ` (lane/${lane})` : ""}` });
+    out.push({ title: entry.title, id, kind, home, line: `* ${id} · ${note}${kind === "catma" ? ` (lane/${lane})` : ""}` });
   }
   return out;
 }

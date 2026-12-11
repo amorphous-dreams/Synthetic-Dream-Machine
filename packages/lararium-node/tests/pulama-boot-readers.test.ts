@@ -1,6 +1,6 @@
 /**
  * pulama-boot-readers — a vessel standing by a pūlama that lends it some faces of several composes over the lit faces alone:
- * every reader the sovereign composition runs that walks the faces (the open set, or the face files on disk) asks only rows
+ * every reader the sovereign composition runs that walks the faces (the open set, or the face files on disk) asks only records
  * the session serves, while the pūlama holds the other faces open beside it.
  */
 import { randomBytes } from "node:crypto";
@@ -25,7 +25,7 @@ afterEach(async () => {
   await fx?.drop(); fx = null;
 });
 
-/** Three faces open at the pūlama, each holding its atom row; a vessel seated over a session that lends `lent`. */
+/** Three faces open at the pūlama, each holding its atom record; a vessel seated over a session that lends `lent`. */
 async function standThree(...lent: number[]) {
   fx = await standPulama("pulama-boot-readers", () => ({ admit: async () => ({ ok: true, scope: { faces: litSet(...lent), coldReads: [] } }) }));
   const faces = [];
@@ -39,7 +39,7 @@ async function standThree(...lent: number[]) {
 }
 
 describe("RED composition-reads-the-lit-faces-alone: the boot's face walkers under a partial light", () => {
-  test("the founding-seed sweep and every open-face walker ask no row outside a one-face lit set, while the pūlama holds three faces open", async () => {
+  test("the founding-seed sweep and every open-face walker ask no record outside a one-face lit set, while the pūlama holds three faces open", async () => {
     await standThree(0);
     expect(fx!.kept.unlockedFaces()).toHaveLength(3);
     expect(await unlockedFaceOrdinals()).toEqual([0]);
@@ -48,7 +48,7 @@ describe("RED composition-reads-the-lit-faces-alone: the boot's face walkers und
     await expect(listWalkRecords()).resolves.toEqual([]);
   });
 
-  test("a lit set of {h0, h2} walks those two faces and asks no row of h1", async () => {
+  test("a lit set of {h0, h2} walks those two faces and asks no record of h1", async () => {
     await standThree(0, 2);
     expect(await unlockedFaceOrdinals()).toEqual([0, 2]);
     await expect(sweepFoundingSeeds()).resolves.toBeUndefined();

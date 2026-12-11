@@ -135,14 +135,14 @@ function inodeOf(sock: Socket): string | null {
 
 /** The pids holding the peer of the socket whose inode is `own`, read off `ss -xpH` output, or null where none reads. */
 export function peerPidsIn(table: string, own: string): number[] | null {
-  const rows = table.split("\n").map((line) => line.trim().split(/\s+/));
-  // A row: Netid State Recv-Q Send-Q Local-Address Local-Port Peer-Address Peer-Port [users:(...)].
-  const ownRow = rows.find((t) => t[5] === own);
-  const peer = ownRow?.[7];
+  const lines = table.split("\n").map((line) => line.trim().split(/\s+/));
+  // A line: Netid State Recv-Q Send-Q Local-Address Local-Port Peer-Address Peer-Port [users:(...)].
+  const ownLine = lines.find((t) => t[5] === own);
+  const peer = ownLine?.[7];
   if (peer === undefined || peer === "0") return null;
-  const peerRow = rows.find((t) => t[5] === peer);
-  if (peerRow === undefined) return null;
-  const pids = [...peerRow.slice(8).join(" ").matchAll(/pid=(\d+)/g)].map((m) => Number(m[1]));
+  const peerLine = lines.find((t) => t[5] === peer);
+  if (peerLine === undefined) return null;
+  const pids = [...peerLine.slice(8).join(" ").matchAll(/pid=(\d+)/g)].map((m) => Number(m[1]));
   return pids.length > 0 ? pids : null;
 }
 

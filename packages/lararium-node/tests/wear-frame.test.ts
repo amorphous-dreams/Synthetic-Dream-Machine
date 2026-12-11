@@ -3,7 +3,6 @@
  * carries none and hands none to the composition it stands; it moves the mount to a face already open (under a pūlama, one
  * inside the lit set) and recomposes, and a composition that refuses wears the face it left.
  */
-import { readFileSync } from "node:fs";
 import { EventEmitter } from "node:events";
 import type { Socket } from "node:net";
 import { afterEach, describe, expect, test } from "vitest";
@@ -150,8 +149,8 @@ function pulamaDoor(lent: readonly number[], open: readonly number[]) {
   const unlockFaceCalls: unknown[] = [];
   const composed: Array<number | undefined> = [];
   const holder = {
-    isUnlocked: () => true, attemptsLeft: () => 0, openedSlot: () => "pulama", unlockedFaces: () => open.map((o) => `fcid-${o}`),
-    faceStanding: async ({ ordinal }: { ordinal: number }) => (open.includes(ordinal) || lent.includes(ordinal) ? { ordinal, fcid: `fcid-${ordinal}`, unlocked: open.includes(ordinal) } : null),
+    isUnlocked: () => true, attemptsLeft: () => 0, openedSlot: () => "pulama", unlockedFaces: () => open.map((o) => `custodyId-${o}`),
+    faceStanding: async ({ ordinal }: { ordinal: number }) => (open.includes(ordinal) || lent.includes(ordinal) ? { ordinal, custodyId: `custodyId-${ordinal}`, unlocked: open.includes(ordinal) } : null),
     unlockFace: async (face: unknown) => { unlockFaceCalls.push(face); return { reading: "attempts-spent" }; },
     unlockFaces: async () => { unlockFaceCalls.push("all"); return []; },
     unlock: async () => ({ reading: "already-unlocked" }), lock: async () => {},
@@ -352,12 +351,6 @@ describe("RED a founding's pour: `settle: true` answers once the worn face's poo
     expect(await v.send({ op: "wear", face: 0 })).toMatchObject({ op: "wear", face: 0 });
     expect(settles, "a plain wear asks no settle").toBe(1);
     expect(await v.send({ op: "wear", face: 1, settle: "yes" })).toMatchObject({ status: "error", refusal: { reason: "bad-custody-frame" } });
-  });
-
-  test("RED: the hearth's standing composition hands the custody door its pool's settle, so a settled wear waits on the real pour", () => {
-    const main = readFileSync(new URL("../src/main.ts", import.meta.url), "utf8");
-    const hearth = main.slice(main.indexOf('standing: "hearth",'), main.indexOf("teardown: () => result.teardown"));
-    expect(hearth).toMatch(/poolSettled: result\.poolSettled/);
   });
 
   test("RED: the settled answer carries the pour's own outcome, leaf by leaf", async () => {

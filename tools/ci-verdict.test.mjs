@@ -73,7 +73,7 @@ test("UNREAD: a head whose run still runs, and a head no run names", () => {
 });
 
 test("the count of runs cancelled since the last whole verdict reads off the list, in any order", () => {
-  // Drop the two newest rows: the newest left is a cancelled run, with two more between it and the red run before them.
+  // Drop the two newest entries: the newest left is a cancelled run, with two more between it and the red run before them.
   const older = [...runs].sort((x, y) => y.createdAt.localeCompare(x.createdAt)).slice(2);
   const v = readVerdict({ runs: [...older].reverse(), head: older[0].headSha, views: {} });
   assert.equal(v.state, "unread");
@@ -83,26 +83,26 @@ test("the count of runs cancelled since the last whole verdict reads off the lis
 
 test("RED: a run cancelled AFTER a job failed still reads red", () => {
   const planted = clone(runs);
-  const row = planted.find((r) => r.databaseId === RED_RUN);
-  row.conclusion = "cancelled";
-  const v = readVerdict({ runs: planted, head: row.headSha, views });
+  const entry = planted.find((r) => r.databaseId === RED_RUN);
+  entry.conclusion = "cancelled";
+  const v = readVerdict({ runs: planted, head: entry.headSha, views });
   assert.equal(v.state, "red");
   assert.match(v.why, /reads cancelled, and a job in it already failed/);
 });
 
 test("GREEN: only a completed success on the head itself reads green; CONTROL: one failed job turns it red", () => {
   const planted = clone(runs);
-  const row = planted.find((r) => r.databaseId === RED_RUN);
-  row.conclusion = "success";
+  const entry = planted.find((r) => r.databaseId === RED_RUN);
+  entry.conclusion = "success";
   const greenView = { jobs: views[RED_RUN].jobs.map((j) => ({ ...j, conclusion: "success", steps: [] })) };
-  const v = readVerdict({ runs: planted, head: row.headSha, views: { [RED_RUN]: greenView } });
+  const v = readVerdict({ runs: planted, head: entry.headSha, views: { [RED_RUN]: greenView } });
   assert.equal(v.state, "green");
   assert.equal(exitOf(v.state), 0);
   assert.equal(v.last.coversHead, true);
   // A green verdict on an OLDER head says nothing about a newer one.
   assert.equal(readVerdict({ runs: planted, head: planted.find((r) => r.status === "in_progress").headSha }).state, "unread");
   greenView.jobs[0].conclusion = "failure";
-  assert.equal(readVerdict({ runs: planted, head: row.headSha, views: { [RED_RUN]: greenView } }).state, "red");
+  assert.equal(readVerdict({ runs: planted, head: entry.headSha, views: { [RED_RUN]: greenView } }).state, "red");
 });
 
 test("a whole red run with no job view handed over reads red, and says its jobs went unread", () => {
@@ -218,7 +218,7 @@ test("GREEN: an unfolded run on the head reads green only with every driver gree
   assert.equal(running.state, "unread");
   assert.equal(running.drivers.find((d) => d.driver === "civic").result, "running");
   assert.equal(readHeldOut({ runs: heldRun({ conclusion: "cancelled" }), head, views: { 7: unfolded({ "Held-out · civic": { conclusion: "cancelled" } }) } }).state, "unread");
-  assert.deepEqual(heldOutDrivers(undefined).rows.map((r) => r.result), DRIVERS.map(() => "unread"));
+  assert.deepEqual(heldOutDrivers(undefined).entries.map((r) => r.result), DRIVERS.map(() => "unread"));
 });
 
 test("the third reading says and never blocks: the door's exit code follows the CI reading alone", () => {

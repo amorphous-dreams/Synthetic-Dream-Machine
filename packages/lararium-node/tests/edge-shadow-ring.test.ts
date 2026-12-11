@@ -69,6 +69,7 @@ import { fleetLineageOf } from "../src/fleet-lineage.js";
 import { nodeNexusIsland } from "../src/nexus-standing.js";
 import { scratchRoot as root, scratchHome, it } from "./support/scratch-fixture.js";
 import { keepHouse } from "./support/kept-house.js";
+import { encodeSocialBootstrap } from "../src/social-bootstrap.js";
 
 const REALM = "a".repeat(64);
 const nymOf = (byte: number) => ed.getPublicKeyAsync(new Uint8Array(32).fill(byte)).then(hex);
@@ -84,7 +85,7 @@ const house = keepHouse("lares-edge-shadow-ring-", async () => {
     await repo.flush();
     mkdirSync(dirname(larBootstrapPath()), { recursive: true });
     const packed = { [DAEMON_BAG_ID]: { title: DAEMON_BAG_ID, text: handle.url, kind: "registry" } };
-    writeFileSync(larBootstrapPath(), JSON.stringify({ text: JSON.stringify({ tiddlers: packed }) }), "utf8");
+    writeFileSync(larBootstrapPath(), encodeSocialBootstrap(packed as never), "utf8");
   });
 });
 beforeEach(() => house.into(root, scratchHome));
@@ -289,7 +290,7 @@ describe("the reading goes dark the moment a board moves", () => {
       expect(ring.deviceAside(phone)).toBe(false);                                 // CONTROL
       // Another hand's act arrives on the fleet board (here: any change to the document).
       const board = await materializeSharedLarDoc(repo, fleetEdgeBoardDocUrl(fleetRoot), "board:edge-kapae");
-      board.change((d) => { (d.tiddlers as Record<string, unknown>)["a-foreign-row"] = { tiddler: { text: "noise" }, meta: {} }; });
+      board.change((d) => { (d.tiddlers as Record<string, unknown>)["a-foreign-tiddler"] = { tiddler: { text: "noise" }, meta: {} }; });
       expect(ring.fold()).toBeNull();
       expect(ring.deviceAside(phone)).toBe(true);
       for (let i = 0; i < 100 && refolds === 0; i++) await new Promise((r) => setTimeout(r, 20));
@@ -319,7 +320,7 @@ describe("a fold a board's change overtook publishes nothing", () => {
       await ring.refold();
       const early = ring.refold();                                                 // the fold a caller started early
       const board = await materializeSharedLarDoc(repo, fleetEdgeBoardDocUrl(fleetRoot), "board:edge-kapae");
-      board.change((d) => { (d.tiddlers as Record<string, unknown>)["a-foreign-row"] = { tiddler: { text: "noise" }, meta: {} }; });
+      board.change((d) => { (d.tiddlers as Record<string, unknown>)["a-foreign-tiddler"] = { tiddler: { text: "noise" }, meta: {} }; });
       for (let i = 0; i < 100 && refolds === 0; i++) await new Promise((r) => setTimeout(r, 20));
       expect(refolds).toBeGreaterThan(0);
       const fresh = ring.fold();

@@ -141,7 +141,7 @@ function verifyPackedPluginAgainstManifest(
 
 /**
  * Write every shipped config shadow's `.tid` into the house island: each projection filter from `PROJECTION_FILTER_TEXT`
- * and each `CONFIG_DEFAULTS` row. A byte-identical file stays as it stands. The settings configure the house, so they
+ * and each `CONFIG_DEFAULTS` entry. A byte-identical file stays as it stands. The settings configure the house, so they
  * ride the house skin; the plugin packs them as shadows, and a live override in the bagstack answers above them.
  */
 function writeConfigShadows(): void {

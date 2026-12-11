@@ -64,7 +64,7 @@ export const recordHash = (fields: Fields): string => `sha256-${createHash("sha2
 /**
  * The link fields a neighbour's delete once re-wrote: the stream delete door before delete-native spliced a removed entry's
  * successor past it (`prev` took the removed entry's own `prev`, or left), moving the successor's base after the mark. The
- * native door moves no other record, yet rows that splice moved still stand in live asks, so the burn reads a marked record
+ * native door moves no other record, yet tiddlers that splice moved still stand in live asks, so the burn reads a marked record
  * by its MARK (every field but these and the engine's stamps), never by the base it captured.
  */
 export const LINK_FIELDS: ReadonlySet<string> = new Set(["prev"]);
@@ -202,7 +202,7 @@ export function captureFamily(live: Pick<AshWiki, "fields" | "slotsOf">, titles:
   return { ok: true, records: [...out].map(([title, fields]) => ({ title, fields })) };
 }
 
-export type Restore = { readonly ok: true; readonly restored: readonly string[]; readonly standing: readonly string[]; /** The paperwork records the restore brought back beside the rows. */ readonly paperwork: readonly string[] } | AshFault;
+export type Restore = { readonly ok: true; readonly restored: readonly string[]; readonly standing: readonly string[]; /** The paperwork records the restore brought back beside the tiddlers. */ readonly paperwork: readonly string[] } | AshFault;
 
 const baseOf = (title: string): string => title.split("#", 1)[0]!;
 
@@ -241,7 +241,7 @@ export async function restoreAsh(manifest: AshManifest, titles: readonly string[
     return fault("newer-live", `${conflicts.length} live record(s) differ from the ash and stay as they stand: ${conflicts.slice(0, 3).join(", ")}`,
       `lares get title=${conflicts[0]} (reconcile by hand against the ash; nothing landed)`);
   }
-  // The paperwork rides back with the rows: each record absent from the wiki returns whole; a standing one (even a changed one) stays.
+  // The paperwork rides back with the tiddlers: each record absent from the wiki returns whole; a standing one (even a changed one) stays.
   const paper = (manifest.paperwork ?? []).map(t => (manifest.evidence ?? []).find(e => e.title === t)).filter((r): r is AshRecord => r !== undefined && live.fields(r.title) === undefined);
   const restored: string[] = [];
   const brought: string[] = [];
@@ -366,10 +366,10 @@ export async function burnWithAsh(opts: {
   }
   const gateNow = async (records: readonly AshRecord[]): Promise<Gate> => {
     if (!records.length) return { ok: true };
-    const rows = await opts.wiki.filter(`${records.map(r => `[[${r.title}]]`).join(" ")} +[lares.burn-gate[]]`);
+    const replies = await opts.wiki.filter(`${records.map(r => `[[${r.title}]]`).join(" ")} +[lares.burn-gate[]]`);
     let gate: Gate;
     try {
-      const value: unknown = rows.length === 1 ? JSON.parse(rows[0]!) : null;
+      const value: unknown = replies.length === 1 ? JSON.parse(replies[0]!) : null;
       if (!value || typeof value !== "object" || !("ok" in value)) throw new Error("invalid gate reply");
       const reply = value as Record<string, unknown>;
       if (reply.ok === true) gate = { ok: true };

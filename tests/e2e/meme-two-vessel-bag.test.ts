@@ -224,11 +224,11 @@ describe.skipIf(gaps.length > 0)("★ each vessel keeps its own lares book and a
     expect(aText).not.toContain("<<~ ahu slot=`#/b`>>");
   });
 
-  // OWED ROW (`w26-floor-lane` #/owed, "a sibling device of a seat-holding face"): B is a joined sibling device of the
+  // OWED ENTRY (`w26-floor-lane` #/owed, "a sibling device of a seat-holding face"): B is a joined sibling device of the
   // Kahu's own face, so by law its reach follows the face's counted admission once the charter's board reads on B. Today B
   // composes no board source and reads as a stranger, so the gate draws `kahu-reach` and this expectation fails. It turns
-  // RED the day the row lands: whoever lands it flips `test.fails` to `test`.
-  test.fails("⑧ OWED sibling-device row: B promotes its own local edit into lares; A's lares book keeps A's record", async () => {
+  // RED the day the entry lands: whoever lands it flips `test.fails` to `test`.
+  test.fails("⑧ OWED sibling-device entry: B promotes its own local edit into lares; A's lares book keeps A's record", async () => {
     // W24/W27 owns the same-face BOOK crossing. A and B each promote within their own live system document.
     const f = join(B!.root, "npc-b.mem");
     writeFileSync(f, meme(["a", "b"]));

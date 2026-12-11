@@ -1,6 +1,6 @@
 /**
  * floor-manifest — a CID names ONE inventory per house-canon bag, its record index, beside the engine digest and the plugins
- * offering (`lararium-floor`: `records` keyed by slug; a manifest that names any other format refuses by naming the shape it
+ * offering (`lararium-floor-manifest`: `records` keyed by slug; a manifest that names any other format refuses by naming the shape it
  * lacks). Each index names every record's envelope by CID, and the envelopes rest in the CAS by that CID: one inventory, one
  * hash (collapse-survey K5). The floor lends every wiki a read-only floor face; edits copy into that wiki's working layer.
  * Kit: lar:///ha.ka.ba/lares/docs/pono/w26-floor-lane, first slice.
@@ -20,7 +20,7 @@ import type { PluginOffering } from "./plugin-offering.js";
 /** The floor manifest's shape name. It carries no counter: a shape reads by its fields, and its bytes name it (the CID). */
 import { FLOOR_MANIFEST_FORMAT } from "./wire-names.js";
 export { FLOOR_MANIFEST_FORMAT };
-/** The seed witness row naming the genesis floor's manifest CID (sha256 hex) in its `cid` field, shaped as the region witnesses stand. */
+/** The seed witness entry naming the genesis floor's manifest CID (sha256 hex) in its `cid` field, shaped as the region witnesses stand. */
 export const GENESIS_FLOOR_TIDDLER = "lar:///ha.ka.ba/bags/floor/genesis-cid-floor";
 /** The bags every floor carries: the system canon, house canon on every vessel. */
 export const FLOOR_REQUIRED_SLUGS: readonly string[] = SYSTEM_CANON_SLUGS;
@@ -34,13 +34,16 @@ export const FLOOR_REQUIRED_SLUGS: readonly string[] = SYSTEM_CANON_SLUGS;
  */
 export function floorCarriesTier(tier: CapTier): boolean { return tier === "public"; }
 
-/** The mime the plugins offering record rides in a seed's blob rows: never `application/json`, so it never loads as a boot plugin. */
+/** The seed blob entry id the floor manifest stands under, and the mime it rides: the same word its format names. */
+export const FLOOR_MANIFEST_BLOB_ID = "floor-manifest";
+export const FLOOR_MANIFEST_MIME = "application/vnd.lararium.floor-manifest+json";
+/** The mime the plugins offering record rides in a seed's blob entries: never `application/json`, so it never loads as a boot plugin. */
 export const FLOOR_OFFERING_MIME = "application/vnd.lararium.plugin-offering+json";
-/** The seed blob row id the genesis floor's plugins offering record stands under. */
+/** The seed blob entry id the genesis floor's plugins offering record stands under. */
 export const FLOOR_OFFERING_BLOB_ID = "floor-plugin-offering";
-/** The mime a record index rides in a seed's blob rows: a stage that meets one writes every envelope it names beside it (`floorIndexEnvelopeCids`). */
+/** The mime a record index rides in a seed's blob entries: a stage that meets one writes every envelope it names beside it (`floorIndexEnvelopeCids`). */
 export const FLOOR_INDEX_MIME = "application/vnd.lararium.floor-index+json";
-/** The seed blob row id one slug's record index stands under: `floor-<slug>.index`. */
+/** The seed blob entry id one slug's record index stands under: `floor-<slug>.index`. */
 export function floorIndexBlobId(slug: string): string { return `floor-${slug}.index`; }
 
 /** Null where `offered` names exactly the {id, sha256} pairs of `mount`, else the first id that differs. Pure. */
@@ -97,7 +100,7 @@ export function floorSlugs(m: FloorManifest): string[] {
   return Object.keys(m.records).sort();
 }
 
-/** Encode only the fixed fields, in their fixed order, the record slugs sorted. */
+/** Encode only the fixed fields in the floor family's one canonical encoding (`canonText`: keys sorted at every depth), as the index and envelope encode. */
 export function floorManifestBytes(m: FloorManifest): Uint8Array {
   for (const key of SCALAR_KEYS) {
     const value = m?.[key];
@@ -122,7 +125,7 @@ export function floorManifestBytes(m: FloorManifest): Uint8Array {
   for (const slug of FLOOR_REQUIRED_SLUGS) {
     if (!Object.hasOwn(records, slug)) throw new FloorManifestRefusal("floor-manifest-malformed", `Floor manifest names no ${slug} record index`);
   }
-  return encoder.encode(JSON.stringify({ format: m.format, engine: m.engine, plugins: m.plugins, records }));
+  return encoder.encode(canonText({ format: m.format, engine: m.engine, plugins: m.plugins, records }));
 }
 
 export function floorManifestCid(m: FloorManifest): string {
@@ -136,7 +139,7 @@ export function readFloorManifest(bytes: Uint8Array):
     const value: unknown = JSON.parse(decoder.decode(bytes));
     if (value === null || typeof value !== "object" || Array.isArray(value)) throw new Error("Manifest must hold one object");
     const raw = value as Record<string, unknown>;
-    // EVERY OTHER FORMAT REFUSES BY THE SHAPE IT LACKS: a floor names its format `lararium-floor` and keys one record index per
+    // EVERY OTHER FORMAT REFUSES BY THE SHAPE IT LACKS: a floor names its format `lararium-floor-manifest` and keys one record index per
     // house-canon bag, and no reader folds a manifest named or keyed any other way.
     if (raw.format !== FLOOR_MANIFEST_FORMAT && typeof raw.format === "string") {
       return { refusal: "floor-manifest-format", reason: formatLack(raw.format) };
@@ -164,11 +167,14 @@ export interface FloorBlob { readonly cid: string; readonly bytes: Uint8Array }
 export interface FloorBagCut {
   readonly index: FloorBlob;
   readonly envelopes: readonly FloorBlob[];
-  readonly rows: number;
+  readonly entries: number;
 }
 
-/** One index entry: the envelope's CID and the record's canonical fields less `text`. */
-export interface FloorIndexEntry { readonly cid: string; readonly fields: Readonly<Record<string, unknown>> }
+/**
+ * One index entry: the envelope's CID, the record's canonical fields less `text`, and `boot` where the boot set needs the record
+ * for what its body says (`bodyOpensAtBoot`): the mount opens it whole beside the records its fields mark (`floorBootRequired`).
+ */
+export interface FloorIndexEntry { readonly cid: string; readonly fields: Readonly<Record<string, unknown>>; readonly boot?: true }
 /** A bag's record index by title. */
 export type FloorIndex = Readonly<Record<string, FloorIndexEntry>>;
 
@@ -178,25 +184,25 @@ const INDEX_BLOB_KEYS = ["format", "records"] as const;
 const INDEX_ENTRY_KEYS = ["cid", "fields"] as const;
 
 /**
- * CUT ONE BAG AS WHAT ITS BODIES ARE: every row's canonical envelope (`floorIndexEntryOf`, the one envelope function), and one
+ * CUT ONE BAG AS WHAT ITS BODIES ARE: every entry's canonical envelope (`floorIndexEntryOf`, the one envelope function), and one
  * index blob naming each title's envelope CID and its fields less the body, in one canonical encoding, titles sorted. No engine
  * save and no second copy of the bodies stands beside them, so two engine versions or two field orders cut one CID.
  */
-export function cutFloorBag(rows: Readonly<Record<string, LarTiddlerRecord>>): FloorBagCut {
+export function cutFloorBag(entries: Readonly<Record<string, LarTiddlerRecord>>): FloorBagCut {
   const records: Record<string, FloorIndexEntry> = {};
   const envelopes: FloorBlob[] = [];
-  for (const title of Object.keys(rows).sort()) {
-    const row = ownEntry(rows, title);
-    if (!row || row.tiddler?.title !== title) {
-      throw new FloorManifestRefusal("floor-bag-malformed", `Bag title differs from row: ${title}`);
+  for (const title of Object.keys(entries).sort()) {
+    const entry = ownEntry(entries, title);
+    if (!entry || entry.tiddler?.title !== title) {
+      throw new FloorManifestRefusal("floor-bag-malformed", `Bag title differs from entry: ${title}`);
     }
     // THE INDEX CARRIES EVERY FIELD BUT THE BODY: titles, tags, types and plugin markers read with no envelope opened.
-    const { cid, fields, envelope } = floorIndexEntryOf(row);
-    records[title] = { cid, fields };
+    const { cid, fields, boot, envelope } = floorIndexEntryOf(entry);
+    records[title] = boot ? { cid, fields, boot } : { cid, fields };
     envelopes.push({ cid, bytes: envelope });
   }
   const indexBytes = encoder.encode(canonText({ format: FLOOR_INDEX_FORMAT, records }));
-  return { index: { cid: sha256HexBytesSync(indexBytes), bytes: indexBytes }, envelopes, rows: envelopes.length };
+  return { index: { cid: sha256HexBytesSync(indexBytes), bytes: indexBytes }, envelopes, entries: envelopes.length };
 }
 
 /**
@@ -220,14 +226,16 @@ export function readFloorIndex(bytes: Uint8Array, cid: string):
     if (!isPlainObject(records)) throw new Error("Index records must hold a map");
     const index: Record<string, FloorIndexEntry> = {};
     for (const [title, entry] of Object.entries(records)) {
-      if (!isPlainObject(entry) || Object.keys(entry).length !== INDEX_ENTRY_KEYS.length || INDEX_ENTRY_KEYS.some((k) => !Object.hasOwn(entry, k))) {
-        throw new Error(`Index entry ${title} holds other fields than cid and fields`);
+      const marked = isPlainObject(entry) && Object.hasOwn(entry, "boot");
+      if (!isPlainObject(entry) || Object.keys(entry).length !== INDEX_ENTRY_KEYS.length + (marked ? 1 : 0) || INDEX_ENTRY_KEYS.some((k) => !Object.hasOwn(entry, k))) {
+        throw new Error(`Index entry ${title} holds other fields than cid, fields and the boot mark`);
       }
+      if (marked && entry.boot !== true) throw new Error(`Index entry ${title} carries a boot mark other than true`);
       if (typeof entry.cid !== "string" || !HEX64.test(entry.cid)) throw new Error(`Index entry ${title} names no envelope CID`);
       if (!isPlainObject(entry.fields) || entry.fields.title !== title || Object.hasOwn(entry.fields, "text")) {
         throw new Error(`Index entry ${title} fields must name its title and carry no text`);
       }
-      index[title] = Object.freeze({ cid: entry.cid, fields: Object.freeze(entry.fields) });
+      index[title] = Object.freeze({ cid: entry.cid, fields: Object.freeze(entry.fields), ...(marked ? { boot: true as const } : {}) });
     }
     return { index: Object.freeze(index) };
   } catch (error) {
@@ -248,11 +256,11 @@ export interface FloorCut {
   readonly manifestCid: string;
   readonly manifestBytes: Uint8Array;
   readonly bags: Readonly<Record<string, FloorBagCut>>;
-  readonly rows: Readonly<Record<string, number>>;
+  readonly entries: Readonly<Record<string, number>>;
 }
 
 /**
- * THE ONE FLOOR ASSEMBLY (floor-design §18 G1): rows by slug to one manifest naming each bag's record index beside the code
+ * THE ONE FLOOR ASSEMBLY (floor-design §18 G1): entries by slug to one manifest naming each bag's record index beside the code
  * fields the caller supplies. The release bake, the develop carry and the house's checkout cut all assemble here, so identical
  * records cut identical envelopes and identical code fields over identical bags cut one manifest. Pure: the caller rests the
  * members (`floorCutMembers`).
@@ -264,18 +272,18 @@ export function cutFloor(args: {
 }): FloorCut {
   const slugs = Object.keys(args.bags).sort();
   const bags: Record<string, FloorBagCut> = {};
-  const rows: Record<string, number> = {};
+  const entries: Record<string, number> = {};
   for (const slug of slugs) {
     if (!SLUG.test(slug)) throw new FloorManifestRefusal("floor-manifest-malformed", `Invalid floor manifest records: ${slug}`);
     bags[slug] = cutFloorBag(args.bags[slug]!);
-    rows[slug] = bags[slug]!.rows;
+    entries[slug] = bags[slug]!.entries;
   }
   const manifest: FloorManifest = {
     format: FLOOR_MANIFEST_FORMAT, engine: args.engine, plugins: args.plugins,
     records: Object.fromEntries(slugs.map((slug) => [slug, bags[slug]!.index.cid])),
   };
   const manifestBytes = floorManifestBytes(manifest);
-  return { manifest, manifestCid: sha256HexBytesSync(manifestBytes), manifestBytes, bags, rows };
+  return { manifest, manifestCid: sha256HexBytesSync(manifestBytes), manifestBytes, bags, entries };
 }
 
 /**
@@ -302,11 +310,11 @@ function carriesPrototypeKey(value: unknown, depth = 0): boolean {
 }
 
 /**
- * THE FLOOR ROW OF ONE LIVE RECORD: its `tiddler` fields alone, the residency stamps (`bag`, `$origin-bag`) and
+ * THE FLOOR ENTRY OF ONE LIVE RECORD: its `tiddler` fields alone, the residency stamps (`bag`, `$origin-bag`) and
  * absent fields left out, and null for a tombstone. One form for every reader that weighs a live record against the floor
- * (`floor-overlay`), so no two readers disagree about what a moved row means.
+ * (`floor-overlay`), so no two readers disagree about what a moved entry means.
  */
-export function floorRowOf(title: string, record: LarTiddlerRecord | null | undefined): LarTiddlerRecord | null {
+export function floorEntryOf(title: string, record: LarTiddlerRecord | null | undefined): LarTiddlerRecord | null {
   if (!record || record.meta?.deleted === true) return null;
   const tiddler: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(record.tiddler as Record<string, unknown>)) {
@@ -326,9 +334,9 @@ export interface IndexedFloor {
   readonly bags: Readonly<Record<string, FloorBag>>;
 }
 
-/** A floor resolved whole: every record opened from its own envelope and verified (`rows`), beside the same bags. */
+/** A floor resolved whole: every record opened from its own envelope and verified (`entries`), beside the same bags. */
 export interface ResolvedFloor extends IndexedFloor {
-  readonly rows: Readonly<Record<string, Readonly<Record<string, LarTiddlerRecord>>>>;
+  readonly entries: Readonly<Record<string, Readonly<Record<string, LarTiddlerRecord>>>>;
 }
 
 export type FloorResolveRefusal =
@@ -368,10 +376,10 @@ export async function resolveFloorIndexed(manifestCid: string, resolveByCid: (ci
       if (!indexBytes) return { refusal: "floor-absent", reason: `Floor index ${slug} absent: ${indexCid}` };
       const index = readFloorIndex(indexBytes, indexCid);
       if ("refusal" in index) return { refusal: index.refusal, reason: `${slug}: ${index.reason}` };
-      // THE BOOT SET OPENS AT THE MOUNT (G2): a plugin, a module, a system record, a data tiddler, verified whole before TiddlyWiki starts.
+      // THE BOOT SET OPENS AT THE MOUNT (G2): a plugin, a module, a system record, a data tiddler, a `boot`-marked entry, verified whole before TiddlyWiki starts.
       const boot: Record<string, LarTiddlerRecord> = {};
       for (const [title, entry] of Object.entries(index.index)) {
-        if (!floorBootRequired(title, entry.fields)) continue;
+        if (!floorBootRequired(title, entry.fields, entry.boot)) continue;
         const bytes = await resolveByCid(entry.cid);
         if (!bytes) return { refusal: "floor-envelope-pending", reason: `${slug}: envelope ${entry.cid} (${title}) rests in no CAS this shore reaches` };
         try { boot[title] = openIndexedEnvelope(bytes, title, entry); }
@@ -394,16 +402,16 @@ export async function resolveFloorIndexed(manifestCid: string, resolveByCid: (ci
 export async function resolveFloor(manifestCid: string, resolveByCid: (cid: string) => Promise<Uint8Array | null>): Promise<ResolvedFloor | FloorResolveFault> {
   const floor = await resolveFloorIndexed(manifestCid, resolveByCid);
   if ("refusal" in floor) return floor;
-  const rows: Record<string, Readonly<Record<string, LarTiddlerRecord>>> = {};
+  const entries: Record<string, Readonly<Record<string, LarTiddlerRecord>>> = {};
   for (const slug of floorSlugs(floor.manifest)) {
     const bag = floor.bags[slug]!;
     try { await bag.openAll(); }
     catch (error) { return envelopeFault(error); }
     const opened: Record<string, LarTiddlerRecord> = {};
     for (const title of bag.titles()) opened[title] = bag.peek(title)!;
-    rows[slug] = Object.freeze(opened);
+    entries[slug] = Object.freeze(opened);
   }
-  return { ...floor, rows };
+  return { ...floor, entries };
 }
 
 /**

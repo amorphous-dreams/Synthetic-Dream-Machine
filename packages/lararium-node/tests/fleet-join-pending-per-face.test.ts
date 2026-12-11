@@ -1,7 +1,7 @@
 /**
- * fleet-join-pending, per face — each face's half-done join rests in its own row, so two faces join at once and one
+ * fleet-join-pending, per face — each face's half-done join rests in its own record, so two faces join at once and one
  * face's pending join never answers for, blocks or clears another's. Reds: a second DIFFERENT join for the same face
- * refuses; clearing one face's join leaves the other's; the carrier names no shared row. Controls: the same join again
+ * refuses; clearing one face's join leaves the other's; the carrier names no shared record. Controls: the same join again
  * is idempotent; each face reads its own.
  */
 import { mkdtempSync, rmSync } from "node:fs";
@@ -25,7 +25,7 @@ afterAll(async () => {
 });
 
 describe("fleet-join-pending per face", () => {
-  test("two faces join at once; each reads, clears and refuses on its own row", async () => {
+  test("two faces join at once; each reads, clears and refuses on its own record", async () => {
     await withLarRoot(root, async () => {
       await sealTestCustody();
       expect(fleetJoinPendingFile(A)).not.toBe(fleetJoinPendingFile(B));

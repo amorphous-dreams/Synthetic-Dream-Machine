@@ -89,7 +89,7 @@ export async function answerFleetSeatDuties(input: {
   const selfAside = [...ownEdges].some((edgeId) => readings.get(edgeId)?.stands === true);
 
   const seats: SeatStanding[] = [];
-  // A raise over this vessel's OWN edge names this vessel as the party: it answers none of those, by any row.
+  // A raise over this vessel's OWN edge names this vessel as the party: it answers none of those, by any entry.
   const matched = new Set<string>(ownEdges);
   for (const member of await input.provider.groupMembers(input.groupId)) {
     const key = deviceKeyOf(member);

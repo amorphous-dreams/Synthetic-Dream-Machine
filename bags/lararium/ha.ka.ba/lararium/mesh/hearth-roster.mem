@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "the hearth roster as law: who is home, read where an agent wakes; the worn face per vessel and who holds the slot, the seats in two grains (here by presence, far by last signed act), the lanes a seat claims, the vota still waiting; one shape across the CLI, the MCP seat and the wake, clockless and isomorphic"
 source-file   = "packages/lararium-mesh/src/hearth-roster.ts"
-source-sha256 = "sha256:924f91c01cd2de9c4732a19d8808be848dc13d66bfaef70e13f79d743c07bcf8"
+source-sha256 = "sha256:8dbcd411d733b114bff21b7b70bc1dab591c26314196c4c796773e4d8def433c"
 title         = "lar:///ha.ka.ba/lararium/mesh/hearth-roster"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/hearth-roster"
@@ -17,7 +17,7 @@ uri-path      = "ha.ka.ba/lararium/mesh/hearth-roster"
 
 ! The hearth roster ~ who is home
 
-A session wakes into a house others already work in. The roster tells it who: the face each vessel wears and who holds that slot, which seats stand here and which spoke last from afar, which work a seat has claimed, and which asks still wait on an answer or an outcome. The operator reads it first; a fresh seat reads it second. The operator's own seat stands on it as an equal row.
+A session wakes into a house others already work in. The roster tells it who: the face each vessel wears and who holds that slot, which seats stand here and which spoke last from afar, which work a seat has claimed, and which asks still wait on an answer or an outcome. The operator reads it first; a fresh seat reads it second. The operator's own seat stands on it as an equal entry.
 
 It answers at three doors with one body: `lares vessel roster` (`json=true` carries the body whole), the MCP seat's `act(address="lar:///face.roster.reads")`, and the wake block "Lares hearth (who is home)", which caps it and skips quietly when no vessel answers.
 
@@ -35,10 +35,10 @@ A vessel holds one worn slot today. The roster names the face it wears (none at 
 
 !! Seats ~ two grains, one shape
 
-* ''Here, by presence.'' A local seat names a session bound on the vessel's own socket. The kernel holds that socket while the process on the other end holds it, so the seat stands exactly as long as its process stands; no timer decides it. Its row names its face, its hand (`cli`, `tab`, `watcher`, `seat`), whether a harness or a person holds it, and its anchor.
+* ''Here, by presence.'' A local seat names a session bound on the vessel's own socket. The kernel holds that socket while the process on the other end holds it, so the seat stands exactly as long as its process stands; no timer decides it. Its entry names its face, its hand (`cli`, `tab`, `watcher`, `seat`), whether a harness or a person holds it, and its anchor.
 * ''Far, by last signed act.'' A far seat names a signer on a worn face's intent plane. It reads by the acts it signed that none of its own later acts cite: its causal tips, never a time. No global now stands, so nobody far reads online; a far seat reads only "last heard".
 
-Both rows carry the same fields and name their grain. This vessel's own face atom reads as a far row marked as its own: the local seats sign through it.
+Both entries carry the same fields and name their grain. This vessel's own face atom reads as a far entry marked as its own: the local seats sign through it.
 
 <<~/ahu>>
 
@@ -62,10 +62,10 @@ Each intent that stands open reads as one votum: waiting on an answer (an asks a
 
 !! Guards ~ provenance, weight and what prints
 
-The roster frames its rows by provenance and weight (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/l-space-trust#/read-doors`>>): a seat here by the kernel's hold on its socket, a far seat by its signature, each turned through the five tools.
+The roster frames its entries by provenance and weight (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/l-space-trust#/read-doors`>>): a seat here by the kernel's hold on its socket, a far seat by its signature, each turned through the five tools.
 
 * ''What prints.'' A far device signs what it writes, so a verb prints only as a short token, an atom or a cid only as hex. A plane's fault prints only as its code: the kebab code its message leads with, else its error class (a locked custody reads `custody-locked`). The echoed request id stays a short token, and any other id the caller sent is replaced.
-* ''What it keeps.'' Each face keeps eight rows per list (seats here, seats far, lanes, vota, and a far seat's tips). The body counts every row in `counts` and the rows it left out in `more`. The bound is a count of rows, never a clock.
+* ''What it keeps.'' Each face keeps eight entries per list (seats here, seats far, lanes, vota, and a far seat's tips). The body counts every entry in `counts` and the entries it left out in `more`. The bound is a count of entries, never a clock.
 * ''What it writes.'' The verb channel answers the read itself and never places it, so the read writes no fact. Every list sorts by what it holds, so the same house reads the same roster.
 * ''The drain.'' A read never holds the vessel's close: the roster's socket counts in no arbitration and in none of the frames a closing seat waits out. The close interrupts the plane reads still open, as an event and never a timer; each face it ends reads unread as `vessel-closing`, and the faces already read stand.
 * ''A seat's short id.'' A local seat prints as `s-` and the first eight hex characters of its session id: 32 of that id's 122 random bits. The whole id opens nothing either: a session frame binds to the socket that opened it (`SessionTable.checkBound`), so another socket that names the session, even by its whole envelope, refuses `unbound-session`.
@@ -82,6 +82,6 @@ The roster frames its rows by provenance and weight (<<~ loulou uri=`lar:///ha.k
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;tpXRKQ-qUUdRZMLut9cNCrYp-ah_1vAPShF4V-_L2XU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;b62_Cs-5um6O6sSQUOdBCMzYNG3-AYw2rcGykAOxU9E`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -4,11 +4,11 @@
  * A stamp that travels into a Nexus names its subject publicly, so it never names the PersonaGroup root: that key
  * binds one human's own devices, and publishing it names the device-group and correlates every island it appears
  * in. The stamp names the persona's PER-NEXUS KEY instead: 32 bytes minted AT RANDOM, never derived from the persona
- * seed, resting sealed and cold in the face's own row for that Nexus (`face-key-custody`, row `face-proof-key`).
+ * seed, resting sealed and cold in the face's own record for that Nexus (`face-key-custody`, record `face-proof-key`).
  *
  *   · The same persona presents a different key to each Nexus — an observer reading two islands finds no shared
  *     key, and no seed relates them.
- *   · The same Nexus keeps receiving the key the row holds. The AID a caller passes is `nexusAidOf(doc)`, the
+ *   · The same Nexus keeps receiving the key the record holds. The AID a caller passes is `nexusAidOf(doc)`, the
  *     genesis epoch CID, which a seal rotation leaves fixed. The face's lineage moves the key only by a signed
  *     hand-over (`nexus-key-reissue`), which the Nexus's gates read off its carriage board.
  *
@@ -16,7 +16,7 @@
  * that presents the face at a Nexus mints one (`mintNexusLeaf`, `mintFaceNexusLeaf`): a walk taken, a contract
  * signed, a hearth's hosting, a steward's seal.
  *
- * It reads the persona vault and the face's sealed rows and returns key material; it mints no root.
+ * It reads the persona vault and the face's sealed records and returns key material; it mints no root.
  */
 
 import { listPersonaRoots, makeNodeFsPersonaVault, personaRootExists } from "./node-vessel-identity.js";

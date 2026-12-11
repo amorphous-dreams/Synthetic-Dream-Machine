@@ -1,5 +1,5 @@
 /**
- * The floor document holds genesis seed rows alone; each vessel keeps its pointers in its own catalog.
+ * The floor document holds genesis seed entries alone; each vessel keeps its pointers in its own catalog.
  * TESTIMONY — 2026-10-18: the pointer converged to one value.
  */
 import { getHeads } from "@automerge/automerge";
@@ -36,7 +36,7 @@ describe("shared @floor document is a seed, not a registry", () => {
       const a = await vessel("probe-A", aRepo, "a1".repeat(32));
       const b = await vessel("probe-B", bRepo, "b2".repeat(32));
       const seedTitle = Object.keys(readGenesisSeed(genesisDir)!.tiddlers).find((key) => key !== CROSSROADS_DOC_URI);
-      if (!seedTitle) throw new Error("tracked genesis seed has no non-pointer row");
+      if (!seedTitle) throw new Error("tracked genesis seed has no non-pointer entry");
 
       const aSeed = () => tiddlerText(a.floor.doc()?.tiddlers?.[seedTitle]);
       const bSeed = () => tiddlerText(b.floor.doc()?.tiddlers?.[seedTitle]);
@@ -47,8 +47,8 @@ describe("shared @floor document is a seed, not a registry", () => {
       expect(tiddlerText(a.catalog.doc()?.tiddlers?.[CROSSROADS_DOC_URI])).toBeTruthy();
       expect(tiddlerText(b.catalog.doc()?.tiddlers?.[CROSSROADS_DOC_URI])).toBeTruthy();
       expect(tiddlerText(a.catalog.doc()?.tiddlers?.[CROSSROADS_DOC_URI])).not.toBe(tiddlerText(b.catalog.doc()?.tiddlers?.[CROSSROADS_DOC_URI]));
-      // The live system documents rest in the Kahu realm: no catalog carries a row for either bag, and the shared
-      // document names neither (the rows retire; no second home).
+      // The live system documents rest in the Kahu realm: no catalog carries an entry for either bag, and the shared
+      // document names neither (the entries retire; no second home).
       for (const title of [LARES_DOC_URI, LARARIUM_DOC_URI, CROSSROADS_DOC_URI]) {
         expect(a.floor.doc()?.tiddlers?.[title]).toBeUndefined();
         expect(b.floor.doc()?.tiddlers?.[title]).toBeUndefined();

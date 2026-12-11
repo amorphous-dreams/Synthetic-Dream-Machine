@@ -68,17 +68,17 @@ def _byte_snapshot(root):
 
 
 def _content_snapshot(store):
-    """The eidetic content rows whole (docs + metadata + vectors) — the record grain the
+    """The eidetic content entries whole (docs + metadata + vectors) — the record grain the
     never-writes ward must hold at."""
-    rows = []
+    entries = []
     offset = 0
     while True:
         page = store.scan(offset, 256)
-        rows.extend(page.get("records") or [])
+        entries.extend(page.get("records") or [])
         if page.get("next") is None:
             break
         offset = page["next"]
-    return sorted((json.dumps(r, sort_keys=True) for r in rows))
+    return sorted((json.dumps(r, sort_keys=True) for r in entries))
 
 
 def test_dream_pass_populates_beside_the_ground(tmp_path):
@@ -101,11 +101,11 @@ def test_dream_pass_populates_beside_the_ground(tmp_path):
     t_cid = f"dream:template:{json.loads(w['sample']['document'])['struct_hash']}" \
         if w["sample"]["metadata"]["lar_dream_kind"] == "template" else None
     assert t_cid is not None
-    row = store.get(t_cid)
-    body = json.loads(row["document"])
-    assert row["metadata"]["lar_dream_kind"] == "template"
-    assert row["metadata"]["lar_dream_eidetic_root"] == os.path.expanduser(eidetic)
-    assert row["metadata"]["lar_dream_as_of"] == w["as_of"]
+    entry = store.get(t_cid)
+    body = json.loads(entry["document"])
+    assert entry["metadata"]["lar_dream_kind"] == "template"
+    assert entry["metadata"]["lar_dream_eidetic_root"] == os.path.expanduser(eidetic)
+    assert entry["metadata"]["lar_dream_as_of"] == w["as_of"]
     assert set(body["members"]) <= eidetic_cids           # references, never carried bytes
     assert body["seq"]                                     # the derived schema rides the record
 
@@ -136,25 +136,25 @@ def test_dream_pass_populates_beside_the_ground(tmp_path):
     assert manifest["as_of"] == w["as_of"]
 
     # no wall-clock rides the record path: the pass stamps only lar_dream_* provenance.
-    for key in row["metadata"]:
+    for key in entry["metadata"]:
         assert "time" not in key and "date" not in key
 
 
 def test_the_pass_never_writes_the_eidetic_ground(tmp_path):
     """THE WARD, explicit and independent: byte identity of every non-sqlite plane file
-    plus record-grain identity of the content rows, snapshotted OUTSIDE the pass's own
+    plus record-grain identity of the content entries, snapshotted OUTSIDE the pass's own
     instruments; and the path wards refuse a nested or collapsed layout."""
     eidetic = str(tmp_path / "bed")
     dream = str(tmp_path / "bed-dream")
     store = _stand_eidetic(eidetic, n=6)
 
     bytes_before = _byte_snapshot(eidetic)
-    rows_before = _content_snapshot(store)
+    entries_before = _content_snapshot(store)
 
     w = dream_pass.run(eidetic, dream)
 
     assert _byte_snapshot(eidetic) == bytes_before
-    assert _content_snapshot(store) == rows_before
+    assert _content_snapshot(store) == entries_before
     assert w["eidetic_ward"]["logical_equal"] and w["eidetic_ward"]["byte_equal"]
 
     # the path wards fail loud before any byte moves.
@@ -186,7 +186,7 @@ def test_a_redream_replaces_the_prior_dream_whole(tmp_path):
     total1 = sum(w1["counts"].values())
     assert w1["replaced"] == 0                                # the first dream supersedes nothing
 
-    # plant a stale row the re-dream must sweep out (the mutable store accepts the write).
+    # plant a stale entry the re-dream must sweep out (the mutable store accepts the write).
     store = cio.ContentStore(os.path.join(dream, "content"), append_only=False)
     stale = "dream:template:stale"
     store.put(stale, "{}", dream_pass._locator(stale),
@@ -195,7 +195,7 @@ def test_a_redream_replaces_the_prior_dream_whole(tmp_path):
     assert store.get(stale) is not None
 
     w2 = dream_pass.run(eidetic, dream)
-    assert w2["replaced"] == total1 + 1                       # every prior row swept, stale included
+    assert w2["replaced"] == total1 + 1                       # every prior entry swept, stale included
     assert store.get(stale) is None                           # the stale template stands superseded
     assert w2["counts"] == w1["counts"]                       # same ground -> same consolidation
     assert w2["as_of"] == w1["as_of"]                         # provenance keys to the ground, not a clock

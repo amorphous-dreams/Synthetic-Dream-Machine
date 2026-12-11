@@ -40,7 +40,7 @@ _GRAMMAR_DIR = os.path.normpath(
 _LEAF_KINDS = frozenset({
     "meme.sigil.body", "meme.sigil.close.body", "meme.fence.info",
     "meme.heading", "meme.list", "meme.comment", "meme.text", "meme.blank",
-    "meme.table.row", "meme.transclude", "meme.transclude.filtered",
+    "meme.table.line", "meme.transclude", "meme.transclude.filtered",
     "meme.macrocall", "meme.hr", "meme.html", "meme.field", "meme.pragma",
 })
 #: captures that ride as fields of their parent rather than as children

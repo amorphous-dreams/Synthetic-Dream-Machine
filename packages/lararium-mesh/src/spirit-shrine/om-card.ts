@@ -9,23 +9,23 @@ import { digestOf, isCarry, residueOf, shq } from "./digests.js";
 import type { SpiritRecord } from "./record.js";
 
 export interface SpiritCarry { readonly title: string; readonly fields: Readonly<Record<string, string>>; readonly text: string }
-export interface SpiritRow { readonly title: string; readonly fields: Readonly<Record<string, string>> }
+export interface SpiritTiddler { readonly title: string; readonly fields: Readonly<Record<string, string>> }
 /** The lineage a carry's listing reads in one filter call, no read per carry. */
 export const LINEAGE_FIELDS = ["title", "landed", "parent", "depth", "instance", "record-base"] as const;
-/** Rows a filter answers with fields: each title beside the fields it asked. */
-export function rowsOf(out: Record<string, unknown>): SpiritRow[] {
-  const rows = Array.isArray(out["rows"]) ? (out["rows"] as Array<{ title?: string; fields?: Record<string, string> }>) : [];
-  return rows.map((r) => ({ title: String(r.title ?? r.fields?.["title"] ?? ""), fields: r.fields ?? {} }));
+/** Tiddlers a filter answers with fields: each title beside the fields it asked. */
+export function tiddlersOf(out: Record<string, unknown>): SpiritTiddler[] {
+  const tiddlers = Array.isArray(out["entries"]) ? (out["entries"] as Array<{ title?: string; fields?: Record<string, string> }>) : [];
+  return tiddlers.map((r) => ({ title: String(r.title ?? r.fields?.["title"] ?? ""), fields: r.fields ?? {} }));
 }
 /** The titles a filter answers. */
 export const titlesOf = (out: Record<string, unknown>): string[] => (Array.isArray(out["titles"]) ? (out["titles"] as string[]) : []);
 /** The filter listing every carry under a spirit's keys, newest first. */
 export const carryFilter = (keys: readonly string[]): string => keys.map((key) => `[prefix[${MEMORY_PREFIX}${COMPACTION_WORD}/${key}-]]`).join(" ") + " +[!sort[landed]]";
 /** The carries a listing holds under a spirit's keys, and the one an instance reads: its own last carry, else the newest any instance landed. */
-export function carryRows(keys: readonly string[], listed: Record<string, unknown>, instance: string | null = null): { top: SpiritRow | undefined; rows: SpiritRow[] } {
-  const keep = new Set(residueOf(keys, rowsOf(listed).map((r) => r.title)).filter(isCarry));
-  const rows = rowsOf(listed).filter((r) => keep.has(r.title));
-  return { top: (instance ? rows.find((r) => carryInstanceOf(r.fields) === instance) : undefined) ?? rows[0], rows };
+export function carryTiddlers(keys: readonly string[], listed: Record<string, unknown>, instance: string | null = null): { top: SpiritTiddler | undefined; tiddlers: SpiritTiddler[] } {
+  const keep = new Set(residueOf(keys, tiddlersOf(listed).map((r) => r.title)).filter(isCarry));
+  const carries = tiddlersOf(listed).filter((r) => keep.has(r.title));
+  return { top: (instance ? carries.find((r) => carryInstanceOf(r.fields) === instance) : undefined) ?? carries[0], tiddlers: carries };
 }
 /** The carry read as testimony: what it names, and each joint where it breaks against the card. */
 export function testimonyLines(rec: Pick<SpiritRecord, "base">, carry: SpiritCarry | null, siblings: number): string[] {
@@ -61,7 +61,7 @@ export const attentionTitles = (body: string): string[] =>
   [...new Set([...body.matchAll(/lar:\/\/\/[^\s`'")\]<>·,]+/g)].map((m) => m[0].replace(/[.;:]+$/, "")))].slice(0, ATTENTION_TITLES);
 /** The attention unfold: each title beside the description a filter read answered. */
 export function attentionLines(titles: readonly string[], listed: Record<string, unknown>): string {
-  const rows = Array.isArray(listed["rows"]) ? (listed["rows"] as Array<{ title?: string; fields?: Record<string, string> }>) : [];
-  const described = new Map(rows.map((r) => [String(r.title ?? r.fields?.["title"] ?? ""), String(r.fields?.["description"] ?? "")]));
+  const tiddlers = Array.isArray(listed["entries"]) ? (listed["entries"] as Array<{ title?: string; fields?: Record<string, string> }>) : [];
+  const described = new Map(tiddlers.map((r) => [String(r.title ?? r.fields?.["title"] ?? ""), String(r.fields?.["description"] ?? "")]));
   return [`The titles #/attention names:`, ...titles.map((t) => `${t}${described.get(t) ? ` — ${described.get(t)!.slice(0, 160)}` : described.has(t) ? "" : " (unread here)"}`)].join("\n");
 }

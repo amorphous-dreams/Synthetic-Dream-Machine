@@ -452,7 +452,7 @@ test("the live wiki walk requires its document and asserts that quick edit flows
   assert.ok(reload, "post-reload flow asserts draft absence");
   const helper = source.slice(source.indexOf("async function assertNoDraft"), source.indexOf("/** Open Aki through"));
   assert.match(helper, /waitForFunction/);
-  assert.ok(helper.indexOf("waitForFunction") < helper.indexOf("getByText(draftTitle"), "draft search results settle before the row count is read");
+  assert.ok(helper.indexOf("waitForFunction") < helper.indexOf("getByText(draftTitle"), "draft search results settle before the reading count is read");
   assert.match(source, /quick discard leaves Aki's view frame in the story river/);
   assert.match(source, /viewFrame\(page, AKI\)\.waitFor\(\{ state: "visible"/);
   assert.match(source, /Confirm changes to this tiddler/);
@@ -508,10 +508,10 @@ test("RED the smoke's page waits carry no bound: untilPage re-asks across a relo
     waitForFunction: async (_fn, _arg, options) => {
       asks.push(options);
       if (asks.length === 1) throw new Error("page.waitForFunction: Execution context was destroyed, most likely because of a navigation");
-      return { jsonValue: async () => ({ row: "live — sovereign local island" }) };
+      return { jsonValue: async () => ({ reading: "live — sovereign local island" }) };
     },
   };
-  assert.deepEqual(await untilPage(page, () => false), { row: "live — sovereign local island" });
+  assert.deepEqual(await untilPage(page, () => false), { reading: "live — sovereign local island" });
   assert.deepEqual(asks, [{ timeout: 0 }, { timeout: 0 }]);
   assert.equal(loads, 1);
   closed = true;

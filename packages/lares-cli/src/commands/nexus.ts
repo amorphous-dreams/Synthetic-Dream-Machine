@@ -110,7 +110,7 @@ export async function cmdNexus(args: ParsedArgs): Promise<number> {
  */
 const NEXUS_RITES: Readonly<Record<string, { readonly composes: string; readonly run: (a: ParsedArgs) => Promise<number> }>> = {
   quorum: { composes: "seal seat · seal show", run: runQuorumRite },
-  kahuli: { composes: "kahuli grammar (· kahuli engine — held)", run: runKahuliRite },
+  kahuli: { composes: "kahuli engine — held", run: runKahuliRite },
 };
 
 /**
@@ -512,9 +512,9 @@ async function cmdAcceptCarriage(args: ParsedArgs): Promise<number> {
  * `lares nexus admit-take <bundle-file>` — run by the JOINING operator on her OWN vessel: take the admit bundle a
  * founding kahu handed over (`nexus contract json=true` → `data.bundle`, or the bundle object alone). The take
  * verifies it OFFLINE against the charter this vessel holds for its Nexus, refuses a leaf this vessel does not
- * hold, and keeps it under the seal home beside the consent. Routed through the store's door (row
+ * hold, and keeps it under the seal home beside the consent. Routed through the store's door (entry
  * `nexus-admit-take`): a standing vessel takes it against its own live Repo and re-presents its dial to the
- * hearth that wrote it at once; with no vessel standing, the row keeps the bundle and the next boot's dial
+ * hearth that wrote it at once; with no vessel standing, the entry keeps the bundle and the next boot's dial
  * presents it.
  */
 /**
@@ -582,7 +582,7 @@ async function cmdAdmitTake(args: ParsedArgs): Promise<number> {
 
 /**
  * A `floor-pin=` value: the file `carry-for out=` wrote (`{ "floorPin": <claim>, "placeKel": [<event>…] }`), inline (`{…}`) or as a
- * file, or `carry-for json=true`'s whole envelope (`data.floorPin` and `data.placeKel`). The claim and the KEL rows that fold to its
+ * file, or `carry-for json=true`'s whole envelope (`data.floorPin` and `data.placeKel`). The claim and the KEL entries that fold to its
  * head travel together.
  */
 function readFloorPinArg(value: string): string {
@@ -596,7 +596,7 @@ function readFloorPinArg(value: string): string {
     const parsed = JSON.parse(raw) as Record<string, unknown>;
     const body = (parsed["data"] as Record<string, unknown> | undefined) ?? parsed;
     if (body["floorPin"] !== undefined) return JSON.stringify({ floorPin: body["floorPin"], placeKel: body["placeKel"] });
-  } catch { /* the row names the parse failure */ }
+  } catch { /* the entry names the parse failure */ }
   return raw;
 }
 
@@ -604,7 +604,7 @@ function readFloorPinArg(value: string): string {
  * `lares nexus carry-take <bundle-file>` — run by the carried PLACE on its OWN vessel (a herm's explicit join): take the
  * carry bundle a founding kahu handed over (`nexus carry json=true` → `data.carryBundle`, or the bundle alone). It verifies
  * every act against the charter held for its Nexus, refuses a carry naming another key, and writes the acts and the floor
- * pins that read onto this vessel's own replica of that Nexus's carriage board (row `nexus-carry-take`). The herm's floor
+ * pins that read onto this vessel's own replica of that Nexus's carriage board (entry `nexus-carry-take`). The herm's floor
  * gate stands there, and only there, at the next refold.
  */
 async function cmdCarryTake(args: ParsedArgs): Promise<number> {
@@ -650,7 +650,7 @@ async function cmdCarryTake(args: ParsedArgs): Promise<number> {
  * kahu supply to `nexus carry <key> carrier=<hex>`. It reads the VESSEL key and nothing else, which is the
  * whole reason the verb exists: a Herm holds no persona root by law, so `accept-carriage` can never run here.
  * `nexus=<aid>` signs at a carried charter this vessel holds (as `carry` and `carry-take` read it); without it, the
- * primary. `out=<file>` writes the floor pin claim and its KEL rows for `carry floor-pin=`.
+ * primary. `out=<file>` writes the floor pin claim and its KEL entries for `carry floor-pin=`.
  */
 async function cmdCarryFor(args: ParsedArgs): Promise<number> {
   try {
@@ -662,7 +662,7 @@ async function cmdCarryFor(args: ParsedArgs): Promise<number> {
     if (out !== undefined && typeof out !== "string") throw new NexusContractError("out= needs a file name");
     if (out !== undefined) partialOutOrRefuse(refuseContract, out);
     const r = await runNexusCarryFor({ sealHome: larSealHome(), ...(aid ? { aid } : {}) });
-    // `out=` writes the floor pin claim and the KEL rows that fold to its head: the file `nexus carry floor-pin=` reads.
+    // `out=` writes the floor pin claim and the KEL entries that fold to its head: the file `nexus carry floor-pin=` reads.
     const written = out !== undefined && r.floorPin ? writePartialFile(out, { floorPin: r.floorPin, placeKel: r.placeKel }) : null;
     emit(args, {
       ok: true,
@@ -694,8 +694,8 @@ async function cmdCarryFor(args: ParsedArgs): Promise<number> {
  * `lares nexus posture [private | open]` — read or flip the per-Nexus federation posture on the nexus charter doc
  * doc. Default PRIVATE (a Nexus develops in isolation); OPEN lets cross-Nexus foreign operators co-federate the
  * PUBLIC planes (never a private plane). No arg reads the current posture. Routed through the store's door
- * (row `nexus-posture`): a standing vessel flips the joint AND refolds its live gate at once; with no vessel
- * standing, the row writes the joint and the next boot reads it. The joint is a HEARTH's: a herm answers the knock
+ * (entry `nexus-posture`): a standing vessel flips the joint AND refolds its live gate at once; with no vessel
+ * standing, the entry writes the joint and the next boot reads it. The joint is a HEARTH's: a herm answers the knock
  * by class (operator ruling), so on a herm the read says OPEN and a flip refuses by name.
  */
 async function cmdPosture(args: ParsedArgs): Promise<number> {

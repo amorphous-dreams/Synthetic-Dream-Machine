@@ -4,7 +4,7 @@
  * A store keeps every document its Repo ever saved, and no door removes one. Before any sweep, a census reads each
  * document in each store of the vessel and names what names it: the live composition (a pointer it reads back, a
  * derived address, a cap's mint, a handle its Repo holds open) or another document whose content carries its id (a
- * catalog row, a slot pointer, a binding mint, a keyhive bag-doc row). A document nothing names reads
+ * catalog entry, a slot pointer, a binding mint, a keyhive bag-doc entry). A document nothing names reads
  * `unnamed`. A narrow reading proves nothing: the binding-mint instrument read zero over 79 orphan maps, so this
  * census reads every reference kind it can see, and names the documents it could not open rather than guessing.
  *
@@ -23,7 +23,7 @@
 import * as A from "@automerge/automerge";
 
 /** One document as one store rests it: counts and bytes, never a body. */
-export interface StoreDocRow {
+export interface StoreDocEntry {
   readonly id: string;
   /** The store's name: `(root)` for the vessel's own store, an island's folder name otherwise. */
   readonly store: string;
@@ -39,11 +39,11 @@ export interface StoreDocRow {
 
 /** The kinds of name the census reads. */
 export const DOC_REF_KINDS = [
-  "catalog",       // the catalog pointer, or a row of the catalog document
-  "slot",          // a slot pointer row (`…/wikis/<slug>/<kind>`, `daemon-slot/…`)
-  "binding-mint",  // a binding-mint row of the daemon document (`…-minted/…`)
-  "binding",       // a personal or draft binding row
-  "keyhive-bag",   // a keyhive bag-doc row (`lar:///ha.ka.ba/keyhive/bag-doc/…`)
+  "catalog",       // the catalog pointer, or an entry of the catalog document
+  "slot",          // a slot pointer entry (`…/wikis/<slug>/<kind>`, `daemon-slot/…`)
+  "binding-mint",  // a binding-mint entry of the daemon document (`…-minted/…`)
+  "binding",       // a personal or draft binding entry
+  "keyhive-bag",   // a keyhive bag-doc entry (`lar:///ha.ka.ba/keyhive/bag-doc/…`)
   "derived",       // a derived address the composition computed (`deterministicDocUrl`)
   "pointer",       // a pointer the composition reads back (the bootstrap's daemon document, and kin)
   "cap-mint",      // a document a cap created while the live composition built
@@ -66,17 +66,17 @@ export type DocClass = (typeof DOC_CLASSES)[number];
 /** How the census read a document's content. */
 export type DocRead = "clear" | "opened" | "sealed-unread" | "no-chunk" | "unreadable";
 
-export interface DocCensusRow extends StoreDocRow {
+export interface DocCensusEntry extends StoreDocEntry {
   readonly class: DocClass;
   readonly read: DocRead;
   readonly names: readonly DocRef[];
-  /** Why the row reads its class, where the class alone does not say. */
+  /** Why the entry reads its class, where the class alone does not say. */
   readonly why?: string;
 }
 
 export interface DocCensusReading {
   readonly stores: ReadonlyArray<{ readonly name: string; readonly documents: number; readonly bytes: number }>;
-  readonly rows: readonly DocCensusRow[];
+  readonly entries: readonly DocCensusEntry[];
   readonly counts: Readonly<Record<DocClass, number>>;
   /**
    * Sealed DOCUMENTS left unread, one per id however many stores rest it: an orphan may be named inside one, so no
@@ -96,10 +96,10 @@ export interface DocCensusReading {
 export type DocContent = { readonly doc: unknown; readonly read: "clear" | "opened" } | { readonly read: "sealed-unread" | "unreadable" };
 
 export interface DocCensusInput {
-  readonly rows: readonly StoreDocRow[];
-  /** The root store's name among `rows` (`(root)`). */
+  readonly entries: readonly StoreDocEntry[];
+  /** The root store's name among `entries` (`(root)`). */
   readonly rootStore: string;
-  /** Every store the walk found, an empty one among them (absent: the stores `rows` name). */
+  /** Every store the walk found, an empty one among them (absent: the stores `entries` name). */
   readonly stores?: readonly string[];
   /** The live composition's own names, by document id. */
   readonly named: ReadonlyArray<{ readonly id: string } & DocRef>;
@@ -108,14 +108,14 @@ export interface DocCensusInput {
   /** Shapes the current house does not read, by document id and why (the composition's own marks). */
   readonly lastVersion?: ReadonlyMap<string, string>;
   /** Read one document's content (clear chunks, a live handle, or the sealed rest under the worn session). */
-  readonly read: (row: StoreDocRow) => Promise<DocContent>;
+  readonly read: (entry: StoreDocEntry) => Promise<DocContent>;
 }
 
-/** The census of `input`: each row classed, the counts per class, and the stores it walked. */
+/** The census of `input`: each entry classed, the counts per class, and the stores it walked. */
 export async function censusDocuments(input: DocCensusInput): Promise<DocCensusReading> {
-  const { rows, rootStore } = input;
-  const known = new Set(rows.map((r) => r.id));
-  const rootIds = new Set(rows.filter((r) => r.store === rootStore).map((r) => r.id));
+  const { entries, rootStore } = input;
+  const known = new Set(entries.map((r) => r.id));
+  const rootIds = new Set(entries.filter((r) => r.store === rootStore).map((r) => r.id));
   const names = new Map<string, DocRef[]>();
   const add = (id: string, ref: DocRef): void => {
     const list = names.get(id) ?? [];
@@ -131,12 +131,12 @@ export async function censusDocuments(input: DocCensusInput): Promise<DocCensusR
   // ONE READ PER DOCUMENT: the root's copy where it rests one, else the first island copy.
   const readOf = new Map<string, DocRead>();
   const edges = new Map<string, Set<string>>();
-  const firstCopy = new Map<string, StoreDocRow>();
-  for (const r of rows) if (!firstCopy.has(r.id) || r.store === rootStore) firstCopy.set(r.id, r);
-  for (const [id, row] of firstCopy) {
-    if (row.clearChunks + row.sealedChunks === 0 && !live.has(id)) { readOf.set(id, "no-chunk"); continue; }
+  const firstCopy = new Map<string, StoreDocEntry>();
+  for (const r of entries) if (!firstCopy.has(r.id) || r.store === rootStore) firstCopy.set(r.id, r);
+  for (const [id, entry] of firstCopy) {
+    if (entry.clearChunks + entry.sealedChunks === 0 && !live.has(id)) { readOf.set(id, "no-chunk"); continue; }
     let content: DocContent;
-    try { content = await input.read(row); } catch { content = { read: "unreadable" }; }
+    try { content = await input.read(entry); } catch { content = { read: "unreadable" }; }
     readOf.set(id, content.read);
     if (!("doc" in content)) continue;
     const role = input.roles?.get(id);
@@ -154,31 +154,31 @@ export async function censusDocuments(input: DocCensusInput): Promise<DocCensusR
     const id = todo.pop()!;
     for (const next of edges.get(id) ?? []) if (!reached.has(next)) { reached.add(next); todo.push(next); }
   }
-  const out: DocCensusRow[] = [];
-  for (const r of rows) {
+  const out: DocCensusEntry[] = [];
+  for (const r of entries) {
     const read = readOf.get(r.id) ?? "no-chunk";
     const named = names.get(r.id) ?? [];
-    const row = (cls: DocClass, why?: string): DocCensusRow => ({ ...r, class: cls, read, names: named, ...(why !== undefined ? { why } : {}) });
-    if (r.store !== rootStore && rootIds.has(r.id)) { out.push(row("duplicate", `the root store holds ${r.id} too`)); continue; }
-    if (reached.has(r.id)) { out.push(row("current")); continue; }
+    const entry = (cls: DocClass, why?: string): DocCensusEntry => ({ ...r, class: cls, read, names: named, ...(why !== undefined ? { why } : {}) });
+    if (r.store !== rootStore && rootIds.has(r.id)) { out.push(entry("duplicate", `the root store holds ${r.id} too`)); continue; }
+    if (reached.has(r.id)) { out.push(entry("current")); continue; }
     const mark = input.lastVersion?.get(r.id);
-    if (mark !== undefined) { out.push(row("last-version", mark)); continue; }
+    if (mark !== undefined) { out.push(entry("last-version", mark)); continue; }
     if (r.clearChunks + r.sealedChunks === 0) {
-      out.push(row("last-version", r.syncStates > 0 ? "sync state alone, no chunk" : r.temps > 0 ? "a stranded temp alone, no chunk" : "no chunk"));
+      out.push(entry("last-version", r.syncStates > 0 ? "sync state alone, no chunk" : r.temps > 0 ? "a stranded temp alone, no chunk" : "no chunk"));
       continue;
     }
-    if (read === "sealed-unread") { out.push(row("sealed-unread", "sealed, and this vessel could not open it")); continue; }
-    out.push(row("orphan", named.length > 0 ? "named only by documents no live name reaches" : "unnamed"));
+    if (read === "sealed-unread") { out.push(entry("sealed-unread", "sealed, and this vessel could not open it")); continue; }
+    out.push(entry("orphan", named.length > 0 ? "named only by documents no live name reaches" : "unnamed"));
   }
   const counts = Object.fromEntries(DOC_CLASSES.map((c) => [c, out.filter((r) => r.class === c).length])) as Record<DocClass, number>;
-  const stores = [...new Set([...(input.stores ?? []), ...rows.map((r) => r.store)])].map((name) => {
-    const of = rows.filter((r) => r.store === name);
+  const stores = [...new Set([...(input.stores ?? []), ...entries.map((r) => r.store)])].map((name) => {
+    const of = entries.filter((r) => r.store === name);
     return { name, documents: of.length, bytes: of.reduce((s, r) => s + r.bytes, 0) };
   });
   const unreadSealed = [...readOf.values()].filter((r) => r === "sealed-unread").length;
   const unreadSealedCopies: Partial<Record<DocClass, number>> = {};
   for (const r of out) if (r.read === "sealed-unread") unreadSealedCopies[r.class] = (unreadSealedCopies[r.class] ?? 0) + 1;
-  return { stores, rows: out, counts, unreadSealed, unreadSealedCopies };
+  return { stores, entries: out, counts, unreadSealed, unreadSealedCopies };
 }
 
 /** A token that may spell a document id (base58). */
@@ -186,7 +186,7 @@ const ID_TOKEN = /[1-9A-HJ-NP-Za-km-z]{16,40}/g;
 const KEYHIVE_BAG_DOC = "lar:///ha.ka.ba/keyhive/bag-doc/";
 const SLOT_TITLE = /\/wikis\/[^/]+\/[^/]+$|daemon-slot\//;
 
-/** The kind a reference reads as, from the row that carries it and the role of the document that holds the row. */
+/** The kind a reference reads as, from the entry that carries it and the role of the document that holds the entry. */
 export function refKindOf(role: string | undefined, title: string, fields: Readonly<Record<string, unknown>>): DocRefKind {
   const kind = typeof fields["kind"] === "string" ? fields["kind"] : "";
   if (kind === "binding-mint" || title.includes("-minted/")) return "binding-mint";
@@ -206,7 +206,7 @@ function strings(v: unknown, out: string[], depth = 0): void {
 }
 
 /**
- * Each document id among `known` that `doc`'s content names, beside the row that names it: a LarDoc's tiddlers by
+ * Each document id among `known` that `doc`'s content names, beside the entry that names it: a LarDoc's tiddlers by
  * title (their fields label the kind), every other top-level key by its own name. A document never names itself.
  */
 export function refsInDocument(

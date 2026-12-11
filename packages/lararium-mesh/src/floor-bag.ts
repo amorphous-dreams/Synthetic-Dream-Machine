@@ -10,27 +10,49 @@
  *
  * A record TiddlyWiki needs before it starts (a plugin, a module, a `$:/` system record, a record a system tag gathers, a data
  * tiddler its data reader parses with no lazy event) opens whole at the mount (`floorBootRequired`): a plugin never boots partial, and the boot set reads its own text synchronously.
+ * Where the boot set needs a record its fields can't name (a body that declares a wire), the cut marks its index entry `boot`,
+ * and `floorBootRequired` reads that mark beside the fields.
  */
 import { canonText, floorPlainForm, openFloorEnvelope, FloorEnvelopeRefusal } from "./floor-envelope.js";
 import { sha256HexBytesSync } from "./crypto.js";
 import { readFields } from "./field-form.js";
 import { hasOwnEntry, ownEntry } from "./stored-value.js";
 import type { FloorIndex, FloorIndexEntry } from "./floor-manifest.js";
-import type { ChangeOrigin, LarTiddlerChange, LarTiddlerRecord, LarTiddlerStore } from "./tiddler-store.js";
+import type { ChangeOrigin, LarTiddlerChange, LarTiddlerRecord, LarTiddlerStore, MemeProjection } from "./tiddler-store.js";
 
 /** The VM-only field a skinny floor header names its envelope CID under. */
 export const FLOOR_CID_FIELD = "$floor-cid" as const;
 /** TiddlyWiki's lazy marker: a record carrying it and no `text` reads "loading" and raises `lazyLoad`. */
 export const SKINNY_FIELD = "_is_skinny" as const;
 
+/**
+ * Does this body name a papalohe wire (a `papalohe` sigil carrying both `listenable` and `subscribable`)? A superset of what the
+ * reaction router's parser binds: a marked record the parser binds nothing from costs one open, and an unmarked one never holds a wire.
+ */
+export function namesPapaloheWire(text: unknown): boolean {
+  if (typeof text !== "string" || !text.includes("papalohe")) return false;
+  for (const call of text.matchAll(/<<~?\s*papalohe\b[^>]*>>/g)) {
+    if (/\blistenable=/.test(call[0]) && /\bsubscribable=/.test(call[0])) return true;
+  }
+  return false;
+}
+
+/**
+ * Does the boot set need this record for what its body says, where no field can name it? A body that declares a wire opens at
+ * boot, so the wire registers and fires with no render; the cut marks such an entry `boot`.
+ */
+export function bodyOpensAtBoot(text: unknown): boolean {
+  return namesPapaloheWire(text);
+}
+
 const encoder = new TextEncoder();
 
 /** One record's index entry: its envelope CID and its canonical plain fields less `text`. The cutter and an in-memory bag share it. */
-export function floorIndexEntryOf(row: LarTiddlerRecord): FloorIndexEntry & { readonly envelope: Uint8Array } {
-  const plain = floorPlainForm(row);
+export function floorIndexEntryOf(tiddler: LarTiddlerRecord): FloorIndexEntry & { readonly envelope: Uint8Array } {
+  const plain = floorPlainForm(tiddler);
   const envelope = encoder.encode(canonText(plain));
-  const { text: _body, ...fields } = plain.tiddler as Record<string, unknown>;
-  return { cid: sha256HexBytesSync(envelope), fields, envelope };
+  const { text: body, ...fields } = plain.tiddler as Record<string, unknown>;
+  return { cid: sha256HexBytesSync(envelope), fields, ...(bodyOpensAtBoot(body) ? { boot: true as const } : {}), envelope };
 }
 
 /** Data tiddler types TiddlyWiki reads through `getTiddlerData`, which reads `text` directly and raises no lazy event. */
@@ -38,10 +60,10 @@ const DATA_TYPES: ReadonlySet<string> = new Set(["application/json", "applicatio
 
 /**
  * Does TiddlyWiki need this record's text before it starts, or read it by a road that raises no lazy event? Plugins, modules,
- * `$:/` system records, system-tagged records, and data tiddlers (a palette, a JSON map).
+ * `$:/` system records, system-tagged records, data tiddlers (a palette, a JSON map), and any entry the cut marks `boot`.
  */
-export function floorBootRequired(title: string, fields: Readonly<Record<string, unknown>>): boolean {
-  if (title.startsWith("$:/")) return true;
+export function floorBootRequired(title: string, fields: Readonly<Record<string, unknown>>, boot?: true): boolean {
+  if (boot === true || title.startsWith("$:/")) return true;
   if (typeof fields["plugin-type"] === "string" || typeof fields["module-type"] === "string") return true;
   if (typeof fields["type"] === "string" && DATA_TYPES.has(fields["type"])) return true;
   const tags = fields["tags"];
@@ -108,12 +130,25 @@ export function floorBag(slug: string, index: FloorIndex, fetch: (cid: string) =
     if (!header) { header = skinnyHeader(title, entry); headers.set(title, header); }
     return header;
   };
+  // ONE FETCH PER ENVELOPE IN FLIGHT: two walks that ask the same title before its first read lands (a port snapshot beside the
+  // sense index, each over `entries()`) join one read, rather than each fetching every envelope the other already asked for.
+  const fetching = new Map<string, Promise<Uint8Array | null>>();
+  const fetchOnce = (cid: string): Promise<Uint8Array | null> => {
+    let flight = fetching.get(cid);
+    if (!flight) {
+      flight = fetch(cid).catch(() => null).finally(() => fetching.delete(cid));
+      fetching.set(cid, flight);
+    }
+    return flight;
+  };
   const openOne = async (title: string, pending: "header" | "throw"): Promise<LarTiddlerRecord | null> => {
     const entry = entryOf(title);
     if (!entry) return null;
     const held = whole.get(title);
     if (held) return held;
-    const bytes = await fetch(entry.cid).catch(() => null);
+    const bytes = await fetchOnce(entry.cid);
+    const landed = whole.get(title);
+    if (landed) return landed;
     if (!bytes) {
       if (pending === "throw") throw new FloorEnvelopeRefusal("floor-envelope-pending", `${slug}: envelope ${entry.cid} (${title}) rests in no CAS this shore reaches`);
       return headerOf(title, entry);
@@ -142,16 +177,16 @@ export function floorBag(slug: string, index: FloorIndex, fetch: (cid: string) =
 }
 
 /** A bag over records already whole in memory (a packed edition, a test). Its index (and each envelope CID) computes on first ask. */
-export function floorBagOfRows(slug: string, rows: Readonly<Record<string, LarTiddlerRecord>>): FloorBag {
-  const titles = Object.freeze(Object.keys(rows));
+export function floorBagOfTiddlers(slug: string, records: Readonly<Record<string, LarTiddlerRecord>>): FloorBag {
+  const titles = Object.freeze(Object.keys(records));
   const cids = new Map<string, string>();
   let index: FloorIndex | null = null;
-  const rowOf = (title: string): LarTiddlerRecord | null => (hasOwnEntry(rows, title) ? ownEntry(rows, title) ?? null : null);
+  const tiddlerOf = (title: string): LarTiddlerRecord | null => (hasOwnEntry(records, title) ? ownEntry(records, title) ?? null : null);
   const cidOf = (title: string): string | null => {
-    const row = rowOf(title);
-    if (!row) return null;
+    const tiddler = tiddlerOf(title);
+    if (!tiddler) return null;
     let cid = cids.get(title);
-    if (cid === undefined) { cid = floorIndexEntryOf(row).cid; cids.set(title, cid); }
+    if (cid === undefined) { cid = floorIndexEntryOf(tiddler).cid; cids.set(title, cid); }
     return cid;
   };
   return {
@@ -159,19 +194,19 @@ export function floorBagOfRows(slug: string, rows: Readonly<Record<string, LarTi
     get index(): FloorIndex {
       if (!index) {
         const built: Record<string, FloorIndexEntry> = {};
-        for (const title of titles) { const { cid, fields } = floorIndexEntryOf(rowOf(title)!); built[title] = { cid, fields }; }
+        for (const title of titles) { const { cid, fields, boot } = floorIndexEntryOf(tiddlerOf(title)!); built[title] = boot ? { cid, fields, boot } : { cid, fields }; }
         index = Object.freeze(built);
       }
       return index;
     },
-    has: (title) => rowOf(title) !== null,
+    has: (title) => tiddlerOf(title) !== null,
     cidOf,
     titles: () => titles,
-    peek: rowOf,
-    open: async (title) => rowOf(title),
+    peek: tiddlerOf,
+    open: async (title) => tiddlerOf(title),
     async openAll() {},
-    // The rows answer the CIDs they cut alone: an older floor's envelope rests in no CAS these rows reach.
-    openCid: async (cid) => titles.map(rowOf).find((row, i) => row !== null && cidOf(titles[i]!) === cid) ?? null,
+    // The records answer the CIDs they cut alone: an older floor's envelope rests in no CAS these records reach.
+    openCid: async (cid) => titles.map(tiddlerOf).find((tiddler, i) => tiddler !== null && cidOf(titles[i]!) === cid) ?? null,
   };
 }
 
@@ -199,6 +234,33 @@ export function floorReadFace(opts: {
   const bagFor = (title: string): FloorBag | null => bagsNow().find((bag) => bag.has(title)) ?? null;
   const baseReader = opts.base as (LarTiddlerStore & { readNow?: (title: string) => { record: LarTiddlerRecord | null; heads?: readonly string[] } }) | undefined;
   const syncing = opts.base as (LarTiddlerStore & { markSyncComplete?: () => void }) | undefined;
+  /**
+   * A SWAPPED FLOOR SPEAKS ITS MOVED TITLES AS ONE FAMILY (floor-design §18 G7), read against ONE published floor generation:
+   * the new floor's header where it carries the title, else whatever the base beneath holds, else a withdrawal (null). The base
+   * reads start together; when the floor swaps again while they wait, the family reads afresh against the newer floor (no clock
+   * decides), so no reader meets a family half of one floor and half of another. A swap the base never answers for speaks at once.
+   */
+  const speakSwap = async (moved: readonly string[], family: (changes: LarTiddlerChange[]) => void): Promise<void> => {
+    for (;;) {
+      const generation = hold!.generation();
+      const beneath = moved.filter((title) => !bagFor(title));
+      const read = beneath.length === 0 || !opts.base ? [] : await Promise.all(beneath.map((title) => Promise.resolve(opts.base!.get(title))));
+      if (hold!.generation() !== generation) continue;
+      const base = new Map(beneath.map((title, i) => [title, read[i] ?? null] as const));
+      family(moved.map((title) => {
+        const bag = bagFor(title);
+        if (bag) return { title, record: bag.peek(title), origin: FLOOR_SWAP_ORIGIN };
+        const record = base.get(title) ?? null;
+        return { title, record: record && !record.meta?.deleted ? record : null, origin: FLOOR_SWAP_ORIGIN };
+      }));
+      return;
+    }
+  };
+  const hear = (one: (change: LarTiddlerChange) => void, family: (changes: LarTiddlerChange[]) => void): (() => void) => {
+    const offBase = opts.base?.subscribe((change) => { if (!bagFor(change.title)) one(change); }) ?? (() => {});
+    const offHold = hold?.subscribe((moved) => { void speakSwap(moved, family); }) ?? (() => {});
+    return () => { offBase(); offHold(); };
+  };
   return {
     async get(title) { const bag = bagFor(title); return bag ? bag.open(title) : (opts.base?.get(title) ?? null); },
     ...(typeof baseReader?.readNow === "function" ? {
@@ -224,17 +286,15 @@ export function floorReadFace(opts: {
     async tombstone(title) { throw new FloorWriteRefusal(title); },
     async remove(title) { throw new FloorWriteRefusal(title); },
     subscribe(fn: (change: LarTiddlerChange) => void) {
-      const offBase = opts.base?.subscribe((change) => { if (!bagFor(change.title)) fn(change); }) ?? (() => {});
-      // A SWAPPED FLOOR SPEAKS ITS MOVED TITLES (floor-design §18 G7): each reads afresh, the new floor's header where it
-      // carries the title, else whatever the base beneath holds, else a withdrawal (null). The floor stands before this runs.
-      const offHold = hold?.subscribe((moved) => {
-        for (const title of moved) {
-          const bag = bagFor(title);
-          if (bag) { fn({ title, record: bag.peek(title), origin: FLOOR_SWAP_ORIGIN }); continue; }
-          void Promise.resolve(opts.base?.get(title) ?? null).then((record) => fn({ title, record: record && !record.meta?.deleted ? record : null, origin: FLOOR_SWAP_ORIGIN }));
-        }
-      }) ?? (() => {});
-      return () => { offBase(); offHold(); };
+      return hear((change) => fn(change), (family) => { for (const change of family) fn(change); });
+    },
+    // THE SWAP AS ONE FAMILY: a projection hears a swap's whole moved set through its changeset door, one grain the shore lands in
+    // one slice; one with no changeset door hears the same family title by title, in one synchronous run.
+    addProjection(p: MemeProjection) {
+      return hear((change) => p.onUriChanged(change), (family) => {
+        if (typeof p.onChangeset === "function") p.onChangeset(family);
+        else for (const change of family) p.onUriChanged(change);
+      });
     },
     markSyncComplete() { syncing?.markSyncComplete?.(); },
     async getHeads() { return null; },
@@ -257,6 +317,8 @@ export interface FloorSwapped {
  */
 export interface FloorHold {
   bags(): readonly FloorBag[];
+  /** The published floor's generation: it moves at each swap that moves a title, so a reader names the floor it read. */
+  generation(): number;
   swap(next: readonly FloorBag[]): FloorSwapped;
   subscribe(fn: (moved: readonly string[]) => void): () => void;
 }
@@ -264,6 +326,7 @@ export interface FloorHold {
 /** Hold `initial` as the island's floor; a swap names its moved and withdrawn titles. */
 export function floorHold(initial: readonly FloorBag[]): FloorHold {
   let current = initial;
+  let generation = 0;
   const listeners = new Set<(moved: readonly string[]) => void>();
   const cidIn = (bags: readonly FloorBag[], title: string): string | null => {
     for (const bag of bags) if (bag.has(title)) return bag.cidOf(title);
@@ -271,12 +334,14 @@ export function floorHold(initial: readonly FloorBag[]): FloorHold {
   };
   return {
     bags: () => current,
+    generation: () => generation,
     swap(next) {
       const prior = current;
       const titles = new Set<string>([...prior.flatMap((b) => b.titles()), ...next.flatMap((b) => b.titles())]);
       const moved = [...titles].filter((title) => cidIn(prior, title) !== cidIn(next, title)).sort();
       const withdrawn = moved.filter((title) => cidIn(next, title) === null);
       current = next;
+      if (moved.length > 0) generation++;
       if (moved.length > 0) for (const fn of [...listeners]) fn(moved);
       return { moved, withdrawn };
     },

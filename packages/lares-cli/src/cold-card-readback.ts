@@ -36,7 +36,7 @@ const LINE_CHARACTERS = CODE_CHARACTERS / CARD_LINES;
 /**
  * One read-back attempt gathers the card's three lines: typed one per line, pasted as three lines (the terminal
  * hands them over one line at a time), or pasted onto one line. It stops once 72 characters stand, after three
- * lines, on an empty line, or on a line that cannot be one card row (24 characters), so a wrong line never waits for
+ * lines, on an empty line, or on a line that cannot be one card entry (24 characters), so a wrong line never waits for
  * more. The input stays hidden, so each further line names how many characters it still needs.
  */
 async function readCardLines(chair: string): Promise<string> {
@@ -58,7 +58,7 @@ function tapLineFeeds(): { count: () => number; stop: () => void } {
   const original = process.stdout.write;
   const columns = process.stdout.columns;
   const wraps = typeof columns === "number" && columns > 0;
-  let rows = 0;     // rows the finished lines took
+  let entries = 0;     // entries the finished lines took
   let current = 0;  // visible characters on the line the cursor stands in
   process.stdout.write = ((chunk: unknown, ...rest: unknown[]) => {
     const segments = String(chunk).split("\n");
@@ -66,14 +66,14 @@ function tapLineFeeds(): { count: () => number; stop: () => void } {
       // ANSI escapes take no column; what a hidden prompt reads back is never echoed, so it never reaches this tap.
       current += segment.replace(/\u001b\[[0-9;?]*[ -/]*[@-~]/g, "").length;
       if (at < segments.length - 1) {
-        rows += wraps ? Math.max(1, Math.ceil(current / columns)) : 1;
+        entries += wraps ? Math.max(1, Math.ceil(current / columns)) : 1;
         current = 0;
       }
     });
     return (original as (...a: unknown[]) => boolean).call(process.stdout, chunk, ...rest);
   }) as typeof process.stdout.write;
-  // An unfinished line that wrapped leaves the cursor on a lower row; the climb covers those rows too.
-  return { count: () => rows + (wraps && current > 0 ? Math.floor((current - 1) / columns) : 0), stop: () => { process.stdout.write = original; } };
+  // An unfinished line that wrapped leaves the cursor on a lower entry; the climb covers those entries too.
+  return { count: () => entries + (wraps && current > 0 ? Math.floor((current - 1) / columns) : 0), stop: () => { process.stdout.write = original; } };
 }
 
 /**

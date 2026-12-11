@@ -202,7 +202,7 @@ export class GitNalu {
 
   /** Resolve once no wave stands owed or flies (held heads do not hold it). */
   waves(): Promise<void> {
-    return this.nalu.drained();
+    return this.nalu.rested();
   }
 
   /**
@@ -211,7 +211,7 @@ export class GitNalu {
    */
   async idle(): Promise<void> {
     for (;;) {
-      await this.nalu.drained();
+      await this.nalu.rested();
       if (this.crestOwed && (this.crestFlying || this.drained())) {
         const done = new Promise<void>((resolve) => this.crestWaiters.push(resolve));
         if (!this.flying) this.markCrest();

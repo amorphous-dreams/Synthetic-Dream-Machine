@@ -1,8 +1,8 @@
 /**
  * identity-anchors — each face's sealed anchors.
- * The face custody row names its PersonaGroup, and the face index lets a floor count
- * faces without opening their private rows. A face's veil archive rests in its island's custody (`veil-island-rest`),
- * never here; the veil-archive row family below names only what a vessel retires.
+ * The face custody record names its PersonaGroup, and the face index lets a floor count
+ * faces without opening their private records. A face's veil archive rests in its island's custody (`veil-island-rest`),
+ * never here; the veil-archive record family below names only what a vessel retires.
  */
 
 import { mkdirSync, statSync } from "node:fs";
@@ -29,7 +29,7 @@ type RecordReader = typeof readCustodyRecord;
 const utf8 = new TextEncoder();
 const text = (bytes: Uint8Array): string => new TextDecoder().decode(bytes);
 
-/** A row that opened and does not hold its own shape: named, never read as absent. */
+/** A record that opened and does not hold its own shape: named, never read as absent. */
 function malformed(file: string): CustodyRecordUnavailable {
   return new CustodyRecordUnavailable("identity", file, "malformed");
 }
@@ -54,19 +54,19 @@ export function warnIfIdentityHomeOpen(): void {
 
 /**
  * Whether `personaGroup`'s anchors may land at `handleIndex`: refuses `anchors-face-mismatch` where the floor index binds that
- * face to another PersonaGroup. A founding and an admit ask this BEFORE their first row, so neither leaves a half-written act
+ * face to another PersonaGroup. A founding and an admit ask this BEFORE their first record, so neither leaves a half-written act
  * (an archive written, its anchors refused). A face so bound never takes another group's anchors: the holder's unlock reads a
  * face's anchors against its index entry, and a mismatched face never opens again.
  */
 export function requireAnchorsLand(personaGroup: string, handleIndex: number): void {
   const entry = readFaceIndexSync(larIdentityDir()).faces[handleIndex];
-  if (entry !== undefined && "fcid" in entry && entry.group !== null && entry.group !== personaGroupDigest(personaGroup)) {
+  if (entry !== undefined && "custodyId" in entry && entry.group !== null && entry.group !== personaGroupDigest(personaGroup)) {
     throw new Error(`anchors-face-mismatch: face h${handleIndex} stands under another PersonaGroup than this act's own; nothing was written`);
   }
 }
 
-/** Write ONE persona's anchor set (founding and admit both land it here). `handleIndex` names the face the row rests in,
- *  always: EACH ANCHORS ROW NAMES ITS FACE. Where the floor index already binds that face to a PersonaGroup, the anchors must
+/** Write ONE persona's anchor set (founding and admit both land it here). `handleIndex` names the face the record rests in,
+ *  always: EACH ANCHORS RECORD NAMES ITS FACE. Where the floor index already binds that face to a PersonaGroup, the anchors must
  *  name the same group, or the write refuses `anchors-face-mismatch` and nothing writes (a join that lands at another face's
  *  handle never hands that face its anchors). */
 export async function persistIdentityAnchors(anchors: IdentityAnchors, handleIndex: number): Promise<void> {
@@ -94,7 +94,7 @@ export async function loadIdentityAnchors(handleIndex = 0, read: RecordReader = 
 }
 
 /**
- * The anchored faces: every handle-index of a face standing UNLOCKED whose anchors row stands, ascending. Each face's anchors rest in
+ * The anchored faces: every handle-index of a face standing UNLOCKED whose anchors record stands, ascending. Each face's anchors rest in
  * that face's own directory, so no shared roster names them; a face that rests locked names itself through the floor index alone
  * (`listFaceOrdinals`) and its anchors read once it unlocks.
  */
@@ -109,22 +109,22 @@ export async function listAnchoredPersonas(read: RecordReader = readCustodyRecor
 /** Every handle index the floor index names a standing face at, ascending: the public list. Opens nothing. */
 export function listFaceOrdinals(): number[] {
   const out: number[] = [];
-  readFaceIndexSync(larIdentityDir()).faces.forEach((f, ordinal) => { if ("fcid" in f) out.push(ordinal); });
+  readFaceIndexSync(larIdentityDir()).faces.forEach((f, ordinal) => { if ("custodyId" in f) out.push(ordinal); });
   return out;
 }
 
 /** Each standing face's ordinal beside its custody id, off the floor index. */
-export function listFaceCustodyIds(): Array<{ readonly ordinal: number; readonly fcid: string }> {
-  const out: Array<{ ordinal: number; fcid: string }> = [];
-  readFaceIndexSync(larIdentityDir()).faces.forEach((f, ordinal) => { if ("fcid" in f) out.push({ ordinal, fcid: f.fcid }); });
+export function listFaceCustodyIds(): Array<{ readonly ordinal: number; readonly custodyId: string }> {
+  const out: Array<{ ordinal: number; custodyId: string }> = [];
+  readFaceIndexSync(larIdentityDir()).faces.forEach((f, ordinal) => { if ("custodyId" in f) out.push({ ordinal, custodyId: f.custodyId }); });
   return out;
 }
 
-/** The veil archive family's filename law: one row per PersonaGroup. */
+/** The veil archive family's filename law: one record per PersonaGroup. */
 export const VEIL_ARCHIVE_FILE = /^veil-archive-g([0-9a-f]{64})\.bin$/;
-/** One generation back: the row a face's last overwrite replaced, so a write can be reversed. Never more than one. */
+/** One generation back: the record a face's last overwrite replaced, so a write can be reversed. Never more than one. */
 export const VEIL_ARCHIVE_PREV_FILE = /^veil-archive-g([0-9a-f]{64})\.bin\.prev$/;
-/** A row an earlier custody's rehive moved aside because it held another identity's Archive, named by its own digest. */
+/** A record an earlier custody's rehive moved aside because it held another identity's Archive, named by its own digest. */
 export const VEIL_ARCHIVE_ASIDE_FILE = /^veil-archive-g([0-9a-f]{64})\.bin\.mismatch-([0-9a-f]{16})$/;
 
 /** One face's veil archive filename. */
@@ -144,7 +144,7 @@ export function veilArchivePrevFile(personaGroup: string): string {
 
 
 
-/** The node AnchorStore: the shore the PersonaVault carries. `save` writes the face's own anchors row;
+/** The node AnchorStore: the shore the PersonaVault carries. `save` writes the face's own anchors record;
  *  `list` names the unlocked faces that hold one. Every call reads or writes through the custody seat. */
 export const nodeAnchorStore: AnchorStore = {
   load: (handleIndex) => loadIdentityAnchors(handleIndex),

@@ -301,9 +301,9 @@ test("a matrix read from the plan job arrives from the tool that job runs, and f
   // RED: the wire cut at the output file, at the step's id, and at the job's own output.
   assert.throws(() => parseWorkflow(planned({ planRun: "node tools/held-out-cells.mjs matrix" }), { cells: twoCells }), /plan job never runs/);
   assert.throws(() => parseWorkflow(planned().replace("        id: cells\n", ""), { cells: twoCells }), /hands on no step's `matrix` output/);
-  assert.throws(() => parseWorkflow(planned().replace("steps.cells.outputs.matrix", "steps.cells.outputs.rows"), { cells: twoCells }), /hands on no step's `matrix` output/);
+  assert.throws(() => parseWorkflow(planned().replace("steps.cells.outputs.matrix", "steps.cells.outputs.vectors"), { cells: twoCells }), /hands on no step's `matrix` output/);
   // RED: any other dynamic matrix has no local reading.
-  assert.throws(() => parseWorkflow(planned().replace("needs.plan.outputs.matrix", "needs.other.outputs.rows"), { cells: twoCells }), /no local reading/);
+  assert.throws(() => parseWorkflow(planned().replace("needs.plan.outputs.matrix", "needs.other.outputs.vectors"), { cells: twoCells }), /no local reading/);
   assert.throws(() => parseWorkflow(planned(), { cells: () => [] }), /names no matrix cells/);
 });
 

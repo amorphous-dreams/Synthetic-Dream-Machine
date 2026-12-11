@@ -114,9 +114,9 @@ export async function floorMountSet(args: {
     if (engine !== opened.manifest.engine) {
       return island(cid, `engine-moved: the floor names engine ${opened.manifest.engine}, the island's core folds to ${engine ?? "(no core)"}; the engine stays behind its own cadence threshold`);
     }
-    const rows = Object.values(args.islandBlobs ?? {}).filter((b): b is CasBlobLike & { id: string } => typeof b?.id === "string")
+    const entries = Object.values(args.islandBlobs ?? {}).filter((b): b is CasBlobLike & { id: string } => typeof b?.id === "string")
       .map((b) => { const kind = (b as { readonly kind?: unknown }).kind; return { id: b.id, ...(typeof kind === "string" ? { kind } : {}) }; });
-    const offered = await resolveFloorOffering(opened.manifest, async (c) => args.readBytes(c), { required: floorRequiredBlobIds(Object.fromEntries(rows.map((r) => [r.id, r]))) });
+    const offered = await resolveFloorOffering(opened.manifest, async (c) => args.readBytes(c), { required: floorRequiredBlobIds(Object.fromEntries(entries.map((r) => [r.id, r]))) });
     if ("refusal" in offered) return island(cid, `${offered.refusal}: ${offered.reason}`);
     const blobs = offered.offering.blobs;
     return { reading: { source: "floor", manifest: cid }, cids: blobs.map((b) => b.sha256), ids: new Set([ENGINE_CORE_ID, ...bootSetIds(args.islandBlobs), ...blobs.map((b) => b.id)]) };

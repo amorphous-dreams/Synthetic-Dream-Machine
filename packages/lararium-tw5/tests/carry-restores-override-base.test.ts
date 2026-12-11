@@ -1,6 +1,6 @@
 /**
  * carry-restores-override-base — THE OVERRIDE BASE TRAVELS. A base rides the record's meta envelope and never projects,
- * so an export reads it by title (the override-bases read) and carries it on the working row, and the import's INGEST
+ * so an export reads it by title (the override-bases read) and carries it on the working entry, and the import's INGEST
  * carrier names it: the wave stamps it on the record it lands in the working layer, so canon's fresher-than-the-copy
  * warning still reads after a round trip.
  *

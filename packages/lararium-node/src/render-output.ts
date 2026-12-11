@@ -139,7 +139,7 @@ export function publishWikiRender(opts: {
     if (opts.files.length > 128) throw fault("render-count-budget", "the selection exceeds 128 files");
     const root = join(workspace, "rendered");
     if (existsSync(root) && (!lstatSync(root).isDirectory() || lstatSync(root).isSymbolicLink())) throw fault("render-path-symlink", "rendered/ must hold a real directory");
-    const rows: Array<{ name: string; bytes: number; digest: string; path: string; text: string; exists: boolean }> = [];
+    const lines: Array<{ name: string; bytes: number; digest: string; path: string; text: string; exists: boolean }> = [];
     const names = new Set<string>();
     let total = 0;
     for (const file of opts.files) {
@@ -164,14 +164,14 @@ export function publishWikiRender(opts: {
       const bytes = Buffer.byteLength(file.text, "utf8");
       total += bytes;
       if (total > 4_194_304) throw fault("render-byte-budget", "the selection exceeds four MiB");
-      rows.push({ name, bytes, digest: `sha256-${digest(file.text)}`, path, text: file.text, exists: existsSync(path) });
+      lines.push({ name, bytes, digest: `sha256-${digest(file.text)}`, path, text: file.text, exists: existsSync(path) });
     }
-    const receipt = digest(JSON.stringify({ rows: rows.map(({ name, digest }) => [name, digest]), skipped: opts.skipped, overwrite: opts.overwrite === true }));
+    const receipt = digest(JSON.stringify({ lines: lines.map(({ name, digest }) => [name, digest]), skipped: opts.skipped, overwrite: opts.overwrite === true }));
     const manifestName = `.manifest-${receipt}.json`;
     // A workspace inside any git work tree (a bound checkout, a linked worktree, a pool) fails closed unless git ignores the lot.
-    if (gitTreeOf(workspace) !== null && !gitIgnoresRendered(workspace, [...rows.map((row) => row.name), manifestName, ".stage-probe/probe.tmp"]))
+    if (gitTreeOf(workspace) !== null && !gitIgnoresRendered(workspace, [...lines.map((line) => line.name), manifestName, ".stage-probe/probe.tmp"]))
       throw fault("render-output-tracked-tree", "the workspace rests in a git work tree whose excludes leave rendered/ unignored; derived bytes never land there");
-    const prepared = JSON.stringify(rows.map(({ name, bytes, digest }) => ({ name, bytes, digest })));
+    const prepared = JSON.stringify(lines.map(({ name, bytes, digest }) => ({ name, bytes, digest })));
 
     // rendered/ opens once, by name under the held workspace, refusing a symlink; every later step descends from this handle.
     const openRoot = (): number | null => {
@@ -205,9 +205,9 @@ export function publishWikiRender(opts: {
         return prior;
       }
     }
-    for (const row of rows) {
-      if (row.exists && !opts.overwrite && digest(readFileSync(row.path, "utf8")) !== row.digest.slice(7))
-        throw fault("render-overwrite-refused", JSON.stringify(row.name));
+    for (const line of lines) {
+      if (line.exists && !opts.overwrite && digest(readFileSync(line.path, "utf8")) !== line.digest.slice(7))
+        throw fault("render-overwrite-refused", JSON.stringify(line.name));
     }
     const emitted: Array<{ name: string; bytes: number; digest: string }> = [];
     const answer = (outcome: "written" | "partial", refusal?: string): RenderManifest => ({
@@ -247,23 +247,23 @@ export function publishWikiRender(opts: {
         }
         return fd;
       };
-      for (const row of rows) {
-        const segments = row.name.split("/");
+      for (const line of lines) {
+        const segments = line.name.split("/");
         const leaf = segments.pop()!;
-        const label = JSON.stringify(row.name);
-        if (row.exists && !opts.overwrite) {
+        const label = JSON.stringify(line.name);
+        if (line.exists && !opts.overwrite) {
           const parent = dirOf(segments, label);
           const standingText = readAt(parent, leaf, label);
-          if (standingText === null || digest(standingText) !== row.digest.slice(7)) throw fault("render-overwrite-refused", label);
-          emitted.push({ name: row.name, bytes: row.bytes, digest: row.digest }); continue;
+          if (standingText === null || digest(standingText) !== line.digest.slice(7)) throw fault("render-overwrite-refused", label);
+          emitted.push({ name: line.name, bytes: line.bytes, digest: line.digest }); continue;
         }
-        opts.beforeWrite?.(row.name);
+        opts.beforeWrite?.(line.name);
         const parent = dirOf(segments, label);
         const temp = `${randomUUID()}.tmp`;
         const tempFd = openSync(at(stageFd, temp), constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW, 0o600);
         let tempStat: Stats;
         try {
-          writeAll(tempFd, row.text);
+          writeAll(tempFd, line.text);
           tempStat = fstatSync(tempFd);
         } finally { closeSync(tempFd); }
         try {
@@ -281,7 +281,7 @@ export function publishWikiRender(opts: {
           if (landed && sameNode(landed, tempStat)) unlinkSync(at(parent, leaf));
           throw fault("render-path-symlink", label);
         }
-        emitted.push({ name: row.name, bytes: row.bytes, digest: row.digest });
+        emitted.push({ name: line.name, bytes: line.bytes, digest: line.digest });
       }
       const complete = answer("written");
       const manifestFd = openSync(at(rootFd, manifestName), constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW, 0o644);

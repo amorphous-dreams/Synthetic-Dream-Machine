@@ -19,7 +19,6 @@ import { restEvery, restingRepo } from "./resting-repo.js";
 import {
   computePluginsCid,
   GENESIS_CID_ENGINE_TIDDLER,
-  GENESIS_CID_GRAMMAR_TIDDLER,
   GENESIS_CID_PLUGINS_TIDDLER,
   type GenesisSeed,
 } from "@lararium/mesh/genesis-doc";
@@ -76,7 +75,6 @@ function seedMinimalGenesis(): void {
     blobs: {},
     tiddlers: {
       [GENESIS_CID_ENGINE_TIDDLER]: { tiddler: { cid: "e".repeat(64) } },
-      [GENESIS_CID_GRAMMAR_TIDDLER]: { tiddler: { cid: "b".repeat(64) } },
       [GENESIS_CID_PLUGINS_TIDDLER]: { tiddler: { cid: computePluginsCid([]) } },
     },
   };
@@ -231,7 +229,6 @@ describe("runNexusPublishPlugins — immutable offering boundary (H3, F2-3)", ()
       blobs: {},
       tiddlers: {
         [GENESIS_CID_ENGINE_TIDDLER]: { tiddler: { cid: "e".repeat(64) } },
-        [GENESIS_CID_GRAMMAR_TIDDLER]: { tiddler: { cid: "b".repeat(64) } },
         [GENESIS_CID_PLUGINS_TIDDLER]: { tiddler: { cid: computePluginsCid([]) } },
       },
     };
@@ -268,7 +265,6 @@ describe("runNexusPublishPlugins — immutable offering boundary (H3, F2-3)", ()
       blobs: { [bootBlobId]: { id: bootBlobId, sha256: "f".repeat(64), mimeType: "application/json", version: "v1" } },
       tiddlers: {
         [GENESIS_CID_ENGINE_TIDDLER]: { tiddler: { cid: "e".repeat(64) } },
-        [GENESIS_CID_GRAMMAR_TIDDLER]: { tiddler: { cid: "b".repeat(64) } },
         [GENESIS_CID_PLUGINS_TIDDLER]: { tiddler: { cid: computePluginsCid([]) } },
       },
     };

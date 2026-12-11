@@ -9,15 +9,15 @@
  *             `controllerchange`, and then stands as the page's controller.
  *   CONTROL   a page already controlled stands its broker at once.
  *
- * AN ASK READS AS AN ASK. A boot may ask a person twice in a row (a founding's place card, then its first passphrase), and the
- * ceremony's window closes between the two. The page's notice and its boot status row carry the whole signal that the vessel
- * waits on the person, so each ask names itself on its own button and the status row says who the boot waits on.
+ * AN ASK READS AS AN ASK. A boot may ask a person twice in a line (a founding's place card, then its first passphrase), and the
+ * ceremony's window closes between the two. The page's notice and its boot status line carry the whole signal that the vessel
+ * waits on the person, so each ask names itself on its own button and the status line says who the boot waits on.
  *
  *   CP2 RED   each ask kind's button names that ask; no two kinds share a label.
- *   CP3 RED   while an ask stands, the boot status row says it waits on the person and names the ask; a second ask after the
- *             first settles re-words it; the last settle hands the row back to the boot. The row carries no `warn` or `err`
+ *   CP3 RED   while an ask stands, the boot status line says it waits on the person and names the ask; a second ask after the
+ *             first settles re-words it; the last settle hands the line back to the boot. The line carries no `warn` or `err`
  *             class (a harness reads those as a verdict).
- *   CONTROL   a page with no broker paints the refusal and no button, and the status row never says it waits on the person;
+ *   CONTROL   a page with no broker paints the refusal and no button, and the status line never says it waits on the person;
  *             a status another hand wrote while the ask stood stays as written.
  *
  * THE PAGE SAYS WHICH ASKS STILL STAND. The console door's `vessel read` names every ask the page shows, read off the notices
@@ -32,7 +32,7 @@
  *   CP5 RED   the reset ask's button names the reset and shares its label with no other kind; pressing it opens the ceremony
  *             document at `#reset=<askId>` in a window with no opener; a second reset ask answers the standing one's id and
  *             paints no second notice; the notice reads among the standing asks; "not now" takes it down.
- *   CONTROL   the boot status row never says the boot waits on a reset: the vessel boots on beneath it.
+ *   CONTROL   the boot status line never says the boot waits on a reset: the vessel boots on beneath it.
  *   CP6 RED   THE PAGE RECORDS THE RESET ASK IT RAISES, and the ceremony burns for no other (#/the-reset): painting the ask
  *             writes `lares:reset-ask:<id>` to the origin's record; each press writes it again before the ceremony opens;
  *             "not now" forgets it. A page whose storage withholds itself paints the refusal `reset-unrecorded` with no
@@ -107,10 +107,10 @@ test("CP1b RED a page whose registration stands active and controls it not (revi
   expect(later).toEqual({ worker: sw });
 });
 
-/** A page as the vessel's boot leaves it: the status row inside the vessel panel, mid-boot. */
+/** A page as the vessel's boot leaves it: the status line inside the vessel panel, mid-boot. */
 function bootPage(): { doc: Document; status: HTMLElement } {
   const doc = document.implementation.createHTMLDocument("vessel");
-  doc.body.innerHTML = '<main><div id="vessel"><div class="row"><span class="k">status</span><span class="v" id="status">booting…</span></div></div></main>';
+  doc.body.innerHTML = '<main><div id="vessel"><div class="line"><span class="k">status</span><span class="v" id="status">booting…</span></div></div></main>';
   return { doc, status: doc.getElementById("status")! };
 }
 const KINDS = ["unlock", "bind-first", "clear", "ward", "card"] as const;
@@ -132,13 +132,13 @@ test("CP2 RED each ask kind names itself on its button, and no two kinds share a
   expect(labels.get("unlock")).toBe("open the unlock ceremony");
 });
 
-test("CP3 RED a standing ask turns the boot status row to the person, a second ask re-words it, and the last settle hands the row back", async () => {
+test("CP3 RED a standing ask turns the boot status line to the person, a second ask re-words it, and the last settle hands the line back", async () => {
   const { doc, status } = bootPage();
   const card = askOf("card", 1), bind = askOf("bind-first", 2);
   paintCeremonyAsk(doc, card, doors(standing()));
-  expect(status.textContent, "the row says the boot waits on the person").toMatch(/^waiting on you/);
+  expect(status.textContent, "the line says the boot waits on the person").toMatch(/^waiting on you/);
   expect(status.textContent).toContain("place card");
-  expect([...status.classList], "no verdict class rides a waiting row").toEqual(["v", "ask"]);
+  expect([...status.classList], "no verdict class rides a waiting line").toEqual(["v", "ask"]);
   const first = status.textContent;
   settleCeremonyAsk(doc, card.askId);
   expect(status.textContent, "between two asks the boot runs on").toBe("booting…");
@@ -152,7 +152,7 @@ test("CP3 RED a standing ask turns the boot status row to the person, a second a
   expect(status.textContent).toBe("booting…");
 });
 
-test("CONTROL a page with no broker paints the refusal with no button and no waiting row; a status another hand wrote stays as written", async () => {
+test("CONTROL a page with no broker paints the refusal with no button and no waiting line; a status another hand wrote stays as written", async () => {
   const { doc, status } = bootPage();
   const refused: string[] = [];
   paintCeremonyAsk(doc, askOf("unlock"), doors(Promise.resolve({ refusal: "ceremony-broker-absent" }), refused));
@@ -169,7 +169,7 @@ test("CONTROL a page with no broker paints the refusal with no button and no wai
   settleCeremonyAsk(live.doc, ask.askId);
   expect(live.status.textContent, "the settle never overwrites a verdict").toBe("the vessel ended");
   expect(live.status.className).toBe("v err");
-  // A live page holds no boot status row at all (the vessel panel repainted): an ask there paints its notice alone.
+  // A live page holds no boot status line at all (the vessel panel repainted): an ask there paints its notice alone.
   live.doc.getElementById("vessel")!.replaceChildren();
   expect(() => { paintCeremonyAsk(live.doc, askOf("ward", 4), doors(standing())); settleCeremonyAsk(live.doc, askOf("ward", 4).askId); }).not.toThrow();
 });
@@ -193,7 +193,7 @@ test("CP4 RED the page names every ask it still shows: its kind, and whether its
   expect(standingAsks(doc).map((a) => a.kind)).toEqual(["ward", "bind-first"]);
 });
 
-test("CP5 RED the reset ask names itself, opens the ceremony at #reset=<askId> with no opener, stands once, and never words the boot row", () => {
+test("CP5 RED the reset ask names itself, opens the ceremony at #reset=<askId> with no opener, stands once, and never words the boot line", () => {
   const { doc, status } = bootPage();
   const RESET = "00000000-0000-4000-8000-0000000000aa";
   const opened: string[][] = [];
@@ -207,7 +207,7 @@ test("CP5 RED the reset ask names itself, opens the ceremony at #reset=<askId> w
     paintCeremonyAsk(other.doc, askOf(kind), doors(standing()));
     expect(other.doc.querySelector<HTMLElement>(".ceremony-ask button.ceremony-open")!.textContent, `${kind} carries another label`).not.toBe(button.textContent);
   }
-  // CONTROL: the vessel boots on beneath a reset ask, so the boot row keeps its own words.
+  // CONTROL: the vessel boots on beneath a reset ask, so the boot line keeps its own words.
   expect(status.textContent).toBe("booting…");
   expect(opened, "painting opens nothing: the person's press does").toEqual([]);
   button.click();

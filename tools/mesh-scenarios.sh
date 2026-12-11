@@ -41,7 +41,7 @@ cd "$(dirname "$0")/.."
 # ── THE ONE TABLE OF SCENARIOS ──────────────────────────────────────────────────────────────────
 # Every reader takes the scenario names from here: the argument check, the `all` walk, the unknown-name
 # refusal, and the held-out workflow's matrix (`tools/held-out-cells.mjs` reads `--list`). A scenario a
-# hand adds below and forgets here refuses as unknown on its first run, and a row here with no
+# hand adds below and forgets here refuses as unknown on its first run, and a record here with no
 # `run_<name>` function fails that cell by name.
 #
 # The second column holds the scenario's own wall time on a hosted runner, in seconds, as last measured.
@@ -1654,11 +1654,11 @@ run_climb() {
 # ── ② THE SEAL AT REST, IN THE SHAPES A UNIT TEST CANNOT REACH ───────────────────────────────────
 # The unit suites drive the sealed writer and the custody holder IN-PROCESS under `mkdtemp`: no container, no
 # CLI process, no boot path. This reading walks what only a booted vessel can show: a founded vessel's identity
-# rows rest under the vessel key's seal on the volume itself, the staged boot's unlock lands (the boot line names
+# records rest under the vessel key's seal on the volume itself, the staged boot's unlock lands (the boot line names
 # the door's own return code), and the doors a caller might still reach for answer as they should.
 # COVERS: private/seed/unfed
 run_seal() {
-  say "SEAL — a founded vessel's identity rows rest sealed under the vessel key"
+  say "SEAL — a founded vessel's identity records rest sealed under the vessel key"
   clear_all
   local LARES="node packages/lares-cli/dist/src/bin/lares.js"
 
@@ -1667,20 +1667,20 @@ run_seal() {
      && up_and_answering lararium-a; then ok
   else bad "no lararium answering"; dump_boot_failure lararium-a; clear_all; return; fi
 
-  # ★ THE READING. Each row of the founding's sealed family carries the vessel key's seal frame at rest: the
+  # ★ THE READING. Each record of the founding's sealed family carries the vessel key's seal frame at rest: the
   # frame's own magic leads the file. A bare archive would lead with keyhive's bytes. No vessel-wide Keyhive archive stands.
   step "★ the anchors, the roster line and the veil archive lead with their face's seal ★"
-  local ROW HEAD BARE="" VEIL_ROWS
-  VEIL_ROWS=$($COMPOSE exec -T lararium-a sh -c 'ls -1 /state/hearth/identity/faces/*/ 2>/dev/null' 2>/dev/null | tr -d '\r' | grep -E '^veil-archive-g[0-9a-f]{64}\.bin$' || true)
-  [ -n "$VEIL_ROWS" ] || BARE=" veil-archive-g<64 lowercase hex>.bin (missing)"
-  ROSTER_ROW=$($COMPOSE exec -T lararium-a sh -c 'ls -1A /state/hearth/identity/faces/*/ 2>/dev/null' 2>/dev/null | tr -d '\r' | grep -E '^\.persona-roster-h0\.json$' | head -1 || true)
-  [ -n "$ROSTER_ROW" ] || BARE="$BARE persona-roster-h0 (missing)"
-  for ROW in anchors-h0.json $ROSTER_ROW $VEIL_ROWS; do
-    HEAD=$($COMPOSE exec -T lararium-a sh -c "head -c 14 /state/hearth/identity/faces/*/$ROW 2>/dev/null" 2>/dev/null | tr -d '\r')
-    [ "$HEAD" = "lares-fck-seal" ] || BARE="$BARE $ROW"
+  local RECORD HEAD BARE="" VEIL_RECORDS
+  VEIL_RECORDS=$($COMPOSE exec -T lararium-a sh -c 'ls -1 /state/hearth/identity/faces/*/ 2>/dev/null' 2>/dev/null | tr -d '\r' | grep -E '^veil-archive-g[0-9a-f]{64}\.bin$' || true)
+  [ -n "$VEIL_RECORDS" ] || BARE=" veil-archive-g<64 lowercase hex>.bin (missing)"
+  ROSTER_RECORD=$($COMPOSE exec -T lararium-a sh -c 'ls -1A /state/hearth/identity/faces/*/ 2>/dev/null' 2>/dev/null | tr -d '\r' | grep -E '^\.persona-roster-h0\.json$' | head -1 || true)
+  [ -n "$ROSTER_RECORD" ] || BARE="$BARE persona-roster-h0 (missing)"
+  for RECORD in anchors-h0.json $ROSTER_RECORD $VEIL_RECORDS; do
+    HEAD=$($COMPOSE exec -T lararium-a sh -c "head -c 14 /state/hearth/identity/faces/*/$RECORD 2>/dev/null" 2>/dev/null | tr -d '\r')
+    [ "$HEAD" = "lares-fck-seal" ] || BARE="$BARE $RECORD"
   done
   if [ -z "$BARE" ]; then ok
-  else bad "rows that do not lead with their key's seal:$BARE"; fi
+  else bad "records that do not lead with their key's seal:$BARE"; fi
 
   # THE STAGED UNLOCK. Every boot rests at the floor; a staged container opens through the test door, and the
   # boot script prints the door's return code. A scenario that read `answering` alone would call a vessel still
@@ -1692,9 +1692,9 @@ run_seal() {
     printf '      %s\n' "$($COMPOSE logs lararium-a 2>&1 | grep -E 'custody' | tail -3 | cut -c1-200)"
   fi
 
-  # ONE READING OF EACH FILE. `vault status` derives every row from the carrier table: a hot or cold row that reads
-  # anything but sealed prints as a fault, and a private file no row names prints by name.
-  step "★ \`vault status\` reads no row at fault and no private file outside the carrier table ★"
+  # ONE READING OF EACH FILE. `vault status` derives every record from the carrier table: a hot or cold record that reads
+  # anything but sealed prints as a fault, and a private file no record names prints by name.
+  step "★ \`vault status\` reads no record at fault and no private file outside the carrier table ★"
   local ST
   ST=$($COMPOSE exec -T lararium-a $LARES vault status json=true 2>&1)
   if printf '%s' "$ST" | grep -qF '"outside":[]' && printf '%s' "$ST" | grep -qF '"reading":"sealed"' && ! printf '%s' "$ST" | grep -qF '"fault":true'; then ok
@@ -1796,7 +1796,7 @@ run_title() {
     # THREE SPEAKER-AIMS WENT IN; ALL THREE MUST READ BACK. A processor that stripped one and kept two
     # would satisfy any check that only asked whether the record survived.
     local N
-    # Count in the carrier's own text (`data.meme.text`), never in the has line or a slot row, which may quote a body line.
+    # Count in the carrier's own text (`data.meme.text`), never in the has line or a slot record, which may quote a body line.
     N=$(printf '%s' "$CGET" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{process.stdout.write(String(JSON.parse(s).data?.meme?.text??""))}catch{}})' | grep -oE 'lar://[a-z]+:[a-z]+@[a-z.]+' | wc -l | tr -d ' ')
     if [ "${N:-0}" -ge 3 ]; then ok
     else bad "only ${N} of 3 body-borne speaker-aims read back — the body was altered"; fi
@@ -2151,7 +2151,7 @@ walk_scenario() {
     *)
       local fn="run_${1//-/_}"
       if declare -F "$fn" >/dev/null; then "$fn"
-      else say "${1^^}"; step "the scenario table names a walk"; bad "no function $fn stands for the table row \"$1\""; fi
+      else say "${1^^}"; step "the scenario table names a walk"; bad "no function $fn stands for the table record \"$1\""; fi
       ;;
   esac
 }

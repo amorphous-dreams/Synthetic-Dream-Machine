@@ -12,7 +12,7 @@
  *     `data-lar-value-rev` (the island's revision of that descriptor, rising across every field this worker
  *     stands). It never writes the child text and never the node's value: the live value belongs to the page,
  *     which reconciles from the descriptor only while it holds no newer revision of its own
- *     (dreamdom#/what-a-sink-keeps, the textarea revert row).
+ *     (dreamdom#/what-a-sink-keeps, the textarea revert entry).
  *   - `getText` reads the value the page last sent (a sense or a commit lands it on the node TW5 reads).
  *   - `getSelectionRange` reads the pair the last toolbar act carried (`selection` beside `wholeValue`); a text
  *     operation runs TW5's own operation module over that pair, and `executeTextOperation` records the whole value

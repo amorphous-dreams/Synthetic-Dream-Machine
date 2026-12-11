@@ -86,9 +86,9 @@ class _PinDaemon:
         if f == LAW_PINS_FILTER:
             return {"titles": pins, "total": len(pins), "next": None}
         if f == LAW_INDEX_FILTER:
-            rows = [{"title": t, "fields": {} if t == BOOT else {"role": f"the  role\nof {t.rsplit('/', 1)[-1]}"}}
+            entries = [{"title": t, "fields": {} if t == BOOT else {"role": f"the  role\nof {t.rsplit('/', 1)[-1]}"}}
                     for t in pins + [t for t in LAW if t not in pins]]
-            return {"rows": rows, "total": len(rows), "next": None}
+            return {"entries": entries, "total": len(entries), "next": None}
         m = re.fullmatch(r"\[lares\.law\[\]match\[(.+?)\]\]", f)
         if m:
             return {"titles": [m.group(1)] if m.group(1) in STANDING else [], "total": 0, "next": None}
@@ -147,7 +147,7 @@ def _act():
 
 def test_the_law_acts_run_by_address_through_act(daemon):
     out = _act()(address=LAW_ACTS["law_index"], args={"limit": 10})
-    assert [r["title"] for r in out["rows"]] == [BOOT, MU_ROOT, *MU, *LAW]
+    assert [r["title"] for r in out["entries"]] == [BOOT, MU_ROOT, *MU, *LAW]
     assert daemon.lines[0]["verb"] == "call"
     assert daemon.lines[0]["args"] == {"verb": LAW_ACTS["law_index"], "params": {"limit": 10}, "surface": "mcp"}
     pinned = _act()(address=LAW_ACTS["law_pin"], args={"uri": LAW[1]})
@@ -173,9 +173,9 @@ def test_the_filters_ride_as_calls_to_the_canon_functions_and_carry_no_body():
 def test_law_index_answers_pins_first_marked_then_the_law_by_title(daemon):
     out = _tools()["law_index"](limit=10, after="3.abc")
     assert out["pins"] == [BOOT, MU_ROOT, *MU]
-    assert [r["title"] for r in out["rows"]] == [BOOT, MU_ROOT, *MU, *LAW]
-    assert [r["pinned"] for r in out["rows"]] == [True, True, True, True, False, False]
-    assert out["rows"][4]["description"] == "the role of drift-ward" and out["rows"][0]["description"] == ""
+    assert [r["title"] for r in out["entries"]] == [BOOT, MU_ROOT, *MU, *LAW]
+    assert [r["pinned"] for r in out["entries"]] == [True, True, True, True, False, False]
+    assert out["entries"][4]["description"] == "the role of drift-ward" and out["entries"][0]["description"] == ""
     assert out["filter"] == LAW_INDEX_FILTER and out["total"] == 6 and out["next"] is None
     index = next(ln for ln in daemon.lines if ln["args"].get("filter") == LAW_INDEX_FILTER)
     assert index["verb"] == "wiki-filter"

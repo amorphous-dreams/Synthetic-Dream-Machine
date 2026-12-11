@@ -2,12 +2,12 @@
  * vessel-sessions — each page port opens a session the tab admits by its OWN unlock, and the face's last admitted session
  * closing returns the vessel to its floor (browser-vessel-lift slice 3 part i; session-contract#/how-a-session-ends).
  *
- *   VS1 RED: of two tabs, B with no unlock reads no sealed row and signs nothing (`session-unadmitted`).
+ *   VS1 RED: of two tabs, B with no unlock reads no sealed record and signs nothing (`session-unadmitted`).
  *       CONTROL: A, admitted by its own unlock, reaches the lit vessel.
  *   VS2 RED: B admits by its OWN unlock (the house asks B though A's unlock already holds the key); B closes and A still
  *       works; A then closes and the lock runs: the act in flight ends (`lock-ended`), the vessel flushes and comes down,
  *       the content-key holder locks, the tree key gets overwritten, no key stands (the census reads none), the floor reads
- *       `floor`, a sealed row refuses `sealed-locked`, and a reopened tab asks again.
+ *       `floor`, a sealed record refuses `sealed-locked`, and a reopened tab asks again.
  *   VS3 RED: an abrupt tab loss (its worker killed, no close) still drops its session through the lifetime lock, and the
  *       last one's drop runs the lock. CONTROL: a tab that stays keeps its session.
  *       RED: the house's own liveness budget drops a silent session after its sweeps; CONTROL: a heard one stays.
@@ -98,7 +98,7 @@ async function until(what: string, test: () => boolean, ms = 10_000): Promise<vo
 }
 
 describe("each tab admits its own session", () => {
-  test("VS1 of two tabs, B with no unlock reads no sealed row and signs nothing — CONTROL: A, admitted by its own unlock, reaches the vessel", async () => {
+  test("VS1 of two tabs, B with no unlock reads no sealed record and signs nothing — CONTROL: A, admitted by its own unlock, reaches the vessel", async () => {
     const idbName = await sealedVessel("two-tabs");
     const { v, light } = fakeVessel();
     const house = await stand(idbName, light);
@@ -112,7 +112,7 @@ describe("each tab admits its own session", () => {
     expect(() => house.require(b.sessionId)).toThrow(/session-unadmitted/);
     let ran = false;
     await expect(house.act(b.sessionId, async () => { ran = true; return readKeystoreRecord(idbName, "floor-rest"); })).rejects.toMatchObject({ refusal: "session-unadmitted" });
-    expect(ran, "B's act never runs, so it reads no sealed row and signs nothing").toBe(false);
+    expect(ran, "B's act never runs, so it reads no sealed record and signs nothing").toBe(false);
     expect(b.admission).toBe("unadmitted");
     expect(house.census()).toMatchObject({ floor: "lit", sessions: 2, admitted: 1 });
   }, SLOW);

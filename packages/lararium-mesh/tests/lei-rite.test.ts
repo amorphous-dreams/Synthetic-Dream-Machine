@@ -21,17 +21,17 @@ const GROUP = "face-group", HEAD = "a".repeat(40), TREE = "b".repeat(40), BRANCH
 const keyed = async (n: number) => ({ key: await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(n)), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(n)) });
 const ONE_DEVICE = { accepts: () => true };
 
-function wikiPort(): SwarmWikiPort & { rows: Map<string, string> } {
-  const rows = new Map<string, string>();
-  return { rows, read: async (t) => rows.get(t) ?? null, write: async (t, text) => { rows.set(t, text); }, writeNew: async (t, text) => { if (rows.has(t)) return false; rows.set(t, text); return true; },
-    list: async (prefix) => [...rows.keys()].filter((t) => t.startsWith(prefix)) };
+function wikiPort(): SwarmWikiPort & { tiddlers: Map<string, string> } {
+  const tiddlers = new Map<string, string>();
+  return { tiddlers, read: async (t) => tiddlers.get(t) ?? null, write: async (t, text) => { tiddlers.set(t, text); }, writeNew: async (t, text) => { if (tiddlers.has(t)) return false; tiddlers.set(t, text); return true; },
+    list: async (prefix) => [...tiddlers.keys()].filter((t) => t.startsWith(prefix)) };
 }
 
 async function fixture() {
   const hand = await keyed(1), vessel = await keyed(2);
   const trust = { hand: (k: string) => k === hand.key, vessel: (k: string) => k === vessel.key };
   const wiki = wikiPort();
-  /** A hand-signed lei of one rite, at its own row; hands back the record and its cid. */
+  /** A hand-signed lei of one rite, at its own tiddler; hands back the record and its cid. */
   const issue = async (rite: "push" | "kukulu" | "keep") => {
     const lei = await signSwarmAct({ act: "lei", group: GROUP, rite, reach: "head", branch: BRANCH, head: HEAD, after: null }, hand);
     await putSwarmAct(wiki, swarmLeiRecordTitle(rite, BRANCH, swarmActCid(lei)), lei);
@@ -70,7 +70,7 @@ describe("lei-rite-separates-powers", () => {
     expect(swarmLeiTitle("push", BRANCH)).toBe("$:/lares/swarm/lei/push/feature%2Fx");
     expect(swarmLeiTitle("kukulu", BRANCH)).toBe("$:/lares/swarm/lei/kukulu/feature%2Fx");
     const moved = swarmLeiRecordTitle("kukulu", BRANCH, cid);
-    f.wiki.rows.set(moved, JSON.stringify(lei));
+    f.wiki.tiddlers.set(moved, JSON.stringify(lei));
     expect(await readSwarmRecord(f.wiki, moved, f.trust, GROUP)).toEqual({ ok: false, refusal: "title" });
     expect(await readLei(f.wiki, { rite: "kukulu", branch: BRANCH, head: HEAD }, f.trust, GROUP, ONE_DEVICE)).toEqual({ ok: false, refusal: "title" });
     expect(await readSwarmRecord(f.wiki, swarmLeiRecordTitle("push", BRANCH, cid), f.trust, GROUP)).toMatchObject({ ok: true });
@@ -140,9 +140,9 @@ describe("the door issues a lei under its rite", () => {
     for (const rite of [undefined, "merge", ""]) {
       await expect(swarmCommand({ action: "lei-kui", rite, branch: BRANCH, head: HEAD, after: null } as never, s.deps), String(rite)).rejects.toMatchObject({ code: "swarm-lei-malformed" });
     }
-    expect([...s.wiki.rows.keys()]).toEqual([]);
+    expect([...s.wiki.tiddlers.keys()]).toEqual([]);
     expect(await swarmCommand({ action: "lei-kui", rite: "kukulu", reach: "head", branch: BRANCH, head: HEAD, after: null }, s.deps)).toEqual({ rite: "kukulu", branch: BRANCH, reach: "head", head: HEAD, lei: expect.stringMatching(/^[0-9a-f]{64}$/) });
-    expect([...s.wiki.rows.keys()].every((t) => t.startsWith(`${swarmLeiTitle("kukulu", BRANCH)}/`))).toBe(true);
+    expect([...s.wiki.tiddlers.keys()].every((t) => t.startsWith(`${swarmLeiTitle("kukulu", BRANCH)}/`))).toBe(true);
   });
 
   test("RED: a kukulu lei the door issued shows standing for kukulu and absent for push, and each rite keeps its own chain; CONTROL: a push lei issued beside it starts at null", async () => {

@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "invariant law: the GATE-NATIVE pull a carriage is handed (`carriageCap` `pullFlow`) — one dial per (peer, Nexus) on the floor tier, at the floor pin the reader's own pair index holds for that peer at that Nexus, presenting what this vessel stands as there, verified against the publisher key the carried dial names. The pin never comes off the wire or the dial entry. A peer this vessel holds no pin for is not dialed at all; a Nexus it can present nothing at is skipped by name. This is the proven gate-native caller that flips carriage peering open (the shut-routes house ruling, stable-founding-road #/rulings)."
 source-file   = "packages/lararium-mesh/src/carriage-pull.ts"
-source-sha256 = "sha256:d1b87ba14703b82385316dd2640e6d01c1321ed16bc19f1b4ea1446314e66519"
+source-sha256 = "sha256:dada6183dfad77239a71efad4d2097157f2a2bfa97afb92067e43024ef5c1d9b"
 title         = "lar:///ha.ka.ba/lararium/mesh/carriage-pull"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/carriage-pull"
@@ -72,6 +72,6 @@ quiet time makes no pull, and `pullOnce` carries the person's explicit act.
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/place-floor-pin`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/node/herm-carriage`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;IeIP3SuBOXF8j3c61iluZvLU7SbhzcBoDrK7JULiFv0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;nzTq1bhUdVx8upvXKL2NRK4O1-X9P6cKPYL5WUxOnbg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

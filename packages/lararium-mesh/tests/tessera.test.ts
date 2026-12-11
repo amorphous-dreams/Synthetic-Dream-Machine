@@ -20,10 +20,10 @@ const ONE_DEVICE = { accepts: () => true };
 async function fixture() {
   const hand = await keyed(1), vessel = await keyed(2), outsider = await keyed(4);
   const trust = { hand: (k: string) => k === hand.key, vessel: (k: string) => k === vessel.key };
-  const rows = new Map<string, string>();
-  const wiki: SwarmWikiPort = { read: async (t) => rows.get(t) ?? null, write: async (t, x) => { rows.set(t, x); }, writeNew: async (t, x) => (rows.has(t) ? false : (rows.set(t, x), true)),
-    list: async (prefix) => [...rows.keys()].filter((t) => t.startsWith(prefix)) };
-  /** A hand-signed lei at its own row; hands back its cid. */
+  const tiddlers = new Map<string, string>();
+  const wiki: SwarmWikiPort = { read: async (t) => tiddlers.get(t) ?? null, write: async (t, x) => { tiddlers.set(t, x); }, writeNew: async (t, x) => (tiddlers.has(t) ? false : (tiddlers.set(t, x), true)),
+    list: async (prefix) => [...tiddlers.keys()].filter((t) => t.startsWith(prefix)) };
+  /** A hand-signed lei at its own tiddler; hands back its cid. */
   const kui = async (rite: "push" | "kukulu", terms: Record<string, unknown>, after: string | null = null): Promise<string> => {
     const lei = await signSwarmAct({ act: "lei", group: GROUP, rite, branch: BRANCH, after, ...terms } as unknown as SwarmBodyParts, hand);
     await putSwarmAct(wiki, swarmLeiRecordTitle(rite, BRANCH, swarmActCid(lei)), lei);
@@ -31,8 +31,8 @@ async function fixture() {
   };
   const begin = (head = HEAD, spender = vessel) => beginRite(wiki, { rite: "kukulu", branch: BRANCH, head, tree: TREE }, trust, GROUP, spender, ONE_DEVICE);
   const land = (tessera: string, head = HEAD, lander = vessel) => landRite(wiki, { tessera, head }, trust, GROUP, lander);
-  const halves = () => [...rows.keys()].filter((t) => t.includes("/tessera/"));
-  return { hand, vessel, outsider, trust, wiki, rows, kui, begin, land, halves };
+  const halves = () => [...tiddlers.keys()].filter((t) => t.includes("/tessera/"));
+  return { hand, vessel, outsider, trust, wiki, tiddlers, kui, begin, land, halves };
 }
 
 describe("rite-refuses-without-lei", () => {
@@ -45,7 +45,7 @@ describe("rite-refuses-without-lei", () => {
     const cid = await f.kui("kukulu", { reach: "wide", returns: 2 });
     const begun = await f.begin();
     expect(begun).toMatchObject({ lei: cid, n: 1, rite: "kukulu", tessera: tesseraOf({ lei: cid, n: 1 }) });
-    expect(f.rows.has(swarmLeiReturnedTitle(cid, 1))).toBe(true);
+    expect(f.tiddlers.has(swarmLeiReturnedTitle(cid, 1))).toBe(true);
   });
 
   test("RED: a lei pinned to another head, and a spender that holds no vessel role each begin nothing; CONTROL: no half rests after any of them", async () => {
@@ -74,7 +74,7 @@ describe("rite-landed-names-begun", () => {
     await expect(f.land("9".repeat(64))).rejects.toMatchObject({ code: "rite-begun-absent" });
     const begun = await f.begin();
     await expect(f.land(begun.tessera, HEAD, f.outsider)).rejects.toMatchObject({ code: "rite-land-role" });
-    expect(f.rows.has(swarmTesseraTitle(begun.tessera, "host"))).toBe(false);
+    expect(f.tiddlers.has(swarmTesseraTitle(begun.tessera, "host"))).toBe(false);
     const landed = await f.land(begun.tessera);
     expect(landed).toMatchObject({ tessera: begun.tessera, rite: "kukulu", begun: begun.begun, par: true });
     const host = await readSwarmRecord(f.wiki, swarmTesseraTitle(begun.tessera, "host"), f.trust, GROUP);
@@ -125,7 +125,7 @@ describe("wake-reads-unmatched-half-red", () => {
     const f = await fixture();
     await f.kui("kukulu", { reach: "wide", returns: 3 });
     const forged = await f.begin(), crossed = await f.begin(), lone = "7".repeat(64);
-    f.rows.set(swarmTesseraTitle(forged.tessera, "host"), "not a record");
+    f.tiddlers.set(swarmTesseraTitle(forged.tessera, "host"), "not a record");
     const wrong = await signSwarmAct({ act: "rite-landed", group: GROUP, rite: "kukulu", tessera: crossed.tessera, begun: forged.begun, head: HEAD }, f.vessel);
     await putSwarmAct(f.wiki, swarmTesseraTitle(crossed.tessera, "host"), wrong);
     await putSwarmAct(f.wiki, swarmTesseraTitle(lone, "host"), await signSwarmAct({ act: "rite-landed", group: GROUP, rite: "kukulu", tessera: lone, begun: "8".repeat(64), head: HEAD }, f.vessel));
@@ -138,7 +138,7 @@ describe("wake-reads-unmatched-half-red", () => {
 /**
  * KŪKULU SURVIVES A CTRL+C (gate 2, the second read): a begin binds the image it raises, so a landing over another image never
  * reads par; a return claimed and never rested as a guest half is reused by the next begin at the same head and tree, never a
- * second return; and a pending half reads by its raw rows (a shut or rehived face's too).
+ * second return; and a pending half reads by its raw tiddlers (a shut or rehived face's too).
  */
 describe("kukulu-binds-its-image-and-spends-once", () => {
   const D1 = "sha256:" + "d1".repeat(32), D2 = "sha256:" + "d2".repeat(32);
@@ -164,12 +164,12 @@ describe("kukulu-binds-its-image-and-spends-once", () => {
     await claimReturn(f.wiki, await checkReturn(f.wiki, at, f.trust, GROUP, f.vessel, ONE_DEVICE));
     const begun = await f.begin();
     expect([begun.n, begun.tessera]).toEqual([1, tesseraOf({ lei: cid, n: 1 })]);
-    expect(f.rows.has(swarmLeiReturnedTitle(cid, 2))).toBe(false);
+    expect(f.tiddlers.has(swarmLeiReturnedTitle(cid, 2))).toBe(false);
     await claimReturn(f.wiki, await checkReturn(f.wiki, { ...at, head: HEAD2 }, f.trust, GROUP, f.vessel, ONE_DEVICE));
     expect((await f.begin()).n).toBe(3);
   });
 
-  test("RED: a pending half reads by its raw rows, even where its face's trust no longer verifies it (a shut or rehived face); CONTROL: a landed half is never pending, and another line reads none", async () => {
+  test("RED: a pending half reads by its raw tiddlers, even where its face's trust no longer verifies it (a shut or rehived face); CONTROL: a landed half is never pending, and another line reads none", async () => {
     const f = await fixture();
     await f.kui("kukulu", { reach: "wide", returns: 3 });
     const open = await beginRite(f.wiki, { rite: "kukulu", branch: BRANCH, head: HEAD, tree: TREE, image: D1 }, f.trust, GROUP, f.vessel, ONE_DEVICE);
@@ -198,7 +198,7 @@ describe("kukulu-reuses-its-own-return", () => {
     const cid = await f.kui("kukulu", { reach: "wide", returns: 1 });
     const at = { rite: "kukulu" as const, branch: BRANCH, head: HEAD, tree: TREE, image: D1 };
     await claimReturn(f.wiki, await checkReturn(f.wiki, at, f.trust, GROUP, f.vessel, ONE_DEVICE));
-    expect(JSON.parse(f.rows.get(swarmLeiReturnedTitle(cid, 1))!)).toMatchObject({ body: { act: "lei-returned", image: D1 } });
+    expect(JSON.parse(f.tiddlers.get(swarmLeiReturnedTitle(cid, 1))!)).toMatchObject({ body: { act: "lei-returned", image: D1 } });
     await expect(beginRite(f.wiki, { ...at, image: D2 }, f.trust, GROUP, f.vessel, ONE_DEVICE)).rejects.toMatchObject({ code: "swarm-lei-returns-spent" });
     const begun = await beginRite(f.wiki, at, f.trust, GROUP, f.vessel, ONE_DEVICE);
     expect([begun.n, begun.tessera]).toEqual([1, tesseraOf({ lei: cid, n: 1 })]);
@@ -219,7 +219,7 @@ describe("RED rite-land-reads-the-begun-half", () => {
     const one = await beginRite(f.wiki, { rite: "kukulu", branch: BRANCH, head: HEAD, tree: TREE, image: D1 }, f.trust, GROUP, f.vessel, ONE_DEVICE);
     await expect(landRite(f.wiki, { tessera: one.tessera, head: HEAD2, image: D1 }, f.trust, GROUP, f.vessel)).rejects.toMatchObject({ code: "rite-land-differs", message: expect.stringMatching(/lares rite land tessera=/) });
     await expect(landRite(f.wiki, { tessera: one.tessera, head: HEAD, image: D2 }, f.trust, GROUP, f.vessel)).rejects.toMatchObject({ code: "rite-land-differs" });
-    expect(f.rows.has(swarmTesseraTitle(one.tessera, "host"))).toBe(false);
+    expect(f.tiddlers.has(swarmTesseraTitle(one.tessera, "host"))).toBe(false);
     const landed = await landRite(f.wiki, { tessera: one.tessera }, f.trust, GROUP, f.vessel);
     expect(landed.par).toBe(true);
     const host = await readSwarmRecord(f.wiki, swarmTesseraTitle(one.tessera, "host"), f.trust, GROUP);
@@ -241,19 +241,19 @@ describe("a-begun-rite-sets-down", () => {
     const f = await fixture();
     const cid = await f.kui("kukulu", { reach: "wide", returns: 3 });
     const stale = await beginRite(f.wiki, { rite: "kukulu", branch: BRANCH, head: HEAD, tree: TREE, image: D1 }, f.trust, GROUP, f.vessel, ONE_DEVICE);
-    const returned = () => [...f.rows.keys()].filter((t) => t.includes("lei-returned")).length;
+    const returned = () => [...f.tiddlers.keys()].filter((t) => t.includes("lei-returned")).length;
     const spent = returned();
     const down = await abandonRite(f.wiki, { tessera: stale.tessera }, f.trust, GROUP, f.vessel);
     expect(down).toMatchObject({ tessera: stale.tessera, rite: "kukulu", begun: stale.begun, by: "hand" });
     const mark = await readSwarmRecord(f.wiki, swarmTesseraTitle(stale.tessera, "abandoned"), f.trust, GROUP);
     expect(mark).toMatchObject({ ok: true, cid: down.abandoned, act: { signer: f.vessel.key, body: { act: "rite-abandoned", rite: "kukulu", branch: BRANCH, tessera: stale.tessera, begun: stale.begun, by: "hand" } } });
     // THE TOMBSTONE KEEPS THE HALF: the guest half still rests, and nothing spent.
-    expect(f.rows.has(swarmTesseraTitle(stale.tessera, "guest"))).toBe(true);
-    expect(f.rows.has(swarmTesseraTitle(stale.tessera, "host"))).toBe(false);
+    expect(f.tiddlers.has(swarmTesseraTitle(stale.tessera, "guest"))).toBe(true);
+    expect(f.tiddlers.has(swarmTesseraTitle(stale.tessera, "host"))).toBe(false);
     expect(returned()).toBe(spent);
     // NO PAR RECORDS OVER IT: the hand cure finds the half set down.
     await expect(landRite(f.wiki, { tessera: stale.tessera, head: HEAD, image: D1 }, f.trust, GROUP, f.vessel)).rejects.toMatchObject({ code: "rite-abandoned" });
-    expect(f.rows.has(swarmTesseraTitle(stale.tessera, "host"))).toBe(false);
+    expect(f.tiddlers.has(swarmTesseraTitle(stale.tessera, "host"))).toBe(false);
     const read = await conferre(f.wiki, f.trust, GROUP);
     expect(read).toEqual({ par: [], red: [], abandoned: [{ tessera: stale.tessera, rite: "kukulu", begun: stale.begun, landed: null, abandoned: down.abandoned, branch: BRANCH, head: HEAD, image: D1, par: false }] });
     expect((await riteReceipts(f.wiki, f.trust, GROUP)).map((r) => r.act).sort()).toEqual(["rite-abandoned", "rite-begun"]);
@@ -272,10 +272,10 @@ describe("a-begun-rite-sets-down", () => {
     await f.land(landed.tessera);
     await expect(abandonRite(f.wiki, { tessera: landed.tessera }, f.trust, GROUP, f.vessel)).rejects.toMatchObject({ code: "rite-already-landed" });
     await expect(abandonRite(f.wiki, { tessera: open.tessera }, f.trust, GROUP, f.outsider)).rejects.toMatchObject({ code: "rite-abandon-role" });
-    expect(f.rows.has(swarmTesseraTitle(landed.tessera, "abandoned")) || f.rows.has(swarmTesseraTitle(open.tessera, "abandoned"))).toBe(false);
+    expect(f.tiddlers.has(swarmTesseraTitle(landed.tessera, "abandoned")) || f.tiddlers.has(swarmTesseraTitle(open.tessera, "abandoned"))).toBe(false);
     // A FORGED MARK ends nothing: the outsider's, and the vessel's mark over another guest.
-    f.rows.set(swarmTesseraTitle(open.tessera, "abandoned"), JSON.stringify(await signSwarmAct({ act: "rite-abandoned", group: GROUP, rite: "kukulu", branch: BRANCH, tessera: open.tessera, begun: open.begun, by: "hand" }, f.outsider)));
-    f.rows.set(swarmTesseraTitle(other.tessera, "abandoned"), JSON.stringify(await signSwarmAct({ act: "rite-abandoned", group: GROUP, rite: "kukulu", branch: BRANCH, tessera: other.tessera, begun: open.begun, by: "hand" }, f.vessel)));
+    f.tiddlers.set(swarmTesseraTitle(open.tessera, "abandoned"), JSON.stringify(await signSwarmAct({ act: "rite-abandoned", group: GROUP, rite: "kukulu", branch: BRANCH, tessera: open.tessera, begun: open.begun, by: "hand" }, f.outsider)));
+    f.tiddlers.set(swarmTesseraTitle(other.tessera, "abandoned"), JSON.stringify(await signSwarmAct({ act: "rite-abandoned", group: GROUP, rite: "kukulu", branch: BRANCH, tessera: other.tessera, begun: open.begun, by: "hand" }, f.vessel)));
     expect((await pendingBegins(f.wiki, "kukulu", BRANCH)).map((p) => p.tessera).sort()).toEqual([open.tessera, other.tessera].sort());
     const read = await conferre(f.wiki, f.trust, GROUP);
     expect(read.abandoned).toEqual([]);
@@ -291,20 +291,20 @@ describe("a-begun-rite-sets-down", () => {
     const f = await fixture();
     await f.kui("kukulu", { reach: "wide", returns: 3 });
     const a = await f.begin(), b = await f.begin(HEAD2);
-    f.rows.set(swarmTesseraTitle(a.tessera, "abandoned"), JSON.stringify(await signSwarmAct({ act: "rite-abandoned", group: GROUP, rite: "kukulu", branch: BRANCH, tessera: a.tessera, begun: a.begun, by: "hand" }, f.outsider)));
-    f.rows.set(swarmTesseraTitle(b.tessera, "abandoned"), JSON.stringify(await signSwarmAct({ act: "rite-abandoned", group: GROUP, rite: "kukulu", branch: BRANCH, tessera: b.tessera, begun: a.begun, by: "hand" }, f.vessel)));
+    f.tiddlers.set(swarmTesseraTitle(a.tessera, "abandoned"), JSON.stringify(await signSwarmAct({ act: "rite-abandoned", group: GROUP, rite: "kukulu", branch: BRANCH, tessera: a.tessera, begun: a.begun, by: "hand" }, f.outsider)));
+    f.tiddlers.set(swarmTesseraTitle(b.tessera, "abandoned"), JSON.stringify(await signSwarmAct({ act: "rite-abandoned", group: GROUP, rite: "kukulu", branch: BRANCH, tessera: b.tessera, begun: a.begun, by: "hand" }, f.vessel)));
     expect(await f.land(a.tessera)).toMatchObject({ tessera: a.tessera, par: true });
     expect(await f.land(b.tessera, HEAD2)).toMatchObject({ tessera: b.tessera, par: true });
     expect((await conferre(f.wiki, f.trust, GROUP)).par.map((r) => r.tessera).sort()).toEqual([a.tessera, b.tessera].sort());
   });
 
-  test("RED (c): a host row that verifies as no landing refuses the abandon by its own reading, never as already landed; CONTROL: a true landing still refuses rite-already-landed", async () => {
+  test("RED (c): a host tiddler that verifies as no landing refuses the abandon by its own reading, never as already landed; CONTROL: a true landing still refuses rite-already-landed", async () => {
     const f = await fixture();
     await f.kui("kukulu", { reach: "wide", returns: 3 });
     const forged = await f.begin(), landed = await f.begin(HEAD2);
-    f.rows.set(swarmTesseraTitle(forged.tessera, "host"), "not a record");
+    f.tiddlers.set(swarmTesseraTitle(forged.tessera, "host"), "not a record");
     await expect(abandonRite(f.wiki, { tessera: forged.tessera }, f.trust, GROUP, f.vessel)).rejects.toMatchObject({ code: "rite-host-refused", message: expect.stringMatching(/verifies as no landing \(shape\)[\s\S]*landed-refused/) });
-    expect(f.rows.has(swarmTesseraTitle(forged.tessera, "abandoned"))).toBe(false);
+    expect(f.tiddlers.has(swarmTesseraTitle(forged.tessera, "abandoned"))).toBe(false);
     await f.land(landed.tessera, HEAD2);
     await expect(abandonRite(f.wiki, { tessera: landed.tessera }, f.trust, GROUP, f.vessel)).rejects.toMatchObject({ code: "rite-already-landed" });
   });

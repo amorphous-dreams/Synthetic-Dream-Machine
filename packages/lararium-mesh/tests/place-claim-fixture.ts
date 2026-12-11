@@ -50,8 +50,8 @@ export const headOf = (place: TestPlace): PlaceKelHead => {
   return read;
 };
 export const digests = (place: TestPlace): string[] => place.chain.map(placeKelEventDigest);
-/** The KEL rows a reader holds for a place: its events, in no promised order. */
-export const rowsOf = (...places: TestPlace[]): unknown[] => places.flatMap((p) => p.chain.map((e) => JSON.parse(JSON.stringify(e)) as unknown));
+/** The KEL entries a reader holds for a place: its events, in no promised order. */
+export const entriesOf = (...places: TestPlace[]): unknown[] => places.flatMap((p) => p.chain.map((e) => JSON.parse(JSON.stringify(e)) as unknown));
 
 /** A place's floor pin for `route` at `nexus`, derived from a floor key door filled with `fill`. */
 export function floorPinFor(nexus: string, route: string, fill: number): GateBundlePin {

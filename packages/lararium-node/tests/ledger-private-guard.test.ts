@@ -1,7 +1,7 @@
 /**
  * ledger-private-guard — A VESSEL'S EDGE LEDGER CROSSES TO NO WIRE PEER (road `T33`, the class half).
  *
- * The ledger (`edgeLedgerDocUrl(atom key)`) keeps this vessel's roll marks, its frontier pins and its `seen` rows. Its
+ * The ledger (`edgeLedgerDocUrl(atom key)`) keeps this vessel's roll marks, its frontier pins and its `seen` records. Its
  * id derives from the atom key, which stands public on the fleet board, and no class guarded it: it fell through to the
  * ordinary lanes. A hand that reaches it writes `rolled/<raise>` and the raise reads answered.
  *
@@ -34,6 +34,7 @@ import { type LarDoc } from "@lararium/mesh/base-doc";
 import { faceFleetViews } from "../src/face-fleet-view.js";
 import { NO_BANS, NOBODY_ASIDE, selfSlotShareDecision } from "../src/self-slot-share.js";
 import * as vp from "../src/vessel-private.js";
+import { encodeSocialBootstrap } from "../src/social-bootstrap.js";
 
 const REALM = "epoch-cid-genesis";
 const REALM_URL = deterministicDocUrl("ledger-private-realm-doc");
@@ -86,7 +87,7 @@ async function bookOf(): Promise<vp.VesselPrivateBook> {
   const { tmpdir } = await import("node:os");
   const { join } = await import("node:path");
   const path = join(mkdtempSync(join(tmpdir(), "lar-ledger-private-")), "social-bootstrap.json");
-  writeFileSync(path, JSON.stringify({ title: "$:/lararium/social-bootstrap", text: JSON.stringify({ tiddlers: bootstrap() }) }));
+  writeFileSync(path, encodeSocialBootstrap(bootstrap() as never));
   return vp.vesselPrivateBook({ bootstrapPath: path });
 }
 

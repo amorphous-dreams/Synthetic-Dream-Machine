@@ -23,7 +23,7 @@
  * address from, so a restored face finds its catalog half; its working layers rest in realms and derive
  * nothing from it; null where a reader built the body from paper, which carries none) and its memory section. `readFaceBundleBody`
  * reads SHAPE alone and refuses any key it does not name; the restore judges every relation between the parts.
- * The body names no veil key, no vessel key, no seat and no row of another face, and its shape gives none a home.
+ * The body names no veil key, no vessel key, no seat and no record of another face, and its shape gives none a home.
  *
  * THE RESIDUE. A holder of the file with no route reads its length, the count of slots, each slot's pin kinds
  * and each slot's threshold, and nothing more.
@@ -191,10 +191,10 @@ export function readFaceBundleBody(bytes: Uint8Array): FaceBundleBody | null {
   const faceProofKeys: { scope: string; secret: string }[] = [];
   const scopes = new Set<string>();
   for (const one of top["faceProofKeys"] as unknown[]) {
-    const row = plain(one, ["scope", "secret"]);
-    if (!row || typeof row["scope"] !== "string" || !HEX32.test(row["scope"]) || typeof row["secret"] !== "string" || !HEX64.test(row["secret"]) || scopes.has(row["scope"])) return null;
-    scopes.add(row["scope"]);
-    faceProofKeys.push({ scope: row["scope"], secret: row["secret"] });
+    const record = plain(one, ["scope", "secret"]);
+    if (!record || typeof record["scope"] !== "string" || !HEX32.test(record["scope"]) || typeof record["secret"] !== "string" || !HEX64.test(record["secret"]) || scopes.has(record["scope"])) return null;
+    scopes.add(record["scope"]);
+    faceProofKeys.push({ scope: record["scope"], secret: record["secret"] });
   }
   const records: Record<string, unknown>[] = [];
   for (const one of handleBook["records"] as unknown[]) {
@@ -218,9 +218,9 @@ export function readFaceBundleBody(bytes: Uint8Array): FaceBundleBody | null {
   if (typeof memory["section"] !== "string" || !BASE64.test(memory["section"])) return null;
   const holds: FaceBundleHolding[] = [];
   for (const one of memory["holds"] as unknown[]) {
-    const row = plain(one, ["bagId", "founding", "keyVersion"]);
-    if (!row || !isLabel(row["bagId"]) || typeof row["founding"] !== "string" || !HEX64.test(row["founding"]) || typeof row["keyVersion"] !== "string" || !HEX64.test(row["keyVersion"])) return null;
-    holds.push({ bagId: row["bagId"], founding: row["founding"], keyVersion: row["keyVersion"] });
+    const record = plain(one, ["bagId", "founding", "keyVersion"]);
+    if (!record || !isLabel(record["bagId"]) || typeof record["founding"] !== "string" || !HEX64.test(record["founding"]) || typeof record["keyVersion"] !== "string" || !HEX64.test(record["keyVersion"])) return null;
+    holds.push({ bagId: record["bagId"], founding: record["founding"], keyVersion: record["keyVersion"] });
   }
   const body: FaceBundleBody = {
     root: { signingKey: root["signingKey"], verifyingKey: root["verifyingKey"] },

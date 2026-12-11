@@ -16,9 +16,9 @@ uri-path  = "carriage.disk.restores"
 
 ! carriage.disk.restores ~ a pending removal answered toward the records: the file returns
 
-A PENDING REMOVAL names a file that vanished from the path its base names; nothing writes it back and nothing tombstones its records. `restore <uri>…` writes the file back from the records. Name one or more carriers, or `all=true count=<n>` for every pending row of the named bag; an answer over more than one carrier names the count that stands pending (read it from `lares shore`), and a count that moved takes nothing.
+A PENDING REMOVAL names a file that vanished from the path its base names; nothing writes it back and nothing tombstones its records. `restore <uri>…` writes the file back from the records. Name one or more carriers, or `all=true count=<n>` for every pending entry of the named bag; an answer over more than one carrier names the count that stands pending (read it from `lares shore`), and a count that moved takes nothing.
 
-A terminal asks `Proceed? [y/N]`; a JSON call off a terminal needs `yes=true`, and `yes=true` approves nothing by itself. `face=N` answers a lit sibling's pending row without wearing it.
+A terminal asks `Proceed? [y/N]`; a JSON call off a terminal needs `yes=true`, and `yes=true` approves nothing by itself. `face=N` answers a lit sibling's pending entry without wearing it.
 
 <<~/ahu>>
 
@@ -28,7 +28,7 @@ A terminal asks `Proceed? [y/N]`; a JSON call off a terminal needs `yes=true`, a
 
 ```memetic-wikitext
 <<has entity=`example` name=`restore-one` params=`uri/lar:///ha.ka.ba/lares/docs/pono/example ~ write the one vanished file back`>>
-<<has entity=`example` name=`restore-all` params=`all/true count/3 bag/lares ~ write back every pending row of the bag, the count named`>>
+<<has entity=`example` name=`restore-all` params=`all/true count/3 bag/lares ~ write back every pending entry of the bag, the count named`>>
 ```
 
 <<~/ahu>>
@@ -39,7 +39,7 @@ A terminal asks `Proceed? [y/N]`; a JSON call off a terminal needs `yes=true`, a
 
 ```memetic-wikitext
 <<has entity=`arg` name=`uri` params=`takes/lar-address seat/1 as/<uri>… ~ one or more carriers a pending removal names`>>
-<<has entity=`arg` name=`all` params=`kind/switch ~ every pending row of the named bag; rides count=`>>
+<<has entity=`arg` name=`all` params=`kind/switch ~ every pending entry of the named bag; rides count=`>>
 <<has entity=`arg` name=`count` params=`takes/number ~ the count that stands pending, read from lares shore; an answer over more than one carrier names it`>>
 <<has entity=`arg` name=`bag` params=`takes/bag-uri ~ narrow to one bag`>>
 <<has entity=`arg` name=`face` params=`takes/handle-index ~ a lit sibling's shore, by handle index`>>
@@ -107,6 +107,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;d3Zk-i2P5tllwhxssQcSIIfgH6XV26DvI2FI0jfPy-4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;4TQhWiNqmESU2adht-jXOXw3V92hOzbhxje6pJkbB1s`>>
 
 <<^ code=`&#x0004;` to=`?`>>

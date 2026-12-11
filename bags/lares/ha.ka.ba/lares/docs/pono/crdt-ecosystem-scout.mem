@@ -97,7 +97,7 @@ Patchwork notebook has six 2026 entries, newest **"Progressions" 2026-05-12**. h
 - **Yjs** — stable `v13.6.32` (2026-08-04, one UndoManager fix); **v14.0.0 still in RC** (`rc.24`, 2026-07-15) with an API rename landed. https://github.com/yjs/yjs/releases
 - **y-crdt `v0.27.4` (2026-08-22)** — **"Harden decoders against length-prefix allocation bombs"** plus a `find_index` out-of-range panic fix. https://github.com/y-crdt/y-crdt/compare/v0.27.2...v0.27.4
 - **Jazz — ground-up 2.0 rewrite in alpha** (`2.0.0-alpha.53`, 2026-07-10; stable line `0.20.19`). Pivots to a local-first *relational database* with a Rust core. Adds `definePermissions()` with an "Enforcing mode" gated on a **permissions head + bundle pair** — and fixed a race where the head arriving first flipped the client to Enforcing **without an authorization schema**, failing every local write `policy denied`. Any two-part capability admission has that shape. https://github.com/garden-co/jazz/blob/main/packages/jazz-tools/CHANGELOG.md
-- **Jazz also added a protocol-version check *in the WebSocket handshake*** (incompatible peers get an explicit update prompt, not a mystery desync) and closed an **unauthenticated LZ4 decompression bomb on the pre-auth handshake**. Same URL. *No source found either way on whether 2.0 retains E2EE — its permissions read as server-enforced row policy.*
+- **Jazz also added a protocol-version check *in the WebSocket handshake*** (incompatible peers get an explicit update prompt, not a mystery desync) and closed an **unauthenticated LZ4 decompression bomb on the pre-auth handshake**. Same URL. *No source found either way on whether 2.0 retains E2EE — its permissions read as server-enforced record policy.*
 - **Evolu `@evolu/web@3.1.1` (2026-09-01)** — Evolu Protocol moved to its own MessagePack-derived codec with three round-trip fixes (nesting-limit symmetry, `-0` preservation, own `__proto__` no longer mangled); values now reject NaN/±Infinity. https://github.com/evoluhq/evolu/blob/main/packages/common/CHANGELOG.md
 - **ElectricSQL `@electric-sql/client@1.5.27` (2026-09-01)** — **authentication bypass on `/v1/shape` in secure mode**: auth gated on the *raw path*, so a trailing slash, doubled slash, or percent-encoded char skipped the secret check. Now gates on the router-resolved route. This is our carrier-gradient law in someone else's codebase — read the declaration, never the path. https://github.com/electric-sql/electric/blob/main/packages/sync-service/CHANGELOG.md
 - **Iroh `v1.1.0` (2026-08-25); `v1.0.0` shipped 2026-06-15.** 1.1.0 **stopped sending SNI** (#4473) and switched to **random mapped addresses instead of a counter** (#4469) — both cut passive linkability. 1.0.0 added **relay Bearer-token access control with no external service** (#4326). Subduction already rides Iroh 1.0. https://github.com/n0-computer/iroh/releases/tag/v1.1.0
@@ -177,6 +177,6 @@ Patchwork notebook has six 2026 entries, newest **"Progressions" 2026-05-12**. h
 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/dreamdom`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;uz11neBXifIg89kM51WPyiGHqPxSmMnQXGsZceNmsIA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;7BaNbgsiv4yobBNA1TqKHx1KME9uAesQFk--9a_hOkc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

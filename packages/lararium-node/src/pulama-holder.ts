@@ -1,7 +1,7 @@
 /**
  * pulama-holder — THE VESSEL'S SIDE of a custody a pūlama holds: a `CustodyHolder` that keeps no key.
  *
- * A vessel that finds a pūlama seats this holder where the in-process one would sit (`custody-seat`), so every sealed-row
+ * A vessel that finds a pūlama seats this holder where the in-process one would sit (`custody-seat`), so every sealed-record
  * caller reads and writes as before. Each operation crosses the channel (`pulama-wire`); the pūlama opens and seals under
  * the keys it holds and answers plaintext records and derived children. This side holds a session, a copy of the holder's
  * standing, and the children the session derives. It holds no vessel key, no custody root, no face key and no ward key.
@@ -9,7 +9,7 @@
  * ── THE SESSION STANDS IN FOR THE KEY ───────────────────────────────────────────────────────────
  * `isUnlocked` reads true while a session stands. `unlock` dials the pūlama and offers what this kūkulu wears (its lei and
  * its vouch); it sends no credential, and the credentials handed to it reach no frame. A hello the pūlama refuses raises
- * `PulamaRefused` by its reading. The session drops with the channel: every row then refuses `CustodyLocked`, and the
+ * `PulamaRefused` by its reading. The session drops with the channel: every record then refuses `CustodyLocked`, and the
  * listeners `onClosed` seats hear it, so the vessel stands back at the floor.
  *
  * ── ONLY THE OPERATOR'S HAND LIGHTS THE PŪLAMA ──────────────────────────────────────────────────
@@ -18,8 +18,8 @@
  * pūlama's own hand door. `lock` leaves the session and never dims the pūlama.
  *
  * ── A DECISION RUNS HERE, THE WRITE LANDS THERE ─────────────────────────────────────────────────
- * `updateRecord` reads the row's standing, decides on this side, and asks the pūlama to write only where the row still
- * stands as decided over; a row that moved meanwhile decides again. So no writer lands between the reading a decision
+ * `updateRecord` reads the record's standing, decides on this side, and asks the pūlama to write only where the record still
+ * stands as decided over; a record that moved meanwhile decides again. So no writer lands between the reading a decision
  * saw and its write, as one holder's claim gives the in-process holder. `withRecords` and `exclusive` hold the pūlama's
  * claim across the act and release it when the act settles or the channel drops.
  *
@@ -31,7 +31,7 @@
  *
  * ── THE PŪLAMA REMEMBERS THE WORN FACE ──────────────────────────────────────────────────────────
  * `tellWorn` sends the pūlama the one ordinal the wear door just wore (`face.worn`), and `worn` reads back the ordinal the
- * session's standing carried at the hello. Nothing else rides that op: no route, no key, no row.
+ * session's standing carried at the hello. Nothing else rides that op: no route, no key, no record.
  *
  * ── A RECARD SPENDS THE PŪLAMA'S GRANT ──────────────────────────────────────────────────────────
  * `takeRecard` asks the pūlama for the one recard grant its hand door rested for a lit face (`face.recard`), by ordinal and
@@ -46,7 +46,7 @@ import {
   CustodyLocked, CustodyRecordUnavailable, UNLOCK_ATTEMPTS_PER_BOOT,
   type CustodyHolder, type FaceRef, type FaceUnlock, type HolderUnlock, type RecordReading, type RecordUpdate,
 } from "./custody-holder.js";
-import { PulamaRefused, copyReading, readingOf, unpackRefusal, type PulamaChannel, type PulamaFrame } from "./pulama-wire.js";
+import { KEEPER_PROTOCOL, PulamaRefused, copyReading, readingOf, unpackRefusal, type PulamaChannel, type PulamaFrame } from "./pulama-wire.js";
 import type { CustodyHome, CustodyHomes } from "./vault-carriers.js";
 
 /** The holder's standing as a session carries it. */
@@ -156,13 +156,13 @@ export function makePulamaHolder(a: {
   let refused: string | null = null;
   const openedListeners = new Set<() => void>();
   const closedListeners = new Set<() => void>();
-  const closingListeners = new Set<(fcid: string, opening: string | null) => void>();
+  const closingListeners = new Set<(custodyId: string, opening: string | null) => void>();
   const fire = (set: Set<() => void>): void => { for (const l of [...set]) { try { l(); } catch { /* a listener's fault never reaches the holder */ } } };
 
   const drop = (s: Session): void => {
     if (session !== s) return;
     session = null;
-    for (const p of s.pending.values()) p.reject(new CustodyLocked("the pūlama session dropped, so this vessel's sealed rows stay shut"));
+    for (const p of s.pending.values()) p.reject(new CustodyLocked("the pūlama session dropped, so this vessel's sealed records stay shut"));
     s.pending.clear();
     for (const child of Object.values(s.derived)) child.fill(0);
     fire(closedListeners);
@@ -189,10 +189,10 @@ export function makePulamaHolder(a: {
       s.standing = standingOf(f["standing"]);
       s.derived = derivedOf(f["derived"]);
       fire(openedListeners);
-    } else if (f.t === "closing" && typeof f["fcid"] === "string" && (f["opening"] === null || typeof f["opening"] === "string")) {
+    } else if (f.t === "closing" && typeof f["custodyId"] === "string" && (f["opening"] === null || typeof f["opening"] === "string")) {
       // THE FIRST PHASE: the pūlama asks this vessel to stop serving a lit face; it keeps the key until `faceClosed` answers.
-      const fcid = f["fcid"], opening = f["opening"] as string | null;
-      for (const l of [...closingListeners]) { try { l(fcid, opening); } catch { /* a listener's fault never reaches the holder */ } }
+      const custodyId = f["custodyId"], opening = f["opening"] as string | null;
+      for (const l of [...closingListeners]) { try { l(custodyId, opening); } catch { /* a listener's fault never reaches the holder */ } }
     }
   };
 
@@ -220,7 +220,7 @@ export function makePulamaHolder(a: {
         }
         resolve(f);
       });
-      channel.send({ t: "hello", offer, ...(life !== undefined ? { life } : {}) });
+      channel.send({ t: "hello", protocol: KEEPER_PROTOCOL, offer, ...(life !== undefined ? { life } : {}) });
     }).finally(() => { heldReading = null; dialChannel = null; });
     if (answered === null) throw new PulamaRefused("pulama-unreachable", "the pūlama closed the channel before it answered the hello");
     if (answered.t !== "session") {
@@ -249,11 +249,11 @@ export function makePulamaHolder(a: {
 
   const reading = async (op: string, args: Readonly<Record<string, unknown>>): Promise<RecordReading> => {
     const r = readingOf(await call(op, args));
-    if (r === null) throw new PulamaRefused("pulama-frame-malformed", "the pūlama answered no row reading");
+    if (r === null) throw new PulamaRefused("pulama-frame-malformed", "the pūlama answered no record reading");
     return r;
   };
 
-  /** Read, decide here, write there only where the row still stands as decided over. */
+  /** Read, decide here, write there only where the record still stands as decided over. */
   const update = async <T>(home: CustodyHome, file: string, cold: boolean, decide: (standing: RecordReading) => RecordUpdate<T>): Promise<T> => {
     for (;;) {
       const standing = await reading("record.standing", { home, file, cold });
@@ -302,8 +302,8 @@ export function makePulamaHolder(a: {
   };
 
   const faceOf = async (face: FaceRef) => await call("face.standing", { face }) as Awaited<ReturnType<CustodyHolder["faceStanding"]>>;
-  const faceUnlock = (f: { readonly ordinal: number; readonly fcid: string; readonly unlocked: boolean }): FaceUnlock =>
-    f.unlocked ? { reading: "already-unlocked", fcid: f.fcid, ordinal: f.ordinal } : { reading: "attempts-spent", fcid: f.fcid, attemptsLeft: 0 };
+  const faceUnlock = (f: { readonly ordinal: number; readonly custodyId: string; readonly unlocked: boolean }): FaceUnlock =>
+    f.unlocked ? { reading: "already-unlocked", custodyId: f.custodyId, ordinal: f.ordinal } : { reading: "attempts-spent", custodyId: f.custodyId, attemptsLeft: 0 };
 
   return {
     homes: a.homes,
@@ -390,7 +390,7 @@ export function makePulamaHolder(a: {
       return found === null ? { reading: "face-absent" } : faceUnlock(found);
     },
     async unlockFaces() {
-      return (await call("faces") as Array<{ ordinal: number; fcid: string; unlocked: boolean }>).map(faceUnlock);
+      return (await call("faces") as Array<{ ordinal: number; custodyId: string; unlocked: boolean }>).map(faceUnlock);
     },
     bindFaceAsk: () => needsHuman("a face's founding ask"),
     retireFaceAsk: () => needsHuman("a face's founding ask"),
@@ -398,11 +398,11 @@ export function makePulamaHolder(a: {
     lockFace: () => needsHuman("a face's lock"),
     unlockedFaces: () => session?.standing.faces ?? [],
     // THE OPENING COMES FROM ITS SOURCE: the pūlama's own number, verbatim; a face it names no opening for reads none (fail closed).
-    faceOpening: (fcid) => (session?.standing.faces.includes(fcid) ? session.standing.openings[fcid] ?? null : null),
+    faceOpening: (custodyId) => (session?.standing.faces.includes(custodyId) ? session.standing.openings[custodyId] ?? null : null),
     onClosing(listener) { closingListeners.add(listener); return () => { closingListeners.delete(listener); }; },
     closingFaces: () => session?.standing.closing ?? [],
     // THE SECOND PHASE: this vessel's face actor reached closed; the pūlama locks once every session it told answered.
-    async faceClosed(fcid, opening) { await call("face.closed", { fcid, opening }); },
+    async faceClosed(custodyId, opening) { await call("face.closed", { custodyId, opening }); },
     withWardKey: () => needsHuman("a ward act"),
     async wardPublicKey(face) { return await call("face.ward-key", { face }) as string | null; },
     watchWardKeys() { /* this side opens no ward key */ },

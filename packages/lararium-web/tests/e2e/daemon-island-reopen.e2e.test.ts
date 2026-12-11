@@ -9,7 +9,7 @@
  *   D1 RED      a restart answers a NEW island (its leg, the sync peer id of its own Repo; the island stands nested in the vessel worker, so
  *               Playwright's page worker events cannot see it), the mirror stays shown
  *               (the page port reattached), and a tiddler written AFTER the restart paints through the new island.
- *   D2          four restarts in a row each stand a never-held leg, and the mirror stays shown after each.
+ *   D2          four restarts in an entry each stand a never-held leg, and the mirror stays shown after each.
  *   D3 CONTROL  the default build's served page carries no door: the same probe reads `undefined` there.
  */
 import assert from "node:assert/strict";

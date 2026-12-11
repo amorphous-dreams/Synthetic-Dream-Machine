@@ -1,6 +1,6 @@
 /**
- * A face custody key rests in its own slot tree. Its seal authenticates the store, owner, row name,
- * kind and complete reference supplied by the caller's authenticated row selector.
+ * A face custody key rests in its own slot tree. Its seal authenticates the store, owner, record name,
+ * kind and complete reference supplied by the caller's authenticated record selector.
  */
 import { xchacha20poly1305 } from "@noble/ciphers/chacha.js";
 import { defaultCryptoProvider, type RandomProvider } from "./crypto.js";
@@ -24,7 +24,7 @@ export interface FaceCarrier {
 }
 
 export function faceCarrierContext(c: FaceCarrier): Uint8Array {
-  return encodeCarrierContext({ domain: CUSTODY_D_DOMAIN, store: c.store, owner: c.owner, row: c.name, kind: c.kind, ref: c.ref });
+  return encodeCarrierContext({ domain: CUSTODY_D_DOMAIN, store: c.store, owner: c.owner, record: c.name, kind: c.kind, ref: c.ref });
 }
 
 function aadFor(c: FaceCarrier): Uint8Array {

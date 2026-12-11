@@ -45,7 +45,7 @@ export function relativeToE2eDir(path) {
 }
 
 /**
- * THE E2E SETS — the one table every door reads: the merge gate, the workflow's matrix rows
+ * THE E2E SETS — the one table every door reads: the merge gate, the workflow's matrix vectors
  * (a test holds the yml to this table), and `tools/tree-clean-witness.sh` (via the `sets` verb).
  * A set the repo carries and this table omits is a set no lane measures; a set this table names and
  * the lane never ran refuses the merge, by set name.
@@ -217,7 +217,7 @@ export function evaluateMergeGate({ shardCount, shardReports, trackedFiles }) {
  * Which files shard `shard` of `shards` runs. Vitest's own `--shard=k/n` deals files out by a hash of their path, so a
  * set's heaviest files can all land in one shard (measured: 21.6 min against 11.9 min). This deals them by weight:
  * heaviest first, each to the lightest shard so far. `weights` maps a file's name under `e2e/` to seconds; a file
- * with no row weighs the median of the rows, so a new file lands somewhere lawful before anyone measures it.
+ * with no vector weighs the median of the vectors, so a new file lands somewhere lawful before anyone measures it.
  * Pure and order-free: every shard's runner computes the same deal from the same tracked list.
  */
 export function shardFiles({ files, weights = {}, shards, shard }) {

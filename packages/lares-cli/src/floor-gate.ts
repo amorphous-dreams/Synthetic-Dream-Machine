@@ -16,7 +16,7 @@
  *           prints; the command's code exits.
  *
  * DARK: where no door answers (a kūkulu, a dark house) the run still holds the floor's lock and runs metered, marked dark;
- * its `last/<holder>` and gauge rows land in the herm's projection, which the house ingests at its next stand.
+ * its `last/<holder>` and gauge entries land in the herm's projection, which the house ingests at its next stand.
  */
 import { recheckAfter } from "./recheck-cadence.js";
 import { spawn, spawnSync } from "node:child_process";
@@ -361,7 +361,7 @@ const hearStop = (onStop: () => void): (() => void) => {
  *
  * THE HOLD IS THE KERNEL'S: the gate takes the floor lock (the step-in's
  * flock), waiting where another run holds it and naming that holder; the kernel frees it the instant the gate ends or dies, so
- * no record, watch or long poll keeps the floor. A stop reaches the gate as a signal on its own key's pid. The verdict rows
+ * no record, watch or long poll keeps the floor. A stop reaches the gate as a signal on its own key's pid. The verdict records
  * (`last/<holder>`, `gauge/<key>`) still land in the herm through the record door, or in its projection where none answers.
  */
 export async function floorRun(line: FloorLine, deps: RunDeps): Promise<number> {
@@ -379,7 +379,7 @@ export async function floorRun(line: FloorLine, deps: RunDeps): Promise<number> 
   try { config = floorConfigOf(configFields ?? {}); } catch (err) { say(`floor: the config reads malformed (${(err as Error).message}); the defaults stand`); }
   const floorBytes = config.diskMinCGb * GB;
   const memAtAsk = { available: facts.memAvailable?.() ?? null, pressure: facts.memPressure?.() ?? null };
-  // A door that answered the config read stands lit; the verdict rows ride it. Where none answered, the run lands dark.
+  // A door that answered the config read stands lit; the verdict records ride it. Where none answered, the run lands dark.
   let band: "admitted" | "inside" | "dark" = inside ? "inside" : configFields === undefined ? "dark" : "admitted";
   if (band === "dark") say("floor: no door answers; the run proceeds as a metered lone run, marked dark");
 
@@ -438,16 +438,16 @@ export async function floorRun(line: FloorLine, deps: RunDeps): Promise<number> 
   const memFacts: Record<string, string> = {};
   if (memAtAsk.available !== null) memFacts["mem-available"] = String(memAtAsk.available);
   if (memAtAsk.pressure !== null) memFacts["mem-pressure"] = String(memAtAsk.pressure);
-  const row = { ...memFacts, holder: line.holder, key, command: line.command.join(" "), ref: line.ref, verdict, code: String(r.code), "wrote-bytes": Number.isFinite(r.wroteBytes) ? String(r.wroteBytes) : "", "c-drop-bytes": Number.isFinite(r.cDropBytes) ? String(r.cDropBytes) : "" };
+  const entry = { ...memFacts, holder: line.holder, key, command: line.command.join(" "), ref: line.ref, verdict, code: String(r.code), "wrote-bytes": Number.isFinite(r.wroteBytes) ? String(r.wroteBytes) : "", "c-drop-bytes": Number.isFinite(r.cDropBytes) ? String(r.cDropBytes) : "" };
   if (!inside) {
-    const lastTook = band === "admitted" && await house.put(lastTitleOf(line.holder), { ...row, band: "admitted" }).catch(() => false);
+    const lastTook = band === "admitted" && await house.put(lastTitleOf(line.holder), { ...entry, band: "admitted" }).catch(() => false);
     if (!lastTook) band = "dark";
-    const gaugeTook = band === "admitted" && await house.put(gaugeTitleOf(key), row).catch(() => false);
+    const gaugeTook = band === "admitted" && await house.put(gaugeTitleOf(key), entry).catch(() => false);
     if (!lastTook && deps.houseRoot) {
-      try { say(`floor: the dark run's record lands at ${writeProjected(deps.houseRoot, { title: lastTitleOf(line.holder), ...row, band: "dark" })}`); } catch (err) { say(`floor: the dark run's record could not land (${(err as Error).message})`); }
+      try { say(`floor: the dark run's record lands at ${writeProjected(deps.houseRoot, { title: lastTitleOf(line.holder), ...entry, band: "dark" })}`); } catch (err) { say(`floor: the dark run's record could not land (${(err as Error).message})`); }
     }
     if (!gaugeTook && deps.houseRoot) {
-      try { writeProjected(deps.houseRoot, { title: gaugeTitleOf(key), ...row }); } catch (err) { say(`floor: the gauge could not land (${(err as Error).message})`); }
+      try { writeProjected(deps.houseRoot, { title: gaugeTitleOf(key), ...entry }); } catch (err) { say(`floor: the gauge could not land (${(err as Error).message})`); }
     }
   }
   say(verdictLine(key, r, line, band));

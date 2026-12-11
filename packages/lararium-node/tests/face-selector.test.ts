@@ -52,8 +52,8 @@ describe("resolveFace", () => {
   });
   it("CONTROL: with one of two faces left open, that face resolves", async () => {
     for (const i of [0, 1]) { await generateOrLoadPersonaGroupRoot(i); await seedFaceAtom(i); }
-    const fcid = (readFaceIndexSync(larIdentityDir()).faces[0] as { fcid: string }).fcid;
-    await seatedCustody()!.lockFace(fcid);
+    const custodyId = (readFaceIndexSync(larIdentityDir()).faces[0] as { custodyId: string }).custodyId;
+    await seatedCustody()!.lockFace(custodyId);
     expect(await resolveFace()).toBe(1);
   });
 });

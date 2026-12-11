@@ -3,15 +3,15 @@
  *
  * The vessel key (S key) and the opened custody root rest in this module's closure for as long as the vessel stays
  * unlocked, and nowhere else: no field, no log line, no refusal and no reading carries the key, the root, a
- * credential or a digest of one. Every hot row a standing vessel reads or writes passes through `readRecord` /
- * `writeRecord`; a cold row opens for one act (`openColdRecord`) and its plaintext zero-fills when the act settles.
+ * credential or a digest of one. Every hot record a standing vessel reads or writes passes through `readRecord` /
+ * `writeRecord`; a cold record opens for one act (`openColdRecord`) and its plaintext zero-fills when the act settles.
  *
  * ── THE FLOOR HOLDS NOTHING ─────────────────────────────────────────────────────────────────────
  * A fresh holder holds no key. Locked, a read answers `locked` and a write refuses `CustodyLocked`. `lock` waits
  * out every read and write in flight, then zero-fills and drops both secrets; nothing an unlock did touches disk,
  * so a restart always returns to the floor.
  *
- * ── A TORN ROW NEVER READS EMPTY ────────────────────────────────────────────────────────────────
+ * ── A TORN RECORD NEVER READS EMPTY ────────────────────────────────────────────────────────────────
  * `readRecord` answers `opens`, `absent`, `locked`, or `unavailable` with the sealed reader's own name for what
  * stands (`torn`, `key-fails`, `bare`, `unopenable`). No caller may mint over `unavailable`.
  *
@@ -30,9 +30,9 @@
  *
  * ── THE WARD STAYS SEALED WHILE THE FACE STANDS OPEN ───────────────────────────────────────────
  * A face's root seed rests `ward-cold`, under the face's WARD key (`ward-slots`), never under its FCK. No door of an unlocked
- * holder reads, writes, moves or removes such a row: each refuses `ward-needs-fresh-unlock`. `withWardKey` opens the ward key
+ * holder reads, writes, moves or removes such a record: each refuses `ward-needs-fresh-unlock`. `withWardKey` opens the ward key
  * fresh from a human route for ONE act, spending the face's own unlock attempts on a miss, runs the act over that face's warded
- * rows, and zeroes the key when the act settles; the key never enters `faces` and a lock zeroes one in flight. A face's founding
+ * records, and zeroes the key when the act settles; the key never enters `faces` and a lock zeroes one in flight. A face's founding
  * binds its ward tree over the same human routes as its face tree; a face whose ward tree stands absent refuses `ward-absent`,
  * and its restore (`lares vault restore`) founds the ward again.
  *
@@ -68,7 +68,7 @@ import { faceCarrierFor, openFaceTree } from "./face-custody.js";
 import { appendFaceEntry, bindFaceAsk, FaceIndexRefused, bindFaceGroup, faceTreePath, findFace, readFaceIndex, retireFaceAsk, wardTreePath } from "./face-index.js";
 import { custodyDerive, custodyRootFromBytes, openCustodyRootCarrier, type CustodyRoot } from "./custody-root.js";
 import { openCustodyNodeKey, unlockCustody } from "./custody-session.js";
-import { carrierTable, sSlotsPath, type CarrierRow, type CustodyHome, type CustodyHomes, type FaceSelector } from "./vault-carriers.js";
+import { carrierTable, sSlotsPath, type CarrierSpec, type CustodyHome, type CustodyHomes, type FaceSelector } from "./vault-carriers.js";
 
 export type HolderUnlock =
   /** `opener` names, by index into the credentials the unlock received, the ones the custody open proved. */
@@ -84,36 +84,36 @@ export type HolderUnlock =
 export type HolderProof =
   /** `opener` names, by index into the credentials presented, the ones the custody open proved. */
   | { readonly reading: "proves"; readonly opener: readonly number[]; readonly proved?: ReadonlyArray<{ readonly slot: string; readonly t: number; readonly pins: number; readonly opener: readonly number[] }> }
-  | { readonly reading: "locked"; readonly fcid?: string }
+  | { readonly reading: "locked"; readonly custodyId?: string }
   | { readonly reading: "no-slot-opens"; readonly attemptsLeft: number }
   | { readonly reading: "attempts-spent" }
   | { readonly reading: "tree-absent" }
   | { readonly reading: "tree-unreadable"; readonly why: string };
 
-/** A row's reading: one shape on every vessel kind (`@lararium/mesh/keeper-wire`). */
+/** A record's reading: one shape on every vessel kind (`@lararium/mesh/keeper-wire`). */
 import type { RecordReading } from "@lararium/mesh/keeper-wire";
 export type { RecordReading };
 
-/** What `updateRecord`'s decision answers: the row's next plaintext (`null` writes nothing) and the caller's answer. */
+/** What `updateRecord`'s decision answers: the record's next plaintext (`null` writes nothing) and the caller's answer. */
 export interface RecordUpdate<T> { readonly plaintext: Uint8Array | null; readonly value: T }
 
 export class CustodyLocked extends Error {
   override readonly name: string = "CustodyLocked";
-  constructor(message = "this vessel's key rests unopened, so its sealed rows stay shut: open it with `lares wear`") { super(message); }
+  constructor(message = "this vessel's key rests unopened, so its sealed records stay shut: open it with `lares wear`") { super(message); }
 }
-/** A face's rows were asked for while that face rests unopened: the other faces' keys open none of them. */
+/** A face's records were asked for while that face rests unopened: the other faces' keys open none of them. */
 export class FaceLocked extends CustodyLocked {
   override readonly name = "FaceLocked";
-  constructor(readonly fcid: string) {
-    super(`face ${fcid.slice(0, 8)} rests unopened, so its sealed rows stay shut: open it with \`lares pulama light <N>\``);
+  constructor(readonly custodyId: string) {
+    super(`face ${custodyId.slice(0, 8)} rests unopened, so its sealed records stay shut: open it with \`lares pulama light <N>\``);
   }
 }
-/** A face row was asked for and the floor index names no face that owns it. */
+/** A face record was asked for and the floor index names no face that owns it. */
 export class FaceCustodyAbsent extends Error {
   override readonly name = "FaceCustodyAbsent";
-  constructor(file: string) { super(`custody row identity/${file} names a face this node holds no custody for; found or admit the face first`); }
+  constructor(file: string) { super(`custody record identity/${file} names a face this node holds no custody for; found or admit the face first`); }
 }
-/** A cold row that stands and does not open: the act never runs over anything but the row's own plaintext. */
+/** A cold record that stands and does not open: the act never runs over anything but the record's own plaintext. */
 export class CustodyRecordUnavailable extends Error {
   override readonly name = "CustodyRecordUnavailable";
   constructor(readonly home: CustodyHome, readonly file: string, readonly reading: string) {
@@ -122,12 +122,12 @@ export class CustodyRecordUnavailable extends Error {
 }
 export class CustodyRecordUnknown extends Error {
   override readonly name = "CustodyRecordUnknown";
-  constructor(home: CustodyHome, file: string, detail = "no hot or cold carrier row matches") {
+  constructor(home: CustodyHome, file: string, detail = "no hot or cold carrier record matches") {
     super(`custody record ${home}/${file}: ${detail}`);
   }
 }
 
-/** A warded row was asked for through a door of unlocked custody: only a fresh ward unlock (`withWardKey`) reaches it. */
+/** A warded record was asked for through a door of unlocked custody: only a fresh ward unlock (`withWardKey`) reaches it. */
 export class WardNeedsFreshUnlock extends Error {
   override readonly name = "WardNeedsFreshUnlock";
   readonly reading = "ward-needs-fresh-unlock";
@@ -137,16 +137,16 @@ export class WardNeedsFreshUnlock extends Error {
 export class WardAbsent extends Error {
   override readonly name = "WardAbsent";
   readonly reading = "ward-absent";
-  constructor(fcid: string) { super(`ward-absent: face ${fcid.slice(0, 8)} holds no ward tree, so its root opens to no ward act; restore the face (\`lares vault restore\`)`); }
+  constructor(custodyId: string) { super(`ward-absent: face ${custodyId.slice(0, 8)} holds no ward tree, so its root opens to no ward act; restore the face (\`lares vault restore\`)`); }
 }
 
-/** What a ward act holds: its face's warded rows, under the ward key opened for this act alone. */
+/** What a ward act holds: its face's warded records, under the ward key opened for this act alone. */
 export interface WardSeat {
-  /** Open one warded row for the act; a row with nothing at its path, or one that does not open, refuses by name. */
+  /** Open one warded record for the act; a record with nothing at its path, or one that does not open, refuses by name. */
   open<T>(file: string, act: (plaintext: Uint8Array) => Promise<T> | T): Promise<T>;
-  /** Read one warded row, decide, and write it, under the ward key, as ONE custody holder. The plaintext zero-fills once `decide` returns. */
+  /** Read one warded record, decide, and write it, under the ward key, as ONE custody holder. The plaintext zero-fills once `decide` returns. */
   update<T>(file: string, decide: (plaintext: Uint8Array | null) => RecordUpdate<T>): Promise<T>;
-  /** Whether a warded row stands at `file` (it opens nothing). */
+  /** Whether a warded record stands at `file` (it opens nothing). */
   stands(file: string): Promise<boolean>;
   /** Sign `bytes` with this face's ward key on this device (`wardSigningSeed` over the ward key opened for this act), zeroing the
    *  seed after: the key whose public half this device's admission into the face carries (`wardKey`). */
@@ -154,26 +154,26 @@ export interface WardSeat {
 }
 
 /** Which face a call means: its local ordinal in the floor index, its group's digest, or its custody id. */
-export type FaceRef = { readonly ordinal: number } | { readonly group: string } | { readonly fcid: string } | { readonly ask: string };
+export type FaceRef = { readonly ordinal: number } | { readonly group: string } | { readonly custodyId: string } | { readonly ask: string };
 
 export type FaceUnlock =
-  | { readonly reading: "opens"; readonly fcid: string; readonly ordinal: number; readonly slot: string }
-  | { readonly reading: "already-unlocked"; readonly fcid: string; readonly ordinal: number }
-  | { readonly reading: "no-slot-opens"; readonly fcid: string; readonly attemptsLeft: number }
-  | { readonly reading: "attempts-spent"; readonly fcid: string; readonly attemptsLeft: 0 }
+  | { readonly reading: "opens"; readonly custodyId: string; readonly ordinal: number; readonly slot: string }
+  | { readonly reading: "already-unlocked"; readonly custodyId: string; readonly ordinal: number }
+  | { readonly reading: "no-slot-opens"; readonly custodyId: string; readonly attemptsLeft: number }
+  | { readonly reading: "attempts-spent"; readonly custodyId: string; readonly attemptsLeft: 0 }
   | { readonly reading: "face-absent" }
-  | { readonly reading: "tree-absent"; readonly fcid: string }
-  | { readonly reading: "tree-unreadable"; readonly fcid: string; readonly why: string }
-  /** The floor index routed to a tree whose own D `face-owner` row names another face (or none): nothing seats. */
-  | { readonly reading: "index-mismatch"; readonly fcid: string; readonly why: string };
+  | { readonly reading: "tree-absent"; readonly custodyId: string }
+  | { readonly reading: "tree-unreadable"; readonly custodyId: string; readonly why: string }
+  /** The floor index routed to a tree whose own D `face-owner` record names another face (or none): nothing seats. */
+  | { readonly reading: "index-mismatch"; readonly custodyId: string; readonly why: string };
 
 /** A face's key opened for one act (`openFaceForAct`), bound to the custody id and group digest its checks read; or the refusal. */
 export type FaceActOpening =
-  | { readonly reading: "opens"; readonly fcid: string; readonly ordinal: number; readonly groupDigest: string | null; readonly fck: FaceCustodyKey }
+  | { readonly reading: "opens"; readonly custodyId: string; readonly ordinal: number; readonly groupDigest: string | null; readonly fck: FaceCustodyKey }
   | Exclude<FaceUnlock, { readonly reading: "opens" }>;
 
-/** The D row a face's directory keeps to authenticate the floor index entry that routed to it. */
-export interface FaceOwnerRecord { readonly fcid: string; readonly group: string | null }
+/** The D record a face's directory keeps to authenticate the floor index entry that routed to it. */
+export interface FaceOwnerRecord { readonly custodyId: string; readonly group: string | null }
 
 /** The vessel's, each face's and each ward's unlock bound per boot: the house's one attempt budget (attempt-budget.ts, @lararium/mesh). */
 export const UNLOCK_ATTEMPTS_PER_BOOT = ATTEMPT_BUDGET;
@@ -195,7 +195,7 @@ function chargeOffering(credentials: readonly Credential[], left: number): { rea
 }
 
 export interface CustodyHolder {
-  /** The homes this holder's rows rest in. */
+  /** The homes this holder's records rest in. */
   readonly homes: CustodyHomes;
   unlock(credentials: readonly Credential[]): Promise<HolderUnlock>;
   /**
@@ -219,53 +219,53 @@ export interface CustodyHolder {
   readRecord(home: CustodyHome, file: string): Promise<RecordReading>;
   writeRecord(home: CustodyHome, file: string, plaintext: Uint8Array): Promise<void>;
   /**
-   * Read a hot row, decide, and write it as ONE custody holder: no other writer in any process lands between the
-   * read and the write. `decide` answers the row's next plaintext, or `null` to leave it as it stands.
+   * Read a hot record, decide, and write it as ONE custody holder: no other writer in any process lands between the
+   * read and the write. `decide` answers the record's next plaintext, or `null` to leave it as it stands.
    */
   updateRecord<T>(home: CustodyHome, file: string, decide: (standing: RecordReading) => RecordUpdate<T>): Promise<T>;
-  /** Move one hot row's bytes under one holder claim; a matching destination completes a stopped move. */
+  /** Move one hot record's bytes under one holder claim; a matching destination completes a stopped move. */
   moveRecord(home: CustodyHome, source: string, destination: string, expected: Uint8Array): Promise<void>;
-  /** Run a scan and its decisions under the same claim as a founding row move. */
+  /** Run a scan and its decisions under the same claim as a founding record move. */
   withRecords<T>(act: (records: { read(home: CustodyHome, file: string): Promise<Uint8Array | null>; remove(home: CustodyHome, file: string, when?: (bytes: Uint8Array) => boolean): Promise<boolean> }) => Promise<T>): Promise<T>;
   /**
-   * Remove one hot row as ONE custody holder; answers whether a row stood. The holder removes only a row its own
-   * key opens: a row that stands and does not open refuses `CustodyRecordUnavailable` and stays.
+   * Remove one hot record as ONE custody holder; answers whether a record stood. The holder removes only a record its own
+   * key opens: a record that stands and does not open refuses `CustodyRecordUnavailable` and stays.
    */
   removeRecord(home: CustodyHome, file: string, when?: (plaintext: Uint8Array) => boolean): Promise<boolean>;
   /**
-   * Remove one COLD row as ONE custody holder; answers whether a row stood. As `removeRecord` does for a hot row,
-   * the holder removes only a row its own key opens: a row that stands and does not open refuses
-   * `CustodyRecordUnavailable` and stays. An act removes a cold row once what the row committed stands done. `when`,
-   * where given, reads the standing plaintext under the same hold: a row it declines stays, and the removal
+   * Remove one COLD record as ONE custody holder; answers whether a record stood. As `removeRecord` does for a hot record,
+   * the holder removes only a record its own key opens: a record that stands and does not open refuses
+   * `CustodyRecordUnavailable` and stays. An act removes a cold record once what the record committed stands done. `when`,
+   * where given, reads the standing plaintext under the same hold: a record it declines stays, and the removal
    * answers false. The plaintext zero-fills once `when` returns.
    */
   removeColdRecord(home: CustodyHome, file: string, when?: (plaintext: Uint8Array) => boolean): Promise<boolean>;
   openColdRecord<T>(home: CustodyHome, file: string, act: (plaintext: Uint8Array) => Promise<T> | T): Promise<T>;
   /**
-   * Read a cold row, decide, and write it as ONE custody holder, for a cold row whose mint must never land over a
-   * standing one. `decide` receives the row's standing reading and answers its next plaintext, or `null` to leave
+   * Read a cold record, decide, and write it as ONE custody holder, for a cold record whose mint must never land over a
+   * standing one. `decide` receives the record's standing reading and answers its next plaintext, or `null` to leave
    * it as it stands. The standing plaintext zero-fills once the decision returns, so the decision keeps a copy of
    * what it needs and nothing else.
    */
   updateColdRecord<T>(home: CustodyHome, file: string, decide: (standing: RecordReading) => RecordUpdate<T>): Promise<T>;
   /**
    * Run `act` as ONE custody holder, while this holder holds its key: no sealed write in any process lands while it
-   * runs, and no other `exclusive` act either. For a floor row whose mint must land once and never over another
+   * runs, and no other `exclusive` act either. For a floor record whose mint must land once and never over another
    * act's (the vessel key and its inception): `act` writes those bytes itself, outside the vessel key, and touches
-   * no sealed row, since a sealed write inside it would wait on the claim it already holds. Locked refuses
+   * no sealed record, since a sealed write inside it would wait on the claim it already holds. Locked refuses
    * `CustodyLocked` before `act` runs.
    */
   exclusive<T>(act: () => Promise<T>): Promise<T>;
   derive(domain: string): Uint8Array;
-  // ── faces: each face's custody key (FCK) opens that face's rows alone ─────────────────────────────
+  // ── faces: each face's custody key (FCK) opens that face's records alone ─────────────────────────────
   /**
    * Found one face's custody: a fresh custody id enters the floor index (under the group's digest or the founding's ask), a
-   * fresh FCK is bound in the face's own slot tree under `slots`, and the face's `face-owner` row seals under it. The
+   * fresh FCK is bound in the face's own slot tree under `slots`, and the face's `face-owner` record seals under it. The
    * founding hands the key straight in; the face stands unlocked.
    */
-  foundFace(args: { readonly ask?: string | null; readonly group?: string | null; readonly ordinal?: number; readonly slots: readonly SlotSpec[] }): Promise<{ readonly ordinal: number; readonly fcid: string }>;
-  /** Bind the group's digest to a face founded under its ask: the index entry and the `face-owner` row take it together. */
-  bindFace(fcid: string, groupDigest: string): Promise<void>;
+  foundFace(args: { readonly ask?: string | null; readonly group?: string | null; readonly ordinal?: number; readonly slots: readonly SlotSpec[] }): Promise<{ readonly ordinal: number; readonly custodyId: string }>;
+  /** Bind the group's digest to a face founded under its ask: the index entry and the `face-owner` record take it together. */
+  bindFace(custodyId: string, groupDigest: string): Promise<void>;
   /** Open one face with the presented credentials. Spends one of the boot's attempts for that face on a miss. */
   unlockFace(face: FaceRef, credentials: readonly Credential[]): Promise<FaceUnlock>;
   /**
@@ -279,13 +279,13 @@ export interface CustodyHolder {
   openFaceForAct?(face: FaceRef, credentials: readonly Credential[], act?: { readonly whileOpen?: boolean }): Promise<FaceActOpening>;
   /** Try the credentials against every face's tree and open each one they fit; a face they do not fit stays shut and spends nothing. */
   unlockFaces(credentials: readonly Credential[]): Promise<readonly FaceUnlock[]>;
-  /** A reserved face takes the founding ask whose digest could not stand before its first row. */
-  bindFaceAsk(fcid: string, askDigest: string): Promise<void>;
-  /** The founding ask leaves a face's entry once its rows moved under the group. */
-  retireFaceAsk(fcid: string): Promise<void>;
+  /** A reserved face takes the founding ask whose digest could not stand before its first record. */
+  bindFaceAsk(custodyId: string, askDigest: string): Promise<void>;
+  /** The founding ask leaves a face's entry once its records moved under the group. */
+  retireFaceAsk(custodyId: string): Promise<void>;
   /** What the floor index names for a face, and whether it stands unlocked here. Opens nothing. */
-  faceStanding(face: FaceRef): Promise<{ readonly ordinal: number; readonly fcid: string; readonly group: string | null; readonly ask: string | null; readonly unlocked: boolean } | null>;
-  lockFace(fcid: string): Promise<void>;
+  faceStanding(face: FaceRef): Promise<{ readonly ordinal: number; readonly custodyId: string; readonly group: string | null; readonly ask: string | null; readonly unlocked: boolean } | null>;
+  lockFace(custodyId: string): Promise<void>;
   /** The custody ids of the faces standing unlocked. */
   unlockedFaces(): readonly string[];
   /**
@@ -294,7 +294,7 @@ export interface CustodyHolder {
    * lock and re-open of the same face (same custody id) from the opening it read under, and a restarted holder whose count
    * starts over never repeats a name an earlier boot handed out.
    */
-  faceOpening?(fcid: string): string | null;
+  faceOpening?(custodyId: string): string | null;
   /** Hear each time one face this holder held open shuts (`lockFace`; a whole-holder `lock` drops every session instead). Returns the unsubscribe. */
   onClosed?(listener: () => void): () => void;
   /**
@@ -302,21 +302,21 @@ export interface CustodyHolder {
    * the opening it closes; the key stays until this vessel answers `faceClosed`. Returns the unsubscribe. A local holder closes in
    * process (its lock door runs the face's close before `lockFace`), so it carries none.
    */
-  onClosing?(listener: (fcid: string, opening: string | null) => void): () => void;
+  onClosing?(listener: (custodyId: string, opening: string | null) => void): () => void;
   /** The faces the pūlama names closing now, by custody id (a pūlama's holder alone). */
   closingFaces?(): readonly string[];
-  /** TWO-PHASE CLOSE, SECOND PHASE: this vessel stopped serving `fcid` under `opening`; the pūlama may lock the key. */
-  faceClosed?(fcid: string, opening: string | null): Promise<void>;
+  /** TWO-PHASE CLOSE, SECOND PHASE: this vessel stopped serving `custodyId` under `opening`; the pūlama may lock the key. */
+  faceClosed?(custodyId: string, opening: string | null): Promise<void>;
   /**
    * ONE WARD ACT: open the face's ward key fresh from `credentials` (a human route; a passkey refuses), run `act` over that face's
-   * warded rows, then zero the key. The face must stand unlocked. A miss spends one of the face's unlock attempts, as `unlockFace`'s
+   * warded records, then zero the key. The face must stand unlocked. A miss spends one of the face's unlock attempts, as `unlockFace`'s
    * does. The key never enters the faces this holder holds open, and nothing here caches a credential or a key between acts.
    */
   withWardKey<T>(face: FaceRef, credentials: readonly Credential[], act: (seat: WardSeat) => Promise<T>): Promise<T>;
   /**
    * The public half of the face's ward signing key on this device (the `wardKey` its admission into the face carries), read from the
-   * face's own D row (`face-ward-key`) that the ward's founding wrote beside its tree. The face must stand unlocked; it opens no ward.
-   * Null where the face's ward stands with no key row.
+   * face's own D record (`face-ward-key`) that the ward's founding wrote beside its tree. The face must stand unlocked; it opens no ward.
+   * Null where the face's ward stands with no key record.
    */
   wardPublicKey(face: FaceRef): Promise<string | null>;
   /** Test seam: watch each ward key this holder opens, to witness that it zeroes. The product seats none. */
@@ -328,14 +328,14 @@ export interface CustodyHolder {
    * ephemeral key. The caller zero-fills every copy once sealed. Null while no key stands. Never a passphrase, a slot or a ward key:
    * those never rest in a holder's memory to hand.
    */
-  handOver?(): { readonly treeKey: Uint8Array; readonly faces: ReadonlyArray<{ readonly fcid: string; readonly ordinal: number; readonly fck: Uint8Array; readonly spent: number }> } | null;
+  handOver?(): { readonly treeKey: Uint8Array; readonly faces: ReadonlyArray<{ readonly custodyId: string; readonly ordinal: number; readonly fck: Uint8Array; readonly spent: number }> } | null;
   /**
    * THE HANDED FIRE, INCOMING: seat one face's key a vest carried, as `adopt` seats the node key. The key must answer the floor
    * index as an unlock's would (`face-owner`, anchors), or nothing seats and the copy zero-fills. Spends no attempt.
    */
-  adoptFace?(fcid: string, fck: Uint8Array): Promise<FaceUnlock>;
+  adoptFace?(custodyId: string, fck: Uint8Array): Promise<FaceUnlock>;
   /** THE BUDGET CARRIES: raise the spent unlock count, and each named face's, to what the keeper before spent (never lower one). */
-  seedSpent?(spent: number, faces?: ReadonlyArray<{ readonly fcid: string; readonly spent: number }>): void;
+  seedSpent?(spent: number, faces?: ReadonlyArray<{ readonly custodyId: string; readonly spent: number }>): void;
 }
 
 /** A key handed to `adopt` that the custody root does not open under. */
@@ -344,10 +344,10 @@ export class CustodyAdoptRefused extends Error {
   constructor(reading: string) { super(`the custody root reads ${reading} under the key handed in; nothing is held`); }
 }
 
-/** Where a `(home, file)` row lives and which key opens it. */
+/** Where a `(home, file)` record lives and which key opens it. */
 type Located =
-  | { readonly kind: "treeKey"; readonly row: CarrierRow; readonly path: string; readonly name: string }
-  | { readonly kind: "face"; readonly row: CarrierRow; readonly path: string; readonly carrier: FaceCarrier; readonly fcid: string; readonly treePath: string };
+  | { readonly kind: "treeKey"; readonly spec: CarrierSpec; readonly path: string; readonly name: string }
+  | { readonly kind: "face"; readonly spec: CarrierSpec; readonly path: string; readonly carrier: FaceCarrier; readonly custodyId: string; readonly treePath: string };
 
 /** `opening` counts each open of a face on this holder: a lock and a later open of the same face carry different openings. */
 interface FaceSeat { readonly fck: FaceCustodyKey; readonly slot: string | null; readonly ordinal: number; readonly opening: number }
@@ -358,7 +358,7 @@ const heldPort = (io: CustodyIo): CustodyIo => ({
 });
 
 /**
- * A policy a test fixture seats so a WRITE to a row of a face the floor index does not name founds that face under the route
+ * A policy a test fixture seats so a WRITE to a record of a face the floor index does not name founds that face under the route
  * the policy answers, instead of refusing `FaceCustodyAbsent`. The product seats none: it founds each face by its own act
  * (`face-route`), and a write to an unfounded face refuses by name.
  */
@@ -373,7 +373,7 @@ export function makeCustodyHolder(a: {
   const mintFaceKey = a.mintFck ?? mintFck;
   let treeKey: TreeKey | null = null;
   // The serving key, opened through the serving tree's S key entry at every unlock and held beside the S key. No serving
-  // row stands yet for it to open (the rows move under it with the ember's serving tier); the lock zero-fills it.
+  // record stands yet for it to open (the records move under it with the ember's serving tier); the lock zero-fills it.
   let sk: ServingKey | null = null;
   let root: CustodyRoot | null = null;
   let slot: string | null = null;
@@ -456,31 +456,31 @@ export function makeCustodyHolder(a: {
   };
 
   // ── the faces ───────────────────────────────────────────────────────────────────────────────────
-  const ownerCarrier = (fcid: string): FaceCarrier => {
-    const row = carrierTable().find((r) => r.row === "face-owner")!;
-    return faceCarrierFor(a.homes, fcid, "face-owner.bin", row);
+  const ownerCarrier = (custodyId: string): FaceCarrier => {
+    const spec = carrierTable().find((r) => r.record === "face-owner")!;
+    return faceCarrierFor(a.homes, custodyId, "face-owner.bin", spec);
   };
-  /** The face's ward signing key's public half, a D row beside the ward tree: no secret, sealed under the FCK like the owner row. */
-  const wardKeyCarrier = (fcid: string): FaceCarrier => {
-    const row = carrierTable().find((r) => r.row === "face-ward-key")!;
-    return faceCarrierFor(a.homes, fcid, "face-ward-key.bin", row);
+  /** The face's ward signing key's public half, a D record beside the ward tree: no secret, sealed under the FCK like the owner record. */
+  const wardKeyCarrier = (custodyId: string): FaceCarrier => {
+    const spec = carrierTable().find((r) => r.record === "face-ward-key")!;
+    return faceCarrierFor(a.homes, custodyId, "face-ward-key.bin", spec);
   };
   /** The public half the ward key signs under: derived from the ward key, never from a seed, so it answers to this face alone. */
   const wardKeyBytes = async (ward: WardKey): Promise<Uint8Array> => {
     const seed = wardSigningSeed(ward);
     try { return new TextEncoder().encode(await wardPublicKeyOf(seed)); } finally { seed.fill(0); }
   };
-  const encodeOwner = (owner: FaceOwnerRecord): Uint8Array => new TextEncoder().encode(JSON.stringify({ fcid: owner.fcid, group: owner.group }));
+  const encodeOwner = (owner: FaceOwnerRecord): Uint8Array => new TextEncoder().encode(JSON.stringify({ custodyId: owner.custodyId, group: owner.group }));
   const decodeOwner = (bytes: Uint8Array): FaceOwnerRecord | null => {
     try {
       const v = JSON.parse(new TextDecoder().decode(bytes)) as Record<string, unknown>;
-      if (Object.keys(v).sort().join(",") !== "fcid,group" || typeof v["fcid"] !== "string" || !(v["group"] === null || typeof v["group"] === "string")) return null;
-      return { fcid: v["fcid"], group: v["group"] as string | null };
+      if (Object.keys(v).sort().join(",") !== "custodyId,group" || typeof v["custodyId"] !== "string" || !(v["group"] === null || typeof v["group"] === "string")) return null;
+      return { custodyId: v["custodyId"], group: v["group"] as string | null };
     } catch { return null; }
   };
   const resolveFace = async (by: FaceRef) => {
     const index = await readFaceIndex(a.io, a.homes.identity);
-    return findFace(index, "ordinal" in by ? { ordinal: by.ordinal } : "group" in by ? { group: by.group } : "ask" in by ? { ask: by.ask } : { fcid: by.fcid });
+    return findFace(index, "ordinal" in by ? { ordinal: by.ordinal } : "group" in by ? { group: by.group } : "ask" in by ? { ask: by.ask } : { custodyId: by.custodyId });
   };
   const doFoundFace = async (args: { ask?: string | null; group?: string | null; ordinal?: number; fillRetired?: boolean; slots: readonly SlotSpec[] }) => {
     if (!Array.isArray(args.slots) || args.slots.length === 0) {
@@ -501,14 +501,14 @@ export function makeCustodyHolder(a: {
       const wardTree = await bindWardRoutes(ward, args.slots);
       return await a.io.exclusive(async () => {
         const held = heldPort(a.io);
-        const { ordinal, fcid } = await appendFaceEntry(held, a.homes.identity, { ask: args.ask ?? null, group: args.group ?? null, ...(args.ordinal !== undefined ? { ordinal: args.ordinal } : {}), ...(args.fillRetired ? { fillRetired: true } : {}) });
-        await commitFaceTree({ io: held, path: faceTreePath(a.homes.identity, fcid), expected: null, key: fck, tree: tree!, carriers: [] });
-        await commitWardTree({ io: held, path: wardTreePath(a.homes.identity, fcid), expected: null, key: ward, tree: wardTree, carriers: [] });
-        await writeFaceCarrier({ io: held, key: fck, treePath: faceTreePath(a.homes.identity, fcid), carrier: ownerCarrier(fcid), plaintext: encodeOwner({ fcid, group: args.group ?? null }) });
+        const { ordinal, custodyId } = await appendFaceEntry(held, a.homes.identity, { ask: args.ask ?? null, group: args.group ?? null, ...(args.ordinal !== undefined ? { ordinal: args.ordinal } : {}), ...(args.fillRetired ? { fillRetired: true } : {}) });
+        await commitFaceTree({ io: held, path: faceTreePath(a.homes.identity, custodyId), expected: null, key: fck, tree: tree!, carriers: [] });
+        await commitWardTree({ io: held, path: wardTreePath(a.homes.identity, custodyId), expected: null, key: ward, tree: wardTree, carriers: [] });
+        await writeFaceCarrier({ io: held, key: fck, treePath: faceTreePath(a.homes.identity, custodyId), carrier: ownerCarrier(custodyId), plaintext: encodeOwner({ custodyId, group: args.group ?? null }) });
         // THE WARD KEY'S PUBLIC HALF lands with the ward: the face's admission carries it, and the ward key itself zeroes below.
-        await writeFaceCarrier({ io: held, key: fck, treePath: faceTreePath(a.homes.identity, fcid), carrier: wardKeyCarrier(fcid), plaintext: await wardKeyBytes(ward) });
-        faces.set(fcid, { fck, slot: null, ordinal, opening: ++openings });
-        return { ordinal, fcid };
+        await writeFaceCarrier({ io: held, key: fck, treePath: faceTreePath(a.homes.identity, custodyId), carrier: wardKeyCarrier(custodyId), plaintext: await wardKeyBytes(ward) });
+        faces.set(custodyId, { fck, slot: null, ordinal, opening: ++openings });
+        return { ordinal, custodyId };
       });
     } catch (err) { fck.fill(0); throw err; }
     finally { ward.fill(0); }
@@ -528,46 +528,46 @@ export function makeCustodyHolder(a: {
     if (tree === null) throw new WardRefused("ward-needs-human-route", "a face founds its ward over a passphrase or a paper pin; none was given");
     return tree;
   };
-  /** The warded row a file names inside one face's directory, as a carrier; anything but a warded row refuses. */
-  const wardCarrierOf = (fcid: string, file: string): FaceCarrier => {
-    const row = carrierTable().find((r) => r.custody === "ward-cold" && r.faceRecord !== undefined && r.faceRecord.inner.test(file));
-    if (!row) throw new CustodyRecordUnknown("identity", file, "no warded row matches");
-    return faceCarrierFor(a.homes, fcid, file, row);
+  /** The warded record a file names inside one face's directory, as a carrier; anything but a warded record refuses. */
+  const wardCarrierOf = (custodyId: string, file: string): FaceCarrier => {
+    const spec = carrierTable().find((r) => r.custody === "ward-cold" && r.faceRecord !== undefined && r.faceRecord.inner.test(file));
+    if (!spec) throw new CustodyRecordUnknown("identity", file, "no warded record matches");
+    return faceCarrierFor(a.homes, custodyId, file, spec);
   };
   /** The ward tree standing for a face, or the reading that refuses. */
-  const readWardTree = async (fcid: string): Promise<SlotTree> => {
-    const reading = decodeSlotTree(await a.io.read(wardTreePath(a.homes.identity, fcid)));
-    if (reading.reading === "absent") throw new WardAbsent(fcid);
+  const readWardTree = async (custodyId: string): Promise<SlotTree> => {
+    const reading = decodeSlotTree(await a.io.read(wardTreePath(a.homes.identity, custodyId)));
+    if (reading.reading === "absent") throw new WardAbsent(custodyId);
     if (reading.reading === "unreadable") throw new WardRefused("ward-tree-unreadable", reading.why);
     return reading.tree;
   };
   /** Open the ward key fresh, charged against the face's own attempts (CHARGE FIRST: a miss or a throw keeps the charge). */
-  const openWardFresh = async (fcid: string, tree: SlotTree, credentials: readonly Credential[]): Promise<WardKey> => {
-    if ((faceSpent.get(fcid) ?? 0) >= UNLOCK_ATTEMPTS_PER_BOOT) throw new WardRefused("ward-attempts-spent", attemptWarning(0, "face", UNLOCK_ATTEMPTS_PER_BOOT), 0);
-    const charge = chargeOffering(credentials, UNLOCK_ATTEMPTS_PER_BOOT - (faceSpent.get(fcid) ?? 0));
-    faceSpent.set(fcid, (faceSpent.get(fcid) ?? 0) + charge.cost);
+  const openWardFresh = async (custodyId: string, tree: SlotTree, credentials: readonly Credential[]): Promise<WardKey> => {
+    if ((faceSpent.get(custodyId) ?? 0) >= UNLOCK_ATTEMPTS_PER_BOOT) throw new WardRefused("ward-attempts-spent", attemptWarning(0, "face", UNLOCK_ATTEMPTS_PER_BOOT), 0);
+    const charge = chargeOffering(credentials, UNLOCK_ATTEMPTS_PER_BOOT - (faceSpent.get(custodyId) ?? 0));
+    faceSpent.set(custodyId, (faceSpent.get(custodyId) ?? 0) + charge.cost);
     const opened = await openWardKey(tree, charge.offered, nativeKdf);
     if (opened.reading !== "opens") {
-      const left = UNLOCK_ATTEMPTS_PER_BOOT - (faceSpent.get(fcid) ?? 0);
+      const left = UNLOCK_ATTEMPTS_PER_BOOT - (faceSpent.get(custodyId) ?? 0);
       throw new WardRefused(charge.short || left <= 0 ? "ward-attempts-spent" : "ward-no-slot-opens", `the route opens no slot of this face's ward. ${attemptWarning(left, "face", UNLOCK_ATTEMPTS_PER_BOOT)}`, Math.max(0, left));
     }
-    faceSpent.set(fcid, (faceSpent.get(fcid) ?? 0) - charge.cost);
+    faceSpent.set(custodyId, (faceSpent.get(custodyId) ?? 0) - charge.cost);
     wardKeys.add(opened.treeKey);
     wardWatch?.(opened.treeKey);
     return opened.treeKey;
   };
   const dropWard = (key: WardKey): void => { key.fill(0); wardKeys.delete(key); };
-  const seatOf = (fcid: string, key: WardKey): WardSeat => {
-    const treePath = wardTreePath(a.homes.identity, fcid);
+  const seatOf = (custodyId: string, key: WardKey): WardSeat => {
+    const treePath = wardTreePath(a.homes.identity, custodyId);
     const live = (): WardKey => { if (!wardKeys.has(key)) throw new WardNeedsFreshUnlock("this ward act's key"); return key; };
     return {
       async open(file, act) {
-        const opened = await openWardCarrier({ io: a.io, key: live(), carrier: wardCarrierOf(fcid, file) });
+        const opened = await openWardCarrier({ io: a.io, key: live(), carrier: wardCarrierOf(custodyId, file) });
         if (opened.reading !== "opens") throw new CustodyRecordUnavailable("identity", file, opened.reading);
         try { return await act(opened.plaintext); } finally { opened.plaintext.fill(0); }
       },
       async update(file, decide) {
-        return updateWardCarrier({ io: a.io, key: live(), treePath, carrier: wardCarrierOf(fcid, file), decide: (standing) => {
+        return updateWardCarrier({ io: a.io, key: live(), treePath, carrier: wardCarrierOf(custodyId, file), decide: (standing) => {
           if (standing.reading !== "opens" && standing.reading !== "absent") throw new CustodyRecordUnavailable("identity", file, standing.reading);
           try {
             const next = decide(standing.reading === "opens" ? standing.plaintext : null);
@@ -576,7 +576,7 @@ export function makeCustodyHolder(a: {
           } finally { if (standing.reading === "opens") standing.plaintext.fill(0); }
         } });
       },
-      async stands(file) { return (await a.io.read(wardCarrierOf(fcid, file).path)) !== null; },
+      async stands(file) { return (await a.io.read(wardCarrierOf(custodyId, file).path)) !== null; },
       async wardSign(bytes) {
         const seed = wardSigningSeed(live());
         try { return await ed25519SignerFromSeed(seed)(bytes); } finally { seed.fill(0); }
@@ -584,106 +584,106 @@ export function makeCustodyHolder(a: {
     };
   };
   /** Resolve a face that must stand unlocked here for a ward act. */
-  const openFaceFor = async (by: FaceRef): Promise<{ fcid: string; ordinal: number }> => {
+  const openFaceFor = async (by: FaceRef): Promise<{ custodyId: string; ordinal: number }> => {
     let found = await resolveFace(by);
-    // A fixture's founding policy founds an absent face at its first warded write, as `locate` does for a face row (the product seats none).
-    if (!found && faceAutoFounder && !("fcid" in by)) {
+    // A fixture's founding policy founds an absent face at its first warded write, as `locate` does for a face record (the product seats none).
+    if (!found && faceAutoFounder && !("custodyId" in by)) {
       const selector = "ordinal" in by ? { ordinal: by.ordinal } : "group" in by ? { group: by.group } : { ask: by.ask };
       try { await doFoundFace({ fillRetired: true, ...selector, slots: faceAutoFounder(selector) }); }
       catch (err) { if (!(err instanceof FaceIndexRefused)) throw err; }
       found = await resolveFace(by);
     }
     if (!found) throw new FaceCustodyAbsent(`face ${JSON.stringify(by)}`);
-    if (!faces.has(found.fcid) || !accepting) throw new FaceLocked(found.fcid);
+    if (!faces.has(found.custodyId) || !accepting) throw new FaceLocked(found.custodyId);
     return found;
   };
-  const doWardOpen = async (by: FaceRef, credentials: readonly Credential[]): Promise<{ fcid: string; key: WardKey }> => {
-    const { fcid } = await openFaceFor(by);
-    return { fcid, key: await openWardFresh(fcid, await readWardTree(fcid), credentials) };
+  const doWardOpen = async (by: FaceRef, credentials: readonly Credential[]): Promise<{ custodyId: string; key: WardKey }> => {
+    const { custodyId } = await openFaceFor(by);
+    return { custodyId, key: await openWardFresh(custodyId, await readWardTree(custodyId), credentials) };
   };
-  const doBindFace = async (fcid: string, groupDigest: string): Promise<void> => {
-    const seat = faces.get(fcid);
-    if (!seat) throw new FaceLocked(fcid);
+  const doBindFace = async (custodyId: string, groupDigest: string): Promise<void> => {
+    const seat = faces.get(custodyId);
+    if (!seat) throw new FaceLocked(custodyId);
     await a.io.exclusive(async () => {
       const held = heldPort(a.io);
-      await bindFaceGroup(held, a.homes.identity, fcid, groupDigest);
+      await bindFaceGroup(held, a.homes.identity, custodyId, groupDigest);
       await updateFaceCarrier({
-        io: held, key: seat.fck, treePath: faceTreePath(a.homes.identity, fcid), carrier: ownerCarrier(fcid),
-        decide: () => ({ plaintext: encodeOwner({ fcid, group: groupDigest }), value: undefined }),
+        io: held, key: seat.fck, treePath: faceTreePath(a.homes.identity, custodyId), carrier: ownerCarrier(custodyId),
+        decide: () => ({ plaintext: encodeOwner({ custodyId, group: groupDigest }), value: undefined }),
       });
     });
   };
   const doUnlockFace = async (by: FaceRef, credentials: readonly Credential[]): Promise<FaceUnlock> => {
     const opened = await doOpenVerified(by, credentials);
     if (opened.reading !== "opens") return opened;
-    faces.set(opened.fcid, { fck: opened.fck, slot: opened.slot, ordinal: opened.ordinal, opening: ++openings });
+    faces.set(opened.custodyId, { fck: opened.fck, slot: opened.slot, ordinal: opened.ordinal, opening: ++openings });
     keyOpened();
-    return { reading: "opens", fcid: opened.fcid, ordinal: opened.ordinal, slot: opened.slot };
+    return { reading: "opens", custodyId: opened.custodyId, ordinal: opened.ordinal, slot: opened.slot };
   };
   /** A face key's checks against the floor index (`face-owner`, anchors): null where it answers the entry, else the refusal (the key zero-fills). */
-  const checkFaceKey = async (found: { readonly fcid: string; readonly ordinal: number; readonly group: string | null }, fck: FaceCustodyKey, opts: { readonly requireAnchors?: boolean } = {}): Promise<Exclude<FaceUnlock, { readonly reading: "opens" }> | null> => {
-    const { fcid, ordinal } = found;
-    // THE INDEX ROUTES AND NEVER DECIDES: the face's own D row must name the custody id and the group the index entry names.
-    const owner = await openFaceCarrier({ io: a.io, key: fck, carrier: ownerCarrier(fcid) });
-    const refuse = (why: string): Exclude<FaceUnlock, { readonly reading: "opens" }> => { fck.fill(0); return { reading: "index-mismatch", fcid, why }; };
-    if (owner.reading !== "opens") return refuse(`the face-owner row reads ${owner.reading}`);
+  const checkFaceKey = async (found: { readonly custodyId: string; readonly ordinal: number; readonly group: string | null }, fck: FaceCustodyKey, opts: { readonly requireAnchors?: boolean } = {}): Promise<Exclude<FaceUnlock, { readonly reading: "opens" }> | null> => {
+    const { custodyId, ordinal } = found;
+    // THE INDEX ROUTES AND NEVER DECIDES: the face's own D record must name the custody id and the group the index entry names.
+    const owner = await openFaceCarrier({ io: a.io, key: fck, carrier: ownerCarrier(custodyId) });
+    const refuse = (why: string): Exclude<FaceUnlock, { readonly reading: "opens" }> => { fck.fill(0); return { reading: "index-mismatch", custodyId, why }; };
+    if (owner.reading !== "opens") return refuse(`the face-owner record reads ${owner.reading}`);
     const named = decodeOwner(owner.plaintext);
     owner.plaintext.fill(0);
-    if (named === null) return refuse("the face-owner row is malformed");
-    if (named.fcid !== fcid) return refuse("the face-owner row names another custody id");
-    if (named.group !== found.group) return refuse("the face-owner row names another group than the floor index entry");
-    // ONCE THE FACE HOLDS ANCHORS, THEY AGREE TOO: the anchors row at the face's own handle index names a group, and that group
-    // answers the floor index entry. Either row disagreeing with the index refuses by name before anything seats.
-    const anchorsRow = carrierTable().find((r) => r.row === "anchors");
-    if (anchorsRow) {
-      const anchored = await openFaceCarrier({ io: a.io, key: fck, carrier: faceCarrierFor(a.homes, fcid, `anchors-h${ordinal}.json`, anchorsRow) });
+    if (named === null) return refuse("the face-owner record is malformed");
+    if (named.custodyId !== custodyId) return refuse("the face-owner record names another custody id");
+    if (named.group !== found.group) return refuse("the face-owner record names another group than the floor index entry");
+    // ONCE THE FACE HOLDS ANCHORS, THEY AGREE TOO: the anchors record at the face's own handle index names a group, and that group
+    // answers the floor index entry. Either record disagreeing with the index refuses by name before anything seats.
+    const anchorsRecord = carrierTable().find((r) => r.record === "anchors");
+    if (anchorsRecord) {
+      const anchored = await openFaceCarrier({ io: a.io, key: fck, carrier: faceCarrierFor(a.homes, custodyId, `anchors-h${ordinal}.json`, anchorsRecord) });
       if (anchored.reading === "opens") {
         let group: unknown = null;
         try { group = (JSON.parse(new TextDecoder().decode(anchored.plaintext)) as { personaGroupId?: unknown }).personaGroupId; } catch { /* unreadable */ }
         anchored.plaintext.fill(0);
         if (typeof group !== "string" || (found.group !== null && createHash("sha256").update(group).digest("hex") !== found.group)) {
-          return refuse("the anchors row names another group than the floor index entry");
+          return refuse("the anchors record names another group than the floor index entry");
         }
       } else if (anchored.reading !== "absent") {
-        return refuse(`the anchors row reads ${anchored.reading}`);
+        return refuse(`the anchors record reads ${anchored.reading}`);
       } else if (opts.requireAnchors === true) {
-        // AN ACT ON ONE FACE'S ROWS PROVES ITS ORDINAL: the anchors row at the handle the index routed by must stand and agree.
-        return refuse(`the anchors row at h${ordinal} stands absent, so nothing proves the handle names this face`);
+        // AN ACT ON ONE FACE'S RECORDS PROVES ITS ORDINAL: the anchors record at the handle the index routed by must stand and agree.
+        return refuse(`the anchors record at h${ordinal} stands absent, so nothing proves the handle names this face`);
       }
     } else if (opts.requireAnchors === true) {
-      return refuse("no anchors row stands in the carrier table to prove the handle");
+      return refuse("no anchors record stands in the carrier table to prove the handle");
     }
     return null;
   };
   /** One face's key opened and checked (budget, `face-owner`, anchors), never seated: unlock seats it, an act holds it alone. */
   const doOpenVerified = async (by: FaceRef, credentials: readonly Credential[], opts: { readonly requireAnchors?: boolean; readonly whileOpen?: boolean } = {}): Promise<
-    { readonly reading: "opens"; readonly fcid: string; readonly ordinal: number; readonly slot: string; readonly group: string | null; readonly fck: FaceCustodyKey }
+    { readonly reading: "opens"; readonly custodyId: string; readonly ordinal: number; readonly slot: string; readonly group: string | null; readonly fck: FaceCustodyKey }
     | Exclude<FaceUnlock, { readonly reading: "opens" }>
   > => {
     const found = await resolveFace(by);
     if (!found) return { reading: "face-absent" };
-    const { fcid, ordinal } = found;
-    if (faces.has(fcid) && opts.whileOpen !== true) return { reading: "already-unlocked", fcid, ordinal };
-    if ((faceSpent.get(fcid) ?? 0) >= UNLOCK_ATTEMPTS_PER_BOOT) return { reading: "attempts-spent", fcid, attemptsLeft: 0 };
+    const { custodyId, ordinal } = found;
+    if (faces.has(custodyId) && opts.whileOpen !== true) return { reading: "already-unlocked", custodyId, ordinal };
+    if ((faceSpent.get(custodyId) ?? 0) >= UNLOCK_ATTEMPTS_PER_BOOT) return { reading: "attempts-spent", custodyId, attemptsLeft: 0 };
     // CHARGE FIRST, against the face's own count: a throw or a miss keeps it; anything else refunds it.
-    const charge = chargeOffering(credentials, UNLOCK_ATTEMPTS_PER_BOOT - (faceSpent.get(fcid) ?? 0));
-    faceSpent.set(fcid, (faceSpent.get(fcid) ?? 0) + charge.cost);
-    const opened = await openFaceTree({ io: a.io, homes: a.homes, fcid, credentials: charge.offered });
+    const charge = chargeOffering(credentials, UNLOCK_ATTEMPTS_PER_BOOT - (faceSpent.get(custodyId) ?? 0));
+    faceSpent.set(custodyId, (faceSpent.get(custodyId) ?? 0) + charge.cost);
+    const opened = await openFaceTree({ io: a.io, homes: a.homes, custodyId, credentials: charge.offered });
     if (opened.reading === "no-slot-opens") {
-      return charge.short ? { reading: "attempts-spent", fcid, attemptsLeft: 0 } : { reading: "no-slot-opens", fcid, attemptsLeft: UNLOCK_ATTEMPTS_PER_BOOT - (faceSpent.get(fcid) ?? 0) };
+      return charge.short ? { reading: "attempts-spent", custodyId, attemptsLeft: 0 } : { reading: "no-slot-opens", custodyId, attemptsLeft: UNLOCK_ATTEMPTS_PER_BOOT - (faceSpent.get(custodyId) ?? 0) };
     }
-    faceSpent.set(fcid, (faceSpent.get(fcid) ?? 0) - charge.cost);
-    if (opened.reading === "tree-absent") return { reading: "tree-absent", fcid };
-    if (opened.reading === "tree-unreadable") return { reading: "tree-unreadable", fcid, why: opened.why };
+    faceSpent.set(custodyId, (faceSpent.get(custodyId) ?? 0) - charge.cost);
+    if (opened.reading === "tree-absent") return { reading: "tree-absent", custodyId };
+    if (opened.reading === "tree-unreadable") return { reading: "tree-unreadable", custodyId, why: opened.why };
     const refused = await checkFaceKey(found, opened.fck, opts);
     if (refused !== null) return refused;
-    return { reading: "opens", fcid, ordinal, slot: opened.slot, group: found.group, fck: opened.fck };
+    return { reading: "opens", custodyId, ordinal, slot: opened.slot, group: found.group, fck: opened.fck };
   };
   const doUnlockFaces = async (credentials: readonly Credential[]): Promise<FaceUnlock[]> => {
     const index = await readFaceIndex(a.io, a.homes.identity);
     const out: FaceUnlock[] = [];
     for (let ordinal = 0; ordinal < index.faces.length; ordinal++) {
-      if (!("fcid" in index.faces[ordinal]!)) continue;
+      if (!("custodyId" in index.faces[ordinal]!)) continue;
       out.push(await doUnlockFace({ ordinal }, credentials));
     }
     return out;
@@ -691,22 +691,22 @@ export function makeCustodyHolder(a: {
 
   /** Resolve a logical `(home, file)` to the carrier that holds it and the key that opens it. */
   const locate = async (home: CustodyHome, file: string, coldAllowed: boolean, forWrite = false): Promise<Located> => {
-    const sRow = carrierTable().find((r) => {
+    const sTreeSpec = carrierTable().find((r) => {
       if (r.home !== home || (r.custody !== "hot" && r.custody !== "cold")) return false;
       r.match.lastIndex = 0;
       return r.match.test(file);
     });
-    if (sRow) {
-      if (sRow.custody === "cold" && !coldAllowed) throw new CustodyRecordUnknown(home, file, "cold rows require openColdRecord");
-      return { kind: "treeKey", row: sRow, path: `${a.homes[home]}/${file}`, name: `${home}/${file}` };
+    if (sTreeSpec) {
+      if (sTreeSpec.custody === "cold" && !coldAllowed) throw new CustodyRecordUnknown(home, file, "cold records require openColdRecord");
+      return { kind: "treeKey", spec: sTreeSpec, path: `${a.homes[home]}/${file}`, name: `${home}/${file}` };
     }
-    const faceRow = home === "identity" ? carrierTable().find((r) => r.faceRecord !== undefined && r.faceRecord.select !== null && r.faceRecord.inner.test(file)) : undefined;
-    // A warded row never answers a door of unlocked custody: it opens only inside a fresh ward act (`withWardKey`).
+    const faceSpec = home === "identity" ? carrierTable().find((r) => r.faceRecord !== undefined && r.faceRecord.select !== null && r.faceRecord.inner.test(file)) : undefined;
+    // A warded record never answers a door of unlocked custody: it opens only inside a fresh ward act (`withWardKey`).
     const warded = home === "identity" ? carrierTable().find((r) => r.custody === "ward-cold" && r.faceRecord !== undefined && r.faceRecord.inner.test(file)) : undefined;
     if (warded) throw new WardNeedsFreshUnlock(`identity/${file}`);
-    if (!faceRow || faceRow.faceRecord!.select(faceRow.faceRecord!.inner.exec(file)!) === null) throw new CustodyRecordUnknown(home, file);
-    if (faceRow.custody === "face-cold" && !coldAllowed) throw new CustodyRecordUnknown(home, file, "cold rows require openColdRecord");
-    const selector = faceRow.faceRecord!.select(faceRow.faceRecord!.inner.exec(file)!) as Exclude<FaceSelector, null>;
+    if (!faceSpec || faceSpec.faceRecord!.select(faceSpec.faceRecord!.inner.exec(file)!) === null) throw new CustodyRecordUnknown(home, file);
+    if (faceSpec.custody === "face-cold" && !coldAllowed) throw new CustodyRecordUnknown(home, file, "cold records require openColdRecord");
+    const selector = faceSpec.faceRecord!.select(faceSpec.faceRecord!.inner.exec(file)!) as Exclude<FaceSelector, null>;
     let found = findFace(await readFaceIndex(a.io, a.homes.identity), selector);
     if (!found && forWrite && faceAutoFounder) {
       // Two writers racing to the same absent face found it once: the loser finds the winner's face standing.
@@ -715,12 +715,12 @@ export function makeCustodyHolder(a: {
       found = findFace(await readFaceIndex(a.io, a.homes.identity), selector);
     }
     if (!found) throw new FaceCustodyAbsent(file);
-    const carrier = faceCarrierFor(a.homes, found.fcid, file, faceRow);
-    return { kind: "face", row: faceRow, path: carrier.path, carrier, fcid: found.fcid, treePath: faceTreePath(a.homes.identity, found.fcid) };
+    const carrier = faceCarrierFor(a.homes, found.custodyId, file, faceSpec);
+    return { kind: "face", spec: faceSpec, path: carrier.path, carrier, custodyId: found.custodyId, treePath: faceTreePath(a.homes.identity, found.custodyId) };
   };
   const keyOf = (target: Located & { kind: "face" }): FaceCustodyKey => {
-    const seat = faces.get(target.fcid);
-    if (!seat || !accepting) throw new FaceLocked(target.fcid);
+    const seat = faces.get(target.custodyId);
+    if (!seat || !accepting) throw new FaceLocked(target.custodyId);
     return seat.fck;
   };
   const needTreeKey = (): TreeKey => {
@@ -739,16 +739,16 @@ export function makeCustodyHolder(a: {
     keyOpened();
   };
 
-  const doAdoptFace = async (fcid: string, handed: Uint8Array): Promise<FaceUnlock> => {
-    const found = await resolveFace({ fcid });
+  const doAdoptFace = async (custodyId: string, handed: Uint8Array): Promise<FaceUnlock> => {
+    const found = await resolveFace({ custodyId });
     if (!found) return { reading: "face-absent" };
-    if (faces.has(found.fcid)) return { reading: "already-unlocked", fcid: found.fcid, ordinal: found.ordinal };
+    if (faces.has(found.custodyId)) return { reading: "already-unlocked", custodyId: found.custodyId, ordinal: found.ordinal };
     const fck = Uint8Array.from(handed) as FaceCustodyKey;
     const refused = await checkFaceKey(found, fck);
     if (refused !== null) return refused;
-    faces.set(found.fcid, { fck, slot: null, ordinal: found.ordinal, opening: ++openings });
+    faces.set(found.custodyId, { fck, slot: null, ordinal: found.ordinal, opening: ++openings });
     keyOpened();
-    return { reading: "opens", fcid: found.fcid, ordinal: found.ordinal, slot: "vested" };
+    return { reading: "opens", custodyId: found.custodyId, ordinal: found.ordinal, slot: "vested" };
   };
 
   const asReading = (standing: { readonly reading: string; readonly plaintext?: Uint8Array }): RecordReading =>
@@ -756,23 +756,23 @@ export function makeCustodyHolder(a: {
       : standing.reading === "absent" ? { reading: "absent" }
         : { reading: "unavailable", why: standing.reading };
 
-  /** One read of one located row. */
+  /** One read of one located record. */
   const readLocated = async (t: Located): Promise<RecordReading> => {
     if (t.kind === "treeKey") {
-      const result = await openSealedCarrier({ io: a.io, treeKey: needTreeKey(), carrier: { name: t.name, path: t.path, keyClass: t.row.keyClass } });
+      const result = await openSealedCarrier({ io: a.io, treeKey: needTreeKey(), carrier: { name: t.name, path: t.path, keyClass: t.spec.keyClass } });
       return asReading(result);
     }
     return asReading(await openFaceCarrier({ io: a.io, key: keyOf(t), carrier: t.carrier }));
   };
   const updateLocated = <T>(t: Located, decide: (standing: RecordReading) => RecordUpdate<T>): Promise<T> => {
     if (t.kind === "treeKey") {
-      return updateSealedCarrier({ io: a.io, treeKey: needTreeKey(), treePath: sSlotsPath(a.homes.identity), carrier: { name: t.name, path: t.path, keyClass: t.row.keyClass }, decide: (standing) => decide(asReading(standing)) });
+      return updateSealedCarrier({ io: a.io, treeKey: needTreeKey(), treePath: sSlotsPath(a.homes.identity), carrier: { name: t.name, path: t.path, keyClass: t.spec.keyClass }, decide: (standing) => decide(asReading(standing)) });
     }
     return updateFaceCarrier({ io: a.io, key: keyOf(t), treePath: t.treePath, carrier: t.carrier, decide: (standing) => decide(asReading(standing)) });
   };
   const removeLocated = async (t: Located, when?: (plaintext: Uint8Array) => boolean): Promise<boolean> => {
     if (t.kind === "treeKey") {
-      return removeSealedCarrier({ io: a.io, treeKey: needTreeKey(), treePath: sSlotsPath(a.homes.identity), carrier: { name: t.name, path: t.path, keyClass: t.row.keyClass }, ...(when ? { when } : {}) });
+      return removeSealedCarrier({ io: a.io, treeKey: needTreeKey(), treePath: sSlotsPath(a.homes.identity), carrier: { name: t.name, path: t.path, keyClass: t.spec.keyClass }, ...(when ? { when } : {}) });
     }
     return removeFaceCarrier({ io: a.io, key: keyOf(t), treePath: t.treePath, carrier: t.carrier, ...(when ? { when } : {}) });
   };
@@ -820,17 +820,17 @@ export function makeCustodyHolder(a: {
     },
     handOver() {
       if (treeKey === null || !accepting) return null;
-      return { treeKey: Uint8Array.from(treeKey), faces: [...faces].map(([fcid, seat]) => ({ fcid, ordinal: seat.ordinal, fck: Uint8Array.from(seat.fck), spent: faceSpent.get(fcid) ?? 0 })) };
+      return { treeKey: Uint8Array.from(treeKey), faces: [...faces].map(([custodyId, seat]) => ({ custodyId, ordinal: seat.ordinal, fck: Uint8Array.from(seat.fck), spent: faceSpent.get(custodyId) ?? 0 })) };
     },
-    adoptFace(fcid, handed) {
-      const run = unlockChain.then(() => doAdoptFace(fcid, handed), () => doAdoptFace(fcid, handed));
+    adoptFace(custodyId, handed) {
+      const run = unlockChain.then(() => doAdoptFace(custodyId, handed), () => doAdoptFace(custodyId, handed));
       unlockChain = run.catch(() => undefined);
       return run;
     },
     seedSpent(n, carried) {
       if (Number.isSafeInteger(n) && n > spent) spent = Math.min(n, UNLOCK_ATTEMPTS_PER_BOOT);
       for (const f of carried ?? []) {
-        if (typeof f.fcid === "string" && Number.isSafeInteger(f.spent) && f.spent > (faceSpent.get(f.fcid) ?? 0)) faceSpent.set(f.fcid, Math.min(f.spent, UNLOCK_ATTEMPTS_PER_BOOT));
+        if (typeof f.custodyId === "string" && Number.isSafeInteger(f.spent) && f.spent > (faceSpent.get(f.custodyId) ?? 0)) faceSpent.set(f.custodyId, Math.min(f.spent, UNLOCK_ATTEMPTS_PER_BOOT));
       }
     },
     isUnlocked: () => treeKey !== null,
@@ -840,20 +840,20 @@ export function makeCustodyHolder(a: {
       if (!accepting) return { reading: "locked" };
       let target: Located;
       try { target = await locate(home, file, false); } catch (err) { if (err instanceof FaceCustodyAbsent) return { reading: "absent" }; throw err; }
-      if (target.kind === "treeKey" ? treeKey === null : !faces.has(target.fcid)) return target.kind === "face" ? { reading: "locked", fcid: target.fcid } : { reading: "locked" };
+      if (target.kind === "treeKey" ? treeKey === null : !faces.has(target.custodyId)) return target.kind === "face" ? { reading: "locked", custodyId: target.custodyId } : { reading: "locked" };
       return operation(() => readLocated(target));
     },
     async writeRecord(home, file, plaintext) {
       const t = await locate(home, file, true, true);
       if (t.kind === "treeKey") {
         const key = needTreeKey();
-        return operation(() => writeSealedCarrier({ io: a.io, treeKey: key, treePath: sSlotsPath(a.homes.identity), carrier: { name: t.name, path: t.path, keyClass: t.row.keyClass }, plaintext }));
+        return operation(() => writeSealedCarrier({ io: a.io, treeKey: key, treePath: sSlotsPath(a.homes.identity), carrier: { name: t.name, path: t.path, keyClass: t.spec.keyClass }, plaintext }));
       }
       const key = keyOf(t);
       return operation(() => writeFaceCarrier({ io: a.io, key, treePath: t.treePath, carrier: t.carrier, plaintext }));
     },
     async updateRecord(home, file, decide) {
-      // A face the index does not name holds no row: a decision that writes nothing reads it absent; one that writes founds the face
+      // A face the index does not name holds no record: a decision that writes nothing reads it absent; one that writes founds the face
       // (a fixture's policy) or refuses `FaceCustodyAbsent`.
       let t: Located;
       try { t = await locate(home, file, false); } catch (err) {
@@ -866,11 +866,11 @@ export function makeCustodyHolder(a: {
       return operation(() => updateLocated(t, decide));
     },
     async moveRecord(home, source, destination, expected) {
-      if (source === destination) throw new Error("custody move names the same row twice");
+      if (source === destination) throw new Error("custody move names the same record twice");
       const from = await locate(home, source, false, true);
       const to = await locate(home, destination, false, true);
-      if (from.kind !== to.kind || (from.kind === "face" && to.kind === "face" && from.fcid !== to.fcid)) {
-        throw new Error("custody move spans two keys; a row moves only inside one key's carriers");
+      if (from.kind !== to.kind || (from.kind === "face" && to.kind === "face" && from.custodyId !== to.custodyId)) {
+        throw new Error("custody move spans two keys; a record moves only inside one key's carriers");
       }
       if (from.kind === "treeKey") needTreeKey(); else keyOf(from);
       return operation(() => a.io.exclusive(async () => {
@@ -879,23 +879,23 @@ export function makeCustodyHolder(a: {
         const equals = (bytes: Uint8Array) => bytes.length === expected.length && bytes.every((byte, i) => byte === expected[i]);
         const open = async (t: Located, file: string): Promise<RecordReading> => {
           const reading = t.kind === "treeKey"
-            ? asReading(await openSealedCarrier({ io, treeKey: needTreeKey(), carrier: { name: t.name, path: t.path, keyClass: t.row.keyClass } }))
+            ? asReading(await openSealedCarrier({ io, treeKey: needTreeKey(), carrier: { name: t.name, path: t.path, keyClass: t.spec.keyClass } }))
             : asReading(await openFaceCarrier({ io, key: keyOf(t), carrier: t.carrier }));
           if (reading.reading !== "opens" && reading.reading !== "absent") throw new CustodyRecordUnavailable(home, file, reading.reading === "unavailable" ? reading.why : reading.reading);
           return reading;
         };
         const standingSource = await open(from, source);
         const standingDestination = await open(to, destination);
-        if (standingSource.reading === "opens" && !equals(standingSource.plaintext)) throw new Error("custody source row holds other bytes");
-        if (standingDestination.reading === "opens" && !equals(standingDestination.plaintext)) throw new Error("custody destination row holds other bytes");
-        // A source already gone (a re-entered founding recovered its seed from an earlier group row) still keeps the destination.
+        if (standingSource.reading === "opens" && !equals(standingSource.plaintext)) throw new Error("custody source record holds other bytes");
+        if (standingDestination.reading === "opens" && !equals(standingDestination.plaintext)) throw new Error("custody destination record holds other bytes");
+        // A source already gone (a re-entered founding recovered its seed from an earlier group record) still keeps the destination.
         if (standingDestination.reading === "absent") {
-          if (to.kind === "treeKey") await writeSealedCarrier({ io, treeKey: needTreeKey(), treePath: sSlotsPath(a.homes.identity), carrier: { name: to.name, path: to.path, keyClass: to.row.keyClass }, plaintext: expected });
+          if (to.kind === "treeKey") await writeSealedCarrier({ io, treeKey: needTreeKey(), treePath: sSlotsPath(a.homes.identity), carrier: { name: to.name, path: to.path, keyClass: to.spec.keyClass }, plaintext: expected });
           else await writeFaceCarrier({ io, key: keyOf(to), treePath: to.treePath, carrier: to.carrier, plaintext: expected });
         }
-        // Only these back-to-back steps expose two rows to a crash; re-entry removes the source.
+        // Only these back-to-back steps expose two records to a crash; re-entry removes the source.
         if (standingSource.reading === "opens") {
-          if (from.kind === "treeKey") await removeSealedCarrier({ io, treeKey: needTreeKey(), treePath: sSlotsPath(a.homes.identity), carrier: { name: from.name, path: from.path, keyClass: from.row.keyClass } });
+          if (from.kind === "treeKey") await removeSealedCarrier({ io, treeKey: needTreeKey(), treePath: sSlotsPath(a.homes.identity), carrier: { name: from.name, path: from.path, keyClass: from.spec.keyClass } });
           else await removeFaceCarrier({ io, key: keyOf(from), treePath: from.treePath, carrier: from.carrier });
         }
       }));
@@ -908,7 +908,7 @@ export function makeCustodyHolder(a: {
           async read(home, file) {
             const t = await locate(home, file, false);
             const reading = t.kind === "treeKey"
-              ? asReading(await openSealedCarrier({ io, treeKey: needTreeKey(), carrier: { name: t.name, path: t.path, keyClass: t.row.keyClass } }))
+              ? asReading(await openSealedCarrier({ io, treeKey: needTreeKey(), carrier: { name: t.name, path: t.path, keyClass: t.spec.keyClass } }))
               : asReading(await openFaceCarrier({ io, key: keyOf(t), carrier: t.carrier }));
             if (reading.reading === "opens") return reading.plaintext;
             if (reading.reading === "absent") return null;
@@ -918,7 +918,7 @@ export function makeCustodyHolder(a: {
             const t = await locate(home, file, false);
             try {
               return t.kind === "treeKey"
-                ? await removeSealedCarrier({ io, treeKey: needTreeKey(), treePath: sSlotsPath(a.homes.identity), carrier: { name: t.name, path: t.path, keyClass: t.row.keyClass }, ...(when ? { when } : {}) })
+                ? await removeSealedCarrier({ io, treeKey: needTreeKey(), treePath: sSlotsPath(a.homes.identity), carrier: { name: t.name, path: t.path, keyClass: t.spec.keyClass }, ...(when ? { when } : {}) })
                 : await removeFaceCarrier({ io, key: keyOf(t), treePath: t.treePath, carrier: t.carrier, ...(when ? { when } : {}) });
             } catch (error) { return refusedAs(home, file, error); }
           },
@@ -926,7 +926,7 @@ export function makeCustodyHolder(a: {
       }));
     },
     async removeRecord(home, file, when) {
-      // A face this node holds no custody for holds no row to remove.
+      // A face this node holds no custody for holds no record to remove.
       let t: Located;
       try { t = await locate(home, file, false); } catch (err) { if (err instanceof FaceCustodyAbsent) return false; throw err; }
       if (t.kind === "treeKey") needTreeKey(); else keyOf(t);
@@ -935,7 +935,7 @@ export function makeCustodyHolder(a: {
     async removeColdRecord(home, file, when) {
       let t: Located;
       try { t = await locate(home, file, true); } catch (err) { if (err instanceof FaceCustodyAbsent) return false; throw err; }
-      if (t.row.custody !== "cold" && t.row.custody !== "face-cold") throw new CustodyRecordUnknown(home, file, "removeColdRecord requires a cold row");
+      if (t.spec.custody !== "cold" && t.spec.custody !== "face-cold") throw new CustodyRecordUnknown(home, file, "removeColdRecord requires a cold record");
       if (t.kind === "treeKey") needTreeKey(); else keyOf(t);
       return operation(async () => { try { return await removeLocated(t, when); } catch (err) { return refusedAs(home, file, err); } });
     },
@@ -947,7 +947,7 @@ export function makeCustodyHolder(a: {
         if (probe.plaintext === null) return probe.value;
         t = await locate(home, file, true, true);
       }
-      if (t.row.custody !== "cold" && t.row.custody !== "face-cold") throw new CustodyRecordUnknown(home, file, "updateColdRecord requires a cold row");
+      if (t.spec.custody !== "cold" && t.spec.custody !== "face-cold") throw new CustodyRecordUnknown(home, file, "updateColdRecord requires a cold record");
       if (t.kind === "treeKey") needTreeKey(); else keyOf(t);
       return operation(() => updateLocated(t, (standing) => {
         try {
@@ -963,7 +963,7 @@ export function makeCustodyHolder(a: {
     },
     async openColdRecord(home, file, act) {
       const t = await locate(home, file, true);
-      if (t.row.custody !== "cold" && t.row.custody !== "face-cold") throw new CustodyRecordUnknown(home, file, "openColdRecord requires a cold row");
+      if (t.spec.custody !== "cold" && t.spec.custody !== "face-cold") throw new CustodyRecordUnknown(home, file, "openColdRecord requires a cold record");
       if (t.kind === "treeKey") needTreeKey(); else keyOf(t);
       return operation(async () => {
         const opened = await readLocated(t);
@@ -984,8 +984,8 @@ export function makeCustodyHolder(a: {
       unlockChain = run.catch(() => undefined);
       return run;
     },
-    bindFace(fcid, groupDigest) {
-      const run = unlockChain.then(() => doBindFace(fcid, groupDigest), () => doBindFace(fcid, groupDigest));
+    bindFace(custodyId, groupDigest) {
+      const run = unlockChain.then(() => doBindFace(custodyId, groupDigest), () => doBindFace(custodyId, groupDigest));
       unlockChain = run.catch(() => undefined);
       return run;
     },
@@ -993,7 +993,7 @@ export function makeCustodyHolder(a: {
       const open = () => doOpenVerified(face, credentials, { requireAnchors: true, ...(act?.whileOpen === true ? { whileOpen: true } : {}) });
       const run = unlockChain.then(open, open);
       unlockChain = run.catch(() => undefined);
-      return run.then((o): FaceActOpening => (o.reading === "opens" ? { reading: "opens", fcid: o.fcid, ordinal: o.ordinal, groupDigest: o.group, fck: o.fck } : o));
+      return run.then((o): FaceActOpening => (o.reading === "opens" ? { reading: "opens", custodyId: o.custodyId, ordinal: o.ordinal, groupDigest: o.group, fck: o.fck } : o));
     },
     unlockFace(face, credentials) {
       const run = unlockChain.then(() => doUnlockFace(face, credentials), () => doUnlockFace(face, credentials));
@@ -1005,46 +1005,46 @@ export function makeCustodyHolder(a: {
       unlockChain = run.catch(() => undefined);
       return run;
     },
-    bindFaceAsk(fcid, askDigest) {
-      const run = unlockChain.then(() => a.io.exclusive(() => bindFaceAsk(heldPort(a.io), a.homes.identity, fcid, askDigest)), () => a.io.exclusive(() => bindFaceAsk(heldPort(a.io), a.homes.identity, fcid, askDigest)));
+    bindFaceAsk(custodyId, askDigest) {
+      const run = unlockChain.then(() => a.io.exclusive(() => bindFaceAsk(heldPort(a.io), a.homes.identity, custodyId, askDigest)), () => a.io.exclusive(() => bindFaceAsk(heldPort(a.io), a.homes.identity, custodyId, askDigest)));
       unlockChain = run.catch(() => undefined);
       return run;
     },
-    retireFaceAsk(fcid) {
-      const run = unlockChain.then(() => a.io.exclusive(() => retireFaceAsk(heldPort(a.io), a.homes.identity, fcid)), () => a.io.exclusive(() => retireFaceAsk(heldPort(a.io), a.homes.identity, fcid)));
+    retireFaceAsk(custodyId) {
+      const run = unlockChain.then(() => a.io.exclusive(() => retireFaceAsk(heldPort(a.io), a.homes.identity, custodyId)), () => a.io.exclusive(() => retireFaceAsk(heldPort(a.io), a.homes.identity, custodyId)));
       unlockChain = run.catch(() => undefined);
       return run;
     },
     async faceStanding(face) {
       const found = await resolveFace(face);
-      return found === null ? null : { ...found, unlocked: faces.has(found.fcid) };
+      return found === null ? null : { ...found, unlocked: faces.has(found.custodyId) };
     },
-    lockFace(fcid) {
+    lockFace(custodyId) {
       const drop = async (): Promise<void> => {
         await Promise.allSettled([...active]);
-        faces.get(fcid)?.fck.fill(0);
-        if (faces.delete(fcid)) faceClosed();
+        faces.get(custodyId)?.fck.fill(0);
+        if (faces.delete(custodyId)) faceClosed();
       };
       const run = unlockChain.then(drop, drop);
       unlockChain = run.catch(() => undefined);
       return run;
     },
     unlockedFaces: () => [...faces.keys()],
-    faceOpening: (fcid) => { const seat = faces.get(fcid); return seat ? `${bootNonce}:${seat.opening}` : null; },
+    faceOpening: (custodyId) => { const seat = faces.get(custodyId); return seat ? `${bootNonce}:${seat.opening}` : null; },
     onClosed(listener) { closedListeners.add(listener); return () => { closedListeners.delete(listener); }; },
     async withWardKey(face, credentials, act) {
       // The derivation takes its turn on the unlock chain (attempts never race); the act runs outside it, and the key zeroes after.
       const run = unlockChain.then(() => doWardOpen(face, credentials), () => doWardOpen(face, credentials));
       unlockChain = run.catch(() => undefined);
-      const { fcid, key } = await run;
-      try { return await act(seatOf(fcid, key)); } finally { dropWard(key); }
+      const { custodyId, key } = await run;
+      try { return await act(seatOf(custodyId, key)); } finally { dropWard(key); }
     },
     async wardPublicKey(face) {
       const found = await resolveFace(face);
       if (!found) throw new FaceCustodyAbsent(`face ${JSON.stringify(face)}`);
-      const seat = faces.get(found.fcid);
-      if (!seat) throw new FaceLocked(found.fcid);
-      const opened = await openFaceCarrier({ io: a.io, key: seat.fck, carrier: wardKeyCarrier(found.fcid) });
+      const seat = faces.get(found.custodyId);
+      if (!seat) throw new FaceLocked(found.custodyId);
+      const opened = await openFaceCarrier({ io: a.io, key: seat.fck, carrier: wardKeyCarrier(found.custodyId) });
       if (opened.reading === "absent") return null;
       if (opened.reading !== "opens") throw new CustodyRecordUnavailable("identity", "face-ward-key.bin", opened.reading);
       try {
@@ -1056,7 +1056,7 @@ export function makeCustodyHolder(a: {
     watchWardKeys(watch) { wardWatch = watch; },
     async isFaceUnlocked(face) {
       const found = await resolveFace(face);
-      return found !== null && faces.has(found.fcid);
+      return found !== null && faces.has(found.custodyId);
     },
   };
 }

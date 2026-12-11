@@ -19,7 +19,7 @@ uri-path  = "ha.ka.ba/lararium/tw5/ui/lar-hud"
 LarHUD positions TW5 as a ''flex sibling'' of the TLDraw canvas, not a portal overlay.
 The canvas container gets `flex:1` and shrinks when the HUD opens.
 No z-index management. No pointer-event routing. TLDraw's own toolbar chrome
-never overlaps the HUD because both live in the same flex row.
+never overlaps the HUD because both live in the same flex container.
 
 This implements the Excalidraw/Figma/VSCode canonical push model:
 panel opens → canvas shrinks → panel closes → canvas expands.
@@ -72,7 +72,7 @@ inherits the current tldraw theme (gruvbox-dark/light). To override, declare
 |---|---|---|
 | TLDraw canvas | 100–500 | `.tl-canvas` stacking context |
 | TLDraw UI panels | 300 | `.tlui-layout` |
-| LarHUD | n/a (flex) | flex row sibling |
+| LarHUD | n/a (flex) | flex sibling |
 | BootSplash | 9999 | `document.body` portal |
 
 The flex sibling model means LarHUD has ''no z-index requirement'' —
@@ -121,6 +121,6 @@ as a flex sibling unaffected by tldraw's internal layout changes.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ewdPL3VcrmI9PN7m7KPjqudLDlq_a-zrRDC1NiBqMHc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;KyLWS9vIEh-KsqAw9N8GPJdONjfxhqKaajOt6DS4KG0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -14,6 +14,7 @@
  * Read-only: the pool hands back a client whose tools cover list/get/search, and nothing more.
  */
 
+import type { EndableWait } from "@lararium/mesh/nalu";
 import { MempalaceClient } from "./mempalace-client.js";
 import { resolveMempalaceSpawn } from "./spawn-resolve.js";
 import { memorySensoriumContentDir } from "./house-root.js";
@@ -54,6 +55,49 @@ export async function resetMempalaceClient(): Promise<void> {
   pooled = null;
   starting = null;
   if (c) await c.stop().catch(() => { /* best effort */ });
+}
+
+/** What the pooled holder stands answering, in words; null while no holder stands or no call waits on it (sol-deep B-H15). */
+export function mempalaceWaits(): string | null {
+  return pooled?.waits() ?? null;
+}
+
+/**
+ * THE PERSON ENDS THE POOLED HOLDER (clockless pattern P): every call waiting on it ends by `why` (never retried, since the
+ * words name no holder death `withMempalace` reads as one), the holder dies, and the next read starts a fresh one. Answers
+ * whether any call stood waiting.
+ */
+export function endMempalaceHolder(why: string): boolean {
+  const c = pooled;
+  pooled = null;
+  starting = null;
+  if (!c) return false;
+  const waited = c.waits() !== null;
+  c.end(why);
+  return waited;
+}
+
+/**
+ * THE POOL'S ROAD ON THE WAIT BOARD (lar:///waits.stand-on-one-board): while calls wait on the pooled holder it stands as
+ * `mempalace`, and the board's end door reaches `endMempalaceHolder` by the person's word (every call rejects by those words,
+ * never retried as a holder death; the holder dies by SIGKILL; the next read starts a fresh one).
+ */
+export function mempalaceWaitRoad(): EndableWait[] {
+  return holderWaitRoad(() => pooled, endMempalaceHolder)();
+}
+
+/** A holder's road: `mempalace` while calls wait on the holder `read` names, ended through `end`. */
+export function holderWaitRoad(read: () => Pick<MempalaceClient, "waits"> | null, end: (why: string) => boolean): () => EndableWait[] {
+  return () => {
+    const waitsOn = read()?.waits() ?? null;
+    return waitsOn === null ? [] : [{
+      wait: "mempalace",
+      waitsOn,
+      blocker: null,
+      ends: "every call rejects by the person's words (never retried as a holder death), the holder dies by SIGKILL, and the next read starts a fresh one",
+      end: (why: string) => ({ waited: end(why) }),
+    }];
+  };
 }
 
 /**

@@ -2,13 +2,13 @@
  * keeper-seat — WHERE A BROWSER VESSEL'S CUSTODY DOORS FIND THE KEEPER THAT HOLDS ITS KEYS, by store.
  *
  * A vessel worker that dials a keeper worker (`browser-keeper-client.ts`) seats it here under its store's name; the custody
- * modules (`browser-custody.ts`, `browser-face-custody.ts`) read the seat at each door, so every caller of a row door, a status
+ * modules (`browser-custody.ts`, `browser-face-custody.ts`) read the seat at each door, so every caller of a record door, a status
  * reader or an act stays as it stood while the keys rest on the keeper's thread:
  *
- *   rows         ride the keeper's SESSION (`@lararium/mesh/keeper-serve`), the one server a node's pūlama runs, under its
- *                lit-set law; while the keeper holds the hello pending (its place rests locked) a row door runs on this
- *                thread, which holds no key, so a sealed row refuses locked and a clear row reads as it rests
- *                a face row named by its face and row (`readFaceRecord` and kin) rides the session as `face-row/<G>/<row>`
+ *   records         ride the keeper's SESSION (`@lararium/mesh/keeper-serve`), the one server a node's pūlama runs, under its
+ *                lit-set law; while the keeper holds the hello pending (its place rests locked) a record door runs on this
+ *                thread, which holds no key, so a sealed record refuses locked and a clear record reads as it rests
+ *                a face record named by its face and record (`readFaceRecord` and kin) rides the session as `face-record/<G>/<record>`
  *   acts         (an unlock, a seal, a bind, a face's first bind, a founding's unnamed face and its naming, a clear, a lock) ride
  *                the keeper's ACT DOOR
  *   derived      the children the keeper derives (the floor's rest key) ride each session frame, as a node's do; no seed crosses
@@ -24,11 +24,14 @@
 import type { Credential } from "@lararium/mesh/keyslot-door";
 
 /** What the keeper holds for one store, as ids and names: the place unlock and its slot, and each seated face key by the name
- *  it seats under (a PersonaGroup, or a founding's `unnamed:<fcid>`) with its custody id. */
+ *  it seats under (a PersonaGroup, or a founding's `unnamed:<custodyId>`) with its custody id. */
 export interface KeeperMirror {
   readonly place: boolean;
   readonly slot: string | null;
-  readonly faces: ReadonlyArray<readonly [faceKey: string, fcid: string]>;
+  readonly faces: ReadonlyArray<readonly [faceKey: string, custodyId: string]>;
+  /** THE FLOOR PINS THIS PLACE ADMITS (pulama-browser K5), innermost-first, each its Nexus (null: the anon floor) and manifest
+   *  CID; absent until the keeper read them. The vessel's floor pull-swap mounts a Nexus accept only where it stands here. */
+  readonly floors?: ReadonlyArray<{ readonly nexus: string | null; readonly manifest: string }>;
 }
 
 /** One session the keeper serves this vessel: one operation, its answer or its refusal raised by class. */
@@ -77,16 +80,32 @@ export interface KeeperSeat {
   /** Hand the keeper a ceremony's brokered `port` with the ask it carries: the keeper reads and decodes the answer, and this
    *  side gets the route's ticket, or null where the person declined. */
   route(ask: unknown, port: MessagePort): Promise<KeeperRoute | null>;
+  /** THE TWO-PHASE CLOSE, THE VESSEL'S HALF: hear each lit face the keeper names closing (its custody id). Once every listener
+   *  settles (each stops serving that face and flushes its saves), the session answers `face.closed`, and the keeper locks the
+   *  key; a face no listener serves answers at once. Answers the unhear. */
+  onClosing(listener: (custodyId: string) => Promise<void> | void): () => void;
+  /** Hear the admitted floor pins move in the mirror (`KeeperMirror.floors`); answers the unhear. */
+  onFloors(listener: () => void): () => void;
 }
 
-/** The one home a browser keystore's rows rest in, as the keeper's session names it. */
+/** The act label a browser `floor accept` hand ask paints: its keeper pass alone admits the floor pin the accept lands (`floor.admit`). */
+export const FLOOR_ACCEPT_ACT = "floor accept";
+
+/** The act label a browser `vault rekey` paints on each of its three asks (the current passphrase, the new one, the new one
+ *  again): the keeper's `hand.rekey` reads only routes its windows painted with it. */
+export const VAULT_REKEY_ACT = "vault rekey";
+
+/** A hand pass as the keeper answers `hand.prove`: the pass, and the act and digest its window painted. Never a route byte. */
+export interface HandPass { readonly pass: string; readonly act: string; readonly digest: string }
+
+/** The one home a browser keystore's records rest in, as the keeper's session names it. */
 export const KEYSTORE_HOME = "keystore";
 
-/** THE SESSION'S SPELLING of a face row named by its face and row: `face-row/<G>/<row>`, a face-private row (`faceRecordOf`)
- *  whose PersonaGroup selects it, so the lit set governs it as it governs every face row. A group holds no `/`. */
-export function faceRowFile(face: string, row: string): string {
+/** THE SESSION'S SPELLING of a face record named by its face and record: `face-record/<G>/<record>`, a face-private record (`faceRecordOf`)
+ *  whose PersonaGroup selects it, so the lit set governs it as it governs every face record. A group holds no `/`. */
+export function faceRecordFile(face: string, record: string): string {
   if (face.includes("/")) throw Object.assign(new Error(`face-absent: a face's group holds no "/" (${face})`), { name: "FaceCustodyRefused", reading: "face-absent" });
-  return `face-row/${face}/${row}`;
+  return `face-record/${face}/${record}`;
 }
 
 const seats = new Map<string, KeeperSeat>();

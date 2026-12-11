@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/answer-home"
 role          = "code-meme: a verb's answers wait in the vessel's memory (the answer store and the answer ring), and the vessel's standing reads off the secret home's custody"
 source-file   = "packages/lararium-mesh/src/answer-home.ts"
-source-sha256 = "sha256:48e4bc60231a759e3846e1fbc6a612d86977d6abfc7019313b00f06ea55871c0"
+source-sha256 = "sha256:f0c9cf6a5caa48c75476dc0b821c73f0e8fd1e7ea64a20d7bbddde1b5a5780f3"
 title         = "lar:///ha.ka.ba/lararium/mesh/answer-home"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/answer-home"
@@ -17,7 +17,7 @@ uri-path      = "ha.ka.ba/lararium/mesh/answer-home"
 
 <<~ ahu slot=`#/purpose`>>
 
-`answer-home.ts` holds a verb's answers where the act's caller waits on them, and nowhere else: the ''answer store'' (`answerStore`: verdict rows and the effect index, one memory layer under `ANSWER_HOME_ID`, the oldest leaving past `ANSWER_STORE_RING`, a foreign title refused `answer-title-foreign`) and the ''answer ring'' (`answerRingOf`: the whole bodies, a count and a byte bound). No document, no Repo, no rest: a restart begins empty, the crucible test's answer for a fact that need not outlive the process. Two realms hold one each; the daemon island's store hands every answer across its own message (`daemon:floor-answer`). It also reads the ''vessel's standing'' once per composition off the secret home's custody (`vesselStandingOf`): open, `vessel-locked` (the key stays shut) or `place-faceless` (no face founded here).
+`answer-home.ts` holds a verb's answers where the act's caller waits on them, and nowhere else: the ''answer store'' (`answerStore`: verdict records and the effect index, one memory layer under `ANSWER_HOME_ID`, the oldest leaving past `ANSWER_STORE_RING`, a foreign title refused `answer-title-foreign`) and the ''answer ring'' (`answerRingOf`: the whole bodies, a count and a byte bound). No document, no Repo, no rest: a restart begins empty, the crucible test's answer for a fact that need not outlive the process. Two realms hold one each; the daemon island's store hands every answer across its own message (`daemon:floor-answer`). It also reads the ''vessel's standing'' once per composition off the secret home's custody (`vesselStandingOf`): open, `vessel-locked` (the key stays shut) or `place-faceless` (no face founded here).
 
 <<~/ahu>>
 
@@ -29,11 +29,11 @@ No control document stands in the vessel. Each family stands in the home that ow
 
 |!family |!its home now |!moved by |!pono? (seen) |
 | summons (remote verb transport) | burned | control-rest (`e1ec2786e`) | Nothing in the runtime wrote one: early alpha holds no remote peer. |
-| durable mailbox | one sealed custody row, `mailbox.json` | control-rest (`ee14facb9`) | A park lands by read-decide-write under the holder. |
-| the swarm's records (lei, returns, tessera halves, the lane board) | one sealed custody row, `swarm-records.json` | control-rest (`5d05bf0cc`) | Racing claims land one, under the holder. |
-| floor pin, lease slots, device daemon pointers, share rows | the vessel's fixed-title state, its secret home (`vessel-state`) | control-rest (`62ac4ab92`, `2b7d243e5`) | Rows rewritten in place: bounded by what the vessel holds. The raise door's lease epoch (`main.ts`) still read the old document after that move; it reads the secret home now. |
+| durable mailbox | one sealed custody record, `mailbox.json` | control-rest (`ee14facb9`) | A park lands by read-decide-write under the holder. |
+| the swarm's records (lei, returns, tessera halves, the lane board) | one sealed custody record, `swarm-records.json` | control-rest (`5d05bf0cc`) | Racing claims land one, under the holder. |
+| floor pin, lease slots, device daemon pointers, share entries | the vessel's fixed-title state, its secret home (`vessel-state`) | control-rest (`62ac4ab92`, `2b7d243e5`) | Records rewritten in place: bounded by what the vessel holds. The raise door's lease epoch (`main.ts`) still read the old document after that move; it reads the secret home now. |
 | ward audits, realm-feed receipts | burned | control-rest (`c78815cfd`) | The face-wiki alert keys the dedup by its conflict. |
-| outcomes (verdict rows) and the effect index | the answer store, memory alone (this module) | control-burn#1 | A restart forgets them: a retry across a restart runs fresh, and a caller whose wait ended reads `unknown`. The verdict-row bound burned with them: the store's own count holds. |
+| outcomes (verdict records) and the effect index | the answer store, memory alone (this module) | control-burn#1 | A restart forgets them: a retry across a restart runs fresh, and a caller whose wait ended reads `unknown`. The verdict-record bound burned with them: the store's own count holds. |
 | the answer ring | this module | control-burn#1 | Unchanged in shape; it moved home. |
 | the vessel's locked/faceless signal | `vesselStandingOf`, read off the secret home's custody | control-burn#1 | The stand-in handle burned; daemon VM, verb door and floor read one `standing` value. A node's `standKey` now rethrows `SecretHomeUnavailable` so a faceless place reads `place-faceless`. |
 
@@ -41,9 +41,9 @@ No control document stands in the vessel. Each family stands in the home that ow
 
 * `packages/lararium-mesh/src/control-home.ts` (the control document: `standControlHome`, `readControlHome`, `controlStoreOf`, `nameControlHome`, `controlHomeUrlOf`, the stand-ins, `controlHomeRefusal`, `assertControlHomeOpen`, `refusingControlStore`, `floorAnswerStore`, the fresh base `freshBaseControlDoc`, `CONTROL_HOME_UNNAMED`, `ControlHomeUnavailable`) and its package export `@lararium/mesh/control-home`.
 * `CONTROL_HOME_ID` (`bags/control`) in `lar-uris.ts`; every outcome and effect title moved under `ANSWER_HOME_ID` (`vessel/answers/...`).
-* The custody row's `controlId` (a row written before still decodes; the address reads past the field), the secret-home rest's `nameControl`/`controlId`, the held homes' control filing.
+* The custody record's `controlId` (a record written before still decodes; the address reads past the field), the secret-home rest's `nameControl`/`controlId`, the held homes' control filing.
 * The daemon document's control pointer; the island grants `controlUrl` and `controlRefusal` (the daemon island takes `answers: true`); the daemon VM's `controlHandle` and `control` (now `standing` and `answers`); the doc census's `control` kind.
-* `packages/lararium-node/src/uds-channel/row-bound.ts`; the seat's durability receipt over the control document's heads.
+* The uds-channel verdict bound module (since burned); the seat's durability receipt over the control document's heads.
 * Suites that witnessed the document itself: `control-home.test.ts`, `control-home-custody.test.ts`, `direct-holder-refused-unlock.test.ts`, `outcome-ledger-growth-witness.test.ts`.
 
 <<~/ahu>>
@@ -56,6 +56,6 @@ No control document stands in the vessel. Each family stands in the home that ow
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;66NyX_u21VL61BNV0Vpx47MQAjldBcVSH2_9Lnxip9w`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;txWinHMiFCgdC-wN_A5TXxup445lkysnm5Oi99uqDIs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

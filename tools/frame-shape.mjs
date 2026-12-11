@@ -76,7 +76,7 @@ for (const f of files) {
   //
   // THE MASK DECIDES WHAT COUNTS. A frame mark inside a code fence or a backtick span belongs to a
   // lesson: memes that TEACH the frame carry whole example carriers, and a documentation table shows the
-  // marks in a row. Reading raw text took those for frames — and an earlier version of this rule carried
+  // marks in an entry. Reading raw text took those for frames — and an earlier version of this rule carried
   // a shape-specific guard invented to route around exactly that. One mask retires the guard.
   const owned = [...maskedExecAll(t, ETX_OR_EOT_LINE_RE)];
   const lastEtx = owned.filter((m) => m[0].includes(ETX_CODE)).pop();

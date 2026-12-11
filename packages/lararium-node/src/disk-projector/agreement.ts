@@ -45,7 +45,7 @@ export async function recordsRenderOf(core: ProjectorCore, bagId: string, uri: s
  * wave names a carrier and the file it landed from, and nothing else: no hash a caller sends ever lands. This projector
  * hashes the file itself, renders its own records, and pins a base at that file only where the two agree, byte for byte or
  * through the congruence the projecting leg reads (`canonicalizeFn`, `canonicalizeNativeFn`), under its own document and
- * its own heads (`pin`), so the row waits on its seal like every pin of this tree.
+ * its own heads (`pin`), so the record waits on its seal like every pin of this tree.
  *
  *   unprojected  no ordinary mirror of this projector holds the bag: another island answers for it
  *   outside-mirror  the file lies outside every ordinary mirror root of the bag: nothing pins
@@ -99,7 +99,7 @@ export async function pinAgreement(core: ProjectorCore, bagId: string, uri: stri
   }
   const agrees = standing !== null && digestsEqual(standing.disk, disk) && digestsEqual(standing.records, render.hash);
   if (agrees && core.syncedTree.pendingAt(key, file)) { core.syncedTree.metWaiting(key, file); return "waiting"; }
-  // A row that names the agreement stays put, unless this document's history stands to name and the row names none.
+  // A record that names the agreement stays put, unless this document's history stands to name and the record names none.
   if (agrees && (standing!.heads !== undefined || !core.lineageOf?.(bagId)?.heads?.length)) return "kept";
   pin(core, bagId, uri, file, disk, render.hash);
   return "recorded";

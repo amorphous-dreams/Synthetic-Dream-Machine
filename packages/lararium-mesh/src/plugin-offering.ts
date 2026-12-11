@@ -15,7 +15,7 @@
  * blobs itself, through the same `computePluginsCid` the genesis bake runs, and compares.
  *
  * ── WHAT IT IS NOT ──────────────────────────────────────────────────────────────────────────────
- * Not a kāhuli tier: the ratchets (`engineCid` · `grammarCid`) overturn what the MESH must agree on and
+ * Not a kāhuli tier: the engine ratchet (`engineCid`) overturns what the MESH must agree on and
  * live at `nexus kahuli`. Not a roster: an offering names its offeror and nobody else, so no register of
  * who offers what accrues anywhere (the no-roster law the Lamplighters' resilience rests on).
  */
@@ -68,7 +68,8 @@ export type PluginRuntime = typeof PLUGIN_RUNTIMES[number];
 /** One blob an offering carries — the genesis-region triple plus the PUBLISHER's provenance claim. */
 export interface OfferedBlob {
   readonly id:         string;
-  readonly version:    string;
+  /** The upstream tool's own version word (a stock TW5 theme's, an outside plugin's); a house blob carries none. */
+  readonly version?:   string;
   readonly sha256:     string;
   /** Provenance strictness: `verifyPluginOffering` REQUIRES this on every blob of a signed offering
    *  (optional at the type level only so a bare genesis-style `RegionEntry` — never an actual signed
@@ -106,11 +107,11 @@ function canonicalProvenance(p: PluginProvenance): PluginProvenance {
 function canonicalOfferingBlobs(blobs: readonly OfferedBlob[]): OfferedBlob[] {
   return blobs
     .map((b) => ({
-      id: b.id, version: b.version, sha256: b.sha256,
+      id: b.id, ...(b.version !== undefined ? { version: b.version } : {}), sha256: b.sha256,
       ...(b.provenance ? { provenance: canonicalProvenance(b.provenance) } : {}),
     }))
     .sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1
-      : a.version < b.version ? -1 : a.version > b.version ? 1
+      : (a.version ?? "") < (b.version ?? "") ? -1 : (a.version ?? "") > (b.version ?? "") ? 1
         : a.sha256 < b.sha256 ? -1 : a.sha256 > b.sha256 ? 1 : 0);
 }
 
@@ -237,7 +238,7 @@ export async function verifyPluginOffering(offering: PluginOffering): Promise<Of
     !Array.isArray(offering.blobs) || offering.blobs.some((b) =>
       !b || typeof b !== "object" || hasUnknownKeys(b, OFFERED_BLOB_FIELDS) ||
       typeof b.id !== "string" || b.id.length === 0 ||
-      typeof b.version !== "string" || b.version.length === 0 ||
+      (b.version !== undefined && (typeof b.version !== "string" || b.version.length === 0)) ||
       typeof b.sha256 !== "string" || !OFFERED_BLOB_SHA256.test(b.sha256)) ||
     typeof offering.sig !== "string" || !/^[0-9a-f]{128}$/i.test(offering.sig)
   ) return { ok: false, code: "malformed", reason: "malformed plugin offering" };

@@ -21,6 +21,7 @@ import { udsAlive, udsSocketPath, socketHolderPids } from "../local-connector.js
 import { existsSync, statSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { palaceOrgans, organHealthy, guestMempalaceOrgan, readMemeticWikitextCoupling, runDoctor, formatDoctorReport, readFloorShadowFile, quarantineHolds, readEngineFalls, heldInFlight, QUARANTINE_RELEASE_ACT, ENGINE_DOWN_HAND_ACT, ENGINE_RESTART_CAP, HELD_HAND_ACT, type EngineMeterReading } from "@lararium/node";
+import { sendCustodyFrame } from "../custody-door.js";
 import { floorShadowLine } from "@lararium/mesh/floor-shadow";
 import { read as readIntent, Ledger } from "../reality-tunnel/engine.js";
 import { homeItems } from "../reality-tunnel/catalog.js";
@@ -250,7 +251,7 @@ async function cmdReadNode(args: ParsedArgs): Promise<number> {
   const storageStr = dirSizeHint(storage);
 
   // THE MEMORY GUARDS. Every harness's session store seeds the operator's memory, and each host prunes
-  // by its own retention; `lares home` keeps each at its maximum. The read surfaces the guards' rows so a
+  // by its own retention; `lares home` keeps each at its maximum. The read surfaces the guards' entries so a
   // lowered one (a hand, a host update) stays visible here as well as at the wake.
   // A TREE WITHOUT THE CATALOG (an older image against a newer checkout, or the reverse) names the skew and reads on: the
   // read never throws over the guards it cannot find.
@@ -284,6 +285,9 @@ async function cmdReadNode(args: ParsedArgs): Promise<number> {
   data["engine"] = engine;
   const shadow = readFloorShadowFile(storage);
   data["floorShadow"] = shadow;
+  const floor = await sendCustodyFrame({ op: "census" }, undefined);
+  const floorStanding = typeof floor?.["floor"] === "string" ? floor["floor"] : null;
+  data["floor"] = floorStanding;
   const shadowLine = floorShadowLine(shadow);
   // THE STEP-IN READING (`engine-fall`): a fallen vessel answers no verbs, so the falls resting beside the store and every id a
   // boot holds (in flight at a fall, or in quarantine) read from the files themselves, the same whether the vessel stands, has
@@ -336,6 +340,7 @@ async function cmdReadNode(args: ParsedArgs): Promise<number> {
       if (residencyLine) console.log(`  residency:   ${residencyLine}`);
       if (engine) console.log(`  engine:      ${engineMeterLine(engine)}`);
       console.log(`  ${shadowLine}`);
+      if (floorStanding) console.log(`  floor:       ${floorStanding}`);
       if (falls.length > 0) {
         const last = falls[falls.length - 1]!;
         console.log(`  engine falls: ${falls.length} resting; the last ${last.cause} on the ${last.path} path since ${last.since}`);

@@ -351,11 +351,11 @@ class CaptureSessionServer:
         """The PREDICTIVE early-warning plane — `ews.R` (critical-slowing-down forecast) over an N-signal
         matrix → the fired/WATCH/QUIET verdict, the AC1 + variance Kendall-τ with AR(1)-surrogate p-values,
         and the multi-band agreement. Forecasts an approaching regime-shift BEFORE `analyze`'s change-point
-        commits. STATELESS — it reads the passed `rows` matrix (rows=time, cols=signals), never the holder's
+        commits. STATELESS — it reads the passed `samples` matrix (samples=time, cols=signals), never the holder's
         stores; graceful degrade when R / the leg is absent."""
         import numpy as np
         from bands import forecast_ews
-        M = np.asarray(req.get("rows") or [], dtype=float)
+        M = np.asarray(req.get("samples") or [], dtype=float)
         return forecast_ews(
             M, window=int(req.get("window", 50)), n_surr=int(req.get("nsurr", 200)),
             alpha=float(req.get("alpha", 0.05)), min_bands=int(req.get("minbands", 2)),
@@ -367,11 +367,11 @@ class CaptureSessionServer:
         RTransferEntropy::calc_ete) over an N-signal matrix → the directional who-leads-whom edges. The py/R
         twin of the TS-hull `ki`: `ki` runs the Gaussian-CMI fuse in the browser-carried hull; this runs the
         R RTransferEntropy reference behind the causal-island boundary. STATELESS — it couples the passed
-        `rows` matrix (rows=time, cols=signals), never the holder's stores; graceful `coupling-skipped` when
+        `samples` matrix (samples=time, cols=signals), never the holder's stores; graceful `coupling-skipped` when
         R / RTransferEntropy is absent (TE has no python fallback)."""
         import numpy as np
         from bands import couple_streams
-        M = np.asarray(req.get("rows") or [], dtype=float)
+        M = np.asarray(req.get("samples") or [], dtype=float)
         names = req.get("names")
         return couple_streams(
             M, names=list(names) if names else None,
@@ -381,13 +381,13 @@ class CaptureSessionServer:
 
     def phase(self, req: dict) -> dict:
         """The RHYTHM plane — decouple each signal into MODWT detail bands and read its per-position
-        phase/amplitude/lock (rhythm_phase.phase_encode) over an N-signal `rows` matrix (rows=time,
+        phase/amplitude/lock (rhythm_phase.phase_encode) over an N-signal `samples` matrix (samples=time,
         cols=signals). STATELESS — it reads the passed matrix, never the holder's stores. The full
         per-position encoding array stays py-side (too bulky for the wire); the wire carries a JSON-safe
         SUMMARY per signal (n, the 2^j band scales, the dominant band the signal most carries)."""
         import numpy as np
         from rhythm_phase import phase_encode
-        M = np.asarray(req.get("rows") or [], dtype=float)
+        M = np.asarray(req.get("samples") or [], dtype=float)
         if M.ndim == 1:
             M = M.reshape(-1, 1)
         ncol = int(M.shape[1]) if M.ndim == 2 else 0
@@ -396,11 +396,11 @@ class CaptureSessionServer:
         signals = []
         for i in range(ncol):
             enc = phase_encode(M[:, i])
-            row = {"name": labels[i], "n": int(enc["n"]),
+            tiddler = {"name": labels[i], "n": int(enc["n"]),
                    "scales": [int(s) for s in enc["scales"]], "dominant": enc["dominant"]}
             if enc.get("note"):
-                row["note"] = enc["note"]
-            signals.append(row)
+                tiddler["note"] = enc["note"]
+            signals.append(tiddler)
         return {"signals": signals, "n_signals": ncol}
 
     def analyze(self, req: dict) -> dict:
@@ -458,12 +458,12 @@ class CaptureSessionServer:
           messages  = [{subject: sender, predicate: "prov:Communication", object: handle, turnKey: <sending
                         turn>}] — one per delivered SendMessage
           ends      = [{turn, status}] — a killed/failed/stopped notification; no edge
-        ONE main chain: every main-transcript event (a spawn placed at its Agent launch row, a handback, a
+        ONE main chain: every main-transcript event (a spawn placed at its Agent launch tiddler, a handback, a
         message) carries `parentKey` = the run's previous event, so replay orders the run's events by its
-        own transcript. A spirit with no launch row in the main transcript rides no edge and lands in
+        own transcript. A spirit with no launch tiddler in the main transcript rides no edge and lands in
         `unplaced`. A spirit's message to its sibling rides with no parentKey: its place on either spirit's
-        line stays unknown, and the replay names it a gap where it would otherwise guess. A row holding two
-        events keys the second `<row>#<tool use or agent>`. No valid_from/ended and no retirement ride."""
+        line stays unknown, and the replay names it a gap where it would otherwise guess. A tiddler holding two
+        events keys the second `<tiddler>#<tool use or agent>`. No valid_from/ended and no retirement ride."""
         from worldline_observe import derive_subagent_edges, read_spirit_events, run_id_of
         transcript = str(req.get("transcript") or "")
         if not transcript:

@@ -46,8 +46,8 @@ export function portHolderPids(port: number): number[] {
 
   if (process.platform === "win32") {
     // Windows ships neither lsof nor ss; `netstat -ano` is always present and prints
-    // the owning PID in the last column of each row. LISTENING rows carry 5 columns
-    // (Proto, Local, Foreign, State, PID) — UDP rows lack State, so the State filter
+    // the owning PID in the last column of each entry. LISTENING entries carry 5 columns
+    // (Proto, Local, Foreign, State, PID) — UDP entries lack State, so the State filter
     // excludes them. Match the port at the tail of the Local Address (IPv4 0.0.0.0:p
     // and IPv6 [::]:p both end ":p").
     try {

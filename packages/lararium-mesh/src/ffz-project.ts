@@ -220,8 +220,8 @@ export function jacobiEigen(input: readonly (readonly number[])[]): { values: nu
   const V = identityMatrix(n);
   const at = (M: number[][], i: number, j: number): number => M[i]?.[j] ?? 0;
   const set = (M: number[][], i: number, j: number, x: number): void => {
-    const row = M[i];
-    if (row) row[j] = x;
+    const entry = M[i];
+    if (entry) entry[j] = x;
   };
   for (let sweep = 0; sweep < 100; sweep++) {
     let off = 0;
@@ -253,7 +253,7 @@ export function jacobiEigen(input: readonly (readonly number[])[]): { values: nu
       }
     }
   }
-  return { values: A.map((row, i) => row[i] ?? 0), vecs: V };
+  return { values: A.map((entry, i) => entry[i] ?? 0), vecs: V };
 }
 
 // ───────────────────────────────────────────────────────────────────────────

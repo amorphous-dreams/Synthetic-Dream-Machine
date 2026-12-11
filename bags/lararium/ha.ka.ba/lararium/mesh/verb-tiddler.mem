@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "the verb/summons/outcome task surface — verb (invocation), summons (edge transport), outcome (result); LANGUAGE-protocol register internal, the UCAN Invocation/Receipt/Task ontology held as boundary projection for lineage + interop"
 source-file   = "packages/lararium-mesh/src/verb-tiddler.ts"
-source-sha256 = "sha256:d00b1a05fc58a3617d65d920de9cd66d765d8244900add0a83f33a81039dd9e4"
+source-sha256 = "sha256:a0ed6b7568ef1beb93bf511553982527deed05812c7efa49f99e74a00110188e"
 title         = "lar:///ha.ka.ba/lararium/mesh/verb-tiddler"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/verb-tiddler"
@@ -80,6 +80,6 @@ Audit/ledger note: durable residency audit lives at `@<bag>/ledger/residency/<ev
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;K7vFEEh8un4l7GB3Zl2sfV_b0eT1WvCbfi6fiec9YQo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Sm0Mj38AWGkfmjtLeIsGbvRyVedSFjjphEhYXtH3odY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -1,6 +1,6 @@
 /**
- * kahua-command-live — the `lares kahua` store-door rows over a really founded face: the founding pinned the stage in the
- * face's signed log, and every boot adopts that pin (no row pins it again); a direct act stands no island, so a lift refuses `lokahi-cap-unread`; on a
+ * kahua-command-live — the `lares kahua` store-door tiddlers over a really founded face: the founding pinned the stage in the
+ * face's signed log, and every boot adopts that pin (no tiddler pins it again); a direct act stands no island, so a lift refuses `lokahi-cap-unread`; on a
  * standing vessel's reactor the island's cap answer gates apart from the grant; the root's grant lifts and withdraws.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
  */
@@ -24,6 +24,7 @@ import { larBootstrapPath, larSealHome } from "../src/vessel-paths.js";
 import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
 import { direct } from "./direct-store.js";
 import { foundDirect, openTestCustody, seatSeedCharter } from "./found-route.js";
+import { readSocialBootstrap } from "../src/social-bootstrap.js";
 
 /** THE HAND THE CLI OPENS: pass-through to sealed custody, or (per test) a custody holding the device atom alone. */
 const hand = vi.hoisted(() => ({ mode: "custody" as "custody" | "atom-only" | "atom-hand", reads: 0 }));
@@ -43,7 +44,7 @@ const BUILT_GENESIS = join(new URL("../", import.meta.url).pathname, "..", "..",
 afterAll(() => { try { rmSync(ROOT, { recursive: true, force: true }); } catch { /* best effort */ } });
 
 let group = "";
-const row = (verb: Parameters<typeof storeDoorDirect>[0], args: Record<string, unknown>) =>
+const tid = (verb: Parameters<typeof storeDoorDirect>[0], args: Record<string, unknown>) =>
   withLarRoot(ROOT, async () => { await openTestCustody(); return storeDoorDirect(verb, args, { sealHome: larSealHome(), storageDir: storage }); });
 
 beforeAll(async () => {
@@ -54,7 +55,7 @@ beforeAll(async () => {
   await withLarRoot(ROOT, () => seatSeedCharter({ name: "vessel-kahua" }));
   await withLarRoot(ROOT, () => direct(runFoundTheFace)({ storageDir: storage, genesisDir: genesis }));
   await withLarRoot(ROOT, async () => {
-    const packed = JSON.parse((JSON.parse(readFileSync(larBootstrapPath(), "utf8")) as { text: string }).text) as { tiddlers: Record<string, { text?: string }> };
+    const packed = ({ tiddlers: readSocialBootstrap(larBootstrapPath()) }) as { tiddlers: Record<string, { text?: string }> };
     group = Object.entries(packed.tiddlers).find(([title]) => title.startsWith(`${PERSONA_MEMBERSHIP_PREFIX}/`))![1].text!;
     const bags = personaSiblingBagIds(personaBagIdFor(group))!;
     const catalogUrl = await ownedStore(storage, async (repo) => {
@@ -70,13 +71,13 @@ beforeAll(async () => {
 }, 240_000);
 
 
-/** A standing vessel's face row: its island answers the cap; the session wears face h0; its local canon holds `staged`. */
+/** A standing vessel's face tiddler: its island answers the cap; the session wears face h0; its local canon holds `staged`. */
 const standing = (verb: Parameters<typeof storeDoorDirect>[0], args: Record<string, unknown>, held: boolean, staged: ReadonlyArray<{ title: string; text: string }> = STAGED) =>
   withLarRoot(ROOT, async () => {
     await openTestCustody();
     return ownedStore(storage, async (repo) => {
       const catalogUrl = readFileSync(join(storage, "catalog-url"), "utf8").trim();
-      // THE FACE'S LOCAL CANON bags/daemon-<F> as the standing vessel opens it: the rows a lift names stand staged there.
+      // THE FACE'S LOCAL CANON bags/daemon-<F> as the standing vessel opens it: the tiddlers a lift names stand staged there.
       const canon = repo.create<LarDoc>(emptyLarDoc());
       canon.change((d) => { for (const r of staged) d.tiddlers[r.title] = storedLarRecord(r.title, { text: r.text }, "put"); });
       const reactors = storeDoorReactors({ storageDir: storage, sealHome: larSealHome(), repo, catalogUrl, faceCanon: async () => canon,
@@ -91,7 +92,7 @@ const readUnderMount = (face: number, mount: number) =>
     return ownedStore(storage, async (repo) => {
       const catalogUrl = readFileSync(join(storage, "catalog-url"), "utf8").trim();
       const reactors = storeDoorReactors({ storageDir: storage, sealHome: larSealHome(), repo, catalogUrl, mountFace: () => mount });
-      // The CLI's `--face N` rides a session wearing face N: the face row reads as that face.
+      // The CLI's `--face N` rides a session wearing face N: the face tiddler reads as that face.
       return reactors["kahua-read"]({ face }, { worn: { ordinal: face } } as never) as Promise<Record<string, unknown>>;
     });
   });
@@ -111,14 +112,14 @@ const STAGED = [{ title: "note", text: "x" }, { title: "seat", text: "x" }];
 const X = kahuaMemeDigest({ text: "x", fields: {} });
 
 describe("lares kahua over a founded face", () => {
-  test("RED: the founding pinned the stage and no row pins it again: the store door carries no `kahua-mint`, and the catalog holds no bags/kahua row; CONTROL: a list reads the founded face's stage", async () => {
+  test("RED: the founding pinned the stage and no tiddler pins it again: the store door carries no `kahua-mint`, and the catalog holds no bags/kahua tiddler; CONTROL: a list reads the founded face's stage", async () => {
     expect((STORE_DOOR_VERBS as readonly string[]).includes("kahua-mint")).toBe(false);
     const registered = await ownedStore(storage, async (repo) => {
       const catalog = (await repo.find<LarDoc>(readFileSync(join(storage, "catalog-url"), "utf8").trim() as never)).doc()!;
       return tiddlerText(catalog.tiddlers[KAHUA_BAG]);
     });
     expect(registered).toBeNull();
-    expect(await row("kahua-read", { action: "list" })).toMatchObject({ items: [] });
+    expect(await tid("kahua-read", { action: "list" })).toMatchObject({ items: [] });
   }, 240_000);
 
   test("RED: a face's stage read under `--face N` reads that face's own stage and names the daemon mount as `mount`, with `mounted` true only for the mount's own face; it never says the vessel wears a face", async () => {
@@ -141,21 +142,21 @@ describe("lares kahua over a founded face", () => {
     expect(await readProvedLit(1, 0, {})).not.toHaveProperty("relation");
   }, 240_000);
 
-  test("RED: a direct lift opens no local canon and refuses unstaged; a standing vessel's lift of an unstaged row refuses; a face holding no cap refuses; CONTROL: held, the root lifts a staged row, lists and withdraws", async () => {
-    expect(JSON.stringify(await row("kahua-lift", { title: "note", digest: X, taint: [], sources: src }))).toMatch(/kahua-lift-unstaged/);
+  test("RED: a direct lift opens no local canon and refuses unstaged; a standing vessel's lift of an unstaged tiddler refuses; a face holding no cap refuses; CONTROL: held, the root lifts a staged tiddler, lists and withdraws", async () => {
+    expect(JSON.stringify(await tid("kahua-lift", { title: "note", digest: X, taint: [], sources: src }))).toMatch(/kahua-lift-unstaged/);
     expect(JSON.stringify(await standing("kahua-lift", { title: "note", digest: X, taint: [], sources: src }, true, []))).toMatch(/kahua-lift-unstaged/);
     expect(JSON.stringify(await standing("kahua-lift", { title: "note", digest: X, taint: [], sources: src }, false))).toMatch(/lokahi-cap-absent/);
     expect(JSON.stringify(await standing("kahua-lift", { title: "note", digest: X, sources: src }, true))).toMatch(/taint/);
     const lifted = await standing("kahua-lift", { title: "note", digest: X, taint: [], sources: src }, true) as { cid: string };
     expect(lifted.cid).toMatch(/^[0-9a-f]{64}$/);
-    const listed = await row("kahua-read", {}) as { items: Array<{ title: string }>; relation: unknown };
+    const listed = await tid("kahua-read", {}) as { items: Array<{ title: string }>; relation: unknown };
     expect(listed.items.map((i) => i.title)).toEqual(["note"]);
     // The list names the face relation its private folders carry, read off the verified log (null where none pins).
     expect(listed.relation === null || /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(String(listed.relation))).toBe(true);
     expect(Object.hasOwn(listed, "relation")).toBe(true);
     await standing("kahua-withdraw", { target: lifted.cid }, true);
-    expect(((await row("kahua-read", {})) as { items: unknown[] }).items).toEqual([]);
-    const got = await row("kahua-read", { action: "get", title: "note", history: true }) as { item: unknown; history: Array<{ withdrawn: boolean }> };
+    expect(((await tid("kahua-read", {})) as { items: unknown[] }).items).toEqual([]);
+    const got = await tid("kahua-read", { action: "get", title: "note", history: true }) as { item: unknown; history: Array<{ withdrawn: boolean }> };
     expect(got.item).toBeNull();
     expect(got.history).toMatchObject([{ withdrawn: true }]);
   }, 240_000);
@@ -167,7 +168,7 @@ describe("lares kahua over a founded face", () => {
       hand.mode = "atom-hand";
       expect(JSON.stringify(await standing("kahua-lift", { title: "seat", digest: X, taint: [], sources: src }, true))).toMatch(/operator-grant-absent/);
       expect(hand.reads).toBe(2);
-      expect(((await row("kahua-read", { action: "get", title: "seat" })) as { item: unknown }).item).toBeNull();
+      expect(((await tid("kahua-read", { action: "get", title: "seat" })) as { item: unknown }).item).toBeNull();
       hand.mode = "custody";
       expect(await standing("kahua-lift", { title: "seat", digest: X, taint: [], sources: src }, true)).toMatchObject({ cid: expect.stringMatching(/^[0-9a-f]{64}$/) });
       expect(hand.reads).toBe(3);
@@ -175,7 +176,7 @@ describe("lares kahua over a founded face", () => {
   }, 240_000);
 
   test("CONTROL: a proposal issues under the atom with no grant in play", async () => {
-    const proposed = await row("kahua-propose", { proposals: [{ title: "idea", revision: "r1", text: "body", taint: [] }] }) as { id: string };
+    const proposed = await tid("kahua-propose", { proposals: [{ title: "idea", revision: "r1", text: "body", taint: [] }] }) as { id: string };
     expect(proposed.id).toMatch(/^[0-9a-f]{64}$/);
   }, 240_000);
 });

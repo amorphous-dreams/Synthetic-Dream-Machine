@@ -9,12 +9,12 @@
  * `kahua-unpinned` at each act that reaches the stage.
  *
  *   propose  — the device's atom signs ONE batch on the face's intents plane (any seat may; it grants nothing).
- *   (stage)   — no act here: a row reaches the face's LOCAL canon `bags/daemon-<F>` through the wiki's own put, the first of
+ *   (stage)   — no act here: a tiddler reaches the face's LOCAL canon `bags/daemon-<F>` through the wiki's own put, the first of
  *               memory's two crossings, local and unsigned; a framed meme rests there as its family (root plus slots).
- *   lift      — names a STAGED row by title and content digest (`kahuaMemeDigest`): the door reads the row back from
+ *   lift      — names a STAGED tiddler by title and content digest (`kahuaMemeDigest`): the door reads the tiddler back from
  *               `daemon-<F>`, refuses `kahua-lift-unstaged` where none stands and `kahua-lift-digest-moved` where it moved,
- *               and lifts the row's own body and fields, never a body from the hand; the digest rides the signed act's
- *               sources. A lift of a row the head already carries lands nothing and opens no root. Then the lōkahi CAP
+ *               and lifts the tiddler's own body and fields, never a body from the hand; the digest rides the signed act's
+ *               sources. A lift of a tiddler the head already carries lands nothing and opens no root. Then the lōkahi CAP
  *               (Keyhive: does this device's face hold the stage), then the operator's GRANT (a current root key in hand),
  *               each refused by its own name; an AI seat's hand (the atom) never stands in for the grant.
  *   withdraw  — the same two gates, naming a held revision.
@@ -81,7 +81,7 @@ export interface KahuaDoorPorts {
   /** The operator's grant in hand: the face's root signer out of sealed custody; throws where custody holds none. */
   readonly rootSigner: () => Promise<Signer>;
   /**
-   * The face root's PUBLIC key, read off its roster row with no route (a hand act's terms name it as the signer they expect).
+   * The face root's PUBLIC key, read off its roster tiddler with no route (a hand act's terms name it as the signer they expect).
    * Absent or answering none: a `terms` hand refuses `operator-grant-absent`.
    */
   readonly rootKey?: () => Promise<string | null | undefined>;
@@ -95,7 +95,7 @@ export interface KahuaDoorPorts {
    */
   readonly sessionBound?: boolean;
   /**
-   * The face's LOCAL canon `bags/daemon-<F>` by the face's relation: the document a lift reads its staged row from and a
+   * The face's LOCAL canon `bags/daemon-<F>` by the face's relation: the document a lift reads its staged tiddler from and a
    * stage writes into. Absent (a direct act, no vessel standing to open the sealed canon) or answering null: a lift refuses
    * `kahua-lift-unstaged`, never a body from the hand.
    */
@@ -103,12 +103,12 @@ export interface KahuaDoorPorts {
   /**
    * THE CHORE CHECK (no silent steward, `@lararium/mesh/chore-ask`). A face's local canon and its signing hand open under the
    * daemon mount alone: the canon rests sealed under the face's own key, and the island's one content-key holder carries the
-   * mount's. So a row that stages, lifts, withdraws or carries (or reads a staged row back) asks `actingFaceOf` for the face
+   * mount's. So a tiddler that stages, lifts, withdraws or carries (or reads a staged tiddler back) asks `actingFaceOf` for the face
    * it names against the lit set and the one face this process carries, the mount, before any document opens: a lit face other
    * than the mount refuses `chore-face-not-mounted` and a face outside the lit set `face-dark`, each naming both sides (a
    * walked hearth once waited without end on such a canon). Where no lit set reads, the mount and the face asked stand the
    * lit set. A write that runs carries the `ChoreReceiptMark` on its answer as `chore`. Absent, or a mount reading null (a
-   * direct act, the floor, a rig): no chore check stands, and each row keeps its own refusals.
+   * direct act, the floor, a rig): no chore check stands, and each tiddler keeps its own refusals.
    */
   readonly chore?: {
     readonly face: number;
@@ -119,9 +119,9 @@ export interface KahuaDoorPorts {
 }
 
 export interface KahuaLiftInput {
-  /** The staged row's title in `bags/daemon-<F>`: the item's title on the stage. */
+  /** The staged tiddler's title in `bags/daemon-<F>`: the item's title on the stage. */
   readonly title: string;
-  /** The staged row's content digest (`kahuaMemeDigest`) as the person read it in the preview. */
+  /** The staged tiddler's content digest (`kahuaMemeDigest`) as the person read it in the preview. */
   readonly digest: string;
   readonly taint: readonly string[]; readonly sources?: readonly KahuaSource[];
   /** The revision this lift supersedes; absent: the standing head (none for a first lift). Naming a non-head makes a sibling. */
@@ -136,7 +136,7 @@ export interface KahuaProposeInput {
 
 /**
  * THE HAND AT THE PŪLAMA (the vessel under a pūlama holds no face root). `terms` runs every gate a signing act runs (the chore, the
- * pin, the staged row and its digest, the cap, the current grant over the root's PUBLIC key) and answers the ONE unsigned body
+ * pin, the staged tiddler and its digest, the cap, the current grant over the root's PUBLIC key) and answers the ONE unsigned body
  * the root would sign, signing nothing and opening no route. `signed` lands the record the pūlama's `sign` door signed: the
  * door builds the same body afresh and lands the record only where its signed body equals that body byte for byte and the
  * reader seats its signer in the CURRENT roster. Neither path opens a ward here.
@@ -165,8 +165,8 @@ export function kahuaDoor(ports: KahuaDoorPorts) {
   };
   const stage = async (): Promise<DocHandle<LarDoc>> => ports.repo.find<LarDoc>(stageUrl() as never);
   /**
-   * The rows that write a face's canon or sign as the face ask the chore check first: nothing opens for a face the vessel does
-   * not carry. Answers the receipt mark the row's answer carries, or null where no chore check stands.
+   * The tiddlers that write a face's canon or sign as the face ask the chore check first: nothing opens for a face the vessel does
+   * not carry. Answers the receipt mark the tiddler's answer carries, or null where no chore check stands.
    */
   const actingOrRefuse = async (act: string): Promise<ChoreReceiptMark | null> => {
     const check = ports.chore;
@@ -215,7 +215,7 @@ export function kahuaDoor(ports: KahuaDoorPorts) {
   const handKey = async (hand: KahuaHand): Promise<string> => {
     if ("terms" in hand) {
       const key = ports.rootKey ? await ports.rootKey() : null;
-      if (typeof key !== "string" || key === "") throw new KahuaRefused("operator-grant-absent: this vessel reads no root key for the face on its roster row, so no terms read for the pūlama's hand");
+      if (typeof key !== "string" || key === "") throw new KahuaRefused("operator-grant-absent: this vessel reads no root key for the face on its roster tiddler, so no terms read for the pūlama's hand");
       const lower = key.toLowerCase();
       if (!ports.currentSigner(lower)) throw new KahuaRefused("operator-grant-absent: the face's root key stands in no current roster; an AI seat proposes with `lares kahua propose`");
       return lower;
@@ -241,23 +241,23 @@ export function kahuaDoor(ports: KahuaDoorPorts) {
   /** The face's local canon, refused `kahua-lift-unstaged` where the face names no relation or no canon stands here. */
   const canon = async (code: string): Promise<{ relation: string; handle: DocHandle<LarDoc> }> => {
     const relation = faceRelationOf(projection());
-    if (!relation) throw new KahuaRefused(`${code}: the face's log names no relation, so no local canon bags/daemon-<F> stands to hold a row`);
+    if (!relation) throw new KahuaRefused(`${code}: the face's log names no relation, so no local canon bags/daemon-<F> stands to hold a tiddler`);
     const handle = ports.faceCanon ? await ports.faceCanon(relation) : null;
     if (!handle) throw new KahuaRefused(`${code}: no local canon bags/daemon-${relation} stands open here; stand the vessel wearing the face`);
     return { relation, handle };
   };
-  /** The staged row at a title, read back from the local canon (a framed meme as its whole family), refused where none stands. */
+  /** The staged tiddler at a title, read back from the local canon (a framed meme as its whole family), refused where none stands. */
   const stagedOf = async (title: string): Promise<KahuaStagedMeme & { readonly relation: string }> => {
     const { relation, handle } = await canon("kahua-lift-unstaged");
-    const row = readKahuaStagedMeme(handle.doc(), title, familyText);
-    if (!row) throw new KahuaRefused(`kahua-lift-unstaged: bags/daemon-${relation} holds no row "${title}"; stage it there first through put (\`lares put title="${title}" recipe=default bag=daemon-${relation} because=canon-copy-up text=…\`)`);
-    return { ...row, relation };
+    const tiddler = readKahuaStagedMeme(handle.doc(), title, familyText);
+    if (!tiddler) throw new KahuaRefused(`kahua-lift-unstaged: bags/daemon-${relation} holds no tiddler "${title}"; stage it there first through put (\`lares put title="${title}" recipe=default bag=daemon-${relation} because=canon-copy-up text=…\`)`);
+    return { ...tiddler, relation };
   };
-  /** The staged row a lift names, checked against the digest the person read. */
-  const stagedRow = async (title: string, digest: string): Promise<KahuaStagedMeme> => {
-    const row = await stagedOf(title);
-    if (row.digest !== digest) throw new KahuaRefused(`kahua-lift-digest-moved: the row "${title}" in bags/daemon-${row.relation} reads digest ${row.digest}, not the ${digest} named; preview it again`);
-    return row;
+  /** The staged tiddler a lift names, checked against the digest the person read. */
+  const stagedTiddler = async (title: string, digest: string): Promise<KahuaStagedMeme> => {
+    const tiddler = await stagedOf(title);
+    if (tiddler.digest !== digest) throw new KahuaRefused(`kahua-lift-digest-moved: the tiddler "${title}" in bags/daemon-${tiddler.relation} reads digest ${tiddler.digest}, not the ${digest} named; preview it again`);
+    return tiddler;
   };
   const proposalOf = (id: string) => {
     const found = findKahuaProposal(ports.intents.doc(), group, projection().devices, id);
@@ -290,10 +290,10 @@ export function kahuaDoor(ports: KahuaDoorPorts) {
       const mark = await actingOrRefuse("kahua-lift");
       stageUrl();
       if (!Array.isArray(input.taint)) throw new KahuaRefused("kahua-act-refused: taint: name the lift's taint list (empty when every input came from inside the face)");
-      if (typeof input.digest !== "string" || !/^[0-9a-f]{64}$/.test(input.digest)) throw new KahuaRefused("kahua-lift-unstaged: name the staged row's digest as its preview printed it");
-      // THE STAGED ROW: the body and fields the lift carries come from bags/daemon-<F> alone, checked against the digest read.
-      const row = await stagedRow(input.title, input.digest);
-      const text = row.text;
+      if (typeof input.digest !== "string" || !/^[0-9a-f]{64}$/.test(input.digest)) throw new KahuaRefused("kahua-lift-unstaged: name the staged tiddler's digest as its preview printed it");
+      // THE STAGED TIDDLER: the body and fields the lift carries come from bags/daemon-<F> alone, checked against the digest read.
+      const tiddler = await stagedTiddler(input.title, input.digest);
+      const text = tiddler.text;
       // A LAND names the session its terms read: the signed body carries it, and the body this vessel builds again takes it back.
       const signedSession = hand && "signed" in hand ? (hand.signed as { body?: { origin?: { session?: unknown } } } | null)?.body?.origin?.session : undefined;
       if (hand && "signed" in hand && !input.proposal && ports.sessionBound && signedSession !== ports.session()) {
@@ -301,7 +301,7 @@ export function kahuaDoor(ports: KahuaDoorPorts) {
       }
       let origin = { seat: "", device: ports.atom.key, session: typeof signedSession === "string" && signedSession.length > 0 ? signedSession : ports.session() };
       let taint = [...input.taint];
-      let sources = [kahuaStagedSource(row), ...(input.sources ?? []).filter((s) => !(s.title === row.title && s.revision === kahuaStagedSource(row).revision))];
+      let sources = [kahuaStagedSource(tiddler), ...(input.sources ?? []).filter((s) => !(s.title === tiddler.title && s.revision === kahuaStagedSource(tiddler).revision))];
       let proposalCause: { id: string; cid: string } | null = null;
       if (input.proposal) {
         const found = proposalOf(input.proposal);
@@ -316,12 +316,12 @@ export function kahuaDoor(ports: KahuaDoorPorts) {
         if (!sources.some((s) => s.title === proposed.title && s.revision === proposed.revision)) sources = [...sources, { title: proposed.title, revision: proposed.revision }];
         proposalCause = { id: input.proposal, cid: found.cid };
       }
-      // A REPLAY LANDS NOTHING: a lift whose staged row the item's one head already carries answers that head, signs
+      // A REPLAY LANDS NOTHING: a lift whose staged tiddler the item's one head already carries answers that head, signs
       // nothing and opens no root.
       if (input.parent === undefined && !input.proposal) {
         const item = (await reading()).get(input.title);
         const head = item?.status === "standing" ? item.heads[0] : undefined;
-        if (head && head.text === row.text && JSON.stringify(sortedFields(head.fields)) === JSON.stringify(sortedFields(row.fields))) {
+        if (head && head.text === tiddler.text && JSON.stringify(sortedFields(head.fields)) === JSON.stringify(sortedFields(tiddler.fields))) {
           return marked({ cid: head.cid, parent: head.parent, landed: false }, mark);
         }
       }
@@ -337,7 +337,7 @@ export function kahuaDoor(ports: KahuaDoorPorts) {
         parent = item?.heads[0]?.cid ?? null;
       }
       if (hand) {
-        const parts = { group, act: "lift" as const, epoch: ports.epoch(), title: input.title, text, fields: { ...row.fields }, parent, origin, taint, sources,
+        const parts = { group, act: "lift" as const, epoch: ports.epoch(), title: input.title, text, fields: { ...tiddler.fields }, parent, origin, taint, sources,
           ...(proposalCause ? { proposal: proposalCause.id } : {}) };
         const done = await handFinish(hand, seatKey, () => kahuaActBody(parts));
         if ("terms" in done) return marked({ terms: done.terms }, mark);
@@ -350,7 +350,7 @@ export function kahuaDoor(ports: KahuaDoorPorts) {
       }
       let act;
       try {
-        act = await signKahuaLift({ group, epoch: ports.epoch(), title: input.title, text, fields: { ...row.fields }, parent, origin, taint, sources,
+        act = await signKahuaLift({ group, epoch: ports.epoch(), title: input.title, text, fields: { ...tiddler.fields }, parent, origin, taint, sources,
           ...(proposalCause ? { proposal: proposalCause.id } : {}) }, granted!);
       } catch (e) { throw new KahuaRefused(`kahua-act-refused: ${e instanceof Error ? e.message.replace(/^kahua-act: /, "") : String(e)}`); }
       const cid = await land(act);

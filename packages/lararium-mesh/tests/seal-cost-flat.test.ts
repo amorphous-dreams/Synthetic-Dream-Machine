@@ -54,7 +54,7 @@ describe("a seal's work stays flat as the ledger grows", () => {
     expect(at[75].seal.gets).toBe(at[10].seal.gets);
     expect(at[40].seal.gets).toBe(at[10].seal.gets);
     expect(at[75].manifestBytes).toBe(at[10].manifestBytes);
-    // An open reads its row and its value; the manifest it names stays verified in the holder's reading.
+    // An open reads its record and its value; the manifest it names stays verified in the holder's reading.
     expect(at[75].open.gets).toBe(at[10].open.gets);
   });
 

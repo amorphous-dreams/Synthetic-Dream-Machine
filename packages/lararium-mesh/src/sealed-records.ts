@@ -797,7 +797,7 @@ export function readLockboxPayload(bytes: unknown, expect: { readonly bagId?: st
   } catch { return { refusal: "lockbox-malformed" }; }
 }
 
-// ── Row shapes the lockbox store and the chunk index persist ────────────────────────────────────
+// ── Record shapes the lockbox store and the chunk index persist ────────────────────────────────────
 /** One lockbox as it travels and rests: the wrapped payload, named by what a carrier may read. */
 export interface LockboxRecord {
   readonly bag:        BagLocator;
@@ -806,8 +806,8 @@ export interface LockboxRecord {
   readonly wrap:       "keyhive";
   readonly box:        Uint8Array;
 }
-/** One row of a durable chunk index: where a sealed value sits in its bag's causal shape. It holds no bag id,
- *  no logical reference and no key: a reader derives the locator from the key, and a carrier keeps the row as it stands. */
+/** One record of a durable chunk index: where a sealed value sits in its bag's causal shape. It holds no bag id,
+ *  no logical reference and no key: a reader derives the locator from the key, and a carrier keeps the record as it stands. */
 export interface SealedChunkIndexEntry {
   readonly bag:        BagLocator;
   readonly keyVersion: KeyVersionId;
@@ -818,9 +818,9 @@ export interface SealedChunkIndexEntry {
   /** The manifest that listed the value. */
   readonly manifest:   RecordId;
 }
-/** The index rows one verified manifest yields, in entry order. */
+/** The index records one verified manifest yields, in entry order. */
 export function indexEntriesOf(manifest: VerifiedRecord<"manifest">): SealedChunkIndexEntry[] {
-  if (!VERIFIED.has(manifest) || manifest.kind !== "manifest") throw new TypeError("sealed-records: only a verified manifest yields index rows");
+  if (!VERIFIED.has(manifest) || manifest.kind !== "manifest") throw new TypeError("sealed-records: only a verified manifest yields index records");
   return manifest.body.entries.map((entry) => ({
     bag: manifest.body.bag, keyVersion: manifest.body.keyVersion, role: entry.role, address: entry.address,
     locator: entry.locator, parents: entry.parents, manifest: manifest.id,

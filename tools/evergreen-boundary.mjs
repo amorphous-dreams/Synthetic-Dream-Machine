@@ -1,6 +1,6 @@
 // evergreen-boundary — the standing evergreen witness over `packages/*/src` and `tools/`.
 //
-// THE LAW IT HOLDS (lar:///ha.ka.ba/lares/docs/research/evergreen-sweep-2026, row G37). Code says what IS: a shape
+// THE LAW IT HOLDS (lar:///ha.ka.ba/lares/docs/research/evergreen-sweep-2026, record G37). Code says what IS: a shape
 // names itself by its bytes and edges, never by an authored counter; a wall clock never decides; a comment states
 // the present. This reads three SEMANTIC SINKS, never bare tokens:
 //   version    — an authored version field or numbered format: `schemaVersion`, a `<name>/v<N>` format or preimage
@@ -25,8 +25,8 @@
 //   retired-test    — in tracked tests, a title or an assertion's comment that names the house's own earlier shape
 //                     (an old-shape refusal, a retired name, spelling, route, command or env, a no-alias claim), and a
 //                     retired-name list;
-//   upgrade-delete  — in `packages/*/src`, an `onupgradeneeded` body that deletes stores or rows (`deleteObjectStore`,
-//                     a row `.delete(`, `.clear(`), since a present schema creates what it holds and carries no deletions;
+//   upgrade-delete  — in `packages/*/src`, an `onupgradeneeded` body that deletes stores or records (`deleteObjectStore`,
+//                     a record `.delete(`, `.clear(`), since a present schema creates what it holds and carries no deletions;
 //   canon-history   — in live canon (`bags/*/…/{api,mesh,browser,cli}/**/*.mem`, never a record carrier under `docs/`), a
 //                     word that narrates the house's past (used to, formerly, legacy, no longer, retired, earlier shape…);
 //   canon-dated-history — in the same corpus, a verb of history (landed, burned, retired, cured, …) within 40 characters
@@ -67,7 +67,7 @@ export const EXCEPTIONS = [
   { rule: "clock", file: "packages/lararium-node/src/temp-layer.ts", match: "now: () => Date.now()", reason: "The temp layer's one clock seam: age expiry and the orphan settle window measure a file's age against wall time, the clock decides only when a settled file moves to the trash, and every housekeeping run reads it here alone." },
   { rule: "clock", file: "tools/browser-weld-witness.test.mjs", match: "Date.now() < until", reason: "The test bounds only its own wait for a predicate." },
   { rule: "clock", file: "tools/held-out-steps.mjs", match: "const left = deadline - Date.now()", reason: "The runner computes only its own child process timeout." },
-  { rule: "clock", file: "packages/lararium-tw5/src/wiki-mint-handlers.ts", match: "const updatedAt = new Date().toISOString();", reason: "The minted catalog row annotates its own `updated-at` for a reader; no reader orders or expires by it, and the row's identity rides its title." },
+  { rule: "clock", file: "packages/lararium-tw5/src/wiki-mint-handlers.ts", match: "const updatedAt = new Date().toISOString();", reason: "The minted catalog record annotates its own `updated-at` for a reader; no reader orders or expires by it, and the record's identity rides its title." },
   { rule: "retired-test", file: "packages/lararium-memetic-frame/tests/verdict.test.ts", match: "const retired: Record<string, string> = {", reason: "The frame verdict suite feeds malformed heads that a reader meets as foreign bytes; the record names input bytes." },
   { rule: "canon-history", file: "bags/lararium/ha.ka.ba/lararium/api/action-handler.mem", match: "retired", count: 5, reason: "DROP leaves a bag retired: the bag-retired disposition at <bag>/ledger/residency/retired (effect-record.ts RETIRED_EVENT_ID) names a present state the code reads, never history." },
   { rule: "canon-history", file: "bags/lares/ha.ka.ba/lares/api/pono/wild-bytes.mem", match: "rules no back-compat and no shims", reason: "This law line states the alpha-line ruling and names the compatibility readings it bans." },
@@ -104,7 +104,7 @@ const OLD_SHAPE_COMMENT = /retired (?:spelling|shape|layout|name)|falls? back to
 // An older PEER, never an older run, version or runtime: the nouns name who wrote the bytes, so an older Node, an IndexedDB
 // store's older version and a run still in flight read nothing.
 const EARLIER_SHAPE = /\b(?:earlier|previous|pre-cut(?:over)?)[- ](?:[a-z]+ )?shapes?\b/i;
-// The carry-forward words: each names a row, a face or a record by a cut it stood on the far side of. An order of acts
+// The carry-forward words: each names a record, a face or a record by a cut it stood on the far side of. An order of acts
 // inside one run says `precedes`, `before` or `while`, and reads nothing.
 const CARRIED_FORWARD = /\bpredat(?:es?|ed|ing)\b|\bprior shapes?\b|\bpre-face-root\b|\bfounded before\b|\bfrom before\b/i;
 const OLDER_PEER = /\bolder (?:(?:daemon|vessel|node|pūlama|pulama|peer) )?(?:builds?|vessels?|daemons?|peers?|pūlamas?|pulamas?|writers?|clients?|houses?|key holders?)\b|\b(?:frames?|payloads?|sessions?) from (?:an? )?older\b/i;

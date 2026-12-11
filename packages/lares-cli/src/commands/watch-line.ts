@@ -37,11 +37,11 @@ function renderWatch(out: Record<string, unknown>, band: WatchBand): void {
     for (const text of rendered) if (typeof text === "string") console.log(text);
     return;
   }
-  const rows = Array.isArray(out["rows"]) ? out["rows"] : [];
-  if (band === "changed" && rows.length > 0) {
-    for (const row of rows) {
-      if (typeof row !== "object" || row === null) continue;
-      const item = row as { title?: unknown; fields?: Record<string, unknown> };
+  const entries = Array.isArray(out["entries"]) ? out["entries"] : [];
+  if (band === "changed" && entries.length > 0) {
+    for (const entry of entries) {
+      if (typeof entry !== "object" || entry === null) continue;
+      const item = entry as { title?: unknown; fields?: Record<string, unknown> };
       const fields = item.fields ?? {};
       const parts = [`title=${quote(item.title)}`];
       for (const [name, value] of Object.entries(fields)) parts.push(`${name === "stream" ? "from" : name}=${quote(value)}`);

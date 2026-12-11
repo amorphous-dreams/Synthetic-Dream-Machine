@@ -152,7 +152,7 @@ export function initRealmPool(root: string, petName: string): PoolInitResult {
 }
 
 /**
- * Make a workspace the operator binds for one wiki (a share row's `workspace`) a pool under the WIKI's identity:
+ * Make a workspace the operator binds for one wiki (a share entry's `workspace`) a pool under the WIKI's identity:
  * `<slug> <slug>@workspace.invalid`. A workspace stands as its own entity root, so its tree roots at its own top.
  */
 export function initWorkspacePool(root: string, slug: string): PoolInitResult {

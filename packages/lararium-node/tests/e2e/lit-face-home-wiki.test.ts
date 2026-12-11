@@ -7,7 +7,7 @@
  *
  *   H1  RED: a founded, unlocked root whose face names a home wiki the face minted composes on the floor wiki's ask and,
  *       once the home read settles, stands on the home wiki, chosen by the home preference.
- *   H2  RED: a home preference naming a wiki no row holds leaves the boot's own wiki active once the read settles: a
+ *   H2  RED: a home preference naming a wiki no tiddler holds leaves the boot's own wiki active once the read settles: a
  *       refused activation never moves the slot.
  *   H0  CONTROL: a lit face with no home preference stays on the boot's own ask.
  *
@@ -162,7 +162,7 @@ describe("a lit face lands on its own home wiki", () => {
     expect(vessel.activeWikiSource).toBe("home-preference");
   }, 600_000);
 
-  test("H2 RED: a home preference naming a wiki no row holds leaves the boot's own wiki active", async () => {
+  test("H2 RED: a home preference naming a wiki no tiddler holds leaves the boot's own wiki active", async () => {
     const at = await stageFounded();
     const first = await composeLit(at, "lares");
     await putHome(at, first.vessel, "no-such-home");

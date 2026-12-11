@@ -1,12 +1,12 @@
 /**
  * floor-porch.test — W26 slice 4: the Nexus answers a stranger with its floor at the porch, and the stranger verifies it.
  *
- * Over a REAL http server with the vessel's one dispatcher: `GET /floor/<AID>` hands the release rows the publication board
+ * Over a REAL http server with the vessel's one dispatcher: `GET /floor/<AID>` hands the release entries the publication board
  * carries (each with its charter lineage), and `GET /cas/<cid>` the blobs the HEAD release names. A reader holding the AID
  * alone reads the whole floor across the wire (`readFloorAnswer`), every step verified.
  *
  * CONTROLS draw the one closed door, byte-identical to a path nobody claims: an AID this vessel does not answer for, a wrong
- * method, a private blob in the same CAS, a blob only an UNVERIFIED board row names, and (on a herm) `/cas` beside the porch.
+ * method, a private blob in the same CAS, a blob only an UNVERIFIED board entry names, and (on a herm) `/cas` beside the porch.
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { createServer, type Server } from "node:http";
@@ -86,8 +86,8 @@ describe("the porch answers for the Nexus's floor", () => {
     });
     expect(read.ok).toBe(true);
     if (read.ok) {
-      expect(read.head.cid).toBe(r.release.cid); expect(Object.keys(read.rows["lares"]!)).toEqual(["lar:///t/lares"]);
-      expect(Object.keys(read.rows["sdm"]!)).toEqual(["lar:///t/sdm"]);
+      expect(read.head.cid).toBe(r.release.cid); expect(Object.keys(read.entries["lares"]!)).toEqual(["lar:///t/lares"]);
+      expect(Object.keys(read.entries["sdm"]!)).toEqual(["lar:///t/sdm"]);
     }
     expect((await fetch(`${r.origin}/cas/${r.ids.sdm}`)).status).toBe(200);
     // the head's blobs serve with the immutable cache header
@@ -105,9 +105,9 @@ describe("the porch answers for the Nexus's floor", () => {
     expect(await bodyOf(await fetch(`${r.origin}/cas/${"0".repeat(64)}`))).toEqual(shut);
   });
 
-  test("a board row that names a private blob but verifies as no release opens nothing", async () => {
+  test("a board entry that names a private blob but verifies as no release opens nothing", async () => {
     const r = await rig();
-    // no release lands; a forged row names the secret as its manifest
+    // no release lands; a forged entry names the secret as its manifest
     const forged = { ...r.release, body: { ...r.release.body, manifest: r.ids.secret } };
     r.board.change((d) => { d.tiddlers[`$:/lar/floor-release/${r.release.cid}`] = { tiddler: { title: `$:/lar/floor-release/${r.release.cid}`, text: JSON.stringify(forged) } } as never; });
     expect((await releasedFloorCids({ board: r.board.doc(), nexus: r.c.aid, casDir: r.casDir })).size).toBe(0);

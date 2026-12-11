@@ -18,10 +18,10 @@ import {
 const GROUP = "face-group", HEAD = "a".repeat(40), TREE = "b".repeat(40);
 const keyed = async (n: number) => ({ key: await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(n)), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(n)) });
 
-function wikiPort(): SwarmWikiPort & { rows: Map<string, string> } {
-  const rows = new Map<string, string>();
-  return { rows, read: async (t) => rows.get(t) ?? null, write: async (t, text) => { rows.set(t, text); }, writeNew: async (t, text) => { if (rows.has(t)) return false; rows.set(t, text); return true; },
-    list: async (prefix) => [...rows.keys()].filter((t) => t.startsWith(prefix)) };
+function wikiPort(): SwarmWikiPort & { tiddlers: Map<string, string> } {
+  const tiddlers = new Map<string, string>();
+  return { tiddlers, read: async (t) => tiddlers.get(t) ?? null, write: async (t, text) => { tiddlers.set(t, text); }, writeNew: async (t, text) => { if (tiddlers.has(t)) return false; tiddlers.set(t, text); return true; },
+    list: async (prefix) => [...tiddlers.keys()].filter((t) => t.startsWith(prefix)) };
 }
 
 /** A face of one device: a lei reads on its own (the co-sign witness answers yes, as `wardActWitness` does for one device). */
@@ -74,20 +74,20 @@ describe("verify-on-read fails closed", () => {
     const title = swarmLeiRecordTitle("push", "feature/x", swarmActCid(good));
     await putSwarmAct(f.wiki, title, good);
     expect(await readSwarmRecord(f.wiki, title, f.trust, GROUP)).toMatchObject({ ok: true });
-    f.wiki.rows.set(title, JSON.stringify({ ...good, body: { ...good.body, head: "c".repeat(40) } }));
+    f.wiki.tiddlers.set(title, JSON.stringify({ ...good, body: { ...good.body, head: "c".repeat(40) } }));
     expect(await readSwarmRecord(f.wiki, title, f.trust, GROUP)).toEqual({ ok: false, refusal: "signature" });
-    f.wiki.rows.set(title, "{not json");
+    f.wiki.tiddlers.set(title, "{not json");
     expect(await readSwarmRecord(f.wiki, title, f.trust, GROUP)).toEqual({ ok: false, refusal: "shape" });
     expect(await readSwarmRecord(f.wiki, swarmLeiTitle("push", "absent"), f.trust, GROUP)).toEqual({ ok: false, refusal: "absent" });
     await putSwarmAct(f.wiki, title, good);
     expect(await readSwarmRecord(f.wiki, title, f.trust, "other-group")).toEqual({ ok: false, refusal: "group" });
-    f.wiki.rows.set(swarmLeiRecordTitle("push", "other", swarmActCid(good)), JSON.stringify(good));
+    f.wiki.tiddlers.set(swarmLeiRecordTitle("push", "other", swarmActCid(good)), JSON.stringify(good));
     expect(await readSwarmRecord(f.wiki, swarmLeiRecordTitle("push", "other", swarmActCid(good)), f.trust, GROUP)).toEqual({ ok: false, refusal: "title" });
-    // a lei at its branch's family title, never its own row, reads as misplaced
-    f.wiki.rows.set(swarmLeiTitle("push", "feature/x"), JSON.stringify(good));
+    // a lei at its branch's family title, never its own tiddler, reads as misplaced
+    f.wiki.tiddlers.set(swarmLeiTitle("push", "feature/x"), JSON.stringify(good));
     expect(await readSwarmRecord(f.wiki, swarmLeiTitle("push", "feature/x"), f.trust, GROUP)).toEqual({ ok: false, refusal: "title" });
     const foreign = { ...good, body: { ...good.body, kind: PROMOTE_ACT_DOMAIN } };
-    f.wiki.rows.set(title, JSON.stringify(foreign));
+    f.wiki.tiddlers.set(title, JSON.stringify(foreign));
     expect(await readSwarmRecord(f.wiki, title, f.trust, GROUP)).toEqual({ ok: false, refusal: "domain" });
   });
 
@@ -95,13 +95,13 @@ describe("verify-on-read fails closed", () => {
     const f = await fixture();
     const body = { kind: SWARM_ACT_DOMAIN, act: "lei", ...f.leiBody() };
     const act = { body, signer: f.hand.key, sig: await f.hand.sign(canonicalJsonBytes({ ...body, kind: "other" })) };
-    f.wiki.rows.set(swarmLeiTitle("push", "feature/x"), JSON.stringify(act));
+    f.wiki.tiddlers.set(swarmLeiTitle("push", "feature/x"), JSON.stringify(act));
     expect(await readSwarmRecord(f.wiki, swarmLeiTitle("push", "feature/x"), f.trust, GROUP)).toEqual({ ok: false, refusal: "signature" });
   });
 });
 
 describe("a lei binds branch and head and is spent once", () => {
-  /** A hand-signed lei at its own row under the branch; hands back its cid. */
+  /** A hand-signed lei at its own tiddler under the branch; hands back its cid. */
   const issue = async (f: Awaited<ReturnType<typeof fixture>>, over: Record<string, unknown> = {}, signer = f.hand): Promise<string> => {
     const lei = await signSwarmAct({ act: "lei", ...f.leiBody(over) }, signer);
     await putSwarmAct(f.wiki, swarmLeiRecordTitle("push", "feature/x", swarmActCid(lei)), lei);
@@ -141,7 +141,7 @@ describe("a lei binds branch and head and is spent once", () => {
     await expect(returnLei(f.wiki, { rite: "push", branch: "feature/x", head: HEAD, tree: TREE }, f.trust, GROUP, f.vessel, ONE_DEVICE)).rejects.toMatchObject({ code: "swarm-lei-role" });
     await issue(f);
     await expect(returnLei(f.wiki, { rite: "push", branch: "feature/x", head: HEAD, tree: TREE }, f.trust, GROUP, f.outsider, ONE_DEVICE)).rejects.toMatchObject({ code: "swarm-return-role" });
-    expect([...f.wiki.rows.keys()].filter((k) => k.includes("lei-returned"))).toEqual([]);
+    expect([...f.wiki.tiddlers.keys()].filter((k) => k.includes("lei-returned"))).toEqual([]);
   });
 });
 
@@ -150,7 +150,7 @@ describe("a name escapes no segment (S1 cold read, P2-1)", () => {
     for (const bad of ["a/../../../x", "../x", "a/./b", "a//b", "/a", "a/", "%2e%2e", "a/%2e%2e/b", "feature..x", ".hidden", "a/.b", "x.lock", "a.lock/b", "x.", "a@{b", "@", "a b", "a~b", "a^b", "a:b", "a?b", "a*b", "a[b", "a\\b"]) {
       expect(() => swarmLeiTitle("push", bad), JSON.stringify(bad)).toThrow(SwarmRefused);
     }
-    for (const good of ["feature/x", "feature/green-jello-dinosaur-5--row7-s2", "main", "v1.2"]) expect(swarmLeiTitle("push", good).startsWith(SWARM_URI_PREFIX), good).toBe(true);
+    for (const good of ["feature/x", "feature/green-jello-dinosaur-5--tiddler7-s2", "main", "v1.2"]) expect(swarmLeiTitle("push", good).startsWith(SWARM_URI_PREFIX), good).toBe(true);
   });
 
   test("RED: a one-segment name (a spend cid) refuses a slash and every dot spelling; CONTROL: a plain name stands", () => {

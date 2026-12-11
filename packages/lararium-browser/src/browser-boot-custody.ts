@@ -1,6 +1,6 @@
 /**
  * Each browser tab asks for its own unlock; no unlock crosses between tabs
- * (operator ruling, 2026-10-18; lar:///ha.ka.ba/lares/docs/stable-founding-road#/rulings, row B1).
+ * (operator ruling, 2026-10-18; lar:///ha.ka.ba/lares/docs/stable-founding-road#/rulings, record B1).
  * The tree key rests in this page's memory alone (`browser-custody.ts`).
  *
  * A browser leaf holds a passphrase or paper slot before it holds a persona root. `secretMintDue`
@@ -45,7 +45,7 @@ export type BootCustodyVerdict =
 export interface StandBrowserCustodyOptions {
   readonly idbName: string;
   readonly ask: (question: CustodyAsk) => Promise<CustodyAnswer>;
-  /** True when the boot is about to mint a face secret (a persona root, a face-scoped key, a per-Nexus key, a fleet-join or walk row) on a keystore that holds no slot. Default false. */
+  /** True when the boot is about to mint a face secret (a persona root, a face-scoped key, a per-Nexus key, a fleet-join or walk record) on a keystore that holds no slot. Default false. */
   readonly secretMintDue?: boolean;
   /** How many routes one stand tries before it answers `no-slot-opens`. A count, never a clock. Default `ATTEMPT_BUDGET` (five). */
   readonly attempts?: number;
@@ -125,7 +125,7 @@ export async function askRoutes<R>(opts: {
 }
 
 /**
- * THE FOUNDER'S TREE BINDS BEFORE ITS FIRST ROW: a founding asks its first bind once, and that one route binds the place tree
+ * THE FOUNDER'S TREE BINDS BEFORE ITS FIRST RECORD: a founding asks its first bind once, and that one route binds the place tree
  * where it stands clear (or opens it where this thread holds no key) and stands the founder face's own tree beside it, unnamed
  * until the ceremony names its PersonaGroup (`browser-face-custody.ts` `standUnnamedFace`). An unnamed founder face this
  * thread already holds answers without an ask. Answers the unnamed face's key; refuses `no-custody-slot` by name where no door

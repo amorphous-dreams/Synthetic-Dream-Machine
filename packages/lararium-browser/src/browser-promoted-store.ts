@@ -6,37 +6,38 @@ import type { PromotionLedger } from "@lararium/mesh/promote";
 import type { KapaeLocal } from "@lararium/mesh/promote-kapae";
 import { readKeystoreRecord, withCustodyRecords } from "./browser-custody.js";
 import { OPFS_CAS_DIR } from "./browser-genesis.js";
+import { holdOpfs } from "./opfs-hold.js";
 
 export function promotedRecord(group: string): string {
-  if (!group) throw new Error("promoted row names no PersonaGroup");
+  if (!group) throw new Error("promoted record names no PersonaGroup");
   return `promoted/${group}`;
 }
 export function kapaeRecord(group: string): string {
-  if (!group) throw new Error("kāpae row names no PersonaGroup");
+  if (!group) throw new Error("kāpae record names no PersonaGroup");
   return `kapae/${group}`;
 }
 
 export function browserPromoteStores(idbName: string, group: string) {
-  const ledgerRow = promotedRecord(group), localRow = kapaeRecord(group);
+  const ledgerRecord = promotedRecord(group), localRecord = kapaeRecord(group);
   return {
     ledger: {
-      async read() { const bytes = await readKeystoreRecord(idbName, ledgerRow); return bytes === undefined ? EMPTY_LEDGER : decodeLedger(bytes as Uint8Array); },
-      async write(value: PromotionLedger) { await withCustodyRecords(idbName, rows => rows.write(ledgerRow, encodeLedger(value))); },
+      async read() { const bytes = await readKeystoreRecord(idbName, ledgerRecord); return bytes === undefined ? EMPTY_LEDGER : decodeLedger(bytes as Uint8Array); },
+      async write(value: PromotionLedger) { await withCustodyRecords(idbName, records => records.write(ledgerRecord, encodeLedger(value))); },
       // One exclusive keystore hold across the read, the decision and the write: two commits never lose each other.
-      update: (fn: (standing: PromotionLedger) => PromotionLedger): Promise<PromotionLedger> => withCustodyRecords(idbName, async rows => {
-        const bytes = await rows.read(ledgerRow);
+      update: (fn: (standing: PromotionLedger) => PromotionLedger): Promise<PromotionLedger> => withCustodyRecords(idbName, async records => {
+        const bytes = await records.read(ledgerRecord);
         const next = fn(bytes === undefined ? EMPTY_LEDGER : decodeLedger(bytes as Uint8Array));
-        await rows.write(ledgerRow, encodeLedger(next));
+        await records.write(ledgerRecord, encodeLedger(next));
         return next;
       }),
     },
     local: {
-      async read() { const bytes = await readKeystoreRecord(idbName, localRow); return bytes === undefined ? EMPTY_KAPAE_LOCAL : decodeKapaeLocal(bytes as Uint8Array); },
-      async write(value: KapaeLocal) { await withCustodyRecords(idbName, rows => rows.write(localRow, encodeKapaeLocal(value))); },
-      update: (fn: (standing: KapaeLocal) => KapaeLocal): Promise<KapaeLocal> => withCustodyRecords(idbName, async rows => {
-        const bytes = await rows.read(localRow);
+      async read() { const bytes = await readKeystoreRecord(idbName, localRecord); return bytes === undefined ? EMPTY_KAPAE_LOCAL : decodeKapaeLocal(bytes as Uint8Array); },
+      async write(value: KapaeLocal) { await withCustodyRecords(idbName, records => records.write(localRecord, encodeKapaeLocal(value))); },
+      update: (fn: (standing: KapaeLocal) => KapaeLocal): Promise<KapaeLocal> => withCustodyRecords(idbName, async records => {
+        const bytes = await records.read(localRecord);
         const next = fn(bytes === undefined ? EMPTY_KAPAE_LOCAL : decodeKapaeLocal(bytes as Uint8Array));
-        await rows.write(localRow, encodeKapaeLocal(next));
+        await records.write(localRecord, encodeKapaeLocal(next));
         return next;
       }),
     },
@@ -52,9 +53,10 @@ export function browserPromoteCas(): { put(digest: string, bytes: Uint8Array): P
       const root = await navigator.storage.getDirectory();
       const cas = await root.getDirectoryHandle(OPFS_CAS_DIR, { create: true });
       const file = await cas.getFileHandle(digest, { create: true });
-      const writer = await file.createWritable();
-      await writer.write(bytes.slice());
-      await writer.close();
+      await holdOpfs(async () => {
+        const writer = await file.createWritable();
+        try { await writer.write(bytes.slice()); } finally { await writer.close(); }
+      });
     },
     pin(_digest) {},
   };

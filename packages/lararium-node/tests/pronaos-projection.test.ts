@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSyn
 import { join } from "node:path";
 import { afterEach, describe, expect, test } from "vitest";
 import { buildPronaosProjection } from "../src/pronaos-projection.js";
+import { cutFloorBag, FLOOR_INDEX_MIME } from "@lararium/mesh/floor-manifest";
 
 const roots: string[] = [];
 afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); });
@@ -22,7 +23,6 @@ function fixture(): { web: string; genesis: string; cid: string } {
     format: "lararium-genesis-seed", actorSeed: "fixture-actor", blobs: { fixture: blob },
     tiddlers: {
       "lar:///ha.ka.ba/bags/floor/genesis-cid-engine": { tiddler: { cid: regionCids.engine } },
-      "lar:///ha.ka.ba/bags/floor/genesis-cid-grammar": { tiddler: { cid: regionCids.grammar } },
       "lar:///ha.ka.ba/bags/floor/genesis-cid-plugins": { tiddler: { cid: regionCids.plugins } },
     },
   }));
@@ -55,6 +55,24 @@ describe("buildPronaosProjection — explicit prepared roots", () => {
       expect.objectContaining({ kind: "genesis-seed", path: "/genesis/seed.json", cache: "no-store" }),
       expect.objectContaining({ kind: "genesis-member", path: `/genesis/cas/${f.cid}`, cache: "immutable" }),
     ]));
+  });
+
+  test("RED serves each envelope a genesis record index names beside the seed's own blobs, as the browser's genesis fetch asks", () => {
+    const f = fixture();
+    const cut = cutFloorBag({ "a note": { tiddler: { title: "a note", text: "its body" } } } as never);
+    const seedPath = join(f.genesis, "seed.json");
+    const seed = JSON.parse(readFileSync(seedPath, "utf8")) as { blobs: Record<string, unknown> };
+    seed.blobs["floor-notes.index"] = { id: "floor-notes.index", version: "1", sha256: cut.index.cid, mimeType: FLOOR_INDEX_MIME };
+    writeFileSync(seedPath, JSON.stringify(seed));
+    writeFileSync(join(f.genesis, "cas", cut.index.cid), cut.index.bytes);
+    for (const envelope of cut.envelopes) writeFileSync(join(f.genesis, "cas", envelope.cid), envelope.bytes);
+    const projection = buildPronaosProjection({ webArtifactRoot: f.web, genesisBundleRoot: f.genesis, artifactRecord: artifact(f) });
+    expect([...projection.cas.keys()].sort()).toEqual([f.cid, cut.index.cid, ...cut.envelopes.map((e) => e.cid)].sort());
+    expect(projection.routeInventory.routes).toEqual(expect.arrayContaining(cut.envelopes.map((e) =>
+      expect.objectContaining({ kind: "genesis-member", path: `/genesis/cas/${e.cid}`, cache: "immutable" }))));
+    // CONTROL: an envelope the index names and the bundle lacks refuses the projection by name.
+    rmSync(join(f.genesis, "cas", cut.envelopes[0]!.cid));
+    expect(() => buildPronaosProjection({ webArtifactRoot: f.web, genesisBundleRoot: f.genesis, artifactRecord: artifact(f) })).toThrow(cut.envelopes[0]!.cid);
   });
 
   test("rejects missing files, mismatched CAS bytes, traversal, and private routes", () => {

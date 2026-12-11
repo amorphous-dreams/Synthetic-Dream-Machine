@@ -23,15 +23,15 @@ const keyed = async (n: number) => ({ key: await ed25519VerifyingKeyFromSeed(new
 
 async function stand(cosign?: () => WardCosignPort | Promise<WardCosignPort>) {
   const root = await keyed(1);
-  const rows = new Map<string, string>();
-  const wiki: SwarmWikiPort = { read: async (t) => rows.get(t) ?? null, write: async (t, x) => { rows.set(t, x); }, writeNew: async (t, x) => (rows.has(t) ? false : (rows.set(t, x), true)),
-    list: async (prefix) => [...rows.keys()].filter((t) => t.startsWith(prefix)) };
+  const tiddlers = new Map<string, string>();
+  const wiki: SwarmWikiPort = { read: async (t) => tiddlers.get(t) ?? null, write: async (t, x) => { tiddlers.set(t, x); }, writeNew: async (t, x) => (tiddlers.has(t) ? false : (tiddlers.set(t, x), true)),
+    list: async (prefix) => [...tiddlers.keys()].filter((t) => t.startsWith(prefix)) };
   const trust = { hand: (k: string) => k === root.key, vessel: () => false, place: () => false };
   const deps: SwarmDoorDeps = {
     group: GROUP, face: { group: GROUP, grant: (k) => k === root.key }, signer: root, trust, epoch: () => 0, wiki,
     who: { kind: "hand", id: root.key }, cosign: cosign ?? (() => soloCosign(GROUP, root)),
   };
-  return { deps, wiki, rows, trust, root };
+  return { deps, wiki, tiddlers, trust, root };
 }
 
 describe("the co-sign weighs reach: a kukulu lei stays home", () => {
@@ -59,9 +59,9 @@ describe("the co-sign weighs reach: a kukulu lei stays home", () => {
     // show reads the board's cap through the witness; a line's read alone runs below.
     await expect(swarmCommand({ action: "lei-kui", rite: "kukulu", branch: BRANCH, returns: 2, after: null }, s.deps)).resolves.toEqual({ rite: "kukulu", branch: BRANCH, reach: "wide", returns: 2, lei: expect.stringMatching(/^[0-9a-f]{64}$/) });
     expect(asks).toBe(0);
-    const rows = s.rows.size;
+    const tiddlers = s.tiddlers.size;
     await expect(swarmCommand({ action: "lei-kui", rite: "kukulu", branch: BRANCH, returns: 2, after: null }, s.deps)).rejects.toMatchObject({ code: "swarm-lei-already-strung" });
-    expect(s.rows.size).toBe(rows);
+    expect(s.tiddlers.size).toBe(tiddlers);
     await expect(swarmCommand({ action: "lei-kui", rite: "push", branch: BRANCH, returns: 2, after: null }, s.deps)).rejects.toThrow(/unreachable/);
     expect(asks).toBeGreaterThan(0);
   });
@@ -72,7 +72,7 @@ describe("returns hold no hard cap, and a large count asks a confirm", () => {
     const s = await stand();
     expect(LEI_RETURNS_ASK_ABOVE).toBe(12);
     await expect(swarmCommand({ action: "lei-kui", rite: "kukulu", branch: BRANCH, returns: 13, after: null }, s.deps)).rejects.toMatchObject({ code: "swarm-lei-returns-unconfirmed", message: expect.stringContaining("13") });
-    expect(s.rows.size).toBe(0);
+    expect(s.tiddlers.size).toBe(0);
     await expect(swarmCommand({ action: "lei-kui", rite: "kukulu", branch: BRANCH, returns: 12, after: null }, s.deps)).resolves.toMatchObject({ returns: 12 });
     await expect(swarmCommand({ action: "lei-restring", rite: "kukulu", branch: BRANCH, returns: 400 }, s.deps)).rejects.toMatchObject({ code: "swarm-lei-returns-unconfirmed" });
     await expect(swarmCommand({ action: "lei-restring", rite: "kukulu", branch: BRANCH, returns: 400, confirm: true }, s.deps)).resolves.toMatchObject({ returns: 400 });

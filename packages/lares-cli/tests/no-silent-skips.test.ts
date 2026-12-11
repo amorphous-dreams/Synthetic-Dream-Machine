@@ -6,7 +6,7 @@
  * read back, and after a re-found every plain-title working tiddler dropped, with no line said. These vectors hold:
  *
  *   S1  the mirror lay reads plain-title files back under their in-band titles (`Time: dusk`, not `Time_ dusk`)
- *   S2  every skip carries its file and its reason, and `skipped + rows == files` holds over a scan
+ *   S2  every skip carries its file and its reason, and `skipped + entries == files` holds over a scan
  *   S3  the lay's lines print each skip, file and reason
  *   S4  a personal-layer file under `lares ingest watch=true` (`fileToUriForSource`) derives its title: a loci `.mem` and a plain one
  *   S5  `lares ingest watch=true` prints its skips even when no candidate rides the wave
@@ -61,13 +61,13 @@ describe("no silent skips", () => {
     expect(laid.skipped[0]!.why).toMatch(/projection filter/);
   });
 
-  test("S2 — every skip carries its file and its reason, and skipped + rows == files", () => {
+  test("S2 — every skip carries its file and its reason, and skipped + entries == files", () => {
     daemonMirror();
     put(`faces/hearth-one/wikis/daemon/README`, "no extension");
     const source = P(`faces/hearth-one/wikis/daemon`);
     const files = mirrorFiles(source, ["temp"]).map((r) => join(source, ...r.split("/")));
     const scan = scanFiles(source, files, WORKING, new SyncedTree(null), fileToUriForSource(root, source, { bags: join(root, "bags"), wikis: join(root, "wikis"), projections: P("") }));
-    expect(scan.skipped.length + scan.rows.length).toBe(files.length);
+    expect(scan.skipped.length + scan.entries.length).toBe(files.length);
     expect(scan.skipped.map((s) => s.file).sort()).toEqual([join(source, "$__state_fold.tid"), join(source, "README")]);
     for (const s of scan.skipped) expect(s.why.length).toBeGreaterThan(0);
     expect(skipLines(scan.skipped)).toEqual(scan.skipped.map((s) => expect.stringContaining(s.file)));

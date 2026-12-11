@@ -18,7 +18,7 @@ import { VERB_RESULT_KEY } from "@lararium/mesh/verb-tiddler";
 import { carrierHash } from "@lararium/mesh/crypto";
 import { SyncedTree, bagsFileToUri } from "@lararium/node";
 import { canonicalizeCarrierText } from "@lararium/tw5/carrier-canonical";
-import { scanFiles, candidatesOf, listCarriers, settleIngest, type ScanRow, type SubmitIngestOpts } from "../src/ingest-core.js";
+import { scanFiles, candidatesOf, listCarriers, settleIngest, type ScanEntry, type SubmitIngestOpts } from "../src/ingest-core.js";
 import { askSettle, type ShoreAnswer } from "../src/shore-core.js";
 import type { SubmitResult } from "../src/verb-result.js";
 
@@ -36,17 +36,17 @@ const framed = (i: number): string =>
   "```toml meta\nzeta = \"last\"\nalpha = \"first\"\nuri-path = \"" + uriOf(i).slice("lar:///".length) + "\"\n```\n\n\n\n" +
   `body ${i}\n\n<<^ code=\`&#x0003;\`>>\n\n<<^ code=\`&#x0004;\` to=\`?\`>>\n`;
 
-function seed(n: number): ScanRow[] {
+function seed(n: number): ScanEntry[] {
   root = mkdtempSync(join(tmpdir(), "ingest-settle-"));
   const dir = join(root, "bags", "@x", "ha.ka.ba", "lares", "api");
   mkdirSync(dir, { recursive: true });
   for (let i = 0; i < n; i++) writeFileSync(join(dir, `settle-${String(i).padStart(3, "0")}.mem`), framed(i));
   const tree = new SyncedTree(join(root, "synced"));
-  return candidatesOf(scanFiles(root, listCarriers(join(root, "bags", "@x"))!, BAG, tree, bagsFileToUri).rows);
+  return candidatesOf(scanFiles(root, listCarriers(join(root, "bags", "@x"))!, BAG, tree, bagsFileToUri).entries);
 }
 
-const islandRender = (c: ScanRow): string => `sha256:${"a".repeat(60)}${c.uri.slice(-3)}r`;
-function island(decide: (c: ScanRow) => Record<string, unknown>, extra: Record<string, unknown> = {}) {
+const islandRender = (c: ScanEntry): string => `sha256:${"a".repeat(60)}${c.uri.slice(-3)}r`;
+function island(decide: (c: ScanEntry) => Record<string, unknown>, extra: Record<string, unknown> = {}) {
   return async (opts: SubmitIngestOpts): Promise<SubmitResult> => {
     const carriers = opts.candidates.map((c) => ({ uri: c.uri, ...decide(c) }));
     return { status: "done", requestId: "req-1", results: { [VERB_RESULT_KEY]: { ok: true, output: boundOutcomeOutput({ carriers, ...extra }) } } } as SubmitResult;
@@ -54,19 +54,19 @@ function island(decide: (c: ScanRow) => Record<string, unknown>, extra: Record<s
 }
 const HEAD_A = "a".repeat(64);
 const HEAD_W = "b".repeat(64);
-const opts = (candidates: ScanRow[]): SubmitIngestOpts => ({ source: "file:///scratch", toBag: BAG, candidates, did: "did:test" });
+const opts = (candidates: ScanEntry[]): SubmitIngestOpts => ({ source: "file:///scratch", toBag: BAG, candidates, did: "did:test" });
 
 describe("the gesture names what its records moved", () => {
   test("under the cap: each landed carrier with the render the island named; a noop and a refusal name none", async () => {
     const candidates = seed(4);
     const tree = new SyncedTree(join(root, "synced"));
-    // The noop row names a render too: the records never moved, so nothing waits on it.
+    // The noop entry names a render too: the records never moved, so nothing waits on it.
     const settled = await settleIngest(opts(candidates), tree, island((c) =>
       c.uri === uriOf(2) ? { decision: "noop", canonicalHash: islandRender(c) } : c.uri === uriOf(3) ? { decision: "refuse", warnings: ["torn"] } : { decision: "ingest", canonicalHash: islandRender(c) }));
     expect(settled.rendered).toEqual([0, 1].map((i) => ({ uri: uriOf(i), records: islandRender(candidates.find((c) => c.uri === uriOf(i))!) })));
   });
 
-  test("past the cap: each landed carrier no row named carries the render the pure door reads", async () => {
+  test("past the cap: each landed carrier no entry named carries the render the pure door reads", async () => {
     const candidates = seed(40);
     const tree = new SyncedTree(join(root, "synced"));
     const settled = await settleIngest(opts(candidates), tree, island(() => ({ decision: "ingest" })));
@@ -77,7 +77,7 @@ describe("the gesture names what its records moved", () => {
 });
 
 describe("the gesture names the heads that carried its records (G36)", () => {
-  test("under the cap: a row's own heads ride its rendered entry; a row that names none rides the wave's heads; a store with no history names none", async () => {
+  test("under the cap: an entry's own heads ride its rendered entry; an entry that names none rides the wave's heads; a store with no history names none", async () => {
     const candidates = seed(3);
     const tree = new SyncedTree(join(root, "synced"));
     const settled = await settleIngest(opts(candidates), tree, island((c) =>
@@ -88,7 +88,7 @@ describe("the gesture names the heads that carried its records (G36)", () => {
     expect(bare.rendered.every((r) => r.heads === undefined)).toBe(true);
   });
 
-  test("past the cap: a carrier no row named rides the wave's heads", async () => {
+  test("past the cap: a carrier no entry named rides the wave's heads", async () => {
     const candidates = seed(40);
     const tree = new SyncedTree(join(root, "synced"));
     const settled = await settleIngest(opts(candidates), tree, island(() => ({ decision: "ingest" }), { heads: [HEAD_W] }));
@@ -102,7 +102,7 @@ describe("a carrier asked again names the render its first wave landed", () => {
     const candidates = seed(40);
     // One carrier the pure door cannot read: a frameless note.
     const plain = candidates[5]!;
-    const plainCand: ScanRow = { ...plain, text: "a frameless note\n" };
+    const plainCand: ScanEntry = { ...plain, text: "a frameless note\n" };
     const all = candidates.map((c) => (c.uri === plain.uri ? plainCand : c));
     const tree = new SyncedTree(join(root, "synced"));
     let wave = 0;

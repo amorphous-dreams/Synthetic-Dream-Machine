@@ -2,7 +2,7 @@
  * node-face-presentation — what a node vessel presents at a gate: its face's chain, its session's signer, the admit it
  * rides, and the withdrawals its face has learned.
  *
- * A JOINED vessel reads its proof from the join record and its custody row (`readJoinedFaceProof`); a FOUNDER holds the
+ * A JOINED vessel reads its proof from the join record and its custody record (`readJoinedFaceProof`); a FOUNDER holds the
  * face's root, so the same proof is made sure first (`readFounderFaceProof`, the lazy self-certificate: the first gate
  * open at a scope issues and keeps it) and then read through the one reader a joiner uses. Either proof opens the
  * session on the mesh's own door (`openJoinedFaceSession`: the chain checked, the face supplied, the signer minted). The

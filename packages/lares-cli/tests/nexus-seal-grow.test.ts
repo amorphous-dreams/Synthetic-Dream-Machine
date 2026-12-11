@@ -30,7 +30,7 @@ import { seatScratchCustody, type ScratchCustody } from "./support/scratch-custo
 import { sealRite, type SealRite } from "./seal-rite-fixture.js";
 
 // The room each test and hook takes, stated where the file loads: a founding derives a key and every seat seals a
-// row, so a case here runs for seconds. A timeout stated inside a hook reaches no case the runner already collected.
+// entry, so a case here runs for seconds. A timeout stated inside a hook reaches no case the runner already collected.
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const KAHU = ["Kahu Alpha", "Kahu Beta", "Kahu Gamma"];
@@ -56,7 +56,7 @@ describe("lares nexus seal grow — the crossing record ceremony", () => {
     rmSync(root, { recursive: true, force: true });
   });
   // The seat reads the persona roster under the vessel key, so each test stands on a founded custody.
-  // A founding derives a key from its route and every seat seals a row, so a test here takes seconds under a
+  // A founding derives a key from its route and every seat seals an entry, so a test here takes seconds under a
   // loaded suite: the room below belongs to that work, and no assertion reads a clock.
   let custody: ScratchCustody;
   beforeEach(async () => { vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 }); custody = await seatScratchCustody(); });

@@ -9,7 +9,7 @@
  * NOTHING HERE ANSWERS A VERB. A verb's output rests in the daemon's document as an outcome and the digest of
  * its arguments rests in a receipt, so a name on that road would leave its private plane for an unsealed
  * document. The vessel's main thread calls these moves from its custody door instead (the node package's
- * `sealed-acts`, rows `selves.read` and `selves.carry`).
+ * `sealed-acts`, entries `selves.read` and `selves.carry`).
  *
  * THE SEAT NEVER RIDES: no move here carries a seat claim or a chair label.
  *
@@ -33,12 +33,12 @@ export interface PersonaSelfEntry {
 export async function readPersonaSelves(store: LarTiddlerStore): Promise<readonly PersonaSelfEntry[]> {
   const prefix = `${PERSONA_SELVES_PREFIX}/`;
   const titles = (await store.listVisible()).filter((t) => t.startsWith(prefix)).sort();
-  const rows: Array<{ title: string; fields: PersonaSelfFields }> = [];
+  const entries: Array<{ title: string; fields: PersonaSelfFields }> = [];
   for (const title of titles) {
     const record = await store.get(title);
-    if (record) rows.push({ title, fields: record.tiddler as PersonaSelfFields });
+    if (record) entries.push({ title, fields: record.tiddler as PersonaSelfFields });
   }
-  return foldPersonaSelves(rows).map(([handleIndex, self]) => ({ handleIndex, ...self }));
+  return foldPersonaSelves(entries).map(([handleIndex, self]) => ({ handleIndex, ...self }));
 }
 
 /**

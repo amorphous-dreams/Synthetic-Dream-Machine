@@ -218,8 +218,8 @@ def test_sectioned_cap_chunk_ordinal_cids_and_metadata(tmp_path):
                               "corpus:kumulipo/kalakaua-appendix"}
     # The dense pass seq spans every source; chunk ordinals run 0..n per source.
     assert [r["seq"] for r in recs] == list(range(1, len(recs) + 1))
-    for rows in by_source.values():
-        assert [r["metadata"]["chunk_index"] for r in rows] == list(range(len(rows)))
+    for entries in by_source.values():
+        assert [r["metadata"]["chunk_index"] for r in entries] == list(range(len(entries)))
 
 
 def test_sectioned_cap_wrapped_extracted_share_cids_but_diverge_kind(tmp_path):

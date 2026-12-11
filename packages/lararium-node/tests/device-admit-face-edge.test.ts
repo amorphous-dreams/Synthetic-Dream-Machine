@@ -47,8 +47,8 @@ vi.mock("../src/face-anchor-store.js", () => ({
   loadFaceAnchorOfGroup: async (group: string) => ({ personaGroup: group, personaKelPrefix: group === "group-two" ? "kel-two" : seam.anchorPrefix, frontier: { leaseEpoch: seam.anchorLease, actSeq: seam.anchorSeq, actCid: seam.anchorCid } }),
 }));
 vi.mock("../src/face-atom-store.js", () => ({ loadFaceAtomOfGroup: async () => new Uint8Array(32).fill(9) }));
-// The face's plane row rests sealed in its own catalog (sealed-store#/owed, U1), which a door with no vessel standing never
-// opens: the catalog answers no row, and the admit reads the plane the bootstrap names.
+// The face's plane entry rests sealed in its own catalog (sealed-store#/owed, U1), which a door with no vessel standing never
+// opens: the catalog answers no entry, and the admit reads the plane the bootstrap names.
 vi.mock("@lararium/tw5", async (real) => ({ ...(await real<Record<string, unknown>>()), makeCatalogAccessor: () => ({ urlOf: async () => null }) }));
 vi.mock("../src/edge-board.js", () => ({ readVesselEdgeBoard: async () => ({ readings: new Map() }) }));
 vi.mock("../src/nexus-standing.js", () => ({
@@ -163,6 +163,7 @@ vi.mock("../src/persona-act-store.js", () => ({ readFacePersonaRecords: async ()
 import { DeviceAdmitTagRefused, runDeviceAdmit } from "../src/commands/device-admit.js";
 import { actCid } from "@lararium/mesh/signed-act";
 import { testVesselTag } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
+import { encodeSocialBootstrap } from "../src/social-bootstrap.js";
 
 // The daemon doc names the vessel's control document, where the lease slots rest (a fence read refuses where it names none).
 const daemonDoc = { tiddlers: {} };
@@ -180,10 +181,10 @@ describe("runDeviceAdmit names the face whose root signs", () => {
   beforeEach(() => {
     seam.edge = null; seam.seeds = []; seam.anchorsAsked = []; seam.observed = 0; seam.anchorPrefix = "kel-zero"; seam.anchorLease = 0; seam.anchorSeq = -1; seam.projectedWith = null; seam.cids = []; seam.anchorCid = null; seam.vesselTags = []; seam.records = []; seam.admissions = []; seam.rootHalves = 0; seam.appended = [];
     seam.bootstrapPath = join(tmpdir(), `lar-device-admit-face-${process.pid}.json`);
-    writeFileSync(seam.bootstrapPath, JSON.stringify({ text: JSON.stringify({ tiddlers: {
+    writeFileSync(seam.bootstrapPath, encodeSocialBootstrap({
       [T.daemon]: { text: "automerge:daemon" },
       "plane:group-zero": { text: "automerge:plane-zero" }, "plane:group-two": { text: "automerge:plane-two" },
-    } }) }));
+    } as never));
   });
   afterAll(() => rmSync(seam.bootstrapPath, { force: true }));
 

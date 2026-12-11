@@ -64,34 +64,34 @@ function plainData(where: string, value: unknown): unknown {
  * A record's plain form: its VM form (the record as the read door hands it, the write door's field forms applied, no engine
  * document built) with each instant spelled as TW5 spells it on disk (`fieldString`), every other value as it stands.
  */
-export function floorPlainForm(row: LarTiddlerRecord): Record<string, unknown> {
-  const vm = plainRecord(storedRecord(row) as unknown as StoredLarRecord);
+export function floorPlainForm(record: LarTiddlerRecord): Record<string, unknown> {
+  const vm = plainRecord(storedRecord(record) as unknown as StoredLarRecord);
   const tiddler: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(vm.tiddler as Record<string, unknown>)) {
     if (value === undefined) continue;
     tiddler[key] = value instanceof Date && BOOT_FIELD_FORMS[key] === "instant"
       ? fieldString(key, value)
-      : plainData(`${row.tiddler.title}.${key}`, value);
+      : plainData(`${record.tiddler.title}.${key}`, value);
   }
-  return vm.meta !== undefined ? { tiddler, meta: plainData(`${row.tiddler.title}.meta`, vm.meta) } : { tiddler };
+  return vm.meta !== undefined ? { tiddler, meta: plainData(`${record.tiddler.title}.meta`, vm.meta) } : { tiddler };
 }
 
 /** The envelope's text: the canonical spelling of the record's plain form, the bytes the CAS holds under its CID. */
-export function floorEnvelopeText(row: LarTiddlerRecord): string {
-  return canonText(floorPlainForm(row));
+export function floorEnvelopeText(record: LarTiddlerRecord): string {
+  return canonText(floorPlainForm(record));
 }
 
 /** The envelope's bytes: what the CAS holds for one canon record and what its CID names. */
-export function floorEnvelopeBytes(row: LarTiddlerRecord): Uint8Array {
-  return encoder.encode(floorEnvelopeText(row));
+export function floorEnvelopeBytes(record: LarTiddlerRecord): Uint8Array {
+  return encoder.encode(floorEnvelopeText(record));
 }
 
 /**
  * THE CID OF ONE RECORD: sha256 hex over its envelope bytes. One record names one CID whatever order its fields arrive in and
  * whichever engine wrote it; the record index carries one per title, ready for a want/held set difference.
  */
-export function floorEnvelopeCid(row: LarTiddlerRecord): string {
-  return sha256HexBytesSync(floorEnvelopeBytes(row));
+export function floorEnvelopeCid(record: LarTiddlerRecord): string {
+  return sha256HexBytesSync(floorEnvelopeBytes(record));
 }
 
 /**

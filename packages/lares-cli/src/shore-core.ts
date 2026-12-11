@@ -47,10 +47,10 @@ export interface ShoreListing {
 /**
  * READ EVERY PAGE OF ONE ISLAND'S LIST. The island answers a page at a time and names the cursor of the page
  * behind (`next`); this hands each cursor back as `after` until none remains. A page that carries a count
- * where its rows belong refuses by name (`shore-list-unpaged`): a list that printed nothing over a full shore
+ * where its entries belong refuses by name (`shore-list-unpaged`): a list that printed nothing over a full shore
  * would state a thing nobody measured. A cursor that fails to move forward refuses the same way. Each page
- * names the mark of the shore it read (`mark`, folding every row that pends); a mark that moves between two
- * pages refuses as `shore-list-moved`, since the rows read would then name no one shore.
+ * names the mark of the shore it read (`mark`, folding every entry that pends); a mark that moves between two
+ * pages refuses as `shore-list-moved`, since the entries read would then name no one shore.
  */
 export async function readShoreList(
   ask: (shoreArgs: Readonly<Record<string, unknown>>) => Promise<ShoreAnswer>,
@@ -73,7 +73,7 @@ export async function readShoreList(
         ? `the shore's pending arrived as a count of ${count} and named none of them; this vessel answers an unpaged list`
         : "the shore's answer named no pending array");
     }
-    // The mark folds every row that pends; two pages under one mark read one shore.
+    // The mark folds every entry that pends; two pages under one mark read one shore.
     const told = String(o["pendingCount"]);
     const markNow = typeof o["mark"] === "string" ? o["mark"] : null;
     if (markNow === null) return refuse("shore-list-unpaged", "the shore's page named no mark of the shore it read; this vessel answers an unpaged list");
@@ -86,14 +86,14 @@ export async function readShoreList(
     if (after !== null && next <= after) return refuse("shore-list-unpaged", "the shore's cursor stood still between two pages");
     after = next;
   }
-  // The pages owe every row the count names.
+  // The pages owe every entry the count names.
   if (counts !== String(pending.length)) return refuse("shore-list-unpaged", `the shore counted ${counts} pending and its pages named ${pending.length}`);
   return { ok: true, pending, ...(requestId !== undefined ? { requestId } : {}) };
 }
 
 /**
- * A settle ask's page: at most this many carriers, so every row an island answers rides whole under the outcome's
- * row cap (`AUDIT_ARRAY_CAP`, `@lararium/tw5` `verb-vm.ts`); `tests/shore-two-islands.test.ts` welds the two.
+ * A settle ask's page: at most this many carriers, so every entry an island answers rides whole under the outcome's
+ * entry cap (`AUDIT_ARRAY_CAP`, `@lararium/tw5` `verb-vm.ts`); `tests/shore-two-islands.test.ts` welds the two.
  */
 export const SETTLE_PAGE = 32;
 
@@ -166,9 +166,9 @@ const refusedAt = (island: ShoreIsland, a: ShoreAnswer): ShoreAnswer =>
  * `runVerb` throws.
  *
  *   list     reads every page of each island (`readShoreList`) and answers both lists as one page, each
- *            row naming its island; an island that mounts no projection lists nothing
+ *            entry naming its island; an island that mounts no projection lists nothing
  *   sense    each island looks; the counts add
- *   settle   asked in pages of at most SETTLE_PAGE carriers, so each island's rows ride whole; each island
+ *   settle   asked in pages of at most SETTLE_PAGE carriers, so each island's entries ride whole; each island
  *            answers for the mirrors it holds, and the word stands where every island gave it. Each carrier
  *            reads ONCE across islands: settled where any island that mirrors the bag projected it, superseded
  *            where a later word took it and none projected it, elsewhere otherwise. `mirrored` reads true where
@@ -252,20 +252,20 @@ export async function askShore(shoreArgs: Readonly<Record<string, unknown>>, did
         const o = answer.output;
         if (o["mirrored"] !== true) continue;
         mirrored = true;
-        // AN ISLAND THAT MIRRORS THE BAG READS EVERY CARRIER OF THE PAGE EXACTLY ONCE: rows that miss one, name
+        // AN ISLAND THAT MIRRORS THE BAG READS EVERY CARRIER OF THE PAGE EXACTLY ONCE: entries that miss one, name
         // one twice, or name one the page never asked refuse by name, never count.
         const asked = (page as Array<{ uri?: unknown }>).map((c) => String(c?.uri)).sort();
         const named = kinds.flatMap((kind) => (Array.isArray(o[kind]) ? (o[kind] as unknown[]).map(String) : [])).sort();
         if (asked.length !== named.length || asked.some((uri, i) => uri !== named[i])) {
-          return { ok: false, output: {}, refusal: "shore-answer-incomplete", why: `the ${island === "wiki" ? "active wiki's" : "daemon"} island's settle answer reads ${named.length} row(s) for the ${asked.length} carrier(s) it was asked` };
+          return { ok: false, output: {}, refusal: "shore-answer-incomplete", why: `the ${island === "wiki" ? "active wiki's" : "daemon"} island's settle answer reads ${named.length} entry(s) for the ${asked.length} carrier(s) it was asked` };
         }
         for (const kind of kinds) {
-          const rows = o[kind];
+          const entries = o[kind];
           const count = o[`${kind}Count`];
-          if (!Array.isArray(rows) || (typeof count === "number" && count !== rows.length)) {
+          if (!Array.isArray(entries) || (typeof count === "number" && count !== entries.length)) {
             return { ok: false, output: {}, refusal: "shore-answer-incomplete", why: `the ${island === "wiki" ? "active wiki's" : "daemon"} island's settle answer carries no whole ${kind} records` };
           }
-          for (const uri of rows as string[]) {
+          for (const uri of entries as string[]) {
             let held = reading.get(uri);
             if (!held) { held = new Set(); reading.set(uri, held); }
             held.add(kind);
@@ -328,7 +328,7 @@ export async function askShoreCensus(did: string, run: RunVerb = runVerb): Promi
   const unanswered: Array<ShoreCensus["unanswered"][number]> = [];
   for (const island of SHORE_ISLANDS) {
     const part = `${island === "wiki" ? "the active wiki's" : "the daemon"} island's disk projector`;
-    const rows: Array<ShoreCensus["carriers"][number]> = [];
+    const entries: Array<ShoreCensus["carriers"][number]> = [];
     let failed: string | null = null;
     for (let after: string | null = null, pages = 0; ; pages++) {
       const shoreArgs: Record<string, unknown> = after === null ? { op: "census" } : { op: "census", after };
@@ -340,9 +340,9 @@ export async function askShoreCensus(did: string, run: RunVerb = runVerb): Promi
       } catch (e) { failed = e instanceof Error ? e.message : String(e); break; }
       if (!answer.ok) { if (!holdsNoShore(answer)) failed = `${answer.refusal ?? "refused"}: ${answer.why ?? "named no reason"}`; break; }
       const o = answer.output;
-      if (!Array.isArray(o["carriers"])) { failed = "the census answered no carrier array (a vessel older than this door, or a page past the outcome's row cap)"; break; }
+      if (!Array.isArray(o["carriers"])) { failed = "the census answered no carrier array (a vessel older than this door, or a page past the outcome's entry cap)"; break; }
       for (const c of o["carriers"] as Array<Record<string, unknown>>) {
-        rows.push({ state: String(c["state"]), uri: String(c["uri"]), bagId: typeof c["bagId"] === "string" ? c["bagId"] : null, island });
+        entries.push({ state: String(c["state"]), uri: String(c["uri"]), bagId: typeof c["bagId"] === "string" ? c["bagId"] : null, island });
       }
       // THE OWED COMMITS ride the first page: each file a mirror's checkout never tracked, and each checkout git could not read.
       if (pages === 0) {
@@ -356,13 +356,13 @@ export async function askShoreCensus(did: string, run: RunVerb = runVerb): Promi
       }
       const next = o["next"];
       if (typeof next !== "string" || next === "") {
-        if (typeof o["carrierCount"] === "number" && o["carrierCount"] !== rows.length && pages === 0) failed = `the census counted ${String(o["carrierCount"])} carriers and named ${rows.length}`;
+        if (typeof o["carrierCount"] === "number" && o["carrierCount"] !== entries.length && pages === 0) failed = `the census counted ${String(o["carrierCount"])} carriers and named ${entries.length}`;
         break;
       }
       if (after !== null && next <= after) { failed = "the census cursor stood still between two pages"; break; }
       after = next;
     }
-    carriers.push(...rows);
+    carriers.push(...entries);
     if (failed !== null) unanswered.push({ part, why: failed });
   }
   return { carriers, ...(untracked.length > 0 ? { untracked } : {}), unanswered };

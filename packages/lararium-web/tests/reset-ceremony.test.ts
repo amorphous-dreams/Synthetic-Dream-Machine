@@ -16,6 +16,10 @@
  *            ceremony names the store it waits on (in words, and as the named `waits` state) and gives up on no clock, and the
  *            burn lands when that context lets go.
  *            Afterwards the origin names no such database, cache or key.
+ *   R3b RED  THE FILES WAIT ON THEIR HOLDER: a tab holds the files' Web Lock (`OPFS_HOLD_LOCK`, shared) until its vessel worker
+ *            answered that it let go of every OPFS handle. The burn names the wait (`waits("files")`, in words) and removes no
+ *            file while the hold stands; the files burn once the tab lets go. No clock gives up for it. CONTROL: with no hold
+ *            standing the files burn at once and no wait is named.
  *   R4 RED   A SECOND TAB: every tab hears the ceremony on the origin's reset channel. On `reset:stand-down` a tab stands
  *            its vessel down once and does not reload; on `reset:burned` it clears its own session keys and boots afresh;
  *            on `reset:declined` it takes the notice down and moves nothing else. CONTROL: a malformed signal moves nothing.
@@ -39,11 +43,11 @@
  * Meme: lar:///ha.ka.ba/lares/docs/pono/browser-vessel-lift
  */
 import { expect, test } from "vitest";
-import { RESET_CHANNEL, type ResetSignal } from "../src/ceremony-protocol.js";
+import { OPFS_HOLD_LOCK, RESET_CHANNEL, type ResetSignal } from "../src/ceremony-protocol.js";
 import { askIdOf, resetAskOf } from "../src/ceremony/ceremony-core.js";
 import { passCriticalGate, typedConfirms as phraseConfirms, type GatePass } from "../src/ceremony/critical-gate.js";
 import {
-  ambientResetEnv, burnPlace, clearOwnedKeys, forgetResetAsk, OWNED_STORAGE_PREFIX, recordResetAsk, RESET_PHRASE, RESET_PROCEDURE, resetAskBurned, resetAskKey, resetAskStands,
+  ambientResetEnv, burnPlace, clearOwnedKeys, forgetResetAsk, OWNED_STORAGE_PREFIX, RETRY_FILES_OFFER, recordResetAsk, RESET_PHRASE, RESET_PROCEDURE, resetAskBurned, resetAskKey, resetAskStands,
   ResetRefused, resetRefusal, type AskRecord, type ResetEnv,
 } from "../src/ceremony/reset-core.js";
 import { mirrorEvidenceKey, mirrorStandingKey } from "../src/glass/stand.js";
@@ -144,6 +148,89 @@ test("R3 RED over the engine's own stores: a database another context holds bloc
   expect(localStorage.getItem("another-hand")).toBe("stays");
   expect(signals.map((s) => s.t)).toEqual(["reset:stand-down", "reset:burned"]);
   localStorage.removeItem("another-hand");
+});
+
+test("R3b RED the files burn only once every tab let go of its vessel worker's files; CONTROL: no hold, no wait", async () => {
+  if (typeof navigator.locks === "undefined") return;       // an engine with no Web Locks burns its files at once (filesFree null)
+  /** One burn over the engine's own locks and a file system that logs its removals. */
+  const burnWith = async (ask: string) => {
+    const log: string[] = [], said: string[] = [], waited: (string | null)[] = [];
+    const record = raised(ask).storage;
+    const ambient = ambientResetEnv(() => {}, (words) => { said.push(words); });
+    const env: ResetEnv = {
+      databases: async () => [], deleteDatabase: async () => {}, caches: null, storages: [], record, workers: null,
+      opfs: async () => ({ entries: async () => ["cas"], remove: async (name) => { log.push(`file ${name}`); } }),
+      filesFree: ambient.filesFree ?? null, signal: () => {}, say: (words) => { said.push(words); }, waits: (what) => { waited.push(what); },
+    };
+    let landed = false;
+    const burn = burnPlace(env, ask, await passed()).then((report) => { landed = true; return report; });
+    return { burn, log, said, waited, landed: () => landed };
+  };
+  // A TAB HOLDS THE FILES: its worker has not yet answered the release.
+  let letGo!: () => void;
+  const hold = new Promise<void>((resolve) => { letGo = resolve; });
+  let granted!: () => void;
+  const holding = new Promise<void>((resolve) => { granted = resolve; });
+  const tab = navigator.locks.request(OPFS_HOLD_LOCK, { mode: "shared" }, () => { granted(); return hold; });
+  await holding;
+  const held = await burnWith("00000000-0000-4000-8000-0000000000b1");
+  for (let i = 0; i < 200 && !held.waited.includes("files"); i++) await new Promise((r) => setTimeout(r, 25));
+  expect(held.waited, "the burn names the files' wait").toEqual(["files"]);
+  expect(held.said.some((w) => w.includes("still holds the vessel's files"))).toBe(true);
+  expect(held.log, "no file burns while a tab holds them").toEqual([]);
+  expect(held.landed()).toBe(false);
+  letGo();
+  await tab;
+  expect((await held.burn).files).toBe(1);
+  expect(held.log).toEqual(["file cas"]);
+  expect(held.waited, "the named wait clears once the files burn").toEqual(["files", null]);
+  // CONTROL: no tab holds the files, so the burn takes them at once and names no wait.
+  const free = await burnWith("00000000-0000-4000-8000-0000000000b2");
+  expect((await free.burn).files).toBe(1);
+  expect(free.waited).toEqual([null]);
+});
+
+test("R3c RED A WORKER THAT NEVER LETS GO: the burn names the wait, the holding tab's board ends it (`vessel end files`), a refusal from its lingering handles names itself and retries on the person's word (lar:///waits.end-by-a-hand/opfs-release)", async () => {
+  if (typeof navigator.locks === "undefined") return;       // an engine with no Web Locks burns its files at once (filesFree null)
+  const ask = "00000000-0000-4000-8000-0000000000c1";
+  const log: string[] = [], said: string[] = [], signals: ResetSignal[] = [];
+  const offers: Array<{ offer: string; take: () => void; withdrawn: () => boolean }> = [];
+  // A TAB HOLDS THE FILES for a worker that never answers its release: only the person's end lets go.
+  let letGo!: () => void;
+  const hold = new Promise<void>((resolve) => { letGo = resolve; });
+  let granted!: () => void;
+  const holding = new Promise<void>((resolve) => { granted = resolve; });
+  const tab = navigator.locks.request(OPFS_HOLD_LOCK, { mode: "shared" }, () => { granted(); return hold; });
+  await holding;
+  let refusals = 1;                                            // the ended worker's handles refuse the first removal
+  const ambient = ambientResetEnv(() => {}, () => {});
+  const env: ResetEnv = {
+    databases: async () => [], deleteDatabase: async () => {}, caches: null, storages: [], record: raised(ask).storage, workers: null,
+    opfs: async () => ({ entries: async () => ["cas"], remove: async (name) => {
+      if (refusals-- > 0) throw new DOMException("the file is held", "NoModificationAllowedError");
+      log.push(`file ${name}`);
+    } }),
+    filesFree: ambient.filesFree ?? null,
+    signal: (msg) => { signals.push(msg); },
+    say: (words) => { said.push(words); },
+    askWord: (offer, withdraw) => new Promise<void>((resolve) => { offers.push({ offer, take: resolve, withdrawn: () => withdraw.aborted }); }),
+  };
+  let landed = false;
+  const burn = burnPlace(env, ask, await passed()).then((report) => { landed = true; return report; });
+  const until = async (what: string, ok: () => boolean): Promise<void> => { for (let i = 0; i < 200 && !ok(); i++) await new Promise((r) => setTimeout(r, 10)); expect(ok(), what).toBe(true); };
+  await until("the burn names the files' wait", () => said.some((w) => w.includes("vessel\", \"end\", \"files")));
+  await new Promise((r) => setTimeout(r, 50));
+  expect([landed, log, offers.length], "nothing but the person ends the wait").toEqual([false, [], 0]);
+  expect(signals.map((m) => m.t)).toEqual(["reset:stand-down"]);
+  letGo();                                                      // the person's `vessel end files` on the holding tab's board
+  await until("the burn offers a retry once the ended holder's handles refuse", () => offers.length === 1);
+  expect(offers[0]!.offer).toBe(RETRY_FILES_OFFER);
+  expect(said.some((w) => w.includes("still refuse") && w.includes("held")), "the refusal names itself").toBe(true);
+  expect(landed).toBe(false);
+  offers[0]!.take();
+  expect((await burn).files).toBe(1);
+  expect(log).toEqual(["file cas"]);
+  await tab;
 });
 
 test("R4 RED a second tab stands its vessel down on the ceremony's word, boots afresh once the place burned, and a decline moves nothing else", async () => {

@@ -1,6 +1,6 @@
 /**
  * o-takiage-names — the o-takiage of W26: the oracle pointer retired, so no code name says "oracle" for a thing that is
- * now the flow, the floor, the release or a catalog row. Every file name and every code token (comments aside) in
+ * now the flow, the floor, the release or a catalog entry. Every file name and every code token (comments aside) in
  * packages, tools, tests, deploy and the workflows that carries the word must sit in a named, reasoned allowlist; a
  * name outside it is a retired relation still wearing the old word (one name, one relation).
  *
@@ -46,7 +46,7 @@ const TOKENS: Record<string, string> = Object.fromEntries([
     "ORACLE_CALL_SEATS",
     // The library shelves the consult names by kind: the shelf prefix, the default kind, a shelf's index title, the verb's options.
     "ORACLE_SHELF_PREFIX", "DEFAULT_ORACLE_KIND", "oracleShelfTitle", "OracleConsultOptions",
-    // The cast's MCP tool spelling, which the affordance bake and row tests render.
+    // The cast's MCP tool spelling, which the affordance bake and entry tests render.
     "oracle_cast",
     // The contact walk (`lares house answers`) casts the divination as one door: the question it asks.
     "ORACLE_ASKING"].map((t) => [t, DIVINATION] as const),
@@ -94,7 +94,7 @@ function census() {
   return { names, tokens };
 }
 
-describe("no code name says oracle for a thing that is now the flow, the floor, the release or a catalog row", () => {
+describe("no code name says oracle for a thing that is now the flow, the floor, the release or a catalog entry", () => {
   const { names, tokens } = census();
 
   test("RED: every code token carrying the word sits in the reasoned allowlist", () => {

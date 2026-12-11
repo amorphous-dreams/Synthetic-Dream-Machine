@@ -1,19 +1,19 @@
 /**
- * recovery-share-store — the device recovery share rests as one cold row per face under its face key.
+ * recovery-share-store — the device recovery share rests as one cold entry per face under its face key.
  *
- *   D1  a share persists as a FCK-sealed row in the face directory and reads back identically; its plaintext
+ *   D1  a share persists as a FCK-sealed entry in the face directory and reads back identically; its plaintext
  *       appears nowhere in the file.                          control: nothing at the path reads as none landed
- *   D2  RED: A WRONG KEY REPLACES NO SHARE. A row another face's key sealed stands at the path. The load refuses
+ *   D2  RED: A WRONG KEY REPLACES NO SHARE. An entry another face's key sealed stands at the path. The load refuses
  *       by name, the write refuses by name, the standing bytes never move, and the vessel that sealed them
  *       still opens them.                                     control: under its own key the same write lands
- *   D3  RED: a row whose sealed bytes moved (one byte of the frame) refuses the read and the write, and nothing
+ *   D3  RED: an entry whose sealed bytes moved (one byte of the frame) refuses the read and the write, and nothing
  *       lands over it; bare bytes at the path (an earlier lifecycle's cleartext share) refuse the same way.
- *   D4  a row that opens to another shape refuses `malformed` at the read and at the write.
- *   D5  one face, one row: h1's share lands beside h0's and neither reads as the other.
- *   D6  a locked seat refuses by name and writes nothing, over nothing and over a standing row.
+ *   D4  an entry that opens to another shape refuses `malformed` at the read and at the write.
+ *   D5  one face, one entry: h1's share lands beside h0's and neither reads as the other.
+ *   D6  a locked seat refuses by name and writes nothing, over nothing and over a standing entry.
  *   D7  RED: A SHARE LANDS ONCE PER GENERATION. A second split's share of the same generation refuses
  *       `RecoveryShareStands` and the standing bytes never move; an earlier generation refuses too; the same share
- *       again writes nothing; a LATER generation replaces the row.
+ *       again writes nothing; a LATER generation replaces the entry.
  */
 import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { afterEach, describe, expect, test } from "vitest";
@@ -54,15 +54,15 @@ describe("the device recovery share at rest", () => {
     expect(same(await loadRecoveryDeviceShare(0), share(1))).toBe(true);
   });
 
-  test("D2 — a wrong key replaces no share: another face's row refuses the read and the write, and stands untouched", async () => {
-    // Face B seals its own share, and that row file lands at vessel A's path.
+  test("D2 — a wrong key replaces no share: another face's entry refuses the read and the write, and stands untouched", async () => {
+    // Face B seals its own share, and that entry file lands at vessel A's path.
     const b = await custody("share-d2-b");
     await persistRecoveryDeviceShare(share(50), 0);
     const foreign = readFileSync(handleRecordPath(deviceShareFile(0)));
     const bPath = handleRecordPath(deviceShareFile(0));
     const a = await custody("share-d2-a");                                      // A's root and seat stand now
     await persistRecoveryDeviceShare(share(9), 0);
-    expect(readFileSync(handleRecordPath(deviceShareFile(0))).equals(foreign)).toBe(false);      // the encodings differ: two keys, two rows
+    expect(readFileSync(handleRecordPath(deviceShareFile(0))).equals(foreign)).toBe(false);      // the encodings differ: two keys, two entries
     copyFileSync(bPath, handleRecordPath(deviceShareFile(0)));
     const read = await refusal(loadRecoveryDeviceShare(0));
     expect(read).toBeInstanceOf(CustodyRecordUnavailable);
@@ -70,12 +70,12 @@ describe("the device recovery share at rest", () => {
     const write = await refusal(persistRecoveryDeviceShare(share(77), 0));
     expect(write).toBeInstanceOf(CustodyRecordUnavailable);
     expect(readFileSync(handleRecordPath(deviceShareFile(0))).equals(foreign)).toBe(true);       // the standing bytes never moved
-    // The vessel that sealed them still opens them: nothing here re-sealed or wrapped the row.
-    const aRow = handleRecordPath(deviceShareFile(0));
+    // The vessel that sealed them still opens them: nothing here re-sealed or wrapped the entry.
+    const aEntry = handleRecordPath(deviceShareFile(0));
     await a.holder.lock();
     process.env["LAR_ROOT"] = b.root;
     seatCustody(b.holder);
-    copyFileSync(aRow, handleRecordPath(deviceShareFile(0)));
+    copyFileSync(aEntry, handleRecordPath(deviceShareFile(0)));
     expect(same(await loadRecoveryDeviceShare(0), share(50))).toBe(true);
     // CONTROL: under its own key a write lands (a later generation of the share).
     await persistRecoveryDeviceShare({ ...share(77), recoveryEpoch: 2 }, 0);
@@ -83,7 +83,7 @@ describe("the device recovery share at rest", () => {
     process.env["LAR_ROOT"] = a.root;
   });
 
-  test("D3 — a row whose sealed bytes moved, and bare bytes, refuse the read and the write", async () => {
+  test("D3 — an entry whose sealed bytes moved, and bare bytes, refuse the read and the write", async () => {
     await custody("share-d3");
     await persistRecoveryDeviceShare(share(4), 0);
     const sealed = readFileSync(handleRecordPath(deviceShareFile(0)));
@@ -96,11 +96,11 @@ describe("the device recovery share at rest", () => {
       expect(await refusal(persistRecoveryDeviceShare(share(5), 0))).toBeInstanceOf(CustodyRecordUnavailable);
       expect(readFileSync(handleRecordPath(deviceShareFile(0))).equals(standing)).toBe(true);
     }
-    writeFileSync(handleRecordPath(deviceShareFile(0)), sealed);                                   // control: the true row still opens
+    writeFileSync(handleRecordPath(deviceShareFile(0)), sealed);                                   // control: the true entry still opens
     expect(same(await loadRecoveryDeviceShare(0), share(4))).toBe(true);
   });
 
-  test("D4 — a row that opens to another shape refuses malformed at the read and at the write", async () => {
+  test("D4 — an entry that opens to another shape refuses malformed at the read and at the write", async () => {
     await custody("share-d4");
     await writeCustodyRecord("identity", deviceShareFile(0), new TextEncoder().encode(JSON.stringify({ x: 3, ys: "not-a-list", custodian: "device", recoveryEpoch: 1 })));
     const standing = readFileSync(handleRecordPath(deviceShareFile(0)));
@@ -109,7 +109,7 @@ describe("the device recovery share at rest", () => {
     expect(readFileSync(handleRecordPath(deviceShareFile(0))).equals(standing)).toBe(true);
   });
 
-  test("D5 — one face, one row", async () => {
+  test("D5 — one face, one entry", async () => {
     await custody("share-d5");
     await persistRecoveryDeviceShare(share(10), 0);
     await persistRecoveryDeviceShare(share(20), 1);
@@ -119,7 +119,7 @@ describe("the device recovery share at rest", () => {
     expect(await loadRecoveryDeviceShare(2)).toBeNull();
   });
 
-  test("D6 — a locked seat refuses by name and writes nothing, over nothing and over a standing row", async () => {
+  test("D6 — a locked seat refuses by name and writes nothing, over nothing and over a standing entry", async () => {
     const c = await custody("share-d6");
     await c.holder.lock();
     expect(await refusal(loadRecoveryDeviceShare(0))).toBeInstanceOf(CustodyLocked);
@@ -145,10 +145,10 @@ describe("the device recovery share at rest", () => {
       expect(refused).toMatchObject({ handleIndex: 0, standing: 2, arriving: arriving.recoveryEpoch });
       expect(readFileSync(handleRecordPath(deviceShareFile(0))).equals(standing)).toBe(true);
     }
-    // The same share again writes nothing: the row's bytes stand as they stood.
+    // The same share again writes nothing: the entry's bytes stand as they stood.
     await persistRecoveryDeviceShare({ ...share(10), recoveryEpoch: 2 }, 0);
     expect(readFileSync(handleRecordPath(deviceShareFile(0))).equals(standing)).toBe(true);
-    // CONTROL: a later generation replaces the row, and another face's row takes its first share freely.
+    // CONTROL: a later generation replaces the entry, and another face's entry takes its first share freely.
     await persistRecoveryDeviceShare({ ...share(13), recoveryEpoch: 3 }, 0);
     expect(same(await loadRecoveryDeviceShare(0), { ...share(13), recoveryEpoch: 3 })).toBe(true);
     await persistRecoveryDeviceShare(share(14), 1);

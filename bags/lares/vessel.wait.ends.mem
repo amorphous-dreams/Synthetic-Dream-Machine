@@ -1,0 +1,107 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///vessel.wait.ends`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+role      = "read the waits a person may end in the standing vessel, or end the one named"
+tags      = ["lar:///ha.ka.ba/lares/api", "candidate"]
+title     = "lar:///vessel.wait.ends"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "vessel.wait.ends"
+```
+
+<<~ ahu slot=`#/head`>>
+
+! vessel.wait.ends ~ the one end door over the vessel's wait board
+
+Every wait a person may end stands on one board, one record per wait: what it waits on, its blocker where it reads one, and the outcome its end lands (the nalu wave board's sibling). `lares vessel end` reads them; `lares vessel end <wait>` ends the one named by the person's word, each by its own end: a wiki island's teardown answers unacked and a late answer lands nowhere, the mempalace holder's calls reject by the person's words and the holder dies, never retried as a death. A python holder's named job (an Rscript leg, a mine) stands as `job <name>` off the holder's own road, and its end interrupts that job alone: it answers `JobEnded` by name and the holder lives on. No clock ends a wait. The browser vessel's console door holds the same family (`lares("vessel", "end", …)`), and its glass lists what stands.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/shows`>>
+
+!! shows ~ read · mempalace · wiki · job
+
+```memetic-wikitext
+<<has entity=`example` name=`read` params=`~ every wait standing, with what it waits on and its end`>>
+<<has entity=`example` name=`mempalace` params=`wait/mempalace ~ end the calls a wedged mempalace holder holds`>>
+<<has entity=`example` name=`wiki` params=`wait/wiki-<wikiId> ~ end one wiki island's wake, teardown ack or parked calls`>>
+<<has entity=`example` name=`job` params=`wait/job-rscript-couple ~ interrupt one named job a python holder runs`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/takes`>>
+
+!! takes ~ wait
+
+```memetic-wikitext
+<<has entity=`arg` name=`wait` params=`takes/words needs/optional ~ the wait's name as the board reads it: its kind, then the rest (wiki <wikiId>)`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/gate`>>
+
+!! gate ~ local
+
+Testimony: the door checks; this slot grants nothing.
+
+```memetic-wikitext
+<<has entity=`gate` name=`local` params=`who/seat-or-hand ~ runs on this host's own vessel; ends a wait and writes or signs nothing`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/refuses`>>
+
+!! refuses ~ wait-not-standing
+
+```memetic-wikitext
+<<has entity=`refusal` name=`wait-not-standing` params=`cure/[[vessel.wait.ends]] ~ no wait of that name stands; the refusal lists what does`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/answers`>>
+
+!! answers ~ read · ended · refused
+
+```memetic-wikitext
+<<has entity=`band` name=`read` params=`exit/0 ~ one line per standing wait`>>
+<<has entity=`band` name=`ended` params=`exit/0 ~ the wait as it stood and its named outcome`>>
+<<has entity=`band` name=`refused` params=`exit/2 ~ refused by name`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins`>>
+
+!! skins ~ cli
+
+<<~ ahu slot=`#/skins/cli`>>
+
+!!! lares vessel end
+
+```memetic-wikitext
+<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares vessel end]] ~ the terminal`>>
+```
+
+<<~/ahu>>
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! edges ~ affordance · vessel-door
+
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/cli/vessel-door`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;mSU4zNJDaoFlLOLbgIWgDY3D5IgaCkss-ITXgSb9fMk`>>
+
+<<^ code=`&#x0004;` to=`?`>>

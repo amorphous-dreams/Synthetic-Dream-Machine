@@ -1,20 +1,20 @@
 /**
- * cadence-key-store — A HEARTH'S OWN CADENCE KEY and its next key, one COLD row per key, sealed under the vessel key.
+ * cadence-key-store — A HEARTH'S OWN CADENCE KEY and its next key, one COLD record per key, sealed under the vessel key.
  *
  * The engine cadence keeps its own lineage and threshold, apart from every seat key (kahu#/contract). Each founder's
  * hearth, the device that bears the reboot, holds one cadence key per founding it seats. The carrier table
- * (`vault-carriers`) names its row:
+ * (`vault-carriers`) names its record:
  *
  *   cadence-key   COLD. 64 secret bytes minted at random on this device: the cadence key's 32, then its next key's
- *                 32. Neither derives from serving or floor material, nor from any root, leaf or seat. The row
+ *                 32. Neither derives from serving or floor material, nor from any root, leaf or seat. The record
  *                 opens for ONE act and closes. Its file names a digest of the cadence key's public half, so a
  *                 directory listing names no key. It stays on its vessel: no face's bundle carries it.
  *
- * No card prints at a founding: the next key rests in the row beside the key it succeeds, and the cadence image
+ * No card prints at a founding: the next key rests in the record beside the key it succeeds, and the cadence image
  * commits its digest (`cadenceNextDigest`). A holder may later rotate onto a cold card by its own choice.
  *
- * `mintCadenceKey` mints and seals a fresh row and answers the public material a founding commits; `signAsCadence`
- * signs exactly the image handed in and hands back the signature. A key no row holds refuses `absent`, a row whose
+ * `mintCadenceKey` mints and seals a fresh record and answers the public material a founding commits; `signAsCadence`
+ * signs exactly the image handed in and hands back the signature. A key no record holds refuses `absent`, a record whose
  * bytes answer another key than its name commits to refuses `names-another-key`, and at the floor every act
  * refuses `CustodyLocked`.
  *
@@ -45,19 +45,19 @@ function assertKey(verifyingKey: string): string {
   return key;
 }
 
-/** The name a cadence key's public half gives its row: a digest, so the key never reads off a directory listing. */
+/** The name a cadence key's public half gives its record: a digest, so the key never reads off a directory listing. */
 export function cadenceKeyName(verifyingKey: string): string {
   return sha256HexBytesSync(utf8.encode(`cadence-key\n${assertKey(verifyingKey)}`)).slice(0, 32);
 }
 
-/** The file one cadence key's row rests at. */
+/** The file one cadence key's record rests at. */
 export function cadenceKeyFile(handleIndex: number, verifyingKey: string): string {
   if (!Number.isSafeInteger(handleIndex) || handleIndex < 0) throw new RangeError(`cadence-key-store: handle-index out of range: ${handleIndex}`);
   return `cadence-key-h${handleIndex}-${cadenceKeyName(verifyingKey)}.bin`;
 }
 
 /**
- * The row standing for `verifyingKey`, in whichever face minted it: the file name carries that face's handle index. NAMES
+ * The record standing for `verifyingKey`, in whichever face minted it: the file name carries that face's handle index. NAMES
  * ALONE, over every face's directory (the lit set's and the rest); null where none. It opens nothing.
  */
 function heldCadenceFile(verifyingKey: string): string | null {
@@ -68,7 +68,7 @@ function heldCadenceFile(verifyingKey: string): string | null {
 }
 
 /**
- * The row a door opens for `verifyingKey`: found among the faces this seat serves (`openFaceFileNames`), so a row of a
+ * The record a door opens for `verifyingKey`: found among the faces this seat serves (`openFaceFileNames`), so a record of a
  * face resting locked or outside the lit set reads as none. A locked seat refuses `CustodyLocked` here.
  */
 async function servedCadenceFile(verifyingKey: string): Promise<string | null> {
@@ -84,15 +84,15 @@ function publicOf(secret: Uint8Array): string {
   return Buffer.from((createPublicKey(keyOf(secret)).export({ format: "jwk" }) as { x: string }).x, "base64url").toString("hex");
 }
 
-/** Whether this vessel holds a row for `verifyingKey`. Reads names alone: it opens nothing and answers at the floor. */
+/** Whether this vessel holds a record for `verifyingKey`. Reads names alone: it opens nothing and answers at the floor. */
 export function heldCadenceKey(verifyingKey: string): boolean {
   return heldCadenceFile(verifyingKey) !== null;
 }
 
 /**
- * Mint a cadence key and its next key at random on this device, seal them as one row, and answer the public material
+ * Mint a cadence key and its next key at random on this device, seal them as one record, and answer the public material
  * a founding commits: the key, and its next key's digest. Both secrets live in this call alone and zero-fill before it
- * returns. A row that already stands under the minted name refuses untouched.
+ * returns. A record that already stands under the minted name refuses untouched.
  */
 export async function mintCadenceKey(handleIndex: number): Promise<CadenceHolder> {
   const secret = new Uint8Array(RECORD_BYTES);
@@ -109,7 +109,7 @@ export async function mintCadenceKey(handleIndex: number): Promise<CadenceHolder
   } finally { secret.fill(0); }
 }
 
-/** The cadence key's door: its cold row opens for this one signature over exactly `image`. Answers lower hex. */
+/** The cadence key's door: its cold record opens for this one signature over exactly `image`. Answers lower hex. */
 export async function signAsCadence(verifyingKey: string, image: Uint8Array): Promise<string> {
   const key = assertKey(verifyingKey);
   const file = await servedCadenceFile(key);
@@ -125,7 +125,7 @@ export async function signAsCadence(verifyingKey: string, image: Uint8Array): Pr
 }
 
 /**
- * Retire one cadence key a founding never seated: its row leaves, and this answers whether one stood. Only a row
+ * Retire one cadence key a founding never seated: its record leaves, and this answers whether one stood. Only a record
  * whose own bytes answer the key asked for leaves; any other stays and refuses by name.
  */
 export async function retireCadenceKey(verifyingKey: string): Promise<boolean> {

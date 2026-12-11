@@ -9,7 +9,7 @@
  *   · two heads refuse `floor-fork-unsettled`, naming both;
  *   · a replayed accept lands nothing (no stage, no change, no remount);
  *   · the status reads the same after a reboot (the control document saved and loaded into a fresh Repo);
- *   · a face switch moves no pin: the pin keys on the Nexus alone, and a row in a face's own store moves nothing;
+ *   · a face switch moves no pin: the pin keys on the Nexus alone, and an entry in a face's own store moves nothing;
  *   · the remount: a live swap where the island can, the reboot-pending alert naming why where it cannot;
  *   · the accept records `took`, the board heads read as it accepted; a shut floor key refuses by name and lands nothing,
  *     while the read still answers (a faceless place accepts with no secret home);
@@ -35,7 +35,7 @@ import { noteRealm } from "../src/edge-ledger.js";
 import { seatedCharter, type SeatedCharter } from "./charter-fixture.js";
 import type { LarTiddlerRecord } from "../src/tiddler-store.js";
 
-const row = (title: string, text: string): LarTiddlerRecord => ({ tiddler: { title, text } });
+const entry = (title: string, text: string): LarTiddlerRecord => ({ tiddler: { title, text } });
 
 /** The plugins offering every test floor names: one blob whose bytes ride the floor's CAS beside the record. */
 const PLUGIN_BYTES = new TextEncoder().encode("plugin bytes");
@@ -48,8 +48,8 @@ function floor(tag: string) {
   const cas = new Map<string, Uint8Array>();
   cas.set(OFFERING.cid, OFFERING.bytes); cas.set(OFFERING.offering.blobs[0]!.sha256, PLUGIN_BYTES);
   const cut = restFloor(cas, { engine: "e".repeat(64), plugins: OFFERING.cid, bags: {
-    lares: { [`lar:///t/${tag}/lares`]: row(`lar:///t/${tag}/lares`, `lares ${tag}`) },
-    lararium: { [`lar:///t/${tag}/lararium`]: row(`lar:///t/${tag}/lararium`, `lararium ${tag}`) },
+    lares: { [`lar:///t/${tag}/lares`]: entry(`lar:///t/${tag}/lares`, `lares ${tag}`) },
+    lararium: { [`lar:///t/${tag}/lararium`]: entry(`lar:///t/${tag}/lararium`, `lararium ${tag}`) },
   } });
   return { cas, manifestBytes: cut.manifestBytes, manifestCid: cut.manifestCid };
 }
@@ -79,7 +79,7 @@ function portsOver(args: { home: FloorPinHome; nexus: string; releases: readonly
     home: args.home, nexus: args.nexus, genesisManifest: GENESIS.manifestCid, floorKey: () => args.floorKey ?? null,
     ...(args.heads ? { boardHeads: () => args.heads! } : {}),
     requiredBlobIds: args.required ?? [OFFERING.offering.blobs[0]!.id],
-    rows: async () => args.releases.map((r) => ({ keyCid: r.cid, record: JSON.parse(JSON.stringify(r)) as unknown })),
+    entries: async () => args.releases.map((r) => ({ keyCid: r.cid, record: JSON.parse(JSON.stringify(r)) as unknown })),
     fetchCas: async (cid) => local.get(cid) ?? args.cas.get(cid) ?? null,
     stage: async (blobs) => { for (const b of blobs) { staged.push(b.cid); local.set(b.cid, b.bytes); } },
     mount: {
@@ -176,7 +176,7 @@ describe("the vessel's pin", () => {
     expect(await acceptFloorRelease(ports, r1.cid)).toMatchObject({ ok: true, moved: false, staged: [], remount: null });
     expect(await acceptFloorRelease(ports)).toMatchObject({ ok: true, moved: false });
     expect({ changes: home.changes, staged: staged.length, alerts: alerts.length }).toEqual(before);
-    // and the write itself stays idempotent: the same pin over the same row changes nothing
+    // and the write itself stays idempotent: the same pin over the same entry changes nothing
     const doc = home.doc();
     expect(writeFloorPin(doc, floorPinOf(doc, c.aid, GENESIS.manifestCid).pin)).toBe(false);
   });
@@ -212,7 +212,7 @@ describe("the vessel's pin", () => {
     const asFaceA = await readFloorStatus(portsOver({ home: control, nexus: c.aid, releases: [r1], cas: f1.cas }).ports);
     const asFaceB = await readFloorStatus(portsOver({ home: control, nexus: c.aid, releases: [r1], cas: f1.cas }).ports);
     expect(asFaceB.pinned).toEqual(asFaceA.pinned);
-    // A face's store carrying a forged pin row stands outside the control home and moves no mount.
+    // A face's store carrying a forged pin entry stands outside the control home and moves no mount.
     const faceStore = emptyLarDoc();
     writeFloorPin(faceStore, { kind: "floor-accept", nexus: c.aid, release: "9".repeat(64), manifest: "8".repeat(64), took: [] });
     expect(floorCidToMount({ daemonDoc: control.doc(), pick: { nexus: c.aid }, genesis: GENESIS.manifestCid })).toEqual({ cid: f1.manifestCid, source: "accept" });
@@ -310,7 +310,7 @@ describe("the herm's carried showing", () => {
     const staged = new Map<string, Uint8Array>();
     return { staged, ports: {
       nexus: c.aid, genesisManifest: GENESIS.manifestCid, requiredBlobIds: [OFFERING.offering.blobs[0]!.id],
-      rows: async () => releases.map((r) => ({ keyCid: r.cid, record: JSON.parse(JSON.stringify(r)) as unknown })),
+      entries: async () => releases.map((r) => ({ keyCid: r.cid, record: JSON.parse(JSON.stringify(r)) as unknown })),
       fetchCas: async (cid: string) => staged.get(cid) ?? GENESIS.cas.get(cid) ?? cas.get(cid) ?? null,
       stage: async (blobs: ReadonlyArray<{ cid: string; bytes: Uint8Array }>) => { for (const b of blobs) staged.set(b.cid, b.bytes); },
     } };

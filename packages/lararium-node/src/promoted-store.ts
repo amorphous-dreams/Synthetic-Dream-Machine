@@ -1,5 +1,5 @@
 /**
- * The ledger (rows keyed by (wiki, digest)) and the kāpae cache belong to this device and rest sealed under the vessel key in the
+ * The ledger (entries keyed by (wiki, digest)) and the kāpae cache belong to this device and rest sealed under the vessel key in the
  * face's folder. Their names carry the PersonaGroup digest; they ride no CRDT document and no face bundle.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
  */
@@ -12,21 +12,21 @@ import { pinCas, writeCasEntriesFs } from "./node-cas.js";
 import type { KapaeLocal } from "@lararium/mesh/promote-kapae";
 import type { PromotionLedger } from "@lararium/mesh/promote";
 
-type Rows<T> = { read(): Promise<T>; write(value: T): Promise<void>; update(fn: (standing: T) => T): Promise<T> };
+type Entries<T> = { read(): Promise<T>; write(value: T): Promise<void>; update(fn: (standing: T) => T): Promise<T> };
 
 export const PROMOTED_FILE = /^promoted-g([0-9a-f]{64})\.bin$/;
 export const KAPAE_FILE = /^kapae-g([0-9a-f]{64})\.bin$/;
 
 export function promotedFile(group: string): string {
-  if (!group) throw new Error("promoted row names no PersonaGroup");
+  if (!group) throw new Error("promoted entry names no PersonaGroup");
   return `promoted-g${personaGroupDigest(group)}.bin`;
 }
 export function kapaeFile(group: string): string {
-  if (!group) throw new Error("kāpae row names no PersonaGroup");
+  if (!group) throw new Error("kāpae entry names no PersonaGroup");
   return `kapae-g${personaGroupDigest(group)}.bin`;
 }
 
-export function nodePromoteStores(group: string): { ledger: Rows<PromotionLedger>; local: Rows<KapaeLocal> } {
+export function nodePromoteStores(group: string): { ledger: Entries<PromotionLedger>; local: Entries<KapaeLocal> } {
   const ledgerFile = promotedFile(group), localFile = kapaeFile(group);
   return {
     ledger: {

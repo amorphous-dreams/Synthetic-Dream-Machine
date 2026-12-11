@@ -2,7 +2,7 @@
  * floor-porch — the Nexus's floor at the porch: the release chain it answers a stranger with, and the floor blobs it
  * names, each by a name the stranger brings.
  *
- *   GET /floor/<Nexus AID>   → the porch answer (`floor-answer`): the release rows this vessel's publication board carries,
+ *   GET /floor/<Nexus AID>   → the porch answer (`floor-answer`): the release entries this vessel's publication board carries,
  *                              each with the charter's epoch lineage riding its record. Public by construction: the
  *                              answer holds signatures and public keys, and a reader verifies every step itself.
  *   GET /cas/<cid>           → a floor blob the chain's HEAD release names (its manifest and each snapshot it names) and
@@ -13,8 +13,8 @@
  * cid the head release does not name draw the one CLOSED DOOR, byte-identical to the dispatcher's terminal refusal. A herm
  * carries and presents the answer and signs nothing: the porch holds no key.
  *
- * A BOARD ROW NAMES NO BLOB UNTIL IT VERIFIES. The set of servable cids derives at each ask from the verified chain (lineage,
- * seal, approval), never from a bare row, so a row any peer wrote onto the board cannot make the porch serve a private blob.
+ * A BOARD ENTRY NAMES NO BLOB UNTIL IT VERIFIES. The set of servable cids derives, once per board state, from the verified chain (lineage,
+ * seal, approval), never from a bare entry, so an entry any peer wrote onto the board cannot make the porch serve a private blob.
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/w26-floor-lane#/the-slices
  */
@@ -41,7 +41,7 @@ export async function releasedFloorCids(opts: {
   readonly casDir: string;
 }): Promise<ReadonlySet<string>> {
   const standing = await foldFloorReleases({
-    rows: floorReleaseEntriesFromBoard(opts.board), nexus: opts.nexus,
+    entries: floorReleaseEntriesFromBoard(opts.board), nexus: opts.nexus,
     manifestBytesOf: (cid) => readVerifiedCasBlobFromFs(cid, opts.casDir),
   });
   if (standing.standing !== "released") return new Set();
@@ -83,6 +83,15 @@ export function mountFloorPorch(args: {
   const answers = NEXUS_AID_PATTERN.test(nexusPubkey);
   let board: Promise<{ doc(): LarDoc | undefined }> | null = null;
   const boardOf = () => (board ??= materializeSharedLarDoc(repo, publicationDocUrl(nexusPubkey), "board:publication"));
+  // THE SERVABLE SET FOLDS ONCE PER BOARD STATE: a reader resolving a floor fetches every envelope its indexes name (thousands), and a
+  // fold per blob re-verified the chain and re-read every index each time, so one read cost the square of the floor. The set keys on
+  // the board's release entries as they stand at the ask (key and record: a key names no bytes), so any moved entry folds again.
+  let servable: { readonly key: string; readonly cids: Promise<ReadonlySet<string>> } | null = null;
+  const servableOf = (doc: LarDoc | undefined): Promise<ReadonlySet<string>> => {
+    const key = JSON.stringify(floorReleaseEntriesFromBoard(doc));
+    if (servable?.key !== key) servable = { key, cids: releasedFloorCids({ board: doc, nexus: nexusPubkey, casDir }) };
+    return servable.cids;
+  };
 
   const pathOf = (req: IncomingMessage): string => { try { return new URL(req.url ?? "/", "http://localhost").pathname; } catch { return ""; } };
   const owns = (req: IncomingMessage): boolean => {
@@ -107,7 +116,7 @@ export function mountFloorPorch(args: {
     if (!cas || !serveCas || !answers) { answerClosedDoor(res); return; }
     const cid = cas[1]!;
     void boardOf().then(async (b) => {
-      const named = await releasedFloorCids({ board: b.doc(), nexus: nexusPubkey, casDir });
+      const named = await servableOf(b.doc());
       const bytes = named.has(cid) ? readVerifiedCasBlobFromFs(cid, casDir) : null;
       if (!bytes) { answerClosedDoor(res); return; }
       res.writeHead(200, { "access-control-allow-origin": "*", "content-type": "application/octet-stream", "cache-control": "public, immutable, max-age=31536000" });

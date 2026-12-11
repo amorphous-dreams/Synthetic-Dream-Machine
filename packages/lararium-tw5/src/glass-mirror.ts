@@ -173,7 +173,10 @@ export async function openMirror(options: Omit<GlassPortOptions, "wiki" | "Tiddl
     } catch (error) { if (error instanceof Error && error.message === "syncer-stood") throw error; throw new Error(`mirror-engine-refused:${nameOf(error)}`); }
     const tw = engine.$tw;
     const { opened: _opened, door: _door, ...portOptions } = options;
-    adaptor = makeGlassPortAdaptor({ ...portOptions, wiki: tw.wiki, Tiddler: tw.Tiddler,
+    // THE ENGINE'S CREST DOOR: the house plugin's applier stands in the mirror's engine too, so every port landing crosses it.
+    const engineLares = (tw as unknown as { lares?: { applyNaluCrest?: GlassPortOptions["crest"] } }).lares;
+    const crest: GlassPortOptions["crest"] = typeof engineLares?.applyNaluCrest === "function" ? engineLares.applyNaluCrest.bind(engineLares) : undefined;
+    adaptor = makeGlassPortAdaptor({ ...portOptions, wiki: tw.wiki, Tiddler: tw.Tiddler, ...(crest ? { crest } : {}),
       ...(wikiCensus ? { opened: { preloaded: wikiCensus.preloaded, held: wikiCensus.held } } : {}) });
     adaptor.onLanded(noteLanding);
     if (seams.landed) adaptor.onLanded(seams.landed);
@@ -202,7 +205,7 @@ export async function openMirror(options: Omit<GlassPortOptions, "wiki" | "Tiddl
         const inheritTags = adaptor!.tagImages();
         const inheritDeferred = adaptor!.deferredTitles();
         adaptor!.close();
-        adaptor = makeGlassPortAdaptor({ ...portOptions, ...next, wiki: tw.wiki, Tiddler: tw.Tiddler, adopt, inheritTags, inheritDeferred });
+        adaptor = makeGlassPortAdaptor({ ...portOptions, ...next, wiki: tw.wiki, Tiddler: tw.Tiddler, ...(crest ? { crest } : {}), adopt, inheritTags, inheritDeferred });
         adaptor.onLanded(noteLanding);
         if (seams.landed) adaptor.onLanded(seams.landed);
         if (seams.refused) adaptor.onRefused(seams.refused);

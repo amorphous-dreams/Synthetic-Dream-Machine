@@ -20,7 +20,7 @@
  *         that W2-W4 drive, so W2-W4 prove the none-width return leg beneath it and M1-M5 prove what a person reads and
  *         types: the settle, the stock theme and palette, the wiki's own default story, the pane's name, and a real edit
  *         typed through Playwright's own mouse and keyboard, read back from the worker. A red reading whose source
- *         `genesis/unbaked.json` declares reads as a gap naming the row (mirror-read.mjs).
+ *         `genesis/unbaked.json` declares reads as a gap naming the tiddler (mirror-read.mjs).
  *
  * Nothing here retries or waits on a wall clock beyond a bounded settle: a vector that needs patience
  * says how much and why, so a slow machine reads as slow rather than as broken.
@@ -419,7 +419,7 @@ async function readMirror(page) {
       firstTitle: frame?.getAttribute("data-tiddler-title") ?? null,
       reading,
       paneWiki: document.getElementById("projection-wiki")?.getAttribute("data-lar-pane-wiki") ?? null,
-      cardWiki: [...document.querySelectorAll("#vessel .row")].find((row) => row.querySelector(".k")?.textContent === "wiki")?.querySelector(".v")?.textContent ?? null,
+      cardWiki: [...document.querySelectorAll("#vessel .line")].find((line) => line.querySelector(".k")?.textContent === "wiki")?.querySelector(".v")?.textContent ?? null,
     };
   });
   for (const reading of styledReadings(probe, unbaked)) report(reading);

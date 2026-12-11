@@ -76,7 +76,7 @@ describe("RED a hoʻāla lei wakes a restarted keeper: lit, one return spent, on
     // THE RECEIPT rests signed under the pūlama's key, naming the lei, the return and the faces lit.
     const by = await pulamaSignerOf(woken.holder);
     const receipt = verifiedPulamaRecord(await h.records.read(hoalaReceiptTitle(String(strung["lei"]), 1)), by.key);
-    expect(receipt?.body).toMatchObject({ act: "hoala-woke", lei: strung["lei"], n: 1, of: 2, closure: D, image: IMAGE, faces: [{ fcid: h.face.fcid, ordinal: 0 }] });
+    expect(receipt?.body).toMatchObject({ act: "hoala-woke", lei: strung["lei"], n: 1, of: 2, closure: D, image: IMAGE, faces: [{ custodyId: h.face.custodyId, ordinal: 0 }] });
     // THE RATCHET: the slot moved to the next return under a fresh device key, and the key before it stands destroyed.
     expect(await woken.door({ op: "status" })).toMatchObject({ lit: true, litBy: "hoala", hoala: { returns: 2, left: 1, verified: true } });
     expect(h.keys()).toHaveLength(1);
@@ -221,8 +221,8 @@ describe("RED a moved keeper code spends a return too, and the prior closure sta
     await h.string(2);
     const sound = (await h.records.read(hoalaSlotTitle()))!;
     // THE NEW CODE READS THE SLOT WRONG: stood in for by a slot whose signed body reads otherwise under it.
-    const row = JSON.parse(sound) as { body: Record<string, unknown>; signer: string; sig: string };
-    await h.records.write(hoalaSlotTitle(), JSON.stringify({ ...row, body: { ...row.body, returns: 99 } }));
+    const rec = JSON.parse(sound) as { body: Record<string, unknown>; signer: string; sig: string };
+    await h.records.write(hoalaSlotTitle(), JSON.stringify({ ...rec, body: { ...rec.body, returns: 99 } }));
     const moved = await h.restart(D2);
     const refused = await moved.door({ op: "hoala" });
     expect(refused).toMatchObject({ reading: "hoala-slot-unsigned", lit: false });
@@ -249,7 +249,7 @@ describe("RED the lei's caps license the admit: a standing lei spends a return a
     const admitted = await h.lit({ op: "hoala-admit" });
     expect(admitted).toMatchObject({ op: "hoala-admit", reading: "admitted", admitted: IMAGE, lei: strung["lei"], n: 1, of: 2, left: 1 });
     expect(admitted["tessera"]).toEqual(expect.stringMatching(/^[0-9a-f]{64}$/));
-    expect(await admissions.admitted(IMAGE, by)).toMatchObject({ faces: [{ fcid: h.face.fcid, ordinal: 0 }] });
+    expect(await admissions.admitted(IMAGE, by)).toMatchObject({ faces: [{ custodyId: h.face.custodyId, ordinal: 0 }] });
     const receipt = verifiedPulamaRecord(await h.records.read(hoalaReceiptTitle(String(strung["lei"]), 1)), by.key);
     expect(receipt?.body).toMatchObject({ act: "hoala-woke", licensed: "admit", n: 1, of: 2, image: IMAGE });
     expect(await h.lit({ op: "status" })).toMatchObject({ hoala: { left: 1 } });
@@ -298,14 +298,14 @@ describe("RED the lei wakes a keeper on THIS device in ONE life, and nothing els
   test("a tampered slot opens nothing (`hoala-slot-unopened`); a slot no keeper of this house signed stands destroyed once the key seats", async () => {
     const h = await house("tamper");
     await h.string(2);
-    const row = JSON.parse((await h.records.read(hoalaSlotTitle()))!) as { body: { box: { c: string }; returns: number }; signer: string; sig: string };
-    const flipped = { ...row, body: { ...row.body, box: { ...row.body.box, c: (row.body.box.c[0] === "0" ? "1" : "0") + row.body.box.c.slice(1) } } };
+    const rec = JSON.parse((await h.records.read(hoalaSlotTitle()))!) as { body: { box: { c: string }; returns: number }; signer: string; sig: string };
+    const flipped = { ...rec, body: { ...rec.body, box: { ...rec.body.box, c: (rec.body.box.c[0] === "0" ? "1" : "0") + rec.body.box.c.slice(1) } } };
     await h.records.write(hoalaSlotTitle(), JSON.stringify(flipped));
     const a = await h.restart();
     expect(await a.door({ op: "hoala" })).toMatchObject({ reading: "hoala-slot-unopened", lit: false });
     // The box still opens (its salt binds the lei, the closure and the count), and the body's count of returns was raised by hand:
     // the signature no longer answers, so the keeper locks and what rests dies.
-    await h.records.write(hoalaSlotTitle(), JSON.stringify({ ...row, body: { ...row.body, returns: 99 } }));
+    await h.records.write(hoalaSlotTitle(), JSON.stringify({ ...rec, body: { ...rec.body, returns: 99 } }));
     const b = await h.restart();
     const refused = await b.door({ op: "hoala" });
     expect(refused).toMatchObject({ reading: "hoala-slot-unsigned", lit: false });
@@ -346,7 +346,7 @@ describe("RED the lei wakes a keeper on THIS device in ONE life, and nothing els
   });
 });
 
-describe("RED no route and no key rides an answer, a log line or a resting row", () => {
+describe("RED no route and no key rides an answer, a log line or a resting record", () => {
   test("the route, the node key and the face key appear in no answer, no log line and no file the lei rests", async () => {
     const h = await house("no-leak");
     await h.string(2);
@@ -355,8 +355,8 @@ describe("RED no route and no key rides an answer, a log line or a resting row",
     const held = woken.holder.handOver!()!;
     const secrets = [FIXTURE_PASSPHRASE, Buffer.from(held.treeKey).toString("hex"), ...held.faces.map((f) => Buffer.from(f.fck).toString("hex"))];
     held.treeKey.fill(0); for (const f of held.faces) f.fck.fill(0);
-    const rows = (await Promise.all((await h.records.list(pulamaHoalaPrefix())).map((t) => h.records.read(t)))).join("\n");
-    const said = `${JSON.stringify(h.answers)}\n${h.lines.join("\n")}\n${rows}`;
+    const recs = (await Promise.all((await h.records.list(pulamaHoalaPrefix())).map((t) => h.records.read(t)))).join("\n");
+    const said = `${JSON.stringify(h.answers)}\n${h.lines.join("\n")}\n${recs}`;
     for (const secret of secrets) expect(said).not.toContain(secret);
     await woken.holder.lock();
   });

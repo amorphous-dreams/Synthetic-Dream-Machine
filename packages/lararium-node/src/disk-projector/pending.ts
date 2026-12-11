@@ -76,11 +76,11 @@ export function _surfacePending(core: ProjectorCore): void {
  * A sibling may replace or retire a base without moving pending membership. Never infer observation from agreement. */
 export function pendingRemovals(core: ProjectorCore): PendingRemoval[] {
   if (core.pending.size > 0) core.syncedTree.reread();
-  return [...core.pending.values()].map((row) => {
-    const standing = core.syncedTree.baseAt(syncedTreeKey(row.bagId, row.uri), row.path);
-    const base = standing === null || otherDocument(core, row.bagId, standing) ? null
+  return [...core.pending.values()].map((entry) => {
+    const standing = core.syncedTree.baseAt(syncedTreeKey(entry.bagId, entry.uri), entry.path);
+    const base = standing === null || otherDocument(core, entry.bagId, standing) ? null
       : { ...standing, ...(standing.heads !== undefined ? { heads: [...standing.heads] } : {}) };
-    return { ...row, base };
+    return { ...entry, base };
   }).sort((a, b) => a.bagId.localeCompare(b.bagId) || a.uri.localeCompare(b.uri));
 }
 
@@ -108,7 +108,7 @@ export function vanished(core: ProjectorCore): string[] {
   core.syncedTree.reread();
   const held = new Set(mirroredRoots(core));
   const gone = new Set<string>();
-  for (const { bagId, uri, base } of core.syncedTree.rows()) {
+  for (const { bagId, uri, base } of core.syncedTree.entries()) {
     if (!held.has(uri) || existsSync(base.path) || otherDocument(core, bagId, base)) continue;
     const mirror = core.mirrors.find((m) => m.bagId === bagId);
     if (mirror === undefined) continue;

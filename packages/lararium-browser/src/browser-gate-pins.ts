@@ -78,7 +78,7 @@ export function flowNexusFor(baseUrl: string, relay: { readonly relayUrl: string
 /**
  * File the flow's floor pin CLAIM a floor card carried, under the relay's name, against the anchor conveyed apart from the card
  * (`fileHearthFloorCard`): the floor tier on the flow route alone, so it seats no face. The card verifies whole before it files:
- * an unanchored card, a forged claim, a head its rows cannot fold and another place's claim each refuse by name. KEL descent
+ * an unanchored card, a forged claim, a head its records cannot fold and another place's claim each refuse by name. KEL descent
  * orders it against what the index holds: a descendant replaces, a card at a known older head refuses `rollback` and the newer
  * head keeps serving, and a fork holds the last accepted pin. Without a relay nothing files.
  */

@@ -1,5 +1,5 @@
 /**
- * K15 step 2c, the mesh half — the face atom, and the isolation red's place-seed row: a thief holding the place
+ * K15 step 2c, the mesh half — the face atom, and the isolation red's place-seed record: a thief holding the place
  * seed derives no atom and opens no group secret sealed to one.
  */
 import * as ed25519 from "@noble/ed25519";
@@ -47,7 +47,7 @@ describe("the face atom", () => {
     expect(() => faceAtomKeyFromSeed(mintFaceAtomSeed(), "")).toThrow(/names its PersonaGroup/);
   });
 
-  it("isolation red, place-seed row: the place seed derives no atom and opens no group secret sealed to one", async () => {
+  it("isolation red, place-seed record: the place seed derives no atom and opens no group secret sealed to one", async () => {
     const atom = faceAtomKeyFromSeed(mintFaceAtomSeed(), GROUP_A);
     const seal = await sealGroupSecret({ opSeed, prefix: "prefix-a", deviceVerifyingKey: atom.key });
 

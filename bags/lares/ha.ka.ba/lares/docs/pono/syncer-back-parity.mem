@@ -10,7 +10,7 @@ namespace         = "&#x2299;"
 pattern-integrity = true
 revised-on        = "2026-09-12"
 role              = "syncer-back-parity — the STOCK TW5 syncer's whole back-parity flow measured live against a plain server carrying the packed plugin. Six flows as a table (root save · slot-child save · delete · poll · the revision/bag stamps · the `$:/` filter), each with the wire exchange it issued, what the client charm reaches and the three things it cannot, the native delete door that carries the group-leaves-together law onto stock's own delete path, and the leans left open."
-status-why        = "every row reads off a live contact: `packages/lararium-tw5/tests/syncer-back-parity.e2e.test.ts`, 8/8 on the fork (5.5.0-prerelease) and 8/8 on pristine `tiddlywiki@5.4.1` — every former `test.fails` a plain passing vector after the roundtable's phases 0·1·4·2·3 (2026-09-12); seam (b) stands with its refutation measured; (f) stays stock's own posture"
+status-why        = "every line reads off a live contact: `packages/lararium-tw5/tests/syncer-back-parity.e2e.test.ts`, 8/8 on the fork (5.5.0-prerelease) and 8/8 on pristine `tiddlywiki@5.4.1` — every former `test.fails` a plain passing vector after the roundtable's phases 0·1·4·2·3 (2026-09-12); seam (b) stands with its refutation measured; (f) stays stock's own posture"
 tags              = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title             = "lar:///ha.ka.ba/lares/docs/pono/syncer-back-parity"
 type              = "text/memetic-wikitext+tiddlywiki"
@@ -23,7 +23,7 @@ uri-path          = "ha.ka.ba/lares/docs/pono/syncer-back-parity"
 
 ! Syncer Back-Parity ~ the stock loop against a plain server carrying the plugin
 
-''Register: Model-Standing.'' Every row below names the wire exchange it read — the request line the page issued and the status it got back. A row without one names itself as inference.
+''Register: Model-Standing.'' Every line below names the wire exchange it read — the request line the page issued and the status it got back. A line without one names itself as inference.
 
 The operator's words that opened this, verbatim: "we don't use the syncer in our `lararium` vessels, but I suppose we should scout the back-parity flow there." <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/outbound-bridge`>> holds the ISLAND side — one direct `change` listener (Road B, `packages/lararium-tw5/src/outbound-bridge.ts`), where `$tw.syncer` never stands at all. This carrier scouts the other side: the stock syncer standing WHOLE, driving a stock `tiddlyweb` syncadaptor, against a plain `tiddlywiki --listen` that carries the packed plugin. <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/meme-api-surface`>> holds the doors; this holds the LOOP that knocks on them.
 
@@ -203,6 +203,6 @@ The leans as first written, kept for the record:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;2U3i-GYYT5kAz24nimPzEAlNZyBMiNYvtbhOhCrdD9Y`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;iN9pSt4jDTO1TZ3ESlGB3IcvrTgKKp7G8HcpUKj1uok`>>
 
 <<^ code=`&#x0004;` to=`?`>>

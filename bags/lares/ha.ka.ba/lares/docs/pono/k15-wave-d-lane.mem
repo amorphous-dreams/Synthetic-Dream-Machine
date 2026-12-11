@@ -44,10 +44,10 @@ Wave D builds the FCK fence the custody contract of <<~ loulou uri=`lar:///ha.ka
 
 !! The red
 
-Found A and B with independently random FCKs and trees, occupied D carriers for both, and the floor values. Unlock A alone. Bypass every router, session and store adapter and try direct authenticated open, occupied-record replacement, delete, rotation, backup and restore on each B carrier with every A key, every floor value and the vessel key; every B operation refuses cryptographically and leaves B's occupied ciphertext byte-for-byte unchanged (custody-step-zero #/reds-executable-acceptance-statements, the isolation red, every row).
+Found A and B with independently random FCKs and trees, occupied D carriers for both, and the floor values. Unlock A alone. Bypass every router, session and store adapter and try direct authenticated open, occupied-record replacement, delete, rotation, backup and restore on each B carrier with every A key, every floor value and the vessel key; every B operation refuses cryptographically and leaves B's occupied ciphertext byte-for-byte unchanged (custody-step-zero #/reds-executable-acceptance-statements, the isolation red, every line).
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;zUs47MYajJG9e-RrRjO8oolxN73w4HP_b_hdVhnffz8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;bva1weo7K-lQmL8vn_k79FYq1z4nMwCAH2uIxM2Ozss`>>
 
 <<^ code=`&#x0004;` to=`?`>>

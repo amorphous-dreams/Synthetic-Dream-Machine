@@ -3,10 +3,10 @@
  *
  * `lares shore remove` answers any pending removal and runs on a person's hand alone. A removal the checkout's history
  * already settled needs no person: develop deleted the carrier's source file, so the removal follows canon and guesses
- * nothing. `tombstone` carries exactly those rows and refuses the rest by name, `tombstone-needs-hand`, with the
+ * nothing. `tombstone` carries exactly those entries and refuses the rest by name, `tombstone-needs-hand`, with the
  * `lares shore remove` line a hand runs for them.
  *
- * THE VESSEL READS THE GIT HALF ITSELF. A row stands licensed where its file rests inside a git checkout the house names
+ * THE VESSEL READS THE GIT HALF ITSELF. An entry stands licensed where its file rests inside a git checkout the house names
  * (`LAR_BAGS`' parent, `/workspace`), the file stands absent from develop's tree, and a commit on develop's history deleted
  * it. The caller names the lei half (`lei`: the branch whose standing kukulu lei, with a return left, licensed the act);
  * the CLI reads that lei the way the rite reads it, and the shim's gate reads it at rest (`pulama-lei-read.mjs`). This
@@ -22,7 +22,7 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 /** The branch whose history licenses a removal: canon follows develop, the remote ref first. */
 export const CANON_REFS: readonly string[] = ["origin/develop", "develop"];
 
-/** The refusal a row with no deleting commit on develop answers with. */
+/** The refusal an entry with no deleting commit on develop answers with. */
 export const TOMBSTONE_NEEDS_HAND = "tombstone-needs-hand";
 
 const WALLED = [
@@ -61,21 +61,21 @@ export function houseCheckoutRoots(): string[] {
 const CANON_ROOTS: readonly string[] = ["bags", "wikis"];
 
 /** One pending carrier: the address it names and the file whose absence made it pending. */
-export interface TombstoneRow { readonly uri: string; readonly path: string }
+export interface TombstoneEntry { readonly uri: string; readonly path: string }
 
 /**
- * The deleting commit for each row that develop's history settled, keyed by path. A row stands settled only where EVERY develop
+ * The deleting commit for each entry that develop's history settled, keyed by path. An entry stands settled only where EVERY develop
  * ref (`origin/develop` and `develop`) agrees: the file stands absent from the tree, a commit in
  * that ref's history deleted it, and no file under the canon roots (`bags`, `wikis`) of that tree names the carrier's address anywhere (a rename, a JSON title or a
  * lingering reference keeps the removal for the hand). Both refs must resolve.
  * A shallow checkout reads nothing (its history cannot show a deletion), and a path outside every named checkout rides absent.
  * Never throws.
  */
-export function deletedOnDevelop(rows: readonly TombstoneRow[], roots: readonly string[] = houseCheckoutRoots()): Map<string, string> {
+export function deletedOnDevelop(entries: readonly TombstoneEntry[], roots: readonly string[] = houseCheckoutRoots()): Map<string, string> {
   const found = new Map<string, string>();
   try {
     const trusted = [...new Set(roots.map(real).filter((r): r is string => r !== null))];
-    for (const { path: given, uri } of rows) {
+    for (const { path: given, uri } of entries) {
       let standing = dirname(resolve(given));
       while (!isDir(standing) && dirname(standing) !== standing) standing = dirname(standing);
       const dir = real(standing);

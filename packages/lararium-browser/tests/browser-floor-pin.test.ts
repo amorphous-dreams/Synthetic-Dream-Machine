@@ -3,10 +3,10 @@
  * (w26-floor-lane#/the-vessel-pin).
  *
  * The porch is a fake `fetch` over real release records; the control home is a plain document. REDS:
- *   · PARITY: the browser's composition (porch rows, porch CAS, OPFS stage) and a node-shaped binding (board rows, a local
+ *   · PARITY: the browser's composition (porch entries, porch CAS, OPFS stage) and a node-shaped binding (board entries, a local
  *     CAS) over the same releases decide the same status and the same accept, through the mesh's one decision;
  *   · the browser's accept stages the floor before the pin moves and raises the reboot-pending alert where it binds no swap;
- *   · with `publishRows` bound, the accept rewrites every island's floor row and raises no alert (each island swaps on the change);
+ *   · with `publishMounts` bound, the accept rewrites every island's floor entry and raises no alert (each island swaps on the change);
  *   · a fork refuses naming both heads; a replay lands nothing;
  *   · where the browser cannot run the door (no control document stood, no Nexus known), it refuses by name, saying why.
  */
@@ -76,11 +76,11 @@ function browserBinding(c: OneSeat, releases: readonly FloorRelease[], cas: Map<
   };
   return { binding, local, alerts };
 }
-/** A node-shaped binding: board rows read straight, a local CAS, no porch. */
+/** A node-shaped binding: board entries read straight, a local CAS, no porch. */
 function nodeShaped(c: OneSeat, releases: readonly FloorRelease[], cas: Map<string, Uint8Array>, home: FloorPinHome): FloorPinPorts {
   return {
     home, nexus: c.aid, floorKey: () => null, genesisManifest: GENESIS, requiredBlobIds: [OFFERING.offering.blobs[0]!.id],
-    rows: async () => releases.map((r) => ({ keyCid: r.cid, record: r })),
+    entries: async () => releases.map((r) => ({ keyCid: r.cid, record: r })),
     fetchCas: async (cid) => cas.get(cid) ?? null,
     stage: async () => {},
     mount: { floorSwap: false, alert: () => {} },
@@ -104,7 +104,7 @@ describe("the browser vessel's floor pin", () => {
     expect(bAccept).toMatchObject({ ok: true, moved: true, path: [r1.cid, r2.cid] });
     const { alerted: _alerted, ...bDecision } = bAccept as typeof bAccept & { alerted: unknown };
     expect(bDecision).toEqual(nAccept);
-    expect(bHome.doc()).toEqual(nHome.doc());                       // the same pin row, byte for byte
+    expect(bHome.doc()).toEqual(nHome.doc());                       // the same pin entry, byte for byte
   });
 
   test("RED: the browser's accept stages the floor before the pin moves and raises the reboot-pending alert", async () => {
@@ -124,13 +124,13 @@ describe("the browser vessel's floor pin", () => {
     expect(alerts).toHaveLength(1);
   });
 
-  test("RED: with publishRows bound, the browser's accept rewrites the island floor rows and raises no reboot alert (road step-5b §B)", async () => {
+  test("RED: with publishMounts bound, the browser's accept rewrites the island floor entries and raises no reboot alert (road step-5b §B)", async () => {
     const c = await oneSeatCharter(8, 0);
     const f1 = floor("one");
     const r1 = await released(c, f1);
     const { binding, alerts } = browserBinding(c, [r1], f1.cas, homeOf());
     const published: string[] = [];
-    const out = await browserFloorAccept({ ...binding, publishRows: async (manifest) => { published.push(manifest); return [{ slug: "wiki-a", from: null, to: manifest }]; } });
+    const out = await browserFloorAccept({ ...binding, publishMounts: async (manifest) => { published.push(manifest); return [{ slug: "wiki-a", from: null, to: manifest }]; } });
     expect(out).toMatchObject({ ok: true, moved: true, remount: { act: "swap-live" }, alerted: [] });
     expect(published).toEqual([f1.manifestCid]);
     expect(alerts).toHaveLength(0);

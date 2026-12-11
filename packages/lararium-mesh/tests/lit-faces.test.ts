@@ -16,14 +16,14 @@ const lent = (raw: unknown): LitFaces => {
 describe("litFacesOf: the wire value parses into the canonical set", () => {
   test("bare ordinals and admitted faces both parse, sorted by ordinal", () => {
     expect(lent([2, 0])).toEqual([{ ordinal: 0 }, { ordinal: 2 }]);
-    expect(lent([{ fcid: "fc-2", ordinal: 2 }, { fcid: "fc-0", ordinal: 0 }])).toEqual([{ fcid: "fc-0", ordinal: 0 }, { fcid: "fc-2", ordinal: 2 }]);
+    expect(lent([{ custodyId: "fc-2", ordinal: 2 }, { custodyId: "fc-0", ordinal: 0 }])).toEqual([{ custodyId: "fc-0", ordinal: 0 }, { custodyId: "fc-2", ordinal: 2 }]);
   });
 
   test("the canonical wire form stays stable across input order, so a hash input holds", () => {
-    const a = litFacesWire(lent([{ ordinal: 2, fcid: "fc-2" }, { fcid: "fc-0", ordinal: 0 }]));
-    const b = litFacesWire(lent([{ fcid: "fc-0", ordinal: 0 }, { fcid: "fc-2", ordinal: 2 }]));
+    const a = litFacesWire(lent([{ ordinal: 2, custodyId: "fc-2" }, { custodyId: "fc-0", ordinal: 0 }]));
+    const b = litFacesWire(lent([{ custodyId: "fc-0", ordinal: 0 }, { custodyId: "fc-2", ordinal: 2 }]));
     expect(JSON.stringify(a)).toBe(JSON.stringify(b));
-    expect(JSON.stringify(a)).toBe('[{"fcid":"fc-0","ordinal":0},{"fcid":"fc-2","ordinal":2}]');
+    expect(JSON.stringify(a)).toBe('[{"custodyId":"fc-0","ordinal":0},{"custodyId":"fc-2","ordinal":2}]');
   });
 
   test("an empty or missing set refuses lit-faces-empty: no set ever means every face", () => {
@@ -34,8 +34,8 @@ describe("litFacesOf: the wire value parses into the canonical set", () => {
     }
   });
 
-  test("a repeated ordinal or fcid refuses lit-faces-duplicate", () => {
-    for (const raw of [[0, 0], [{ fcid: "a", ordinal: 0 }, { fcid: "a", ordinal: 1 }], [{ fcid: "a", ordinal: 1 }, { fcid: "b", ordinal: 1 }]]) {
+  test("a repeated ordinal or custodyId refuses lit-faces-duplicate", () => {
+    for (const raw of [[0, 0], [{ custodyId: "a", ordinal: 0 }, { custodyId: "a", ordinal: 1 }], [{ custodyId: "a", ordinal: 1 }, { custodyId: "b", ordinal: 1 }]]) {
       const r = litFacesOf(raw);
       expect(r.ok).toBe(false);
       if (!r.ok) expect(r.refusal).toBe("lit-faces-duplicate");
@@ -43,7 +43,7 @@ describe("litFacesOf: the wire value parses into the canonical set", () => {
   });
 
   test("a non-integer, negative or misshapen member refuses lit-faces-malformed", () => {
-    for (const raw of [[1.5], [-1], ["h0"], [{ ordinal: "0" }], [{ ordinal: 0, fcid: "" }], [{ ordinal: 0, fcid: 7 }], { faces: [0] }, 0]) {
+    for (const raw of [[1.5], [-1], ["h0"], [{ ordinal: "0" }], [{ ordinal: 0, custodyId: "" }], [{ ordinal: 0, custodyId: 7 }], { faces: [0] }, 0]) {
       const r = litFacesOf(raw);
       expect(r.ok).toBe(false);
       if (!r.ok) expect(r.refusal).toBe("lit-faces-malformed");
@@ -72,10 +72,10 @@ describe("membership, rendering and partial lighting", () => {
 });
 
 describe("wearInside: the face a session wears inside the lit set", () => {
-  const two = lent([{ fcid: "fc-0", ordinal: 0 }, { fcid: "fc-2", ordinal: 2 }]);
+  const two = lent([{ custodyId: "fc-0", ordinal: 0 }, { custodyId: "fc-2", ordinal: 2 }]);
 
   test("a named face the set lends passes", () => {
-    expect(wearInside(two, 2, 0)).toEqual({ ok: true, face: { fcid: "fc-2", ordinal: 2 } });
+    expect(wearInside(two, 2, 0)).toEqual({ ok: true, face: { custodyId: "fc-2", ordinal: 2 } });
   });
 
   test("a named face outside the set refuses face-dark and names the lit set", () => {
@@ -90,7 +90,7 @@ describe("wearInside: the face a session wears inside the lit set", () => {
   });
 
   test("no face named takes the worn face when the set lends it", () => {
-    expect(wearInside(two, null, 2)).toEqual({ ok: true, face: { fcid: "fc-2", ordinal: 2 } });
+    expect(wearInside(two, null, 2)).toEqual({ ok: true, face: { custodyId: "fc-2", ordinal: 2 } });
   });
 
   test("no face named and none worn takes the single lit face", () => {

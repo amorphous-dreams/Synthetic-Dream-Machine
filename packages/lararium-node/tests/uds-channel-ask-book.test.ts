@@ -1,16 +1,16 @@
 /**
  * uds-channel-ask-book — NO RECEIPT RESTS: the verb door answers a request id from what it holds in memory (the answer
- * ring, its ask book) and from the verdict row a write leaves, and never writes a receipt title into the answer store.
+ * ring, its ask book) and from the verdict entry a write leaves, and never writes a receipt title into the answer store.
  *
- * The island here runs the dispatcher's own `writeOutcome` (`@lararium/tw5`): a write leaves its verdict row and, under an
- * effect key, its effect row; every answer rides the vessel's answer ring whole. Each worker counts what it ran, so a
+ * The island here runs the dispatcher's own `writeOutcome` (`@lararium/tw5`): a write leaves its verdict entry and, under an
+ * effect key, its effect entry; every answer rides the vessel's answer ring whole. Each worker counts what it ran, so a
  * re-ask that runs nothing reads as a count that held.
  *
  *   R1 — a same-id re-ask answers from the answer ring, and places nothing.
- *   R2 — past the ring, a write's re-ask reads its verdict row (the act record, its effect row beside it): released body,
+ *   R2 — past the ring, a write's re-ask reads its verdict entry (the act record, its effect entry beside it): released body,
  *        nothing placed; a read's re-ask runs again, honestly.
  *   R3 — 2,000 door calls leave no receipt title in the answer store.
- *   R4 — 5,000 writes leave at most ANSWER_STORE_RING answers (verdict rows and effect rows): the oldest leave, and a
+ *   R4 — 5,000 writes leave at most ANSWER_STORE_RING answers (verdict entries and effect entries): the oldest leave, and a
  *        re-ask of one runs fresh.
  *   plus the book's own laws: a cancel that meets nothing marks the id abandoned for this life (and a restart forgets it),
  *   a cancel that meets a running ask changes nothing, a same id with changed input refuses by name.
@@ -59,7 +59,7 @@ function invocationOf(p: Placed): Verb {
 }
 
 /** A vessel: one Repo, one answer store, the door over a scratch claim. `hold` keeps a placed verb unanswered until the
- *  test lands it. `restart` stands a fresh door and lets the ring go; the answer store keeps its rows (past the ring). */
+ *  test lands it. `restart` stands a fresh door and lets the ring go; the answer store keeps its entries (past the ring). */
 class Vessel {
   claim!: StoreClaim & { readonly holder: "vessel" };
   channel!: UdsChannel;
@@ -133,7 +133,7 @@ describe("the verb door answers a request id from memory and the act record, and
     } finally { await v.teardown(); }
   });
 
-  test("★ R2 — past the ring, a write's re-ask reads its verdict row (body released, nothing placed); a read runs again ★", async () => {
+  test("★ R2 — past the ring, a write's re-ask reads its verdict entry (body released, nothing placed); a read runs again ★", async () => {
     const v = await Vessel.boot();
     try {
       expect((await v.ask(WRITE, "r2-write", { n: 2 }, "effect-r2"))["status"]).toBe("done");
@@ -142,7 +142,7 @@ describe("the verb door answers a request id from memory and the act record, and
       expect(v.titles()).toContain(`${OUTCOME_URI_PREFIX}r2-write`);
       expect(v.titles()).not.toContain(`${OUTCOME_URI_PREFIX}r2-read`);
 
-      await v.restart();   // the ring and the book begin empty; the answer store keeps the rows
+      await v.restart();   // the ring and the book begin empty; the answer store keeps the entries
 
       const write = await v.ask(WRITE, "r2-write", { n: 2 }, "effect-r2");
       expect(write["status"]).toBe("done");
@@ -153,7 +153,7 @@ describe("the verb door answers a request id from memory and the act record, and
       expect(read["status"]).toBe("done");
       expect(JSON.stringify(read["results"]), "the read ran again").toContain("body-of-r2-read");
       expect(v.ran.map((p) => p.requestId)).toEqual(["r2-write", "r2-read", "r2-read"]);
-      // CONTROL: the write's row still refuses a reused id that carries other input.
+      // CONTROL: the write's entry still refuses a reused id that carries other input.
       const changed = await v.ask(WRITE, "r2-write", { n: 3 }, "effect-r2");
       expect((changed["refusal"] as { reason?: string } | undefined)?.reason).toBe("request-id-reused-with-changed-input");
       expect(v.ran).toHaveLength(3);

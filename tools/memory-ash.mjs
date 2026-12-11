@@ -11,7 +11,7 @@
  *   node tools/memory-ash.mjs preview request=<aftermath/lane>            read the scoped wiki decision ladder (no writes)
  *   node tools/memory-ash.mjs review request=<aftermath/lane> stream=<seat>  register sourced offers and route open stops
  *
- * Burning belongs to o-takiage (`lares spirit otakiage scope=…`), which pins each row into the ash git and deletes it under its
+ * Burning belongs to o-takiage (`lares spirit otakiage scope=…`), which pins each entry into the ash git and deletes it under its
  * base; this tool leaves burning to that rite.
  *
  * `pool` names the face's projection root (`<root>/faces/<pet name>`); LARES_ASH_POOL stands in where none rides. A
@@ -60,9 +60,9 @@ const filter = expr => {
   return data.titles;
 };
 const preview = () => {
-  const rows = filter(`[[${opts.request}]] +[lares.aftermath[preview]]`);
-  if (rows.length !== 1) throw new Error("aftermath preview answered no unique request");
-  return JSON.parse(rows[0]);
+  const entries = filter(`[[${opts.request}]] +[lares.aftermath[preview]]`);
+  if (entries.length !== 1) throw new Error("aftermath preview answered no unique request");
+  return JSON.parse(entries[0]);
 };
 
 /** The live wiki through its doors: a read answers the fields or undefined; a put lands through the engine or throws. */
@@ -96,9 +96,9 @@ if (["preview", "review"].includes(verb)) {
     if (verb === "preview") { console.log(JSON.stringify({ decision: "preview", mu: "_?", ...plan }, null, 2)); process.exit(0); }
     if (plan.stops.length && !opts.stream) throw new Error("review names its accountable stream=<pet>");
     for (const offer of plan.offers) {
-      const row = plan.rows.find(r => r.title === offer.title);
-      const title = `${opts.request}/offer/${row.digest}`;
-      const data = answer(["put", `title=${title}`, "create=true", `fields=${JSON.stringify({ "memory-kind": "holding", status: "pending-review", "offer-into": offer.holding, "offer-of": offer.title, "candidate-version": row.version, sources: JSON.stringify(offer.sources), "profile-digest": plan.profileDigest })}`, "file=-"], `!! Sourced holding offer awaiting review\n* Offer into [[${offer.holding}]].\n* ${offer.lift || offer.reason}\n* Scope: ${plan.lane}; reason: ${offer.reason}\n${offer.sources.map(s => `* [[${s.title}]] at ${s.version}`).join("\n")}\n* No source disposal or reference promotion follows this offer.\n`);
+      const entry = plan.entries.find(r => r.title === offer.title);
+      const title = `${opts.request}/offer/${entry.digest}`;
+      const data = answer(["put", `title=${title}`, "create=true", `fields=${JSON.stringify({ "memory-kind": "holding", status: "pending-review", "offer-into": offer.holding, "offer-of": offer.title, "candidate-version": entry.version, sources: JSON.stringify(offer.sources), "profile-digest": plan.profileDigest })}`, "file=-"], `!! Sourced holding offer awaiting review\n* Offer into [[${offer.holding}]].\n* ${offer.lift || offer.reason}\n* Scope: ${plan.lane}; reason: ${offer.reason}\n${offer.sources.map(s => `* [[${s.title}]] at ${s.version}`).join("\n")}\n* No source disposal or reference promotion follows this offer.\n`);
       if (!["put", "exists", "noop"].includes(data?.decision)) throw new Error(`offer refused: ${JSON.stringify(data)}`);
     }
     for (const stop of plan.stops) {

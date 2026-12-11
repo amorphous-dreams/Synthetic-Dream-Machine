@@ -2,13 +2,13 @@
  * e2e/joinee-offering-inspect — `nexus offering inspect` reads through a standing joinee's door and leaves that
  * vessel serving.
  *
- * The inspection runs as a door row (`nexus-offering-inspect`) inside the standing vessel, against the Repo that
+ * The inspection runs as a door record (`nexus-offering-inspect`) inside the standing vessel, against the Repo that
  * vessel holds: the Repo its worker islands and its dial to the hearth sync through. A read that shut its Repo down
  * on the way out would take the vessel's whole verb channel with it, so every later store-door read would stop answering.
  *
  * Proven, on a joinee B whose dial asks for A's Crossroads board (the board A published an offering onto):
  *   · CONTROL: B's store door answers a read (`nexus kapae --list`, `via: daemon`) before the inspection;
- *   · the inspection answers through B's door — a verified gift, or a refusal B's own row names — and never the
+ *   · the inspection answers through B's door — a verified gift, or a refusal B's own record names — and never the
  *     direct holder's refusal, which only a store with no vessel answering could meet;
  *   · RED: B stays live after it — the store-door read answers `via: daemon` three times over, promptly.
  */
@@ -52,8 +52,8 @@ beforeAll(async () => {
 afterAll(async () => { await fleet?.stop(); });
 
 /**
- * One read through `v`'s STORE door: `lares nexus kapae list=true`, a row of the store's door table that opens no
- * sealed row and says where it ran. (`lares host` and `lares walk` ride the custody door, a second channel that
+ * One read through `v`'s STORE door: `lares nexus kapae list=true`, a record of the store's door table that opens no
+ * sealed record and says where it ran. (`lares host` and `lares walk` ride the custody door, a second channel that
  * would answer beside a verb channel that had died.)
  */
 async function storeDoorRead(v: LarInstance): Promise<{ via: string | undefined; ms: number }> {

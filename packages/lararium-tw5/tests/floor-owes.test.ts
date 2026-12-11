@@ -4,7 +4,7 @@
  * house skin classes the operator. RED-FIRST: written by floor-owes#1, run by the familiar.
  */
 import { describe, expect, test } from "vitest";
-import { FLOOR_SEAMS, floorOwesRows, owedOf, readOwes, refusalOf, seamsOfPath, sha256Hex, tableDigestOf } from "../src/floor-owes.js";
+import { FLOOR_SEAMS, floorOwesEntries, owedOf, readOwes, refusalOf, seamsOfPath, sha256Hex, tableDigestOf } from "../src/floor-owes.js";
 import { floorOwes } from "../src/filters/floor-owes.js";
 import { LARARIUM_MODULES, skinOfModule } from "../plugin-build/skins.js";
 
@@ -33,20 +33,20 @@ const TABLE = [
   "GUARDS shore path packages/cli/tests/shore-*.test.ts packages/cli/tests/ingest-settles.test.ts packages/web/tests/e2e/shore.e2e.test.ts",
   "BOTH boot doors e2e-root",
 ].join("\n");
-const rows = (facts: string[], view = "runs"): string[] => floorOwesRows(`${TABLE}\n${facts.join("\n")}`, view);
+const entries = (facts: string[], view = "runs"): string[] => floorOwesEntries(`${TABLE}\n${facts.join("\n")}`, view);
 
 describe("the fold", () => {
   test("RED 1 (R2): a touched path owes its seam's guards, by tier; CONTROL: a FREE path owes nothing", () => {
-    const out = rows(["TOUCH packages/node/src/shore-verb.ts"]);
+    const out = entries(["TOUCH packages/node/src/shore-verb.ts"]);
     expect(out[0]).toBe(`OWES facts=1 table=${tableDigestOf(TABLE)} touched=1 seams=1 refuse=0 sets=0 globs=1 files=2`);
     expect(out).toContain("GLOB packages/cli/tests/shore-*.test.ts · seam:shore");
     expect(out).toContain("FILE heavy packages/cli/tests/ingest-settles.test.ts · seam:shore");
     expect(out).toContain("FILE dark packages/web/tests/e2e/shore.e2e.test.ts · seam:shore");
-    expect(rows(["TOUCH docs/notes.md"])).toEqual([`OWES facts=1 table=${tableDigestOf(TABLE)} touched=1 seams=0 refuse=0 sets=0 globs=0 files=0`]);
+    expect(entries(["TOUCH docs/notes.md"])).toEqual([`OWES facts=1 table=${tableDigestOf(TABLE)} touched=1 seams=0 refuse=0 sets=0 globs=0 files=0`]);
   });
 
   test("RED 2 (R1): an edge test rides with its measured tier; a touched test owes itself; a GONE test owes nothing", () => {
-    const out = rows([
+    const out = entries([
       "TOUCH packages/node/src/shore-verb.ts", "TOUCH packages/node/tests/a.test.ts", "TOUCH packages/node/tests/gone.test.ts", "GONE packages/node/tests/gone.test.ts",
       "EDGE packages/node/tests/quick.test.ts packages/node/src/shore-verb.ts secs=0.4", "EDGE packages/node/tests/slow.test.ts packages/node/src/shore-verb.ts secs=41",
       "EDGE packages/node/tests/e2e/walk.test.ts packages/node/src/shore-verb.ts",
@@ -59,7 +59,7 @@ describe("the fold", () => {
   });
 
   test("RED 3 (R3): a trunk seam owes the node e2e set; a whole= seam its package; both hit owes the root set; a VESSEL tool test reads vessel", () => {
-    const out = rows(["TOUCH packages/node/src/open-vessel.ts", "TOUCH packages/cli/src/commands/tiddler.ts"]);
+    const out = entries(["TOUCH packages/node/src/open-vessel.ts", "TOUCH packages/cli/src/commands/tiddler.ts"]);
     expect(out).toContain("SET e2e-node · trunk:boot");
     expect(out).toContain("SET pkg:packages/cli · whole:doors");
     expect(out).toContain("SET e2e-root · both:boot+doors");
@@ -68,49 +68,49 @@ describe("the fold", () => {
     expect(out).toContain("FILE vessel tests/e2e/smoke.test.ts · seam:boot");
     expect(out).toContain("FILE vessel packages/lararium-node/tests/e2e/door-walk.test.ts · seam:doors");
     // CONTROL: one of the two seams alone owes no root set.
-    expect(rows(["TOUCH packages/node/src/open-vessel.ts"], "sets")).toEqual(["e2e-node"]);
+    expect(entries(["TOUCH packages/node/src/open-vessel.ts"], "sets")).toEqual(["e2e-node"]);
   });
 
-  test("RED 4 (R3): a hub (fan-in at the HUB row) and a barrel or config owe the package whole and the node e2e set; a root config owes all", () => {
+  test("RED 4 (R3): a hub (fan-in at the HUB entry) and a barrel or config owe the package whole and the node e2e set; a root config owes all", () => {
     const edge = (n: number) => `EDGE packages/node/tests/t${n}.test.ts packages/node/src/shore-verb.ts`;
-    expect(rows(["TOUCH packages/node/src/shore-verb.ts", edge(1), edge(2)], "sets")).toEqual([]);
-    expect(rows(["TOUCH packages/node/src/shore-verb.ts", edge(1), edge(2), edge(3)], "sets")).toEqual(["e2e-node", "pkg:packages/node"]);
-    expect(rows(["TOUCH packages/node/src/index.ts"], "sets")).toEqual(["e2e-node", "pkg:packages/node"]);
-    expect(rows(["TOUCH packages/cli/package.json"], "sets")).toEqual(["e2e-node", "pkg:packages/cli"]);
-    expect(rows(["TOUCH package.json"], "sets")).toEqual(["all", "e2e-node"]);
+    expect(entries(["TOUCH packages/node/src/shore-verb.ts", edge(1), edge(2)], "sets")).toEqual([]);
+    expect(entries(["TOUCH packages/node/src/shore-verb.ts", edge(1), edge(2), edge(3)], "sets")).toEqual(["e2e-node", "pkg:packages/node"]);
+    expect(entries(["TOUCH packages/node/src/index.ts"], "sets")).toEqual(["e2e-node", "pkg:packages/node"]);
+    expect(entries(["TOUCH packages/cli/package.json"], "sets")).toEqual(["e2e-node", "pkg:packages/cli"]);
+    expect(entries(["TOUCH package.json"], "sets")).toEqual(["all", "e2e-node"]);
   });
 
-  test("RED 5 (R3): seams hit at the WIDE row owe every touched package whole", () => {
-    const out = rows(["TOUCH packages/node/src/open-vessel.ts", "TOUCH packages/cli/src/verb-table.ts", "TOUCH packages/node/src/shore-verb.ts", "TOUCH packages/web/tests/helper.md"], "sets");
+  test("RED 5 (R3): seams hit at the WIDE entry owe every touched package whole", () => {
+    const out = entries(["TOUCH packages/node/src/open-vessel.ts", "TOUCH packages/cli/src/verb-table.ts", "TOUCH packages/node/src/shore-verb.ts", "TOUCH packages/web/tests/helper.md"], "sets");
     expect(out).toContain("pkg:packages/node");
     expect(out).toContain("pkg:packages/cli");
     expect(out).toContain("pkg:packages/web");
   });
 
   test("RED 6 (R4): a touched source path in no seam refuses the ticket, naming the path; CONTROL: a test file needs no seam", () => {
-    const out = rows(["TOUCH packages/node/src/brand-new.ts", "TOUCH packages/node/tests/brand-new.test.ts"]);
+    const out = entries(["TOUCH packages/node/src/brand-new.ts", "TOUCH packages/node/tests/brand-new.test.ts"]);
     expect(out).toContain(`REFUSE packages/node/src/brand-new.ts · ${refusalOf("packages/node/src/brand-new.ts")}`);
-    expect(refusalOf("x")).toBe("floor-owes: x stands in no seam; add a MOVES row to the seam table, then ask again");
-    expect(rows(["TOUCH packages/node/src/brand-new.ts", "TOUCH packages/node/tests/brand-new.test.ts"], "refuse")).toEqual(["packages/node/src/brand-new.ts"]);
-    expect(rows(["TOUCH packages/node/tests/brand-new.test.ts"], "refuse")).toEqual([]);
+    expect(refusalOf("x")).toBe("floor-owes: x stands in no seam; add a MOVES entry to the seam table, then ask again");
+    expect(entries(["TOUCH packages/node/src/brand-new.ts", "TOUCH packages/node/tests/brand-new.test.ts"], "refuse")).toEqual(["packages/node/src/brand-new.ts"]);
+    expect(entries(["TOUCH packages/node/tests/brand-new.test.ts"], "refuse")).toEqual([]);
   });
 
   test("RED 7: an unread fact owes MORE (all, and the node e2e set); unread weights leave every owed file heavy and widen nothing", () => {
-    expect(rows(["UNREAD diff"], "sets")).toEqual(["all", "e2e-node"]);
-    expect(rows(["TOUCH packages/node/src/shore-verb.ts", "UNREAD edges"], "sets")).toEqual(["all", "e2e-node"]);
-    expect(rows(["TOUCH packages/node/src/shore-verb.ts", "UNREAD weights"], "sets")).toEqual([]);
+    expect(entries(["UNREAD diff"], "sets")).toEqual(["all", "e2e-node"]);
+    expect(entries(["TOUCH packages/node/src/shore-verb.ts", "UNREAD edges"], "sets")).toEqual(["all", "e2e-node"]);
+    expect(entries(["TOUCH packages/node/src/shore-verb.ts", "UNREAD weights"], "sets")).toEqual([]);
   });
 
-  test("RED 8: a line no grammar reads throws (a dropped GUARDS row would owe less in silence); so do an undeclared seam, a twice-declared seam and an unknown view", () => {
-    expect(() => floorOwesRows(`${TABLE}\nGARDS boot e2e smoke`)).toThrow(/line 24 carries no row the grammar reads/);
-    expect(() => floorOwesRows("MOVES nowhere path x/**")).toThrow(/names the seam "nowhere"/);
-    expect(() => floorOwesRows("SEAM a\nSEAM a")).toThrow(/a second time/);
-    expect(() => floorOwesRows("SEAM a sturdy")).toThrow(/flags: trunk · root · whole=<dir>/);
-    expect(() => rows([], "rnus")).toThrow(/names no view/);
+  test("RED 8: a line no grammar reads throws (a dropped GUARDS entry would owe less in silence); so do an undeclared seam, a twice-declared seam and an unknown view", () => {
+    expect(() => floorOwesEntries(`${TABLE}\nGARDS boot e2e smoke`)).toThrow(/line 24 carries no entry the grammar reads/);
+    expect(() => floorOwesEntries("MOVES nowhere path x/**")).toThrow(/names the seam "nowhere"/);
+    expect(() => floorOwesEntries("SEAM a\nSEAM a")).toThrow(/a second time/);
+    expect(() => floorOwesEntries("SEAM a sturdy")).toThrow(/flags: trunk · root · whole=<dir>/);
+    expect(() => entries([], "rnus")).toThrow(/names no view/);
   });
 
   test("RED 9: duplicate fact lines fold once (the header counts unique lines); a path holding a space rides percent-encoded", () => {
-    const out = rows(["TOUCH packages/node/src/shore-verb.ts", "TOUCH packages/node/src/shore-verb.ts", "TOUCH docs/a%20b.md"]);
+    const out = entries(["TOUCH packages/node/src/shore-verb.ts", "TOUCH packages/node/src/shore-verb.ts", "TOUCH docs/a%20b.md"]);
     expect(out[0]).toMatch(/^OWES facts=2 table=[0-9a-f]{64} touched=2 /);
     expect(readOwes(`${TABLE}\nTOUCH docs/a%20b.md`).facts.touched).toEqual(["docs/a b.md"]);
   });
@@ -126,7 +126,7 @@ describe("the fold", () => {
 
 
 
-  test("RED 14: the table names itself by its bytes: the digest reads the table rows alone, moves with any row, and holds through blank lines and facts", () => {
+  test("RED 14: the table names itself by its bytes: the digest reads the table lines alone, moves with any entry, and holds through blank lines and facts", () => {
     expect(sha256Hex("")).toBe("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
     expect(sha256Hex("abc")).toBe("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
     expect(sha256Hex("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq")).toBe("248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1");
@@ -135,13 +135,13 @@ describe("the fold", () => {
     expect(tableDigestOf(`\n  ${TABLE.split("\n").join("  \n\n")}\nTOUCH a\nEDGE t a\nUNREAD diff`)).toBe(digest);
     expect(tableDigestOf(`${TABLE}\nFREE scratch/**`)).not.toBe(digest);
     expect(tableDigestOf(TABLE.replace("HUB 3", "HUB 4"))).not.toBe(digest);
-    expect(rows(["TOUCH docs/notes.md"])[0]).toContain(` table=${digest} `);
+    expect(entries(["TOUCH docs/notes.md"])[0]).toContain(` table=${digest} `);
   });
 
   test("CONTROL: one diff answers one owed set, whatever order its facts arrive in", () => {
     const facts = ["TOUCH packages/node/src/open-vessel.ts", "TOUCH packages/cli/src/verb-table.ts", "EDGE packages/node/tests/a.test.ts packages/node/src/open-vessel.ts secs=9"];
     const { table, facts: f } = readOwes(`${TABLE}\n${facts.join("\n")}`);
-    expect(rows([...facts].reverse())).toEqual(rows(facts));
+    expect(entries([...facts].reverse())).toEqual(entries(facts));
     expect(owedOf(table, f).seams).toEqual(["boot", "doors"]);
   });
 });

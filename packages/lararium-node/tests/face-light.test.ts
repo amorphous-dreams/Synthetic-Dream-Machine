@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import { faceLives, type FaceLifeEffects } from "@lararium/mesh/face-lifecycle";
-import { adoptFirstLit, composeRefusalHearing, faceLight, openingNewer, refusedHoldRows, settleFaceSaves, type FaceLightPorts } from "../src/face-light.js";
+import { adoptFirstLit, composeRefusalHearing, faceLight, openingNewer, refusedHoldEntries, settleFaceSaves, type FaceLightPorts } from "../src/face-light.js";
 
 const settle = async (): Promise<void> => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
 
@@ -22,7 +22,7 @@ function vessel(opts: { served?: number[]; open?: Set<number>; standing?: FaceLi
   };
   const lives = faceLives(effects, { nonce: "boot" });
   const mountClosed = vi.fn(() => { events.push("mount closed"); });
-  const faceClosed = vi.fn(async (fcid: string) => { events.push(`face.closed ${fcid}`); });
+  const faceClosed = vi.fn(async (custodyId: string) => { events.push(`face.closed ${custodyId}`); });
   const lightFace = vi.fn(async (ordinal: number) => { await lives.light(ordinal); });
   const ports: FaceLightPorts = {
     faceLife: lives, mount: 0,
@@ -32,8 +32,8 @@ function vessel(opts: { served?: number[]; open?: Set<number>; standing?: FaceLi
     custodyOpeningNow: () => null,
     noteCustody: async () => "p:1",
     faceStanding: opts.standing ?? (async (face) => {
-      const ordinal = "ordinal" in face ? face.ordinal : Number(face.fcid.slice(1));
-      return { ordinal, fcid: `f${ordinal}`, unlocked: open.has(ordinal) };
+      const ordinal = "ordinal" in face ? face.ordinal : Number(face.custodyId.slice(1));
+      return { ordinal, custodyId: `f${ordinal}`, unlocked: open.has(ordinal) };
     }),
     ...(opts.ordinalOf ? { ordinalOf: opts.ordinalOf } : {}),
     faceClosed, lightFace, mountClosed, log: () => {},
@@ -101,7 +101,7 @@ describe("the refused faces that hold saves, as every gate reads them", () => {
   test("F2 KEYED ON THE SAVES ALONE: a face whose refusal's cause has cleared (a relight began, or one was cut short) still reads while a save waits, under a fallback cause; one whose saves sealed reads nowhere", () => {
     const held = new Map([[1, 0], [2, 1], [3, 2]]);
     const causes = new Map<number, string | null>([[2, null], [3, "FaceHoldsNoPrekeySecret: stale"]]);
-    expect(refusedHoldRows([3, 1, 2], (o) => held.get(o) ?? 0, (o) => causes.get(o) ?? null)).toEqual([
+    expect(refusedHoldEntries([3, 1, 2], (o) => held.get(o) ?? 0, (o) => causes.get(o) ?? null)).toEqual([
       { ordinal: 2, cause: "its light refused", saves: 1 },
       { ordinal: 3, cause: "FaceHoldsNoPrekeySecret: stale", saves: 2 },
     ]);
@@ -202,7 +202,7 @@ describe("the light watch and the mount's one life", () => {
     const faulted = vessel({ standing: async () => { throw new Error("the pūlama channel dropped"); } });
     await expect(faulted.lend.closing("f0", "p:1")).rejects.toThrow("the pūlama channel dropped");
     expect(faulted.faceClosed, "no face.closed for a face this vessel could not name").not.toHaveBeenCalled();
-    const kept = vessel({ standing: async () => { throw new Error("never read"); }, ordinalOf: (fcid) => fcid === "f0" ? 0 : undefined });
+    const kept = vessel({ standing: async () => { throw new Error("never read"); }, ordinalOf: (custodyId) => custodyId === "f0" ? 0 : undefined });
     const closing = kept.lend.closing("f0", "p:1");
     await settle();
     kept.drains.get(0)!.resolve();
@@ -230,7 +230,7 @@ describe("the light watch and the mount's one life", () => {
   });
 
   test("F5: a release whose custody read lands after a new hold adopts nothing", async () => {
-    let answer!: (v: { ordinal: number; fcid: string; unlocked: boolean }) => void;
+    let answer!: (v: { ordinal: number; custodyId: string; unlocked: boolean }) => void;
     const v = vessel({ standing: () => new Promise((r) => { answer = r; }) });
     const closed = v.lives.close(0, "the lock door closes it", { hold: true });
     v.drains.get(0)!.resolve(); await closed;
@@ -238,7 +238,7 @@ describe("the light watch and the mount's one life", () => {
     const released = v.lend.release(0);
     // Another lock's close holds the mount while the read waits.
     await v.lives.close(0, "the lock door closes it", { hold: true });
-    answer({ ordinal: 0, fcid: "f0", unlocked: true });
+    answer({ ordinal: 0, custodyId: "f0", unlocked: true });
     await released;
     expect(v.lives.state(0)).toEqual({ kind: "dark", held: true });
   });

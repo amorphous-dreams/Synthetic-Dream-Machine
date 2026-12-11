@@ -18,9 +18,9 @@ uri-path  = "face.draft.proposes"
 
 `proposals` lists {title, revision, text | digest, taint}: the daemon title and revision the item distils, its body (or the body's sha-256 digest) and every input from outside the face (a web page, tool output, pasted text); an AI summary inherits the taint of what it summarised. ONE batch per call rides the face's intents plane, pinned to this device; it carries digests and never a body, and it GRANTS NOTHING: the operator's hand lifts it with `lares kahua lift <title> proposal=<id>`.
 
-TWO DIGESTS, ONE WORD. A proposal's `digest` names the BODY digest, the sha-256 of the raw body bytes (UTF-8, lowercase hex); the seat's tool computes it from `text`. The ROW digest that the lift preview prints and `lift digest=` takes covers the body AND the row's carried fields, so it differs. Hand `text`, or the BODY digest; a proposal built from the ROW digest refuses at the lift with `proposal-digest`, as does one whose body differs by a byte from the staged row's.
+TWO DIGESTS, ONE WORD. A proposal's `digest` names the BODY digest, the sha-256 of the raw body bytes (UTF-8, lowercase hex); the seat's tool computes it from `text`. The TIDDLER digest that the lift preview prints and `lift digest=` takes covers the body AND the tiddler's carried fields, so it differs. Hand `text`, or the BODY digest; a proposal built from the TIDDLER digest refuses at the lift with `proposal-digest`, as does one whose body differs by a byte from the staged tiddler's.
 
-Any seat proposes. The seat's tool rides a local `seat` session over the @daemon wire, whose profile the vessel refuses every kahua pin, lift, withdraw and carry; no tool lifts (the wiki's put, `engine.record.puts`, writes the local row a lift names). Returns {id, cid}.
+Any seat proposes. The seat's tool rides a local `seat` session over the @daemon wire, whose profile the vessel refuses every kahua pin, lift, withdraw and carry; no tool lifts (the wiki's put, `engine.record.puts`, writes the local tiddler a lift names). Returns {id, cid}.
 
 <<~/ahu>>
 
@@ -68,7 +68,7 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`refusal` name=`proposals-malformed` params=`cure/[[face.draft.proposes proposals/<proposals>]] ~ proposals= needs JSON`>>
 <<has entity=`refusal` name=`face-dark` params=`~ the pūlama holds the face dark, so no seat names it until 'lares pulama light <face>' lights it`>>
 <<has entity=`refusal` name=`face-not-open` params=`~ the face stands shut; open it first`>>
-<<has entity=`refusal` name=`proposal-digest` params=`~ at the lift: a proposal built from the row digest, or whose body differs by a byte from the staged row's, refuses there`>>
+<<has entity=`refusal` name=`proposal-digest` params=`~ at the lift: a proposal built from the tiddler digest, or whose body differs by a byte from the staged tiddler's, refuses there`>>
 ```
 
 <<~/ahu>>
@@ -118,6 +118,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;EY-LcKH6FAnZLcNd3URsvyB2WxzTpjAGK0QHamjk-Ro`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;MP_s-oSD8HTJEP8plhkvWXmK1cUHaOp82LUsR9-G_xE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

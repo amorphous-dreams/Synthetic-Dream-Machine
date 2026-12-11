@@ -1,7 +1,7 @@
 /**
  * `lares nexus offering inspect <offering-cid>` — read one exact local gift.
  *
- * The read routes through the store's door (`storeVerb`, row `nexus-offering-inspect`): inside the standing vessel
+ * The read routes through the store's door (`storeVerb`, entry `nexus-offering-inspect`): inside the standing vessel
  * against the Repo it holds, or here, holding the store for the moment of the read, when none stands.
  */
 import { NexusOfferingInspectError, type NexusOfferingInspectResult } from "@lararium/node";

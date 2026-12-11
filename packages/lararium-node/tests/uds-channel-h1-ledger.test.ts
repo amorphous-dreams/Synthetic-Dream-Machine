@@ -8,7 +8,7 @@
  * refusal and dispatched it anyway. One request id, two "winners". This suite proves the door's ask
  * book (memory alone, for the vessel's life) closes exactly that hole, plus the matched M2/M8 fixes riding beside it:
  *   - an abandoned id refuses a later dispatch attempt under the SAME id, by name, never running;
- *   - `{op:"receipt"}` reads the book, the answer ring and a write's verdict row WITHOUT ever calling `placeVerb`;
+ *   - `{op:"receipt"}` reads the book, the answer ring and a write's verdict entry WITHOUT ever calling `placeVerb`;
  *   - a reused id with CHANGED args refuses `request-id-reused-with-changed-input`, never runs
  *     under borrowed trust in the id alone;
  *   - `{op:"cancel"}` withdraws an id before it is read, so it cannot be dispatched later (M8);

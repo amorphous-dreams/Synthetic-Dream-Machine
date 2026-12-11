@@ -1,7 +1,7 @@
 /**
  * floor-fleet-lanes — AT THE FLOOR EVERY FLEET LANE STAYS SHUT.
  *
- * The fleet roots a vessel serves read off the persona roster, a row sealed under the vessel key. A composition at
+ * The fleet roots a vessel serves read off the persona roster, a record sealed under the vessel key. A composition at
  * the floor holds no key, names no root and folds no fleet board, so it cannot tell a device its fleet set aside
  * from one that stands. It therefore reads every device as set aside:
  *

@@ -23,7 +23,7 @@
  * first flight decrypts only at the gate whose pin its dialer held.
  *
  * The invariants:
- *   · NOTHING RESTS. A bundle lives in memory from a derivation to a `drop`. No row, no file and no cache
+ *   · NOTHING RESTS. A bundle lives in memory from a derivation to a `drop`. No entry, no file and no cache
  *     holds a bundle's key: a restart derives it again from the same three inputs.
  *   · THE ROOT STAYS WITH ITS OWNER. This module asks a `GateBundleRoot` for ONE child, under one registered
  *     name, and reads no root bytes. The custody seat's own derive door answers it.

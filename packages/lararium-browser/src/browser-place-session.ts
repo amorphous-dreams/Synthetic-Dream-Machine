@@ -1,7 +1,7 @@
 /**
  * browser-place-session — the worn face's PLACE SESSION on a self-founded browser: the face's atom presented to the place
  * KEL this browser armed at its founding, no Nexus admit (session-contract#/the-hands). The node mints the same session
- * (`placeSessionCell` + `preparePlaceFace`); this file ports its mint to the browser's own custody rows.
+ * (`placeSessionCell` + `preparePlaceFace`); this file ports its mint to the browser's own custody records.
  *
  * WHO LIFTS AT ITS PLACE (`browserLiftsAtPlace`): a face proved at boot, on a browser whose place KEL stands, that either this
  * browser founded (it holds the face's PersonaGroup root, joined to no hearth) or this browser joined and holds the root
@@ -9,7 +9,7 @@
  * no road). A device joined to ANOTHER's face with no seat grant holds no root of that face and stays at its floor until it is
  * admitted (operator ruling, 2026-10-16); a face a Nexus presentation serves lifts through that presentation instead.
  *
- * THE KEYS STAY ON THE VESSEL'S THREAD: the atom's seed reads afresh from its custody row at the mint and zero-fills after
+ * THE KEYS STAY ON THE VESSEL'S THREAD: the atom's seed reads afresh from its custody record at the mint and zero-fills after
  * the one certificate it signs; the session key lives in the signer alone, and the island receives signatures, never a key.
  * A lock drops the signer and closes its table, so a later save waits in memory and nothing rests clear.
  *
@@ -51,7 +51,7 @@ export interface BrowserPlaceSession {
   readonly close: () => void;
 }
 
-/** Mint the worn face's place session over this browser's own place KEL and the face's atom row, or name why none stands. */
+/** Mint the worn face's place session over this browser's own place KEL and the face's atom record, or name why none stands. */
 export async function mintBrowserPlaceSession(args: { readonly idbName: string; readonly personaGroup: string; readonly atomKey: string }):
   Promise<BrowserPlaceSession | { readonly refusal: string }> {
   const readHead = async () => {

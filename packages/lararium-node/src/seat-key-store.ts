@@ -1,9 +1,9 @@
 /**
- * seat-key-store — A SEAT'S OWN KEY, one COLD row per key, sealed under the vessel key on the custody seat.
+ * seat-key-store — A SEAT'S OWN KEY, one COLD record per key, sealed under the vessel key on the custody seat.
  *
  * A seat names one chair in a charter's k-of-n, and a seat holds a key, never a person. That key stands apart from
  * the persona root and apart from the per-Nexus dialing leaf: it mints at random on this vessel, signs only what a
- * chair signs, and derives from nothing a face holds. The carrier table (`vault-carriers`) names its row:
+ * chair signs, and derives from nothing a face holds. The carrier table (`vault-carriers`) names its record:
  *
  *   seat-key   COLD. 32 secret bytes minted at random. It opens for ONE signature and closes. Its file names the
  *              face whose seat claim stood for the chair (`-h<N>-`) and a digest of the seat's public key, so a
@@ -11,28 +11,28 @@
  *              any seat.
  *
  * ── THE DISK NAMES THE KEYS ─────────────────────────────────────────────────────────────────────
- * No index stands beside the rows. `heldSeatKey` answers whether this vessel holds a seat's key by spelling the
+ * No index stands beside the records. `heldSeatKey` answers whether this vessel holds a seat's key by spelling the
  * name that key's digest gives and reading the directory; `listSeatKeys` reads the same names. Both read names
  * alone and open nothing, so both answer at the floor. A caller who already holds a public key tests whether its
- * row stands here; a holder of the disk who lacks the key recovers none from a name.
+ * record stands here; a holder of the disk who lacks the key recovers none from a name.
  *
  * ── THE DOOR SIGNS AND RETURNS ──────────────────────────────────────────────────────────────────
  * `signAsSeat` signs exactly the image handed in and hands back the 64 signature bytes. It hands out no secret.
- * A key no row holds refuses `absent`; a row whose secret answers another public key than the one its name
- * commits to refuses `names-another-key`; a row that stands and does not open, or opens to another length,
+ * A key no record holds refuses `absent`; a record whose secret answers another public key than the one its name
+ * commits to refuses `names-another-key`; a record that stands and does not open, or opens to another length,
  * refuses by name. At the floor the door, the mint, the store and the retirement refuse `CustodyLocked`.
  *
  * ── A STORE NEVER LANDS OVER ANOTHER KEY, AND A RETIREMENT REMOVES ONLY WHAT THIS VESSEL'S KEY OPENS ────
  * A store reads, decides and writes under one custody holder: nothing standing takes the key, the same key again
  * changes nothing, and other standing bytes refuse untouched. One seat key rests under ONE face: a store of the
- * same key under another face refuses, and the look at the other faces' rows runs under the same hold as the
- * write. `retireSeatKey` removes through the holder, which removes only a row its own vessel key opens, and only
- * once the row's own bytes answer the key asked for: a row sealed under another key stays, and so does a row that
+ * same key under another face refuses, and the look at the other faces' records runs under the same hold as the
+ * write. `retireSeatKey` removes through the holder, which removes only a record its own vessel key opens, and only
+ * once the record's own bytes answer the key asked for: a record sealed under another key stays, and so does a record that
  * holds another key under this key's name.
  *
  * ── ONE FACE'S PUBLIC HALVES, FOR A RITE THAT MUST NAME THEM ────────────────────────────────────
  * A name commits to a key and reveals none, so a rite that must spell a key-set (the roll that seats the keys a
- * head committed) asks `seatKeysOfFace`: each row of ONE face opens once, for that read, and answers the public
+ * head committed) asks `seatKeysOfFace`: each record of ONE face opens once, for that read, and answers the public
  * half its secret derives. Nothing secret leaves the call.
  *
  * Callers: the seal rite (`seal-ceremony`: the arming of a genesis and of a roll, the roll's hand, a crossing's
@@ -58,7 +58,7 @@ const HEX64 = /^[0-9a-f]{64}$/;
 export interface HeldSeatKey {
   /** The face whose seat claim stood for the chair. */
   readonly handleIndex: number;
-  /** The digest name the key's public half gives its row (32 lower hex). */
+  /** The digest name the key's public half gives its record (32 lower hex). */
   readonly name:        string;
   readonly file:        string;
 }
@@ -72,15 +72,15 @@ function assertFace(handleIndex: number): void {
   if (!Number.isSafeInteger(handleIndex) || handleIndex < 0) throw new RangeError(`seat-key-store: handle-index out of range: ${handleIndex}`);
 }
 function assertSecret(secret: Uint8Array): void {
-  if (!(secret instanceof Uint8Array) || secret.length !== 32) throw new RangeError("seat-key-store: a seat key row holds exactly 32 secret bytes");
+  if (!(secret instanceof Uint8Array) || secret.length !== 32) throw new RangeError("seat-key-store: a seat key record holds exactly 32 secret bytes");
 }
 
-/** The name a seat's public key gives its row: a digest, so the key never reads off a directory listing. */
+/** The name a seat's public key gives its record: a digest, so the key never reads off a directory listing. */
 export function seatKeyName(verifyingKey: string): string {
   return sha256HexBytesSync(utf8.encode(`seat-key\n${assertKey(verifyingKey)}`)).slice(0, 32);
 }
 
-/** The file face `handleIndex`'s row for one seat key rests at. */
+/** The file face `handleIndex`'s record for one seat key rests at. */
 export function seatKeyFile(verifyingKey: string, handleIndex: number): string {
   assertFace(handleIndex);
   return `seat-key-h${handleIndex}-${seatKeyName(verifyingKey)}.bin`;
@@ -106,8 +106,8 @@ const seatKeysIn = (names: readonly string[]): HeldSeatKey[] => {
 };
 
 /**
- * Every seat key this vessel holds, by name, in every face. NAMES ALONE: it opens no row and answers at the floor, so it
- * walks every face's directory, the lit set's and the rest; a reader that opens a row reads `servedSeatKeys` instead.
+ * Every seat key this vessel holds, by name, in every face. NAMES ALONE: it opens no record and answers at the floor, so it
+ * walks every face's directory, the lit set's and the rest; a reader that opens a record reads `servedSeatKeys` instead.
  */
 export function listSeatKeys(): HeldSeatKey[] {
   let names: string[];
@@ -117,22 +117,22 @@ export function listSeatKeys(): HeldSeatKey[] {
 
 /**
  * The seat keys of the faces this seat serves (`openFaceFileNames`): a face resting locked, or outside a pūlama session's
- * lit set, holds its rows shut, so no row of it is asked. A locked seat refuses `CustodyLocked` here.
+ * lit set, holds its records shut, so no record of it is asked. A locked seat refuses `CustodyLocked` here.
  */
 async function servedSeatKeys(): Promise<HeldSeatKey[]> {
   return seatKeysIn(await openFaceFileNames());
 }
 
-/** The row this vessel holds for one seat's public key, or null. Reads names alone. */
+/** The record this vessel holds for one seat's public key, or null. Reads names alone. */
 export function heldSeatKey(verifyingKey: string): HeldSeatKey | null {
   const name = seatKeyName(verifyingKey);
   return listSeatKeys().find((k) => k.name === name) ?? null;
 }
 
 /**
- * The public half of every seat key face `handleIndex` holds, ascending. Each row of that face opens once, for
+ * The public half of every seat key face `handleIndex` holds, ascending. Each record of that face opens once, for
  * this read; its secret answers the key its name commits to or the read refuses by name, and no secret leaves.
- * No row of another face opens. At the floor it refuses `CustodyLocked` before it says what the face holds.
+ * No record of another face opens. At the floor it refuses `CustodyLocked` before it says what the face holds.
  */
 export async function seatKeysOfFace(handleIndex: number): Promise<string[]> {
   assertFace(handleIndex);
@@ -150,9 +150,9 @@ export async function seatKeysOfFace(handleIndex: number): Promise<string[]> {
 }
 
 /**
- * Seal 32 secret bytes as face `handleIndex`'s row for the seat key they derive, and answer that key's public
+ * Seal 32 secret bytes as face `handleIndex`'s record for the seat key they derive, and answer that key's public
  * half. Nothing standing takes the key; the same key again changes nothing; other standing bytes refuse untouched.
- * One seat key rests under one face: a row standing under another face refuses before any write. The store works
+ * One seat key rests under one face: a record standing under another face refuses before any write. The store works
  * from its own copy of the bytes handed in, taken before anything waits, and zero-fills that copy.
  */
 export async function storeSeatKey(handleIndex: number, secret: Uint8Array): Promise<string> {
@@ -162,7 +162,7 @@ export async function storeSeatKey(handleIndex: number, secret: Uint8Array): Pro
     const verifyingKey = publicOf(own);
     const file = seatKeyFile(verifyingKey, handleIndex);
     await updateColdCustodyRecord("identity", file, (bytes) => {
-      // The look at the other faces' rows runs under the same custody hold as the write: two stores of one key
+      // The look at the other faces' records runs under the same custody hold as the write: two stores of one key
       // under two faces never both land. It reads every face's names, the lit set's and the rest, and opens none.
       const standing = heldSeatKey(verifyingKey);
       if (standing !== null && standing.file !== file) {
@@ -187,10 +187,10 @@ export async function mintSeatKey(handleIndex: number): Promise<string> {
   try { randomFillSync(secret); return await storeSeatKey(handleIndex, secret); } finally { secret.fill(0); }
 }
 
-/** The seat's door: the cold row opens for this one signature over exactly `image`. */
+/** The seat's door: the cold record opens for this one signature over exactly `image`. */
 export async function signAsSeat(verifyingKey: string, image: Uint8Array): Promise<Uint8Array> {
   const key = assertKey(verifyingKey);
-  // The seat answers first (a locked vessel refuses `CustodyLocked` before it says what it holds), and a row of a face it
+  // The seat answers first (a locked vessel refuses `CustodyLocked` before it says what it holds), and a record of a face it
   // does not serve reads as none.
   const name = seatKeyName(key);
   const held = (await servedSeatKeys()).find((k) => k.name === name) ?? null;
@@ -205,21 +205,21 @@ export async function signAsSeat(verifyingKey: string, image: Uint8Array): Promi
 }
 
 /**
- * Retire one seat key: its row leaves, and this answers whether one stood. The holder removes only a row its own
- * vessel key opens, so a row that stands and does not open refuses `CustodyRecordUnavailable` and stays.
+ * Retire one seat key: its record leaves, and this answers whether one stood. The holder removes only a record its own
+ * vessel key opens, so a record that stands and does not open refuses `CustodyRecordUnavailable` and stays.
  */
 export async function retireSeatKey(verifyingKey: string): Promise<boolean> {
   const key = assertKey(verifyingKey);
   const name = seatKeyName(key);
   const held = (await servedSeatKeys()).find((k) => k.name === name) ?? null;
   if (held === null) return false;
-  // The row's own bytes answer for it, under the same hold as the removal: a row under this key's name that holds
+  // The record's own bytes answer for it, under the same hold as the removal: a record under this key's name that holds
   // another key, or another length, stays and refuses by name.
-  const row: { reading: "malformed" | "names-another-key" | null } = { reading: null };
+  const record: { reading: "malformed" | "names-another-key" | null } = { reading: null };
   const left = await removeColdCustodyRecord("identity", held.file, (secret) => {
-    row.reading = secret.length !== 32 ? "malformed" : publicOf(secret) !== key ? "names-another-key" : null;
-    return row.reading === null;
+    record.reading = secret.length !== 32 ? "malformed" : publicOf(secret) !== key ? "names-another-key" : null;
+    return record.reading === null;
   });
-  if (row.reading !== null) throw new CustodyRecordUnavailable("identity", held.file, row.reading);
+  if (record.reading !== null) throw new CustodyRecordUnavailable("identity", held.file, record.reading);
   return left;
 }

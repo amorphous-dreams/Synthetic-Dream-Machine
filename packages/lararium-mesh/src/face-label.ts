@@ -1,7 +1,7 @@
 /**
  * face-label — the ONE shape and decision of a face's LABEL (operator ruling 2026-11-11: "faces name themselves at
  * creation"): the pet-name a face relation wears, kept in plaintext beside the face's private mirrors so a reader that
- * outlives the sealed rows (a seed after a re-founding, an export, an adoption by pet-name) names the face from the label
+ * outlives the sealed records (a seed after a re-founding, an export, an adoption by pet-name) names the face from the label
  * alone.
  *
  * Every vessel writes the same record through its own substrate, behind one port (`FaceLabelShelf`): the node's

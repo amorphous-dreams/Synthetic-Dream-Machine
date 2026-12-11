@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/island-protocol-manifest"
 role          = "code-meme: names the manifest a vessel delivers and the auth one lit face carries"
 source-file   = "packages/lararium-mesh/src/island-protocol/manifest.ts"
-source-sha256 = "sha256:8d79e4e0cb7798c412ce82115093acb81a7048487dd90221d9105546486fd67b"
+source-sha256 = "sha256:c2760fc5b14f1be358ecf1e4274b141eef09a586b28fd55acc9684e0c914f34d"
 title         = "lar:///ha.ka.ba/lararium/mesh/island-protocol-manifest"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/island-protocol-manifest"
@@ -29,6 +29,6 @@ uri-path      = "ha.ka.ba/lararium/mesh/island-protocol-manifest"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;_vwtQO4isBrnebFGEcB1z2LBJy47ZbMVvOk1qjHMGwo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;7jGcRM7HWazCvsLwWeXw4EIARIv52qlXA1McgfN16lM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

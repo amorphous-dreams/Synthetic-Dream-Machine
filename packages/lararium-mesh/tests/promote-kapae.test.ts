@@ -1,6 +1,6 @@
 /**
  * promote-kapae — what a device does with the board's shadow: the cached set it honors offline, the island restart on arrival, the hand rule.
- * The per-device ledger rows stay byte-identical across a raise and a lower. Every red pairs with a CONTROL.
+ * The per-device ledger entries stay byte-identical across a raise and a lower. Every red pairs with a CONTROL.
  * Meme: lar:///ha.ka.ba/lares/api/pono/kapae
  */
 import { describe, expect, test } from "vitest";
@@ -23,7 +23,7 @@ describe("a raise arrives", () => {
     expect(kapaeNoteArrival(EMPTY_KAPAE_LOCAL, new Set([E1]), new Set()).restart).toBe(false);
   });
 
-  test("RED: a raise and a lower leave every ledger row byte-identical; CONTROL: the cache bytes DO change and round-trip", () => {
+  test("RED: a raise and a lower leave every ledger entry byte-identical; CONTROL: the cache bytes DO change and round-trip", () => {
     const ledger = ledgerCommit(EMPTY_LEDGER, { wiki: W1, digest: D, item: rite, revision: "a".repeat(64) }, HAND);
     const before = Buffer.from(encodeLedger(ledger));
     const raised = kapaeNoteArrival(EMPTY_KAPAE_LOCAL, new Set([E1]), new Set([E1]));
@@ -33,7 +33,7 @@ describe("a raise arrives", () => {
     expect(Buffer.from(encodeKapaeLocal(raised.local)).equals(Buffer.from(encodeKapaeLocal(EMPTY_KAPAE_LOCAL)))).toBe(false);
     expect(decodeKapaeLocal(encodeKapaeLocal(raised.local))).toEqual(raised.local);
     expect(() => decodeKapaeLocal(new TextEncoder().encode("{\"shadowed\":[1]}"))).toThrowError(expect.objectContaining({ code: "kapae-local-malformed" }));
-    const verified = verifyPromotionEntries(ledger.rows).verified;
+    const verified = verifyPromotionEntries(ledger.entries).verified;
     expect(promotedPreloads(verified, W1, new Set([E1]))).toEqual([]);
     expect(promotedPreloads(verified, W1, new Set())).toHaveLength(1);
   });

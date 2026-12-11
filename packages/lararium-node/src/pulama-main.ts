@@ -119,18 +119,18 @@ async function serve(): Promise<void> {
   const log = (line: string): void => console.log(`[pulama] ${line}`);
   const server = servePulama({
     holder, derives: PULAMA_SESSION_DERIVES, onLog: log,
-    // THE HAND'S KEY reads off the face's own roster row, through this pūlama's seated holder. An offer whose every vouched half
+    // THE HAND'S KEY reads off the face's own roster record, through this pūlama's seated holder. An offer whose every vouched half
     // reads gone (its face stands here nowhere) reads as no offer: the vessel enters by its image.
     gate: kukuluGate({ holder, hand: handKey, rite, image: () => image.raised(), admissions, halfRests: halfRestsAtPulama({ holder, records }) }),
   });
   // THE LIVE RITE A VEST RIDES reads the same rite port the gate does, so the vest's begin and the next vessel's hello share one turn.
   const keeperRite = keeperRiteOver({ holder, hand: handKey, rite, image: () => image.raised() });
-  // THE LEI HAND reads the face's group off its anchors row and opens its root fresh under the route, through this seated holder.
+  // THE LEI HAND reads the face's group off its anchors record and opens its root fresh under the route, through this seated holder.
   const lei = {
     group: async (ordinal: number) => (await loadIdentityAnchors(ordinal).catch(() => null))?.personaGroupId ?? null,
     signer: (ordinal: number, credentials: Parameters<typeof wardCredential>[0]) => wardRootSigner(ordinal, wardCredential(credentials), `the face root at h${ordinal}, for a lei at the pūlama's hand door`),
   };
-  // THE PUBLISH HAND reads the face root's public key off its roster row and opens its root fresh under the route for ONE offering.
+  // THE PUBLISH HAND reads the face root's public key off its roster record and opens its root fresh under the route for ONE offering.
   const publish = {
     key: handKey,
     signer: (ordinal: number, credentials: Parameters<typeof wardCredential>[0]) => wardRootSigner(ordinal, wardCredential(credentials), `the face root at h${ordinal}, for a plugin offering at the pūlama's hand door`),

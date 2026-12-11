@@ -449,11 +449,11 @@ describe("acts only accrete — the reader keeps what it counted", () => {
     expect(second.missing.acts.map((a) => a.actCid)).toEqual([up.actCid]);
     expect(restoreToBoard(board, second.missing)).toBe(1);
     expect((await readEdgeBoard({ board, authorityFor })).readings.get(EDGE)?.verdict).toBe("held");
-    // Another board's rows stay out of this board's read.
+    // Another board's entries stay out of this board's read.
     expect(keptFromLedger(ledger, "ef".repeat(32)).acts).toEqual([]);
   });
 
-  test("a row planted in the ledger carries nothing a signature does not", async () => {
+  test("an entry planted in the ledger carries nothing a signature does not", async () => {
     const forged = await holderAct(EDGE, true, [], MALLORY);
     const ledger = emptyLarDoc();
     keepInLedger(ledger, SCOPE, { acts: [forged], anchors: [] });

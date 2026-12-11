@@ -44,8 +44,8 @@ describe("the release's named charter key set", () => {
     const baked = releaseFloor("baked"), one = releaseFloor("one"), two = releaseFloor("two"), fork = releaseFloor("fork");
     const r1 = await releaseFor(a, one), r2 = await releaseFor(a, two, r1.cid), rf = await releaseFor(a, fork, r1.cid), rb = await releaseFor(b, fork);
     const home = releaseHome(), remote = new Map([...one.cas, ...two.cas, ...fork.cas]);
-    let rows = [r2, r1];
-    const rig = releasePorts(a.aid, baked.manifestCid, home, remote, async () => rows.map((r) => ({ keyCid: r.cid, record: r })));
+    let entries = [r2, r1];
+    const rig = releasePorts(a.aid, baked.manifestCid, home, remote, async () => entries.map((r) => ({ keyCid: r.cid, record: r })));
     expect((await readFloorStatus(rig.ports)).pinned.manifest).toBe(baked.manifestCid);
     expect(home.writes).toBe(0);
     expect(await acceptFloorRelease(rig.ports)).toMatchObject({ ok: true, path: [r1.cid, r2.cid] });
@@ -54,10 +54,10 @@ describe("the release's named charter key set", () => {
     expect(floorPinOf(home.doc(), a.aid, baked.manifestCid).pin.manifest).toBe(two.manifestCid);
     expect(floorPinOf(home.doc(), b.aid, baked.manifestCid).pin.manifest).toBe(fork.manifestCid);
     const writes = home.writes;
-    rows = [r1, rf, r2];
+    entries = [r1, rf, r2];
     expect(await acceptFloorRelease(rig.ports, rf.cid)).toMatchObject({ ok: false, refusal: "floor-fork-unsettled" });
     expect(home.writes).toBe(writes);
-    rows = [r2, r1];
+    entries = [r2, r1];
     expect(await acceptFloorRelease(rig.ports, r1.cid)).toMatchObject({ ok: false, refusal: "floor-not-descendant" });
   });
 });

@@ -2,7 +2,7 @@
 # Same contract as tools/lares-container.sh: up [capture=<dir>]... [workspace=<name>=<dir>]...  down [compose-down args]  found [found params]  logs
 # build [at=<rev>] [compose-build args]  vessel stand  <lares verb…>. `build` builds the vessel image (every package the
 # vessel runs) from one commit (HEAD unless at= names another), unpacked from its archive under the house's cache,
-# stamping that revision as its label; a dirty tree builds from HEAD and names what it left out; no checkout refuses.
+# stamping that revision as its label; a dirty tree warns, names what it left out and builds from HEAD; a missing checkout refuses.
 # `rebuild [at=<rev> | prior=true] [image=true]` is the restand `lares rite kukulu` calls (the one human verb): the image of the
 # revision (the tag, a kept rev tag, or a build), then down (keep, census), the pūlama re-stood where its code moved, up, its
 # admit where owed, the last face worn. It reads where the house stands each run, so a stopped run picks up from there; a light
@@ -23,13 +23,13 @@
 # projections, library and config bind under /lar, and this shim makes those five directories before a container stands. Keep every
 # mount inside the WSL distro's filesystem, never a Windows share. One lararium per HUMAN: nothing here names a face.
 # A VESSEL STANDS HOLDING NO KEY. Every start returns it to the floor, so after `up`, after `vessel stand`, and after
-# each restart this shim performs, it dials the pūlama (`wear`, detached: the dial carries no route); a vessel no pūlama keeps
-# stays at the floor, and the line names the founding. `vault lock` routes to the CLI like any other verb. No flag, env var
+# each restart this shim performs, it dials the pūlama (`wear`, detached: the dial carries no route); a dial the pūlama
+# refuses leaves the vessel at the floor, and the line names what the keeper waits on. `vault lock` routes to the CLI like any other verb. No flag, env var
 # or pipe carries a credential.
 # A STOP NEVER DROPS CONTENT. While a vessel stands, `down` asks it first (`vessel census`, by compose exec, bounded): the
 # saves its sealed rest holds in memory alone and the carriers its disk projector has not settled. A save at rest under the
 # vessel's key (sealed-pending under its face, or an unnamed peer push in the vessel's inbox) has landed: the census names it
-# `kept`. A clean answer stops, printing each unasked and kept row it names; any item, or a census that cannot answer, prints
+# `kept`. A clean answer stops, printing each unasked and kept line it names; any item, or a census that cannot answer, prints
 # what it learned and refuses, naming the way that lands it, by the vessel's state (`wear N` where faces stand open and none
 # worn, `wear` where the key stands shut, a wait where a worn face holds it), then `down` again. No typed word stops
 # over an item. With no vessel standing, `down` runs as it always has.
@@ -61,29 +61,13 @@ function ValueOf([string]$name) {
 $House = ValueOf 'LARES_HOUSE'
 if (-not [System.IO.Path]::IsPathRooted($House)) { Die "LARES_HOUSE ($House) reads relative — name the host house root by an absolute path" }
 $HouseClasses = @('hearth', 'sensoriums', 'faces', 'realms', 'library', 'config', 'forge')
-# THE PŪLAMA (road L47e): with LARES_PULAMA=1 the house's custody holder stands in its own container beside the vessel,
+# THE PŪLAMA (road L47e): the house always stands under its pūlama, the custody holder in its own container beside the vessel,
 # lit by the operator's own route (the founding, else `lares pulama light` on a terminal), outliving every vessel restart. Its private state rests under
 # LARES_HOUSE/hearth/pulama, so it keeps the operator's ownership and a founding's reset clears it with the hearth. Its socket rests in a named Docker volume the pūlama and
 # the vessel share and no host path reaches: the shim never makes, reads or clears a socket on the host.
-# THE PŪLAMA BELONGS TO ITS HOUSE. The env file's LARES_PULAMA=1 names the pūlama of the env file's own house; a
-# LARES_HOUSE in the environment naming another house (a new house founding beside the standing one) stands that vessel
-# holding its own custody, and the line says so once, at the verb that stands or raises that vessel (`up`, `rebuild`,
-# `vessel stand`, a `pulama` verb), never on every shim line. LARES_PULAMA in the environment speaks for whichever house stands.
-$PulamaMode = (ValueOf 'LARES_PULAMA') -eq '1'
-if ($PulamaMode -and -not [Environment]::GetEnvironmentVariable('LARES_PULAMA') -and (Test-Path $EnvFile)) {
-  $fileHouseLine = Select-String -Path $EnvFile -Pattern '^\s*LARES_HOUSE=(.*)$' | Select-Object -Last 1
-  $fileHouse = if ($fileHouseLine) { $fileHouseLine.Matches[0].Groups[1].Value } else { '' }
-  if ($fileHouse -and $fileHouse -ne $House) {
-    $standsVessel = ([string]$args[0]) -in @('up', 'rebuild', 'pulama') -or (([string]$args[0]) -eq 'vessel' -and ([string]$args[1]) -eq 'stand')
-    if ($standsVessel) { [Console]::Error.WriteLine("lares-container: LARES_PULAMA=1 in $EnvFile names the pūlama of $fileHouse; this house ($House) holds its own custody") }
-    $PulamaMode = $false
-  }
-}
-if ($PulamaMode) {
-  [Environment]::SetEnvironmentVariable('LAR_PULAMA_SOCKET', '/pulama/socket/pulama.sock')
-  # The kūkulu's offer (its lei and the standing vessel's vouch) rests in the config bind, which the rite writes on the host.
-  [Environment]::SetEnvironmentVariable('LAR_KUKULU_OFFER', '/lar/config/kukulu-offer.json')
-}
+[Environment]::SetEnvironmentVariable('LAR_PULAMA_SOCKET', '/pulama/socket/pulama.sock')
+# The kūkulu's offer (its lei and the standing vessel's vouch) rests in the config bind, which the rite writes on the host.
+[Environment]::SetEnvironmentVariable('LAR_KUKULU_OFFER', '/lar/config/kukulu-offer.json')
 $PulamaMain = 'packages/lararium-node/dist/src/pulama-main.js'
 # THE ENV FILE RESTS OUTSIDE EVERY BIND.
 $envFull = [System.IO.Path]::GetFullPath($EnvFile)
@@ -96,7 +80,7 @@ function EnsureHouse {
   foreach ($class in $HouseClasses) { New-Item -ItemType Directory -Force -Path (Join-Path $House $class) | Out-Null }
   New-Item -ItemType Directory -Force -Path (Join-Path $House 'forge/benches') | Out-Null
   New-Item -ItemType Directory -Force -Path (Join-Path $House 'lock') | Out-Null
-  if ($PulamaMode) { New-Item -ItemType Directory -Force -Path (Join-Path $House 'hearth/pulama') | Out-Null }
+  New-Item -ItemType Directory -Force -Path (Join-Path $House 'hearth/pulama') | Out-Null
   # A host directory at pulama/socket mounts nowhere (the socket rides a named volume); the shim names it and never removes it.
   $staleSocket = Join-Path $House 'pulama/socket'
   if (Test-Path -LiteralPath $staleSocket) { [Console]::Error.WriteLine("lares-container: $staleSocket mounts nowhere (the pūlama's socket rides a named volume); remove it by hand: Remove-Item -Recurse -LiteralPath $staleSocket") }
@@ -320,10 +304,9 @@ function RememberWornFace([string[]]$argv) {
   } catch { [Console]::Error.WriteLine('lares-container: the worn face could not be remembered; the next stand wears the face remembered before, or none') }
 }
 
-# The vessel just stood (or restarted), so it holds no key. Under a pūlama the vessel dials it (`lares wear`, detached from
+# The vessel just stood (or restarted), so it holds no key. The vessel dials its pūlama (`lares wear`, detached from
 # this terminal, its stdin empty: the dial carries no route), then the shim wears the last worn face (none remembered: the
-# vessel's own mount). A vessel no pūlama keeps stays at the floor: no route opens it here, and the line names the founding.
-# A refused dial leaves the vessel standing at the floor and never fails the act that stood it.
+# vessel's own mount). A refused dial leaves the vessel standing at the floor and never fails the act that stood it.
 function DetachedWear([string[]]$argv) {
   $null | & docker compose @Base exec -e LARES_EXEC_TAG @PassEnv -T lares node $Cli wear @argv
   $rc = $LASTEXITCODE; DropReport; return $rc
@@ -364,15 +347,11 @@ function DialOrName {
     return
   }
   $wear = LastWornFace
-  if ($PulamaMode) {
-    if ((DetachedWear @()) -eq 0) {
-      WearAfterUnlock $wear
-    } else {
-      [Console]::Error.WriteLine('lares-container: the vessel stands at the floor, unserved by the pūlama; read it with `lares-container.ps1 pulama status`, light it with `lares pulama light` on a terminal, admit the image that stands with `lares-container.ps1 pulama admit`, or raise a served vessel with `lares rite kukulu`')
-    }
-    return
+  if ((DetachedWear @()) -eq 0) {
+    WearAfterUnlock $wear
+  } else {
+    [Console]::Error.WriteLine('lares-container: the vessel stands at the floor, unserved by the pūlama; read it with `lares-container.ps1 pulama status`, light it with `lares pulama light` on a terminal, admit the image that stands with `lares-container.ps1 pulama admit`, or raise a served vessel with `lares rite kukulu`')
   }
-  [Console]::Error.WriteLine('lares-container: the vessel stands holding no vessel key, and no pūlama keeps its custody: no route opens it here; a house founds under a pūlama (LARES_PULAMA=1), whose dial opens it')
 }
 
 function LiftVessel([string[]]$output) {
@@ -682,9 +661,9 @@ function CensusBeforeStop {
   $c = RunCensus 'json=false'
   $out = $c.Out; $err = $c.Err; $rc = $c.Rc
   if ($rc -eq 0 -and ($out -split "`r?`n" | Where-Object { $_ -like 'census: clean*' })) {
-    # AN UNASKED ROW (an unnamed document's sync states alone, no content) leaves with the stop: each line names it, never silent.
+    # AN UNASKED LINE (an unnamed document's sync states alone, no content) leaves with the stop: each line names it, never silent.
     foreach ($l in ($err -split "`r?`n" | Where-Object { $_ -like 'census: unasked*' })) { [Console]::Error.WriteLine($l) }
-    # A KEPT ROW (its content at rest under the vessel's key) stays with the house: each line names it, never silent.
+    # A KEPT LINE (its content at rest under the vessel's key) stays with the house: each line names it, never silent.
     foreach ($l in ($err -split "`r?`n" | Where-Object { $_ -like 'census: kept*' })) { [Console]::Error.WriteLine($l) }
     # An owed write (a record at rest whose file the projector's queue still owes) stays with the house: each line names it.
     foreach ($l in ($err -split "`r?`n" | Where-Object { $_ -like 'census: owed*' })) { [Console]::Error.WriteLine($l) }
@@ -712,7 +691,7 @@ function CensusBeforeStop {
   if ($rc -eq 3) {
     [Console]::Error.WriteLine('lares-container: down refuses: the census names content that rests nowhere yet, and a stop now drops it:')
     Indent $out
-    # Each unasked row beside the items (sync states alone, no content): named, never hidden.
+    # Each unasked line beside the items (sync states alone, no content): named, never hidden.
     foreach ($l in ($err -split "`r?`n" | Where-Object { $_ -like 'census: unasked*' })) { [Console]::Error.WriteLine("  $l") }
     HeldOnlyLine $out
     RefuseStop $err
@@ -835,7 +814,6 @@ function PulamaSvc {
 }
 function OtherSvc([string]$svc) { if ($svc -eq 'pulama') { return 'pulama-b' } else { return 'pulama' } }
 function StandPulama {
-  if (-not $PulamaMode) { return }
   KeeperSettle
   $svc = PulamaSvc
   & docker compose @Base --profile pulama up -d --no-recreate $svc
@@ -857,7 +835,7 @@ function StandPulama {
     if ($LASTEXITCODE -ne 0) { [Console]::Error.WriteLine('lares-container: the pūlama refused its closure report, so no successor names what it hands from') }
   }
 }
-# Does a pūlama run beside the vessel? It reads the container itself, whatever LARES_PULAMA now says: running, absent, or
+# Does a pūlama run beside the vessel? It reads the container itself: running, absent, or
 # unknown where the ps fails.
 function PulamaState {
   $id = & docker compose @Base --profile pulama ps -q --status running (PulamaSvc)
@@ -903,7 +881,6 @@ function VesselClause {
   return " (the vessel runs $img)"
 }
 function WarnPulamaSkew {
-  if (-not $PulamaMode) { return }
   PulamaReading
   $p = $script:Pr
   if ($p.State -in @('absent', 'unread')) { return }
@@ -958,7 +935,7 @@ function SaveVesselLog([string]$id) {
 }
 # THE STOP'S OWN LINES JOIN THE SAVED LOG. The save above reads while the vessel still stands, so it ends before the
 # stand-down speaks. Once the vessel stopped and before its container leaves, the lines from its last `graceful shutdown`
-# line on (the flush spans, each `[sealed-rest]` stand-down row, `N save(s) leave unsealed`) append to that file as the
+# line on (the flush spans, each `[sealed-rest]` stand-down line, `N save(s) leave unsealed`) append to that file as the
 # engine printed them, and one line names their count. A stop that printed none appends nothing and says nothing; a log
 # that cannot be read never blocks the removal.
 $StandDownLines = 2000
@@ -1022,8 +999,8 @@ function DownIfMoved {
 # THE IMAGE BUILDS FROM A COMMIT (road rank 4l, RD2), never from the live tree. `git archive <rev>`, and each submodule's
 # own archive at the commit the revision pins, unpack in a scratch folder under the house's cache (outside the checkout
 # and outside every bind), and compose builds from there through the env file, an override naming that folder as the
-# context and the revision as the label. So an untracked or uncommitted file never rides an image; a dirty tree builds
-# from HEAD and names what it left out. A submodule whose checkout lacks the pinned commit is named and left out.
+# context and the revision as the label. So an untracked or uncommitted file never rides an image; a dirty tree
+# warns, names what it left out and builds from HEAD. A submodule whose checkout lacks the pinned commit is named and left out.
 $ImageRef = ValueOf 'LARES_IMAGE'; if (-not $ImageRef) { $ImageRef = 'lares-surface:local' }
 $ImageRepo = if (($ImageRef -split '/')[-1].Contains(':')) { $ImageRef.Substring(0, $ImageRef.LastIndexOf(':')) } else { $ImageRef }
 $script:BuiltRev = ''
@@ -1046,13 +1023,13 @@ function TagOutgoing {
   if ($LASTEXITCODE -eq 0) { [Console]::Error.WriteLine("lares-container: the outgoing image keeps the tag ${ImageRepo}:$tag") }
   else { [Console]::Error.WriteLine("lares-container: the outgoing image could not take the tag ${ImageRepo}:$tag; the build goes on") }
 }
-# The image the pūlama admitted last (its newest admission row, read from its state on the host). It may read empty.
+# The image the pūlama admitted last (its newest admission line, read from its state on the host). It may read empty.
 function PulamaAdmittedLast {
   $dir = Join-Path (Join-Path (Join-Path $House 'hearth') 'pulama') 'records'
   if (-not (Test-Path -PathType Container $dir)) { return '' }
-  $rows = @(Get-ChildItem -Path $dir -Filter '*.json' -File -ErrorAction SilentlyContinue | Where-Object { (Get-Content -Raw -LiteralPath $_.FullName -ErrorAction SilentlyContinue) -like '*lares/pulama/admitted/*' } | Sort-Object LastWriteTime -Descending)
-  if ($rows.Count -eq 0) { return '' }
-  $m = [regex]::Match((Get-Content -Raw -LiteralPath $rows[0].FullName), 'image\\*"\s*:\s*\\*"(sha256:[0-9a-f]{64})')
+  $files = @(Get-ChildItem -Path $dir -Filter '*.json' -File -ErrorAction SilentlyContinue | Where-Object { (Get-Content -Raw -LiteralPath $_.FullName -ErrorAction SilentlyContinue) -like '*lares/pulama/admitted/*' } | Sort-Object LastWriteTime -Descending)
+  if ($files.Count -eq 0) { return '' }
+  $m = [regex]::Match((Get-Content -Raw -LiteralPath $files[0].FullName), 'image\\*"\s*:\s*\\*"(sha256:[0-9a-f]{64})')
   if ($m.Success) { return $m.Groups[1].Value } else { return '' }
 }
 function PruneRevTags {
@@ -1061,26 +1038,26 @@ function PruneRevTags {
   $admitted = PulamaAdmittedLast
   $raised = ''
   try { $raised = (Get-Content -Raw -LiteralPath (Join-Path (Join-Path (Join-Path $House 'hearth') 'pulama') 'image') -ErrorAction Stop).Trim() } catch {}
-  $rows = @()
+  $lines = @()
   foreach ($t in $tags) {
     $t = "$t".Trim()
     if ($t -cnotmatch '^rev-([0-9a-f]{12}(-dirty)?|unlabeled-[0-9a-f]{1,12})$') { continue }
     $info = ((& docker image inspect --format '{{.Created}} {{.Id}}' "${ImageRepo}:$t" 2>$null) -join '').Trim()
     if ($LASTEXITCODE -ne 0 -or -not $info) { continue }
     $parts = $info -split ' '
-    $rows += [pscustomobject]@{ Created = $parts[0]; Id = $parts[1]; Tag = $t }
+    $lines += [pscustomobject]@{ Created = $parts[0]; Id = $parts[1]; Tag = $t }
   }
   $n = 0
-  foreach ($row in ($rows | Sort-Object -Property Created -Descending)) {
+  foreach ($line in ($lines | Sort-Object -Property Created -Descending)) {
     $n++
     if ($n -le $RevTagsKept) { continue }
-    $named = "${ImageRepo}:$($row.Tag)"
-    if ($admitted -and $row.Id -eq $admitted) { [Console]::Error.WriteLine("lares-container: keeps ${named}: the pūlama admitted it last"); continue }
-    if ($raised -and $row.Id -eq $raised) { [Console]::Error.WriteLine("lares-container: keeps ${named}: the image the pūlama last raised"); continue }
-    $runs = ((& docker ps -q --filter "ancestor=$($row.Id)" 2>$null) -join '').Trim()
+    $named = "${ImageRepo}:$($line.Tag)"
+    if ($admitted -and $line.Id -eq $admitted) { [Console]::Error.WriteLine("lares-container: keeps ${named}: the pūlama admitted it last"); continue }
+    if ($raised -and $line.Id -eq $raised) { [Console]::Error.WriteLine("lares-container: keeps ${named}: the image the pūlama last raised"); continue }
+    $runs = ((& docker ps -q --filter "ancestor=$($line.Id)" 2>$null) -join '').Trim()
     if ($LASTEXITCODE -ne 0 -or $runs) { [Console]::Error.WriteLine("lares-container: keeps ${named}: a container runs it"); continue }
     & docker rmi $named *> $null
-    if ($LASTEXITCODE -eq 0) { [Console]::Error.WriteLine("lares-container: pruned $named (created $($row.Created))") }
+    if ($LASTEXITCODE -eq 0) { [Console]::Error.WriteLine("lares-container: pruned $named (created $($line.Created))") }
     else { [Console]::Error.WriteLine("lares-container: $named could not prune; it stands") }
   }
 }
@@ -1094,8 +1071,9 @@ function BuildImage([string]$at, [string[]]$more) {
   $short = $rev.Substring(0, 12)
   $left = @(& git -C $top status --porcelain 2>$null | Where-Object { $_ })
   if ($left.Count -gt 0) {
-    [Console]::Error.WriteLine("lares-container: the checkout holds $($left.Count) uncommitted or untracked path(s); the image builds from $short and leaves them out:")
-    foreach ($l in ($left | Select-Object -First 20)) { [Console]::Error.WriteLine("  $l") }
+    [Console]::Error.WriteLine("lares-container: build refuses: the checkout holds $($left.Count) uncommitted or untracked path(s); commit or clear them before building ${short}:")
+    foreach ($l in $left) { [Console]::Error.WriteLine("  $l") }
+    Die "dirty checkout; nothing built"
   }
   $cache = Join-Path $House 'cache'
   New-Item -ItemType Directory -Force -Path $cache | Out-Null
@@ -1113,9 +1091,9 @@ function BuildImage([string]$at, [string[]]$more) {
     if ($LASTEXITCODE -ne 0) { Die "the archive of $short did not unpack; nothing built" }
     Remove-Item -Force $tar -ErrorAction SilentlyContinue
     # Each submodule at the commit this revision pins (a gitlink: mode 160000), from its own checkout.
-    foreach ($row in @(& git -C $top ls-tree -r $rev)) {
-      $tab = $row.IndexOf("`t"); if ($tab -lt 0) { continue }
-      $meta = $row.Substring(0, $tab) -split ' '; $path = $row.Substring($tab + 1)
+    foreach ($line in @(& git -C $top ls-tree -r $rev)) {
+      $tab = $line.IndexOf("`t"); if ($tab -lt 0) { continue }
+      $meta = $line.Substring(0, $tab) -split ' '; $path = $line.Substring($tab + 1)
       if ($meta.Count -lt 3 -or $meta[1] -ne 'commit') { continue }
       $sha = $meta[2]
       $sub = Join-Path $top $path
@@ -1206,7 +1184,7 @@ function UpVerb([string[]]$upArgs) {
   foreach ($pair in ((ValueOf 'LARES_WORKSPACES') -split ';')) { if ($pair) { $binds += WorkspaceBind $pair } }
   DownIfMoved
   StandPulama
-  if (-not $script:Rebuilding -and $PulamaMode) { KeeperLight }
+  if (-not $script:Rebuilding) { KeeperLight }
   if ($binds.Count -gt 0) {
     $override = [IO.Path]::GetTempFileName()
     try {
@@ -1220,7 +1198,7 @@ function UpVerb([string[]]$upArgs) {
   }
   WarnImageRevision
   WarnPulamaSkew
-  if ($script:Rebuilding -and $PulamaMode) { return }
+  if ($script:Rebuilding) { return }
   DialOrName
 }
 
@@ -1230,7 +1208,7 @@ function UpVerb([string[]]$upArgs) {
 function KeeperLight {
   PulamaStatusRead ''
   if ($script:PsLit -ne 'no') { return }
-  [Console]::Error.WriteLine('lares-container: the keeper stays dark: the keeper lights by your route at one door: `lares pulama light admit=true` on a terminal; the vessel stands at the locked floor until it lights')
+  [Console]::Error.WriteLine('lares-container: the keeper stays dark: the keeper lights by your route at one door: `lares pulama light admit=true` on a terminal or glass, gated by your password; the vessel stands at the locked floor until it lights')
 }
 
 # AFTER THE HAND'S LIGHT (the light door, as the sh twin's `keeper_after_light`): a due run lands the struck fire whatever stands
@@ -1325,7 +1303,7 @@ function PriorRevision {
   $cur = ImageId
   $tags = @(& docker image ls --format '{{.Tag}}' $ImageRepo 2>$null)
   if ($LASTEXITCODE -ne 0) { return '' }
-  $rows = @()
+  $lines = @()
   foreach ($t in $tags) {
     $t = "$t".Trim()
     if ($t -cnotmatch '^rev-[0-9a-f]{12}$') { continue }
@@ -1333,10 +1311,10 @@ function PriorRevision {
     if ($LASTEXITCODE -ne 0 -or -not $info) { continue }
     $parts = $info -split ' '
     if ($parts.Count -lt 2 -or $parts[1] -eq $cur) { continue }
-    $rows += [pscustomobject]@{ Created = $parts[0]; Tag = $t }
+    $lines += [pscustomobject]@{ Created = $parts[0]; Tag = $t }
   }
-  if ($rows.Count -eq 0) { return '' }
-  $best = $rows | Sort-Object -Property Created -Descending | Select-Object -First 1
+  if ($lines.Count -eq 0) { return '' }
+  $best = $lines | Sort-Object -Property Created -Descending | Select-Object -First 1
   return (LabelOf "${ImageRepo}:$($best.Tag)")
 }
 $script:RRev = ''; $script:RHow = ''
@@ -1431,17 +1409,15 @@ function PrintReading {
   $img = ImageId
   $current = if (VesselOnImage) { 'true' } else { 'false' }
   $vessel = if ($script:VoRunning) { 'standing' } else { 'down' }
-  $pul = 'off'; $lit = 'null'; $adm = 'null'; $keeper = ''
-  if ($PulamaMode) {
-    PulamaReading; $pul = $script:Pr.State
-    if ($pul -notin @('absent', 'unread')) {
-      PulamaStatusRead $img
-      if ($script:PsLit -eq 'yes') { $lit = 'true' } elseif ($script:PsLit -eq 'no') { $lit = 'false' }
-      if ($script:PsAdmitted -eq 'yes') { $adm = 'true' } elseif ($script:PsAdmitted -eq 'no') { $adm = 'false' }
-      if ($pul -eq 'moved') {
-        if ($script:PsStruck) { $keeper = ',"keeper":"struck-due"' }
-        elseif ($script:PsVest -and $script:PsVest -eq (ClosureLabel 'image' $ImageRef)) { $keeper = ',"keeper":"vests"' }
-      }
+  $lit = 'null'; $adm = 'null'; $keeper = ''
+  PulamaReading; $pul = $script:Pr.State
+  if ($pul -notin @('absent', 'unread')) {
+    PulamaStatusRead $img
+    if ($script:PsLit -eq 'yes') { $lit = 'true' } elseif ($script:PsLit -eq 'no') { $lit = 'false' }
+    if ($script:PsAdmitted -eq 'yes') { $adm = 'true' } elseif ($script:PsAdmitted -eq 'no') { $adm = 'false' }
+    if ($pul -eq 'moved') {
+      if ($script:PsStruck) { $keeper = ',"keeper":"struck-due"' }
+      elseif ($script:PsVest -and $script:PsVest -eq (ClosureLabel 'image' $ImageRef)) { $keeper = ',"keeper":"vests"' }
     }
   }
   # An offer that rests names when it rested (its file's time, UTC), so a resumed rite names the begin it picks up.
@@ -1536,7 +1512,6 @@ function KeeperTakeFire {
 # fire-holder passes it, and unwind otherwise (the successor stops), unless this run carries the move the rite stood the successor
 # for. One keeper lit and holding no socket takes the fire. So no state leaves the house with no keeper holding the fire.
 function KeeperSettle {
-  if (-not $PulamaMode) { return }
   $a = SvcRunning 'pulama'; $b = SvcRunning 'pulama-b'
   if ($a -and $b) {
     $fa = SvcStatus 'pulama'; $fb = SvcStatus 'pulama-b'
@@ -1570,38 +1545,36 @@ function StandHouse {
   $digest = ImageId
   $restand = $false; $light = $false; $admit = $false; $why = ''; $vest = $false
   $stays = VesselOnImage
-  if ($PulamaMode) {
-    PulamaReading
-    switch ($script:Pr.State) {
-      'unread' { Die 'rebuild stops before anything moves: whether the pūlama stands, or what it runs, reads unknown (read it with `tools/lares-container.ps1 pulama status`)' }
-      'absent' { $restand = $true; $light = $true; $why = 'no pūlama runs' }
-      'moved' {
-        # THE HANDED FIRE: a lit keeper whose live successor names the closure the new image carries vests its successor with no
-        # route; else (no commit, another closure, the struck fire due, an unlit keeper) the struck fire relights by hand.
-        PulamaStatusRead $digest
-        if ($script:KeeperTo -and $script:PsLit -eq 'yes' -and -not $script:PsStruck -and $script:PsVest -and $script:PsVest -eq (ClosureLabel 'image' $ImageRef)) { $vest = $true }
-        else {
-          $restand = $true; $light = $true; $why = "the pūlama's code closure moved"
-          if ($script:PsStruck) { $why = "the pūlama's code closure moved and the keeper's handed run owes the struck fire" }
-        }
-      }
-      default {
-        PulamaStatusRead $digest
-        if ($script:PsLit -eq 'no') { $light = $true; $why = 'the pūlama stands unlit' }
-        elseif ($script:PsLit -ne 'yes') { Die 'rebuild stops before anything moves: the pūlama answers no status, so whether it stands lit reads unknown (read it with `tools/lares-container.ps1 pulama status`)' }
+  PulamaReading
+  switch ($script:Pr.State) {
+    'unread' { Die 'rebuild stops before anything moves: whether the pūlama stands, or what it runs, reads unknown (read it with `tools/lares-container.ps1 pulama status`)' }
+    'absent' { $restand = $true; $light = $true; $why = 'no pūlama runs' }
+    'moved' {
+      # THE HANDED FIRE: a lit keeper whose live successor names the closure the new image carries vests its successor with no
+      # route; else (no commit, another closure, the struck fire due, an unlit keeper) the struck fire relights by hand.
+      PulamaStatusRead $digest
+      if ($script:KeeperTo -and $script:PsLit -eq 'yes' -and -not $script:PsStruck -and $script:PsVest -and $script:PsVest -eq (ClosureLabel 'image' $ImageRef)) { $vest = $true }
+      else {
+        $restand = $true; $light = $true; $why = "the pūlama's code closure moved"
+        if ($script:PsStruck) { $why = "the pūlama's code closure moved and the keeper's handed run owes the struck fire" }
       }
     }
-    if ($restand -or $vest) { $stays = $false }
-    if (-not $light -and -not $stays -and $script:PsAdmitted -ne 'yes' -and -not (OfferCarries $digest)) { $admit = $true }
-    # A CTRL+C AT THE ADMIT left the vessel standing on the image at the floor, the image unadmitted and no offer carrying it:
-    # the admit it never took is owed again, never a bare unlock that cannot open.
-    if (-not $light -and $stays -and $script:PsAdmitted -ne 'yes' -and -not (OfferCarries $digest) -and -not (KeyHeld)) { $admit = $true }
-    # A DARK KEEPER NO RESTAND MOVES stops the rebuild before anything moves: the one light door lights it, by your route.
-    if ($light -and -not $restand) { Die "rebuild stops before anything moves: $why; light it with ``lares pulama light admit=true`` on a terminal, then ``lares rite kukulu`` picks up from here" }
-    if (-not $script:Tty) {
-      if ($light) { Die "rebuild stops before anything moves: $why, and its light reads your route on a terminal; $HandLine" }
-      if ($admit) { Die "rebuild stops before anything moves: the pūlama has not admitted this image and no kūkulu offer carries it, and its admit reads your route on a terminal; $HandLine (or string a kukulu lei first: lares lei kui rite=kukulu branch=<name> returns=<n> all=true)" }
+    default {
+      PulamaStatusRead $digest
+      if ($script:PsLit -eq 'no') { $light = $true; $why = 'the pūlama stands unlit' }
+      elseif ($script:PsLit -ne 'yes') { Die 'rebuild stops before anything moves: the pūlama answers no status, so whether it stands lit reads unknown (read it with `tools/lares-container.ps1 pulama status`)' }
     }
+  }
+  if ($restand -or $vest) { $stays = $false }
+  if (-not $light -and -not $stays -and $script:PsAdmitted -ne 'yes' -and -not (OfferCarries $digest)) { $admit = $true }
+  # A CTRL+C AT THE ADMIT left the vessel standing on the image at the floor, the image unadmitted and no offer carrying it:
+  # the admit it never took is owed again, never a bare unlock that cannot open.
+  if (-not $light -and $stays -and $script:PsAdmitted -ne 'yes' -and -not (OfferCarries $digest) -and -not (KeyHeld)) { $admit = $true }
+  # A DARK KEEPER NO RESTAND MOVES stops the rebuild before anything moves: the one light door lights it, by your route.
+  if ($light -and -not $restand) { Die "rebuild stops before anything moves: $why; light it with ``lares pulama light admit=true`` on a terminal, then ``lares rite kukulu`` picks up from here" }
+  if (-not $script:Tty) {
+    if ($light) { Die "rebuild stops before anything moves: $why, and its light reads your route on a terminal; $HandLine" }
+    if ($admit) { Die "rebuild stops before anything moves: the pūlama has not admitted this image and no kūkulu offer carries it, and its admit reads your route on a terminal; $HandLine (or string a kukulu lei first: lares lei kui rite=kukulu branch=<name> returns=<n> all=true)" }
   }
   # THE VEST RUNS BEFORE THE DOWN: a red pair, or a crash, leaves the vessel standing on the old fire, and nothing moved.
   if ($vest) { KeeperVest }
@@ -1622,18 +1595,16 @@ function StandHouse {
     Die "the keeper stands dark ($why): light it with ``lares pulama light$lightAdmit`` on a terminal, then ``lares rite kukulu`` picks up from here"
   }
   if (-not $stays) { $script:Rebuilding = $true; UpVerb @() }
-  if ($PulamaMode) {
-    if ($admit) {
-      [Console]::Error.WriteLine('lares-container: rebuild: the pūlama admits the image; it reads your route on this terminal')
-      & docker compose @Base --profile pulama exec (PulamaSvc) node $PulamaMain admit
-      if ($LASTEXITCODE -ne 0) { Die 'the pūlama admitted nothing (above); the vessel stands at the floor: `tools/lares-container.ps1 pulama admit`, then `tools/lares-container.ps1 wear`' }
-    }
-    if ($stays) { DialOrName }
-    else {
-      if ((DetachedWear @()) -ne 0) { Die 'the vessel did not open (above); read it with `tools/lares-container.ps1 pulama status`, then `tools/lares-container.ps1 wear`' }
-      if (NoneWorn) { WearLastFace }
-    }
-  } elseif ($stays) { DialOrName }
+  if ($admit) {
+    [Console]::Error.WriteLine('lares-container: rebuild: the pūlama admits the image; it reads your route on this terminal')
+    & docker compose @Base --profile pulama exec (PulamaSvc) node $PulamaMain admit
+    if ($LASTEXITCODE -ne 0) { Die 'the pūlama admitted nothing (above); the vessel stands at the floor: `tools/lares-container.ps1 pulama admit`, then `tools/lares-container.ps1 wear`' }
+  }
+  if ($stays) { DialOrName }
+  else {
+    if ((DetachedWear @()) -ne 0) { Die 'the vessel did not open (above); read it with `tools/lares-container.ps1 pulama status`, then `tools/lares-container.ps1 wear`' }
+    if (NoneWorn) { WearLastFace }
+  }
   if ($script:KeepLater -and (Test-Path -LiteralPath (KeepOwedMark))) { $script:KeepSaid = 'owed; it runs after the rite lands its halves' }
   else { KeepAfterRaise }
   $worn = $script:Wore -replace '^h', ''
@@ -1698,7 +1669,6 @@ switch ($verb) {
   'keeper-stand' {
     # THE RITE'S STEP BEFORE ITS OFFER (the keeper tally): a successor keeper stands beside the lit one and offers its key.
     if ($rest.Count -gt 0) { Die 'keeper-stand takes no argument' }
-    if (-not $PulamaMode) { Die 'keeper-stand needs LARES_PULAMA=1' }
     KeeperStand
   }
   'vessel-image' {
@@ -1714,7 +1684,6 @@ switch ($verb) {
   }
   'down'  { DownVessel $rest }
   'pulama' {
-    if (-not $PulamaMode) { Die "pulama needs LARES_PULAMA=1 in the environment or $EnvFile" }
     $sub = if ($rest.Count -gt 0) { $rest[0] } else { '' }
     switch ($sub) {
       'down' { Compose @('--profile', 'pulama', 'stop', 'pulama', 'pulama-b') }
@@ -1933,18 +1902,13 @@ switch ($verb) {
   }
   'found' {
     EnsureHouse
-    if ($PulamaMode) {
-      # THE FOUNDING RUNS UNDER THE PŪLAMA'S CUSTODY (operator ruling 2026-12-09): the keeper stands unlit and hears the image, then
-      # the founding verb runs inside the keeper's container on this terminal, reads the route ONCE, seals the vessel and every face
-      # it names, and lights the keeper by that same route at its hand door, so `up` asks nothing. No vessel stands meanwhile.
-      if (HasRunningVessel) { Die 'a founding runs with no vessel standing; run lares-container.ps1 down first (nothing founded)' }
-      if (-not $Tty) { Die 'the founding reads your route on a terminal inside the pūlama; run it on one (nothing founded)' }
-      StandPulama
-      Compose (@('--profile', 'pulama', 'exec') + $PassEnv + @((PulamaSvc), 'node', $Cli, 'found', 'skip-build=true', 'root=/lar', 'genesis=/app/genesis') + $rest)
-    }
-    else {
-      Act 'run' (@('--profile', 'offline', 'run', '--rm', '--name', $RunName) + $PassEnv + $NoTty + @('offline', 'found', 'skip-build=true', 'root=/lar', 'genesis=/app/genesis') + $rest)
-    }
+    # THE FOUNDING RUNS UNDER THE PŪLAMA'S CUSTODY (operator ruling 2026-12-09): the keeper stands unlit and hears the image, then
+    # the founding verb runs inside the keeper's container on this terminal, reads the route ONCE, seals the vessel and every face
+    # it names, and lights the keeper by that same route at its hand door, so `up` asks nothing. No vessel stands meanwhile.
+    if (HasRunningVessel) { Die 'a founding runs with no vessel standing; run lares-container.ps1 down first (nothing founded)' }
+    if (-not $Tty) { Die 'the founding reads your route on a terminal inside the pūlama; run it on one (nothing founded)' }
+    StandPulama
+    Compose (@('--profile', 'pulama', 'exec') + $PassEnv + @((PulamaSvc), 'node', $Cli, 'found', 'skip-build=true', 'root=/lar', 'genesis=/app/genesis') + $rest)
   }
   'vessel' {
     $observing = $rest -contains 'observe=true'
@@ -1974,9 +1938,9 @@ switch ($verb) {
   'lei' {
     # The lei hand door under a pūlama (#269): the vessel reads the act's terms, the pūlama reads the route on this terminal
     # and signs one record, the vessel lands it. The signing's terminal output shows as it runs; the answer is the last object
-    # it prints, from its opening brace at the line's start to the end, joined onto one line. A signing that answers no record lands nothing. Without a pūlama, every lei act routes as before.
+    # it prints, from its opening brace at the line's start to the end, joined onto one line. A signing that answers no record lands nothing.
     $sub = if ($rest.Count -gt 0) { $rest[0] } else { '' }
-    if ($PulamaMode -and $sub -in @('kui', 'restring', 'unstring')) {
+    if ($sub -in @('kui', 'restring', 'unstring')) {
       if (-not $script:Tty) { Die 'lei under a pūlama reads its route on a terminal; run it on one (nothing signed)' }
       $terms = ($null | & docker compose @Base exec @PassEnv -T lares node $Cli lei terms @rest) -join ''
       if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -1999,7 +1963,7 @@ switch ($verb) {
     # A kahua hand act under a pūlama, in the lei pattern: `kahua lift|withdraw|carry …` reads the terms in the vessel on this
     # terminal (`terms=true`: the preview, the digest typed back, then one `{"face":…}` line), the pūlama checks it, reads the route
     # here and its face root signs that one record (`sign`), and the vessel lands it (`land=`) over the act it builds afresh.
-    if ($PulamaMode -and $rest.Count -ge 1 -and @('lift', 'withdraw', 'carry') -contains $rest[0] -and -not ($rest | Where-Object { $_ -like 'terms=*' -or $_ -like 'land=*' })) {
+    if ($rest.Count -ge 1 -and @('lift', 'withdraw', 'carry') -contains $rest[0] -and -not ($rest | Where-Object { $_ -like 'terms=*' -or $_ -like 'land=*' })) {
       if (-not $script:Tty) { Die "kahua $($rest[0]) under a pūlama reads its route on a terminal; run it on one (nothing signed)" }
       $terms = ''
       & docker compose @Base exec --no-TTY=false @PassEnv lares node $Cli kahua @rest terms=true | ForEach-Object {
@@ -2025,8 +1989,8 @@ switch ($verb) {
     # The offering's signature under a pūlama, in the lei pattern: the vessel holds no face root, so `nexus publish plugins …
     # apply=true` reads the terms in the vessel (`terms=true`), the pūlama reads the route on this terminal and its face root signs
     # that one descriptor (`publish`), and the vessel lands the signed offering over the same source (`land=`). A signing that
-    # answers no offering lands nothing. Without a pūlama, or without apply=true, every nexus act routes as before.
-    if ($PulamaMode -and $rest.Count -ge 2 -and $rest[0] -eq 'publish' -and $rest[1] -eq 'plugins' -and ($rest -contains 'apply=true')) {
+    # answers no offering lands nothing. Without apply=true, every nexus act routes as any CLI verb does.
+    if ($rest.Count -ge 2 -and $rest[0] -eq 'publish' -and $rest[1] -eq 'plugins' -and ($rest -contains 'apply=true')) {
       if (-not $script:Tty) { Die 'nexus publish under a pūlama reads its route on a terminal; run it on one (nothing signed)' }
       $line = @($rest | Where-Object { $_ -ne 'apply=true' })
       $terms = ($null | & docker compose @Base exec @PassEnv -T lares node $Cli nexus @line terms=true) -join ''
@@ -2049,25 +2013,23 @@ switch ($verb) {
     # the lit set; a wear that landed names the face the operator wears, which the shim keeps for the next stand. Under a pūlama
     # the CLI runs detached from this terminal: the route goes to the pūlama (its light at `up`), never into a vessel's prompt.
     $face = @($rest | Where-Object { $_ -match '^[0-9]+$' } | Select-Object -First 1)
-    if ($PulamaMode) {
-      if (-not (HasRunningVessel)) { Die 'wear under a pūlama needs a standing vessel; run up' }
-      $rc = DetachedWear @($rest)
-      if ($rc -ne 0) { exit $rc }
-      # A bare wear under a pūlama dials alone and can leave faces lit and none worn: the shim wears the last one.
-      if ($face.Count -eq 0 -and (NoneWorn)) { WearLastFace }
-    } else { RouteCli (@($verb) + $rest) $true }
+    if (-not (HasRunningVessel)) { Die 'wear under a pūlama needs a standing vessel; run up' }
+    $rc = DetachedWear @($rest)
+    if ($rc -ne 0) { exit $rc }
+    # A bare wear under a pūlama dials alone and can leave faces lit and none worn: the shim wears the last one.
+    if ($face.Count -eq 0 -and (NoneWorn)) { WearLastFace }
     if ($face.Count -gt 0) { RememberWornFace @("face=$($face[0])") }
   }
   'persona' {
     # A FACE AFTER THE FOUNDING FOUNDS AT THE KEEPER (operator ruling 2026-12-09), as the sh twin walks it: under the pūlama the vessel
     # never sees a route, so `persona new N` for a face no custody stands for founds inside the keeper first (your route once), the
     # keeper lights and admits it, `up` stands the vessel with no prompt, and the vessel's `persona new` names and pours it.
-    if ($PulamaMode -and $rest.Count -ge 2 -and $rest[0] -eq 'new' -and [string]$rest[1] -match '^[0-9]+$') {
+    if ($rest.Count -ge 2 -and $rest[0] -eq 'new' -and [string]$rest[1] -match '^[0-9]+$') {
       $n = [int]$rest[1]
       $name = ($rest | Where-Object { $_ -like 'name=*' } | Select-Object -Last 1)
       $indexPath = Join-Path (Join-Path (Join-Path $House 'hearth') 'identity') 'face-index.json'
       $stands = $false
-      try { $faces = (Get-Content -LiteralPath $indexPath -Raw | ConvertFrom-Json).faces; $stands = ($n -lt @($faces).Count) -and [bool]@($faces)[$n].fcid } catch { $stands = $false }
+      try { $faces = (Get-Content -LiteralPath $indexPath -Raw | ConvertFrom-Json).faces; $stands = ($n -lt @($faces).Count) -and [bool]@($faces)[$n].custodyId } catch { $stands = $false }
       if (-not $stands) {
         if (-not $name) { Die "persona new $n needs the face's private label: name='<pet>' (nothing founded)" }
         if (-not $Tty) { Die "face h$n founds at the pūlama on your terminal (your route once); run lares-container.ps1 persona new $n name=<pet> on one (nothing founded)" }

@@ -40,7 +40,7 @@ import { mintRandomId } from "./entropy-door.js";
 // ── ACTION verb set ────────────────────────────────────────────────────────
 
 /**
- * The single tagged base every verb-membership set derives from by filter — one row per
+ * The single tagged base every verb-membership set derives from by filter — one entry per
  * ACTION verb, ALL-CAPS by convention. A single table keeps ACTION_VERBS / TRANSFER_VERBS /
  * BAG_VERBS from drifting out of step as three independently hand-typed lists would (a verb
  * added to ACTION_VERBS but forgotten in TRANSFER_VERBS would silently fall through isTransferVerb).

@@ -4,7 +4,7 @@
  * authority. A session wearing another lit face that asks one refuses `chore-face-not-mounted`, naming both faces, and
  * nothing places; the AI seat naming another lit face on the maintenance frame refuses the same way. A chore asked under
  * the mount places and its answer carries the receipt mark (`ChoreReceiptMark`: the acting face, the asker's hand, its session).
- * Reads keep their path, and a place row acts as the place.
+ * Reads keep their path, and a place tiddler acts as the place.
  */
 import { CHORE_FREE_VERBS } from "../src/chore-face.js";
 import { afterEach, expect, test, vi } from "vitest";
@@ -149,7 +149,7 @@ test("RED RT1: the AI seat naming lent h1 on the maintenance frame for a tiddler
   expect(v.placed).toEqual([]);
 });
 
-test("RED (yin-collapse#17, the kahua stage by put): the put that stages a row into a face's local canon (bag daemon-<F>, because canon-copy-up) for a face the vessel does not mount refuses chore-face-not-mounted, from a session and from the seat; CONTROL: from the mount it places", async () => {
+test("RED (yin-collapse#17, the kahua stage by put): the put that stages a tiddler into a face's local canon (bag daemon-<F>, because canon-copy-up) for a face the vessel does not mount refuses chore-face-not-mounted, from a session and from the seat; CONTROL: from the mount it places", async () => {
   const v = await stand();
   const STAGE = { bag: "daemon-6f1c2b9e-4d3a-4e5f-8a7b-0c1d2e3f4a5b", because: "canon-copy-up", title: "memo", text: "body" };
   const env = await v.open("h1");
@@ -179,7 +179,7 @@ test("CONTROL: the AI seat's tiddler write naming no face, or naming the mount, 
   expect(v.placed.map((p) => p.verb)).toEqual(["tiddler-put", "tiddler-put"]);
 });
 
-test("CONTROL: reads keep their path from the h1 session (a meme read, a recall), and a place row acts as the place", async () => {
+test("CONTROL: reads keep their path from the h1 session (a meme read, a recall), and a place tiddler acts as the place", async () => {
   const v = await stand();
   const env = await v.open("h1");
   for (const verb of ["tiddler-get", "recall", "floor-status"]) {
@@ -213,11 +213,19 @@ test("RED: a frame naming its own asker never chooses it: an unmarked line claim
 
 test("RED: a session's call places with the session's own hand; CONTROL: a read from the session places with it too", async () => {
   const v = await stand();
-  const opened = await v.peer.ask({ op: "session:open", requestId: "open-tab", faceRef: "h0", hand: "tab" });
+  const opened = await v.peer.ask({ op: "session:open", requestId: "open-cli", faceRef: "h0", hand: "cli" });
   const env = { ownerEpoch: opened["ownerEpoch"], sessionId: opened["sessionId"], generation: opened["generation"], faceRef: opened["faceRef"] };
   await v.peer.ask({ op: "session:call", ...env, requestId: "put-hand", verb: "tiddler-put", args: MEME });
   await v.peer.ask({ op: "session:call", ...env, requestId: "read-hand", verb: "tiddler-get", args: {} });
-  expect(v.placed.map(askerOf)).toEqual(["tab", "tab"]);
+  expect(v.placed.map(askerOf)).toEqual(["cli", "cli"]);
+});
+
+test("RED (glass-hands): a session naming hand tab books no asker on its own word: its calls place with none (a hand act reads hand-unattested)", async () => {
+  const v = await stand();
+  const opened = await v.peer.ask({ op: "session:open", requestId: "open-tab", faceRef: "h0", hand: "tab" });
+  const env = { ownerEpoch: opened["ownerEpoch"], sessionId: opened["sessionId"], generation: opened["generation"], faceRef: opened["faceRef"] };
+  await v.peer.ask({ op: "session:call", ...env, requestId: "put-tab", verb: "tiddler-put", args: MEME });
+  expect(v.placed.map(askerOf)).toEqual([undefined]);
 });
 
 // THE MARK RESTS WITH THE WRITE (T4-5): the chore mark rides the placement into the durable outcome, and a receipt read on a

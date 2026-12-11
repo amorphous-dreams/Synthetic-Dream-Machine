@@ -5,7 +5,7 @@
  *
  * Proven: a release lands and reads back as the chain's head; a second release links to the first by `prior`;
  * CONTROLS: an approval over other bytes, an approval of another surface, a vessel that holds no seat, a manifest
- * already at the head and a chain left `unsettled` each refuse BEFORE a row lands.
+ * already at the head and a chain left `unsettled` each refuse BEFORE an entry lands.
 
  */
 import { seatSuiteWard } from "./support/scratch-custody-setup.js";
@@ -118,7 +118,7 @@ const standing = (index: number, known: Map<string, Uint8Array>) =>
   withRoot(index, (repo) => runFloorReleaseStanding({ repo, sealHome: larSealHome(), manifestBytesOf: (cid) => known.get(cid) ?? null }));
 
 describe("a release names a floor this hearth holds whole", () => {
-  it("a floor missing a bag, its plugins offering or an offered blob refuses, staging nothing, before any row lands; the whole floor lands (CONTROL)", async () => {
+  it("a floor missing a bag, its plugins offering or an offered blob refuses, staging nothing, before any entry lands; the whole floor lands (CONTROL)", async () => {
     process.env["LAR_ROOT"] = roots[0]!;
     const cas = casOf();
     const f = await wholeFloor("floor-manifest.json", "whole");
@@ -164,7 +164,7 @@ describe("a one-seat hearth publishes its floor release", () => {
     expect(second.release.body.prior).toBe(first.release.cid);
     const head = await standing(0, known);
     expect(head).toMatchObject({ standing: "released", head: { cid: second.release.cid } });
-    // The row rests on the publication board under the release's own CID, and never in the mirrored crossroads document.
+    // The entry rests on the publication board under the release's own CID, and never in the mirrored crossroads document.
     await withRoot(0, async (repo) => {
       const island = nodeNexusIsland({ ownVesselKey: await loadVesselVerifyingKey(), sealHome: larSealHome() });
       const board = await materializeSharedLarDoc(repo, publicationDocUrl(island), "board:publication");
@@ -174,7 +174,7 @@ describe("a one-seat hearth publishes its floor release", () => {
     });
   });
 
-  it("CONTROLS: other bytes, another surface, no seat and a repeated head each refuse, and no row lands", async () => {
+  it("CONTROLS: other bytes, another surface, no seat and a repeated head each refuse, and no entry lands", async () => {
     process.env["LAR_ROOT"] = roots[0]!;
     const one = await manifestFile("c1.json", "control-1");
     const other = await manifestFile("c2.json", "control-2");

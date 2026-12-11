@@ -26,8 +26,8 @@ const stand = async (fill: number, eventStore = new InMemoryEventStore(), archiv
   return p;
 };
 const memoryLedger = (): BagDocLedger => {
-  const rows = new Map<string, string>();
-  return { get: async (bag) => rows.get(bag) ?? null, put: async (bag, docId) => { rows.set(bag, docId); } };
+  const entries = new Map<string, string>();
+  return { get: async (bag) => entries.get(bag) ?? null, put: async (bag, docId) => { entries.set(bag, docId); } };
 };
 
 describe("a share grant adopts the bag on the grantee", () => {

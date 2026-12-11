@@ -24,7 +24,7 @@
  * window between the claim and the verb channel's open belongs to `owned-store`'s own vectors, which hold it.
  *
  * THE PROBE RIDES THE STORE DOOR. `lares nexus kapae list=true` reads the antigen board through the store's door
- * table and opens no sealed row, so it answers at the floor too. `lares host` and `lares walk` ride the custody
+ * table and opens no sealed record, so it answers at the floor too. `lares host` and `lares walk` ride the custody
  * door, a second channel that proves nothing about who holds the store.
  */
 import { afterAll, describe, expect, test } from "vitest";

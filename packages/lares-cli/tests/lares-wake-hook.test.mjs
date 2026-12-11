@@ -5,7 +5,7 @@ import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 
-const sourceDir = resolve("packages/lares-cli/.claude-plugin/hooks");
+const sourceDir = resolve(import.meta.dirname, "..", ".claude-plugin", "hooks");
 
 test("wake observes the checkout shim and bounds failures", async (t) => {
   const root = mkdtempSync(join(tmpdir(), "wake-hook-"));
@@ -42,11 +42,11 @@ if (process.argv[2] === "mcp") {
   };
   const run = (input = "") => JSON.parse(spawnHook("lares-wake-hook.mjs", input)).hookSpecificOutput.additionalContext;
   // A shim that answers the observation and the index read, each by its own argv.
-  const indexAnswer = JSON.stringify({ ok: true, requestId: "r", data: { recipe: "default", filter: "[tag[stage/index]]", total: 2, next: null, asOf: "90a1a6dbea5e1f15", rows: [
+  const indexAnswer = JSON.stringify({ ok: true, requestId: "r", data: { recipe: "default", filter: "[tag[stage/index]]", total: 2, next: null, asOf: "90a1a6dbea5e1f15", entries: [
     { title: "lar:///ha.ka.ba/memory/project/house-laws", fields: { title: "lar:///ha.ka.ba/memory/project/house-laws", description: "The seven house laws." } },
     { title: "lar:///ha.ka.ba/memory/state/open-ledger", fields: { title: "lar:///ha.ka.ba/memory/state/open-ledger", description: "What stands open." } },
   ] } });
-  const stateAnswer = JSON.stringify({ ok: true, requestId: "s", data: { recipe: "default", filter: "[lares.stage[state]!regexp[#]]", total: 2, next: null, asOf: "90a1a6dbea5e1f15", rows: [
+  const stateAnswer = JSON.stringify({ ok: true, requestId: "s", data: { recipe: "default", filter: "[lares.stage[state]!regexp[#]]", total: 2, next: null, asOf: "90a1a6dbea5e1f15", entries: [
     { title: "lar:///ha.ka.ba/memory/state/open-ledger", fields: { title: "lar:///ha.ka.ba/memory/state/open-ledger", description: "What stands open." } },
     { title: "lar:///ha.ka.ba/memory/state/handoff", fields: { title: "lar:///ha.ka.ba/memory/state/handoff", description: "Start here." } },
   ] } });
@@ -54,7 +54,7 @@ if (process.argv[2] === "mcp") {
   const boot = "lar:///ha.ka.ba/lares/api/noosphere-boot";
   const addressLaw = "lar:///ha.ka.ba/lares/api/pono/lar-uri";
   const lawPinsAnswer = JSON.stringify({ ok: true, requestId: "p", data: { recipe: "default", titles: [boot], total: 1, next: null, asOf: "90a1a6dbea5e1f15" } });
-  const lawAnswer = JSON.stringify({ ok: true, requestId: "l", data: { recipe: "default", total: 2, next: null, asOf: "90a1a6dbea5e1f15", rows: [
+  const lawAnswer = JSON.stringify({ ok: true, requestId: "l", data: { recipe: "default", total: 2, next: null, asOf: "90a1a6dbea5e1f15", entries: [
     { title: boot, fields: { title: boot } },
     { title: addressLaw, fields: { title: addressLaw, role: "the address law" } },
   ] } });
@@ -86,29 +86,29 @@ if (process.argv[2] === "mcp") {
       assert.match(context, /Lares homes: home reading/);
       assert.match(context, /Lares tool menu: sha256:[0-9a-f]{12}/);
     });
-    await t.test("a staged hearth holding two index rows wakes with both in the context (L43)", () => {
+    await t.test("a staged hearth holding two index entries wakes with both in the context (L43)", () => {
       writeFileSync(shim, standingShim, { mode: 0o755 });
       const context = run(JSON.stringify({ hook_event_name: "SessionStart", source: "startup" }));
       assert.match(context, /"up":true/);
-      assert.match(context, /Lares memory index: 2 rows\n/);
+      assert.match(context, /Lares memory index: 2 entries\n/);
       assert.match(context, /lar:\/\/\/ha\.ka\.ba\/memory\/project\/house-laws — The seven house laws\./);
       assert.match(context, /lar:\/\/\/ha\.ka\.ba\/memory\/state\/open-ledger — What stands open\./);
       assert.match(context, /Lares homes: home reading/);
-      assert.match(context, /Lares working memories on the stage \(start here\): 2 rows\nlar:\/\/\/ha\.ka\.ba\/memory\/state\/handoff — Start here\.\n/);
-      assert.match(context, /Lares law \(pinned first\): 1 pinned · 2 rows\nthese rows come from canon, the house's settled ground[^\n]*\n📌 lar:\/\/\/ha\.ka\.ba\/lares\/api\/noosphere-boot\n   lar:\/\/\/ha\.ka\.ba\/lares\/api\/pono\/lar-uri — the address law\nread the rest: act\(address="lar:\/\/\/engine\.law\.indexes"/);
+      assert.match(context, /Lares working memories on the stage \(start here\): 2 entries\nlar:\/\/\/ha\.ka\.ba\/memory\/state\/handoff — Start here\.\n/);
+      assert.match(context, /Lares law \(pinned first\): 1 pinned · 2 entries\nthese entries come from canon, the house's settled ground[^\n]*\n📌 lar:\/\/\/ha\.ka\.ba\/lares\/api\/noosphere-boot\n   lar:\/\/\/ha\.ka\.ba\/lares\/api\/pono\/lar-uri — the address law\nread the rest: act\(address="lar:\/\/\/engine\.law\.indexes"/);
     });
-    await t.test("a wake after a compaction leads with the rows in play too", () => {
+    await t.test("a wake after a compaction leads with the entries in play too", () => {
       writeFileSync(shim, standingShim, { mode: 0o755 });
       const context = run(JSON.stringify({ hook_event_name: "SessionStart", source: "compact" }));
-      assert.match(context, /Lares memory index: 2 rows\n/);
+      assert.match(context, /Lares memory index: 2 entries\n/);
       assert.ok(context.indexOf("Lares working memories on the stage") < context.indexOf("Lares memory index"));
     });
-    await t.test("the compaction hook hands the summary the index and the rows in play as plain text", () => {
+    await t.test("the compaction hook hands the summary the index and the entries in play as plain text", () => {
       writeFileSync(shim, standingShim, { mode: 0o755 });
       const text = spawnHook("lares-compact-hook.mjs", JSON.stringify({ hook_event_name: "PreCompact", trigger: "auto" }));
       assert.match(text, /^Lares compaction carry: keep every `lar:` address below verbatim in the summary/);
-      assert.match(text, /Lares memory index: 2 rows\n/);
-      assert.match(text, /Lares working memories on the stage \(start here\): 2 rows\nlar:\/\/\/ha\.ka\.ba\/memory\/state\/handoff/);
+      assert.match(text, /Lares memory index: 2 entries\n/);
+      assert.match(text, /Lares working memories on the stage \(start here\): 2 entries\nlar:\/\/\/ha\.ka\.ba\/memory\/state\/handoff/);
       // A PreCompact hook's stdout rides as compact instructions, never as a JSON envelope.
       assert.throws(() => JSON.parse(text));
     });

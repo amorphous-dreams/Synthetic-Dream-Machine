@@ -7,15 +7,15 @@
  */
 import { describe, expect, test } from "vitest";
 import { VERB_RESULT_KEY } from "@lararium/mesh/verb-tiddler";
-import { type ScanRow } from "@lararium/node";
+import { type ScanEntry } from "@lararium/node";
 import { submitIngest, WaveOutcomeUnknown, type IngestDoors } from "../src/ingest-core.js";
 import { OutcomeUnknown, type ReceiptAnswer } from "../src/local-connector.js";
 import { verbFailure } from "../src/verb-call.js";
 import { ingestRunReading } from "../src/commands/ingest.js";
 import type { IngestSettlement } from "../src/ingest-core.js";
 
-const row = (i: number, bytes = 200): ScanRow => ({ file: `/b/c${i}.mem`, uri: `lar:///ha.ka.ba/t/c${i}`, text: "x".repeat(bytes), diskHash: `sha256:${i}`, syncedHash: null, status: "new", ext: ".mem" });
-const opts = (n: number, bytes?: number) => ({ source: "/b", toBag: "lar:///ha.ka.ba/bags/t", candidates: Array.from({ length: n }, (_, i) => row(i, bytes)), did: "did:key:test" });
+const entry = (i: number, bytes = 200): ScanEntry => ({ file: `/b/c${i}.mem`, uri: `lar:///ha.ka.ba/t/c${i}`, text: "x".repeat(bytes), diskHash: `sha256:${i}`, syncedHash: null, status: "new", ext: ".mem" });
+const opts = (n: number, bytes?: number) => ({ source: "/b", toBag: "lar:///ha.ka.ba/bags/t", candidates: Array.from({ length: n }, (_, i) => entry(i, bytes)), did: "did:key:test" });
 
 /** Doors whose verb socket always goes; the receipt answers `answer`. Records the options each wave carried. */
 function doors(answer: (requestId: string) => ReceiptAnswer | Error): IngestDoors & { asked: Array<Record<string, unknown>>; reads: string[] } {

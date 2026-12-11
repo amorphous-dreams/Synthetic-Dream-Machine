@@ -13,7 +13,7 @@
  *            burns. CONTROL: at a bare floor the typed phrase alone passes and burns, and no proof runs.
  *   G3       NO TALLY STANDS: any number of wrong tries leaves the gate as it stood, and the right passphrase then passes.
  *            The gate reads no clock and writes no record.
- *   G4       UNVERIFIABLE CUSTODY (sealed rows and no tree that reads) takes the typed phrase, under its own demand's name,
+ *   G4       UNVERIFIABLE CUSTODY (sealed records and no tree that reads) takes the typed phrase, under its own demand's name,
  *            and asks no proof. CONTROL: one readable tree turns the same store to `held`.
  *   G5       THE DEMAND IS READ AFRESH: custody that changed while the form stood refuses `gate-demand-moved` and passes
  *            nothing; a tree that stopped reading mid-proof reads the same.
@@ -63,7 +63,7 @@ function place() {
   return { env, log, said, signals, origin };
 }
 
-/** Custody at rest, as the gate reads it: the stores' rows, how many trees read, and the one passphrase that opens. */
+/** Custody at rest, as the gate reads it: the stores' records, how many trees read, and the one passphrase that opens. */
 function custody(state: { trees: number; sealed: number; readable: number; opens?: string }) {
   const proofs: string[] = [];
   const env: GateEnv = {
@@ -142,7 +142,7 @@ test("G3 no tally stands: many wrong tries leave the gate as it stood, the right
 });
 
 test("G4 unverifiable custody takes the typed phrase under its own name and asks no proof; CONTROL: one readable tree reads held", async () => {
-  // Sealed rows, no tree: torn. And a tree row that does not read.
+  // Sealed records, no tree: torn. And a tree record that does not read.
   for (const state of [{ trees: 0, sealed: 2, readable: 0 }, { trees: 1, sealed: 2, readable: 0 }]) {
     const torn = custody(state);
     expect((await readGateStanding(torn.env)).standing).toBe("unverifiable");
@@ -228,7 +228,7 @@ test("G9 the page's two doors raise one ask, and its words name the gate", () =>
   const doc = document.implementation.createHTMLDocument("page");
   const record = storageOf({}).storage;
   const opened: string[] = [];
-  // The console door's row and the page's own control both call `paintResetAsk` (`main.ts`): a second call answers the standing ask.
+  // The console door's record and the page's own control both call `paintResetAsk` (`main.ts`): a second call answers the standing ask.
   const fromConsole = paintResetAsk(doc, () => ASK, (askId) => { opened.push(askId); }, record);
   const fromControl = paintResetAsk(doc, () => "00000000-0000-4000-8000-0000000000bb", (askId) => { opened.push(askId); }, record);
   expect(fromControl).toBe(fromConsole);

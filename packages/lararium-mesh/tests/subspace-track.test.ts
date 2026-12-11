@@ -35,7 +35,7 @@ const S1: MeshCoupling = {
 
 const b0 = couplingBoundary(S0, { k: 1 });
 const b1 = couplingBoundary(S1, { k: 1 });
-const col = (W: readonly (readonly number[])[]): number[] => W.map((row) => row[0] ?? 0); // n×1 → length-n
+const col = (W: readonly (readonly number[])[]): number[] => W.map((vector) => vector[0] ?? 0); // n×1 → length-n
 const w0 = col(b0.Wstar);
 const w1 = col(b1.Wstar);
 // a frame in a regime: unit-magnitude along that regime's smooth mode + small deterministic noise.
@@ -99,7 +99,7 @@ describe("subspace-track — streaming parity (recovers the batch subspace)", ()
     // Init tilted well off Wstar₀ (but not orthogonal — GROUSE needs overlap to gain traction).
     const raw = w0.map((v, i) => v + [0.5, -0.5, 0.4, -0.3][i]!);
     const nrm = Math.sqrt(raw.reduce((s, v) => s + v * v, 0));
-    const init = raw.map((v) => [v / nrm]); // row-major n×1
+    const init = raw.map((v) => [v / nrm]); // nested-array n×1
     const startAngle = subspaceDistance(init, b0.Wstar);
     expect(startAngle).toBeGreaterThan(0.3); // the init genuinely differs from the batch answer
 

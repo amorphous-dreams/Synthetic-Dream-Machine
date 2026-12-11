@@ -7,7 +7,7 @@
  * TiddlyWiki filter whose titles head the index (seeded: the boot seed, then the Mu family). A plain title list reads as a
  * filter too, so a pin stands as one `[[title]]` run and an unpin as one `-[[title]]` run.
  *
- * ONLY CANON PRINTS. Every surface reads the index into an agent's context, so a row stands only where the record the wiki
+ * ONLY CANON PRINTS. Every surface reads the index into an agent's context, so an entry stands only where the record the wiki
  * answers for its title rests in a canon layer ({@link LAW_CANON_BAG_PATTERN}: the oracle floor, the system canon bags) and
  * its title reads as one `lar:` address with no whitespace ({@link LAW_TITLE_PATTERN}). A record a face writes into its
  * working layer, a law title included (its copy shadows the canon record), never reaches the index; a pin naming one
@@ -39,7 +39,7 @@ export const LAW_MU_ROOT = "lar:///ha.ka.ba/lares/api/mu";
 
 /** The seeded pin set: the boot seed, the Mu root, then every Mu member root, derived by address and sorted by title. */
 export const LAW_PINS_DEFAULT = `[[${LAW_BOOT_SEED}]] [[${LAW_MU_ROOT}]] [prefix[${LAW_MU_ROOT}/]!regexp[#]sort[title]]`;
-/** The layers a law row's record may rest in: the oracle floor and the system canon bags (`SYSTEM_CANON_SLUGS`). */
+/** The layers a law entry's record may rest in: the oracle floor and the system canon bags (`SYSTEM_CANON_SLUGS`). */
 export const LAW_CANON_BAG_PATTERN = "^lar:///ha\\.ka\\.ba/bags/(floor|lares|lararium)$";
 
 // The filters read as calls: the function bodies stand in the canon carrier `lar:///ha.ka.ba/lares/api/filters` (what makes a

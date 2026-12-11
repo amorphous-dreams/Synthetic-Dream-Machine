@@ -6,7 +6,7 @@
  * (The file rides the `vessel-host` project for its wasm plugin and its `@lararium/browser` import; it stands no host.)
  *
  *   H1 RED   CUSTODY STANDING AND LOCKED: the gate reads `held`; the typed phrase and a wrong passphrase each refuse
- *            `no-slot-opens`, the store's every row reads byte-identical after both, and the database still stands; the right
+ *            `no-slot-opens`, the store's every record reads byte-identical after both, and the database still stands; the right
  *            passphrase passes and its pass burns the store (the origin names it no longer).
  *            CONTROL: the store's own status read `sealed` and locked while the gate answered.
  *   H2       LOCKED AND UNLOCKED READ THE SAME: the same store, sealed and still unlocked on this thread, draws the same
@@ -39,7 +39,7 @@ const ROUTE = { kind: "passphrase", passphrase: PASSPHRASE } as const;
 const fresh = (): string => `lares:gate-${crypto.randomUUID()}`;
 const refusalOf = async (work: Promise<unknown>): Promise<string> => { const e = await work.catch((err: unknown) => err); expect(e, String(e)).toBeInstanceOf(GateRefused); return (e as GateRefused).refusal; };
 
-/** Every keystore row as its bytes or JSON, so a refusal can prove it wrote nothing. */
+/** Every keystore record as its bytes or JSON, so a refusal can prove it wrote nothing. */
 async function census(idbName: string): Promise<Record<string, string>> {
   const db = await openVesselIdb(idbName);
   try {
@@ -92,7 +92,7 @@ test("H1 RED custody standing and locked: the typed phrase and a wrong passphras
     await refused(passCriticalGate(RESET_PROCEDURE, gate.env, { value: wrongGuess }, "passphrase")),
   ];
   expect(refusals.map((r) => r.refusal)).toEqual(["no-slot-opens", "no-slot-opens"]);
-  expect(await census(idbName), "neither refusal wrote a row").toEqual(before);
+  expect(await census(idbName), "neither refusal wrote a record").toEqual(before);
   expect(await stands(idbName), "nothing burned").toBe(true);
   expect(burn.signals, "no tab was told to stand down").toEqual([]);
   expect(await readBrowserCustody(idbName), "the gate unlocked nothing").toMatchObject({ reading: "sealed", unlocked: false });

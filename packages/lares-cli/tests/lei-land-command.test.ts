@@ -3,7 +3,7 @@
  *
  * Under a pūlama the hand strings, restrings and unstrings a lei at the pūlama's hand door, sign-only; the answer it prints
  * carries the signed record and its face, or (one stringing for every open face) one such answer per face. `lei land` plans the
- * rows that land them: a lei rides the kui row (a restring too, after the tip it names), an unstring the unstring row, each
+ * entries that land them: a lei rides the kui entry (a restring too, after the tip it names), an unstring the unstring entry, each
  * carrying the record as `signed`, so the vessel asks no route. The plan alone runs here: no vessel stands. Every red pairs with
  * a CONTROL. Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness
  */
@@ -17,8 +17,8 @@ const land = (...line: string[]) => leiLandPlans(parseArgs(["lei", "land", ...li
 const lei = { body: { act: "lei", group: "g", rite: "kukulu", branch: "main", after: null, reach: "wide", returns: 2, kind: "lar.swarm.act" }, signer: "a".repeat(64), sig: "s" };
 const unstrung = { body: { act: "lei-unstrung", group: "g", rite: "kukulu", branch: "main", lei: CID, kind: "lar.swarm.act" }, signer: "a".repeat(64), sig: "s" };
 
-describe("lares lei land plans the rows that land hand records", () => {
-  it("RED: the pūlama's answer lands by the kui row with its face, an unstring by the unstring row, and a bare record with --face; CONTROL: kui plans as it stood", () => {
+describe("lares lei land plans the entries that land hand records", () => {
+  it("RED: the pūlama's answer lands by the kui entry with its face, an unstring by the unstring entry, and a bare record with --face; CONTROL: kui plans as it stood", () => {
     expect(plan("kui", "rite=push", "branch=feature/x", "returns=3")).toEqual({ verb: "swarm-lei-kui", args: { rite: "push", branch: "feature/x", returns: 3, after: null } });
     expect(land(JSON.stringify({ op: "lei", act: "kui", reading: "signed", face: 2, record: lei, cid: CID }))).toEqual({ plans: [{ verb: "swarm-lei-kui", args: { signed: lei, face: 2 } }] });
     expect(land(JSON.stringify({ op: "lei", act: "restring", reading: "signed", face: 0, record: lei, restrung: CID }))).toEqual({ plans: [{ verb: "swarm-lei-kui", args: { signed: lei, face: 0 } }] });

@@ -38,7 +38,7 @@ test("sessionSign reads grants only on a signing reply (a refusal reads refused)
   assert.equal(outcomeOf("sessionSign", undefined), "silent");
 });
 
-test("CONTROL: the stand-in record counts each call against the open row, and a call after the row closed reads late", async () => {
+test("CONTROL: the stand-in record counts each call against the open entry, and a call after the entry closed reads late", async () => {
   const caps = countingCaps();
   caps.open("a");
   await caps.record.cas("c"); caps.record.dyad("f", "d");
@@ -47,7 +47,7 @@ test("CONTROL: the stand-in record counts each call against the open row, and a 
   await caps.record.sessionSign({});
   assert.deepEqual(caps.late, ["sessionSign"]);
   caps.open("b");
-  assert.deepEqual([...caps.ran], [], "a late call never lands in the next row");
+  assert.deepEqual([...caps.ran], [], "a late call never lands in the next entry");
   await caps.record.receipt([]);
   assert.deepEqual([...caps.ran], ["receipt"]);
 });
@@ -108,7 +108,7 @@ test("CONTROL: a widened capability, a new, extra or departed seam and a new ask
   const extra = structuredClone(committed);
   extra.islands["web other"] = { cas: "grants", receipt: "silent", dyad: "silent", sessionSign: "silent" };
   assert.ok(differences(extra, committed).some((d) => d.startsWith("web other: measured")));
-  // A row the tool cannot drive reads `unmeasured`; a later reading of `silent` there moves the table, never matches it.
+  // An entry the tool cannot drive reads `unmeasured`; a later reading of `silent` there moves the table, never matches it.
   const read = structuredClone(committed);
   read.islands["web daemon"] = { ...UNMEASURED, cas: "silent" };
   const base = structuredClone(committed);
@@ -235,16 +235,16 @@ test("CONTROL: a pool whose host spawn stands unreachable throws by name, never 
   assert.deepEqual(calls, [{ session: true }]);
 });
 
-test("CONTROL: the wiki and session rows spawn through each pool's OWN host, called as the pool core calls it", () => {
+test("CONTROL: the wiki and session entries spawn through each pool's OWN host, called as the pool core calls it", () => {
   const calls = [];
   const FakePool = class { constructor(opts) { this.opts = opts; this._host = { spawnWorker: (a) => { calls.push([opts.workerScriptUrl?.href ?? null, a]); return "pooled"; } }; } };
   const handleMod = { nodeSpawnDaemonWorker: (u) => `daemon:${u.href}` };
   const probe = new URL("file:///probe.mjs");
   const node = nodeSpawnPlan(handleMod, FakePool, probe);
-  assert.deepEqual(node.map(([row]) => row), ["node daemon", "node wiki", "node session"]);
+  assert.deepEqual(node.map(([entry]) => entry), ["node daemon", "node wiki", "node session"]);
   assert.deepEqual(node.map(([, spawn]) => spawn()), ["daemon:file:///probe.mjs", "pooled", "pooled"]);
   const web = webSpawnPlan(FakePool);
-  assert.deepEqual(web.map(([row]) => row), ["web wiki", "web session"]);
+  assert.deepEqual(web.map(([entry]) => entry), ["web wiki", "web session"]);
   for (const [, spawn] of web) spawn();
   assert.deepEqual(calls, [
     ["file:///probe.mjs", undefined], ["file:///probe.mjs", { session: true }],

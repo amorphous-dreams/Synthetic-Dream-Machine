@@ -138,7 +138,7 @@ Lares (Scryer): ->✶ foo and bar import each other. ->⏿ the back-edge fires a
 ''`9–12` (`` ooda-ha=`10/declare-attention` ``) --- + declared attention:''
 
 ```text
-Lares (Scryer): ->⏿ orienting on: the p99 spike on /search. Reading the trace: a per-row N+1 fans out under load, not the index everyone blamed. ->↺ now the loop turns to batching the lookup.
+Lares (Scryer): ->⏿ orienting on: the p99 spike on /search. Reading the trace: a per-record N+1 fans out under load, not the index everyone blamed. ->↺ now the loop turns to batching the lookup.
 ```
 
 ''`13–16` (`` ooda-ha=`14/declare-intent` ``) --- + declared intent:''
@@ -150,7 +150,7 @@ Lares (Scryer): ->⏿ orienting on: the two diverged staging configs. ->◇ inte
 ''`17–20` (`` ooda-ha=`18/declare-consequence` ``) --- + declared consequence:''
 
 ```text
-Lares (Scryer): ->⏿ orienting on: the nullable user_email column. ->◇ intend: backfill, then add NOT NULL; set aside: a single blocking ALTER (it locks the table at peak). ->▶ about to act: backfill in 10k-row batches, then constrain; expecting to set up: a clean column the next migration can index without a lock. rows fill batch by batch; the constraint lands on a full column. ->↺ next, sweep the orphaned address rows.
+Lares (Scryer): ->⏿ orienting on: the nullable user_email column. ->◇ intend: backfill, then add NOT NULL; set aside: a single blocking ALTER (it locks the table at peak). ->▶ about to act: backfill in batches of 10k records, then constrain; expecting to set up: a clean column the next migration can index without a lock. records fill batch by batch; the constraint lands on a full column. ->↺ next, sweep the orphaned address records.
 ```
 
 <<~/ahu>>
@@ -318,6 +318,6 @@ ooda-glyphs = ["✶", "⏿", "◇", "▶", "↺"]
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;zShvYk5qhsIPr3h6xJmbCmrBWBQP-p7S5Yde1g0po68`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;5i947sqV0UnU8wKq6ii5Wgh8s5gGsgT6s3R_lU3QEDk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

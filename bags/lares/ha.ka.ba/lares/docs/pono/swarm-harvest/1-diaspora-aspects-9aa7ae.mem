@@ -181,7 +181,7 @@ There is **no `audience_bto`, no `audience_bcc`, and no reading of the `audience
 - `trwnh`, 2022-07-26, thread 114: *"most [servers] permit people to hide who is in their followers/following and circles/aspects collections"* — and 2024-09-18, thread 4534: *"Revive the Multibox endpoint, or some similar mechanism for specifying exact inboxes to deliver to. The `sharedInbox` we ended up with has some pretty egregious shortcomings…"*
 - A SocialHub thread exists titled **"Overlapping taxonomies and the `audience` property"** (topic 4229, 2024-05-10) — the community is still, in 2024, unresolved on what `audience` means.
 
-**The W3C AP implementation report** (`https://activitypub.rocks/implementation-report/`, now banner-labeled *"(Of historic interest only)"*): the row `outbox:removes-bto-and-bcc` shows **5 "yes"** out of 13 listed implementations (Bridgy Fed N/A*, distbin **No**, dokieli N/A, go-fed Yes, Kroeg Yes, Mastodon N/A, microblog.pub Yes, PeerTube N/A, places.pub N/A, Pleroma Yes*, Pubstrate Yes, Smilodon N/A, tags.pub N/A). Mastodon is N/A because it does not implement C2S at all. That is the closest thing to a compliance measurement and it is stale and tiny. **Confidence: high for the numbers; the report is explicitly historic.**
+**The W3C AP implementation report** (`https://activitypub.rocks/implementation-report/`, now banner-labeled *"(Of historic interest only)"*): the line `outbox:removes-bto-and-bcc` shows **5 "yes"** out of 13 listed implementations (Bridgy Fed N/A*, distbin **No**, dokieli N/A, go-fed Yes, Kroeg Yes, Mastodon N/A, microblog.pub Yes, PeerTube N/A, places.pub N/A, Pleroma Yes*, Pubstrate Yes, Smilodon N/A, tags.pub N/A). Mastodon is N/A because it does not implement C2S at all. That is the closest thing to a compliance measurement and it is stale and tiny. **Confidence: high for the numbers; the report is explicitly historic.**
 
 **Negative finding: I found no quantitative measurement of `to`/`cc`/`bto`/`bcc`/`audience` usage across live fediverse traffic.** No FEP measures it; the FEP index (`https://codeberg.org/fediverse/fep/raw/branch/main/README.md`, fetched 2026-09-04) contains no FEP on audience-addressing usage — the nearest-named, **FEP-cd47 "Federation-friendly Addressing and Deduplication Use-Cases"** (DRAFT, dateReceived 2024-05-31), is about content-addressing for moderation/portability, **not** audience addressing, despite the title. Relevant adjacent drafts: **FEP-7502 "Limiting visibility to authenticated actors"** (DRAFT, 2023-12-24), **FEP-db0e "Authentication mechanism for non-public groups"** (DRAFT, 2024-05-03), **FEP-8fcf "Followers collection synchronization across servers"** (FINAL, finalized 2022-02-07). **Confidence: high.**
 
@@ -251,6 +251,6 @@ Across all four systems, **the same measurement gap recurs**: every one ships th
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;X6l-6PmCpb5ofl9yXHvREsgPPnsgm3vHeP1nWvItbh0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;I-5J17VZE5bp_CFPDK7ERT2ks9vbXgthJgOFo39x5Hw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

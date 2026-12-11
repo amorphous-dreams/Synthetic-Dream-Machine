@@ -2,7 +2,7 @@
  * `lares realm` — rename realms and move wikis between them (operator ruling 2026-11-19: "The filepath for realms should include
  * their 'pet-name' to match faces."). A realm holds its wikis on disk at `realms/<realm pet name>/wikis/<slug>/` and
  * its domain bags at `realms/<realm pet name>/bags/<slug>/`, as a face holds its planes at `faces/<pet
- * name>/`. The label rests local (`config/realm-labels/<pet>.json`, `@lararium/node` `realm-labels.ts`): never a share row,
+ * name>/`. The label rests local (`config/realm-labels/<pet>.json`, `@lararium/node` `realm-labels.ts`): never a share entry,
  * never a replicated document.
  *
  * EVERY REALM CARRIES A PET NAME: a realm minted with none takes its wiki's slug (`realms/<slug>/wikis/<slug>/`), and the vessel
@@ -105,7 +105,7 @@ async function cmdList(args: ParsedArgs, doors: RealmDoors): Promise<number> {
   const projections = doors.projections();
   const labels = readRealmLabels(projections);
   const placement = realmPlacement(projections);
-  // A LABEL WHOSE SLUG THE CATALOG HOLDS NO ROW FOR stands no working layer and no realm: its null id reads true, never unread.
+  // A LABEL WHOSE SLUG THE CATALOG HOLDS NO ENTRY FOR stands no working layer and no realm: its null id reads true, never unread.
   // With no vessel answering, nothing reads as absent.
   const catalog = labels.some((l) => l.realms.some((r) => r.id === null)) ? await doors.wikis() : null;
   const idLine = (r: { readonly slug: string; readonly id: string | null }): string =>

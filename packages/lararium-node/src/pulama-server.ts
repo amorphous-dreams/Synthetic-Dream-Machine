@@ -2,7 +2,7 @@
  * pulama-server — THE PŪLAMA: the keeper that holds a vessel's custody through the vessel's rebuild.
  *
  * The session server itself stands in mesh (`@lararium/mesh/keeper-serve`), one core for every vessel kind; this module seats
- * the node's custody holder on its holder port: the carrier table classifies a row, the face index names each ordinal's custody
+ * the node's custody holder on its holder port: the carrier table classifies a record, the face index names each ordinal's custody
  * id, and the storage home's `.life` names the vessel life. Everything below describes what that one core serves.
  *
  * The pūlama owns the one custody holder (`custody-holder`) over the hearth's homes. The operator lights it by their own
@@ -19,14 +19,14 @@
  * reading. The gate claims the lei's return before it answers, so nothing serves ahead of the claim.
  *
  * ── THE SESSION SERVES A WORKING VESSEL AND NOTHING A HUMAN ROUTE GUARDS ────────────────────────
- *   hot rows       read, write, update, move, remove, and the two claims (`withRecords`, `exclusive`)
- *   face rows      of the faces the pūlama lights this vessel (`LitFaces`, the lit set); a face outside the set refuses
+ *   hot records       read, write, update, move, remove, and the two claims (`withRecords`, `exclusive`)
+ *   face records      of the faces the pūlama lights this vessel (`LitFaces`, the lit set); a face outside the set refuses
  *                  `outside-the-lei`, naming the set. The standing a session carries names open only the lit faces that
  *                  stand lit and names the faces still dark as waiting, so a vessel walking its open faces asks no
- *                  row outside the lit set. A lit set always names its faces: a scope with no set refuses the hello by name.
- *   cold rows      refuse `needs-the-human`, but for a READ of a row the scope's `coldReads` names (the rows a boot to
- *                  composition reads unattended); a cold write, a cold removal and every other cold row refuse
- *   warded rows    refuse `needs-the-human`: a ward opens only fresh from a human route
+ *                  record outside the lit set. A lit set always names its faces: a scope with no set refuses the hello by name.
+ *   cold records      refuse `needs-the-human`, but for a READ of a record the scope's `coldReads` names (the records a boot to
+ *                  composition reads unattended); a cold write, a cold removal and every other cold record refuse
+ *   warded records    refuse `needs-the-human`: a ward opens only fresh from a human route
  *   derivations    the children under the domains `derives` names, carried in the session frame; no other domain derives
  *   `rite.land`    the vessel says it composed over its session; the pūlama rests the host half of the tessera the gate
  *                  began, once (the scope's `land`), and answers whether the pair reads par
@@ -55,7 +55,7 @@
  *
  * ── A FACE CLOSES IN TWO PHASES ─────────────────────────────────────────────────────────────────
  * No global now: a vessel cannot learn of a lock by sampling, since every sample arrives old. So the pūlama never locks a lit
- * face first. `closeFace` sends `{t:"closing", fcid, opening}` to every session that holds it lit, keeps the key (its rows still
+ * face first. `closeFace` sends `{t:"closing", custodyId, opening}` to every session that holds it lit, keeps the key (its records still
  * serve the vessel's drain) and names the face closing in every standing; each vessel answers `face.closed` once its face actor
  * stopped admitting, refused its undelivered visits, drained its saves and told its island. Only then does the key lock. A
  * face no session holds lit, and no ended life it lit still holds, locks at once. A vessel that never answers leaves the face closing with no clock: `closing()` names it
@@ -88,7 +88,7 @@ export type PulamaServer = KeeperServer;
 export type PulamaBackupGrant = KeeperBackupGrant;
 export type { FaceCloseAnswer } from "@lararium/mesh/keeper-serve";
 
-/** Which carrier row a `(home, file)` names, as the holder's own resolver reads the table. */
+/** Which carrier record a `(home, file)` names, as the holder's own resolver reads the table. */
 function classify(home: string, file: string): KeeperRecordClass {
   const table = carrierTable();
   const node = table.find((r) => {
@@ -96,13 +96,13 @@ function classify(home: string, file: string): KeeperRecordClass {
     r.match.lastIndex = 0;
     return r.match.test(file);
   });
-  if (node) return { kind: "node", cold: node.custody === "cold", row: node.row };
+  if (node) return { kind: "node", cold: node.custody === "cold", record: node.record };
   if (home !== "identity") return { kind: "unknown" };
   if (table.some((r) => r.custody === "ward-cold" && r.faceRecord !== undefined && r.faceRecord.inner.test(file))) return { kind: "warded" };
   const face = table.find((r) => r.faceRecord !== undefined && r.faceRecord.select !== null && r.faceRecord.inner.test(file));
   const selector = face ? face.faceRecord!.select(face.faceRecord!.inner.exec(file)!) : null;
   if (!face || selector === null) return { kind: "unknown" };
-  return { kind: "face", cold: face.custody === "face-cold", row: face.row, selector };
+  return { kind: "face", cold: face.custody === "face-cold", record: face.record, selector };
 }
 
 const HOMES: ReadonlySet<string> = new Set(["identity", "storage", "seal"]);
@@ -115,7 +115,7 @@ export function nodeKeeperHolder(holder: CustodyHolder): KeeperHolder {
     attemptsLeft: () => holder.attemptsLeft(),
     openedSlot: () => holder.openedSlot(),
     unlockedFaces: () => holder.unlockedFaces(),
-    ...(holder.faceOpening ? { faceOpening: (fcid: string) => holder.faceOpening!(fcid) } : {}),
+    ...(holder.faceOpening ? { faceOpening: (custodyId: string) => holder.faceOpening!(custodyId) } : {}),
     ...(holder.onOpened ? { onOpened: (l: () => void) => holder.onOpened!(l) } : {}),
     ...(holder.onClosed ? { onClosed: (l: () => void) => holder.onClosed!(l) } : {}),
     derive: (domain) => holder.derive(domain),
@@ -134,11 +134,11 @@ export function nodeKeeperHolder(holder: CustodyHolder): KeeperHolder {
     exclusive: (act) => holder.exclusive(act),
     faceStanding: (face) => holder.faceStanding(face),
     wardPublicKey: (face) => holder.wardPublicKey(face),
-    lockFace: (fcid) => holder.lockFace(fcid),
+    lockFace: (custodyId) => holder.lockFace(custodyId),
     lock: () => holder.lock(),
     isHome: (h) => HOMES.has(h),
     classify,
-    faceIds: () => readFaceIndexSync(holder.homes.identity).faces.map((f) => ("fcid" in f ? f.fcid : null)),
+    faceIds: () => readFaceIndexSync(holder.homes.identity).faces.map((f) => ("custodyId" in f ? f.custodyId : null)),
     hearthLife: () => readVesselLife(holder.homes.storage),
     isLife: isVesselLife,
   };

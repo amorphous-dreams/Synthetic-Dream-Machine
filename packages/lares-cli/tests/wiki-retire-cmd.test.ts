@@ -42,7 +42,7 @@ const retireDoors: RetireDoors = {
       : { status: "done", requestId: "r", results: { summary: { ok: true, output: answer.output ?? {} } } } as never;
   },
 };
-const retired = (realmId: string | null): typeof answer => ({ status: "done", output: { slug: SLUG, status: "retired", catalogRows: ["a", "b"], ledgerRows: ["x"], realmId, keyhiveBindings: ["w"], slotBindings: [], records: { working: 0, draft: 0, personal: 0 }, forced: false, kept: { canonBag: "lar:///ha.ka.ba/bags/s" } } });
+const retired = (realmId: string | null): typeof answer => ({ status: "done", output: { slug: SLUG, status: "retired", catalogEntries: ["a", "b"], ledgerEntries: ["x"], realmId, keyhiveBindings: ["w"], slotBindings: [], records: { working: 0, draft: 0, personal: 0 }, forced: false, kept: { canonBag: "lar:///ha.ka.ba/bags/s" } } });
 const folder = (): string => join(projections, "realms", SLUG, "wikis", SLUG);
 const run = (...extra: string[]) => cmdWikiRetire(parseArgs(["wiki", SLUG, "json=false", ...extra]), realmDoors(), retireDoors);
 
@@ -87,7 +87,7 @@ test("a refusal names its code and exits 1; nothing local runs", async () => {
 });
 
 test("RED (L2) a run that died after this face's retire finishes: `no-such-wiki` naming the label's own realm, with the ledger binding nothing, runs the local half", async () => {
-  answer = { status: "error", errorMessage: `no-such-wiki: this face holds no shell of "${SLUG}": no catalog row and no working layer (own realm ${ID})` };
+  answer = { status: "error", errorMessage: `no-such-wiki: this face holds no shell of "${SLUG}": no catalog entry and no working layer (own realm ${ID})` };
   expect(await run()).toBe(0);
   expect(sent.map((s) => s.name)).toEqual(["wiki-release"]);
   expect(existsSync(folder())).toBe(false);
@@ -127,7 +127,7 @@ test("--force --count rides as the typed confirmation; --count without --force a
   expect(await run("dry-run=true", "force=true")).toBe(2);
   expect(calls).toEqual([]);
   mkdirSync(folder(), { recursive: true }); writeFileSync(join(folder(), "y.tid"), "y");
-  answer = { status: "done", output: { slug: SLUG, status: "would-retire", catalogRows: [], realmId: ID, records: { working: 1, draft: 0, personal: 0 }, total: 1 } };
+  answer = { status: "done", output: { slug: SLUG, status: "would-retire", catalogEntries: [], realmId: ID, records: { working: 1, draft: 0, personal: 0 }, total: 1 } };
   sent.length = 0;
   expect(await run("dry-run=true")).toBe(0);
   expect(calls.at(-1)!.args).toEqual({ slug: SLUG, "dry-run": true });
@@ -137,7 +137,7 @@ test("--force --count rides as the typed confirmation; --count without --force a
 
 test("RED (referee walk #5, the record of leaving stays) --dry-run and the landed retire name the house's effect records apart from the authored ones, and where they go", async () => {
   const where = { title: "lar:///ha.ka.ba/lararium/shell-leavings/elyncia-referee", bag: "lar:///ha.ka.ba/wikis/daemon/working" };
-  answer = { status: "done", output: { slug: SLUG, status: "would-retire", catalogRows: ["a"], realmId: ID, records: { working: 0, draft: 0, personal: 0, effects: 1 }, total: 0, carryTo: where } };
+  answer = { status: "done", output: { slug: SLUG, status: "would-retire", catalogEntries: ["a"], realmId: ID, records: { working: 0, draft: 0, personal: 0, effects: 1 }, total: 0, carryTo: where } };
   expect(await run("dry-run=true")).toBe(0);
   expect(text).toMatch(/authored records: 0 \(working 0, draft 0, personal 0\)/);
   expect(text).toMatch(/effect records:\s+1 \(the house's own residency records; carried to lar:\/\/\/ha\.ka\.ba\/lararium\/shell-leavings\/elyncia-referee in lar:\/\/\/ha\.ka\.ba\/wikis\/daemon\/working before the shell goes\)/);

@@ -18,9 +18,17 @@
  * origin's reset channel and each tab stands its vessel worker down (`reset-tab.ts`). A tab that does not let go blocks the
  * delete, and the ceremony names the store it waits on; the delete lands when that tab closes. No clock gives up for it.
  *
- * This module imports the protocol's types alone, so the ceremony document's graph stays its own directory.
+ * THE FILES WAIT ON THEIR HOLDERS THE SAME WAY. A worker that dies keeps its OPFS handles past `terminate()`, so each tab asks its
+ * vessel worker to release them first and holds the files' lock (`OPFS_HOLD_LOCK`) until that answer; the burn removes the file
+ * system only once it takes that lock exclusive, and names the wait while a tab still holds it. A worker that never answers
+ * (wedged, or one of its islands never answered) holds the files with no end of its own: the holding tab stands that wait on
+ * its wait board (`files`), and the person ends it there (`vessel end files`), which ends the worker cold and frees the hold.
+ * The person accepts the risk that the dying worker's handles refuse the burn once; the burn then names that and retries on
+ * the person's word. No clock ends either wait.
+ *
+ * This module imports the protocol's own words alone, so the ceremony document's graph stays its own directory.
  */
-import type { ResetSignal } from "../ceremony-protocol.js";
+import { OPFS_HOLD_LOCK, type ResetSignal } from "../ceremony-protocol.js";
 import { spendGatePass, type CriticalProcedure, type GatePass } from "./critical-gate.js";
 
 /** The words a person types to confirm at a bare floor. Public: they prove a deliberate hand, never a secret. */
@@ -111,6 +119,11 @@ export interface ResetEnv {
   readonly databases: (() => Promise<readonly string[]>) | null;
   /** Delete one database; `blocked` fires while another context still holds it open, and the promise settles when it lands. */
   readonly deleteDatabase: (name: string, blocked: () => void) => Promise<void>;
+  /**
+   * Run the file system's burn once no tab holds the vessel's files (`OPFS_HOLD_LOCK`), and call `waits` first where one still
+   * does. Null where the engine carries no Web Locks: the burn then runs at once.
+   */
+  readonly filesFree?: (<T>(waits: () => void, burn: () => Promise<T>) => Promise<T>) | null;
   /** The origin-private file system's root: its entry names, and a recursive removal. */
   readonly opfs: (() => Promise<{ entries(): Promise<readonly string[]>; remove(name: string): Promise<void> }>) | null;
   readonly caches: { keys(): Promise<readonly string[]>; delete(name: string): Promise<boolean> } | null;
@@ -125,7 +138,15 @@ export interface ResetEnv {
   readonly say: (words: string) => void;
   /** Name the database the burn waits on while another context holds it open, and null once it lands. */
   readonly waits?: (database: string | null) => void;
+  /**
+   * THE PERSON'S WORD on a wait the burn names: show `offer` as an act the person may take, and resolve once they take it.
+   * `withdraw` takes the act down when the wait ends on its own. Absent, no person ends the wait from here.
+   */
+  readonly askWord?: (offer: string, withdraw: AbortSignal) => Promise<void>;
 }
+
+/** The offer the ceremony shows when the files refused the burn after the person ended their holder. */
+export const RETRY_FILES_OFFER = "retry the files' burn";
 
 /** What the burn removed, counted and named. */
 export interface ResetReport { readonly databases: readonly string[]; readonly files: number; readonly caches: number; readonly storageKeys: number; readonly workers: number }
@@ -166,8 +187,30 @@ export async function burnPlace(env: ResetEnv, askId: string, pass: GatePass): P
   }
   let files = 0;
   if (env.opfs) {
-    const root = await env.opfs();
-    for (const name of await root.entries()) { await root.remove(name); files++; }
+    const opfs = env.opfs;
+    // THE FILES BURN ONCE EVERY TAB LET GO: a tab lets its hold go only after its vessel worker answered that it holds no file.
+    const burnFiles = async (): Promise<number> => {
+      const root = await opfs();
+      let removed = 0;
+      for (const name of await root.entries()) { await root.remove(name); removed++; }
+      return removed;
+    };
+    const filesFree = env.filesFree ?? null;
+    let waited = false;
+    const waitsForFiles = (): void => {
+      waited = true;
+      env.waits?.("files");
+      env.say("The reset waits: a tab of this site still holds the vessel's files. It lets go once its vessel stands down, or when it closes. A worker that never lets go ends from that tab's console: lares(\"vessel\", \"end\", \"files\").");
+    };
+    for (;;) {
+      try { files = filesFree ? await filesFree(waitsForFiles, burnFiles) : await burnFiles(); break; } catch (err) {
+        // AN ENDED WORKER'S HANDLES may outlive its end and refuse the burn once: the burn names that and retries on the person's word.
+        if (!waited || !env.askWord) throw err;
+        env.say(`The files still refuse (${err instanceof Error ? err.message : String(err)}): an ended worker's handles may not have closed yet. Retry when you choose.`);
+        await env.askWord(RETRY_FILES_OFFER, new AbortController().signal);
+      }
+    }
+    env.waits?.(null);
   }
   let cachesGone = 0;
   if (env.caches) for (const name of await env.caches.keys()) { if (await env.caches.delete(name)) cachesGone++; }
@@ -202,6 +245,15 @@ export function ambientResetEnv(signal: (msg: ResetSignal) => void, say: (words:
           entries: async () => { const names: string[] = []; for await (const name of root.keys()) names.push(name); return names; },
           remove: (name) => root.removeEntry(name, { recursive: true }),
         };
+      }
+      : null,
+    filesFree: navigator.locks
+      ? async <T>(waits: () => void, burn: () => Promise<T>): Promise<T> => {
+        const locks = navigator.locks;
+        const now = await locks.request(OPFS_HOLD_LOCK, { mode: "exclusive", ifAvailable: true }, async (lock) => lock ? { burned: await burn() } : null);
+        if (now) return now.burned;
+        waits();
+        return locks.request(OPFS_HOLD_LOCK, { mode: "exclusive" }, burn);
       }
       : null,
     caches: typeof caches === "undefined" ? null : caches,

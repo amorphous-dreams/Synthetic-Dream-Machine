@@ -10,11 +10,15 @@
  *   KR2 a declined answer (`answer: null`) answers null; an empty passphrase refuses `ceremony-answer-empty` by its own name across
  *       the keeper; a passkey answer to an ask that offered none refuses `ceremony-route-refused`. CONTROL: with no keeper seated
  *       the same door decodes on this thread and answers the credential itself.
+ *   KR3 THE GLASS'S HAND (glass-hands): a `hand` ask through the same door, the real wire and the page's own keeper: the keeper checks
+ *       the digest the door painted against the ask's words, proves the person's password against the slot trees, and answers ONE
+ *       pass for that act (no route byte on it); the pass spends once; a wrong password mints no pass (`no-slot-opens`), and a
+ *       declined ask answers null before any proof.
  *
  * Meme: lar:///ha.ka.ba/lararium/browser/browser-custody
  */
 import { afterEach, describe, expect, test } from "vitest";
-import { dialBrowserKeeper, keeperSeatOf, lockBrowserCustody, sealBrowserKeystore, unlockBrowserCustody, type BrowserKeeperClient } from "@lararium/browser";
+import { dialBrowserKeeper, keeperSeatOf, type HandPass, type KeeperRoute, lockBrowserCustody, sealBrowserKeystore, unlockBrowserCustody, type BrowserKeeperClient } from "@lararium/browser";
 import { standCeremonyDoor, type DoorToPage } from "../src/workers/ceremony-door.js";
 import type { CeremonyAnswer, CeremonyAsk, VesselToCeremony } from "../src/ceremony-protocol.js";
 
@@ -29,7 +33,7 @@ function keeperFor(idbName: string): BrowserKeeperClient {
   const worker = new Worker(new URL("../src/workers/keeper.worker.ts", import.meta.url), { type: "module" });
   workers.push(worker);
   const { port1, port2 } = new MessageChannel();
-  worker.postMessage({ t: "vessel" }, [port2]);
+  worker.postMessage({ t: "vessel", image: "c".repeat(64) }, [port2]);
   const client = dialBrowserKeeper({ idbName, port: port1 });
   clients.push(client);
   return client;
@@ -97,5 +101,25 @@ describe("the keeper reads a ceremony's answer with the page's own codec", () =>
     next = passphrase(PASSPHRASE);
     const unseated = standCeremonyDoor(ceremony(() => unseated, () => next()).post, () => keeperSeatOf(idbName));
     expect(await unseated.ask({ kind: "unlock", act: "boot", face: null }), "CONTROL: the credential itself").toEqual({ kind: "passphrase", passphrase: PASSPHRASE });
+  }, SLOW);
+
+  test("KR3 a hand ask's password proves at the page's own keeper and answers one pass for its act; a wrong password mints none", async () => {
+    const idbName = await sealedStore();
+    const keeper = keeperFor(idbName);
+    let door!: ReturnType<typeof standCeremonyDoor>;
+    let next: () => { answer: CeremonyAnswer; transfer: Transferable[] } = passphrase(PASSPHRASE);
+    const c = ceremony(() => door, () => next());
+    door = standCeremonyDoor(c.post, () => keeperSeatOf(idbName));
+    const ticket = await door.ask({ kind: "hand", act: "floor accept", face: null }) as KeeperRoute;
+    expect(ticket).toMatchObject({ kind: "passphrase", store: idbName });
+    const pass = await keeper.act<HandPass>("hand.prove", [ticket]);
+    expect(pass).toMatchObject({ act: "floor accept" });
+    expect(JSON.stringify(pass), "no byte of the passphrase rides the pass").not.toContain(PASSPHRASE);
+    expect(await keeper.act("hand.spend", [pass.pass, "floor accept"])).toMatchObject({ spent: true });
+    expect(await refusal(keeper.act("hand.spend", [pass.pass, "floor accept"])), "a pass spends once").toBe("hand-pass-unknown");
+    next = passphrase("not the passphrase");
+    expect(await refusal(keeper.act("hand.prove", [await door.ask({ kind: "hand", act: "floor accept", face: null })])), "a wrong password").toBe("no-slot-opens");
+    next = () => ({ answer: null, transfer: [] });
+    expect(await door.ask({ kind: "hand", act: "floor accept", face: null }), "declined: nothing to prove").toBeNull();
   }, SLOW);
 });

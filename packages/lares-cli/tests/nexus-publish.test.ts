@@ -27,7 +27,7 @@ import type { ParsedArgs } from "../src/parse-args.js";
 import { generateOrLoadPersonaGroupRoot, wardRootSigner } from "@lararium/node";
 import { signPluginOffering, verifyPluginOffering } from "@lararium/mesh/plugin-offering";
 
-// The room each test and hook takes, stated where the file loads: a case founds a vessel, lights a face and seals rows under a derived key, so it runs for seconds. A timeout stated inside a hook reaches no
+// The room each test and hook takes, stated where the file loads: a case founds a vessel, lights a face and seals entries under a derived key, so it runs for seconds. A timeout stated inside a hook reaches no
 // case the runner already collected.
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
@@ -190,23 +190,21 @@ describe("lares nexus publish — the operator's own collection, apart from the 
     w.mockRestore();
   });
 
-  test("★ the KĀHULI door stops reporting the plugins region — the ratchet names only what it ratchets ★", async () => {
-    expect(await cmdNexus(args(["kahuli", "grammar"]))).toBe(0);
+  test("★ the KĀHULI door reports no plugins region and no grammar tier — the ratchet names only what it ratchets ★", async () => {
+    const wasTty = process.stdout.isTTY;
+    Object.defineProperty(process.stdout, "isTTY", { value: true, configurable: true });
+    try {
+      expect(await cmdNexus(args(["kahuli", "grammar"]))).toBe(2);
+    } finally {
+      Object.defineProperty(process.stdout, "isTTY", { value: wasTty, configurable: true });
+    }
     const said = [...errs, ...logs].join("\n");
-    expect(said).toMatch(/grammar/i);
     expect(said).toMatch(/engine/i);
-    // The region moved out. The door MAY POINT at where it went — a reader who looked here deserves the
-    // forwarding address — but it may not REPORT the region, which is the reading that made it look like
-    // a third tier. So: no report line, and a pointer naming the door that holds it.
-    expect(said, "the kahuli door still REPORTS the plugins region").not.toMatch(/plugins \(pluginsCid/);
+    expect(said).toMatch(/unknown tier "grammar"/);
+    // The region moved out. The door MAY POINT at where it went, but it may not REPORT the region.
+    expect(said, "the kahuli door still REPORTS the plugins region").not.toMatch(/plugins \(pluginsCid,/);
     expect(said, "the kahuli door drops the region without saying where it went").toMatch(/nexus publish plugins/);
-  });
-
-  test("CONTROL — the kāhuli door still reads its OWN two regions, so the cut removed nothing else", async () => {
-    expect(await cmdNexus(args(["kahuli", "grammar"]))).toBe(0);
-    const said = [...errs, ...logs].join("\n");
-    expect(said).toMatch(/grammarCid/);
-    expect(said).toMatch(/engineCid/);
+    expect(said).not.toMatch(/grammarCid/);
   });
 });
 
@@ -224,7 +222,7 @@ describe("lares nexus publish under a pūlama — the terms line and the land of
     ] as const) expect((publishLanding(raw, named) as { usage: string }).usage, raw).toMatch(said);
   });
 
-  test("RED: `--apply`, `--terms` and `--land` name one mode, and a malformed land refuses through usage before any row runs", async () => {
+  test("RED: `--apply`, `--terms` and `--land` name one mode, and a malformed land refuses through usage before any entry runs", async () => {
     const out: string[] = [];
     const w = vi.spyOn(process.stdout, "write").mockImplementation((c: unknown) => { out.push(String(c)); return true; });
     expect(await cmdNexus(args(["publish", "plugins"], { apply: true, terms: true, json: true }, { source: "x" }))).toBe(2);

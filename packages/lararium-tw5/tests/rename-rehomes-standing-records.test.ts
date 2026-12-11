@@ -58,14 +58,14 @@ describe("a rename re-homes records that stand", () => {
   test("a vanished source that holds no live record reads as no rename: the target lands as itself", async () => {
     const composite = bagOf();
     const result = await wave(composite);
-    const rows = result["carriers"] as Array<Record<string, unknown>>;
-    expect(rows.find((r) => r["uri"] === URI)?.["decision"]).toBe("ingest");
-    expect(rows.some((r) => r["decision"] === "rename" || r["decision"] === "rename-target")).toBe(false);
+    const entries = result["carriers"] as Array<Record<string, unknown>>;
+    expect(entries.find((r) => r["uri"] === URI)?.["decision"]).toBe("ingest");
+    expect(entries.some((r) => r["decision"] === "rename" || r["decision"] === "rename-target")).toBe(false);
     expect((result["deletions"] as { renames: unknown[] }).renames).toEqual([]);
-    // The vanished source answers `absent`: the records hold nothing under it, and no row names a removal.
+    // The vanished source answers `absent`: the records hold nothing under it, and no entry names a removal.
     expect((result["deletions"] as { absent: unknown[] }).absent).toEqual([FROM]);
     expect((result["deletions"] as { declined: unknown[] }).declined).toEqual([]);
-    expect(rows.find((r) => r["uri"] === FROM)).toBeUndefined();
+    expect(entries.find((r) => r["uri"] === FROM)).toBeUndefined();
     expect(await composite.get(URI)).not.toBeNull();
   });
 
@@ -73,9 +73,9 @@ describe("a rename re-homes records that stand", () => {
     const composite = bagOf();
     await composite.put({ tiddler: { title: FROM, type: "text/memetic-wikitext+tiddlywiki", text: "a standing root" }, meta: { changeId: "chg-old" } }, { kind: "lares-verb", requestId: "seed" }, { bag: BAG });
     const result = await wave(composite);
-    const rows = result["carriers"] as Array<Record<string, unknown>>;
-    expect(rows.find((r) => r["decision"] === "rename-target")?.["uri"]).toBe(URI);
-    expect(rows.find((r) => r["decision"] === "rename")?.["relinked"]).toBe(1);
+    const entries = result["carriers"] as Array<Record<string, unknown>>;
+    expect(entries.find((r) => r["decision"] === "rename-target")?.["uri"]).toBe(URI);
+    expect(entries.find((r) => r["decision"] === "rename")?.["relinked"]).toBe(1);
     expect((result["deletions"] as { renames: unknown[] }).renames).toEqual([{ fromUri: FROM, toUri: URI }]);
     expect((await composite.get(URI))?.tiddler["text"]).toBe("a standing root");
     // A re-link relocates: its source retracts to ABSENT, never a kāpae, so a lower copy may fall through

@@ -19,7 +19,7 @@ uri-path      = "ha.ka.ba/lares/docs/history/workshop/index"
 
 Every planning Markdown file the house kept under `.lares-scratch/` (controller notes, briefs, hand-backs, research waves, resumes, PR bodies, plans and session transcripts) stands here as a verbatim record, mirrored by its scratch directory, so the house's tools read it and the live Lararium can carry it. 703 records in all. Each record's role line names its source path, its file date and its kind; each directory carries an index.
 
-The records inform and never govern: they hold the words as the spirits and the controller wrote them, superseded readings included. Live rulings and owed rows ride the road and design memes.
+The records inform and never govern: they hold the words as the spirits and the controller wrote them, superseded readings included. Live rulings and owed tiddlers ride the road and design memes.
 
 <<~/ahu>>
 
@@ -80,6 +80,6 @@ The records inform and never govern: they hold the words as the spirits and the 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;HoJXw2MpRCC-f9DKK60fDMqq9Dwd4Vje5mdPiv0BjEA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;zTlbOc-KL_JkR5XwnV0z0BU1Cup9d4BX2lv7DtoTy6Q`>>
 
 <<^ code=`&#x0004;` to=`?`>>

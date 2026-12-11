@@ -45,11 +45,11 @@ afterEach(async () => { await fx?.drop(); fx = null; for (const d of dirs.splice
 
 /** The standing vessel's control records, in memory: where its lei and its unstringings rest. */
 function controlWiki(): SwarmWikiPort {
-  const rows = new Map<string, string>();
+  const entries = new Map<string, string>();
   return {
-    read: async (t) => rows.get(t) ?? null, write: async (t, text) => { rows.set(t, text); },
-    writeNew: async (t, text) => { if (rows.has(t)) return false; rows.set(t, text); return true; },
-    list: async (prefix) => [...rows.keys()].filter((t) => t.startsWith(prefix)),
+    read: async (t) => entries.get(t) ?? null, write: async (t, text) => { entries.set(t, text); },
+    writeNew: async (t, text) => { if (entries.has(t)) return false; entries.set(t, text); return true; },
+    list: async (prefix) => [...entries.keys()].filter((t) => t.startsWith(prefix)),
   };
 }
 
@@ -89,7 +89,7 @@ async function stand(o: { readonly admissions?: boolean } = {}) {
     catch (err) { return (err as { reading?: string }).reading ?? String(err); }
   };
   /** The hand's admission of `image` at the pūlama, for the one face (`pulama admit`). */
-  const admit = async (image: string): Promise<void> => { await admissions!.admitByHand(image, [{ fcid: founded.fcid, ordinal: founded.ordinal }], await pulamaSignerOf(fx!.kept)); };
+  const admit = async (image: string): Promise<void> => { await admissions!.admitByHand(image, [{ custodyId: founded.custodyId, ordinal: founded.ordinal }], await pulamaSignerOf(fx!.kept)); };
   return { fx, path, wiki, hand, trust, atom, string, begin, offer, hello, admit, raise: (d: string | null) => { raised = d; } };
 }
 
@@ -283,7 +283,7 @@ describe("RED rite-offer-keeps-the-honest-paths", () => {
     expect((JSON.parse(readFileSync(t.path, "utf8")) as KukuluOffer).unstrung).toHaveLength(1);
   });
 
-  test("RED F5 a face whose lei rows stand on no chain from the line's root waits by name, as the begin waits it; CONTROL: the other face's lit set stands", async () => {
+  test("RED F5 a face whose lei entries stand on no chain from the line's root waits by name, as the begin waits it; CONTROL: the other face's lit set stands", async () => {
     const s = await stand();
     await s.string({ reach: "wide", returns: 2 });
     await s.begin();

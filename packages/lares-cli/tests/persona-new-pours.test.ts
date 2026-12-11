@@ -16,7 +16,7 @@ const fakeDoor = (answers: (frame: Frame) => Frame | null) => {
   return { sent, send: send as never };
 };
 
-const noLanding = async (): Promise<null> => null;
+const noLanding = async (): Promise<Record<string, never>> => ({});
 
 describe("persona new pours its face, then wears the prior face again", () => {
   test("RED: a settle wear onto the new face, then a plain wear back onto the face worn before", async () => {
@@ -91,4 +91,31 @@ describe("persona new pours its face, then wears the prior face again", () => {
     // its outside leaf asks the settle once more on the same face; no wear turns back
     expect(door.sent.filter((f) => f["op"] === "wear").every((f) => f["face"] === 1)).toBe(true);
   });
+  test("share landing failure fails the pour and still restores the prior face", async () => {
+    const door = fakeDoor((f) => f["op"] === "census" ? { op: "census", worn: 0 }
+      : { op: "wear", ...(f["settle"] ? { pour: WHOLE } : {}) });
+    expect(await pourFoundedFace(1, door.send, async () => { throw new Error("share-apply refused"); }))
+      .toMatchObject({ poured: false, why: "household share landing: share-apply refused", wornAgain: 0 });
+    expect(door.sent.at(-1)).toEqual({ op: "wear", face: 0, yes: true });
+  });
+
+  test("an unanswered share landing fails the pour", async () => {
+    const door = fakeDoor((f) => f["op"] === "census" ? { worn: 0 } : { pour: WHOLE });
+    expect(await pourFoundedFace(1, door.send, async () => null)).toMatchObject({ poured: false, why: "household share landing: share-apply received no vessel answer", wornAgain: 0 });
+  });
+
+  test.each([null, { status: "error", errorMessage: "face-dark" }, { switchRefused: "shore-unwritten" }])("restoration failure fails a whole pour: %j", async (back) => {
+    const door = fakeDoor((f) => f["op"] === "census" ? { op: "census", worn: 2 }
+      : f["face"] === 2 ? back : { op: "wear", pour: { leaves: [WHOLE.leaves[0]!] } });
+    expect(await pourFoundedFace(1, door.send, noLanding)).toMatchObject({ poured: false, why: expect.stringMatching(/restore face 2:/) });
+  });
+
+  test("a failed wear to the realm owner never lands household shares under the wrong face", async () => {
+    let lands = 0;
+    const door = fakeDoor((f) => f["op"] === "census" ? { op: "census", worn: 0 }
+      : f["face"] === 0 ? { status: "error", errorMessage: "face-dark" } : { pour: WHOLE });
+    expect(await pourFoundedFace(1, door.send, async () => { lands++; })).toMatchObject({ poured: false, why: "restore face 0: face-dark" });
+    expect(lands).toBe(0);
+  });
+
 });

@@ -3,13 +3,13 @@
  *
  * The vessel reads its own stores (the root and each island store standing beside it) through the custody door's
  * `doc-census` frame, read-only and asking no custody: each document by id, its store, bytes, clear and sealed chunks,
- * and the names that reach it (the catalog pointer and its rows, a slot pointer, a binding mint, a binding, a keyhive
- * bag-doc row, a derived address, the control home and its rows, a cap's mint at compose, a live handle, or another
- * document's content). Each row reads one class: `current`, `duplicate` (an island copy of a root document), `orphan`
+ * and the names that reach it (the catalog pointer and its entries, a slot pointer, a binding mint, a binding, a keyhive
+ * bag-doc entry, a derived address, the control home and its entries, a cap's mint at compose, a live handle, or another
+ * document's content). Each entry reads one class: `current`, `duplicate` (an island copy of a root document), `orphan`
  * (no live name reaches it), `last-version` (a shape the current house does not read) or `sealed-unread` (sealed, and the vessel
  * could not open it: never guessed an orphan). The host never reads the hearth itself.
  *
- * Prose by default (the default): a summary per class, then the unnamed list. `json=true` answers the full rows. It removes
+ * Prose by default (the default): a summary per class, then the unnamed list. `json=true` answers the full entries. It removes
  * nothing; a sweep stays a later door.
  *
  * Exit: 0 the census read · 2 the census could not answer (no vessel, a silent door, a refusal).
@@ -39,12 +39,12 @@ export function sizeOf(bytes: number): string {
 /** The census as prose lines: the stores, a summary per class, then each orphan by id, store, bytes and why. */
 export function docCensusLines(c: DocCensusReading): string[] {
   const out: string[] = [];
-  out.push(`doc census: ${c.rows.length} document(s) in ${c.stores.length} store(s): ${c.stores.map((s) => `${s.name} ${s.documents} (${sizeOf(s.bytes)})`).join(" · ")}`);
+  out.push(`doc census: ${c.entries.length} document(s) in ${c.stores.length} store(s): ${c.stores.map((s) => `${s.name} ${s.documents} (${sizeOf(s.bytes)})`).join(" · ")}`);
   for (const cls of CLASS_ORDER) {
-    const rows = c.rows.filter((r) => r.class === cls);
-    out.push(`  ${cls.padEnd(13)} ${String(rows.length).padStart(5)}  ${sizeOf(rows.reduce((s, r) => s + r.bytes, 0))}`);
+    const entries = c.entries.filter((r) => r.class === cls);
+    out.push(`  ${cls.padEnd(13)} ${String(entries.length).padStart(5)}  ${sizeOf(entries.reduce((s, r) => s + r.bytes, 0))}`);
   }
-  const unnamed = c.rows.filter((r) => r.class === "orphan");
+  const unnamed = c.entries.filter((r) => r.class === "orphan");
   if (unnamed.length > 0) {
     out.push(`unnamed (${unnamed.length}): no live name reaches these`);
     for (const r of unnamed) out.push(`  ${r.id}  ${r.store}  ${sizeOf(r.bytes)}  ${r.why ?? "unnamed"}`);

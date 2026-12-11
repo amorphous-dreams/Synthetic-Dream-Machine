@@ -151,13 +151,13 @@ Rosary, misbaha, mala: one shared engineering problem — hold place in a long f
 
 !!! P12 ~ Change-ringing · local swap-rules, guaranteed global coverage
 
-English change-ringing sounds a bell-set through permutations under local law: no bell moves more than one position between rows, no row repeats, a full extent rings all n! permutations exactly once. ''No ringer holds the global structure'' — each knows only their own bell's path — and global correctness //emerges// from every ringer executing a bounded swap-rule against immediate neighbors. The conductor calls only small deviations (bobs, singles); the ordinary progression runs itself. Group theory, sounded from towers, centuries before the algebra existed.
+English change-ringing sounds a bell-set through permutations under local law: no bell moves more than one position between changes, no change repeats, a full extent rings all n! permutations exactly once. ''No ringer holds the global structure'' — each knows only their own bell's path — and global correctness //emerges// from every ringer executing a bounded swap-rule against immediate neighbors. The conductor calls only small deviations (bobs, singles); the ordinary progression runs itself. Group theory, sounded from towers, centuries before the algebra existed.
 
 ''Shape:'' a distributed protocol with provable no-collision and full-coverage properties, built from purely local rules plus a sparse external call channel. The platform-blind mesh floor aspires to exactly this: one local rule-set, node and Chromium alike, global behavior emergent and witnessed in both places.
 
 !!! P13 ~ The Jacquard chain · score fused to executable
 
-The Jacquard loom drove figured weaves from a chain of punched cards — each card a row of the design, each punch gating one warp thread. The card never //represents// the pattern; the card ''is'' the executable that produces it — form and function fused, zero interpretive gap, portable and re-runnable on any loom of matching hook-count. The lineage runs directly into Hollerith and Babbage: the literal fork where ritual score became program.
+The Jacquard loom drove figured weaves from a chain of punched cards — each card one line of the design, each punch gating one warp thread. The card never //represents// the pattern; the card ''is'' the executable that produces it — form and function fused, zero interpretive gap, portable and re-runnable on any loom of matching hook-count. The lineage runs directly into Hollerith and Babbage: the literal fork where ritual score became program.
 
 ''Shape:'' the self-describing artifact that enacts what it describes. The boot seed, the memetic-wikitext template, the sigil that performs its own procedure — same trick, older thread. Corollary: portability rides on the ''hook-count match'' — an executable score assumes its substrate interface (C4 again).
 
@@ -179,7 +179,7 @@ Hadith science welded every transmitted report to its ''chain of named transmitt
 
 !! V ~ Organ Mappings (the shapes, seated in the code)
 
-All mappings ride — this document's own analogical work, offered as bearings, never as law. Each row names the integrity, the organ it seats, and the maintenance rule it implies.
+All mappings ride — this document's own analogical work, offered as bearings, never as law. Each line names the integrity, the organ it seats, and the maintenance rule it implies.
 
 ''THE RULE HAS EVIDENCE, AND IT READ ZERO.'' Across six controlled instruments over the Kumulipo beds, the
 ''coherence gate (H¹) fired zero times on every real bed at every threshold''. That reads two ways at once
@@ -211,7 +211,7 @@ order against meaning against rhythm — in place of hoped ones.
 
 ''P11 beads → clock/state separation + the detent.'' The FFZ oscillator bank recovering its clock from the stream, position held apart from content, dead-zone and Type-0 reset as the guru bead's do-not-cross detent — the mapping runs nearly literal. Rule: the loop-halt lives in a physical detent (an explicit reset condition), never in the stream's own judgment about itself; and no component claims the global count (holdover and free-run stay honest states, never errors to paper over).
 
-''P12 change-ringing → the mesh floor's aspiration, stated.'' Local bounded rules, global correctness emergent, witnessed in both hulls, conductor-calls sparse and external. The no-row-repeats law rhymes with H¹'s refusal: a genuine cocycle names a state no local averaging may dissolve — the tower never rings the same row twice //because the discipline forbids it//, not because a controller checks. Rule: when node and Chromium behavior diverge, treat it as a ringer off their line — fix the local rule, never bolt on a conductor.
+''P12 change-ringing → the mesh floor's aspiration, stated.'' Local bounded rules, global correctness emergent, witnessed in both hulls, conductor-calls sparse and external. The no-change-repeats law rhymes with H¹'s refusal: a genuine cocycle names a state no local averaging may dissolve — the tower never rings the same change twice //because the discipline forbids it//, not because a controller checks. Rule: when node and Chromium behavior diverge, treat it as a ringer off their line — fix the local rule, never bolt on a conductor.
 
 ''P13 Jacquard → the boot seed and the hook-count.'' The self-enacting artifact already runs the stack's core trick. The engineering corollary matters more: every executable score assumes its substrate interface. Rule: name the hook-count — the exact substrate assumptions a seed or bench requires — in the artifact itself, so a substrate change surfaces as a stated mismatch rather than silent mis-weave (C4).
 
@@ -245,6 +245,6 @@ Feed the node. Run the bench whole. Grade on the chain. Keep the cliff independe
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;lmJgTjLbY66nTKTYlLI1Cb0t3rpXajzwIcH-h2FWbrU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;obL4uOlPOASw9-JDAVlGiTSdrjO-bg5CaB99HzPo2Jw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

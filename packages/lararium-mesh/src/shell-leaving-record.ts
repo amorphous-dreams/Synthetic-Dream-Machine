@@ -3,10 +3,10 @@
  *
  * Canon calls a residency effect record indelible (`effect-record.ts`, residency-model#/effect-record-surface): the artifact may leave;
  * the record of its prior presence here, and of its leaving, never does. A wiki shell's layers hold such records (a gated
- * ingest's residency row), and `retire-wiki` erases the shell's layer documents. So before a retire erases one, it CARRIES the
+ * ingest's residency tiddler), and `retire-wiki` erases the shell's layer documents. So before a retire erases one, it CARRIES the
  * shell's effect records out, verbatim, into ONE retirement record per slug in the worn face's daemon wiki working layer: the
  * face owns that layer (one owner per registry), it mirrors to the face's root under `faces/` (a re-found clears only the
- * hearth), and the keep bundle carries it with the rest of the face's daemon working rows. The shell goes; the record stays.
+ * hearth), and the keep bundle carries it with the rest of the face's daemon working tiddlers. The shell goes; the record stays.
  *
  * ONE RECORD PER SLUG, a union. Every retire that carries appends its own outcome; a record already held under the same
  * fields stays once (a re-run carries no record twice). A carried title that already stands under other fields refuses: an
@@ -14,11 +14,11 @@
  *
  * THE HOUSE'S HAND ALONE. The title rests outside every residency ledger, so the effect-ledger wall names it beside them
  * (`isHouseLedgerUri`, `refuseEffectLedgerWrite`): the tiddler door, the meme door and every hand origin of the composite
- * (a page's save, a tool's draft, a canvas's draft) neither write nor remove it, whoever asks. A row reads as the house's only
+ * (a page's save, a tool's draft, a canvas's draft) neither write nor remove it, whoever asks. A tiddler reads as the house's only
  * where the retire's own writer stamped it (`meta.authority` = `lares-retire-wiki`) and its body parses whole.
  *
  * The record's title rests outside every residency ledger (`isEffectRecordUri` reads it false), so it projects as a face's
- * memory row does; its text holds the carried records as JSON, each with the layer it left and its fields exactly as stored.
+ * memory tiddler does; its text holds the carried records as JSON, each with the layer it left and its fields exactly as stored.
  * It types itself `text/plain`: a `.json` carrier reads back as tiddlers (the JSON deserializer splits the body), while a plain
  * body and its `.meta` sidecar read back byte for byte. The writer's stamp (`meta.authority`) rides the stored record, never a
  * disk carrier, so a copy re-ingested off disk (a keep's import after a re-found) reads as no retirement record by itself; the
@@ -36,7 +36,7 @@ export function isShellLeavingUri(title: string): boolean {
   return title.startsWith(RETIRED_SHELL_URI_PREFIX);
 }
 
-/** The writer's stamp a retirement record carries (`meta.authority`); a row without it reads as no retirement record. */
+/** The writer's stamp a retirement record carries (`meta.authority`); a tiddler without it reads as no retirement record. */
 export const RETIRED_SHELL_AUTHORITY = "lares-retire-wiki";
 
 /** `lar:///ha.ka.ba/lararium/shell-leavings/<slug>` — one retirement record per wiki slug. */
@@ -96,7 +96,7 @@ const isOutcome = (o: unknown): o is RetireOutcome => {
     && Array.isArray(r.carried) && r.carried.every((t) => typeof t === "string");
 };
 
-/** Parse a stored retirement record back to its body, or null where the row reads as no retirement record of `slug`: one the
+/** Parse a stored retirement record back to its body, or null where the tiddler reads as no retirement record of `slug`: one the
  *  retire's writer never stamped, or one whose body does not parse whole. `unstamped` reads the body alone (the carry's
  *  reading of a copy the house re-ingested off disk, which it stamps again as it writes). */
 export function parseRetiredShellRecord(slug: string, record: LarTiddlerRecord | null | undefined, opts: { readonly unstamped?: boolean } = {}): RetiredShellBody | null {

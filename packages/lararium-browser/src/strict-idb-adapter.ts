@@ -11,6 +11,10 @@
  * The stock adapter keeps its database promise in `dbPromise` (private in its types, present at runtime); the wrap swaps
  * that promise for one that answers a strict-writing view of the same database. `strictDurability` reads whether the swap
  * took, so a stock adapter that renamed the field fails loud at construction, never silently relaxed.
+ *
+ * THE OPEN NAMES ITS BLOCKER. The stock open hears no `blocked`, so an open that another connection holds waits silent and
+ * every flush behind it waits too. This adapter opens the database itself (the stock steps, plus `onblocked`), and
+ * `idbOpenBlocked` reads the words while that open stands blocked, for the teardown that waits on it to name.
  */
 import { IndexedDBStorageAdapter } from "@automerge/automerge-repo-storage-indexeddb";
 
@@ -32,6 +36,15 @@ export function strictWritingDb(db: TransactingDb): TransactingDb {
   };
 }
 
+/** The words an adapter whose open stands blocked carries; absent once the open settles. */
+const BLOCKED = Symbol("idb-open-blocked");
+type Blockable = { [BLOCKED]?: string };
+
+/** Why this adapter's database open waits, while another connection blocks it; null otherwise. */
+export function idbOpenBlocked(adapter: object): string | null {
+  return (adapter as Blockable)[BLOCKED] ?? null;
+}
+
 export class StrictIndexedDBStorageAdapter extends IndexedDBStorageAdapter {
   constructor(database?: string, store?: string) {
     super(database, store);
@@ -40,3 +53,25 @@ export class StrictIndexedDBStorageAdapter extends IndexedDBStorageAdapter {
     self.dbPromise = self.dbPromise.then(strictWritingDb);
   }
 }
+
+/**
+ * The stock open, plus `onblocked`. The stock constructor calls `createDatabasePromise` (private in its types), so the override
+ * rides the prototype: the base constructor reaches it before any field of this class stands, and the blocked words ride a
+ * symbol rather than a field.
+ */
+Object.defineProperty(StrictIndexedDBStorageAdapter.prototype, "createDatabasePromise", {
+  configurable: true,
+  writable: true,
+  value: function createDatabasePromise(this: { database: string; store: string } & Blockable): Promise<IDBDatabase> {
+    return new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open(this.database, 1);
+      const settled = (): void => { delete this[BLOCKED]; };
+      request.onerror = () => { settled(); reject(request.error); };
+      request.onblocked = () => {
+        this[BLOCKED] = `the IndexedDB open of "${this.database}" stands blocked: another connection of this site (a tab or a worker) holds it open; closing that tab lets it go`;
+      };
+      request.onupgradeneeded = (event) => { (event.target as IDBOpenDBRequest).result.createObjectStore(this.store); };
+      request.onsuccess = (event) => { settled(); resolve((event.target as IDBOpenDBRequest).result); };
+    });
+  },
+});

@@ -22,17 +22,17 @@ const BY_LOWER = new Map(KNOWN_KEYS.map((k) => [k.toLowerCase(), k]));
 export const canonicalKey = (key) => BY_LOWER.get(String(key).trim().toLowerCase()) ?? null;
 
 function distance(a, b) {
-  const row = Array.from({ length: b.length + 1 }, (_, j) => j);
+  const entry = Array.from({ length: b.length + 1 }, (_, j) => j);
   for (let i = 1; i <= a.length; i++) {
-    let prev = row[0];
-    row[0] = i;
+    let prev = entry[0];
+    entry[0] = i;
     for (let j = 1; j <= b.length; j++) {
-      const here = row[j];
-      row[j] = Math.min(row[j] + 1, row[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+      const here = entry[j];
+      entry[j] = Math.min(entry[j] + 1, entry[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
       prev = here;
     }
   }
-  return row[b.length];
+  return entry[b.length];
 }
 
 /** The known key nearest a misspelling (edit distance, case-insensitive; the set's order breaks a tie). */

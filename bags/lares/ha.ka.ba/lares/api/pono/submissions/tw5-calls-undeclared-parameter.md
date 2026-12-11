@@ -1,7 +1,7 @@
 ---
 lang: "en"
 source: "lar:///ha.ka.ba/lares/docs/tw5-calls-undeclared-parameter"
-source-check: "ni:///sha-256;lM8pxQvBXYUqaR95avcgdeW4dKR5vkKyIU-kgMXgwtk"
+source-check: "ni:///sha-256;_Jff4OX8hu7Bhbbk14bkFn0fwSrGbPPcKuVZu8bKoFg"
 title: "lar:///ha.ka.ba/lares/api/pono/submissions/tw5-calls-undeclared-parameter"
 tongue: "x-lares>en"
 variant: "GFM"
@@ -85,7 +85,7 @@ Hi <<name>>, at <<address>>.
 | `say-hi(name adress)` | `<<say-hi name:"Bugs" address:"Rabbit Hole Hill">>` | `Hi Bugs, at .` |
 | `say-hi(name)` | `<<say-hi "Bugs" "Rabbit Hole Hill">>` | `Hi Bugs, at .` |
 
-**The last four rows spell one output and four different faults** — a name never declared, the same
+**The last four lines spell one output and four different faults** — a name never declared, the same
 under either separator, a typo in the declaration, and a positional past the arity. Nothing in the
 render tells them apart.
 

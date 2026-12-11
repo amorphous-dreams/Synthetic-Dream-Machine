@@ -3,7 +3,7 @@
  * that carried Nexus's sync gate under an OPEN charter, and the charter then tightens.
  *
  * THE RIG (minimal, never a hand copy of the composer): the persona-ring e2e's founding, dispatcher and dial, plus one
- * partner charter whose roster seats a chair the founded face holds (a seat row stored under face 0 through the vessel's own
+ * partner charter whose roster seats a chair the founded face holds (a seat entry stored under face 0 through the vessel's own
  * `storeSeatKey`, from a booked fixture seed the charter's genesis can sign with) beside two foreign keys. That seat makes the vessel count
  * the partner Nexus as carried (`carriedReadings`: a seated chair), so its sync gate stands at the boot's first sweep and its
  * posture rides the carried reading. The refold lever is the vessel's own `hostingDoor.rolled`, which runs the membership

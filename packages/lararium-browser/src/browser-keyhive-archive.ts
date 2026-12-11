@@ -11,8 +11,8 @@
  * prekeys) and lands the Archive after the admit back sealed. Every landing proves the bytes the face's own first
  * (`requireArchiveOf`), so an Archive of another identity refuses with nothing moved.
  *
- * THE KEYSTORE KEEPS NONE. A `veil-archive-g<PersonaGroup>` row an earlier custody left in the keystore (resting as
- * `face-sealed/<fcid>/veil-archive`) stays orphaned and unread: nothing here opens it, and removing it stays the operator's
+ * THE KEYSTORE KEEPS NONE. A `veil-archive-g<PersonaGroup>` record an earlier custody left in the keystore (resting as
+ * `face-sealed/<custodyId>/veil-archive`) stays orphaned and unread: nothing here opens it, and removing it stays the operator's
  * hand act (founding-runbook#/veil-orphans).
  *
  * Meme: lar:///ha.ka.ba/lararium/browser/browser-keyhive-archive

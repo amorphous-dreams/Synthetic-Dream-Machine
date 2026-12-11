@@ -72,8 +72,8 @@ describe("own talk folds always; the other traces fold only for a landed lane", 
   });
 });
 
-describe("rows a named human yes holds gather into one ask per day", () => {
-  test("RED: a plain row carrying a protection mark joins the day's ask, never ash-ready, and a second lane's rows join the same record", () => {
+describe("entries a named human yes holds gather into one ask per day", () => {
+  test("RED: a plain entry carrying a protection mark joins the day's ask, never ash-ready, and a second lane's entries join the same record", () => {
     const h = house();
     h.store.get(`${root}touch/ferry`)!["memory-protection"] = "human";
     h.put(`${ASK}${DAY}`, { asks: "1", text: `!! Aftermath ask · ${DAY}\n* [[${root}touch/quay]] · lane/quay · class/plain\n` });
@@ -89,7 +89,7 @@ describe("rows a named human yes holds gather into one ask per day", () => {
 });
 
 describe("hum reports bytes", () => {
-  test("RED: before measures the lane; after reads what stands once o-takiage burns the marked rows", () => {
+  test("RED: before measures the lane; after reads what stands once o-takiage burns the marked entries", () => {
     const f = fold(house());
     expect(f.bytes.before).toBeGreaterThan(0);
     expect(f.bytes.after).toBeLessThan(f.bytes.before);

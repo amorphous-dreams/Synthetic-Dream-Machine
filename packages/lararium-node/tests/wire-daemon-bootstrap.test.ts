@@ -1,8 +1,8 @@
 /**
  * The node daemon address wire: `openNodeVessel` names its daemon doc from the vessel's own bootstrap and from
  * no other record. The opener runs for real over a scratch root (marker, test custody, genesis seed) with a fake
- * `wss` (no listener binds). The oracle carries a daemon row in the genesis seed it materializes; the bootstrap
- * file carries the vessel's own row or none.
+ * `wss` (no listener binds). The oracle carries a daemon entry in the genesis seed it materializes; the bootstrap
+ * file carries the vessel's own entry or none.
  *
  * Two seams stand beneath the opener. The store claim is wrapped so the file reads every claim a boot takes; a
  * boot that refuses frees its own claim, and the file's closing release of each finds nothing left to free. The
@@ -52,6 +52,7 @@ import { vesselCustodyHomes } from "../src/vault-carriers.js";
 import { openNodeVessel } from "../src/open-node-vessel.js";
 import { DurableNodeFSStorageAdapter } from "../src/durable-storage-adapter.js";
 import { larBootstrapPath } from "../src/vessel-paths.js";
+import { encodeSocialBootstrap } from "../src/social-bootstrap.js";
 
 const repoRoot = new URL("../../..", import.meta.url).pathname;
 const BOOTSTRAP_ADDRESS = "automerge:wire-bootstrap-daemon";
@@ -116,7 +117,7 @@ function writeBootstrap(bootstrapDaemon: string | null): void {
   const path = larBootstrapPath();
   mkdirSync(dirname(path), { recursive: true });
   const tiddlers = bootstrapDaemon === null ? {} : { [DAEMON_BAG_ID]: { text: bootstrapDaemon } };
-  writeFileSync(path, JSON.stringify({ text: JSON.stringify({ tiddlers }) }));
+  writeFileSync(path, encodeSocialBootstrap(tiddlers as never));
 }
 
 /** Open the node vessel and return the refusal it raises. */
@@ -135,13 +136,13 @@ async function bootRefusal(floorDaemon: string | null, bootstrapDaemon: string |
 }
 
 describe("the node daemon address wire", () => {
-  test("a bootstrap and an oracle row in conflict: the boot takes the bootstrap's address", async () => {
+  test("a bootstrap and an oracle entry in conflict: the boot takes the bootstrap's address", async () => {
     const message = await bootRefusal(FLOOR_ADDRESS, BOOTSTRAP_ADDRESS);
     expect(message).toContain(BOOTSTRAP_ADDRESS);
     expect(message).not.toContain(FLOOR_ADDRESS);
   }, TIMEOUT_MS);
 
-  test("a bootstrap naming no daemon doc refuses by name although the oracle carries a daemon row", async () => {
+  test("a bootstrap naming no daemon doc refuses by name although the oracle carries a daemon entry", async () => {
     const message = await bootRefusal(FLOOR_ADDRESS, null);
     expect(message).toMatch(/names no daemon doc/);
     expect(message).not.toContain(FLOOR_ADDRESS);
@@ -152,7 +153,7 @@ describe("the node daemon address wire", () => {
     expect(message).toMatch(/names no daemon doc/);
   }, TIMEOUT_MS);
 
-  test("the doctored genesis seed materializes an oracle that carries the daemon row", async () => {
+  test("the doctored genesis seed materializes an oracle that carries the daemon entry", async () => {
     const seed = JSON.parse(readFileSync(join(genesisCarrying(FLOOR_ADDRESS), "seed.json"), "utf8")) as GenesisSeed;
     const oracle = await materializeGenesisIsland(new Repo(), seed, "wire-daemon-bootstrap");
     expect(tiddlerText(oracle.doc()?.tiddlers?.[DAEMON_BAG_ID])).toBe(FLOOR_ADDRESS);

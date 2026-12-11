@@ -61,8 +61,6 @@ function emitPronaosArtifactRecord(): Plugin {
       }
     },
     closeBundle() {
-      // A walk bundle (the harness-only restart door) is no shipped artifact: it records nothing, and the shipped build's record stands.
-      if (process.env["LAR_WALK_DOOR"] === "1") return;
       // Vite writes the HTML/public copy after generateBundle; these are the
       // two known non-Rollup files, never a directory enumeration.
       for (const route of routes) if (route.sha256 === "") route.sha256 = digest(readFileSync(resolve(outDir, route.file)));
@@ -73,6 +71,16 @@ function emitPronaosArtifactRecord(): Plugin {
         const at = resolve(outDir, file);
         if (existsSync(at)) routes.push({ path, file, contentType, cache: "no-store", sha256: digest(readFileSync(at)) });
       }
+      // THE BUNDLE'S CLOSURE (pulama-browser K5): every code file this build emitted (its assets and the ceremony's broker) with its sha256, beside the assets. Its own
+      // sha256 names the image the keeper admits; the page re-hashes each file it names before it spawns a worker
+      // (`@lararium/browser` readServedBundle).
+      const closure = { schema: "lararium-bundle-closure", files: routes.filter((r) => r.contentType !== "text/html; charset=utf-8").map((r) => ({ path: r.path, sha256: r.sha256 })).sort((a, b) => a.path.localeCompare(b.path)) };
+      const closureSource = `${JSON.stringify(closure, null, 2)}\n`;
+      writeFileSync(resolve(outDir, "bundle-closure.json"), closureSource);
+      // A walk bundle (the harness-only restart door) ships no artifact: it keeps its closure (its page admits by it) and records
+      // nothing more, so the shipped build's record stands.
+      if (process.env["LAR_WALK_DOOR"] === "1") return;
+      routes.push({ path: "/bundle-closure.json", file: "bundle-closure.json", contentType: "application/json", cache: "no-store", sha256: digest(closureSource) });
       const manifest = resolve(outDir, "manifest.webmanifest");
       if (existsSync(manifest)) {
         const source = readFileSync(manifest);

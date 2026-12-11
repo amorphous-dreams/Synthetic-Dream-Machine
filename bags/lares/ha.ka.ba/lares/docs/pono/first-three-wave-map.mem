@@ -34,7 +34,7 @@ uri-path  = "ha.ka.ba/lares/docs/pono/first-three-wave-map"
 
 !! The wikis in scope ~ the recipe true-up
 
-Each row reads its layers top to bottom in the order `expandRecipe` lays them (`packages/lararium-mesh/src/wiki-recipe.ts`; <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/recipe-layer-model#/daemon-and-domain`>>). "Mirror" names the folder the working layer projects to and whether git tracks it (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/residency-follows-the-contract#/two-workspaces`>>). The faces carry the rite's names: face 0 the steward (the Kahu chair), face 1 the engineer, face 2 the referee (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/founding-runbook#/the-three-face-rite`>>).
+Each line reads its layers top to bottom in the order `expandRecipe` lays them (`packages/lararium-mesh/src/wiki-recipe.ts`; <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/recipe-layer-model#/daemon-and-domain`>>). "Mirror" names the folder the working layer projects to and whether git tracks it (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/residency-follows-the-contract#/two-workspaces`>>). The faces carry the rite's names: face 0 the steward (the Kahu chair), face 1 the engineer, face 2 the referee (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/founding-runbook#/the-three-face-rite`>>).
 
 |! slug |! class |! recipe (top first) |! owner · seats |! mirror · git |! holds |
 | `daemon` (one per face, `daemon-<F>`) | daemon | temp · working (the face's device slot) · `bags/daemon-<F>` (local canon, unsigned) · `bags/kahua-<F>` (the signed stage, lift-only) · the vessel's library bags · `bags/crossroads` · `bags/daemon` · `bags/floor` | one face; refuses every share (`share-face-private`) | `<root>/faces/<pet name>/wikis/daemon` under the house root; no git | the face's memory memes (`lar:///ha.ka.ba/memory/<branch>/<slug>`); in the steward's, the house laws (#/the-handoff-walk) and, until `works` opens, the wave's lane cards and handbacks (#/thing-two-the-work-as-tiddlers) |
@@ -67,7 +67,7 @@ The operator leans the `lararium` bag. ''Weighed'' (measured): `bags/lararium/me
 ''THE DERIVED LIBRARY'' (proposed text for <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/recipe-layer-model#/daemon-and-domain`>>; a later scribe applies it, this carrier edits nothing there):
 
 * A derived library holds records ONE named tool writes as a pure function of ONE named commit of a tracked tree. Its bag's `meta.mem` declares `cap-tier = "public"`, `home = "hearth"` and a new key `derived = "<tool>"`; each record carries the commit it derives from (`head`).
-* It composes only as a library, beneath the host wiki's canon (the `libraries` row), and takes no write from any hand door: the put (a family's text or one record), a residency `MOVE` or `COPY` naming it, a kāpae and a lift each refuse `derived-library-read-only`.
+* It composes only as a library, beneath the host wiki's canon (the `libraries` layer), and takes no write from any hand door: the put (a family's text or one record), a residency `MOVE` or `COPY` naming it, a kāpae and a lift each refuse `derived-library-read-only`.
 * One road writes it: an INGEST wave whose source root the vessel grants to that bag alone (`<LAR_ROOT>/cache/<bag>/<head>/`). A wave replaces the whole bag: a title absent from the new wave retracts to absent (a reveal, never a kāpae, since nothing lies beneath its namespace).
 * It never bakes into genesis, never rides a release cut, never takes an offer or a promotion, never travels in an export or a carry (each refuses or skips by `derived`), and survives a re-founding only as its cache folder, re-ingested at the next boot or the next land.
 * Its titles live under one namespace the host wiki's canon never writes (`lar:///ha.ka.ba/codemap/`), so its place beneath canon shadows nothing in practice.
@@ -166,7 +166,7 @@ Each runs as `wiki_filter(filter=…, recipe="lararium", fields=[…])` on the M
 
 !!! Three tiddler kinds
 
-''Road items'' (`L17-2d`'s shape, on the road carrier itself): a slot child per item, `lar:///ha.ka.ba/lares/docs/stable-founding-road#/row/<id>` (the slot law's form awaits `L17-2d`'s ruling), fields `row`, `rank`, `band` (`wave-one` · `at-the-refounding` · `wave-two` · `after`), `status` (`open` · `flying` · `landed` · `merged`), `depends-on`, `lane`, `carrier` (the meme that holds the item's law). The controller writes them by hand on the road carrier, as `L17-2d` already names.
+''Road items'' (`L17-2d`'s shape, on the road carrier itself): a slot child per item, `lar:///ha.ka.ba/lares/docs/stable-founding-road#/item/<id>` (the slot law's form awaits `L17-2d`'s ruling), fields `item`, `rank`, `band` (`wave-one` · `at-the-refounding` · `wave-two` · `after`), `status` (`open` · `flying` · `landed` · `merged`), `depends-on`, `lane`, `carrier` (the meme that holds the item's law). The controller writes them by hand on the road carrier, as `L17-2d` already names.
 
 ''Lane cards'' (in `works`; the bridge: the steward's daemon wiki at the same title): `lar:///ha.ka.ba/works/lane/<wave>/<lane>`. The template rests at #/the-lane-card.
 
@@ -254,7 +254,7 @@ A scout writes it; one builder reads it and nothing else first. Fields carry wha
 ```text
 title: lar:///ha.ka.ba/works/lane/<wave>/<lane>
 lane: <lane>
-row: <road id>
+item: <road id>
 wave: <wave>
 status: open | briefed | flying | handed-back | landed | parked
 head: <the commit the builder branches from>
@@ -273,7 +273,7 @@ type: text/vnd.tiddlywiki
 
 ''Prove'': one sentence, what stands when the lane lands.
 ''Start'': the harness seats a new worktree on `main`; branch from `head` first (`git switch -c <branch> <head>`), and read `git log -1` before any edit.
-''Read'': the `open-ranges` alone, then the carrier slot named in `row`; open a code map tiddler before any whole file.
+''Read'': the `open-ranges` alone, then the carrier slot named in `item`; open a code map tiddler before any whole file.
 ''Wear'': never switch the vessel's worn face; never touch the host shim, `~/.lares`, genesis or the boot seed.
 ''Run'': the suites of `suites` alone; the join runs everything once.
 ''Hand back'': one handback tiddler (or its fields in the message where the seat stands unreachable).
@@ -286,7 +286,7 @@ The ranges read off the tree at `96b6e59a3` (measured).
 ```text
 title: lar:///ha.ka.ba/works/lane/wave-two/l17-2a
 lane: l17-2a
-row: L17-2a
+item: L17-2a
 wave: wave-two
 status: open
 head: <the span head the controller names at launch>
@@ -342,7 +342,7 @@ Each step names the call, the answer expected, and a mark: ''day one'' (reachabl
 
 !!! What the wake hook prints, and what stays owed
 
-''Built'' (road `L43`; `packages/lares-cli/.claude-plugin/hooks/lares-wake-hook.mjs` over `lares-wake-core.mjs`, registered as a `SessionStart` hook in the operator's `~/.claude/settings.json` with a 15-second timeout, and as the plugin's own `hooks/hooks.json`): the wake starts three reads together under one 12-second budget, the container's observation (`tools/lares-container.sh vessel stand observe=true json=true`), the memory index (`get filter='[tag[stage/index]]' fields=title,description limit=32 max-bytes=4096 json=true` through the shim) and the homes line (`lares home read brief=true`), and emits one `additionalContext` string: the observation frame, `Lares homes: <the brief line>`, then `Lares memory index: <N> rows`, one line per meme (`title — description`) and the call that reads further. A fault prints `memory index unread: <cause>`; a vessel whose own answer reads down skips the index read and says so once, while an observation that never answered whole reads owed, retried once, with the read to take named (`lares spirit om <pet>`); a read still open at the budget stops and reports itself. `lares-compact-hook.mjs` rides `PreCompact` and hands the compaction the index and the memes in play by address (the open ledger, the standing orders), and the wake that fires on a session start of source `compact` adds the same memes-in-play line.
+''Built'' (road `L43`; `packages/lares-cli/.claude-plugin/hooks/lares-wake-hook.mjs` over `lares-wake-core.mjs`, registered as a `SessionStart` hook in the operator's `~/.claude/settings.json` with a 15-second timeout, and as the plugin's own `hooks/hooks.json`): the wake starts three reads together under one 12-second budget, the container's observation (`tools/lares-container.sh vessel stand observe=true json=true`), the memory index (`get filter='[tag[stage/index]]' fields=title,description limit=32 max-bytes=4096 json=true` through the shim) and the homes line (`lares home read brief=true`), and emits one `additionalContext` string: the observation frame, `Lares homes: <the brief line>`, then `Lares memory index: <N> entries`, one line per meme (`title — description`) and the call that reads further. A fault prints `memory index unread: <cause>`; a vessel whose own answer reads down skips the index read and says so once, while an observation that never answered whole reads owed, retried once, with the read to take named (`lares spirit om <pet>`); a read still open at the budget stops and reports itself. `lares-compact-hook.mjs` rides `PreCompact` and hands the compaction the index and the memes in play by address (the open ledger, the standing orders), and the wake that fires on a session start of source `compact` adds the same memes-in-play line.
 
 ''Owed'' (road `L44`): the operator's one `lares home tend` after the merge, which seats the compaction hook and lifts every host hook command that names a script in the house's hooks folder which no `[[home]]` entry of the reality tunnel declares; every other hand's command stays, and a second tend writes nothing (<<~ loulou uri=`lar:///ha.ka.ba/lares/cli/reality-tunnel`>>). Also owed: the real shim's answer inside `docker compose exec`, and one live session's wake and compaction witnessed.
 
@@ -358,7 +358,7 @@ Each step names the call, the answer expected, and a mark: ''day one'' (reachabl
 # ''Read back through the CLI'' (day one): `tools/lares-container.sh get filter='[tag[stage/index]]' json=true` and `tools/lares-container.sh get title=<title> aperture=measure json=true` answer the same memes and fields; a get naming no container refuses `no-container`.
 # ''Read back on disk'' (day one): each meme's file under `<root>/faces/<pet name>/wikis/daemon/`, read by the operator (spirits read nothing under `~/.lares`).
 # ''Read back in the browser'' (after `L4f`): a joined own-hearth page mounts the daemon document only once `L4f` widens the admit carriage; until then the page shows the floor and the shared wikis, never the daemon memes.
-# ''Read back at wake'' (after the operator's one `lares home tend`, road `L44`): a new session's `SessionStart` context carries `Lares memory index: 6 rows` and a line per meme. The wake's index read needs no config act and rides the merged tree; the tend seats the compaction hook and lifts each host hook command that names a house hook script no `[[home]]` entry declares, printing `lifted <scripts> from <path> (<id>)` per hook file (`claude.hooks-owned`, `codex.hooks-owned`, `copilot.hooks-owned`); before it, `lares home read brief=true` names those items beside `lares home tend`.
+# ''Read back at wake'' (after the operator's one `lares home tend`, road `L44`): a new session's `SessionStart` context carries `Lares memory index: 6 entries` and a line per meme. The wake's index read needs no config act and rides the merged tree; the tend seats the compaction hook and lifts each host hook command that names a house hook script no `[[home]]` entry declares, printing `lifted <scripts> from <path> (<id>)` per hook file (`claude.hooks-owned`, `codex.hooks-owned`, `copilot.hooks-owned`); before it, `lares home read brief=true` names those items beside `lares home tend`.
 # ''A restart'' (day one): `tools/lares-container.sh down`, then `up` (the passphrase at the terminal), then step 7 again answers the same memes and hashes.
 # ''A re-wear'' (day one): `lares wear 1`, `wiki_filter(…)` answers the engineer's own daemon wiki and none of the steward's memes (reach law); `lares wear 0` and the memes answer again.
 # ''The works wiki'' (day one for the mint, at the operator's terminal; after `L17-2a` for its filter): `tools/lares-container.sh wiki init works` wearing the steward, since the seat's `wiki` tool carries `switch`, `hold`, `release` and `active` and mints nothing; then `wiki(verb="hold", slug="works")` or `lares wiki hold works`, and the first bridge card put into the steward's daemon wiki at `lar:///ha.ka.ba/works/lane/…`.
@@ -383,13 +383,13 @@ Each step names the call, the answer expected, and a mark: ''day one'' (reachabl
 * ''The file-key form'': `~` for `/` inside one path segment. Default: as decided; `repo-path` carries the exact path for every filter.
 * ''The outline source under TypeScript 7'': the `unstable/sync` API, unmeasured at 1,565 files. Default: the adapter over it, with `oxc-parser` as the named fallback.
 * ''The worn face for AI days'' (decision 2): the steward. Default: the steward; the engineer wears only for the rite's offers and proofs.
-* ''The road's slot law for `L17-2d`'': a ruling owed before road items carry fields. Default: `#/row/<id>` slot children on the road carrier.
+* ''The road's slot law for `L17-2d`'': a ruling owed before road items carry fields. Default: `#/item/<id>` slot children on the road carrier.
 * ''The bridge's move'': daemon-wiki cards re-put into `works`, then kāpae'd in the daemon wiki once each receipt stands. Default: re-put, never a residency `MOVE`, since the daemon working layer refuses every share.
 * ''The house wiki's name'': `house`. Default: `house`, a plain word every face reads.
 * ''The unit suites' JSON reporter'': a `ci.yml` edit. Default: the controller's hand, in `L42b`'s window.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;bEiZw--_PqvVZ2vcXwErEqt9jzJvzcttKR89qBSJ-JM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ul74UKMnkjJyVGCQSUcnaTvdCCjC7JdmPMLiQYK98kw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

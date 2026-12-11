@@ -8,7 +8,8 @@
  * hold the durable copy, and nothing here is backup.
  *
  *   walker → hearth  `hosting/carry {cid, ciphertext}` → `hosting/carried {cid, held}` or `{cid, refused}`
- *   walker → hearth  `hosting/fetch {cid}`             → `hosting/fetched {cid, ciphertext}` (its own bytes only)
+ *   walker → hearth  `hosting/fetch {cid}`             → `hosting/fetched {cid, ciphertext}` (its own bytes only),
+ *                                                         or `{cid, missing: true}` when its own record serves none
  *   hearth → walker  `hosting/notice {pending: true}`  on a contact while the walker's carriage stands marked
  *
  * ONE RECORD PER LEAF, REACHED ONLY BY A GRANT THAT PROVES THAT LEAF. The hearth keys each guest's carriage under
@@ -21,17 +22,17 @@
  * plain dial. It holds per-guest SCALARS and the blobs: the bytes it carries, the hearth epoch it last saw the
  * guest, the guest's own typical gap between contacts, and a pending mark. Never a lineage and never a leaf.
  *
- * WHAT RESTS, per guest, each row sealed under the vessel key (`hosting/<aid digest>/carry/<record key>/`):
+ * WHAT RESTS, per guest, each record sealed under the vessel key (`hosting/<aid digest>/carry/<record key>/`):
  *   · `record.json` — the guest's rhythm: the epoch last seen, its typical gap, and a pending mark.
  *   · `blobs/<address>.<bytes>` — one carried value, the walker's own ciphertext sealed again at rest. Its name
  *     carries the value's address and its length.
  *
- * THE BLOB ROW COMMITS, AND THE COUNT RE-DERIVES. A deposit stands once its blob row rests. How many bytes a guest
- * carries reads off the blob rows standing, by name: the record keeps no counter, so a deposit or a discard that
+ * THE BLOB RECORD COMMITS, AND THE COUNT RE-DERIVES. A deposit stands once its blob record rests. How many bytes a guest
+ * carries reads off the blob records standing, by name: the record keeps no counter, so a deposit or a discard that
  * stops midway leaves no count ahead of the bytes it counts.
  *
- * THE ROWS REST IN THE CUSTODY HOME. The store takes no directory: each row resolves through the custody seat. A
- * vessel at the floor reads no carriage row and answers no carriage frame.
+ * THE RECORDS REST IN THE CUSTODY HOME. The store takes no directory: each record resolves through the custody seat. A
+ * vessel at the floor reads no carriage record and answers no carriage frame.
  *
  * ONE PROCESS SERVES A HEARTH'S CARRIAGE, ONE ACT AT A TIME. A contact and a deposit reach this module through the
  * standing vessel's own gate alone, and that vessel holds the store's claim for its life: no command deposits, and
@@ -39,9 +40,9 @@
  * each deposit (with any reclaim it triggers) waits for the one before it. A quota therefore reads the bytes the
  * last deposit left, and a reclaim never discards on a reading a contact moved meanwhile.
  *
- * TWO BOUNDS, NAMED. The records form a directory of opaque rows, so their COUNT, and each guest's blob count and
+ * TWO BOUNDS, NAMED. The records form a directory of opaque records, so their COUNT, and each guest's blob count and
  * sizes, stay enumerable from the store — never who, and never a rhythm without the vessel key. A holder of the
- * hearth seed can test a KNOWN leaf against the row names.
+ * hearth seed can test a KNOWN leaf against the record names.
  *
  * QUOTA IS TOLERANCE. Each guest may carry up to `perGuestBytes`; a deposit past it is refused, nothing detected.
  *
@@ -68,7 +69,7 @@ import {
   HOSTING_FETCH_SESSION_KIND,
   HOSTING_FETCHED_SESSION_KIND,
 } from "@lararium/mesh/walk-carry";
-import { CustodyRecordUnavailable } from "./custody-holder.js";
+import { CustodyLocked, CustodyRecordUnavailable } from "./custody-holder.js";
 import { readCustodyRecord, removeCustodyRecord, updateCustodyRecord, writeCustodyRecord } from "./custody-seat.js";
 import { readHostingState, liveEpochs } from "./hosting-store.js";
 import { hostingDirPath, hostingFaceOf, hostingRecordDir } from "./hosting-face.js";
@@ -96,7 +97,7 @@ export interface CarryLimits {
 
 export const DEFAULT_CARRY_LIMITS: CarryLimits = { perGuestBytes: 8 * 1024 * 1024, totalBytes: 256 * 1024 * 1024 };
 
-/** One guest's rhythm, as its record row holds it. */
+/** One guest's rhythm, as its record record holds it. */
 interface CarryRhythm {
   /** The hearth epoch (`HostingState.depth`) the guest was last in contact at. */
   readonly lastSeen: number;
@@ -106,7 +107,7 @@ interface CarryRhythm {
   readonly pending:  number | null;
 }
 
-/** One guest's carriage scalars: its rhythm, and the bytes its blob rows hold (derived from the rows standing). */
+/** One guest's carriage scalars: its rhythm, and the bytes its blob records hold (derived from the records standing). */
 export interface CarryRecord extends CarryRhythm {
   readonly bytes: number;
 }
@@ -114,21 +115,21 @@ export interface CarryRecord extends CarryRhythm {
 /** The outcome of a deposit. */
 export type DepositOutcome = "held" | "quota" | "pressure";
 
-/** A record's key stands as one plain path segment; anything else names no row. */
+/** A record's key stands as one plain path segment; anything else names no record. */
 const SEGMENT = /^[0-9A-Za-z_-]{1,128}$/;
 /** A carried value's address: `blake3:` over its ciphertext. */
 const ADDRESS = /^blake3:([0-9a-f]{64})$/;
-/** A blob row's file name: the address's digest and the value's length in bytes. */
+/** A blob record's file name: the address's digest and the value's length in bytes. */
 const BLOB_FILE = /^([0-9a-f]{64})\.(0|[1-9][0-9]{0,15})$/;
 
 function segment(key: string): string {
-  if (!SEGMENT.test(key)) throw new Error("[hosting-carry] a record key names no carriage row");
+  if (!SEGMENT.test(key)) throw new Error("[hosting-carry] a record key names no carriage record");
   return key;
 }
 /** Where a Nexus's carriage rests: the face that holds its hosting, and the AID. */
 interface Home { readonly face: number; readonly nexusAid: string }
-const guestRowDir = (home: Home, key: string): string => `${hostingRecordDir(home.face, home.nexusAid)}/carry/${segment(key)}`;
-const recordFile = (home: Home, key: string): string => `${guestRowDir(home, key)}/record.json`;
+const guestRecordDir = (home: Home, key: string): string => `${hostingRecordDir(home.face, home.nexusAid)}/carry/${segment(key)}`;
+const recordFile = (home: Home, key: string): string => `${guestRecordDir(home, key)}/record.json`;
 /** The Nexus's carriage home when a face holds its hosting (`create` founds it under the face named, else the one face standing open); null where none does. */
 async function homeOf(nexusAid: string, create: boolean): Promise<Home | null> {
   const face = await hostingFaceOf(nexusAid, create);
@@ -136,15 +137,15 @@ async function homeOf(nexusAid: string, create: boolean): Promise<Home | null> {
 }
 /** The directory path of one guest-side subtree of the carriage, inside the hosting face's own directory. */
 const carryPath = (home: Home, ...rest: string[]): string => join(hostingDirPath(home.face, home.nexusAid)!, "carry", ...rest);
-const unlistable = (row: string, err: unknown): CustodyRecordUnavailable =>
-  new CustodyRecordUnavailable("identity", row, `unlistable (${(err as NodeJS.ErrnoException).code ?? "unreadable"})`);
+const unlistable = (rec: string, err: unknown): CustodyRecordUnavailable =>
+  new CustodyRecordUnavailable("identity", rec, `unlistable (${(err as NodeJS.ErrnoException).code ?? "unreadable"})`);
 
 /** The names under one directory of the carriage; no directory holds none, and any other fault refuses by name. */
-function namesUnder(dir: string, row: string): string[] {
+function namesUnder(dir: string, rec: string): string[] {
   try { return readdirSync(dir); }
   catch (err) {
     if ((err as NodeJS.ErrnoException).code === "ENOENT") return [];
-    throw unlistable(row, err);
+    throw unlistable(rec, err);
   }
 }
 
@@ -155,13 +156,13 @@ async function carriedKeys(home: Home): Promise<string[]> {
 
 interface StandingBlob { readonly digest: string; readonly bytes: number; readonly file: string }
 
-/** The blob rows one guest's carriage holds, read off their names. */
+/** The blob records one guest's carriage holds, read off their names. */
 async function standingBlobs(home: Home, key: string): Promise<StandingBlob[]> {
-  const row = `${guestRowDir(home, key)}/blobs`;
+  const rec = `${guestRecordDir(home, key)}/blobs`;
   const out: StandingBlob[] = [];
-  for (const name of namesUnder(carryPath(home, key, "blobs"), row)) {
+  for (const name of namesUnder(carryPath(home, key, "blobs"), rec)) {
     const m = BLOB_FILE.exec(name);
-    if (m) out.push({ digest: m[1]!, bytes: Number(m[2]), file: `${row}/${name}` });
+    if (m) out.push({ digest: m[1]!, bytes: Number(m[2]), file: `${rec}/${name}` });
   }
   return out;
 }
@@ -188,7 +189,7 @@ async function readRhythm(home: Home, key: string): Promise<CarryRhythm | null> 
 
 /**
  * One guest's record, reached by its key — or null where this hearth carries nothing for it. The rhythm rests
- * sealed under the vessel key, and `bytes` reads off the blob rows standing; a row that stands and does not read
+ * sealed under the vessel key, and `bytes` reads off the blob records standing; a record that stands and does not read
  * whole refuses by name.
  */
 export async function readCarryRecord(nexusAid: string, key: string): Promise<CarryRecord | null> {
@@ -234,7 +235,7 @@ async function contactInTurn(nexusAid: string, key: string, depth: number): Prom
   });
 }
 
-/** Bytes carried in all, across every guest's blob rows. */
+/** Bytes carried in all, across every guest's blob records. */
 async function totalCarried(home: Home): Promise<number> {
   let total = 0;
   for (const key of await carriedKeys(home)) total += bytesOf(await standingBlobs(home, key));
@@ -264,7 +265,7 @@ async function reclaim(home: Home, depth: number, need: number, limits: CarryLim
     if (record.pending === null) {
       await updateRhythm(home, key, (standing) => ({ next: standing ? { ...standing, pending: depth } : null, value: undefined }));   // notice first
     } else if (lapseRatio(depth, record.pending, record.gap) > RECLAIM_RATIO) {
-      // The blob rows leave first; the mark clears once they have left, so a discard that stops midway keeps its mark.
+      // The blob records leave first; the mark clears once they have left, so a discard that stops midway keeps its mark.
       for (const blob of await standingBlobs(home, key)) await removeCustodyRecord("identity", blob.file);
       await updateRhythm(home, key, (standing) => ({ next: standing ? { ...standing, pending: null } : null, value: undefined }));
     }
@@ -300,7 +301,7 @@ async function depositInTurn(opts: {
   const size = opts.ciphertext.byteLength;
   const twin = held.find((b) => b.digest === address[1]);
   if (twin) {
-    // Already carried: idempotent. The row must open to the same bytes before this hearth says so; a row that
+    // Already carried: idempotent. The record must open to the same bytes before this hearth says so; a record that
     // stands and does not open refuses by name, where an answer of `held` would promise bytes nobody can fetch.
     const standing = await readCustodyRecord("identity", twin.file);
     if (standing !== null && standing.length === size && standing.every((byte, i) => byte === opts.ciphertext[i])) return "held";
@@ -309,19 +310,19 @@ async function depositInTurn(opts: {
   if (bytesOf(held) + size > limits.perGuestBytes) return "quota";
   if (await totalCarried(home) + size > limits.totalBytes
       && !(await reclaim(home, opts.depth, size, limits, opts.key))) return "pressure";
-  // The rhythm stands before the blob, and counts nothing; the blob row then commits the deposit.
+  // The rhythm stands before the blob, and counts nothing; the blob record then commits the deposit.
   await updateRhythm(home, opts.key, (standing) => ({ next: standing ? null : { lastSeen: opts.depth, gap: 0, pending: null }, value: undefined }));
-  await writeCustodyRecord("identity", `${guestRowDir(home, opts.key)}/blobs/${address[1]}.${size}`, opts.ciphertext);
+  await writeCustodyRecord("identity", `${guestRecordDir(home, opts.key)}/blobs/${address[1]}.${size}`, opts.ciphertext);
   return "held";
 }
 
 /**
  * The ciphertext a guest's carriage holds under `cid`, or null. Only the leaf that deposited it reaches it. The
- * blob rests sealed under the vessel key over the walker's own seal; a row that stands and does not open refuses.
+ * blob rests sealed under the vessel key over the walker's own seal; a record that stands and does not open refuses.
  */
 export async function fetchCarried(nexusAid: string, key: string, cid: string): Promise<Uint8Array | null> {
   const address = ADDRESS.exec(cid);
-  if (!address || !SEGMENT.test(key)) return null;                              // a name no row could carry holds nothing
+  if (!address || !SEGMENT.test(key)) return null;                              // a name no record could carry holds nothing
   const home = await homeOf(nexusAid, false);
   if (home === null) return null;
   const blob = (await standingBlobs(home, key)).find((b) => b.digest === address[1]);
@@ -330,8 +331,8 @@ export async function fetchCarried(nexusAid: string, key: string, cid: string): 
 
 /**
  * Serve walkers' carriage on `gate`'s sessions — walker sockets alone, each reaching only the record its own
- * proven leaf keys. Nothing in a request names a record, and nothing in an answer hands one out. A fault (a key
- * that locked, a row that does not open) answers nothing, exactly as a refusal does.
+ * proven leaf keys. Nothing in a request names a record, and nothing in an answer hands one out. A fault answers
+ * nothing, exactly as a refusal does, save a fetch whose record the locked key keeps shut: that one answers `locked`.
  */
 export function serveHostingCarry<S>(
   gate: WalkerSessionDoor<S>,
@@ -351,8 +352,19 @@ export function serveHostingCarry<S>(
       // The record the socket's proven leaf keys — the grant's leaf, which the sorter proved over this socket.
       const key = carryRecordKey(seed, grant.nexusAid, grant.leaf);
       if (msg.kind === HOSTING_FETCH_SESSION_KIND) {
-        const bytes = await fetchCarried(grant.nexusAid, key, body.cid);
-        if (bytes) gate.sendSession(socket, HOSTING_FETCHED_SESSION_KIND, { cid: body.cid, ciphertext: base64UrlEncode(bytes) });
+        // The hearth speaks for its own record: bytes, or `missing` when the record the asking leaf keys serves
+        // none (gone, or a record that no longer opens). That answer reads the same for a stranger's address, so it
+        // names no other record; the walker's hold ends on it and seals afresh. A LOCKED KEY ANSWERS `unavailable:
+        // "locked"` (sol-deep A3), correlated to this fetch on the walker's own proven socket: locked never means
+        // missing, so the walker ends its hold and seals nothing afresh, and fetches again once the hearth stands open.
+        let bytes: Uint8Array | null;
+        try { bytes = await fetchCarried(grant.nexusAid, key, body.cid); }
+        catch (error) {
+          if (error instanceof CustodyLocked) { gate.sendSession(socket, HOSTING_FETCHED_SESSION_KIND, { cid: body.cid, unavailable: "locked" }); return; }
+          if (!(error instanceof CustodyRecordUnavailable)) throw error;
+          bytes = null;
+        }
+        gate.sendSession(socket, HOSTING_FETCHED_SESSION_KIND, bytes ? { cid: body.cid, ciphertext: base64UrlEncode(bytes) } : { cid: body.cid, missing: true });
         return;
       }
       if (typeof body.ciphertext !== "string") return;
@@ -364,6 +376,13 @@ export function serveHostingCarry<S>(
         ...(deps.limits ? { limits: deps.limits } : {}),
       });
       gate.sendSession(socket, HOSTING_CARRIED_SESSION_KIND, outcome === "held" ? { cid: body.cid, held: true } : { cid: body.cid, refused: outcome });
-    })().catch(() => { /* a fault answers nothing */ });
+    })().catch((error: unknown) => {
+      // A fault answers nothing, save a fetch whose hearth stands locked (the hosting state or the leaf seed reads custody
+      // too): the walker class and its grant stood checked before any custody read, so the lock answers on its socket alone.
+      const cid = (msg.body as { cid?: unknown } | null)?.cid;
+      if (msg.kind === HOSTING_FETCH_SESSION_KIND && error instanceof CustodyLocked && typeof cid === "string") {
+        try { gate.sendSession(socket, HOSTING_FETCHED_SESSION_KIND, { cid, unavailable: "locked" }); } catch { /* the socket left */ }
+      }
+    });
   });
 }

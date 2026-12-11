@@ -34,7 +34,7 @@ export interface LarDiskProjectorOptions {
    * THE DOCUMENT A BAG'S RECORDS REST IN, in this composition (null: none named). Several documents may serve one bag
    * id over one mirror root (each face of a vessel mounts its own working layer document for an unshared wiki), so every
    * base this projector pins names the document it read, and a base that names another document vouches for nothing
-   * here: its file stays, its row stays, and nothing writes over it (`otherDocument`).
+   * here: its file stays, its tiddler stays, and nothing writes over it (`otherDocument`).
    */
   readonly documentOf?: (bagId: string) => string | null;
   /**
@@ -48,7 +48,7 @@ export interface LarDiskProjectorOptions {
   } | null;
   /**
    * Render a mirrored bag's OWN record of a carrier root — off that bag's records, never the resolved view. Present, an
-   * ordinary mirror projects its own record where a higher layer shadows it (a same-title draft or personal row), and a
+   * ordinary mirror projects its own record where a higher layer shadows it (a same-title draft or personal tiddler), and a
    * fresh start enumerates each mirror's own records, so a record whose change notice never reached the view (a crash
    * between its sealed write and the notification) still lands on disk. Absent, each mirror follows the resolved view.
    */
@@ -56,7 +56,7 @@ export interface LarDiskProjectorOptions {
   /**
    * The highest record of a carrier root across the composition, a tombstone included (`CompositeStore.get`). The own-record
    * pass reads it so a DELIBERATE deletion above a mirrored bag (a person's `shore remove`, a hand's delete) stays a
-   * deletion: a tombstone on top shadows by intent, where a live draft or personal row shadows by accident.
+   * deletion: a tombstone on top shadows by intent, where a live draft or personal tiddler shadows by accident.
    */
   readonly topRecordFn?: (tiddlerUri: string) => Promise<{ readonly meta?: { readonly deleted?: boolean } } | null>;
   /**

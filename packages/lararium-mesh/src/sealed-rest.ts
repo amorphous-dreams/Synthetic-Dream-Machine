@@ -33,7 +33,7 @@ import type { HeldRestKey } from "./held-rest-key.js";
 import type { CompositeStore } from "./composite-store.js";
 import type { LarTiddlerStore } from "./tiddler-store.js";
 import type { LarDoc } from "./base-doc.js";
-import { catalogRowHalf } from "./catalog-view.js";
+import { catalogEntryHalf } from "./catalog-view.js";
 import { isHouseCanonBag } from "./kahu-canon-reach.js";
 import { isBagId } from "./lar-uris.js";
 import { ownEntry } from "./stored-value.js";
@@ -394,7 +394,7 @@ export function announceSlotDocFiled(port: Pick<Port, "post" | "listen">, bagId:
 /**
  * THE SLOT RESOLVER NAMES EACH DOCUMENT IT ANSWERS (V3). A wiki's working and draft documents resolve in the daemon
  * island (the face's derived address, a binding record), and the seat that lands moves a slot to a new document; no
- * catalog row names either. So the island tells the vessel each slot document it answers, before any write into it, and
+ * catalog record names either. So the island tells the vessel each slot document it answers, before any write into it, and
  * the vessel's bag map names it sealed with its bag.
  */
 export function announceSlotDoc(port: Pick<Port, "post">, bagId: string, documentId: string, floor = false): void {
@@ -458,11 +458,11 @@ export interface SealedRest<S extends SaveSession = SaveSession> {
   drain(session: S, documentIds: readonly string[]): Promise<number>;
   /** The stand-down's flush (T3), exactly as the lock's: every waiting save whose face `standing` still wears books it,
    *  the Repo and the store flush while the island still answers, each waiting save seals where a session signs it, and the
-   *  bookings drop. Answers how many saves still wait. THE TEARDOWN TESTIFIES: `testify` hears one row per document that
+   *  bookings drop. Answers how many saves still wait. THE TEARDOWN TESTIFIES: `testify` hears one record per document that
    *  waited as the stand-down began its reseal, naming how many of its saves sealed, how many leave carried (at rest
    *  sealed-pending under the vessel's key: the next boot reads them back) and how many leave in memory alone (dropped with
    *  the process). */
-  standDown(standing: readonly S[], testify?: (row: StandDownRow) => void): Promise<number>;
+  standDown(standing: readonly S[], testify?: (record: StandDownRecord) => void): Promise<number>;
   /** DOES THIS SESSION STAND AND SIGN: its signer has not dropped, and the latest seal asked of it did not come back refused
    *  by its own signer? The vessel's standing reading passes over a session that answers false, so a save books another live
    *  session of the face, or waits `save-unbooked`, rather than ask a signer that signs nothing. */
@@ -495,8 +495,8 @@ export interface SealedRest<S extends SaveSession = SaveSession> {
 export function composeSealedRest<S extends SaveSession>(input: {
   readonly inner: StorageAdapterInterface;
   readonly bagOf: (documentId: string) => SealedBag | null;
-  /** The map before the bytes (`SealedDocumentPorts.bagRow`): the row a document of a bag maps to, read by the bag alone. */
-  readonly bagRow?: (bagId: string) => SealedBag | null;
+  /** The map before the bytes (`SealedDocumentPorts.bagRecord`): the record a document of a bag maps to, read by the bag alone. */
+  readonly bagRecord?: (bagId: string) => SealedBag | null;
   /** THE CLEAR-NAME ROSTER (`SealedDocumentPorts.namesClear`): the vessel's registry names this document (`sealedBagMap.names`).
    *  Present, a document neither mapped, named here, nor opened by a local caller waits in memory (`save-unnamed`). */
   readonly namesClear?: (documentId: string) => boolean | Promise<boolean>;
@@ -591,7 +591,7 @@ export function composeSealedRest<S extends SaveSession>(input: {
   };
   const store = new SealedDocumentStore({
     inner: input.inner, bagOf: input.bagOf, sessionFace: input.sessionFace,
-    ...(input.bagRow ? { bagRow: input.bagRow } : {}),
+    ...(input.bagRecord ? { bagRecord: input.bagRecord } : {}),
     ...(input.namesClear ? { namesClear: input.namesClear } : {}),
     ...(input.openFaces ? { openFaces: input.openFaces } : {}),
     ...(input.wornAt ? { wornAt: input.wornAt } : {}),
@@ -676,7 +676,7 @@ export function composeSealedRest<S extends SaveSession>(input: {
       bookWaiting();
       const before = store.held();
       try { await store.reseal(); } catch { /* it keeps waiting */ }
-      if (testify) for (const row of standDownRows(before, store.held())) { try { testify(row); } catch { /* a listener's fault never holds the stop */ } }
+      if (testify) for (const record of standDownRecords(before, store.held())) { try { testify(record); } catch { /* a listener's fault never holds the stop */ } }
       book.drop();
       refusing.clear();
       store.endHydration();
@@ -726,8 +726,8 @@ export function namesSignerRefusal(refusal: { readonly refusal: string; readonly
 }
 
 /** One document's fate at a stand-down: how many of its waiting saves sealed, leave carried (at rest sealed-pending under the
- *  vessel's key) and leave in memory alone (dropped with the process), with the refusal and bag its row named. */
-export interface StandDownRow {
+ *  vessel's key) and leave in memory alone (dropped with the process), with the refusal and bag its record named. */
+export interface StandDownRecord {
   readonly documentId: string;
   readonly refusal: HeldRefusal;
   readonly bagId: string | null;
@@ -736,27 +736,27 @@ export interface StandDownRow {
   readonly dropped: number;
 }
 
-/** Fold the held rows read before a stand-down's reseal against the rows read after it: one row per document and refusal. */
-export function standDownRows(before: readonly HeldSaves[], after: readonly HeldSaves[]): StandDownRow[] {
-  const left = new Map<string, HeldSaves>(after.map((row): [string, HeldSaves] => [`${row.documentId}\u0000${row.refusal}`, row]));
-  return before.map((row) => {
-    const still = left.get(`${row.documentId}\u0000${row.refusal}`);
+/** Fold the held records read before a stand-down's reseal against the records read after it: one record per document and refusal. */
+export function standDownRecords(before: readonly HeldSaves[], after: readonly HeldSaves[]): StandDownRecord[] {
+  const left = new Map<string, HeldSaves>(after.map((record): [string, HeldSaves] => [`${record.documentId}\u0000${record.refusal}`, record]));
+  return before.map((record) => {
+    const still = left.get(`${record.documentId}\u0000${record.refusal}`);
     const waits = still?.saves ?? 0;
     const carried = Math.min(waits, still?.pending ?? 0);
-    return { documentId: row.documentId, refusal: row.refusal, bagId: row.bagId, sealed: Math.max(0, row.saves - waits), carried, dropped: waits - carried };
+    return { documentId: record.documentId, refusal: record.refusal, bagId: record.bagId, sealed: Math.max(0, record.saves - waits), carried, dropped: waits - carried };
   });
 }
 
 const shortDoc = (documentId: string): string => `${documentId.slice(0, 12)}…`;
 
-/** One stand-down row as its printed sentence: the teardown's own testimony, never a body. */
-export function standDownLine(row: StandDownRow): string {
+/** One stand-down record as its printed sentence: the teardown's own testimony, never a body. */
+export function standDownLine(record: StandDownRecord): string {
   const parts = [
-    ...(row.sealed > 0 ? [`${row.sealed} save(s) sealed`] : []),
-    ...(row.carried > 0 ? [`${row.carried} carried at rest sealed-pending under the vessel's key (the next boot reads them back and the next session of the face seals them)`] : []),
-    ...(row.dropped > 0 ? [`${row.dropped} leave in this process's memory alone and drop with it (the replica that holds each change hands it back by sync)`] : []),
+    ...(record.sealed > 0 ? [`${record.sealed} save(s) sealed`] : []),
+    ...(record.carried > 0 ? [`${record.carried} carried at rest sealed-pending under the vessel's key (the next boot reads them back and the next session of the face seals them)`] : []),
+    ...(record.dropped > 0 ? [`${record.dropped} leave in this process's memory alone and drop with it (the replica that holds each change hands it back by sync)`] : []),
   ];
-  return `stand-down ${row.refusal}: ${shortDoc(row.documentId)} bag ${row.bagId ?? "(none mapped)"}: ${parts.length > 0 ? parts.join("; ") : "no save waits"}`;
+  return `stand-down ${record.refusal}: ${shortDoc(record.documentId)} bag ${record.bagId ?? "(none mapped)"}: ${parts.length > 0 ? parts.join("; ") : "no save waits"}`;
 }
 
 /** The cure each held refusal names: the act that lets a session seal what waits. */
@@ -802,7 +802,7 @@ export function heldFateLine(held: HeldNotice): string {
 export function refusedFateLine(refused: { readonly documentId: string; readonly refusal: string; readonly cause?: string }): string {
   const head = `save-refused (${refused.refusal}${refused.cause ? `: ${refused.cause}` : ""}): ${shortDoc(refused.documentId)}`;
   if (refused.refusal === "held-bound") {
-    return `${head} stands at its ceiling of ${HELD_MAX_SAVES_PER_DOCUMENT} unsealed save(s): this save neither waits nor rests, the engine keeps its change and hands it again inside its next save, and the writer's door answers owed. Cure: run any \`lares\` call under the face that owns the document, or \`lares wear\`, so a live session seals what waits; \`lares vessel census\` lists the row`;
+    return `${head} stands at its ceiling of ${HELD_MAX_SAVES_PER_DOCUMENT} unsealed save(s): this save neither waits nor rests, the engine keeps its change and hands it again inside its next save, and the writer's door answers owed. Cure: run any \`lares\` call under the face that owns the document, or \`lares wear\`, so a live session seals what waits; \`lares vessel census\` lists the record`;
   }
   return `${head} rests nowhere; its change lives in the engine's memory alone. Cure: \`lares vessel census\` lists what a stop would drop`;
 }
@@ -810,14 +810,14 @@ export function refusedFateLine(refused: { readonly documentId: string; readonly
 // ── The bag map (V3) ──────────────────────────────────────────────────────────────────────────────
 /**
  * THE MAP OF A VESSEL'S SEALED BAGS, read off every name a bag's document carries. A wiki's canon bag stands as a catalog
- * row, but its working and draft slots resolve through the slot-doc resolver (the face's derived address, a binding
- * record) and no catalog row names them: the map reads the document each bag's mounted layer holds first, then the
- * catalog's row. `docsOf` answers a bag's candidate document ids in that order; an absent one reads null.
+ * record, but its working and draft slots resolve through the slot-doc resolver (the face's derived address, a binding
+ * record) and no catalog record names them: the map reads the document each bag's mounted layer holds first, then the
+ * catalog's entry. `docsOf` answers a bag's candidate document ids in that order; an absent one reads null.
  *
  * BEFORE A FACE LIGHTS (the sealing scope, stable-founding-road #/rulings, 2026-11-06): every wiki content store rests
- * sealed and the floor catalog names public bags alone, so with no face lit every bag row of `catalog` that rests on a
- * face's half (`catalogRowHalf`: a user bag, a wiki, a slot binding) names a sealed bag whose face has not lit
- * (`face: null`): its document neither loads nor rests clear. A public row (`cap-tier = public`) and the floor's own rows
+ * sealed and the floor catalog names public bags alone, so with no face lit every bag record of `catalog` that rests on a
+ * face's half (`catalogEntryHalf`: a user bag, a wiki, a slot binding) names a sealed bag whose face has not lit
+ * (`face: null`): its document neither loads nor rests clear. A public record (`cap-tier = public`) and the floor's own records
  * map no bag, and read as the engine wrote them. A HOUSE CANON bag (`isHouseCanonBag`) maps no bag at the floor nor under a
  * lit face: its live document rests in the Kahu realm under the cabal's contract (the protected-doc guard keeps it), and
  * every other face reads its floor snapshot by CID.
@@ -828,7 +828,7 @@ export function sealedBagMap(input: {
   readonly docsOf: (bagId: string) => readonly (string | null | undefined)[];
   /** The catalog the vessel reads (the floor's, with a lit face's laid over it), or undefined before it stands. */
   readonly catalog?: () => LarDoc | undefined;
-}): { bagOf(documentId: string): SealedBag | null; bagRow(bagId: string): SealedBag | null; docOf(bagId: string): string | null; names(documentId: string): boolean } {
+}): { bagOf(documentId: string): SealedBag | null; bagRecord(bagId: string): SealedBag | null; docOf(bagId: string): string | null; names(documentId: string): boolean } {
   const ids = (bagId: string): string[] => input.docsOf(bagId).filter((id): id is string => typeof id === "string" && id.length > 0);
   return {
     bagOf(documentId) {
@@ -841,21 +841,21 @@ export function sealedBagMap(input: {
         }
         return null;
       }
-      for (const [title, row] of Object.entries(input.catalog?.()?.tiddlers ?? {})) {
-        if (isBagId(title) && catalogRowHalf(title, row) === "face" && ids(title).includes(documentId)) return { bagId: title, face: null };
+      for (const [title, record] of Object.entries(input.catalog?.()?.tiddlers ?? {})) {
+        if (isBagId(title) && catalogEntryHalf(title, record) === "face" && ids(title).includes(documentId)) return { bagId: title, face: null };
       }
       return null;
     },
-    // THE MAP BEFORE THE BYTES: the row a document of `bagId` takes by the bag alone, by the same law `bagOf` reads, so a
+    // THE MAP BEFORE THE BYTES: the record a document of `bagId` takes by the bag alone, by the same law `bagOf` reads, so a
     // document named for the bag ahead of its first byte (`nameDocument`) maps as the map would once it names it.
-    bagRow(bagId) {
+    bagRecord(bagId) {
       const face = input.face();
       if (face !== null) return !isHouseCanonBag(bagId) && input.bags().includes(bagId) ? { bagId, face } : null;
-      const row = ownEntry(input.catalog?.()?.tiddlers, bagId);
-      return row !== undefined && isBagId(bagId) && catalogRowHalf(bagId, row) === "face" ? { bagId, face: null } : null;
+      const record = ownEntry(input.catalog?.()?.tiddlers, bagId);
+      return record !== undefined && isBagId(bagId) && catalogEntryHalf(bagId, record) === "face" ? { bagId, face: null } : null;
     },
     docOf: (bagId) => ids(bagId)[0] ?? null,
-    // THE CLEAR-NAME ROSTER, off the same registry `bagOf` reads: does any bag the vessel knows (the face's bags, every bag row
+    // THE CLEAR-NAME ROSTER, off the same registry `bagOf` reads: does any bag the vessel knows (the face's bags, every bag record
     // of the catalog, whatever half or tier) carry this document by one of its names? `bagOf` decides whether it seals; this
     // answers only whether the vessel knows it, so a document no bag carries (an unsolicited push) reads unknown.
     names(documentId) {
@@ -888,8 +888,8 @@ export function clearRosterOf(input: {
 }
 
 /**
- * A CATALOG ROW NAMES A DOCUMENT AT ONCE. The bag map and the clear-name roster both read the catalog (`sealedBagMap`), so each
- * change of the catalog document moves the map (`moved`, the store's `mapMoved`): a save held `save-unnamed` that a new row
+ * A CATALOG RECORD NAMES A DOCUMENT AT ONCE. The bag map and the clear-name roster both read the catalog (`sealedBagMap`), so each
+ * change of the catalog document moves the map (`moved`, the store's `mapMoved`): a save held `save-unnamed` that a new record
  * alone names lands clear then, and a load waiting on its map reads again. Answers the watch's own release.
  */
 export function watchCatalogNames(catalog: { on(event: "change", listener: () => void): unknown; off(event: "change", listener: () => void): unknown }, moved: () => void): () => void {
@@ -920,7 +920,7 @@ export function rebindWorkingLayer(composite: CompositeStore, bagId: string, sto
   return true;
 }
 
-/** A catalog row's document id (`automerge:<id>`), or null. */
+/** A catalog record's document id (`automerge:<id>`), or null. */
 export function documentIdOfUrl(url: string | null | undefined): string | null {
   return typeof url === "string" && url.startsWith("automerge:") ? url.slice("automerge:".length) : null;
 }

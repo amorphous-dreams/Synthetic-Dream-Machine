@@ -6,8 +6,8 @@
  * bought the walk again. The holder now rests the heads it counted in an own note per founding and key version, and a
  * fresh reading reads that note, verifies each id it names, and cites them. The note caches; it authorizes nothing:
  * a note whose tag fails under the version's content key (any byte a hand without the key moved), that names an absent,
- * unverified or out-of-date head, that names no head and no refusal over rows that rest, or whose row digest names
- * another row set than the one at rest, falls back to the one-pass walk, which writes the note afresh.
+ * unverified or out-of-date head, that names no head and no refusal over entries that rest, or whose entry digest names
+ * another entry set than the one at rest, falls back to the one-pass walk, which writes the note afresh.
  *
  * Each vector counts the rest's own calls, so none reads a clock.
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-store
@@ -189,13 +189,13 @@ describe("the note caches and never authorizes: whatever it gets wrong, the walk
     expect(await parentsOf(a, id)).toEqual([head]);
   });
 
-  it("PROBE: a note forged to keep the current row reading and name an older genuine manifest falls back, and no fork persists", async () => {
+  it("PROBE: a note forged to keep the current entry reading and name an older genuine manifest falls back, and no fork persists", async () => {
     const a = await vessel(world(), "a");
     const ids: RecordId[] = [];
     for (let i = 0; i < 4; i++) ids.push(await seal(a, `note ${i}`));
     const { name, bytes } = await noteOf(a);
     const noted = JSON.parse(new TextDecoder().decode(bytes)) as Record<string, unknown>;
-    // The forger keeps the note's own row reading and names an older manifest that still verifies.
+    // The forger keeps the note's own entry reading and names an older manifest that still verifies.
     noted.heads = [ids[1]];
     noted.refused = [];
     await a.rest.put("own", name, utf8Bytes(JSON.stringify(noted)));
@@ -207,7 +207,7 @@ describe("the note caches and never authorizes: whatever it gets wrong, the walk
     expect(await parentsOf(a, second)).toEqual([first]);
   });
 
-  it("PROBE: a note forged to name no heads and no refusals over a ledger with rows falls back: no seal mints a parentless manifest", async () => {
+  it("PROBE: a note forged to name no heads and no refusals over a ledger with entries falls back: no seal mints a parentless manifest", async () => {
     const a = await vessel(world(), "a");
     let head: RecordId | null = null;
     for (let i = 0; i < 3; i++) head = await seal(a, `note ${i}`);
@@ -221,7 +221,7 @@ describe("the note caches and never authorizes: whatever it gets wrong, the walk
     expect(await parentsOf(a, id)).toEqual([head]);
   });
 
-  it("PROBE: a genuine earlier note rolled back over a row set of the same size but other names falls back", async () => {
+  it("PROBE: a genuine earlier note rolled back over an entry set of the same size but other names falls back", async () => {
     const a = await vessel(world(), "a");
     for (let i = 0; i < 3; i++) await seal(a, `note ${i}`);
     const earlier = await noteOf(a);
@@ -229,8 +229,8 @@ describe("the note caches and never authorizes: whatever it gets wrong, the walk
     const head = await seal(a, "the head the earlier note never saw");
     const added = (await a.rest.list("index")).filter((n) => !before.has(n));
     expect(added.length).toBeGreaterThan(0);
-    // The machine's holder hides the newer rows, and swaps one row the earlier note saw for a name of its own: the
-    // earlier note's count stands again over a row set it never saw.
+    // The machine's holder hides the newer entries, and swaps one entry the earlier note saw for a name of its own: the
+    // earlier note's count stands again over an entry set it never saw.
     const swapped = [...before].sort()[0]!;
     const fake = `${swapped.slice(0, swapped.lastIndexOf(".") + 1)}${"0".repeat(64)}`;
     const hidden = new Set([...added, swapped]);
@@ -259,7 +259,7 @@ describe("the note caches and never authorizes: whatever it gets wrong, the walk
     expect(await parentsOf(a, id)).toEqual([head]);
   });
 
-  it("an earlier seal's genuine note restored over the current one falls back once the row set moved past it, and cites the true head", async () => {
+  it("an earlier seal's genuine note restored over the current one falls back once the entry set moved past it, and cites the true head", async () => {
     const a = await vessel(world(), "a");
     for (let i = 0; i < 3; i++) await seal(a, `note ${i}`);
     const earlier = await noteOf(a);
@@ -274,7 +274,7 @@ describe("the note caches and never authorizes: whatever it gets wrong, the walk
   it("a note that never rested after its manifest (a stop between) falls back: the heads the manifest moved still count", async () => {
     const a = await vessel(world(), "a");
     for (let i = 0; i < 3; i++) await seal(a, `note ${i}`);
-    // The rest refuses the note alone: the manifest and its rows rest, the note keeps the heads before them.
+    // The rest refuses the note alone: the manifest and its entries rest, the note keeps the heads before them.
     a.rest.failOn = (kind, name) => kind === "own" && name.startsWith("heads.");
     const r = await a.holder.sealBlob({ bagId: BAG, plaintext: utf8Bytes("the note never rests"), signer: a.signer });
     a.rest.failOn = null;
@@ -289,11 +289,11 @@ describe("the note caches and never authorizes: whatever it gets wrong, the walk
     expect(await parentsOf(a, id)).toEqual(heads);
   });
 
-  it("a stop between the note and its manifest or its rows sends the next count to the walk, which cites the true heads", async () => {
+  it("a stop between the note and its manifest or its entries sends the next count to the walk, which cites the true heads", async () => {
     for (const where of ["manifest", "index"] as const) {
       const a = await vessel(world(), `a-${where}`);
       for (let i = 0; i < 3; i++) await seal(a, `note ${i}`);
-      // The note rests ahead of its manifest; the rest then refuses the manifest, or its rows.
+      // The note rests ahead of its manifest; the rest then refuses the manifest, or its entries.
       a.rest.failOn = (kind) => kind === where;
       await a.holder.sealBlob({ bagId: BAG, plaintext: utf8Bytes(`the ${where} never rests`), signer: a.signer }).catch(() => null);
       a.rest.failOn = null;

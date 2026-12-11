@@ -85,8 +85,11 @@ export type LaresCallDoor = (plan: CallPlan) => Promise<Record<string, unknown>>
 
 export interface LaresNaluAPI {
   applyNalu(change: LarTiddlerChange): void;
-  /** The crest door: `run`'s applies land as one crest, one wiki dispatch (`nalu-engine.ts`). */
-  applyNaluCrest?<T>(run: () => T): T;
+  /**
+   * The crest door: `run`'s applies land as one crest, one wiki dispatch (`nalu-engine.ts`). Synchronous only: an async run
+   * refuses before it mutates; `land` writes through the crest's generation and refuses once the crest closes.
+   */
+  applyNaluCrest?<T>(run: (land: (change: LarTiddlerChange) => void) => T): T;
   enqueueNalu?: (change: LarTiddlerChange) => void;
   isApplyingNalu(): boolean;
   /** The in-VM meme face (meme-face startup) — every meme law, under one name. */

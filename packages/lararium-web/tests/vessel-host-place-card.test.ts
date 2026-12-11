@@ -4,7 +4,7 @@
  * founding writes no key until it reads back true).
  *
  *   PC1 RED     the card's lines reach the ceremony document on its brokered port alone: the page hears the ask's kind,
- *               act and words, never a code row; the ask says what the card serves. A true read-back resolves the founding's
+ *               act and words, never a code line; the ask says what the card serves. A true read-back resolves the founding's
  *               read-back.
  *   PC2 RED     a mis-typed card asks again and names the fault (checksum, length); a third miss refuses by name and the
  *               founding writes nothing. CONTROL: a code with spaces and capitals reads back true.
@@ -18,7 +18,7 @@ import type { CeremonyAsk, CeremonyToVessel, VesselToCeremony } from "../src/cer
 
 const SEED = new Uint8Array(32).map((_, i) => (i * 7 + 3) & 0xff);
 const CODE = coldKeyCode(SEED);
-const CODE_ROW = /^[0-9a-f]{4}(?:-[0-9a-f]{4}){5}$/;
+const CODE_LINE = /^[0-9a-f]{4}(?:-[0-9a-f]{4}){5}$/;
 
 /** A door whose page answers each ask through a fresh ceremony channel with `typed` (null declines). Answers what each side heard. */
 function ceremony(typed: Array<string | null>) {
@@ -51,15 +51,15 @@ test("PC1 RED — the card reaches the ceremony alone, says what it serves, and 
   expect(c.asks).toHaveLength(1);
   const ask = c.asks[0]!;
   expect(ask).toMatchObject({ kind: "card", face: null, routes: ["passphrase"] });
-  expect((ask.card ?? []).filter((line) => CODE_ROW.test(line)).join("-")).toBe(CODE);
+  expect((ask.card ?? []).filter((line) => CODE_LINE.test(line)).join("-")).toBe(CODE);
   expect(ask.words).toMatch(/place/);
   expect(ask.words).toMatch(/paper/);
-  // THE PAGE HEARS PUBLIC WORDS ALONE: no code row, no card field. The ask's random id is stripped before the scan,
-  // and the scan reads the card as it prints (a whole row) and every two neighbouring groups under any spacing, so a
+  // THE PAGE HEARS PUBLIC WORDS ALONE: no code line, no card field. The ask's random id is stripped before the scan,
+  // and the scan reads the card as it prints (a whole line) and every two neighbouring groups under any spacing, so a
   // lone four-hex group that chance spells in other bytes never reads as a leak, and a leaked fragment still does.
   const said = JSON.stringify(c.toPage, (key, value: unknown) => key === "askId" ? "<askId>" : value);
   const groups = CODE.split("-");
-  for (const row of [0, 6, 12]) expect(said).not.toContain(groups.slice(row, row + 6).join("-"));
+  for (const item of [0, 6, 12]) expect(said).not.toContain(groups.slice(item, item + 6).join("-"));
   for (let i = 0; i + 1 < groups.length; i++) {
     for (const sep of ["-", " ", ""]) expect(said).not.toContain(`${groups[i]}${sep}${groups[i + 1]}`);
   }

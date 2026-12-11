@@ -57,10 +57,10 @@ const JOURNAL_KINDS: ReadonlySet<JournalKind> = new Set(["bag-projected"]);
 
 function asCursor(raw: unknown): JournalCursor | undefined {
   if (!raw || typeof raw !== "object") return undefined;
-  const row = raw as Record<string, unknown>;
-  const epoch = row["epoch"];
-  const writer = row["writer"];
-  const seq = row["seq"];
+  const item = raw as Record<string, unknown>;
+  const epoch = item["epoch"];
+  const writer = item["writer"];
+  const seq = item["seq"];
   if (typeof epoch !== "string" || epoch.length === 0) return undefined;
   if (typeof writer !== "string" || writer.length === 0) return undefined;
   if (!Number.isInteger(seq) || (seq as number) < 1) return undefined;

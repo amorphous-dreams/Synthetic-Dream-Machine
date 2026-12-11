@@ -11,7 +11,7 @@ import { SyncedTree, contentHash, syncedTreeKey } from "../src/synced-tree.js";
 import { carrierHash } from "@lararium/mesh/crypto";
 
 // THE HANDSHAKE SEAM for the two-writers vector: the tree's own `renameSync` calls a hook the vector arms,
-// at the moment a row stands ready to land. Unarmed, it passes through.
+// at the moment an entry stands ready to land. Unarmed, it passes through.
 const seam = vi.hoisted(() => ({ beforeRename: null as null | (() => void), unlinkFault: null as null | Error, readFault: null as null | Error }));
 vi.mock("fs", async (importOriginal) => {
   const actual = await importOriginal<typeof import("fs")>();
@@ -23,13 +23,13 @@ vi.mock("fs", async (importOriginal) => {
       hook?.();
       actual.renameSync(from, to);
     },
-    // A row's read the disk refuses, once: the armed fault throws in place of the read.
+    // An entry's read the disk refuses, once: the armed fault throws in place of the read.
     readFileSync: ((path: unknown, ...rest: unknown[]): unknown => {
       const fault = typeof path === "string" && /[0-9a-f]{32}\.[0-9a-f]{32}\.json$/.test(path) ? seam.readFault : null;
       if (fault !== null) { seam.readFault = null; throw fault; }
       return (actual.readFileSync as (...a: unknown[]) => unknown)(path, ...rest);
     }) as typeof actual.readFileSync,
-    // A row's removal the disk refuses, once: the armed fault throws in place of the unlink.
+    // An entry's removal the disk refuses, once: the armed fault throws in place of the unlink.
     unlinkSync: (path: string): void => {
       const fault = /[0-9a-f]{32}\.[0-9a-f]{32}\.json$/.test(path) ? seam.unlinkFault : null;
       if (fault !== null) { seam.unlinkFault = null; throw fault; }
@@ -38,8 +38,8 @@ vi.mock("fs", async (importOriginal) => {
   };
 });
 
-/** The row files a tree directory holds (temp files and strangers left out). */
-const rowFiles = (dir: string): string[] => readdirSync(dir).filter((f) => /^[0-9a-f]{32}\.[0-9a-f]{32}\.json$/.test(f)).sort();
+/** The entry files a tree directory holds (temp files and strangers left out). */
+const entryFiles = (dir: string): string[] => readdirSync(dir).filter((f) => /^[0-9a-f]{32}\.[0-9a-f]{32}\.json$/.test(f)).sort();
 
 /** The path every base in this file stands at: the tree compares it and never reads it. */
 const AT = "/scratch/mirror/a.mem";
@@ -72,7 +72,7 @@ describe("last observed disk bytes stay distinct from agreement", () => {
       const t = new SyncedTree(dir), disk = carrierHash("base");
       t.set("k", AT, disk);
       expect(new SyncedTree(dir).baseAt("k", AT)?.observed).toBeUndefined();
-      const file = join(dir, rowFiles(dir)[0]!);
+      const file = join(dir, entryFiles(dir)[0]!);
       const legacy = JSON.parse(readFileSync(file, "utf8"));
       for (const observed of [null, "", "bare-hash", {}, 42]) {
         writeFileSync(file, JSON.stringify({ ...legacy, observed }));
@@ -133,22 +133,22 @@ describe("synced-tree — observations persist atomically", () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  test("a torn row degrades to never-projected, never throws, and heals on the next agreement", () => {
+  test("a torn entry degrades to never-projected, never throws, and heals on the next agreement", () => {
     const dir = mkdtempSync(join(tmpdir(), "synced-"));
     const p = join(dir, "synced-tree");
     new SyncedTree(p).set("lar:///a", AT, "h1");
-    const [name] = rowFiles(p);
+    const [name] = entryFiles(p);
     writeFileSync(join(p, name!), "{ torn json", "utf-8");
     const said: string[] = [];
     const warn = console.warn;
     console.warn = (line: unknown) => { said.push(String(line)); };
     let t: SyncedTree;
     try { t = new SyncedTree(p); } finally { console.warn = warn; }
-    expect(said).toEqual([`[synced-tree] 1 row(s) of ${p} name no base in this tree's shape; each such carrier reads as never agreed`]);
+    expect(said).toEqual([`[synced-tree] 1 entry(s) of ${p} name no base in this tree's shape; each such carrier reads as never agreed`]);
     expect(t.size).toBe(0);
     expect(t.get("lar:///a")).toBeNull();
-    t.set("lar:///a", AT, "h2");                       // heals: the row lands whole under the same name
-    expect(rowFiles(p)).toEqual([name]);
+    t.set("lar:///a", AT, "h2");                       // heals: the entry lands whole under the same name
+    expect(entryFiles(p)).toEqual([name]);
     expect(JSON.parse(readFileSync(join(p, name!), "utf-8"))).toEqual({ key: "lar:///a", path: AT, disk: "h2", records: "h2" });
     rmSync(dir, { recursive: true, force: true });
   });
@@ -229,35 +229,35 @@ describe("synced-tree — the base holds two sides", () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  test("a row in any other shape names no base: that carrier reads as never agreed", () => {
+  test("an entry in any other shape names no base: that carrier reads as never agreed", () => {
     const { dir, p } = fresh();
     const t0 = new SyncedTree(p);
     t0.set("whole", AT, "d1", "r1");
-    const [whole] = rowFiles(p);
+    const [whole] = entryFiles(p);
     const strangers: Record<string, unknown> = {
       [`${"1".repeat(32)}.${"1".repeat(32)}.json`]: { key: "no path", disk: "d0", records: "r0" },
       [`${"2".repeat(32)}.${"2".repeat(32)}.json`]: "h1",
       [`${"3".repeat(32)}.${"3".repeat(32)}.json`]: { key: "one side", path: AT, disk: "d2" },
       [`${"4".repeat(32)}.${"4".repeat(32)}.json`]: { key: "empty side", path: AT, disk: "d3", records: "" },
       [`${"5".repeat(32)}.${"5".repeat(32)}.json`]: ["d4", "r4"],
-      // A whole row resting under a name its own key and path do not fold to names no base either.
+      // A whole entry resting under a name its own key and path do not fold to names no base either.
       [`${"6".repeat(32)}.${"6".repeat(32)}.json`]: { key: "misfiled", path: AT, disk: "d5", records: "r5" },
     };
     for (const [name, value] of Object.entries(strangers)) writeFileSync(join(p, name), JSON.stringify(value), "utf-8");
-    writeFileSync(join(p, ".row.1.1.abcd.tmp"), "{ a temp file a crash left", "utf-8");   // never read, never counted
+    writeFileSync(join(p, ".entry.1.1.abcd.tmp"), "{ a temp file a crash left", "utf-8");   // never read, never counted
     const said: string[] = [];
     const warn = console.warn;
     console.warn = (line: unknown) => { said.push(String(line)); };
     let t: SyncedTree;
     try { t = new SyncedTree(p); } finally { console.warn = warn; }
     // The forgotten bases speak once, by count and by directory.
-    expect(said).toEqual([`[synced-tree] 6 row(s) of ${p} name no base in this tree's shape; each such carrier reads as never agreed`]);
+    expect(said).toEqual([`[synced-tree] 6 entry(s) of ${p} name no base in this tree's shape; each such carrier reads as never agreed`]);
     expect(t.size).toBe(1);
     expect(t.base("whole")).toEqual({ path: AT, disk: "d1", records: "r1" });
     for (const k of ["no path", "one side", "empty side", "misfiled"]) expect(t.base(k)).toBeNull();
-    // A write lands its own row and touches no other file.
+    // A write lands its own entry and touches no other file.
     t.set("fresh", AT, "d9");
-    expect(rowFiles(p)).toHaveLength(8);
+    expect(entryFiles(p)).toHaveLength(8);
     expect(JSON.parse(readFileSync(join(p, whole!), "utf-8"))).toEqual({ key: "whole", path: AT, disk: "d1", records: "r1" });
     rmSync(dir, { recursive: true, force: true });
   });
@@ -373,9 +373,9 @@ describe("synced-tree — the R2 content-addressed rename-index", () => {
     t1.set(syncedTreeKey(BAG, "lar:///a.b.c"), AT, h);
     const t2 = new SyncedTree(p);                       // cold reload
     expect(t2.renameSourceUri(BAG, h)).toBe("lar:///a.b.c");
-    // the directory holds the one row and nothing else: no index rests on disk
-    expect(readdirSync(p)).toEqual(rowFiles(p));
-    expect(rowFiles(p)).toHaveLength(1);
+    // the directory holds the one entry and nothing else: no index rests on disk
+    expect(readdirSync(p)).toEqual(entryFiles(p));
+    expect(entryFiles(p)).toHaveLength(1);
     rmSync(dir, { recursive: true, force: true });
   });
 
@@ -434,11 +434,11 @@ describe("synced-tree — CONCURRENT WRITERS over one tree (the island-per-worke
     rmSync(dir, { recursive: true, force: true });
   });
 
-  test("two writers in ONE window drop no row (pinned by handshake at the first writer's rename)", () => {
+  test("two writers in ONE window drop no entry (pinned by handshake at the first writer's rename)", () => {
     // Both writers load the tree before either writes. The first writer's write stands ready to land; at
-    // that moment, by the seam and by no clock, the second writer records its own row and lands it whole.
+    // that moment, by the seam and by no clock, the second writer records its own entry and lands it whole.
     // A tree that rewrote one whole map from what it read before the window would land the first writer's
-    // stale map over the second writer's row.
+    // stale map over the second writer's entry.
     const dir = mkdtempSync(join(tmpdir(), "synced-"));
     const p = join(dir, "synced-tree");
     new SyncedTree(p).set(syncedTreeKey(A, "lar:///seeded"), AT, "h-seed");
@@ -449,7 +449,7 @@ describe("synced-tree — CONCURRENT WRITERS over one tree (the island-per-worke
     first.set(syncedTreeKey(A, "lar:///a.b.c"), AT, "h-first");
     expect(fired).toBe(1);                                     // the window opened once, inside the first writer's write
     // Each writer's temp file stood under its own name: the second landed whole while the first's waited.
-    expect(readdirSync(p)).toEqual(rowFiles(p));
+    expect(readdirSync(p)).toEqual(entryFiles(p));
     const onDisk = new SyncedTree(p);
     expect(onDisk.get(syncedTreeKey(B, "lar:///verbs/x"))).toBe("h-second");
     expect(onDisk.get(syncedTreeKey(A, "lar:///a.b.c"))).toBe("h-first");
@@ -496,7 +496,7 @@ describe("a base stands at one path", () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  test("a carrier holds one row per path: an agreement at a second path displaces none at the first", () => {
+  test("a carrier holds one entry per path: an agreement at a second path displaces none at the first", () => {
     const { dir, p } = fresh();
     const MIRROR = "/scratch/bags/lares/a.mem", HOLDING = "/scratch/wikis/inbox/a.mem";
     const projector = new SyncedTree(p);
@@ -521,7 +521,7 @@ describe("a base stands at one path", () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  test("reread takes the directory's word: a sibling's rows arrive, and one carrier rereads alone", () => {
+  test("reread takes the directory's word: a sibling's entries arrive, and one carrier rereads alone", () => {
     const { dir, p } = fresh();
     const mine = new SyncedTree(p);
     const sibling = new SyncedTree(p);
@@ -533,7 +533,7 @@ describe("a base stands at one path", () => {
     expect(mine.base("mine")).toEqual({ path: AT, disk: "m1", records: "m1" });
     const onDisk = new SyncedTree(p);
     expect([onDisk.base("mine")?.disk, onDisk.base("theirs")?.disk, onDisk.size]).toEqual(["m1", "s1", 2]);
-    // One carrier's rows reread alone, and the other carriers' rows stand as this instance held them.
+    // One carrier's entries reread alone, and the other carriers' entries stand as this instance held them.
     sibling.set("theirs", "/scratch/mirror/b.mem", "s2");
     sibling.set("later", AT, "s3");
     mine.reread("theirs");
@@ -576,27 +576,27 @@ describe("an observation rests the moment it gets recorded", () => {
     return said;
   };
 
-  test("a set lands its row before it returns: a sibling that opens next reads it", () => {
+  test("a set lands its entry before it returns: a sibling that opens next reads it", () => {
     const { dir, p } = fresh();
     const projector = new SyncedTree(p);               // as an island builds it: no argument but the directory
     projector.set(K, AT, "d1", "r1");
-    expect(rowFiles(p)).toHaveLength(1);
+    expect(entryFiles(p)).toHaveLength(1);
     expect(new SyncedTree(p).baseAt(K, AT)).toEqual({ path: AT, disk: "d1", records: "r1" });
     // CONTROL: a tree with no directory lands nothing.
     new SyncedTree(null).set(K, AT, "d1");
-    expect(rowFiles(p)).toHaveLength(1);
+    expect(entryFiles(p)).toHaveLength(1);
     rmSync(dir, { recursive: true, force: true });
   });
 
-  test("a row a sibling removed never returns from another instance's memory", () => {
+  test("an entry a sibling removed never returns from another instance's memory", () => {
     const { dir, p } = fresh();
     const projector = new SyncedTree(p);
     projector.set(K, AT, "d1");
     const sibling = new SyncedTree(p);
-    expect(sibling.baseAt(K, AT)).not.toBeNull();      // the sibling read the row the projector recorded
+    expect(sibling.baseAt(K, AT)).not.toBeNull();      // the sibling read the entry the projector recorded
     sibling.deleteAt(K, AT);
-    expect(rowFiles(p)).toEqual([]);
-    // The projector goes on working and holds the row in memory still; nothing of it reaches the disk again.
+    expect(entryFiles(p)).toEqual([]);
+    // The projector goes on working and holds the entry in memory still; nothing of it reaches the disk again.
     projector.set(syncedTreeKey("lar:///ha.ka.ba/bags/lares", "lar:///other"), AT, "d2");
     const onDisk = new SyncedTree(p);
     expect(onDisk.baseAt(K, AT)).toBeNull();
@@ -607,10 +607,10 @@ describe("an observation rests the moment it gets recorded", () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  test("the later observation of one row stands: a reread answers a sibling's newer base, never this instance's older one", () => {
+  test("the later observation of one entry stands: a reread answers a sibling's newer base, never this instance's older one", () => {
     const { dir, p } = fresh();
     const projector = new SyncedTree(p);
-    projector.set(K, AT, "d-old", "r-old");            // the projector wrote the row
+    projector.set(K, AT, "d-old", "r-old");            // the projector wrote the entry
     const gesture = new SyncedTree(p);
     gesture.set(K, AT, "d-new", "r-new");              // a hand edited it and ingested: the newer agreement
     expect(projector.baseAt(K, AT)?.disk).toBe("d-old");
@@ -624,13 +624,13 @@ describe("an observation rests the moment it gets recorded", () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  test("a removal reaches a row this instance never read", () => {
+  test("a removal reaches an entry this instance never read", () => {
     const { dir, p } = fresh();
     const early = new SyncedTree(p);                    // opens on an empty directory
     const sibling = new SyncedTree(p);
     sibling.set(K, AT, "d1");
     sibling.set(K, "/scratch/holding/a.mem", "d2");
-    expect(rowFiles(p)).toHaveLength(2);
+    expect(entryFiles(p)).toHaveLength(2);
     expect(early.baseAt(K, AT)).toBeNull();
     early.deleteAt(K, AT);
     const onDisk = new SyncedTree(p);
@@ -640,19 +640,19 @@ describe("an observation rests the moment it gets recorded", () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  test("a removal the disk refuses gets named, throws nothing, and leaves the row for a reader to meet", () => {
+  test("a removal the disk refuses gets named, throws nothing, and leaves the entry for a reader to meet", () => {
     const { dir, p } = fresh();
     const t = new SyncedTree(p);
     t.set(K, AT, "d1");
-    const [name] = rowFiles(p);
+    const [name] = entryFiles(p);
     seam.unlinkFault = Object.assign(new Error("EACCES: permission denied"), { code: "EACCES" });
     const said = hearing(() => { t.deleteAt(K, AT); });
-    expect(said).toEqual([`[synced-tree] the disk refused to remove row ${join(p, name!)} (EACCES); the row stays, and the carrier keeps that base`]);
+    expect(said).toEqual([`[synced-tree] the disk refused to remove entry ${join(p, name!)} (EACCES); the entry stays, and the carrier keeps that base`]);
     expect(t.refusals).toBe(1);
-    // The directory's word stands: the row rests on disk, so this instance holds it still, as every reader does.
+    // The directory's word stands: the entry rests on disk, so this instance holds it still, as every reader does.
     expect(t.baseAt(K, AT)).toEqual({ path: AT, disk: "d1", records: "d1" });
     expect(new SyncedTree(p).baseAt(K, AT)).not.toBeNull();
-    // A row this instance never read, whose removal the disk refuses: the instance reads it back and holds it.
+    // An entry this instance never read, whose removal the disk refuses: the instance reads it back and holds it.
     const early = new SyncedTree(p);
     const HELD = "/scratch/holding/a.mem";
     new SyncedTree(p).set(K, HELD, "d7", "r7");
@@ -661,9 +661,9 @@ describe("an observation rests the moment it gets recorded", () => {
     hearing(() => { early.deleteAt(K, HELD); });
     expect(early.baseAt(K, HELD)).toEqual({ path: HELD, disk: "d7", records: "r7" });
     new SyncedTree(p).deleteAt(K, HELD);
-    // CONTROL: with no fault the removal lands, and a row that already left raises no word.
+    // CONTROL: with no fault the removal lands, and an entry that already left raises no word.
     expect(hearing(() => { t.deleteAt(K, AT); t.deleteAt(K, AT); })).toEqual([]);
-    expect(rowFiles(p)).toEqual([]);
+    expect(entryFiles(p)).toEqual([]);
     expect(t.refusals).toBe(1);
     rmSync(dir, { recursive: true, force: true });
   });
@@ -671,19 +671,19 @@ describe("an observation rests the moment it gets recorded", () => {
   test("a write the disk refuses gets named, throws nothing, leaves no temp file, and the directory's word stands", () => {
     const { dir, p } = fresh();
     const t = new SyncedTree(p);
-    t.set(K, AT, "d0", "r0");                           // the row stands at an earlier agreement
+    t.set(K, AT, "d0", "r0");                           // the entry stands at an earlier agreement
     seam.beforeRename = () => { throw Object.assign(new Error("EIO: i/o error"), { code: "EIO" }); };
     const said = hearing(() => { t.set(K, AT, "d1", "r1"); });
     expect(said).toHaveLength(1);
-    expect(said[0]).toMatch(/^\[synced-tree\] the disk refused to write row .*\(EIO\); the carrier keeps the base the directory holds, and the next agreement pins anew$/);
+    expect(said[0]).toMatch(/^\[synced-tree\] the disk refused to write entry .*\(EIO\); the carrier keeps the base the directory holds, and the next agreement pins anew$/);
     expect(t.refusals).toBe(1);
-    expect(readdirSync(p)).toEqual(rowFiles(p));        // no temp file stays behind
+    expect(readdirSync(p)).toEqual(entryFiles(p));        // no temp file stays behind
     // This instance answers what every reader meets: the earlier base, so a gate that weighs the carrier
     // finds the base behind and pins anew. An instance that kept `d1` in memory would call the carrier pinned.
     expect(t.baseAt(K, AT)).toEqual({ path: AT, disk: "d0", records: "r0" });
     expect(new SyncedTree(p).baseAt(K, AT)).toEqual({ path: AT, disk: "d0", records: "r0" });
-    // A sibling moved the row since this instance read it, and this instance's own write gets refused: it
-    // answers the sibling's row, never the older one it held.
+    // A sibling moved the entry since this instance read it, and this instance's own write gets refused: it
+    // answers the sibling's entry, never the older one it held.
     new SyncedTree(p).set(K, AT, "d-sibling", "r-sibling");
     seam.beforeRename = () => { throw Object.assign(new Error("EIO: i/o error"), { code: "EIO" }); };
     hearing(() => { t.set(K, AT, "d2", "r2"); });
@@ -694,16 +694,16 @@ describe("an observation rests the moment it gets recorded", () => {
     expect(hearing(() => { t.set(K, "/scratch/mirror/first.mem", "d5"); })).toEqual([]);   // the second refusal counts and stays quiet
     expect(t.refusals).toBe(3);
     expect(t.baseAt(K, "/scratch/mirror/first.mem")).toBeNull();
-    // The disk refuses the write AND the read back: the instance keeps the row it held before the act.
+    // The disk refuses the write AND the read back: the instance keeps the entry it held before the act.
     seam.beforeRename = () => { throw Object.assign(new Error("EIO: i/o error"), { code: "EIO" }); };
     seam.readFault = Object.assign(new Error("EIO: i/o error"), { code: "EIO" });
     hearing(() => { t.set(K, AT, "d3", "r3"); });
     expect(seam.readFault).toBeNull();                  // the read back ran, and met the fault
     expect(t.baseAt(K, AT)).toEqual({ path: AT, disk: "d0", records: "r0" });
     expect(t.refusals).toBe(4);
-    // CONTROL: the next agreement lands, and nothing wrote the refused rows behind anyone's back.
+    // CONTROL: the next agreement lands, and nothing wrote the refused entries behind anyone's back.
     expect(hearing(() => { t.set(K, AT, "d1", "r1"); })).toEqual([]);
-    expect(rowFiles(p)).toHaveLength(1);
+    expect(entryFiles(p)).toHaveLength(1);
     expect(new SyncedTree(p).baseAt(K, AT)).toEqual({ path: AT, disk: "d1", records: "r1" });
     rmSync(dir, { recursive: true, force: true });
   });
@@ -713,13 +713,13 @@ describe("an observation rests the moment it gets recorded", () => {
  * THE BASE PINS ONLY WHAT SEALED. A tree handed the vessel's rest holds a pin that names a document and its heads pending in
  * memory, and lands it in the directory only once the rest answers that those heads rest sealed.
  *
- *   S1  a pending pin answers every read here at once, and no row reaches the directory before its heads rest
+ *   S1  a pending pin answers every read here at once, and no entry reaches the directory before its heads rest
  *   S2  a settle asks again and lands the pin once its heads rest; nothing re-asks on a timer
  *   S3  a pending pin a crash takes costs nothing: the next boot reads no base there, so the carrier reads never agreed and pins again
- *   S4  a newer pin, or a removal, of the same row supersedes the pending one; a row with no heads lands at once
+ *   S4  a newer pin, or a removal, of the same entry supersedes the pending one; an entry with no heads lands at once
  *   S5  a reread keeps each pending pin over the directory's word
  *   S6  a rest that answers nothing readable (unread, a fault) never lands a pin: it stays pending and names `pending: rest unread`
- *   S7  two islands pin one path and the earlier pin's seal arrives last: the newer row stands, and the superseded pin drops
+ *   S7  two islands pin one path and the earlier pin's seal arrives last: the newer entry stands, and the superseded pin drops
  *       with no write (compare-and-set on the base it read, never last-writer-wins)
  *   S8  a pending pin lives in its island's memory alone: the directory holds no word of it, another instance reads no pin,
  *       and a stopped island (same process) leaves nothing blocking the next boot's pin
@@ -737,7 +737,7 @@ describe("the base pins only what sealed", () => {
     return { asked, state, rests: async (doc: string, heads: readonly string[]) => { asked.push({ doc, heads }); return state.rested ? "rested" as const : "waiting" as const; } };
   };
 
-  test("S1 a pending pin answers every read here at once, and no row reaches the directory before its heads rest", async () => {
+  test("S1 a pending pin answers every read here at once, and no entry reaches the directory before its heads rest", async () => {
     const dir = mkdtempSync(join(tmpdir(), "synced-sealed-"));
     const rest = steeredRest();
     const tree = new SyncedTree(dir, { rests: rest.rests });
@@ -745,7 +745,7 @@ describe("the base pins only what sealed", () => {
     expect(tree.baseAt(KEY, AT)?.heads).toEqual(HEADS);
     await tree.settle();
     expect(tree.pending).toBe(1);
-    expect(rowFiles(dir)).toEqual([]);
+    expect(entryFiles(dir)).toEqual([]);
     expect(rest.asked.every((a) => a.doc === DOC && a.heads.join() === "h1")).toBe(true);
     rmSync(dir, { recursive: true, force: true });
   });
@@ -755,7 +755,7 @@ describe("the base pins only what sealed", () => {
     const dir = mkdtempSync(join(tmpdir(), "synced-sealed-"));
     const before = steeredRest();
     new SyncedTree(dir, { rests: before.rests }).set(KEY, AT, contentHash("alpha"), contentHash("alpha"), DOC, HEADS);
-    // The process falls here: the pending row never reached the directory.
+    // The process falls here: the pending entry never reached the directory.
     const after = steeredRest();
     after.state.rested = true;
     const reborn = new SyncedTree(dir, { rests: after.rests });
@@ -767,7 +767,7 @@ describe("the base pins only what sealed", () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  test("S4 a newer pin or a removal supersedes the pending one; a row with no heads lands at once", async () => {
+  test("S4 a newer pin or a removal supersedes the pending one; an entry with no heads lands at once", async () => {
     const dir = mkdtempSync(join(tmpdir(), "synced-sealed-"));
     const rest = steeredRest();
     const tree = new SyncedTree(dir, { rests: rest.rests });
@@ -811,16 +811,16 @@ describe("the base pins only what sealed", () => {
     faulted.set(KEY, AT, contentHash("beta"), contentHash("beta"), DOC, ["h2"]);
     await faulted.settle();
     expect(faulted.pendingPins().map((p) => p.why)).toEqual(["pending: rest unread"]);
-    expect(rowFiles(dir)).toEqual([]);
+    expect(entryFiles(dir)).toEqual([]);
     // CONTROL: the same pin over a rest that answers rested lands.
     const rested = new SyncedTree(dir, { rests: async () => "rested" as const });
     rested.set(KEY, AT, contentHash("alpha"), contentHash("alpha"), DOC, HEADS);
     await rested.settle();
-    expect(rowFiles(dir)).toHaveLength(1);
+    expect(entryFiles(dir)).toHaveLength(1);
     rmSync(dir, { recursive: true, force: true });
   });
 
-  test("S7 two islands pin one path and the earlier pin's seal arrives last: the newer row stands, and the superseded pin drops with no write", async () => {
+  test("S7 two islands pin one path and the earlier pin's seal arrives last: the newer entry stands, and the superseded pin drops with no write", async () => {
     const dir = mkdtempSync(join(tmpdir(), "synced-sealed-"));
     const early = steeredRest(), late = steeredRest();
     const islandA = new SyncedTree(dir, { rests: early.rests });
@@ -837,7 +837,7 @@ describe("the base pins only what sealed", () => {
     expect(islandA.pending).toBe(0);
     expect(new SyncedTree(dir).baseAt(KEY, AT)).toMatchObject({ disk: contentHash("beta"), heads: ["h2"] });
     expect(islandA.baseAt(KEY, AT)).toMatchObject({ disk: contentHash("beta"), heads: ["h2"] });
-    // CONTROL: a pin set over the row that still stands lands.
+    // CONTROL: a pin set over the entry that still stands lands.
     islandA.set(KEY, AT, contentHash("gamma"), contentHash("gamma"), DOC, ["h3"]);
     await islandA.settle();
     expect(new SyncedTree(dir).baseAt(KEY, AT)).toMatchObject({ disk: contentHash("gamma"), heads: ["h3"] });
@@ -851,7 +851,7 @@ describe("the base pins only what sealed", () => {
     island.set(KEY, AT, contentHash("alpha"), contentHash("alpha"), DOC, HEADS);
     await island.settle();
     expect(island.pendingAt(KEY, AT)).toBe(true);
-    // Nothing of the pin rests on disk: no row, no marker, no folder a later boot could read as a claim.
+    // Nothing of the pin rests on disk: no entry, no marker, no folder a later boot could read as a claim.
     expect(readdirSync(dir)).toEqual([]);
     expect(new SyncedTree(dir).pendingAt(KEY, AT), "another instance reads no pin: it asks the owner").toBe(false);
     // The island stops, in this same process (island threads share the vessel's pid): its pins leave with it.
@@ -861,7 +861,7 @@ describe("the base pins only what sealed", () => {
     // An ask still in flight lands nothing after the stop, though the heads rest by then.
     rest.state.rested = true;
     await island.settle();
-    expect(rowFiles(dir)).toEqual([]);
+    expect(entryFiles(dir)).toEqual([]);
     // The next boot's tree, over the same directory, pins and lands with nothing in its way.
     const next = new SyncedTree(dir, { rests: rest.rests });
     next.set(KEY, AT, contentHash("alpha"), contentHash("alpha"), DOC, ["h2"]);

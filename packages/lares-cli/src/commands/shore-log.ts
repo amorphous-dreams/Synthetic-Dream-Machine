@@ -28,7 +28,7 @@ import { verbFailure } from "../verb-call.js";
 import { tryDoor, type DoorAnswer } from "./door-call.js";
 
 /** A record as this command reads it: its ack beside it (null where none stands, or on the flat fallback). */
-export type ShoreLogRow = ShoreLogRecord & { readonly ack: number | null };
+export type ShoreLogEntry = ShoreLogRecord & { readonly ack: number | null };
 
 /** The query a line names. */
 export interface ShoreLogQuery {
@@ -56,15 +56,15 @@ export function shoreLogFilter(q: ShoreLogQuery): string {
   return `[prefix[${SHORE_LOG_PREFIX}]${q.kind !== null ? `field:kind[${q.kind}]` : ""}${q.boot !== null ? `field:boot[${q.boot}]` : ""}]`;
 }
 
-/** The rows a query keeps, newest event change first. */
-export function selectShoreLog(rows: readonly ShoreLogRow[], q: ShoreLogQuery): ShoreLogRow[] {
-  return rows
+/** The entries a query keeps, newest event change first. */
+export function selectShoreLog(entries: readonly ShoreLogEntry[], q: ShoreLogQuery): ShoreLogEntry[] {
+  return entries
     .filter((r) => (q.kind === null || r.kind === q.kind) && (q.boot === null || r.boot === q.boot) && (!q.held || shoreLogHeld(r)))
     .sort((a, b) => (a.boot === b.boot ? b.lastSeq - a.lastSeq : 0));
 }
 
 /** The flat fallback: the live log's closing slice and every month's ash, each record held (no ack rides a flat file). */
-export function readFlatShoreLog(runDir: string): { readonly rows: ShoreLogRow[]; readonly sources: string[] } {
+export function readFlatShoreLog(runDir: string): { readonly entries: ShoreLogEntry[]; readonly sources: string[] } {
   const sources: string[] = [];
   const lines: string[] = [];
   const ashDir = join(runDir, SHORE_ASH_DIR);
@@ -78,26 +78,26 @@ export function readFlatShoreLog(runDir: string): { readonly rows: ShoreLogRow[]
   if (existsSync(live)) {
     try { lines.push(...readFileSync(live, "utf8").split("\n")); sources.push(live); } catch { /* an unreadable live log reads nothing */ }
   }
-  return { rows: closingSlice(lines).map((r) => ({ ...r, ack: null })), sources };
+  return { entries: closingSlice(lines).map((r) => ({ ...r, ack: null })), sources };
 }
 
-/** One row's line. */
-export function shoreLogRowLine(r: ShoreLogRow): string {
+/** One entry's line. */
+export function shoreLogEntryLine(r: ShoreLogEntry): string {
   const held = shoreLogHeld(r) ? " held" : "";
   const subject = r.subject !== "" ? ` ${r.subject}` : "";
   return `${r.severity.padEnd(5)} ${r.kind}${subject} ×${r.count} seq ${r.firstSeq}..${r.lastSeq} boot ${r.boot}${held}\n      ${r.line}`;
 }
 
 /** The counts by kind, most first: the page's first rung. */
-export function shoreLogKindCounts(rows: readonly ShoreLogRow[]): Array<{ readonly kind: string; readonly records: number; readonly lines: number }> {
+export function shoreLogKindCounts(entries: readonly ShoreLogEntry[]): Array<{ readonly kind: string; readonly records: number; readonly lines: number }> {
   const by = new Map<string, { records: number; lines: number }>();
-  for (const r of rows) { const k = by.get(r.kind) ?? { records: 0, lines: 0 }; k.records++; k.lines += r.count; by.set(r.kind, k); }
+  for (const r of entries) { const k = by.get(r.kind) ?? { records: 0, lines: 0 }; k.records++; k.lines += r.count; by.set(r.kind, k); }
   return [...by.entries()].map(([kind, v]) => ({ kind, ...v })).sort((a, b) => b.lines - a.lines || a.kind.localeCompare(b.kind));
 }
 
 /** Every record the door answers for a query, page after page; the refusal or fault where the door could not answer. */
-async function readThroughDoor(args: ParsedArgs, q: ShoreLogQuery): Promise<{ readonly rows: ShoreLogRow[] } | { readonly dark: string }> {
-  const rows: ShoreLogRow[] = [];
+async function readThroughDoor(args: ParsedArgs, q: ShoreLogQuery): Promise<{ readonly entries: ShoreLogEntry[] } | { readonly dark: string }> {
+  const entries: ShoreLogEntry[] = [];
   for (let after: string | null = null; ;) {
     let answer: DoorAnswer;
     try {
@@ -106,12 +106,12 @@ async function readThroughDoor(args: ParsedArgs, q: ShoreLogQuery): Promise<{ re
       return { dark: verbFailure(err).message };
     }
     if (!answer.ok) return { dark: answer.message };
-    for (const row of (answer.output["rows"] as Array<{ title: string; fields?: Record<string, string> }> | undefined) ?? []) {
-      const rec = shoreLogRecordOf(row.fields ?? {});
-      if (rec !== null) rows.push(rec);
+    for (const entry of (answer.output["entries"] as Array<{ title: string; fields?: Record<string, string> }> | undefined) ?? []) {
+      const rec = shoreLogRecordOf(entry.fields ?? {});
+      if (rec !== null) entries.push(rec);
     }
     const next = answer.output["next"];
-    if (typeof next !== "string" || next === "" || next === after) return { rows };
+    if (typeof next !== "string" || next === "" || next === after) return { entries };
     after = next;
   }
 }
@@ -124,9 +124,9 @@ export async function cmdShoreLog(args: ParsedArgs): Promise<number> {
     return exitFor("usage");
   }
   const door = await readThroughDoor(args, q);
-  let rows: ShoreLogRow[];
+  let entries: ShoreLogEntry[];
   let fallback: { readonly reason: string; readonly sources: readonly string[] } | null = null;
-  if ("rows" in door) rows = door.rows;
+  if ("entries" in door) entries = door.entries;
   else {
     let runDir: string;
     try { runDir = larRuntimeHome(); } catch (err) {
@@ -140,10 +140,10 @@ export async function cmdShoreLog(args: ParsedArgs): Promise<number> {
       emit(args, { ok: false, error: { code: "unavailable", message }, human: () => console.error(`lares shore log: ${message}`) });
       return 3;
     }
-    rows = flat.rows;
+    entries = flat.entries;
     fallback = { reason: door.dark, sources: flat.sources };
   }
-  const kept = selectShoreLog(rows, q);
+  const kept = selectShoreLog(entries, q);
   const kinds = shoreLogKindCounts(kept);
   emit(args, {
     ok: true,
@@ -152,7 +152,7 @@ export async function cmdShoreLog(args: ParsedArgs): Promise<number> {
       if (fallback !== null) console.log(`no vessel answers (${fallback.reason}); reading the flat fallback: ${fallback.sources.join(", ")}`);
       if (kept.length === 0) { console.log("no record answers this query"); return; }
       if (q.kind === null) for (const k of kinds) console.log(`${String(k.lines).padStart(7)} line(s) ${String(k.records).padStart(4)} record(s)  ${k.kind}`);
-      for (const r of kept) console.log(shoreLogRowLine(r));
+      for (const r of kept) console.log(shoreLogEntryLine(r));
     },
   });
   return 0;

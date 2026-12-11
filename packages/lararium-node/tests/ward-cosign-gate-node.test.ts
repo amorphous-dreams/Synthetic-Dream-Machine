@@ -1,5 +1,5 @@
 /**
- * ward-cosign-gate-node — row 7's S3b table under the node vessel's own port (`nodeWardCosignPort`): the loaded face's plane,
+ * ward-cosign-gate-node — record 7's S3b table under the node vessel's own port (`nodeWardCosignPort`): the loaded face's plane,
  * its signed admission roster and its fleet standing, over the kāpae lower and the push lei.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness#/the-swarm-slices
  */

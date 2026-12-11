@@ -50,7 +50,7 @@ describe("the package's offline floor inventory", () => {
     const cas = new Map([...genesis.cas, ...next.cas]);
     const staged: string[] = [];
     const out = await carriedFloorOf({ nexus: charter.aid, genesisManifest: genesis.manifestCid, requiredBlobIds: [PLUGIN],
-      rows: async () => [{ keyCid: release.cid, record: release }], fetchCas: async (cid) => cas.get(cid) ?? null,
+      entries: async () => [{ keyCid: release.cid, record: release }], fetchCas: async (cid) => cas.get(cid) ?? null,
       stage: async (blobs) => { for (const blob of blobs) { cas.set(blob.cid, blob.bytes); staged.push(blob.cid); } } });
     expect(out?.cid).toBe(next.manifestCid);
     expect(new Set(staged)).toEqual(new Set(next.cas.keys()));

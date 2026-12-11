@@ -2,7 +2,7 @@
  * hearth-floor-claims — a hearth's FLOOR PIN CLAIMS: each floor pin it stands, claimed at the head of its own place KEL under the
  * signer the KEL seats there (lar:///ha.ka.ba/lararium/mesh/place-floor-pin).
  *
- * Two doors read it: the sovereign session sends the claims and the KEL rows beside the pin set it already sends (`gate-sync-server`),
+ * Two doors read it: the sovereign session sends the claims and the KEL entries beside the pin set it already sends (`gate-sync-server`),
  * so a connected reader's pair index re-files a rotated hearth's pin live; and the banner's floor card carries the flow route's claim.
  * The chain loads through the custody-reconciled door (`loadPlaceKelChain`), so a rotation staged before a crash finishes first.
  *

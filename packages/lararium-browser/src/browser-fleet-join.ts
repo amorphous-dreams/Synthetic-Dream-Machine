@@ -4,7 +4,7 @@
  * Two acts on this browser, with the root holder's two between them (`lares fleet join offer` and `answer`):
  *
  *   REQUEST  read the offer the human carried here, mint one face-scoped key per offered scope into this browser's
- *            own sealed custody rows, request a certificate over each, and keep the join pending beside the X25519 secret the
+ *            own sealed custody records, request a certificate over each, and keep the join pending beside the X25519 secret the
  *            answer seals to. The request goes back by the same hands.
  *   LAND     read the answer under the root key the KEPT offer named, land the face's address secret and the
  *            face's record, and hand back the admit the answer carried. The caller boots the vessel on it, as the
@@ -43,7 +43,7 @@ import {
 } from "./browser-vessel-identity.js";
 import { readKeystoreRecord, withCustodyRecords } from "./browser-custody.js";
 import { heldFaces } from "./browser-face-custody.js";
-import { browserFaceAtom, browserVesselFaceTagDoor, faceAddressSecretRow, type BrowserTagDoorWard } from "./browser-face-atom.js";
+import { browserFaceAtom, browserVesselFaceTagDoor, faceAddressSecretRecord, type BrowserTagDoorWard } from "./browser-face-atom.js";
 
 /** A fleet join this browser refused, by name: a mesh reader's refusal, or this door's own. */
 export class BrowserFleetJoinRefused extends Error {
@@ -53,16 +53,16 @@ export class BrowserFleetJoinRefused extends Error {
   }
 }
 
-/** A face's pending join rests in its own row, so two faces join at once and one never answers for another. */
+/** A face's pending join rests in its own record, so two faces join at once and one never answers for another. */
 const PENDING_PREFIX = "fleet-join-pending/";
-const pendingRow = (personaGroup: string): string => `${PENDING_PREFIX}${personaGroup}`;
+const pendingRecord = (personaGroup: string): string => `${PENDING_PREFIX}${personaGroup}`;
 const isRefusal = (v: unknown): v is { refusal: string } => typeof v === "object" && v !== null && "refusal" in v;
-/** The face-scoped key's row, named by the face it serves: it rests under that face's own tree. */
+/** The face-scoped key's record, named by the face it serves: it rests under that face's own tree. */
 export const faceKeyRecord = (personaGroup: string, scope: FaceScope): string => `vessel-face-key/${personaGroup}|${scope.nexus}|${scope.faceKey.toLowerCase()}`;
 
 /** The dial a landed answer carried, kept per face (`dial:<group>`): what the face's presentation reads at its hearth. */
 export type KeptFleetJoinDial = Pick<FleetJoinHearthDial, "charter" | "admit" | "carriage">;
-/** The row a face's kept dial rests at in the fleet-join store. */
+/** The record a face's kept dial rests at in the fleet-join store. */
 export const dialRecord = (personaGroup: string): string => `dial:${personaGroup}`;
 
 /** What this browser keeps while its join stands pending; `landed` once its answer landed, awaiting the boot. */
@@ -90,16 +90,16 @@ function inOneTransaction<T>(db: IDBDatabase, store: string, act: (os: IDBObject
 /** The face-scoped key standing for `scope`, or `fresh` sealed there when none stands, read and written in one
  *  custody act: a key an earlier request left at rest answers again, so the same offer retries clean. */
 async function standOrStoreVesselFaceKey(idbName: string, personaGroup: string, scope: FaceScope, fresh: Uint8Array): Promise<Uint8Array> {
-  const row = faceKeyRecord(personaGroup, scope);
-  return withCustodyRecords(idbName, async (rows) => {
-    const standing = await rows.read(row);
-    if (standing === undefined) { await rows.write(row, fresh); return Uint8Array.from(fresh); }
+  const record = faceKeyRecord(personaGroup, scope);
+  return withCustodyRecords(idbName, async (records) => {
+    const standing = await records.read(record);
+    if (standing === undefined) { await records.write(record, fresh); return Uint8Array.from(fresh); }
     if (!(standing instanceof Uint8Array) || standing.length !== 32) throw new BrowserFleetJoinRefused("face-key-malformed", `the key standing for ${scope.nexus} does not read.`);
     return Uint8Array.from(standing);
   });
 }
 
-/** This browser's custody door for its face-scoped keys (`VesselFaceKeyCustody`): the row at the scope signs, once
+/** This browser's custody door for its face-scoped keys (`VesselFaceKeyCustody`): the record at the scope signs, once
  *  its key answers the key the caller named. */
 export function browserVesselFaceKeyCustody(idbName: string, personaGroup: string): VesselFaceKeyCustody {
   return {
@@ -116,10 +116,10 @@ export function browserVesselFaceKeyCustody(idbName: string, personaGroup: strin
 }
 
 async function readPending(idbName: string, personaGroup: string): Promise<PendingJoin | null> {
-  return (await readKeystoreRecord(idbName, pendingRow(personaGroup)) as PendingJoin | undefined) ?? null;
+  return (await readKeystoreRecord(idbName, pendingRecord(personaGroup)) as PendingJoin | undefined) ?? null;
 }
 
-/** Every face this thread holds unlocked with a join pending under its own tree: a locked face's pending row reads nowhere. */
+/** Every face this thread holds unlocked with a join pending under its own tree: a locked face's pending record reads nowhere. */
 async function pendingGroups(idbName: string): Promise<string[]> {
   const out: string[] = [];
   for (const group of heldFaces(idbName)) if (await readPending(idbName, group) !== null) out.push(group);
@@ -163,20 +163,20 @@ export async function browserFleetJoinRequest(opts: {
     });
     if (isRefusal(request)) throw new BrowserFleetJoinRefused(request.refusal, "the request this browser composed does not read back.");
     const kept: PendingJoin = { offer, request, sealSecret: hex(seal.secret) };
-    await withCustodyRecords(idbName, async (rows) => {
-      if (await rows.read(pendingRow(offer.personaGroup)) !== undefined) throw new BrowserFleetJoinRefused("join-pending", "another fleet join for this face came to stand pending in this browser meanwhile.");
-      await rows.write(pendingRow(offer.personaGroup), kept);
+    await withCustodyRecords(idbName, async (records) => {
+      if (await records.read(pendingRecord(offer.personaGroup)) !== undefined) throw new BrowserFleetJoinRefused("join-pending", "another fleet join for this face came to stand pending in this browser meanwhile.");
+      await records.write(pendingRecord(offer.personaGroup), kept);
     });
     return request;
   } finally { seal.secret.fill(0); }
 }
 
-/** Clear the pending row inside one transaction, when `keep` reads it as the one to clear; answers whether it went. */
+/** Clear the pending record inside one transaction, when `keep` reads it as the one to clear; answers whether it went. */
 function clearPendingWhere(idbName: string, personaGroup: string, clear: (p: PendingJoin) => boolean): Promise<boolean> {
-  return withCustodyRecords(idbName, async (rows) => {
-    const p = await rows.read(pendingRow(personaGroup)) as PendingJoin | undefined;
+  return withCustodyRecords(idbName, async (records) => {
+    const p = await records.read(pendingRecord(personaGroup)) as PendingJoin | undefined;
     if (!p || !clear(p)) return false;
-    await rows.delete(pendingRow(personaGroup));
+    await records.delete(pendingRecord(personaGroup));
     return true;
   });
 }
@@ -219,32 +219,32 @@ export async function browserFleetJoinLand(opts: { readonly answer: unknown; rea
   const admit = carriedAdmitOfFleetJoin(answer);
   if (isRefusal(admit)) { addressSecret.fill(0); throw new BrowserFleetJoinRefused(admit.refusal, "the answer's device edge does not found this face."); }
   const hearth = fleetJoinHearthOf(answer);
-  const secretRow = faceAddressSecretRow(answer.personaGroup);
-  const recordRow = `record:${answer.personaGroup}`;
+  const secretRecord = faceAddressSecretRecord(answer.personaGroup);
+  const recordKey = `record:${answer.personaGroup}`;
   try {
-    await withCustodyRecords(idbName, async (rows) => {
-      const p = await rows.read(pendingRow(offer.personaGroup)) as PendingJoin | undefined;
+    await withCustodyRecords(idbName, async (records) => {
+      const p = await records.read(pendingRecord(offer.personaGroup)) as PendingJoin | undefined;
       if (p?.request?.nonce !== request.nonce || p.request.sealKey !== request.sealKey) {
         throw new BrowserFleetJoinRefused("join-absent", "no join pending here matches the request this answer lands.");
       }
-      const standingSecret = await rows.read(secretRow);
+      const standingSecret = await records.read(secretRecord);
       if (standingSecret !== undefined && !(standingSecret instanceof Uint8Array && bytesEqual(standingSecret, addressSecret))) {
         throw new BrowserFleetJoinRefused("secret-other", "this browser holds another address secret for that face.");
       }
-      const standingRecord = await withDb(idbName, (db) => idbGet<{ rootKey?: unknown }>(db, FLEET_JOIN_STORE, recordRow));
+      const standingRecord = await withDb(idbName, (db) => idbGet<{ rootKey?: unknown }>(db, FLEET_JOIN_STORE, recordKey));
       if (standingRecord !== undefined && standingRecord.rootKey !== offer.rootKey) {
         throw new BrowserFleetJoinRefused("record-other", "this browser holds that face's record under another root key.");
       }
-      // Cross-store order: check all standing rows, seal the secret, commit public record and dial together,
+      // Cross-store order: check all standing records, seal the secret, commit public record and dial together,
       // then mark pending landed. Any stop leaves the same answer ready to land again.
-      await rows.write(secretRow, addressSecret);
+      await records.write(secretRecord, addressSecret);
       await withDb(idbName, (db) => inOneTransaction<void>(db, FLEET_JOIN_STORE, (os, _refuse, done) => {
-        os.put({ personaGroup: answer.personaGroup, rootKey: offer.rootKey, certificates: answer.certificates, grants: answer.grants }, recordRow);
-        // The dial rests where the answer carried one; a root holder that stood no gate carried none, and no row lands.
+        os.put({ personaGroup: answer.personaGroup, rootKey: offer.rootKey, certificates: answer.certificates, grants: answer.grants }, recordKey);
+        // The dial rests where the answer carried one; a root holder that stood no gate carried none, and no record lands.
         if (hearth !== null) os.put({ charter: hearth.charter, admit: hearth.admit, carriage: hearth.carriage } satisfies KeptFleetJoinDial, dialRecord(answer.personaGroup));
         done(undefined);
       }));
-      await rows.write(pendingRow(offer.personaGroup), { ...p, landed: true } satisfies PendingJoin);
+      await records.write(pendingRecord(offer.personaGroup), { ...p, landed: true } satisfies PendingJoin);
     });
   } finally { addressSecret.fill(0); }
   return { answer, admit };

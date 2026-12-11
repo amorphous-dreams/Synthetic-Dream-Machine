@@ -13,7 +13,7 @@ import { seedDaemonProtocol } from "../src/daemon-protocol-seed.js";
 import { HULLS_TS_ONLY } from "@lararium/mesh/flow";
 import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
 
-const pane: IntentPaneModel = { rows: [{ id: "1234567890abcdef", verb: "MOVE", status: "unknown-frontier", winner: null,
+const pane: IntentPaneModel = { entries: [{ id: "1234567890abcdef", verb: "MOVE", status: "unknown-frontier", winner: null,
   winners: [], duplicates: ["duplicate1", "duplicate2"], unknownOutcomes: [], voidAfterAct: ["voidreceipt"], unknown: true,
   unknownReason: "outcome signer standing missing", outcomeCount: "unknown" }],
   refusedCount: 1, strayAnswerCount: 1, refused: ["signature"], strayAnswers: ["strayanswer"] };
@@ -21,8 +21,8 @@ const pane: IntentPaneModel = { rows: [{ id: "1234567890abcdef", verb: "MOVE", s
 const fakeWiki = () => {
   const fields = new Map<string, Record<string, string>>();
   const tw5 = {
-    setTiddler: (row: Record<string, string>) => fields.set(row.title!, row),
-    setShadowTiddlers: (_plugin: string, rows: readonly Record<string, string>[]) => { for (const row of rows) fields.set(row.title!, row); },
+    setTiddler: (entry: Record<string, string>) => fields.set(entry.title!, entry),
+    setShadowTiddlers: (_plugin: string, entries: readonly Record<string, string>[]) => { for (const entry of entries) fields.set(entry.title!, entry); },
   };
   return { fields, tw5: tw5 as unknown as TW5Engine };
 };
@@ -82,7 +82,7 @@ describe("face intent pane", () => {
 });
 
 describe.skipIf(!!wikiSkip)(`face intent pane renders in TW5${skipNote}`, () => {
-  test("RED: duplicate, void-after-act, and unknown frontier paint distinct rows; CONTROL: no cap paints only the gate", async () => {
+  test("RED: duplicate, void-after-act, and unknown frontier paint distinct entries; CONTROL: no cap paints only the gate", async () => {
     const engine = await bootTestWiki();
     seedDaemonIntentTiddlers(engine);
     const gated = engine.wiki.renderTiddler("text/html", INTENT_PANE_TITLE);
@@ -91,8 +91,8 @@ describe.skipIf(!!wikiSkip)(`face intent pane renders in TW5${skipNote}`, () => 
     const seeded = await seededPane();
     await makeIntentViewReactor(engine, "intent-bag", async () => seeded.pane)({}, context(true));
     const html = engine.wiki.renderTiddler("text/html", INTENT_PANE_TITLE);
-    expect(seeded.pane.rows.some((row) => row.duplicates.length === 1)).toBe(true);
-    expect(seeded.pane.rows.some((row) => row.voidAfterAct.length === 1)).toBe(true);
+    expect(seeded.pane.entries.some((entry) => entry.duplicates.length === 1)).toBe(true);
+    expect(seeded.pane.entries.some((entry) => entry.voidAfterAct.length === 1)).toBe(true);
     expect(html).toContain("duplicate");
     expect(html).toContain(seeded.afterCid);
     expect(html).toContain("unknown");

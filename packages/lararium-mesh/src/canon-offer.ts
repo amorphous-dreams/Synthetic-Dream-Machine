@@ -11,15 +11,15 @@
  * body's canonical bytes): the offering face's key at that Nexus signs `{kind, nexus, bag, offerer, records}`, each record naming its
  * fields, its carrier digest (`carrierHashOf`, the identity every carrier already carries) and its FORK BASE: the carrier digest
  * of the canon record the working copy forked from (`overrideBase`), or null for a title canon did not hold. No clock, counter
- * or arrival order rides it; the same offer twice keys the same row, so a replay lands nothing.
+ * or arrival order rides it; the same offer twice keys the same entry, so a replay lands nothing.
  *
  * THE OFFER TABLE (`canonOfferDocUrl`): one board per Nexus, beside the Kahu realm and never in it. Appending a self-certifying
- * row grants nothing, so a face outside the Kahu cabal offers WITHOUT any write to canon: canon moves only by the steward's checkout.
+ * entry grants nothing, so a face outside the Kahu cabal offers WITHOUT any write to canon: canon moves only by the steward's checkout.
  *
  * FRESHNESS WARNS, NEVER REFUSES A READ. A record whose base names a carrier other than canon's current one reads "canon is fresher"
  * in every listing, never an auto-merge. CARRIED READS OFF CANON ITSELF: an offer whose every record reads `landed` (canon holds
  * the offered bytes) reads `carried`, and the listing hides it unless asked for all. No retire record, no seat, no second act: the
- * offer row stays, and canon's own bytes answer whether the steward carried it.
+ * offer entry stays, and canon's own bytes answer whether the steward carried it.
  *
  * ONE DECISION, BOTH HOSTS. `openCanonOffer`, `verifyCanonOffer`, `foldCanonOffers`, `offerFreshness` and `offerDiff` hold the
  * whole logic; `offerCanonRecords`, `readCanonOffers` and `showCanonOffer` compose them over capability-named
@@ -48,20 +48,20 @@ import { ownEntry } from "./stored-value.js";
 
 export { CANON_OFFER_DOMAIN };
 
-/** The board row prefix an offer lands under, keyed by its CID. */
+/** The board entry prefix an offer lands under, keyed by its CID. */
 export const CANON_OFFER_PREFIX = "$:/lar/canon-offer/" as const;
 /**
  * THE OFFER'S BOUNDS, ONE LAW IN TWO MEASURES. An offer stays a gift a person reviews, never a bulk import:
  *   · it carries at most `CANON_OFFER_MAX_MEMES` MEMES. A meme rests as a root record and the slot records it calls
  *     (`<root>#/<slot>`), and the whole meme counts ONCE (`offeredMemeRoot`), so any single meme rides whole whatever its slot count;
- *   · its board row holds at most `CANON_OFFER_RECORD_MAX` characters, the bound every reader folds by (a write to a shared board
- *     never buys unbounded parsing). The row bound caps the bytes the meme count leaves open.
- * `openCanonOffer` refuses either by name (`offer-too-many`, `offer-too-large`) before a row lands, so no offer lands that its
+ *   · its board entry holds at most `CANON_OFFER_RECORD_MAX` characters, the bound every reader folds by (a write to a shared board
+ *     never buys unbounded parsing). The entry bound caps the bytes the meme count leaves open.
+ * `openCanonOffer` refuses either by name (`offer-too-many`, `offer-too-large`) before an entry lands, so no offer lands that its
  * readers then set aside.
  */
 export const CANON_OFFER_MAX_MEMES = 64;
 export const CANON_OFFER_RECORD_MAX = 1024 * 1024;
-/** The row's envelope beside its body (`{"body":…,"cid":"<64 hex>","sig":"<128 hex>"}`), with room: the open weighs the body plus this. */
+/** The entry's envelope beside its body (`{"body":…,"cid":"<64 hex>","sig":"<128 hex>"}`), with room: the open weighs the body plus this. */
 const CANON_OFFER_ENVELOPE_MAX = 512;
 
 /** The meme a record belongs to: its title up to the fragment mark (`<root>#/<slot>` rides with `<root>`). */
@@ -85,7 +85,7 @@ export type CanonOfferRefusal =
   | "offer-not-canon"          // the bag names no house-canon bag
   | "offer-empty"              // no record named
   | "offer-too-many"           // past CANON_OFFER_MAX_MEMES (a root and its slot records count once)
-  | "offer-too-large"          // the board row would pass CANON_OFFER_RECORD_MAX
+  | "offer-too-large"          // the board entry would pass CANON_OFFER_RECORD_MAX
   | "offer-withheld-title"     // a withheld or `cap/**` title never leaves its home
   | "offer-title-doubled"      // one title named twice
   | "offer-not-in-source"      // the source layer holds no live record of the title
@@ -124,7 +124,7 @@ export interface CanonOfferBody {
   readonly offerer: string;
   readonly records: readonly CanonOfferedRecord[];
 }
-/** The fields a body holds, and no other: a row that carries one more reads malformed, so no identity rides beside the seal. */
+/** The fields a body holds, and no other: an entry that carries one more reads malformed, so no identity rides beside the seal. */
 const OFFER_BODY_FIELDS: readonly string[] = ["kind", "nexus", "bag", "offerer", "records"];
 
 export interface CanonOffer { readonly body: CanonOfferBody; readonly cid: string; readonly sig: string }
@@ -139,10 +139,10 @@ const CAP_PATH = /^lar:\/\/\/ha\.ka\.ba\/bags\/[^/]+\/cap(?:\/|$)/;
 
 /**
  * Whether a title stays home: the projection filter's base (TW5's volatile namespaces: temp, state, status, story, history), the
- * answer and secret homes, the swarm's records (`$:/lares/swarm/`, which rest in the vessel's sealed custody row alone), and every `cap/**`
- * row under a bag home (`bags/<home>/cap/…`), read on the title's resolved path so no spelling slips past. The swarm prefix holds
- * by name, never by a header comment: the kāpae read of an unstring row trusts that no door writes one, so no wiki layer may carry
- * a row a swarm reader could mistake for the custody row's.
+ * answer and secret homes, the swarm's records (`$:/lares/swarm/`, which rest in the vessel's sealed custody entry alone), and every `cap/**`
+ * entry under a bag home (`bags/<home>/cap/…`), read on the title's resolved path so no spelling slips past. The swarm prefix holds
+ * by name, never by a header comment: the kāpae read of an unstring entry trusts that no door writes one, so no wiki layer may carry
+ * an entry a swarm reader could mistake for the custody entry's.
  */
 export function offerWithheldTitle(title: string): boolean {
   if (projectionWithheld(title)) return true;
@@ -219,7 +219,7 @@ const bagOf = (bag: string): string => (bag.startsWith("lar:") ? bag : bagUri(ba
 
 /**
  * Open an offer body over records a source layer holds. THROWS `CanonOfferRefused` on a bag outside house canon, no record, too
- * many memes, a row too large, a doubled title or a withheld one. Records sort by title, so one set of records opens one body whatever the order named.
+ * many memes, an entry too large, a doubled title or a withheld one. Records sort by title, so one set of records opens one body whatever the order named.
  */
 export function openCanonOffer(parts: {
   readonly nexus:   string;
@@ -247,7 +247,7 @@ export function openCanonOffer(parts: {
   records.sort((a, b) => (a.title < b.title ? -1 : a.title > b.title ? 1 : 0));
   const body: CanonOfferBody = { kind: CANON_OFFER_DOMAIN, nexus: parts.nexus.trim(), bag, offerer: parts.offerer, records };
   const weight = JSON.stringify(body).length + CANON_OFFER_ENVELOPE_MAX;
-  if (weight > CANON_OFFER_RECORD_MAX) throw new CanonOfferRefused("offer-too-large", `this offer's board row would hold about ${weight} characters, past the ${CANON_OFFER_RECORD_MAX} every reader folds; offer fewer memes at once`);
+  if (weight > CANON_OFFER_RECORD_MAX) throw new CanonOfferRefused("offer-too-large", `this offer's board entry would hold about ${weight} characters, past the ${CANON_OFFER_RECORD_MAX} every reader folds; offer fewer memes at once`);
   return body;
 }
 
@@ -319,26 +319,26 @@ export function verifyCanonOffer(args: { readonly record: unknown; readonly keye
 /** The offer table as a door holds it: a document and its change. */
 export interface CanonOfferBoard { doc(): LarDoc | undefined; change(fn: (draft: LarDoc) => void): void }
 
-/** Land an offer row. Call INSIDE `change()`. Answers false where the row already stands (a replay lands nothing); THROWS
- *  `offer-too-large` for a row past `CANON_OFFER_RECORD_MAX`, which no reader would fold. */
+/** Land an offer entry. Call INSIDE `change()`. Answers false where the entry already stands (a replay lands nothing); THROWS
+ *  `offer-too-large` for an entry past `CANON_OFFER_RECORD_MAX`, which no reader would fold. */
 export function writeCanonOffer(draft: LarDoc, offer: CanonOffer): boolean {
   const key = `${CANON_OFFER_PREFIX}${offer.cid}`;
   if (Object.hasOwn(draft.tiddlers, key)) return false;
   const text = JSON.stringify(offer);
-  // The last guard of the row bound (`openCanonOffer` weighs it first): a row no reader folds never lands.
-  if (text.length > CANON_OFFER_RECORD_MAX) throw new CanonOfferRefused("offer-too-large", `this offer's board row holds ${text.length} characters, past the ${CANON_OFFER_RECORD_MAX} every reader folds`);
+  // The last guard of the entry bound (`openCanonOffer` weighs it first): an entry no reader folds never lands.
+  if (text.length > CANON_OFFER_RECORD_MAX) throw new CanonOfferRefused("offer-too-large", `this offer's board entry holds ${text.length} characters, past the ${CANON_OFFER_RECORD_MAX} every reader folds`);
   draft.tiddlers[key] = storedLarRecord(key, { text }, "canon-offer");
   return true;
 }
 
-/** A row the fold set aside, and why. */
+/** An entry the fold set aside, and why. */
 export interface CanonOfferSetAside { readonly key: string; readonly reason: string }
 
-function rowsUnder(doc: LarDoc | undefined, prefix: string): Array<{ key: string; value: unknown }> {
+function entriesUnder(doc: LarDoc | undefined, prefix: string): Array<{ key: string; value: unknown }> {
   const out: Array<{ key: string; value: unknown }> = [];
-  for (const [title, row] of Object.entries(doc?.tiddlers ?? {})) {
+  for (const [title, entry] of Object.entries(doc?.tiddlers ?? {})) {
     if (!title.startsWith(prefix)) continue;
-    const text = tiddlerText(row);
+    const text = tiddlerText(entry);
     if (text === null || text.length > CANON_OFFER_RECORD_MAX) { out.push({ key: title.slice(prefix.length), value: undefined }); continue; }
     try { out.push({ key: title.slice(prefix.length), value: JSON.parse(text) as unknown }); } catch { out.push({ key: title.slice(prefix.length), value: undefined }); }
   }
@@ -349,7 +349,7 @@ function rowsUnder(doc: LarDoc | undefined, prefix: string): Array<{ key: string
 export function foldCanonOffers(doc: LarDoc | undefined, nexus: string): { readonly offers: readonly CanonOffer[]; readonly setAside: readonly CanonOfferSetAside[] } {
   const setAside: CanonOfferSetAside[] = [];
   const offers: CanonOffer[] = [];
-  for (const { key, value } of rowsUnder(doc, CANON_OFFER_PREFIX)) {
+  for (const { key, value } of entriesUnder(doc, CANON_OFFER_PREFIX)) {
     if (!HEX64.test(key)) { setAside.push({ key, reason: "malformed-offer" }); continue; }
     const v = verifyCanonOffer({ record: value, keyedBy: key, nexus });
     if (!v.ok) { setAside.push({ key, reason: v.reason }); continue; }
@@ -409,7 +409,7 @@ export interface CanonOfferPorts {
   readonly canon: (bag: string) => Promise<OfferRecordReader | null>;
 }
 
-/** The outcome of an offer: the offer and whether this act landed its row. */
+/** The outcome of an offer: the offer and whether this act landed its entry. */
 export interface CanonOfferOutcome { readonly offer: CanonOffer; readonly landed: boolean }
 
 /**
@@ -449,7 +449,7 @@ export async function offerCanonRecords(ports: CanonOfferPorts & {
   return { offer, landed };
 }
 
-/** One row of a listing: the offer, whether canon carries it whole, and each record's freshness against canon now. */
+/** One entry of a listing: the offer, whether canon carries it whole, and each record's freshness against canon now. */
 export interface CanonOfferListing {
   readonly cid:      string;
   readonly bag:      string;
@@ -462,22 +462,22 @@ export interface CanonOfferListing {
   readonly fresher:  boolean;
 }
 
-async function freshnessRows(ports: CanonOfferPorts, offer: CanonOffer) {
+async function freshnessEntries(ports: CanonOfferPorts, offer: CanonOffer) {
   const canon = await ports.canon(offer.body.bag);
-  const rows = [];
+  const entries = [];
   for (const r of offer.body.records) {
     const record = canon ? await canon.get(r.title) : null;
-    rows.push({ r, record, freshness: offerFreshness(r, canonDigestOf(record)) });
+    entries.push({ r, record, freshness: offerFreshness(r, canonDigestOf(record)) });
   }
-  return rows;
+  return entries;
 }
 
-function listingOf(offer: CanonOffer, rows: Awaited<ReturnType<typeof freshnessRows>>): CanonOfferListing {
+function listingOf(offer: CanonOffer, entries: Awaited<ReturnType<typeof freshnessEntries>>): CanonOfferListing {
   return {
     cid: offer.cid, bag: offer.body.bag, offerer: offer.body.offerer,
-    carried: rows.every((x) => x.freshness === "landed"),
-    records: rows.map(({ r, freshness }) => ({ title: r.title, digest: r.digest, base: r.base, freshness })),
-    fresher: rows.some((x) => x.freshness === "canon-is-fresher"),
+    carried: entries.every((x) => x.freshness === "landed"),
+    records: entries.map(({ r, freshness }) => ({ title: r.title, digest: r.digest, base: r.base, freshness })),
+    fresher: entries.some((x) => x.freshness === "canon-is-fresher"),
   };
 }
 
@@ -489,7 +489,7 @@ export async function readCanonOffers(ports: CanonOfferPorts, args: { readonly b
   const offers: CanonOfferListing[] = [];
   for (const offer of folded.offers) {
     if (want !== null && offer.body.bag !== want) continue;
-    const listing = listingOf(offer, await freshnessRows(ports, offer));
+    const listing = listingOf(offer, await freshnessEntries(ports, offer));
     if (listing.carried && args.all !== true) continue;
     offers.push(listing);
   }
@@ -507,16 +507,16 @@ export async function showCanonOffer(ports: CanonOfferPorts, cid: string): Promi
   readonly diffs: ReadonlyArray<{ readonly title: string; readonly fields: readonly OfferFieldDiff[] }>;
 }> {
   const offer = standingOf(ports, cid);
-  const rows = await freshnessRows(ports, offer);
+  const entries = await freshnessEntries(ports, offer);
   return {
-    ...listingOf(offer, rows),
-    diffs: rows.map(({ r, record }) => ({ title: r.title, fields: offerDiff(r, record) })),
+    ...listingOf(offer, entries),
+    diffs: entries.map(({ r, record }) => ({ title: r.title, fields: offerDiff(r, record) })),
   };
 }
 
 // ── THE RELEASE CUT'S DIFF ────────────────────────────────────────────────────────────────────────────
 
-/** One title a cut moved, with the hand its floor row names (`modifier`), or null where it names none. */
+/** One title a cut moved, with the hand its floor entry names (`modifier`), or null where it names none. */
 export interface FloorCutEdit { readonly title: string; readonly by: string | null }
 
 /** What one moved slug publishes since the prior floor: each title added, changed and removed. */

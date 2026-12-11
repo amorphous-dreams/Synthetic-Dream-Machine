@@ -72,7 +72,7 @@
  * A FILE ANSWERS ONLY TO THE DOCUMENT ITS BASE NAMES (`otherDocument`). Several documents may serve one bag id over
  * one mirror root: each face of a vessel mounts its own working layer document for an unshared wiki. Every base this
  * projector pins names the document it read (`documentOf`). A base that names another document reads as no base of
- * this one: the judge leaves its file standing and raises nothing, its row stays in the tree, and a carrier this
+ * this one: the judge leaves its file standing and raises nothing, its entry stays in the tree, and a carrier this
  * document also holds writes nothing over it.
  *
  * A BASE VOUCHES ONLY FOR RECORDS THAT STILL HOLD ITS HISTORY (`pastRecords`). Every base this projector pins names the
@@ -321,12 +321,12 @@ export class LarDiskProjector {
     return removals.beneathOf(core(this), bagId, uri);
   }
 
-  settlementReason(row: ReturnType<LarDiskProjector["pendingRemovals"]>[number], beneath: readonly string[]): Promise<string> {
-    return settlement.settlementReason(core(this), row, beneath);
+  settlementReason(item: ReturnType<LarDiskProjector["pendingRemovals"]>[number], beneath: readonly string[]): Promise<string> {
+    return settlement.settlementReason(core(this), item, beneath);
   }
 
-  settleRemoval(row: ReturnType<LarDiskProjector["pendingRemovals"]>[number], unobserved: boolean) {
-    return settlement.settleRemoval(core(this), row, unobserved);
+  settleRemoval(item: ReturnType<LarDiskProjector["pendingRemovals"]>[number], unobserved: boolean) {
+    return settlement.settleRemoval(core(this), item, unobserved);
   }
 
   /** A PERSON ANSWERS PENDING REMOVALS in one bag: `restore` or `remove` (`removals.ts`). */

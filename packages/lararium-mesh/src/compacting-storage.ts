@@ -61,15 +61,15 @@ export function compactingStorage(inner: StorageAdapterInterface, opts: Compacti
     const role = roleOf(key);
     if (role === null) return;
     const doc = key[0]!;
-    const rows = counted.get(doc) ?? new Map<string, Counted>();
-    rows.set(nameOf(key), { key: [...key], role, size });
-    counted.set(doc, rows);
+    const records = counted.get(doc) ?? new Map<string, Counted>();
+    records.set(nameOf(key), { key: [...key], role, size });
+    counted.set(doc, records);
   };
   const uncount = (key: StorageKey): void => { counted.get(key[0] ?? "")?.delete(nameOf(key)); };
 
   const owed = (documentId: string): boolean => {
     let n = 0, bytes = 0;
-    for (const row of counted.get(documentId)?.values() ?? []) if (row.role === "incremental") { n++; bytes += row.size; }
+    for (const record of counted.get(documentId)?.values() ?? []) if (record.role === "incremental") { n++; bytes += record.size; }
     return n >= maxCount || bytes >= maxBytes;
   };
 
@@ -83,10 +83,10 @@ export function compactingStorage(inner: StorageAdapterInterface, opts: Compacti
     await inner.save(key, binary);
     count(key, binary.length);
     let replaced = 0;
-    for (const row of before) {
-      if (nameOf(row.key) === nameOf(key)) continue;
-      await inner.remove(row.key);
-      uncount(row.key);
+    for (const record of before) {
+      if (nameOf(record.key) === nameOf(key)) continue;
+      await inner.remove(record.key);
+      uncount(record.key);
       replaced++;
     }
     opts.onCompacted?.({ documentId, replaced, snapshotBytes: binary.length });
@@ -112,8 +112,8 @@ export function compactingStorage(inner: StorageAdapterInterface, opts: Compacti
     },
     async removeRange(prefix) {
       await inner.removeRange(prefix);
-      const rows = counted.get(prefix[0] ?? "");
-      if (rows) for (const [name, row] of [...rows]) if (under(row.key, prefix)) rows.delete(name);
+      const records = counted.get(prefix[0] ?? "");
+      if (records) for (const [name, record] of [...records]) if (under(record.key, prefix)) records.delete(name);
     },
     ...(inner.close !== undefined ? { close: () => inner.close!() } : {}),
     incrementalsOf: (documentId) => [...(counted.get(documentId)?.values() ?? [])].filter((r) => r.role === "incremental").length,

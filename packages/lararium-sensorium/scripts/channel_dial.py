@@ -395,13 +395,13 @@ def sweep_lambdas(root: str, *, lambdas=None, extracted_root: "str | None" = Non
     spectrum = dial_spectrum(planes, black, views)
     rungs = tuple(lambdas) if lambdas else lambda_ladder(spectrum)
 
-    rows = []
+    entries = []
     sal_at: dict = {}
     for lam in rungs:
         assignment = dial_assignment(planes, black, lam, views)
         sal = _salience_by_plane(assignment)
         sal_at[lam] = sal
-        rows.append({
+        entries.append({
             "lambda": lam,
             "structure_classes": structure_classes(planes, black, lam),
             "form_templates": {"red": red_forms, "black": black["forms"]},
@@ -417,7 +417,7 @@ def sweep_lambdas(root: str, *, lambdas=None, extracted_root: "str | None" = Non
         "spectrum": {p: {k: v for k, v in spectrum[p].items() if k != "coefficients"}
                      for p in spectrum},
         "rungs": list(rungs),
-        "rows": rows,
+        "entries": entries,
         "black_induction": black["induction"],
     }
 
@@ -494,7 +494,7 @@ def main() -> None:
     s.add_argument("--lambdas", default=None,
                    help="comma-separated rungs in [0,1]; omitted, the bed's own crossing "
                         "spectrum sets the ladder")
-    s.add_argument("--out", default=None, help="rows land here (default <sensorium>/channel-dial)")
+    s.add_argument("--out", default=None, help="entries land here (default <sensorium>/channel-dial)")
     x = sub.add_parser("spectrum", help="the analytic lambda* crossing spectrum of a bed")
     x.add_argument("--sensorium", required=True, help="the wrapped bed sensorium")
     c = sub.add_parser("compare", help="per-plane tie-aware agreement between two beds")
@@ -528,7 +528,7 @@ def main() -> None:
                         if args.extracted_sensorium else None)
     out_dir = args.out or os.path.join(root, "channel-dial")
     os.makedirs(out_dir, exist_ok=True)
-    with open(os.path.join(out_dir, "dial-rows.json"), "w") as f:
+    with open(os.path.join(out_dir, "dial-entries.json"), "w") as f:
         json.dump(out, f, indent=2)
     sys.stdout.write(json.dumps(out, ensure_ascii=False, indent=2) + "\n")
 

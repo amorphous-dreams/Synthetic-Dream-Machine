@@ -39,12 +39,12 @@ FIELD deterministic-families optional one=duplicate-log
 FIELD human-reviewer optional
 FIELD landing-stream optional
 
-# Native profile row types and their required tiddler fields.
-ROW root name filter
-ROW kindof kind filter
-ROW owns prefix
-ROW outside name field filter
-ROW scan target
-ROW hold target reason
-ROW reach prefix
-ROW reader name frontier
+# Native profile tiddler types and their required tiddler fields.
+ENTRY root name filter
+ENTRY kindof kind filter
+ENTRY owns prefix
+ENTRY outside name field filter
+ENTRY scan target
+ENTRY hold target reason
+ENTRY reach prefix
+ENTRY reader name frontier

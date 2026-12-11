@@ -1,13 +1,13 @@
 /**
  * boot-face-planes — a boot reads a face's planes from its own bootstrap alone, for the group sealed custody names. No
- * oracle value reaches the family, a plane's url or a sibling plane, and no bootstrap row names the worn face.
+ * oracle value reaches the family, a plane's url or a sibling plane, and no bootstrap entry names the worn face.
  */
 import { describe, test, expect } from "vitest";
 import { personaBagIdFor, personaSiblingBagIds, personaScopedBagIds } from "@lararium/mesh/persona-scope";
 import { personaMembershipEntries, type PlaneEntry } from "@lararium/mesh/persona-planes";
 import { DAEMON_BAG_ID, PERSONA_NAMESPACE } from "@lararium/mesh/lar-uris";
 
-/** The singular worn-group title pin step 6 burned: a bootstrap row so titled names no face. */
+/** The singular worn-group title pin step 6 burned: a bootstrap entry so titled names no face. */
 const BURNED_GROUP_PIN = `${PERSONA_NAMESPACE}/persona-group/group-id`;
 import { bootFacePlanes, bootDaemonUrl } from "../src/boot-face-planes.js";
 

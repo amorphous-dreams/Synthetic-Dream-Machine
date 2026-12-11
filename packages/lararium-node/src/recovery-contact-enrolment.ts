@@ -3,11 +3,11 @@
  *
  * A face founds one-of-one; its first recovery contacts land by ONE typed event its own current key signs
  * (lar:///ha.ka.ba/lararium/mesh/persona-kel#/the-enrolment). This module runs that act against this vessel's own
- * rows: it reads the face's KEL head off the local board, gathers the recovery contact keys every OTHER face of this vessel
+ * records: it reads the face's KEL head off the local board, gathers the recovery contact keys every OTHER face of this vessel
  * already holds (so no key serves two faces: persona-policy#/distinct-recovery), checks each recovery contact's possession
  * proof, signs with the face's root, and lands two things:
  *
- *   · the face's own record of its set (`recovery-contact-set-h<N>.json`, a sealed per-face row): the registrations a
+ *   · the face's own record of its set (`recovery-contact-set-h<N>.json`, a sealed per-face record): the registrations a
  *     later rotation reveals against the digest, and what the next enrolment of ANOTHER face reads to refuse a
  *     shared key. It lands FIRST.
  *   · the typed event on the face's KEL board. A run that stops between the two leaves a record whose digest the
@@ -42,7 +42,7 @@ import { listPersonaRosterLines, loadPersonaGroupRootSeed } from "./node-vessel-
 import { refuseWhileProvisional } from "./face-provisional.js";
 import { readLocalPersonaKelEvents, seatLocalPersonaKelChain } from "./local-persona-kel.js";
 
-/** One face's recovery-contact-set record: its sealed row's filename. */
+/** One face's recovery-contact-set record: its sealed record's filename. */
 export const RECOVERY_CONTACT_SET_FILE = /^recovery-contact-set-h(\d+)\.json$/;
 export function recoveryContactSetFile(handleIndex: number): string {
   return `recovery-contact-set-h${handleIndex}.json`;
@@ -108,7 +108,7 @@ function readRecord(bytes: Uint8Array | null): RecoveryContactSetRecord | null {
   if (bytes === null) return null;
   const raw = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) as RecoveryContactSetRecord;
   if (typeof raw?.prefix !== "string" || typeof raw.recoveryContactSetHash !== "string" || !Number.isInteger(raw.threshold) || !Array.isArray(raw.recoveryContacts)) {
-    throw new Error("a recovery-contact-set row stands and reads as no record");
+    throw new Error("a recovery-contact-set record stands and reads as no record");
   }
   return raw;
 }

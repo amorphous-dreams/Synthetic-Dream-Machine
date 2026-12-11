@@ -10,7 +10,7 @@
  * ── WHAT RESTS, AND WHERE ───────────────────────────────────────────────────────────────────────
  *   hoala/lei/<cid>           `hoala-strung`: the lei itself, under the pūlama's key (its returns, the closure it licenses, the
  *                               image and the faces lit at the stringing). The cid names the lei everywhere below.
- *   hoala/slot                `hoala-slot`: ONE row, the sealed keys for the return that comes next. It carries what a keeper
+ *   hoala/slot                `hoala-slot`: ONE record, the sealed keys for the return that comes next. It carries what a keeper
  *                               vest carries (the node key and each lit face's custody key, `keeperPayloadPack`), sealed to one
  *                               X25519 key (`sealed-box`), bound by the seal's salt to the lei, the closure and the count `n` of
  *                               returns spent so far, and signed under the pūlama's key. It rests in the pūlama's STATE directory
@@ -54,7 +54,7 @@
  * a RESTARTED keeper alone.
  *
  * ── UNSTRING: REVOKE WINS ───────────────────────────────────────────────────────────────────────
- * `hoalaUnstring` asks no route and no light: it destroys the device key (overwritten, then unlinked), clears the slot row and
+ * `hoalaUnstring` asks no route and no light: it destroys the device key (overwritten, then unlinked), clears the slot record and
  * rests the unstring's word. Destroying lowers power alone, so a locked keeper unstrings as a lit one does.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/the-worn-house#/the-restart-lei
  */
@@ -168,7 +168,7 @@ export function hoalaDevice(dir: string): HoalaDevice {
 
 type SignedSlot = SignedPulamaAdmit & { readonly body: HoalaSlotBody };
 
-/** The slot row's shape, read before any key stands (an unlit keeper verifies no signature): null where none rests or it reads no slot. */
+/** The slot record's shape, read before any key stands (an unlit keeper verifies no signature): null where none rests or it reads no slot. */
 export async function hoalaSlotRead(records: SwarmWikiPort): Promise<{ readonly slot: SignedSlot; readonly text: string } | null> {
   const text = await records.read(hoalaSlotTitle());
   if (text === null || text === "") return null;
@@ -192,14 +192,14 @@ export async function hoalaStanding(records: SwarmWikiPort): Promise<{ readonly 
   return { lei: b.lei, returns: b.returns, left: Math.max(0, b.returns - b.n), closure: b.closure, ...(typeof b.prior === "string" ? { prior: b.prior } : {}), faces: b.faces.flatMap((f) => (Number.isSafeInteger(f?.ordinal) ? [f.ordinal] : [])).sort((x, y) => x - y) };
 }
 
-/** Seal one payload for return `n` to a FRESH device key: the key rests first, the slot row switches, the keys before it die. */
+/** Seal one payload for return `n` to a FRESH device key: the key rests first, the slot record switches, the keys before it die. */
 async function sealSlot(records: SwarmWikiPort, by: KukuluSigner, device: HoalaDevice, at: { readonly lei: string; readonly returns: number; readonly n: number; readonly closure: string; readonly prior?: string | null; readonly payload: VestPayload }): Promise<SignedSlot> {
   const minted = mintSealedBoxRecipient();
   const to = hex(minted.pub);
   const plain = keeperPayloadPack({ node: at.payload.node, faces: at.payload.faces, spent: 0, worn: at.payload.worn });
   try {
     const box = sealToRecipient({ recipientPub: minted.pub, plaintext: plain, info: HOALA_INFO, extraSalt: saltOf(at.lei, at.closure, at.n) });
-    const slot = await signPulamaRecord<"hoala-slot">({ act: "hoala-slot", lei: at.lei, returns: at.returns, n: at.n, closure: at.closure, faces: at.payload.faces.map((f) => ({ fcid: f.fcid, ordinal: f.ordinal })), ...(typeof at.prior === "string" ? { prior: at.prior } : {}), to, box: { e: hex(box.senderEphemeralPub), n: hex(box.aeadNonce), c: hex(box.ciphertext) } }, by) as SignedSlot;
+    const slot = await signPulamaRecord<"hoala-slot">({ act: "hoala-slot", lei: at.lei, returns: at.returns, n: at.n, closure: at.closure, faces: at.payload.faces.map((f) => ({ custodyId: f.custodyId, ordinal: f.ordinal })), ...(typeof at.prior === "string" ? { prior: at.prior } : {}), to, box: { e: hex(box.senderEphemeralPub), n: hex(box.aeadNonce), c: hex(box.ciphertext) } }, by) as SignedSlot;
     device.put(to, minted.secret);
     await records.write(hoalaSlotTitle(), JSON.stringify(slot));
     device.drop(to);
@@ -207,14 +207,14 @@ async function sealSlot(records: SwarmWikiPort, by: KukuluSigner, device: HoalaD
   } finally { plain.fill(0); minted.secret.fill(0); }
 }
 
-/** Why a lei ended, as the slot's row names it once nothing rests: the next waking reads its refusal off this word. */
+/** Why a lei ended, as the slot's record names it once nothing rests: the next waking reads its refusal off this word. */
 type HoalaEnded = "returns-spent" | "unstrung" | "refused" | "superseded";
-/** Clear what rests: every device key dies, and the slot's row turns to the bare word of how the lei ended (no key, no box). */
+/** Clear what rests: every device key dies, and the slot's record turns to the bare word of how the lei ended (no key, no box). */
 async function destroy(records: SwarmWikiPort, device: HoalaDevice, ended: HoalaEnded, lei: string | null): Promise<void> {
   device.drop();
   if (lei !== null || (await records.read(hoalaSlotTitle())) !== null) await records.write(hoalaSlotTitle(), JSON.stringify({ ended, lei }));
 }
-/** How the last lei ended, off the slot's row: null where no row rests or it names no ending. */
+/** How the last lei ended, off the slot's record: null where no record rests or it names no ending. */
 async function endedOf(records: SwarmWikiPort): Promise<{ readonly ended: string; readonly lei: string | null } | "malformed" | null> {
   const text = await records.read(hoalaSlotTitle());
   if (text === null || text === "") return null;
@@ -235,11 +235,11 @@ export async function hoalaString(records: SwarmWikiPort, by: KukuluSigner, devi
   const before = await hoalaSlotRead(records);
   if (before !== null && (await records.read(hoalaUnstrungTitle(before.slot.body.lei))) === null) await hoalaUnstring(records, device, by, "superseded");
   else device.drop();
-  const faces: AdmittedFace[] = at.keys.faces.map((f) => ({ fcid: f.fcid, ordinal: f.ordinal })).sort((x, y) => x.ordinal - y.ordinal);
+  const faces: AdmittedFace[] = at.keys.faces.map((f) => ({ custodyId: f.custodyId, ordinal: f.ordinal })).sort((x, y) => x.ordinal - y.ordinal);
   const strung = await signPulamaRecord<"hoala-strung">({ act: "hoala-strung", returns: at.returns, closure: at.closure, image: at.image, faces, nonce: randomUUID() }, by);
   const lei = pulamaRecordCid(strung);
   await records.write(hoalaLeiTitle(lei), JSON.stringify(strung));
-  await sealSlot(records, by, device, { lei, returns: at.returns, n: 0, closure: at.closure, payload: { node: at.keys.treeKey, faces: at.keys.faces.map((f) => ({ fcid: f.fcid, ordinal: f.ordinal, fck: f.fck, spent: 0 })), spent: 0, worn: at.worn } });
+  await sealSlot(records, by, device, { lei, returns: at.returns, n: 0, closure: at.closure, payload: { node: at.keys.treeKey, faces: at.keys.faces.map((f) => ({ custodyId: f.custodyId, ordinal: f.ordinal, fck: f.fck, spent: 0 })), spent: 0, worn: at.worn } });
   return { lei, returns: at.returns, faces: faces.map((f) => f.ordinal), supersedes: before?.slot.body.lei ?? null };
 }
 
@@ -270,7 +270,7 @@ export async function hoalaOpen(records: SwarmWikiPort, device: HoalaDevice, at:
 async function standingSlot(records: SwarmWikiPort, device: HoalaDevice, at: { readonly closure: string | null }): Promise<{ readonly slot: SignedSlot; readonly text: string } | HoalaRefusal> {
   const read = await hoalaSlotRead(records);
   if (read === null) {
-    // NOTHING RESTS: the row names how the last lei ended (its returns spent, a hand's unstring), or no lei ever stood.
+    // NOTHING RESTS: the record names how the last lei ended (its returns spent, a hand's unstring), or no lei ever stood.
     const ended = await endedOf(records);
     if (ended === null) return refuse("hoala-lei-absent", `no hoʻāla lei stands at this keeper; ${HOALA_HAND_CURE}`);
     if (ended === "malformed") return refuse("hoala-slot-malformed", `the hoʻāla lei's slot reads as no slot; ${HOALA_HAND_CURE}`);
@@ -302,18 +302,18 @@ export async function hoalaSpendLit(records: SwarmWikiPort, by: KukuluSigner, de
   if (typeof at.intent === "string") {
     const spent = await spentForIntent(records, by, at.intent);
     if (spent !== null) {
-      const lit = new Set(at.keys.faces.map((f) => f.fcid));
-      const faces = spent.faces.filter((f) => lit.has(f.fcid));
+      const lit = new Set(at.keys.faces.map((f) => f.custodyId));
+      const faces = spent.faces.filter((f) => lit.has(f.custodyId));
       if (faces.length > 0) return { ...spent, faces, reused: true };
     }
   }
   const read = await standingSlot(records, device, at);
   if ("refusal" in read) return read;
   // THE LEI COVERS THE FACES LIT AT ITS STRINGING that stand lit now, and no other.
-  const strung = new Set(read.slot.body.faces.map((f) => f.fcid));
-  const faces: AdmittedFace[] = at.keys.faces.filter((f) => strung.has(f.fcid)).map((f) => ({ fcid: f.fcid, ordinal: f.ordinal })).sort((x, y) => x.ordinal - y.ordinal);
+  const strung = new Set(read.slot.body.faces.map((f) => f.custodyId));
+  const faces: AdmittedFace[] = at.keys.faces.filter((f) => strung.has(f.custodyId)).map((f) => ({ custodyId: f.custodyId, ordinal: f.ordinal })).sort((x, y) => x.ordinal - y.ordinal);
   if (faces.length === 0) return refuse("hoala-faces-dark", `no face the hand strung the hoʻāla lei for stands lit at this keeper, so its return licenses nothing here; ${HOALA_HAND_CURE}`);
-  const payload: VestPayload = { node: at.keys.treeKey, faces: at.keys.faces.filter((f) => strung.has(f.fcid)).map((f) => ({ fcid: f.fcid, ordinal: f.ordinal, fck: f.fck, spent: 0 })), spent: 0, worn: at.worn };
+  const payload: VestPayload = { node: at.keys.treeKey, faces: at.keys.faces.filter((f) => strung.has(f.custodyId)).map((f) => ({ custodyId: f.custodyId, ordinal: f.ordinal, fck: f.fck, spent: 0 })), spent: 0, worn: at.worn };
   const landed = await hoalaLand(records, by, device, { slot: read.slot, text: read.text, payload, image: at.image, lit: faces, closure: at.closure!, licensed: at.licensed, ...(typeof at.intent === "string" ? { intent: at.intent } : {}) });
   return "refusal" in landed ? landed : { ...landed, faces };
 }

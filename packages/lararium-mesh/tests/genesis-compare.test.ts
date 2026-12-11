@@ -13,10 +13,10 @@ import {
   compareGenesisDigests, compareSeedToFoundingRecord, floorPinDigests, foundingRecordDigests, ratchetWords,
   seedRatchetStances, seedStanceWords, SEED_HELD_NEXT, SEED_OFFER_NEXT,
 } from "../src/genesis-compare.js";
-import { GENESIS_CID_ENGINE_TIDDLER, GENESIS_CID_GRAMMAR_TIDDLER, GENESIS_CID_PLUGINS_TIDDLER, type GenesisSeed } from "../src/genesis-doc.js";
+import { GENESIS_CID_ENGINE_TIDDLER, GENESIS_CID_PLUGINS_TIDDLER, type GenesisSeed } from "../src/genesis-doc.js";
 import { GENESIS_FLOOR_TIDDLER } from "../src/floor-manifest.js";
 import { LARES_LARARIUM_PLUGIN_URI, LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "../src/lar-uris.js";
-import { floorMountBlobRows, signFloorOffering } from "../src/floor-offering.js";
+import { floorMountBlobEntries, signFloorOffering } from "../src/floor-offering.js";
 
 const repoRoot = join(import.meta.dirname, "..", "..", "..");
 const shipped = (): GenesisSeed => JSON.parse(readFileSync(join(repoRoot, "genesis", "seed.json"), "utf8")) as GenesisSeed;
@@ -43,7 +43,6 @@ describe("the founding record's digests recompute from its own blobs", () => {
     const seed = shipped();
     expect(foundingRecordDigests(seed)).toMatchObject({
       engine: witness(seed, GENESIS_CID_ENGINE_TIDDLER),
-      grammar: witness(seed, GENESIS_CID_GRAMMAR_TIDDLER),
       plugins: witness(seed, GENESIS_CID_PLUGINS_TIDDLER),
       floor: witness(seed, GENESIS_FLOOR_TIDDLER),
     });
@@ -53,7 +52,7 @@ describe("the founding record's digests recompute from its own blobs", () => {
     const seed = shipped();
     expect(seed.blobs[LARES_LARARIUM_PLUGIN_URI]?.kind, "the house blob rides genesis, declared").toBe("lararium");
     const digests = foundingRecordDigests(seed);
-    expect(digests.lararium).toMatch(/^b/);
+    expect(digests.lararium).toMatch(/^[0-9a-f]{64}$/);
     expect(new Set([digests.grammar, digests.lararium, digests.plugins]).size, "three regions, three digests").toBe(3);
   });
 
@@ -97,20 +96,20 @@ describe("seed (offered) beside the founding record", () => {
 
 describe("the floor pin beside the founding record", () => {
   const provenance = { source: "https://example.test", commit: "0".repeat(40), path: "p.json", licence: "MIT" };
-  const offerOf = (rows: ReadonlyArray<{ id: string; version: string; sha256: string }>) =>
-    signFloorOffering({ seed: new Uint8Array(32).fill(8), blobs: rows.map((b) => ({ id: b.id, version: b.version, sha256: b.sha256, provenance })) });
+  const offerOf = (entries: ReadonlyArray<{ id: string; version: string; sha256: string }>) =>
+    signFloorOffering({ seed: new Uint8Array(32).fill(8), blobs: entries.map((b) => ({ id: b.id, version: b.version, sha256: b.sha256, provenance })) });
 
   it("a pin whose offering carries the founding record's boot set reads same; one whose parser bytes moved reads grammar moved, plugins moved and floor moved", async () => {
     const seed = shipped();
     const record = foundingRecordDigests(seed);
-    const rows = floorMountBlobRows(Object.values(seed.blobs) as Array<{ id: string; version: string; sha256: string; mimeType: string }>);
-    const whole = await offerOf(rows);
+    const entries = floorMountBlobEntries(Object.values(seed.blobs) as Array<{ id: string; version: string; sha256: string; mimeType: string }>);
+    const whole = await offerOf(entries);
     const genesisFloor = { engine: record.engine!, plugins: whole.cid };
     const same = compareSeedToFoundingRecord({ record: seed, floorPin: { manifestCid: record.floor!, manifest: genesisFloor, offering: whole.offering } });
     expect(ratchetWords(same.floorPin!)).toBe("engine same · grammar same · lararium same · plugins same · floor same");
     expect(same.seed).toBeNull();
 
-    const parserMoved = await offerOf(rows.map((r) => (r.id === LARES_MEMETIC_WIKITEXT_PLUGIN_URI ? { ...r, sha256: "f".repeat(64) } : r)));
+    const parserMoved = await offerOf(entries.map((r) => (r.id === LARES_MEMETIC_WIKITEXT_PLUGIN_URI ? { ...r, sha256: "f".repeat(64) } : r)));
     const moved = compareSeedToFoundingRecord({ record: seed, floorPin: { manifestCid: "a".repeat(64), manifest: { ...genesisFloor, plugins: parserMoved.cid }, offering: parserMoved.offering } });
     expect(ratchetWords(moved.floorPin!)).toBe("engine same · grammar moved · lararium same · plugins moved · floor moved");
   });

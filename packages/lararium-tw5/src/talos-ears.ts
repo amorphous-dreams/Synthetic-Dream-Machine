@@ -34,7 +34,7 @@ export function unreadyWhy(fact: Fields | undefined): string {
   if (!fact["tree"] || fact["tree"] !== fact["staged"]) return "tree moved";
   const tests = fact["tests"];
   if (tests === undefined) return "tests unnamed";
-  const red = tests.split(/\s+/).find((row) => row !== "" && !row.startsWith("0:"));
+  const red = tests.split(/\s+/).find((entry) => entry !== "" && !entry.startsWith("0:"));
   return red ? `test ${red}` : "";
 }
 

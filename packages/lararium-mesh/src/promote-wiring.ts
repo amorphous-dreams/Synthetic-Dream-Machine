@@ -42,7 +42,7 @@ export function promoteWiring(opts: {
     ...(opts.onReport ? { onReport: opts.onReport } : {}), ...(opts.onFault ? { onFault: opts.onFault } : {}),
     ...(opts.onItemsFault ? { onItemsFault: opts.onItemsFault } : {}), ...(opts.onSwallowed ? { onSwallowed: opts.onSwallowed } : {}), ...(opts.onPromoted ? { onPromoted: opts.onPromoted } : {}), ...(opts.onRestartFailed ? { onRestartFailed: opts.onRestartFailed } : {}),
     board, itemsOf,
-    // A bound row's ward signature reads against the face's CURRENT grant, as the stage and the board read theirs.
+    // A bound record's ward signature reads against the face's CURRENT grant, as the stage and the board read theirs.
     face: { grant: (key: string) => opts.foldFace().grant(key) },
     owner: opts.atom.key,
     landDrops: async (tombstones) => {

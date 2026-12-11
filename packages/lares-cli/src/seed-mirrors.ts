@@ -41,7 +41,7 @@
  * that folder once, through the daemon mount's island, where the daemon mount holds a writer's seat in the working layer (`benchSeat`)
  * or stands the wiki first on this founding. Under a face that holds no writer's seat the folder waits by name for a seated
  * writer's wear, nothing of it lands in that face's `personal` layer, nor does the wiki mint into that face's catalog (a face
- * lists a wiki it stood or one a share row carried to it), and the lay exits 0. AFTER A RE-FOUNDING the share rows
+ * lists a wiki it stood or one a share entry carried to it), and the lay exits 0. AFTER A RE-FOUNDING the share entries
  * (`config/share.tid`, vessel-private) name each shared wiki's owner by pet-name: the wiki mints again and its folders lay at
  * that owner's wear alone, and every other face waits by name; then the lay lands the shares again, seating each named face
  * by pet-name. A face's personal layer lays at that face's own wear.
@@ -99,8 +99,8 @@ export interface MirrorDoors {
    * the slug at all on this founding. Absent (a rig with no roster): the daemon mount writes every working layer.
    */
   readonly benchSeat?: (slug: string) => Promise<{ readonly writeSlot: "working" | "personal" | null; readonly bound: boolean }>;
-  /** The share rows the vessel-private file holds (`config/share.tid`); absent: none. */
-  readonly shareRows?: () => readonly ShareEntry[];
+  /** The share entries the vessel-private file holds (`config/share.tid`); absent: none. */
+  readonly shareEntries?: () => readonly ShareEntry[];
   /** Land the shares again (`share-apply`), seating each named face by pet-name; null where no vessel answers. Absent: no landing. */
   readonly landShares?: () => Promise<Record<string, unknown> | null>;
 }
@@ -163,7 +163,7 @@ export interface MirrorSeedResult {
   /**
    * THE WORKSPACE FOLDERS THAT WAIT: each wiki whose one folder (or whose canon folder) holds a carrier new or moved while the
    * daemon mount may not lay it: `writer` (the daemon mount holds no writer's seat there: a seated writer's wear lays it) or `owner`
-   * (a share row names another face as the wiki's owner, and no face stood the wiki on this founding yet). Nothing of the
+   * (a share entry names another face as the wiki's owner, and no face stood the wiki on this founding yet). Nothing of the
    * folder landed anywhere.
    */
   readonly benchWaiting: ReadonlyArray<{ readonly slug: string; readonly folder: string; readonly why: "writer" | "owner"; readonly owner?: string }>;
@@ -226,7 +226,7 @@ export function readKahuaFile(text: string): { title: string; text: string; fiel
   const parsed = parseTidCarrier(text);
   if (parsed === null) return null;
   // THE BODY RIDES BYTE FOR BYTE: the projector writes a stage carrier's body as it stands and adds no newline, so a trailing
-  // newline belongs to the body. (A walked re-lift dropped it, and every later import stood that row off against the bundle.)
+  // newline belongs to the body. (A walked re-lift dropped it, and every later import stood that entry off against the bundle.)
   const body = parsed["text"] ?? "";
   const fields: Record<string, string> = {};
   for (const [k, v] of Object.entries(parsed)) if (k !== "title" && k !== "text" && !k.startsWith("kahua-")) fields[k] = v;
@@ -417,12 +417,12 @@ export async function seedMirrors(opts: SeedMirrorsOpts): Promise<MirrorSeedResu
     }
 
     // HOUSE BAGS (canon) before WORKING LAYERS (working): a slug this vessel does not hold mints first, through CREATE.
-    // THE OWNER GATE: a share row names a shared wiki's owner by pet-name. Where no face stood the wiki on this founding yet,
+    // THE OWNER GATE: a share entry names a shared wiki's owner by pet-name. Where no face stood the wiki on this founding yet,
     // it mints and lays at THAT face's wear alone, so a re-founding never hands a wiki to whichever face lays first.
     const mountFace = mountFaceOf(faces);
-    // THE OWNER GATE READS EVERY SHARE ROW, a workspace-only lay too: a sourced wiki another face owns waits for that face's wear.
-    const shareRows = doors.shareRows?.() ?? [];
-    const ownerOf = (slug: string): string | null => shareRows.find((r) => r.kind === "wiki" && r.slug === slug)?.owner ?? null;
+    // THE OWNER GATE READS EVERY SHARE ENTRY, a workspace-only lay too: a sourced wiki another face owns waits for that face's wear.
+    const shareEntries = doors.shareEntries?.() ?? [];
+    const ownerOf = (slug: string): string | null => shareEntries.find((r) => r.kind === "wiki" && r.slug === slug)?.owner ?? null;
     const seatOf = async (slug: string): Promise<{ writeSlot: "working" | "personal" | null; bound: boolean }> =>
       litRelation === null || doors.benchSeat === undefined ? { writeSlot: "working", bound: true } : doors.benchSeat(slug);
     /** Why the daemon mount may not lay this wiki's folders now, or null where it may. */
@@ -438,10 +438,10 @@ export async function seedMirrors(opts: SeedMirrorsOpts): Promise<MirrorSeedResu
     };
     const gates = new Map<string, { why: "writer" | "owner"; owner?: string } | null>();
     const gateOf = async (slug: string) => { if (!gates.has(slug)) gates.set(slug, await benchGate(slug)); return gates.get(slug)!; };
-    // A SHARED WIKI MINTS FROM ITS SHARE ROW, at its owner's wear, even where no page of it reached a mirror (a face's put into
-    // a wiki it never woke projects nowhere until the wake): the row names the wiki, so the wiki stands again for its faces.
-    // A workspace-only lay mints nothing from a share row and lands no share (below): it lays the checkout's workspace folders alone.
-    const sharedWikis = shareRows.filter((r) => r.kind === "wiki" && !isPrivateProjectionSlug(r.slug) && !doors.sourced(r.slug)).map((r) => r.slug);
+    // A SHARED WIKI MINTS FROM ITS SHARE ENTRY, at its owner's wear, even where no page of it reached a mirror (a face's put into
+    // a wiki it never woke projects nowhere until the wake): the entry names the wiki, so the wiki stands again for its faces.
+    // A workspace-only lay mints nothing from a share entry and lands no share (below): it lays the checkout's workspace folders alone.
+    const sharedWikis = shareEntries.filter((r) => r.kind === "wiki" && !isPrivateProjectionSlug(r.slug) && !doors.sourced(r.slug)).map((r) => r.slug);
     const mintable = [...new Set([...houseBags, ...houseWikis, ...sharedWikis])].sort();
     const held = mintable.length > 0 ? await doors.heldSlugs() : new Set<string>();
     /** The slugs this lay minted (or would mint, in a preview): each stands for the waves after it. */
@@ -450,15 +450,15 @@ export async function seedMirrors(opts: SeedMirrorsOpts): Promise<MirrorSeedResu
       if (held.has(slug)) continue;
       // A wiki another face owns mints at that face's wear, and a wiki another face's realm already binds (this face holds no
       // writer's seat there) stands in the house already: nothing of either mints under this face, whose catalog names such a
-      // wiki only where a share row carried it (the landing hands over the wiki's recipe row by reference).
+      // wiki only where a share entry carried it (the landing hands over the wiki's recipe entry by reference).
       if ((await gateOf(slug)) !== null) continue;
       // A shared wiki with no folder mints under the daemon mount alone: the floor founds no realm for it.
       if (!houseBags.includes(slug) && !houseWikis.includes(slug) && litRelation === null) continue;
       mintedSlugs.add(slug);
       minted.push(wikiBagUri(slug));
-      // A WIKI mints through the wiki door (`init-wiki`), so its recipe row stands and `recipe=<slug>` answers; a plain bag
+      // A WIKI mints through the wiki door (`init-wiki`), so its recipe entry stands and `recipe=<slug>` answers; a plain bag
       // through CREATE, which stands the bag alone.
-      const asWiki = doors.mintWiki !== undefined && (houseWikis.includes(slug) || shareRows.some((r) => r.kind === "wiki" && r.slug === slug));
+      const asWiki = doors.mintWiki !== undefined && (houseWikis.includes(slug) || shareEntries.some((r) => r.kind === "wiki" && r.slug === slug));
       if (apply) await (asWiki ? doors.mintWiki!(slug) : doors.mintBag(wikiBagUri(slug)));
     }
     for (const slug of houseBags) {
@@ -488,9 +488,9 @@ export async function seedMirrors(opts: SeedMirrorsOpts): Promise<MirrorSeedResu
       await runWave(wave, b.label);
     }
     // THE SHARES LAND AGAIN, before any face's personal layer lays: each shared wiki's seats come back by pet-name once its
-    // owner's wear stood it, and the landing lifts each row carried for the worn face into its own catalog half, so a reader's
+    // owner's wear stood it, and the landing lifts each entry carried for the worn face into its own catalog half, so a reader's
     // own wear mounts the wiki its page lays into.
-    if (apply && doors.landShares !== undefined && shareRows.length > 0) {
+    if (apply && doors.landShares !== undefined && shareEntries.length > 0) {
       const applied = await doors.landShares().catch(() => null);
       if (applied !== null) {
         const benches = Array.isArray(applied["workingLayers"]) ? applied["workingLayers"] as Array<Record<string, unknown>> : [];
@@ -523,7 +523,7 @@ export async function seedMirrors(opts: SeedMirrorsOpts): Promise<MirrorSeedResu
           waitUnworn(face, folder);
           continue;
         }
-        // A PERSONAL LAYER OF A WIKI THAT STANDS UNMINTED WAITS FOR THE WIKI: a share row names its owner, and the wiki re-stands at
+        // A PERSONAL LAYER OF A WIKI THAT STANDS UNMINTED WAITS FOR THE WIKI: a share entry names its owner, and the wiki re-stands at
         // that owner's wear; until then this face's page of it lays nowhere, and the folder stays as it stands. The wiki STANDS
         // where this lay minted it, the worn face's catalog names it, or the vessel's ledger binds its working layer (its owner's
         // earlier wear stood it on this founding), whichever face's catalog the share landing reached so far.
@@ -579,10 +579,10 @@ export async function readBenchLag(doors: MirrorDoors): Promise<{ readonly dir: 
   const { dir, slugs } = sourcedBenchFolders(doors);
   if (dir === null) return { dir: null, benches: [] };
   const benches: Array<{ slug: string; toBag: string; planned: string[]; mounts: boolean | null; why?: string }> = [];
-  // THE OWNER GATE, as the lay reads it (`benchGate`): an unbound working layer whose share row names another face as owner waits for
+  // THE OWNER GATE, as the lay reads it (`benchGate`): an unbound working layer whose share entry names another face as owner waits for
   // that face's wear. The worn face reads off the faces door; one that reads nowhere leaves an owned working layer unread.
-  const shareRows = doors.shareRows?.() ?? [];
-  const ownerOf = (slug: string): string | null => shareRows.find((r) => r.kind === "wiki" && r.slug === slug)?.owner ?? null;
+  const shareEntries = doors.shareEntries?.() ?? [];
+  const ownerOf = (slug: string): string | null => shareEntries.find((r) => r.kind === "wiki" && r.slug === slug)?.owner ?? null;
   let worn: { readonly lit: boolean; readonly petname: string | null } | null = null;
   try { const m = mountFaceOf(await doors.faces()); worn = { lit: m !== null, petname: m?.petname ?? null }; } catch { worn = null; }
   for (const slug of slugs) {
@@ -595,8 +595,8 @@ export async function readBenchLag(doors: MirrorDoors): Promise<{ readonly dir: 
     const ownerUnread = seat !== null && !seat.bound && owner !== null && worn === null;
     const mounts = seat === null || ownerUnread ? null : ownerWaits ? false : !seat.bound || seat.writeSlot === "working";
     const why = seat === null ? "its seat read nowhere"
-      : ownerUnread ? `its share row names ${owner} as owner, and the worn face read nowhere`
-      : ownerWaits ? `its share row names ${owner} as owner; the wiki re-stands at ${owner}'s wear`
+      : ownerUnread ? `its share entry names ${owner} as owner, and the worn face read nowhere`
+      : ownerWaits ? `its share entry names ${owner} as owner; the wiki re-stands at ${owner}'s wear`
       : mounts ? undefined
       : seat.writeSlot === "personal" ? "the worn face holds no writer's seat there; its own page of the wiki rides its personal layer"
       : "the worn face holds no writer's seat there (a working layer sealed under another face waits for that face's wear)";
@@ -701,6 +701,6 @@ export const LIVE_MIRROR_DOORS: MirrorDoors = {
     const out = summaryOutput(await runVerb("working-layer-seat", { slug }, await vesselDid())) as { writeSlot?: unknown; bound?: unknown } | null;
     return { writeSlot: out?.writeSlot === "working" || out?.writeSlot === "personal" ? out.writeSlot : null, bound: out?.bound === true };
   },
-  shareRows: () => { try { const text = LIVE_SHARE_DOORS.file.read(); return text === null ? [] : parseShareFile(text); } catch { return []; } },
+  shareEntries: () => { try { const text = LIVE_SHARE_DOORS.file.read(); return text === null ? [] : parseShareFile(text); } catch { return []; } },
   landShares: async () => landShares(LIVE_SHARE_DOORS, await LIVE_SHARE_DOORS.faces()),
 };

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -19,13 +19,13 @@ test("CONTROL: the manifest seed address is the hash of the exact published byte
   assert.equal(createHash("sha256").update(bytes).digest("hex"), buildReleaseManifest({ image, genesisDir: genesis }).genesis.seedCid);
 });
 
-test("emit reads the repository seed, engine and grammar CIDs", () => {
+test("emit reads the repository seed and engine CIDs", () => {
   const manifest = buildReleaseManifest({ image, genesisDir: genesis, platforms: ["linux/arm64", "linux/amd64"] });
   assert.equal(manifest.genesis.seedCid, node.genesisSeedCid(readFileSync(new URL("../genesis/seed.json", import.meta.url))));
   assert.equal(manifest.engine.cid, node.readGenesisEngineCid(genesis));
-  assert.equal(manifest.grammar.cid, node.readGenesisGrammarCid(genesis));
-  // The engine CID names the hearth: the same address the genesis seed spells and the vessel reads at founding.
-  assert.match(manifest.engine.cid, /^b[a-z2-7]{58}$/);
+  assert.equal(manifest.grammar, undefined);
+  // The engine CID: the same address the genesis seed spells and the vessel reads at founding.
+  assert.match(manifest.engine.cid, /^[0-9a-f]{64}$/);
   assert.ok(readFileSync(new URL("../genesis/seed.json", import.meta.url), "utf8").includes(manifest.engine.cid));
   assert.deepEqual(manifest.image.platforms, ["linux/amd64", "linux/arm64"]);
 });
@@ -49,7 +49,7 @@ test("a genesis directory without a readable seed refuses by name", () => {
 
 test("each tampered content address fails verification and names its field", () => {
   const original = buildReleaseManifest({ image, genesisDir: genesis });
-  for (const field of ["seedCid", "engine", "grammar"]) {
+  for (const field of ["seedCid", "engine"]) {
     const manifest = structuredClone(original);
     if (field === "seedCid") manifest.genesis.seedCid = flip(manifest.genesis.seedCid);
     else manifest[field].cid = flip(manifest[field].cid);
@@ -73,7 +73,7 @@ test("an explicitly supplied image digest is compared", () => {
 
 test("read-image parses the image CIDs through an injected exec", async () => {
   let argv;
-  const expected = { seedCid: "a".repeat(64), engineCid: "b" + "a".repeat(58), grammarCid: "b" + "c".repeat(58) };
+  const expected = { seedCid: "a".repeat(64), engineCid: "a".repeat(64) };
   const got = await readImage({ image, exec: async (command, args) => { argv = [command, ...args]; return { status: 0, stdout: JSON.stringify(expected), stderr: "" }; } });
   assert.deepEqual(got, expected);
   assert.ok(argv.includes("docker"));
@@ -83,16 +83,16 @@ test("read-image parses the image CIDs through an injected exec", async () => {
 });
 
 test("an image that answers a malformed address refuses by name", async () => {
-  const bad = { seedCid: "a".repeat(64), engineCid: "not-a-cid", grammarCid: "b" + "c".repeat(58) };
+  const bad = { seedCid: "a".repeat(64), engineCid: "not-a-cid" };
   await assert.rejects(readImage({ image, exec: async () => ({ status: 0, stdout: JSON.stringify(bad), stderr: "" }) }), /image engineCid is no content address/);
 });
 
 test("a manifest whose address leaves the alphabet fails verification", () => {
   const manifest = buildReleaseManifest({ image, genesisDir: genesis });
-  manifest.grammar.cid = manifest.grammar.cid.slice(0, -1) + "!";
+  manifest.engine.cid = manifest.engine.cid.slice(0, -1) + "!";
   const result = verifyReleaseManifest(manifest, { genesisDir: genesis });
   assert.equal(result.ok, false);
-  assert.match(result.differences.join("\n"), /grammar\.cid/);
+  assert.match(result.differences.join("\n"), /engine\.cid/);
 });
 
 // Move the LAST character within the address alphabet both spellings share, so the form stays valid and the value moves.
@@ -115,7 +115,9 @@ test("a genesis CAS blob that does not hash to its address refuses: an address b
   const dir = mkdtempSync(join(tmpdir(), "release-manifest-cas-"));
   try {
     cpSync(genesis, dir, { recursive: true });
-    const blob = join(dir, "cas", readdirSync(join(dir, "cas"))[0]);
+    // A blob the seed names: the CAS dir holds the floor's records too, which this check never reads.
+    const named = Object.values(JSON.parse(readFileSync(join(dir, "seed.json"), "utf8")).blobs)[0].sha256;
+    const blob = join(dir, "cas", named);
     writeFileSync(blob, Buffer.concat([readFileSync(blob), Buffer.from("x")]));
     assert.throws(() => buildReleaseManifest({ image, genesisDir: dir }), /does not hash to its address/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
@@ -123,7 +125,7 @@ test("a genesis CAS blob that does not hash to its address refuses: an address b
 
 /**
  * Copy the repository genesis and rewrite its floor manifest through `mutate`, re-addressing the manifest blob and
- * the seed row that names it, so only the floor's shape moves. `mutate` null drops the floor-manifest row.
+ * the seed entry that names it, so only the floor's shape moves. `mutate` null drops the floor-manifest entry.
  */
 function withFloor(mutate, check) {
   const dir = mkdtempSync(join(tmpdir(), "release-manifest-floor-"));
@@ -147,25 +149,25 @@ function withFloor(mutate, check) {
 test("emit reads the engine off the floor manifest's own shape and binds the plugins offering it names", () => {
   const seed = JSON.parse(readFileSync(new URL("../genesis/seed.json", import.meta.url), "utf8"));
   const floor = JSON.parse(readFileSync(new URL(`../genesis/cas/${seed.blobs["floor-manifest"].sha256}`, import.meta.url), "utf8"));
-  assert.deepEqual(Object.keys(floor), ["format", "engine", "plugins", "records"]);
+  assert.deepEqual(Object.keys(floor), ["engine", "format", "plugins", "records"]);
   assert.equal(floor.plugins, seed.blobs["floor-plugin-offering"].sha256);
   assert.equal(buildReleaseManifest({ image, genesisDir: genesis }).engine.cid, floor.engine);
 });
 
 test("a genesis whose floor manifest names grammar refuses floor-manifest-malformed", () => {
-  withFloor(({ format, engine, plugins, records }) => ({ format, engine, grammar: "b" + "c".repeat(58), plugins, records }), (dir) => {
+  withFloor(({ format, engine, plugins, records }) => ({ format, engine, grammar: "c".repeat(64), plugins, records }), (dir) => {
     assert.throws(() => buildReleaseManifest({ image, genesisDir: dir }), /floor-manifest-malformed/);
   });
 });
 
-test("a genesis whose floor plugins names another offering than the floor-plugin-offering row refuses by name", () => {
+test("a genesis whose floor plugins names another offering than the floor-plugin-offering entry refuses by name", () => {
   withFloor((floor) => ({ ...floor, plugins: "0".repeat(64) }), (dir) => {
-    assert.throws(() => buildReleaseManifest({ image, genesisDir: dir }), /floor plugins .* differs from the floor-plugin-offering row/);
+    assert.throws(() => buildReleaseManifest({ image, genesisDir: dir }), /floor plugins .* differs from the floor-plugin-offering entry/);
   });
 });
 
 test("a genesis whose floor engine differs from the seed's engine witness refuses by name", () => {
-  withFloor((floor) => ({ ...floor, engine: "b" + "a".repeat(58) }), (dir) => {
+  withFloor((floor) => ({ ...floor, engine: "a".repeat(64) }), (dir) => {
     assert.throws(() => buildReleaseManifest({ image, genesisDir: dir }), /floor engine .* differs from the seed's engine witness/);
   });
 });
@@ -176,30 +178,33 @@ test("a genesis that names no floor refuses by name: a release binds the floor i
   });
 });
 
-test("the record keeps grammar while the cofound offer reads it: the address the seed's grammar witness names", () => {
-  assert.equal(buildReleaseManifest({ image, genesisDir: genesis }).grammar.cid, node.readGenesisGrammarCid(genesis));
+test("a record naming grammar reads as a different record: the grammar holds no epoch", () => {
+  const manifest = { ...buildReleaseManifest({ image, genesisDir: genesis }), grammar: { cid: "c".repeat(64) } };
+  const result = verifyReleaseManifest(manifest, { genesisDir: genesis });
+  assert.equal(result.ok, false);
+  assert.match(result.differences.join("\n"), /record: fields=engine,format,genesis,grammar,image expected=engine,format,genesis,image/);
 });
 
 test("verifying against the image reads EVERY platform the record names, and a difference names its platform", async () => {
   const manifest = buildReleaseManifest({ image, genesisDir: genesis, platforms: ["linux/amd64", "linux/arm64"] });
-  const good = { seedCid: manifest.genesis.seedCid, engineCid: manifest.engine.cid, grammarCid: manifest.grammar.cid };
+  const good = { seedCid: manifest.genesis.seedCid, engineCid: manifest.engine.cid };
   const asked = [];
   const exec = (drift) => async (_command, args) => {
     const platform = args[args.indexOf("--platform") + 1];
     asked.push(platform);
-    return { status: 0, stdout: JSON.stringify(platform === drift ? { ...good, grammarCid: "b" + "c".repeat(58) } : good), stderr: "" };
+    return { status: 0, stdout: JSON.stringify(platform === drift ? { ...good, engineCid: "c".repeat(64) } : good), stderr: "" };
   };
   assert.deepEqual(await verifyAgainstImage(manifest, { image, exec: exec(null) }), { ok: true, differences: [] });
   assert.deepEqual(asked, ["linux/amd64", "linux/arm64"]);
   const drifted = await verifyAgainstImage(manifest, { image, exec: exec("linux/arm64") });
   assert.equal(drifted.ok, false);
-  assert.match(drifted.differences.join("\n"), /^linux\/arm64: grammar\.cid:/m);
+  assert.match(drifted.differences.join("\n"), /^linux\/arm64: engine\.cid:/m);
   assert.doesNotMatch(drifted.differences.join("\n"), /linux\/amd64/);
 });
 
 test("verifying against an image whose digest differs from the record's fails", async () => {
   const manifest = buildReleaseManifest({ image, genesisDir: genesis });
-  const good = { seedCid: manifest.genesis.seedCid, engineCid: manifest.engine.cid, grammarCid: manifest.grammar.cid };
+  const good = { seedCid: manifest.genesis.seedCid, engineCid: manifest.engine.cid };
   const other = "registry.example.test/lares@sha256:" + "b".repeat(64);
   const r = await verifyAgainstImage(manifest, { image: other, exec: async () => ({ status: 0, stdout: JSON.stringify(good), stderr: "" }) });
   assert.equal(r.ok, false);

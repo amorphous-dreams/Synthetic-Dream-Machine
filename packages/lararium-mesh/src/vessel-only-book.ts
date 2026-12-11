@@ -22,7 +22,7 @@ export function floorOnlyDocIds(daemonDoc: LarDoc | null | undefined): Set<strin
   return ids;
 }
 
-/** The vessel state's own document and every device document its rows name (`daemon-slot/…`, `daemon-canon/…`): each stays on this vessel. */
+/** The vessel state's own document and every device document its entries name (`daemon-slot/…`, `daemon-canon/…`): each stays on this vessel. */
 export function vesselOnlyDocIds(stateDoc: LarDoc | null | undefined, stateUrl: string | null): Set<string> {
   const ids = new Set<string>();
   const addUrl = (url: string | null) => { if (url?.startsWith("automerge:") && url.length > 10) ids.add(url.slice(10)); };

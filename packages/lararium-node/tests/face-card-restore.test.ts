@@ -7,13 +7,13 @@
  *
  *   C1  two cards from distinct custodians restore the face onto B at a free index: the same root, the same fixed
  *       prefix, a NEW seat (another key group, another veil, a device edge for B's own key). The face holds no
- *       content key, no memory entry, no proof key, no name and no handle-book record; the pending row leaves.
+ *       content key, no memory entry, no proof key, no name and no handle-book record; the pending record leaves.
  *   C2  too few cards, one custodian, a repeated card and a malformed card each refuse by name before any write.
  *       control: the same two honest cards land.
  *   C3  cards of two different faces refuse `cards-another-root`; so do honest cards over a face named wrongly,
  *       and a face unnamed refuses `face-unnamed`. controls: the cards of each face land under that face's own name.
  *   C4  a board that holds a rotation away from the root refuses `root-superseded`, with the restore's own name
- *       passing through and no row moved.   control: a board that holds the inception alone lands.
+ *       passing through and no record moved.   control: a board that holds the inception alone lands.
  *   C5  paper opens no memory: the built body's memory section holds nothing, and the reader keeps no secret half
  *       for it; the custodian-card split restores through the same reader.
  *
@@ -194,11 +194,11 @@ describe("the root cards re-land a face's lineage and root, and open no memory",
     expect(JSON.stringify(anchors.deviceEdge).toLowerCase()).not.toContain(a.vesselKey.toLowerCase());
     // The board holds the inception alone: the cards carry the root's own first event and no later one.
     expect((await withRepo((repo) => readLocalPersonaKelChain(repo, face.prefix))).map((e) => e.seq)).toEqual([0]);
-    expect(pendingStands(), "the pending row leaves once the face stands lit").toBe(false);
-    // THE NEW FILES ARE THE FACE'S OWN ROWS: the root, its roster line, its anchors and its veil; no row of a key bag.
+    expect(pendingStands(), "the pending record leaves once the face stands lit").toBe(false);
+    // THE NEW FILES ARE THE FACE'S OWN RECORDS: the root, its roster line, its anchors and its veil; no record of a key bag.
     const landed = identityNames().filter((n) => !heldBefore.includes(n));
-    expect(landed.length, "setup: the restore landed rows").toBeGreaterThan(0);
-    expect(landed.filter((n) => /content|memory|bag|key-version|keyversion|wrap/i.test(n)), `landed rows: ${landed.join(", ")}`).toEqual([]);
+    expect(landed.length, "setup: the restore landed records").toBeGreaterThan(0);
+    expect(landed.filter((n) => /content|memory|bag|key-version|keyversion|wrap/i.test(n)), `landed records: ${landed.join(", ")}`).toEqual([]);
 
     // A second restore over it refuses, and moves nothing.
     const before = homeTree();

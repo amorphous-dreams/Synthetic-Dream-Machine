@@ -53,8 +53,8 @@ let inviteB = "";
 /** The count A keeps for its current epoch and the one before it. */
 async function redeemedAtA(): Promise<number> {
   const st = await A!.cli(["host", "json=true"]);
-  const rows = (dataOf(st)["nexuses"] ?? []) as Array<{ redeemed: number; redeemedPrevious: number }>;
-  return rows.reduce((n, r) => n + r.redeemed + r.redeemedPrevious, 0);
+  const entries = (dataOf(st)["nexuses"] ?? []) as Array<{ redeemed: number; redeemedPrevious: number }>;
+  return entries.reduce((n, r) => n + r.redeemed + r.redeemedPrevious, 0);
 }
 
 /**

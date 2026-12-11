@@ -56,7 +56,7 @@ export const CARD_REFUSALS = [
 ] as const;
 export type CardRefusal = (typeof CARD_REFUSALS)[number];
 
-/** A reader that refuses before any row moves. */
+/** A reader that refuses before any entry moves. */
 export class CardRestoreRefused extends Error {
   override readonly name = "CardRestoreRefused";
   constructor(readonly reason: CardRefusal, message: string) { super(message); }
@@ -146,7 +146,7 @@ export async function buildCardBody(args: { readonly cards: readonly PresentedCa
 
 /**
  * Restore one face from its root cards. The reader builds the body and hands it to the one restore, which runs every
- * check a bundle's body passes, commits one pending row and lands the root, its roster line and the re-admit under
+ * check a bundle's body passes, commits one pending entry and lands the root, its roster line and the re-admit under
  * this vessel's own veil, at a new seat. The restore's own refusals pass through (`RestoreRefused`), a rotation
  * away from the root on the board among them (`root-superseded`).
  */

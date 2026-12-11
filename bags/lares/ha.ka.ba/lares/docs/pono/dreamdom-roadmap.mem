@@ -26,7 +26,7 @@ written           = "2026-10-16"
 
 ''The lane law binds every lane here'' (`controller-handoff#/the-lane-law`): one lead per lane in its own worktree; red first, with a control; a race pinned by the product's own event; suites from source under a scratch `HOME` and a scratch `LAR_ROOT` with `LAR_BAGS` unset; a plugin or tiddler change rebuilds the bundle in the same commit and declares its gap in `genesis/unbaked.json`; never a boot in the tracked tree; a refused command stops the lane; one battery per batch (`mixed-model-swarm#/the-battery`); canon lines in each commit, L-Prime kept.
 
-''Train letter and items.'' This train reads as ''D''. Its items read `D1` to `D19` (#/the-rows), and its lanes read `dreamdom-<ground>`.
+''Train letter and items.'' This train reads as ''D''. Its items read `D1` to `D19` (#/the-items), and its lanes read `dreamdom-<ground>`.
 
 <<~/ahu>>
 
@@ -191,7 +191,7 @@ A ruling reaches the operator only where its answer changes who holds authority,
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/the-rows`>>
+<<~ ahu slot=`#/the-items`>>
 
 !! The items ~ one line per open loop, beside the phase that closes it
 
@@ -246,6 +246,6 @@ A ruling reaches the operator only where its answer changes who holds authority,
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;aARmHQtatti7hEMuPXNWrMWnluam8YT8cr1IJzEXbVk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ituowRI1yWq48MljYcB0eskU336CjdF1nhNXewcpyIs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

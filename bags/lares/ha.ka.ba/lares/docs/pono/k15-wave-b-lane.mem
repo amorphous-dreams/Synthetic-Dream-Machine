@@ -28,7 +28,7 @@ Wave B builds three road items as ONE joint lane, since each needs the others to
 
 !! Where the road stands (2026-10-20)
 
-* ''The span'' reads green at `c211cd68f`, CI and held-out both: the K15 step 0 census (#70), the archive-row selector trace (#71) and the owned-store control (#77) stand merged.
+* ''The span'' reads green at `c211cd68f`, CI and held-out both: the K15 step 0 census (#70), the archive-record selector trace (#71) and the owned-store control (#77) stand merged.
 * ''The atom cut'' (`K15` step 2c, lane `--k15-atom-cut`) stands joined and under its whole check: a random atom per (vessel, PersonaGroup), sealed under that face's custody, signs every act on the face's behalf on node and browser; the device seed and the place seed keep the floor's duties alone. Its joined lanes: the mesh atom (#75), the browser half with its cross-face archive guard, the floor that boots faceless until its atom lights, and the face-join grant ordered by a verified serial. Wave B launches only once the atom cut stands merged on a green span.
 * ''DreamDom-Wright'' (Sonnet) holds #72 (`D6`, three engines), #73 (`D13`, the whole-road golden) and #74 (`D11`, host-bound titles), rebased onto `c211cd68f`, and #76 (the browser's second-boot pin), whose cure the atom cut already carries.
 * ''The work swarm stands whole again'' (operator, 2026-10-20: Codex's budget refreshed): each lane runs a Sonnet Episkopos with two enacting seats, a Codex Sol-6 and a Copilot `gpt-5.3-codex` at medium effort (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/mixed-model-swarm`>> #/the-shapes).
@@ -115,6 +115,6 @@ The lane law stands at <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/controlle
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;drmdp2LbzigskTp3KqiJHyFuiCvDMdnOCnTAPRUO2nQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ijS2xinaUU8O8mmlpPbI3kj2kAnYpX95V_0CJ1ci_Yk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

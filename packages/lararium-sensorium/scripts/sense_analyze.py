@@ -36,7 +36,7 @@ DEFAULT_HALVES = (4, 8, 16, 32, 64, 128)
 #: Top-K peaks reported per scale — nobody types the boundary count; each scale offers its K strongest.
 K_CUTS = 16
 #: Hard ceiling on the spectral sample. The concentration matrix runs O(n²) and the eigenmap control O(n³) in
-#: the row count, so an unclamped sample (a --sample over a 28k corpus) would OOM/hang the eigendecomposition.
+#: the entry count, so an unclamped sample (a --sample over a 28k corpus) would OOM/hang the eigendecomposition.
 #: The spectral arm reads a positive CONTROL, not the primary finding, so a bounded sample answers it — this
 #: caps the sample a caller can push into the dense operators, a safety backstop, never a result knob.
 _SPECTRAL_MAX_N = 3000
@@ -192,8 +192,8 @@ def branching_entropy(toks: "list[str]", depths=(1, 2), k: int = K_CUTS) -> dict
 # ── the spectral arm: the embedding GEOMETRY surface (not stream positions) ──────────────────────────
 def _load_vectors(sensorium: str, sample_n: int = 2000, seed: int = 7) -> "tuple[np.ndarray, list]":
     """Page the poured sensorium's OWN vectors out through ContentStore.scan (the machina's bulk-vector door,
-    no raw chroma), RESERVOIR-sampling to at most sample_n rows AS it pages — so peak memory stays bounded to
-    the sample, never the whole corpus resident. The dense operators downstream run O(n²)–O(n³) in the row
+    no raw chroma), RESERVOIR-sampling to at most sample_n entries AS it pages — so peak memory stays bounded to
+    the sample, never the whole corpus resident. The dense operators downstream run O(n²)–O(n³) in the entry
     count, so an unclamped load would OOM/hang on a large sensorium; the reservoir holds the count flat. The
     chunker makes these vectors FAITHFUL now — before it, a whole-file record's vector represented only its
     opening (the window-fit gap)."""
@@ -212,7 +212,7 @@ def _load_vectors(sensorium: str, sample_n: int = 2000, seed: int = 7) -> "tuple
                 embs.append(r["embedding"])
                 metas.append(r.get("metadata") or {})
             else:
-                j = int(rng.integers(0, n_seen + 1))   # reservoir: keep the seen row with prob sample_n/n_seen
+                j = int(rng.integers(0, n_seen + 1))   # reservoir: keep the seen entry with prob sample_n/n_seen
                 if j < sample_n:
                     embs[j] = r["embedding"]
                     metas[j] = r.get("metadata") or {}

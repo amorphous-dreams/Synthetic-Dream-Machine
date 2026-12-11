@@ -44,7 +44,7 @@ export const SEAT_CANON_REACH_REASON = "seat-canon-reach" as const;
  * `meta.mem` declares `cap-tier = "public"` also publishes to every DreamNet user as a floor snapshot by CID
  * (`floorCarriesTier`); one declared tighter (a referee's `contract` bag) stays house canon and keys no snapshot. Two names stand apart from the derivation: the system canon (`lares`,
  * `lararium`) belongs to the set on every vessel, a checkout or none, and the Nexus's public board (`crossroads`, a floor
- * row every face reads) never joins it.
+ * entry every face reads) never joins it.
  */
 export const SYSTEM_CANON_SLUGS: readonly string[] = ["lares", "lararium"];
 /** The holdings a checkout carries that stay the Nexus's public board, never house canon. */

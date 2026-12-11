@@ -41,7 +41,7 @@
  * Sketch: lar:///ha.ka.ba/lares/api/pono/li-ki-integrities · awaits sensorium
  */
 
-/** A real symmetric PSD density matrix (Tr = 1) — an `n×n` row-major matrix. Real-Hermitian ground. */
+/** A real symmetric PSD density matrix (Tr = 1) — an `n×n` matrix of nested arrays. Real-Hermitian ground. */
 export type DensityMatrix = readonly (readonly number[])[];
 
 /** A register-point on the simplex Δ^{n−1} — a probability vector over the register bands. */
@@ -65,7 +65,7 @@ const EPS = 1e-12;
 
 function identity(n: number): number[][] {
   const I: number[][] = [];
-  for (let i = 0; i < n; i++) { const row = new Array<number>(n).fill(0); row[i] = 1; I.push(row); }
+  for (let i = 0; i < n; i++) { const vector = new Array<number>(n).fill(0); vector[i] = 1; I.push(vector); }
   return I;
 }
 

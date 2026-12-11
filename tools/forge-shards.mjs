@@ -51,16 +51,16 @@ export function walk(spec, listing) {
       const inner = rel.slice(base.length);
       if (dir.searchSubdirectories !== true && inner.includes("/")) continue;
       if (!pattern.test(posix.basename(inner))) continue;
-      const row = { rel, fields: {} };
+      const tiddler = { rel, fields: {} };
       for (const [name, tmpl] of Object.entries(fields)) {
-        if (typeof tmpl === "string") { row.fields[name] = tmpl; continue; }
+        if (typeof tmpl === "string") { tiddler.fields[name] = tmpl; continue; }
         if (!SOURCES.has(tmpl.source)) throw new Error(`forge-shards: field source ${String(tmpl.source)} refused; the walker reads ${[...SOURCES].join(", ")}`);
         const file = posix.basename(inner);
         const noExt = (p) => p.replace(/\.[^./]+$/, "");
         const value = { filename: file, filenameNoExt: noExt(file), filepath: inner, filepathNoExt: noExt(inner) }[tmpl.source];
-        row.fields[name] = `${tmpl.prefix ?? ""}${value}${tmpl.suffix ?? ""}`;
+        tiddler.fields[name] = `${tmpl.prefix ?? ""}${value}${tmpl.suffix ?? ""}`;
       }
-      out.push(row);
+      out.push(tiddler);
     }
   }
   return out.sort((a, b) => (a.rel < b.rel ? -1 : a.rel > b.rel ? 1 : 0));
@@ -100,10 +100,10 @@ export function wordsOf(text) {
 }
 
 /** One shard's fields. `tendsOf(paths)` answers the seams a path set lands in; `tracked` is the set of tracked paths. */
-export function shardOf({ row, bytes, tracked, tendsOf }) {
+export function shardOf({ tiddler, bytes, tracked, tendsOf }) {
   const text = bytes.toString("utf8");
   const cid = niOf(bytes);
-  const reads = readsOf(text, tracked, row.rel);
+  const reads = readsOf(text, tracked, tiddler.rel);
   // A directory names a seam only where it stays narrow: a package root reads as breadth, never as care.
   const touched = reads.flatMap((p) => {
     if (tracked.has(p)) return [p];
@@ -112,8 +112,9 @@ export function shardOf({ row, bytes, tracked, tendsOf }) {
   });
   const tends = tendsOf(touched).filter((s) => s !== SELF_SEAM);
   const lines = text === "" ? 0 : text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
+  const { fields } = tiddler;
   return {
-    ...row.fields,
+    ...fields,
     cid, _canonical_uri: cid, _integrity: cid, _lar_cas: "yes",
     size: String(bytes.length), lines: String(lines),
     reads: reads.join(" "), tends: tends.join(" "), words: wordsOf(text),
@@ -135,18 +136,18 @@ export async function plan(root, specFile) {
   const head = git(root, "rev-parse", "HEAD").trim();
   const tracked = new Set(git(root, "ls-files", "-z").split("\0").filter(Boolean));
   const listing = [...tracked].filter((p) => p.startsWith(`${specDir}/`)).map((p) => p.slice(specDir.length + 1));
-  const { floorOwesRows } = await import(pathToFileURL(join(root, FOLD)).href);
+  const { floorOwesEntries } = await import(pathToFileURL(join(root, FOLD)).href);
   const table = readFileSync(join(root, TABLE), "utf8").split("\n").slice(4).join("\n");
   const memo = new Map();
   const tendsOf = (paths) => {
     const key = paths.join("\n");
-    if (!memo.has(key)) memo.set(key, paths.length === 0 ? [] : floorOwesRows(`${table}\n${paths.map((p) => `TOUCH ${p}`).join("\n")}`, "seams"));
+    if (!memo.has(key)) memo.set(key, paths.length === 0 ? [] : floorOwesEntries(`${table}\n${paths.map((p) => `TOUCH ${p}`).join("\n")}`, "seams"));
     return memo.get(key);
   };
-  const shards = walk(spec, listing).map((row) => {
-    const path = `${specDir}/${row.rel}`;
+  const shards = walk(spec, listing).map((tiddler) => {
+    const path = `${specDir}/${tiddler.rel}`;
     const bytes = readFileSync(join(root, path));
-    return { path, fields: shardOf({ row: { rel: path, fields: row.fields }, bytes, tracked, tendsOf }) };
+    return { path, fields: shardOf({ tiddler: { rel: path, fields: tiddler.fields }, bytes, tracked, tendsOf }) };
   });
   const body = manifestText(shards);
   const manifest = { title: `${PROJECT}/manifest`, text: body, cid: niOf(Buffer.from(body)), head };
@@ -159,11 +160,11 @@ const SHARDS = `${PROJECT}/shard/`;
 const DERIVED = ["cid", "size", "lines", "reads", "tends", "words"];
 
 /**
- * What a land owes the standing records `rows` (`{ title, fields }`): the shards to create, the shards to refresh and the
+ * What a land owes the standing records `tiddlers` (`{ title, fields }`): the shards to create, the shards to refresh and the
  * titles to remove. A record leaves only where the plan omits it AND `present(path)` finds no file.
  */
-export function landingOf(shards, rows, present) {
-  const standing = new Map(rows.map((r) => [r.title, r.fields]));
+export function landingOf(shards, tiddlers, present) {
+  const standing = new Map(tiddlers.map((r) => [r.title, r.fields]));
   const planned = new Set(shards.map((s) => s.fields.title));
   return {
     create: shards.filter((s) => !standing.has(s.fields.title)),
@@ -186,8 +187,8 @@ export function land(root, p, run, present = (path) => existsSync(join(root, pat
     const listed = call(["get", `filter=${filter}`, `recipe=${FORGE_WIKI}`, `fields=${fields}`, "all=true", "json=true"]);
     if (!listed.ok) throw new Error(`forge-shards: the standing records stayed unread: ${listed.said.slice(0, 300)}`);
     const page = JSON.parse(listed.stdout).data;
-    if (!Array.isArray(page.rows) || page.next) throw new Error("forge-shards: the standing records came back partial; nothing landed");
-    return page.rows;
+    if (!Array.isArray(page.entries) || page.next) throw new Error("forge-shards: the standing records came back partial; nothing landed");
+    return page.entries;
   };
   const due = landingOf(p.shards, standing(`[prefix[${SHARDS}]]`, DERIVED.join(",")), present);
 

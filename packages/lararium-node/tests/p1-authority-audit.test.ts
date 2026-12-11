@@ -1,8 +1,8 @@
 /**
  * P1 authority audit witness.
  *
- * This is deliberately a characterization test, not a policy implementation.  Each row records the
- * inputs handed to one existing relation gate and the observable result.  The two `missing` rows are
+ * This is deliberately a characterization test, not a policy implementation.  Each entry records the
+ * inputs handed to one existing relation gate and the observable result.  The two `missing` entries are
  * red-first evidence for the open D-AE seam: an epoch or verifier clock is optional at today's API.
  * No relation is silently promoted to a universal epoch by this witness.
  */
@@ -16,13 +16,13 @@ import { type AdmissionDials } from "@lararium/mesh/admission-price";
 import { hex, hexToBytes } from "@lararium/mesh/crypto";
 import { admitToRealm } from "../src/realm-admission.js";
 
-type AuditRow = {
+type AuditEntry = {
   relation: string;
   inputs: Record<string, unknown>;
   outcome: Record<string, unknown>;
 };
 
-const auditRows: AuditRow[] = [];
+const auditEntries: AuditEntry[] = [];
 const opSeed = new Uint8Array(32).fill(31);
 const deviceSeed = new Uint8Array(32).fill(32);
 const realm = "a".repeat(64);
@@ -50,7 +50,7 @@ describe("P1 authority relations — characterization witness", () => {
     // This is the open seam, recorded without selecting a policy: the same signed edge passes when
     // the caller omits the current resource frontier. A future D-AE choice may alter this contract.
     const omittedEpoch = await verifyDeviceDelegation(edge, root);
-    auditRows.push({
+    auditEntries.push({
       relation: "device-face-delegation",
       inputs: { boundEpoch: edge.boundEpoch, expectedEpoch: 5, staleExpectedEpoch: 6, omittedExpectedEpoch: true },
       outcome: {
@@ -78,7 +78,7 @@ describe("P1 authority relations — characterization witness", () => {
       fleetProof: null,
     }, signWith(handleSeed));
     const verified = await verifyHandleCard(card);
-    auditRows.push({
+    auditEntries.push({
       relation: "handle-recognition",
       inputs: { nym: card.nym, actCid: card.actCid, parents: card.parents, ownerHeadResolver: false },
       outcome: { verified: verified.ok, tier: verified.tier, seam: "causal identity is separate from future freshness observation" },
@@ -108,7 +108,7 @@ describe("P1 authority relations — characterization witness", () => {
       policy: DEFAULT_JOIN_POLICY, realmDocIdHex: realm, joinerIdentityHex: joiner, invite,
       effectiveEpoch: 5, verify, edges: [], seed: "seed", applicant: joiner, dials,
     });
-    auditRows.push({
+    auditEntries.push({
       relation: "cabal-vouch-admission",
       inputs: { boundEpoch: invite.boundEpoch, effectiveEpochAtBound: 4, effectiveEpochRolled: 5 },
       outcome: { atBound: atBound.admitted, rolled: rolled.refusal, authority: "effectiveEpoch max-register; no expiresAt field exists to consult" },
@@ -117,13 +117,13 @@ describe("P1 authority relations — characterization witness", () => {
     expect(rolled).toMatchObject({ admitted: false, refusal: "expired" });
   });
 
-  test("keeps the audit rows machine-readable and relation-scoped", () => {
-    expect(auditRows).toHaveLength(3);
-    expect(auditRows.map((row) => row.relation)).toEqual([
+  test("keeps the audit entries machine-readable and relation-scoped", () => {
+    expect(auditEntries).toHaveLength(3);
+    expect(auditEntries.map((entry) => entry.relation)).toEqual([
       "device-face-delegation",
       "handle-recognition",
       "cabal-vouch-admission",
     ]);
-    expect(auditRows.every((row) => row.inputs && row.outcome)).toBe(true);
+    expect(auditEntries.every((entry) => entry.inputs && entry.outcome)).toBe(true);
   });
 });

@@ -4,7 +4,7 @@
  * by age: no clock decides what goes.
  *
  * A wiki's temp layer (`wikis/{slug}/temp`) lives in the island's memory and comes up empty at every restart. Where the
- * wiki's recipe designates the layer AND the operator's consent row names the wiki's slug (`projection.temp.<slug>` in
+ * wiki's recipe designates the layer AND the operator's consent tiddler names the wiki's slug (`projection.temp.<slug>` in
  * `<root>/config/config.json`), its mirror projects it like any other layer under the wearing face's root,
  * `<root>/faces/<pet name>/temp/<slug>/`, one file per carrier as the one render shore sites it. The projector bars the layer's internal volatile
  * state by namespace (`isTempLayerInternalTitle`); this module carries the rest:

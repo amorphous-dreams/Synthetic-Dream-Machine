@@ -63,7 +63,7 @@ describe("a vessel that recomposes", () => {
     expect(verbLines).toBe(0);
   });
 
-  test("RED: a reading that flips to composing DURING the route prompt refuses vessel-composing at the row, sending no verb", async () => {
+  test("RED: a reading that flips to composing DURING the route prompt refuses vessel-composing at the entry, sending no verb", async () => {
     let ready = true;
     await listen((sock, line) => {
       const frame = JSON.parse(line) as { op?: string };

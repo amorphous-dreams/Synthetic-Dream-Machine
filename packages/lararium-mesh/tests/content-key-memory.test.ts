@@ -113,9 +113,9 @@ describe("REACH APART FROM AUTHORSHIP: what a bundle's keys open, and what they 
       if (!("record" in signed)) throw new Error(`setup: the manifest did not sign (${signed.refusal})`);
       fresh.values.set(forged.body.cid, forged.body.ciphertext);
       await fresh.store.putRecord(signed.record);
-      // The thief writes the index row by hand: a row authorizes nothing.
-      const row = { bag: manifest.bag, keyVersion: V, role: "blob" as const, address: forged.body.cid, locator: manifest.entries[0]!.locator, parents: [], manifest: signed.id };
-      await fresh.store.putIndexEntries([row]);
+      // The thief writes the index entry by hand: an entry authorizes nothing.
+      const entry = { bag: manifest.bag, keyVersion: V, role: "blob" as const, address: forged.body.cid, locator: manifest.entries[0]!.locator, parents: [], manifest: signed.id };
+      await fresh.store.putIndexEntries([entry]);
     };
     await plant(thief.signer);
     // AUTHORSHIP: the key seals valid bytes, and no honest reader counts them.

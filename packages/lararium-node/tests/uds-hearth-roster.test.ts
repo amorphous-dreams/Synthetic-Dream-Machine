@@ -133,7 +133,7 @@ test("RED: a plane fault crosses as its code alone, a locked custody by its clas
   expect(hearthReason(new Error("this vessel's key rests unopened"))).toBe("unread");
 });
 
-test("RED: a locked vessel answers its seats with every plane unread by its code, and no far, lane or votum row; CONTROL: the lit set reads unknown", async () => {
+test("RED: a locked vessel answers its seats with every plane unread by its code, and no far, lane or votum entry; CONTROL: the lit set reads unknown", async () => {
   const v = await stand({ read: async () => { throw new CustodyLocked(); }, lit: async () => { throw new CustodyLocked(); } });
   await v.session("hint-a", "cli");
   const r = await v.roster();

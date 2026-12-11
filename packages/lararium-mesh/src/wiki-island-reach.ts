@@ -4,7 +4,7 @@
  * The vessel's in-process islands sync as house members, and each island's replica holds what it receives. A wiki island
  * renders one wiki: its slots, its canon, the libraries its recipe names and the floor beneath. So the vessel withholds from
  * it every document it files under a bag that mount does not name and that belongs to someone else's reach: another wiki's
- * slot layers (its personal layer, draft or working layer), the daemon document (its binding rows name every face's personal layers), and a
+ * slot layers (its personal layer, draft or working layer), the daemon document (its binding tiddlers name every face's personal layers), and a
  * face's planes (its registrations, circles, sessions, intents, selves). A document the vessel files under no bag (the
  * engine, the catalog, the oracle, what a recipe resolves by address) reaches it as before.
  *
@@ -48,7 +48,7 @@ const documentIdOf = (url: string | null | undefined): string | null =>
 
 /**
  * The bag the vessel files a document under, by every name it holds: the slot documents its resolvers named, each further
- * pair the vessel names (`named`: its mounted layers), and the catalog's rows. Null: the vessel files it under no bag.
+ * pair the vessel names (`named`: its mounted layers), and the catalog's tiddlers. Null: the vessel files it under no bag.
  */
 export function vesselDocBags(input: {
   readonly slotDocs: ReadonlyMap<string, ReadonlySet<string>>;
@@ -58,8 +58,8 @@ export function vesselDocBags(input: {
   return (documentId) => {
     for (const [bagId, docs] of input.slotDocs) if (docs.has(documentId)) return bagId;
     for (const [bagId, id] of input.named?.() ?? []) if (id === documentId) return bagId;
-    for (const [title, row] of Object.entries(input.catalog?.()?.tiddlers ?? {})) {
-      if (isBagId(title) && documentIdOf(tiddlerText(row)) === documentId) return title;
+    for (const [title, tiddler] of Object.entries(input.catalog?.()?.tiddlers ?? {})) {
+      if (isBagId(title) && documentIdOf(tiddlerText(tiddler)) === documentId) return title;
     }
     return null;
   };

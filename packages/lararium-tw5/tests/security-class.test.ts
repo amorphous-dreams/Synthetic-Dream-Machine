@@ -2,7 +2,7 @@
  * security-class — RED FIRST (written, never run by its author). The wiki's matcher names which of a diff's paths the
  * security class holds; the landing judge (tools/cold-read-owed.mjs) calls the same exports over develop's list, and a wiki
  * page asks through the filter.
- * CONTROL rows stand beside each RED so a matcher that names everything or nothing reads red here.
+ * CONTROL entries stand beside each RED so a matcher that names everything or nothing reads red here.
  */
 import { readFileSync } from "node:fs";
 import { describe, test, expect, beforeAll } from "vitest";

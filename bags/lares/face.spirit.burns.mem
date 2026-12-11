@@ -18,7 +18,7 @@ uri-path  = "face.spirit.burns"
 
 o-takiage stands apart from the breath: hum marks, o-takiage burns, each run inside a NAMED SCOPE (ruled 2026-12-03).
 
-`lares spirit otakiage scope=<scope>` burns the `ash-ready` rows hum marked inside the scope and nothing else. `crest:<develop sha>` resolves that crest's lanes off the wave's landed verdicts, back along each landing's was-chain to `since=` (the crest raised before it); `lane:<slug>` holds one lane's traces and the rows its own hum marked; `family:<prefix>` holds a title prefix. The house's retain law holds every row a link, pin or hold still reaches. Each burnable row pins whole into the face's projection git (`pool=`, else LARES_ASH_POOL) as one ash tagged `ash/<slug>`, the restore drills against it, and only then the row deletes under its base, leaving a ghost that names its restore. The answer names the scope's bytes before and after. The wave runs it once a crest's raise naps; a hand may run it too.
+`lares spirit otakiage scope=<scope>` burns the `ash-ready` tiddlers hum marked inside the scope and nothing else. `crest:<develop sha>` resolves that crest's lanes off the wave's landed verdicts, back along each landing's was-chain to `since=` (the crest raised before it); `lane:<slug>` holds one lane's traces and the tiddlers its own hum marked; `family:<prefix>` holds a title prefix. The house's retain law holds every tiddler a link, pin or hold still reaches. Each burnable tiddler pins whole into the face's projection git (`pool=`, else LARES_ASH_POOL) as one ash tagged `ash/<slug>`, the restore drills against it, and only then the tiddler deletes under its base, leaving a ghost that names its restore. The answer names the scope's bytes before and after. The wave runs it once a crest's raise naps; a hand may run it too.
 
 `lares spirit otakiage <pet>` runs on a person's hand alone. It lists the spirit's residue and carries, holds what the last distill mark leaves uncovered, a carry a standing carry names as parent, and anything a link or a mention still reaches, writes the ash lines for the rest to the month's ledger first, then burns them. The card stays. A re-run completes a burn that stopped halfway.
 
@@ -47,7 +47,7 @@ o-takiage stands apart from the breath: hum marks, o-takiage burns, each run ins
 <<has entity=`arg` name=`scope` params=`takes/scope ~ crest:<develop sha> · lane:<slug> · family:<title prefix>: what this run may burn`>>
 <<has entity=`arg` name=`since` params=`takes/commit ~ beside a crest scope, the crest raised before it (exclusive): the was-chain stops there`>>
 <<has entity=`arg` name=`pool` params=`takes/host-path ~ the face's projection root, where the ash pins before any burn (else LARES_ASH_POOL)`>>
-<<has entity=`arg` name=`day` params=`takes/date ~ the burn's causal day, YYYY-MM-DD (else the newest stamp the rows carry)`>>
+<<has entity=`arg` name=`day` params=`takes/date ~ the burn's causal day, YYYY-MM-DD (else the newest stamp the tiddlers carry)`>>
 <<has entity=`arg` name=`dry` params=`kind/switch ~ name what the scope would burn and hold; burn nothing`>>
 ```
 
@@ -75,9 +75,9 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`refusal` name=`hand-unattested` params=`~ nothing attests the branch as a hand`>>
 <<has entity=`refusal` name=`spirit-ashes-refused` params=`~ the ash ledger refused the append; nothing burned`>>
 <<has entity=`refusal` name=`otakiage-scope-malformed` params=`~ the scope word names no crest, lane or family`>>
-<<has entity=`refusal` name=`otakiage-scope-empty` params=`~ the scope resolves no lane or holds no ash-ready row; the cure names the wave's landings or the hum that marks`>>
+<<has entity=`refusal` name=`otakiage-scope-empty` params=`~ the scope resolves no lane or holds no ash-ready tiddler; the cure names the wave's landings or the hum that marks`>>
 <<has entity=`refusal` name=`otakiage-pool-unnamed` params=`~ no projection pool rides for the ash; name pool= or LARES_ASH_POOL`>>
-<<has entity=`refusal` name=`otakiage-day-unread` params=`~ no row carries a stamp; name day=`>>
+<<has entity=`refusal` name=`otakiage-day-unread` params=`~ no tiddler carries a stamp; name day=`>>
 ```
 
 <<~/ahu>>
@@ -118,6 +118,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;PjPrPveSUIECFGUXL86oOqjIUPl7D0MqPIKQMaF506A`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;oaNaUIi-51JZ6JW-Z7iMEvLBYEcPPEEs4IoYy7tpDTc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

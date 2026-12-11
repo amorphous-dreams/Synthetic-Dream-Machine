@@ -89,13 +89,13 @@ describe("a realm-carried bag answers by the realm's grant", () => {
 /** A vessel's own island over the production reach: the realms it pins, the standing each pinned realm carries. */
 async function vessel(pins: ReadonlyArray<{ realm: string; doc: string; book?: string; steward?: string; pinDoc?: boolean }>, library: readonly string[] = []) {
   const repo = new Repo({ network: [] });
-  const rows = library.map((bag) => [bag, repo.create<LarDoc>(emptyLarDoc()).url] as const);
+  const entries = library.map((bag) => [bag, repo.create<LarDoc>(emptyLarDoc()).url] as const);
   for (const p of pins) await materializeSharedLarDoc(repo, p.doc as never, "book");
   const catalog = repo.create<LarDoc>(emptyLarDoc());
   catalog.change((d) => {
     d.tiddlers[REALM_ID_TIDDLER] = storedLarRecord(REALM_ID_TIDDLER, { text: pins[0]?.realm ?? "charter-own" }, "vessel-boot");
     d.tiddlers[daemonRecipe.tiddler.title] = storedLarRecord(daemonRecipe.tiddler.title, { "bag-stack": daemonRecipe.tiddler["bag-stack"] }, "vessel-boot");
-    for (const [bag, url] of rows) d.tiddlers[bag] = storedLarRecord(bag, { text: url }, "vessel-boot");
+    for (const [bag, url] of entries) d.tiddlers[bag] = storedLarRecord(bag, { text: url }, "vessel-boot");
     for (const p of pins) {
       if (p.pinDoc !== false) d.tiddlers[realmDocPointer(p.realm)] = storedLarRecord(realmDocPointer(p.realm), { text: realmDocUrl(p.realm) }, "vessel-boot");
       const reg: RealmBagRegistration = { kind: REALM_BAG_DOMAIN, realmId: p.realm, bagUri: p.book ?? BOOK, docUrl: p.doc, keptBy: [p.steward ?? "nobody"], readTier: "contract", signatures: [] };
@@ -127,7 +127,7 @@ describe("the realm's grant reaches only a member of that realm, by the producti
     }
   });
 
-  test("a put reaches an unmounted library bag by its registry row, and never the realm's book, the catalog, house canon or an unregistered bag", async () => {
+  test("a put reaches an unmounted library bag by its registry entry, and never the realm's book, the catalog, house canon or an unregistered bag", async () => {
     const opts = await vessel([{ realm: REALM, doc: DOC }], [OTHER, BOOK, bagUri("lares")]);
     const owner: VerbContext = { ...unregistered(), cap: async () => ({ ok: true }) };
     const placed = await makeTiddlerPutReactor(opts)({ title: URI, bag: "own-book", because: "custody", text: meme("/own") }, owner);
@@ -135,7 +135,7 @@ describe("the realm's grant reaches only a member of that realm, by the producti
     const got = await makeMemeGetReactor(opts)({ uri: URI, bag: "own-book" }, owner);
     expect(String((got["meme"] as { text?: unknown } | undefined)?.text ?? "")).toContain("! /own");
 
-    // No steward here: the realm's book keeps its refusal though a local row carries the same name.
+    // No steward here: the realm's book keeps its refusal though a local entry carries the same name.
     await expect(makeTiddlerPutReactor(opts)({ title: URI, bag: "ford-book", because: "custody", text: meme("/b") }, owner)).rejects.toThrow("holds no writable layer");
     for (const bag of [BOOK, CATALOG_DOC_URI, bagUri("lares"), bagUri("never-registered")]) expect(await opts.libraryWritable!(bag), bag).toBeNull();
   });

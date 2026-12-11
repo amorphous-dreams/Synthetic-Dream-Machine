@@ -290,9 +290,9 @@ export interface CarriedReading {
 }
 
 /**
- * Whether this vessel holds a chair in `keys`: a seat row under one of those keys, filed under a face whose root
+ * Whether this vessel holds a chair in `keys`: a seat entry under one of those keys, filed under a face whose root
  * this vessel holds. The roster of faces rests sealed, so a locked vessel refuses here as it does for a consent;
- * the seat row itself answers by name and opens for nothing.
+ * the seat entry itself answers by name and opens for nothing.
  */
 async function holdsSeatAmong(keys: readonly string[], faces: ReadonlySet<number>): Promise<boolean> {
   return keys.some((key) => { const held = heldSeatKey(key.toLowerCase()); return held !== null && faces.has(held.handleIndex); });

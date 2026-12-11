@@ -1,6 +1,6 @@
 /**
- * K15 Wave D, slice 2: the roster family and the recognition book rest one row per face. A locked face lists by its public
- * index alone; a command names the face it acts as and no choice rests on disk; each face's handle-book sits in its own row.
+ * K15 Wave D, slice 2: the roster family and the recognition book rest one entry per face. A locked face lists by its public
+ * index alone; a command names the face it acts as and no choice rests on disk; each face's handle-book sits in its own entry.
  */
 import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 // This suite stands as the person at the terminal: its root acts carry no ward route, and the suite's person answers (seat-harness#/the-ward).
@@ -27,10 +27,10 @@ async function twoFaces() {
   await petnames.set(0, "first");
   await petnames.set(1, "second");
   const index = (await seat.holder.faceStanding({ ordinal: 1 }))!;
-  return { seat, petnames, second: index.fcid };
+  return { seat, petnames, second: index.custodyId };
 }
 
-describe("the roster family rests one row per face", () => {
+describe("the roster family rests one entry per face", () => {
   test("RED: a locked face lists by its public index alone, and its name stays shut; CONTROL: unlocked, both show", async () => {
     const { seat: s, petnames, second } = await twoFaces();
     expect(listFaceOrdinals()).toEqual([0, 1]);
@@ -39,7 +39,7 @@ describe("the roster family rests one row per face", () => {
     expect(await petnames.entries()).toEqual([[0, "first"]]);
     await expect(petnames.get(1)).rejects.toThrow(/rests unopened/);
     expect(listFaceOrdinals()).toEqual([0, 1]);              // the public list still names both
-    await s.holder.unlockFace({ fcid: second }, [{ kind: "passphrase", passphrase: "fixture-custody-passphrase" }]);
+    await s.holder.unlockFace({ custodyId: second }, [{ kind: "passphrase", passphrase: "fixture-custody-passphrase" }]);
     expect(await listPersonaRoots()).toEqual([0, 1]);
   });
 
@@ -47,7 +47,7 @@ describe("the roster family rests one row per face", () => {
     const { seat: s } = await twoFaces();
     const flat = readdirSync(s.homes.identity);
     expect(flat.filter((n) => /persona-(roster|petnames|declarations|public-handles)|anchor-roster|active-persona|handle-book/.test(n))).toEqual([]);
-    expect(existsSync(join(faceDir(s.homes.identity, (await s.holder.faceStanding({ ordinal: 0 }))!.fcid), ".persona-roster-h0.json"))).toBe(true);
+    expect(existsSync(join(faceDir(s.homes.identity, (await s.holder.faceStanding({ ordinal: 0 }))!.custodyId), ".persona-roster-h0.json"))).toBe(true);
   });
 });
 
@@ -63,12 +63,12 @@ describe("the acting face is named per command", () => {
 });
 
 describe("each face keeps its own recognition book", () => {
-  test("a book saved for face 0 reads in face 0 and is absent in face 1; its row rests in face 0's directory", async () => {
+  test("a book saved for face 0 reads in face 0 and is absent in face 1; its entry rests in face 0's directory", async () => {
     const { seat: s } = await twoFaces();
     const book = new HandleBook();
     await saveNodeHandleBook(0, book);
-    expect(existsSync(join(faceDir(s.homes.identity, (await s.holder.faceStanding({ ordinal: 0 }))!.fcid), handleBookFile(0)))).toBe(true);
-    expect(existsSync(join(faceDir(s.homes.identity, (await s.holder.faceStanding({ ordinal: 1 }))!.fcid), handleBookFile(0)))).toBe(false);
+    expect(existsSync(join(faceDir(s.homes.identity, (await s.holder.faceStanding({ ordinal: 0 }))!.custodyId), handleBookFile(0)))).toBe(true);
+    expect(existsSync(join(faceDir(s.homes.identity, (await s.holder.faceStanding({ ordinal: 1 }))!.custodyId), handleBookFile(0)))).toBe(false);
     expect((await loadNodeHandleBook(1)).snapshot().records).toEqual([]);
   });
 });

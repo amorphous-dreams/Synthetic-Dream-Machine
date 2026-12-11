@@ -35,7 +35,7 @@ A meme moves between bags freely, or lives in several at once. Bag identity NEVE
 
 The two disk planes carry the two STATES of a meme:
 
-* ''`wikis/{slug}`'' — the LIVE wiki. The operator edits here; a live edit projects to the wiki's workspace folder under its realm root, `realms/<realm pet name>/wikis/{slug}/…` (`wikisFileToUri`), or the workspace its share row names; the daemon wiki's rests in its face's root, `faces/<pet name>/wikis/daemon/`. `wiki init` stamps no projection field on the canon row: the realm placement names the folder.
+* ''`wikis/{slug}`'' — the LIVE wiki. The operator edits here; a live edit projects to the wiki's workspace folder under its realm root, `realms/<realm pet name>/wikis/{slug}/…` (`wikisFileToUri`), or the workspace its share entry names; the daemon wiki's rests in its face's root, `faces/<pet name>/wikis/daemon/`. `wiki init` stamps no projection field on the canon tiddler: the realm placement names the folder.
 * ''`bags/{slug}`'' — the CANONICAL bag. Published content, projecting to the `/bags/{slug}/…` tree (`bagsFileToUri`).
 * ''The MOVE makes the shore.'' The operator promotes a tiddler from the live wiki to the canonical bag of the same name; the projector re-projects it `/wikis/ → /bags/` (tiddler-store canon-promotion, `wiki-layer-ontology#shore-law`). Which state holds a meme reads from its URI alone.
 
@@ -81,7 +81,7 @@ One recipe expansion serves every context. `expandRecipe(recipe)` serves as the 
 Two maps, cleanly separated — each the operator's own, never a registry of others:
 
 * ''bags'' — `bags/{slug}` → automerge url. Composable recipe pieces, each one doc, shared per the user's wish.
-* ''recipes'' — the recipe (the `#has` bag-stack) rests at `bags/catalog/recipes/<slug>`, keyed by the slug. No catalog row stands at `wikis/{slug}`: that prefix mints the wiki's slots (`wikis/{slug}/working`, `/personal`, `/draft`, `/temp`) and keys its host facets (`recipeHostFacets`), and the realm id names the wiki globally. Per-wiki layers route from the recipe.
+* ''recipes'' — the recipe (the `#has` bag-stack) rests at `bags/catalog/recipes/<slug>`, keyed by the slug. No catalog entry stands at `wikis/{slug}`: that prefix mints the wiki's slots (`wikis/{slug}/working`, `/personal`, `/draft`, `/temp`) and keys its host facets (`recipeHostFacets`), and the realm id names the wiki globally. Per-wiki layers route from the recipe.
 
 `@floor` names the shared system floor from its genesis seed. The read-face projects only seed-named records and blob descriptors as a content-addressed snapshot without Automerge history; the snapshot carries the seed CID beside its own CID. It never hands the oracle document itself across the read-face. The floor's frozen seed-derived address and no-writer rule remain owed on the Kahu Plane road. LAW THE BUILD OWES: one porch answer per Nexus names the floor CID and derived WHO board address; that Nexus's Kahu steward signs it, and a herm carries and presents it without signing it. No tender name reaches a stranger; the steward seal carries the authority (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/pronaos#/the-rung-ladder`>>).
 
@@ -90,6 +90,6 @@ Two maps, cleanly separated — each the operator's own, never a registry of oth
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/api/disk-projection#/oracle-split`>> — separates floor records from vessel pointers
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/recipe-layer-model#/one-model`>> — places system floor beneath writable recipe layers
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;MjX-8Tv4JWdSPQFs8E1BCZal_G_zHnUyweD8udDqO7s`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;1w6fJZ77Ar0QVzAjLVuG_KwCG99fN0m0kfyYBMBrKEo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -62,15 +62,15 @@ test("a routed wiki-act crosses the same presenter fence before routing", async 
   // RED today: the routed path checks only capabilities and skips the table's fence.
   await expect((dispatcher as any).runHandler(invocation(sibling))).rejects.toMatchObject({ reason: "content-mounted-only" });
   expect(routed).toEqual([mounted]);
-  // A face row that addresses no wiki acts on the session's own face (the store door reads the face it names), so a
+  // A face tiddler that addresses no wiki acts on the session's own face (the store door reads the face it names), so a
   // sibling's session routes it: the held-out realm cells feed a second face this way (CI held-out on 64b2018e0).
-  const faceRow = { requestId: "row", title: "t", action: "cabal-face", requestedBy: sibling, args: { realm: "ab".repeat(32), present: true } };
-  await expect((dispatcher as any).runHandler(faceRow)).resolves.toEqual({});
+  const faceTiddler = { requestId: "tiddler", title: "t", action: "cabal-face", requestedBy: sibling, args: { realm: "ab".repeat(32), present: true } };
+  await expect((dispatcher as any).runHandler(faceTiddler)).resolves.toEqual({});
   expect(routed).toEqual([mounted, sibling]);
   // A synced ask (not local) routes nothing, even one that claims the mounted face's own atom (Sol's read, slice 4).
   const synced = new VerbDispatcher({ daemon: composite, registry, localOf: () => false, verifier: { verify: async () => ({ ok: true }) },
     routeFn: async (invocation) => { routed.push(invocation.requestedBy); return {}; } } as never);
-  await expect((synced as any).runHandler({ ...faceRow, requestId: "row-synced", requestedBy: mounted })).rejects.toMatchObject({ reason: "content-mounted-only" });
+  await expect((synced as any).runHandler({ ...faceTiddler, requestId: "face-synced", requestedBy: mounted })).rejects.toMatchObject({ reason: "content-mounted-only" });
   expect(routed).toEqual([mounted, sibling]);
 });
 
@@ -164,7 +164,7 @@ test("RED: realm-feed stands neutral, and a sibling feeds as its own leaf throug
   expect(String((await call("realm-feed", sibling, { realm, writer: own.leaf, bond: own.bond, askSig: own.askSig }, false) as Error)?.message)).toMatch(/realm-feed-not-local/);
 });
 
-test("L2 RED: a lit sibling whose proven planes never mounted (it stands no intent door) clears no intent row, nor any other face row; CONTROL: the mounted face clears both", async () => {
+test("L2 RED: a lit sibling whose proven planes never mounted (it stands no intent door) clears no intent tiddler, nor any other face tiddler; CONTROL: the mounted face clears both", async () => {
   const { registry, ctxOf, sibling, mounted } = await standTwoFaces();
   const clear = (verb: string, presenter: string): unknown => { try { registry.admitRouted(verb, ctxOf(presenter, true) as never); return null; } catch (e) { return (e as { reason?: string }).reason; } };
   for (const verb of ["intent-issue", "intent-show", "intent-answer", "kahua-propose"]) {

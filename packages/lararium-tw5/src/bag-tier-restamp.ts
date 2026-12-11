@@ -1,16 +1,16 @@
 /**
  * bag-tier-restamp — the declare act's reach into the standing catalog.
  *
- * `lares bag declare tier=true` writes a bag's `meta.mem` on disk and nothing else; the catalog row a standing vessel
+ * `lares bag declare tier=true` writes a bag's `meta.mem` on disk and nothing else; the catalog entry a standing vessel
  * registered for that bag keeps the `cap-tier` stamp it carried at registration. A bag re-declared public -> private
  * would then stay on the floor catalog (F, signed and public) until the next registration: a confidentiality window.
- * The declare act therefore asks the standing daemon to RE-STAMP the one row, through this reactor: it reads the bag's
- * declared tier (the fs-blind `bagTier` the daemon already holds) and rewrites the row, so the catalog view routes it
+ * The declare act therefore asks the standing daemon to RE-STAMP the one entry, through this reactor: it reads the bag's
+ * declared tier (the fs-blind `bagTier` the daemon already holds) and rewrites the entry, so the catalog view routes it
  * to its half in the same change.
  *
  * Both directions re-stamp here. Only public -> private is urgent (it leaves F); private -> public fails toward the
  * face, so it would be safe to wait for the next registration, and re-stamping at once simply costs nothing.
- * A bag with no row stands unregistered: nothing to re-stamp, and the registration stamps it when it comes.
+ * A bag with no entry stands unregistered: nothing to re-stamp, and the registration stamps it when it comes.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/catalog-view
  */
@@ -40,7 +40,7 @@ export function makeRestampBagTierReactor(opts: RestampBagTierOptions): VerbReac
     const handle = await opts.catalog.handle();
     const standing = ownEntry(handle.doc()?.tiddlers, bagUrl);
     const url = tiddlerText(standing);
-    if (!standing || !url) return { bagUrl, status: "no-row" };
+    if (!standing || !url) return { bagUrl, status: "no-entry" };
     const tier = opts.bagTier(bagUrl) === "public" ? "public" : null;
     if ((plainField(standing, CATALOG_ENTRY_TIER_FIELD) ?? null) === tier) return { bagUrl, status: "unchanged", tier };
     handle.change((doc) => {

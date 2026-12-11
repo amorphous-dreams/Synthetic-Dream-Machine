@@ -8,7 +8,7 @@
  *
  * ── WHO HOLDS IT ────────────────────────────────────────────────────────────────────────────────
  * Each founder's HEARTH, the device that bears the reboot, holds one cadence key. The hearth mints it at random on
- * the device, never derived from serving or floor material, and keeps it with its next key as a `cold` row under
+ * the device, never derived from serving or floor material, and keeps it with its next key as a `cold` record under
  * the vessel key that unwraps per act. No card prints at the founding; a holder may later rotate onto a cold card
  * by its own choice.
  *

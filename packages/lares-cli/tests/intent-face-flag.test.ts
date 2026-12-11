@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-const seam = vi.hoisted(() => ({ calls: [] as Array<[string, Record<string, unknown>]>, output: { id: "intent-1", rows: [] } as Record<string, unknown> }));
+const seam = vi.hoisted(() => ({ calls: [] as Array<[string, Record<string, unknown>]>, output: { id: "intent-1", entries: [] } as Record<string, unknown> }));
 vi.mock("../src/store-door.js", () => ({
   storeVerb: async (verb: string, args: Record<string, unknown>) => {
     seam.calls.push([verb, args]);
@@ -16,7 +16,7 @@ import { parseArgs } from "../src/parse-args.js";
 const run = (...argv: string[]) => cmdIntent(parseArgs(["intent", ...argv]));
 
 describe("intent CLI face", () => {
-  beforeEach(() => { seam.calls = []; seam.output = { id: "intent-1", rows: [] }; vi.spyOn(console, "log").mockImplementation(() => {}); vi.spyOn(console, "error").mockImplementation(() => {}); });
+  beforeEach(() => { seam.calls = []; seam.output = { id: "intent-1", entries: [] }; vi.spyOn(console, "log").mockImplementation(() => {}); vi.spyOn(console, "error").mockImplementation(() => {}); });
 
   test("control: explicit h1 reaches issue; absent face reaches resolver for a sole-face positive", async () => {
     expect(await run("issue", "face-join", "face=1", `to=${"a".repeat(64)}`)).toBe(0);
@@ -35,19 +35,19 @@ describe("intent CLI face", () => {
   test("show prints a duplicate and unknown outcome count; control prints a proven zero", async () => {
     const lines: string[] = [];
     vi.spyOn(console, "log").mockImplementation((line: unknown) => { lines.push(String(line)); });
-    seam.output = { rows: [{ id: "one", status: "unknown-frontier", winner: null, duplicates: ["duplicate-cid"], voidAfterAct: ["late-cid"], outcomeCount: "unknown" }], standing: "unknown", strayAnswers: ["stray-cid"], refused: [] };
+    seam.output = { entries: [{ id: "one", status: "unknown-frontier", winner: null, duplicates: ["duplicate-cid"], voidAfterAct: ["late-cid"], outcomeCount: "unknown" }], standing: "unknown", strayAnswers: ["stray-cid"], refused: [] };
     expect(await run("show", "face=0")).toBe(0);
     expect(lines.join("\n")).toMatch(/duplicate-cid.*late-cid.*outcomes=unknown/);
     lines.length = 0;
-    seam.output = { rows: [{ id: "one", status: "open", winner: null, duplicates: [], voidAfterAct: [], outcomeCount: 0 }], standing: "stands", strayAnswers: [], refused: [] };
+    seam.output = { entries: [{ id: "one", status: "open", winner: null, duplicates: [], voidAfterAct: [], outcomeCount: 0 }], standing: "stands", strayAnswers: [], refused: [] };
     expect(await run("show", "face=0")).toBe(0);
     expect(lines.join("\n")).toMatch(/outcomes=0/);
   });
 });
 
 describe("intent CLI co-sign detail", () => {
-  beforeEach(() => { seam.calls = []; seam.output = { id: "intent-1", rows: [] }; vi.spyOn(console, "error").mockImplementation(() => {}); });
-  test("RED: ask without --detail carries none; CONTROL: --detail reaches the ask row, and answer prints the act it approves", async () => {
+  beforeEach(() => { seam.calls = []; seam.output = { id: "intent-1", entries: [] }; vi.spyOn(console, "error").mockImplementation(() => {}); });
+  test("RED: ask without --detail carries none; CONTROL: --detail reaches the ask entry, and answer prints the act it approves", async () => {
     const lines: string[] = [];
     vi.spyOn(console, "log").mockImplementation((line: unknown) => { lines.push(String(line)); });
     expect(await run("ask", "intent-1", "face=0")).toBe(0);
@@ -63,7 +63,7 @@ describe("intent CLI co-sign detail", () => {
 
 describe("intent relay CLI", () => {
   beforeEach(() => { seam.calls = []; seam.output = { enabled: false, path: null, pin: null }; vi.spyOn(console, "log").mockImplementation(() => {}); vi.spyOn(console, "error").mockImplementation(() => {}); });
-  test("RED: malformed face refuses before the door; CONTROL: enable, status and rotate select their named rows", async () => {
+  test("RED: malformed face refuses before the door; CONTROL: enable, status and rotate select their named entries", async () => {
     expect(await cmdIntentRelay(parseArgs(["intent-relay", "enable", "face=1.5"]))).toBe(1);
     expect(seam.calls).toEqual([]);
     expect(await cmdIntentRelay(parseArgs(["intent-relay", "enable", "face=1"]))).toBe(0);

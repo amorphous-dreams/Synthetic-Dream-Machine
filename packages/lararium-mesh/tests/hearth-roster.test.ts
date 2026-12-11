@@ -4,7 +4,7 @@ import { makeHandLineage } from "../src/hand-lineage.js";
 import { intentEntryCid, intentId, signIntentEntry, type IntentAudience, type SignedIntentEntry } from "../src/intent-entry.js";
 import { readIntentPlane } from "../src/intent-read.js";
 import { fixtureIntentVerbs } from "../src/intent-verbs.js";
-import { composeHearthRoster, hearthToken, planeRosterOf, renderHearthRoster, HEARTH_GRAIN, HEARTH_LANES_GAP, HEARTH_ROWS, type HearthLocalSeat, type HearthPlaneDigest } from "../src/hearth-roster.js";
+import { composeHearthRoster, hearthToken, planeRosterOf, renderHearthRoster, HEARTH_GRAIN, HEARTH_LANES_GAP, HEARTH_ENTRIES, type HearthLocalSeat, type HearthPlaneDigest } from "../src/hearth-roster.js";
 
 // The intent fold's own fixture (intent-read.test.ts): two devices, a root, one face.
 const who = async (n: number) => ({ key: await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(n)), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(n)) });
@@ -71,7 +71,7 @@ describe("hearth roster", () => {
   test("RED: the worn slot names its holders and each seat under another face; CONTROL: the floor wears none", () => {
     const roster = composeHearthRoster({ worn: 1, composed: [2], lit: [2, 1], local: seats, asker: "seat", planes: [], unread: [{ face: 2, reason: "face-not-held" }] });
     expect(roster.rotation).toEqual({ vessel: "this vessel", worn: 1, composed: [2], lit: [1, 2], holders: ["s-0a11bb02", "s-f2c7aa01"], underOther: [{ seat: "s-9c3d0e03", face: 2 }] });
-    // The operator's hand stands on the roster as an equal row: the same fields, its grain and kind named.
+    // The operator's hand stands on the roster as an equal entry: the same fields, its grain and kind named.
     expect(roster.seats.map((s) => [s.seat, s.grain, s.kind])).toEqual([["s-0a11bb02", "local", "hand"], ["s-f2c7aa01", "local", "ai"], ["s-9c3d0e03", "local", "hand"]]);
     const text = renderHearthRoster(roster).join("\n");
     expect(text).toContain("rotation: this vessel wears h1, held by s-0a11bb02 (a hand (cli)) and s-f2c7aa01 (an AI seat (seat)); composed beside it: h2; s-9c3d0e03 acts under h2");
@@ -91,7 +91,7 @@ describe("hearth roster", () => {
     expect(moved.rotation.holders).toEqual(["s-9c3d0e03"]);
   });
 
-  test("RED: each face keeps eight rows per list and the body counts the rest; CONTROL: a small house keeps every row and counts none", () => {
+  test("RED: each face keeps eight entries per list and the body counts the rest; CONTROL: a small house keeps every entry and counts none", () => {
     const atom = (n: number) => n.toString(16).padStart(64, "0");
     const big: HearthPlaneDigest = { face: 1, self: atom(1),
       far: Array.from({ length: 20 }, (_, n) => ({ atom: atom(n + 1), face: 1, self: n === 0, standing: "stands" as const, acts: n === 0 ? 1 : n, lastHeard: Array.from({ length: 12 }, (_, k) => ({ entry: "claim", cid: atom(100 + k) })) })),
@@ -99,7 +99,7 @@ describe("hearth roster", () => {
       vota: Array.from({ length: 13 }, (_, n) => ({ face: 1, intent: atom(400 + n), verb: "echo", issuer: atom(2), audience: "every", waitsOn: "outcome" as const, owedBy: null, claimed: false })) };
     const many = Array.from({ length: 11 }, (_, n) => ({ session: `${String(n).padStart(8, "0")}-0000-4000-8000-000000000000`, face: 1, hand: "cli" as const, anchor: "place" as const }));
     const r = composeHearthRoster({ worn: 1, composed: [], lit: null, local: many, asker: "hand", planes: [big], unread: [] });
-    expect(HEARTH_ROWS).toBe(8);
+    expect(HEARTH_ENTRIES).toBe(8);
     expect(r.seats.filter((s) => s.grain === "local")).toHaveLength(8);
     expect(r.seats.filter((s) => s.grain === "far")).toHaveLength(8);
     expect(r.lanes).toHaveLength(8);
@@ -107,12 +107,12 @@ describe("hearth roster", () => {
     expect(r.more).toEqual({ local: 3, far: 12, lanes: 4, vota: 5 });
     expect(r.counts).toEqual({ local: 11, far: 19, lanes: 12, vota: 13 });
     expect(r.rotation.holders).toHaveLength(8);
-    // The own atom leads the far rows, then the busiest signers; a far seat's tips stop at eight too.
+    // The own atom leads the far entries, then the busiest signers; a far seat's tips stop at eight too.
     const far = r.seats.filter((s) => s.grain === "far");
     expect(far[0]).toMatchObject({ self: true });
     expect(far[1]!.acts).toBe(19);
     expect(far[0]!.lastHeard).toHaveLength(8);
-    expect(renderHearthRoster(r)).toContain("  +12 more (each face keeps 8 rows)");
+    expect(renderHearthRoster(r)).toContain("  +12 more (each face keeps 8 entries)");
     const small = composeHearthRoster({ worn: 1, composed: [], lit: null, local: seats, asker: "hand", planes: [], unread: [] });
     expect(small.more).toEqual({ local: 0, far: 0, lanes: 0, vota: 0 });
     expect(renderHearthRoster(small).join("\n")).not.toMatch(/more \(each face/);

@@ -1,6 +1,6 @@
 /**
- * island-floor-replay — the floor's rows REACH the island's wiki through its seed: the `@floor` read-face answers its pinned rows
- * (and the live seed rows beneath them) to the composition's per-title read, and the island's seed (`readIslandSeed`) carries
+ * island-floor-replay — the floor's entries REACH the island's wiki through its seed: the `@floor` read-face answers its pinned entries
+ * (and the live seed entries beneath them) to the composition's per-title read, and the island's seed (`readIslandSeed`) carries
  * each topmost record into the engine, as a preload. Before the floor reached the
  * seed, a wiki's landing and the house palette stood readable through the composite yet never reached the engine: the worker's
  * story fell back to GettingStarted.
@@ -15,7 +15,7 @@ import { layIslandComposition } from "../src/island-recipe.js";
 import { readIslandSeed, type IslandSeed } from "../src/island-seed.js";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { GENESIS_FLOOR_TIDDLER, floorSlugs, resolveFloorIndexed } from "@lararium/mesh/floor-manifest";
-import { FLOOR_CID_FIELD, floorBagOfRows } from "@lararium/mesh/floor-bag";
+import { FLOOR_CID_FIELD, floorBagOfTiddlers } from "@lararium/mesh/floor-bag";
 import { FLOOR_BAG, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { type DocHandle } from "@lararium/mesh/automerge";
 import { type LarDoc } from "@lararium/mesh/base-doc";
@@ -40,7 +40,7 @@ const SEED_TITLE = "lar:///ha.ka.ba/bags/floor/seed-only";
 const SHADOWED = "lar:///ha.ka.ba/lares/docs/both";
 
 describe("the floor reaches the island through its seed", () => {
-  test("the seed carries the floor's rows and the unshadowed seed rows once; a seed row the floor shadows arrives as the floor's; CONTROL: no floor rows, only the seed's", async () => {
+  test("the seed carries the floor's entries and the unshadowed seed entries once; a seed entry the floor shadows arrives as the floor's; CONTROL: no floor tiddlers, only the seed's", async () => {
     const composite = new CompositeStore();
     layIslandComposition({
       composite, recipe: { wikiSlug: "floor-replay" },
@@ -48,7 +48,7 @@ describe("the floor reaches the island through its seed", () => {
         [SEED_TITLE]: { tiddler: { title: SEED_TITLE, text: "seed" } },
         [SHADOWED]: { tiddler: { title: SHADOWED, text: "seed copy" } },
       }) }],
-      floorBags: [floorBagOfRows("lares", {
+      floorBags: [floorBagOfTiddlers("lares", {
         [FLOOR_TITLE]: { tiddler: { title: FLOOR_TITLE, text: "floor", tags: ["$:/tags/lares/Landing"] } },
         [SHADOWED]: { tiddler: { title: SHADOWED, text: "floor copy" } },
       })],

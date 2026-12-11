@@ -9,7 +9,7 @@
  *     Sketch: lar:///ha.ka.ba/<design meme> · awaits <course>
  *
  * The reader lists every `packages/<pkg>/src/**` module no production source loads. Tests, fixtures, an exports-map
- * row and another sketch never count as readers (counting tests and the exports map caused the K2b misread); a
+ * entry and another sketch never count as readers (counting tests and the exports map caused the K2b misread); a
  * package barrel (`src/index.ts`) counts only where some package's production src loads that barrel (a debug
  * script or a witness reading the built barrel wires nothing). Production reaches a
  * module by an import (static, `import()`, `require()`, `new URL(…, import.meta.url)`), by a build or deploy text

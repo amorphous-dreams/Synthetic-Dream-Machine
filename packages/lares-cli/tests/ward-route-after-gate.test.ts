@@ -1,8 +1,8 @@
 /**
  * ward-route-after-gate — a co-signed ward act (a kāpae lower, the house cap, a push lei) asks its route only once the gate lets the
- * act run (row 7, S3b). The gate's judgement needs no root, so the row runs first with no route: on a face of two devices with no
- * answer it refuses `ward-awaiting-cosign` and no passphrase gets asked; where the act will run, the row's signer names
- * `ward-needs-fresh-unlock`, the route gets gathered ONCE, and the row runs again under its one-use ticket.
+ * act run (entry 7, S3b). The gate's judgement needs no root, so the entry runs first with no route: on a face of two devices with no
+ * answer it refuses `ward-awaiting-cosign` and no passphrase gets asked; where the act will run, the entry's signer names
+ * `ward-needs-fresh-unlock`, the route gets gathered ONCE, and the entry runs again under its one-use ticket.
  *
  * Reds: a two-device lower with no answer asks no route, on a standing vessel and with none standing. Controls: a one-device lower
  * asks the route once and lands under the ticket; a ward act the gate never holds (a lane share) still asks its route first.
@@ -48,7 +48,7 @@ beforeEach(() => {
   vi.mocked(openLocalSession).mockImplementation(async ({ faceRef }) => ({
     faceRef,
     act: async (act: string, args: Record<string, unknown>) => { acted.push(args); return { requestId: "r", answer: { status: "done", output: { verb: act, ...(answers.shift() ?? { lowered: true }) } } }; },
-    call: async () => { throw new Error("a face row never rides session:call"); },
+    call: async () => { throw new Error("a face entry never rides session:call"); },
     close: async () => undefined,
   }) as never);
   vi.mocked(storeDoorDirect).mockImplementation(async (verb: string, args: Record<string, unknown>) => { acted.push(args); return { verb, ...(answers.shift() ?? { lowered: true }) }; });
@@ -65,7 +65,7 @@ describe("a co-signed ward act on a standing vessel", () => {
     expect(acted[0]).not.toHaveProperty("wardRef");
   });
 
-  it("CONTROL: a lower the gate lets run asks the route once, and the row runs again under its one-use ticket", async () => {
+  it("CONTROL: a lower the gate lets run asks the route once, and the entry runs again under its one-use ticket", async () => {
     vi.mocked(udsAlive).mockResolvedValue(true);
     answers = [NEEDS, { lowered: true }];
     expect((await storeVerb("kapae-lower", { digest: "d".repeat(64), face: 0 })).output).toEqual({ lowered: true });
@@ -86,7 +86,7 @@ describe("a co-signed ward act on a standing vessel", () => {
           ? { status: "error", errorMessage: "ward-needs-fresh-unlock: ward-needs-fresh-unlock: the panel's kāpae-lower rests under the face's ward", reason: "kapae-refused" }
           : { status: "done", output: { verb: "kapae-lower", done: "kapae-lower" } } };
       },
-      call: async () => { throw new Error("a face row never rides session:call"); },
+      call: async () => { throw new Error("a face entry never rides session:call"); },
       close: async () => undefined,
     }) as never);
     expect((await storeVerb("kapae-lower", { digest: "d".repeat(64), face: 0 })).output).toEqual({ done: "kapae-lower" });
@@ -100,7 +100,7 @@ describe("a co-signed ward act on a standing vessel", () => {
     vi.mocked(openLocalSession).mockImplementation(async ({ faceRef }) => ({
       faceRef,
       act: async (_act: string, args: Record<string, unknown>) => { acted.push(args); return { requestId: "r", answer: { status: "error", errorMessage: "ward-awaiting-cosign: " + "c".repeat(64), reason: "kapae-refused" } }; },
-      call: async () => { throw new Error("a face row never rides session:call"); },
+      call: async () => { throw new Error("a face entry never rides session:call"); },
       close: async () => undefined,
     }) as never);
     await expect(storeVerb("kapae-lower", { digest: "d".repeat(64), face: 0 })).rejects.toThrow(/ward-awaiting-cosign/);
@@ -123,7 +123,7 @@ describe("a co-signed ward act on a standing vessel", () => {
 });
 
 describe("a co-signed ward act with no vessel standing", () => {
-  it("RED: a two-device lower with no answer asks no route before the row runs here", async () => {
+  it("RED: a two-device lower with no answer asks no route before the entry runs here", async () => {
     vi.mocked(udsAlive).mockResolvedValue(false);
     answers = [AWAITING];
     await expect(storeVerb("kapae-lower", { digest: "d".repeat(64) })).rejects.toThrow(/ward-awaiting-cosign/);

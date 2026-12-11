@@ -25,12 +25,12 @@ export interface StillJudgement {
 
 /**
  * Resolve once a judgement reads `complete` and the mark held still across it; throw the door's refusal for any
- * other verdict, or once `LANDING_PASSES` judgements in a row each saw the mark move. The caller writes on return,
+ * other verdict, or once `LANDING_PASSES` judgements in an entry each saw the mark move. The caller writes on return,
  * with no await between.
  */
 export async function judgeStillBeforeWrite(s: StillJudgement): Promise<void> {
   for (let pass = 0; ; pass++) {
-    if (pass === LANDING_PASSES) throw s.refuse(`the board moved through ${LANDING_PASSES} judgements in a row; nothing lands — carry the partial again.`);
+    if (pass === LANDING_PASSES) throw s.refuse(`the board moved through ${LANDING_PASSES} judgements in an entry; nothing lands — carry the partial again.`);
     const before = s.mark();
     const last = await s.judge();
     if (last.verdict !== "complete") {

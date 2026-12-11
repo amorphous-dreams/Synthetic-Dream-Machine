@@ -23,7 +23,7 @@ Verbatim scratch record `.lares-scratch/landmark-map-pr.md` (PR body, file date 
 
 <<~ ahu slot=`#/body`>>
 
-A Sol read walked the road backwards from M4 through the code at e1d801042; this carrier distills its landmarks: on-path and off-path rows, the broken L23 drop floor, L24's standing writer, the four P27 crossings, K22 against M7, the M4 primitive route and the M3 proof checklist. Full hand-back with citations: ~/.lares-scratch/reverse-walk/seats/sol-1/final.md.
+A Sol read walked the road backwards from M4 through the code at e1d801042; this carrier distills its landmarks: on-path and off-path records, the broken L23 drop floor, L24's standing writer, the four P27 crossings, K22 against M7, the M4 primitive route and the M3 proof checklist. Full hand-back with citations: ~/.lares-scratch/reverse-walk/seats/sol-1/final.md.
 
 🤖 Generated with [[Claude Code|https://claude.com/claude-code]]
 
@@ -31,6 +31,6 @@ https://claude.ai/code/session_01V63vwNsTbwswaievYNJosw
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;mmKZazhUSKZDVjLP0XVJSKwG_em5wQaBv1HxKcZXUrk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;qYTEcnvIL0UZd8c7WSVHwva82CH86KvHP9NpGIbsTFE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

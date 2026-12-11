@@ -35,16 +35,16 @@ describe("place KEL reader", () => {
     const old = foldPlaceKel([f.start.event], f.pin);
     if (held.ok && old.ok) expect(refusal(acceptPlaceHead({ aid: held.aid, seq: held.seq, headDigest: held.headDigest }, old))).toBe("rollback");
   });
-  it("surfaces both verifying fork successors and refuses a forged aid row", () => {
+  it("surfaces both verifying fork successors and refuses a forged aid record", () => {
     const f = fixture();
     const other = mintPlaceRotation({ chain: [f.start.event], coldSeed: seed(2), newSignerKey: key(8), nextColdVerifyingKey: key(9) });
     const fork = foldPlaceKel([f.start.event, f.one, other], f.pin);
     expect(refusal(fork)).toBe("fork");
     if (!fork.ok && fork.refusal === "fork") expect(fork.forks).toHaveLength(2);
     const forged = foldPlaceKel([f.start.event, { ...f.one, sig: "00".repeat(64) }], f.pin);
-    expect(forged.ok && forged.seq).toBe(0);   // a forged row never advances the head
+    expect(forged.ok && forged.seq).toBe(0);   // a forged record never advances the head
   });
-  it("a row signed by a stranger's key never blocks the lawful head, and a gap hands back the verified prefix", () => {
+  it("a record signed by a stranger's key never blocks the lawful head, and a gap hands back the verified prefix", () => {
     const f = fixture();
     const stranger = { ...f.one, reveal: key(9), next: key(9), sig: f.one.sig };   // fails its own signature: dropped as noise
     const lawful = foldPlaceKel([f.start.event, stranger, f.one], f.pin);
@@ -65,11 +65,11 @@ describe("place KEL reader", () => {
     const agreeing = foldPlaceKel([f.two, f.one, f.start.event], f.pin);
     expect(agreeing.ok && agreeing.seq).toBe(2);
     // A rotation that links to the inception (its `prev` holds) but names seq 2 breaks the cross-check: the walk descends
-    // by `prev` alone, meets the row as the inception's successor, and refuses the counter's disagreement.
+    // by `prev` alone, meets the record as the inception's successor, and refuses the counter's disagreement.
     const skewed = reseq(f.one as Extract<PlaceKelEvent, { t: "rot" }>, seed(2), 2);
     const read = foldPlaceKel([f.start.event, skewed], f.pin);
     expect(read.ok).toBe(false);
-    if (!read.ok) expect(read.verified?.seq).toBe(0);   // the verified prefix stands; the skewed row never advances it
+    if (!read.ok) expect(read.verified?.seq).toBe(0);   // the verified prefix stands; the skewed record never advances it
     // A head accepted at a position its seq does not name refuses seq-mismatch: descent finds it, the counter disagrees.
     const two = foldPlaceKel([f.start.event, f.one, f.two], f.pin);
     expect(two.ok).toBe(true);
@@ -98,9 +98,9 @@ describe("place KEL reader", () => {
     const read = foldPlaceKel(at.chain, { aid: at.start.aid });
     expect(read.ok && read.seq).toBe(PLACE_KEL_ENTRIES_PER_AID - 1);
     const past = lawful(PLACE_KEL_ENTRIES_PER_AID + 1);   // one rotation past the ceiling
-    expect(refusal(foldPlaceKel(past.chain, { aid: past.start.aid }))).toBe("too-many-rows");
+    expect(refusal(foldPlaceKel(past.chain, { aid: past.start.aid }))).toBe("too-many-entries");
   }, 240_000);
-  it("a key-holder fork flood reads the fork with bounded evidence, and unsigned or foreign rows never reach a digest walk", () => {
+  it("a key-holder fork flood reads the fork with bounded evidence, and unsigned or foreign records never reach a digest walk", () => {
     const f = fixture();
     const flood = Array.from({ length: 20 }, (_, i) =>
       mintPlaceRotation({ chain: [f.start.event], coldSeed: seed(2), newSignerKey: wideKey(700_000 + i), nextColdVerifyingKey: wideKey(800_000 + i) }));

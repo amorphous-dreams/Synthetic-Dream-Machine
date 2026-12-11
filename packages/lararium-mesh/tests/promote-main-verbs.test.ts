@@ -13,7 +13,7 @@ const D = "d".repeat(64);
 function stand() {
   const calls: string[] = [], pushed: string[] = [];
   const api = {
-    snapshot: async () => ({ wikis: [{ wiki: "daemon", shadowed: [], rows: [], waiting: [] }] }),
+    snapshot: async () => ({ wikis: [{ wiki: "daemon", shadowed: [], tiddlers: [], waiting: [] }] }),
     commit: async (w: string, d: string) => { calls.push(`commit ${w} ${d}`); }, drop: async (w: string, d: string) => { calls.push(`drop ${w} ${d}`); },
     orphan: async (w: string, d: string, x: string) => { calls.push(`orphan ${w} ${d} ${x}`); },
     raise: async (w: string, d: string) => { calls.push(`raise ${w} ${d}`); }, lower: async (w: string, d: string) => { calls.push(`lower ${w} ${d}`); },
@@ -47,11 +47,11 @@ describe("the handlers", () => {
     const out = await s.verbs["promote-refresh"]!({});
     expect(s.calls).toHaveLength(before);
     expect(s.pushed).toHaveLength(7);
-    expect(JSON.parse(s.pushed[6]!)).toEqual({ wikis: [{ wiki: "daemon", shadowed: [], rows: [], waiting: [] }] });
+    expect(JSON.parse(s.pushed[6]!)).toEqual({ wikis: [{ wiki: "daemon", shadowed: [], tiddlers: [], waiting: [] }] });
     expect(out).toMatchObject({ pushed: true });
   });
 
-  test("RED: a malformed digest refuses by name and acts on nothing; CONTROL: a refused act pushes nothing, and a missing wiki means the daemon wiki (the CLI row names none)", async () => {
+  test("RED: a malformed digest refuses by name and acts on nothing; CONTROL: a refused act pushes nothing, and a missing wiki means the daemon wiki (the CLI tiddler names none)", async () => {
     const s = stand();
     await s.verbs["promote-commit"]!({ digest: D });
     expect(s.calls).toEqual([`commit daemon ${D}`]);

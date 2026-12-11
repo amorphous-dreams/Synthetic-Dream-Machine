@@ -39,7 +39,7 @@ const seedHex = "5e".repeat(32);
 const RELEASE = {
   format: "lararium-release-manifest",
   image: { digest: `sha256:${"ab".repeat(32)}`, platforms: ["linux/amd64"] },
-  genesis: { seedCid: seedHex }, engine: { cid: cidOf("engine") }, grammar: { cid: cidOf("grammar") },
+  genesis: { seedCid: seedHex }, engine: { cid: cidOf("engine") },
 };
 
 interface Vault { readonly root: string; readonly custody: ScratchCustody }
@@ -62,15 +62,15 @@ async function vault(label: string): Promise<Vault> {
   return v;
 }
 const at = (v: Vault): void => { process.env["LAR_ROOT"] = v.root; };
-const faceRow = (v: Vault, file: string): string => {
+const faceRecord = (v: Vault, file: string): string => {
   const face = readFaceIndexSync(v.custody.homes.identity).faces[0];
-  if (!face || !("fcid" in face)) throw new Error("founding face h0 does not stand");
-  return join(v.custody.homes.identity, "faces", face.fcid, file);
+  if (!face || !("custodyId" in face)) throw new Error("founding face h0 does not stand");
+  return join(v.custody.homes.identity, "faces", face.custodyId, file);
 };
-const expectFoundingRows = (v: Vault, fingerprint: string, verifyingKey: string): void => {
-  expect(readFckCarrier(readFileSync(faceRow(v, `cofound-h0-${fingerprint}.json`)))).toBe("sealed");
+const expectFoundingEntries = (v: Vault, fingerprint: string, verifyingKey: string): void => {
+  expect(readFckCarrier(readFileSync(faceRecord(v, `cofound-h0-${fingerprint}.json`)))).toBe("sealed");
   const keyName = createHash("sha256").update(`cadence-key\n${verifyingKey.toLowerCase()}`).digest("hex").slice(0, 32);
-  expect(readFckCarrier(readFileSync(faceRow(v, `cadence-key-h0-${keyName}.bin`)))).toBe("sealed");
+  expect(readFckCarrier(readFileSync(faceRecord(v, `cadence-key-h0-${keyName}.bin`)))).toBe("sealed");
 };
 
 const nexus = (positional: string[], options: Record<string, string> = {}, flags: Record<string, boolean> = { json: true }): ParsedArgs =>
@@ -103,7 +103,7 @@ describe("lares nexus seal cofound", () => {
       const offer = JSON.parse(readFileSync(offerPath, "utf8")) as CofoundOffer;
       expect(offer.manifest.genesis).toBe(cidV1Sha256FromHex(seedHex));
       const fingerprint = offerFingerprint(offer);
-      expectFoundingRows(A, fingerprint, offer.cadence.key);
+      expectFoundingEntries(A, fingerprint, offer.cadence.key);
 
       at(B);
       const joined = await run(nexus(["join", offerPath], { out: joinPath, heard: seatFingerprint(aSeat) }));
@@ -111,7 +111,7 @@ describe("lares nexus seal cofound", () => {
       const bSeat = joined.out["data"]["seat"] as string;
       const aid = joined.out["data"]["aid"] as string;
       const joinedFile = JSON.parse(readFileSync(joinPath, "utf8")) as { cadence: { key: string } };
-      expectFoundingRows(B, fingerprint, joinedFile.cadence.key);
+      expectFoundingEntries(B, fingerprint, joinedFile.cadence.key);
 
       at(A);
       const sealed = await run(nexus(["seal", joinPath], { out: inceptionPath, heard: seatFingerprint(bSeat) }));
@@ -182,13 +182,13 @@ describe("lares nexus seal cofound", () => {
       expect(card.some((l) => /^  chair: your seat in the joint Nexus$/.test(l))).toBe(true);
       expect(card.some((l) => /^  generation: 1$/.test(l))).toBe(true);
       expect(card.some((l) => /^  charter: /.test(l)), "a fresh joint Nexus holds no charter at open").toBe(false);
-      expect(card.filter((l) => /^  (?:[0-9a-f]{4}-){5}[0-9a-f]{4}$/.test(l)).length, "the code prints in rows of six groups").toBeGreaterThan(0);
+      expect(card.filter((l) => /^  (?:[0-9a-f]{4}-){5}[0-9a-f]{4}$/.test(l)).length, "the code prints in entries of six groups").toBeGreaterThan(0);
       expect(card.some((l) => /^  confirm: /.test(l))).toBe(true);
       // The answer names the offer: as the human lines on a TTY, as the JSON answer under json=true.
       expect(opened.said.some((l) => /cofound offer → /.test(l)) || opened.out["data"]?.["path"] === offerPath).toBe(true);
       expect(existsSync(offerPath)).toBe(true);
       const offer = JSON.parse(readFileSync(offerPath, "utf8")) as CofoundOffer;
-      expectFoundingRows(A, offerFingerprint(offer), offer.cadence.key);
+      expectFoundingEntries(A, offerFingerprint(offer), offer.cadence.key);
       const aSeat = offer.seat;
 
       at(B);

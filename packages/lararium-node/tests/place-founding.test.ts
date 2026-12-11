@@ -56,7 +56,7 @@ describe("place founding", () => {
 
   test("the hearth reads the place card and the chair card", async () => {
     const r = root(); const cards: string[] = [];
-    await withLarRoot(r, () => foundHearthDirect({ ...opts(r), readBack: async (rows) => { cards.push(...rows.map((c) => c.chair)); } }));
+    await withLarRoot(r, () => foundHearthDirect({ ...opts(r), readBack: async (entries) => { cards.push(...entries.map((c) => c.chair)); } }));
     expect(cards).toContain("place");
     expect(cards.length).toBe(2);
   });

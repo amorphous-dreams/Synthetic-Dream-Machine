@@ -2,7 +2,7 @@
  * A probe is {id, verdict: granted|refused|error|skipped, detail, evidence}. A thrown platform exception is a REFUSAL
  * (name + message kept); a harness-side mismatch is an ERROR. Each group carries one NEGATIVE CONTROL, a call that
  * must fail on every browser: `control-negative: held` means it failed as it must, `broken` means it did not. A held
- * control row carries verdict "refused" (the call was refused) beside its `control-negative` field. */
+ * control line carries verdict "refused" (the call was refused) beside its `control-negative` field. */
 "use strict";
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -20,17 +20,28 @@
   const ADD = new Uint8Array([0, 0x61, 0x73, 0x6d, 1, 0, 0, 0, 1, 7, 1, 0x60, 2, 0x7f, 0x7f, 1, 0x7f, 3, 2, 1, 0, 7, 7, 1, 3, 0x61, 0x64, 0x64, 0, 0, 0x0a, 9, 1, 7, 0, 0x20, 0, 0x20, 1, 0x6a, 0x0b]);
 
   // ---- probe plumbing ----
-  const withTimeout = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(bad(`Timeout after ${ms} ms: ${what}`)), ms))]);
-  async function probe(id, fn, ms = 20000) {
+  // HELD WAITS: no clock ends a wait. Each wait names what it awaits on the page (#waits); the answer ends it, or the
+  // person ends it with "End waits" (or the next tap of the same check). An ended wait reads EndedByPerson: outcome
+  // unknown, never refused. `ms`/`totalMs` stay as performance.now() testimony and decide nothing.
+  const waiting = new Set();
+  const showWaits = () => { const el = $("waits"); if (el) el.textContent = waiting.size ? `awaiting: ${[...waiting].map((w) => w.what).join("; ")}` : ""; };
+  const held = (p, what, tag = null) => {
+    let end; const ended = new Promise((_, rej) => { end = () => rej(Object.assign(new Error(`ended by the tester while awaiting ${what}`), { name: "EndedByPerson" })); });
+    ended.catch(() => {});
+    const w = { what, tag, end }; waiting.add(w); showWaits();
+    return Promise.race([Promise.resolve(p), ended]).finally(() => { waiting.delete(w); showWaits(); });
+  };
+  const endWaits = (tag = null) => { for (const w of [...waiting]) if (tag === null || w.tag === tag) w.end(); };
+  async function probe(id, fn) {
     const s = performance.now();
     const out = { id, verdict: "granted", detail: "", evidence: {} };
     try {
-      const r = (await withTimeout(Promise.resolve().then(fn), ms, id)) ?? {};
+      const r = (await held(Promise.resolve().then(fn), id)) ?? {};
       out.detail = r.detail ?? ""; out.evidence = r.evidence ?? {};
       if (r.skipped) out.verdict = "skipped";
       else if (r.refused) out.verdict = "refused";
     } catch (e) {
-      out.verdict = e?.probeError ? "error" : "refused";
+      out.verdict = e?.name === "EndedByPerson" ? "skipped" : e?.probeError ? "error" : "refused";
       out.detail = `${e?.name ?? "Error"}: ${e?.message ?? e}`; out.evidence = { name: e?.name ?? "Error", message: String(e?.message ?? e) };
     }
     out.ms = Math.round((performance.now() - s) * 10) / 10;
@@ -64,7 +75,6 @@
   let swCall = null, swInit = OWNER_TAB ? new Error("SharedWorker deliberately not used (?owner=tab)") : null;
   const connectSW = () => { const sw = new SharedWorker("sw.js", { name: "probe-shared" }); swCall = endpoint(sw.port, deadOn(sw, "SharedWorker")); };
   if (!OWNER_TAB) { try { connectSW(); } catch (e) { swInit = e; } }
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   let knownInstanceId = null;
   if (swCall) swCall({ cmd: "ping" }).then((r) => { knownInstanceId = r.instanceId ?? null; }).catch(() => {});
   const ownerChanges = [];
@@ -75,23 +85,40 @@
   const envReady = (async () => {
     const e = { origin: location.origin, hardwareConcurrency: navigator.hardwareConcurrency ?? null, deviceMemory: navigator.deviceMemory ?? null,
       displayMode: ["standalone", "fullscreen", "minimal-ui", "browser"].find((m) => matchMedia(`(display-mode: ${m})`).matches) ?? null, wasDiscarded: document.wasDiscarded ?? null };
-    try { e.highEntropy = await withTimeout(navigator.userAgentData.getHighEntropyValues(["model", "platformVersion", "fullVersionList"]), 3000, "getHighEntropyValues"); }
+    try { e.highEntropy = await held(navigator.userAgentData.getHighEntropyValues(["model", "platformVersion", "fullVersionList"]), "getHighEntropyValues"); }
     catch (err) { e.highEntropy = { unavailable: `${err?.name}: ${err?.message}` }; }
     env = e;
   })();
 
   // ---- IndexedDB connection held by every tab, to observe version-upgrade contention ----
+  // A holder keeps its connection through versionchange so the requester sees `blocked`; the requester's blocked event,
+  // carried to every tab on "probe-ver-blocked" with the version it asks for, closes each holder of an older version
+  // (an event, never a delay). The record decides either arrival order: a holder whose versionchange lands after the
+  // announcement compares its newVersion against the highest version announced and closes at once.
   let holdVer = null;
+  const verClosers = new Map(); let verBlockedUpTo = 0;
+  const closeVerUpTo = (v) => { verBlockedUpTo = Math.max(verBlockedUpTo, v); for (const [c, nv] of [...verClosers]) if (nv <= verBlockedUpTo) c(); };
+  const onVerChange = (newVersion, close) => { if (newVersion <= verBlockedUpTo) close(); else verClosers.set(close, newVersion); };
+  let verBlockedOut = null;
+  try { const inbound = new BroadcastChannel("probe-ver-blocked"); verBlockedOut = new BroadcastChannel("probe-ver-blocked"); inbound.onmessage = (e) => closeVerUpTo(Number(e.data) || 0); } catch { /* the broadcastchannel probe says so */ }
+  const announceVerBlocked = (v) => { closeVerUpTo(v); verBlockedOut?.postMessage(v); };
   try {
     const r = indexedDB.open("probe-ver-db");
-    r.onsuccess = () => { holdVer = r.result; holdVer.onversionchange = (e) => { logEvent("idb-versionchange", { oldVersion: e.oldVersion, newVersion: e.newVersion }); setTimeout(() => { holdVer?.close(); holdVer = null; logEvent("idb-holder-closed"); }, 300); }; };
+    r.onsuccess = () => { holdVer = r.result; holdVer.onversionchange = (e) => {
+      logEvent("idb-versionchange", { oldVersion: e.oldVersion, newVersion: e.newVersion });
+      const close = () => { verClosers.delete(close); holdVer?.close(); holdVer = null; logEvent("idb-holder-closed"); };
+      onVerChange(e.newVersion, close);
+    }; };
   } catch { /* IndexedDB may be withheld; its probes say so */ }
 
   // ---- lifecycle capture ----
   const localEvents = []; let localSeq = 0;
   function logEvent(name, detail) {
     localEvents.push({ seq: ++localSeq, name, vis: document.visibilityState, detail: detail ?? null });
-    if (swCall) swCall({ cmd: "event", tab, name, detail: { vis: document.visibilityState, ...(detail ?? {}) } }).catch(() => {});
+    if (!swCall) return Promise.resolve(null);
+    const landed = swCall({ cmd: "event", tab, name, detail: { vis: document.visibilityState, ...(detail ?? {}) } });
+    landed.catch(() => {});
+    return landed;
   }
   for (const n of ["visibilitychange", "freeze", "resume"]) document.addEventListener(n, () => logEvent(n));
   window.addEventListener("pagehide", (e) => { logEvent("pagehide", { persisted: e.persisted }); if (swCall) swCall({ cmd: "bye" }).catch(() => {}); });
@@ -114,7 +141,8 @@
     g.push(await probe("session.secure-context", () => (isSecureContext ? { detail: "isSecureContext is true", evidence: { origin: location.origin } } : { refused: true, detail: "isSecureContext is false", evidence: { origin: location.origin } })));
     g.push(await probe("session.sharedworker", async () => {
       const r = unwrap(await needSW()({ cmd: "ping" }));
-      return { detail: `instance ${r.instanceId}, connectedPorts ${r.connectedPorts}`, evidence: { instanceId: r.instanceId, ownerEpoch: r.ownerEpoch, connectedPorts: r.connectedPorts, connects: r.connects, ticks: r.ticks } };
+      const e = unwrap(await held(needSW()({ cmd: "epoch" }), "the owner-lifetime Web Lock (a prior SharedWorker still holds it)"));
+      return { detail: `instance ${r.instanceId}, connectedPorts ${r.connectedPorts}, epoch ${e.epochState}`, evidence: { instanceId: r.instanceId, ownerEpoch: e.ownerEpoch, epochState: e.epochState, connectedPorts: r.connectedPorts, connects: r.connects, ticks: r.ticks } };
     }));
     g.push(await probe("session.sharedworker-module", async () => {
       const sw = new SharedWorker("sw-module.js", { type: "module", name: "probe-module" });
@@ -137,10 +165,10 @@
       const a = new BroadcastChannel("probe-bc"), b = new BroadcastChannel("probe-bc");
       const token = hex(rand(6));
       const local = new Promise((res) => { b.onmessage = (e) => res(e.data); });
+      const reached = needSW()({ cmd: "awaitBroadcast", token });
       a.postMessage(token);
       const l = await local;
-      let seen = null;
-      for (let i = 0; i < 20 && seen !== token; i++) { seen = unwrap(await needSW()({ cmd: "broadcastSeen" })).last; if (seen !== token) await new Promise((r) => setTimeout(r, 50)); }
+      const seen = unwrap(await held(reached, "the SharedWorker's BroadcastChannel to carry the token")).last;
       a.close(); b.close();
       if (l !== token) throw bad("same-page delivery failed");
       if (seen !== token) throw bad(`SharedWorker saw ${JSON.stringify(seen)}`);
@@ -171,7 +199,7 @@
       if (got !== 42) throw bad("add(20,22) = " + got);
       return { detail: "instantiateStreaming ran add(20,22) = 42", evidence: {} };
     }));
-    g.push(await probe("engine.automerge-wasm", viaDW("automerge"), 60000));
+    g.push(await probe("engine.automerge-wasm", viaDW("automerge")));
     g.push(await control("engine", () => new WebAssembly.Module(new Uint8Array([0, 1, 2, 3]))));
     return g;
   }
@@ -239,12 +267,16 @@
       const log = [];
       const hold = await new Promise((res, rej) => { const r = indexedDB.open("probe-ver-db"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
       const next = hold.version + 1;
-      hold.onversionchange = (e) => { log.push(`this tab versionchange old=${e.oldVersion} new=${e.newVersion}`); setTimeout(() => { hold.close(); log.push("this tab closed"); }, 300); };
-      await new Promise((res, rej) => {
+      hold.onversionchange = (e) => {
+        log.push(`this tab versionchange old=${e.oldVersion} new=${e.newVersion}`);
+        const close = () => { verClosers.delete(close); hold.close(); log.push("this tab closed"); };
+        onVerChange(e.newVersion, close);
+      };
+      await held(new Promise((res, rej) => {
         const r = indexedDB.open("probe-ver-db", next);
-        r.onblocked = () => log.push("requester blocked"); r.onupgradeneeded = () => log.push("requester upgradeneeded");
+        r.onblocked = () => { log.push("requester blocked"); announceVerBlocked(next); }; r.onupgradeneeded = () => log.push("requester upgradeneeded");
         r.onsuccess = () => { log.push("requester open"); r.result.close(); res(); }; r.onerror = () => rej(r.error);
-      });
+      }), "every tab to close its probe-ver-db connection");
       return { detail: log.join(" > "), evidence: { toVersion: next, order: log, sawBlocked: log.includes("requester blocked") } };
     }));
     g.push(await control("persistence", () => indexedDB.open("probe-x", 0)));
@@ -331,7 +363,7 @@
       const okSizes = results.filter((r) => r.ok), failed = results.find((r) => !r.ok);
       const evidence = { results, largestOk: okSizes.at(-1)?.bytes ?? null, firstFailure: failed ? { bytes: failed.bytes, how: failed.how } : null };
       return { detail: `largest ok ${evidence.largestOk} bytes; first failure ${failed ? `${failed.bytes} bytes (${failed.how})` : "none"}`, evidence, ...(okSizes.length ? {} : { refused: true }) };
-    }, 60000));
+    }));
     g.push(await probe("wire.subprotocol-grammar", async () => {
       const cases = [["slash-and-equals", [TOKEN, "ab/cd=="], false], ["padded-equals", [TOKEN, "abcd=="], false], ["unpadded-base64url", [TOKEN, b64u(rand(48))], true]];
       const out = [];
@@ -348,7 +380,7 @@
         const data = rand(size); const back = new Uint8Array(await roundTrip(o.ws, data)); o.ws.close();
         if (back.length !== size || (await sha(back)) !== (await sha(data))) throw bad(`echo differs (${back.length} bytes)`);
         return { detail: `${label} binary frame round-tripped`, evidence: { size } };
-      }, 60000));
+      }));
     }
     g.push(await control("wire", () => new WebSocket("ws://localhost/#fragment")));
     return g;
@@ -399,8 +431,7 @@
   async function groupLifecycle() {
     const g = [];
     g.push(await probe("lifecycle.sharedworker-event-log", async () => {
-      logEvent("run");
-      await new Promise((r) => setTimeout(r, 100));
+      await logEvent("run");
       const r = unwrap(await needSW()({ cmd: "lifecycle" }));
       return { detail: `${r.events.length} events logged, ${r.ticks} ticks`, evidence: { events: r.events.length, ticks: r.ticks } };
     }));
@@ -417,16 +448,16 @@
     return { ...counts, controls };
   }
   function render(report) {
-    const rows = $("rows"); rows.textContent = "";
+    const lines = $("lines"); lines.textContent = "";
     for (const [name, list] of Object.entries(report.groups ?? {})) {
-      const h = document.createElement("h2"); h.textContent = name; rows.append(h);
+      const h = document.createElement("h2"); h.textContent = name; lines.append(h);
       for (const p of list) {
-        const d = document.createElement("div"); d.className = "row"; d.dataset.probe = p.id;
+        const d = document.createElement("div"); d.className = "line"; d.dataset.probe = p.id;
         const id = document.createElement("span"); id.className = "id"; id.textContent = p.id;
         const v = document.createElement("span");
         v.className = "v-" + (p["control-negative"] ?? p.verdict); v.textContent = p["control-negative"] ? `control-negative: ${p["control-negative"]}` : p.verdict;
         const dt = document.createElement("span"); dt.className = "detail"; dt.textContent = p.detail;
-        d.append(id, v, dt); rows.append(d);
+        d.append(id, v, dt); lines.append(d);
       }
     }
     $("json").value = JSON.stringify(report, null, 2);
@@ -456,7 +487,7 @@
     // The interim report lands BEFORE the memory probe: a tab that dies growing memory still leaves everything else.
     $("status").textContent = "posting interim report..."; const interim = await post(report);
     $("status").textContent = "growing memory (a refused or killed tab ends the run here)...";
-    groups.engine.push(await probe("engine.memory-growth", viaDW("memoryGrow"), 60000));
+    groups.engine.push(await probe("engine.memory-growth", viaDW("memoryGrow")));
     publish(); await post(report);
     $("status").textContent = "growing memory under load (two workers hold 64 MiB each)...";
     groups.engine.push(await probe("engine.memory-growth-under-load", async () => {
@@ -465,14 +496,14 @@
         for (const l of loaders) unwrap(await l.call({ cmd: "holdMemory" }));
         const ladder = unwrap(await needDW()({ cmd: "memoryGrow" }));
         const answers = {};
-        const ask = async (name, f) => { const nonce = hex(rand(6)); try { const r = await withTimeout(f(nonce), 5000, name); answers[name] = (r.nonce ?? r.evidence?.nonce) === nonce ? "replied" : "wrong-nonce"; } catch (e) { answers[name] = `no reply (${e.name})`; } };
+        const ask = async (name, f) => { const nonce = hex(rand(6)); try { const r = await held(f(nonce), `${name} to answer its nonce under memory load`); answers[name] = (r.nonce ?? r.evidence?.nonce) === nonce ? "replied" : "wrong-nonce"; } catch (e) { answers[name] = `no reply (${e.name})`; } };
         await ask("page-sharedworker", (n) => needSW()({ cmd: "echo", nonce: n }));
         await ask("dedicated-worker", (n) => needDW()({ cmd: "ping", args: [n] }));
         await ask("load-worker-0", (n) => loaders[0].call({ cmd: "ping", args: [n] }));
         await ask("load-worker-1", (n) => loaders[1].call({ cmd: "ping", args: [n] }));
         return { detail: ladder.detail + "; " + JSON.stringify(answers), evidence: { ladder: ladder.evidence, answers, held: "2 x 64MiB" }, ...(ladder.evidence.refusal ? { refused: true } : {}) };
       } finally { loaders.forEach((l) => l.w.terminate()); }
-    }, 90000));
+    }));
     report.partial = false; publish();
     $("status").textContent = `done; interim ${interim}; final ${await post(report)}`;
     $("run").disabled = false;
@@ -481,19 +512,26 @@
   const nonces = [];
   async function lifecycleCheck() {
     await envReady;
-    // A nonce that went unanswered before the tester's NEXT tap reads "no-reply-before-next-check"; ticks never decide.
-    for (const n of nonces) if (n.final === null) n.final = n.reply ? (n.reply.instanceId !== n.baseInstanceId ? "replied-changed-instance-after-check" : "replied-after-check") : "no-reply-before-next-check";
+    // The tester's NEXT tap ends a check still awaiting its answers: its nonce reads "no-reply-before-next-check", and a
+    // reply landing after that lands nowhere (the record already closed). No tick and no clock decides.
+    endWaits("lifecycle");
+    for (const n of nonces) if (n.final === null) n.final = "no-reply-before-next-check";
     const fresh = { nonce: hex(rand(8)), baseInstanceId: lsGet("probe.firstInstanceId") ?? knownInstanceId, reply: null, final: null };
     nonces.push(fresh);
-    if (swCall) swCall({ cmd: "echo", nonce: fresh.nonce }).then((r) => { if (r.nonce === fresh.nonce) fresh.reply = { instanceId: r.instanceId, ownerEpoch: r.ownerEpoch, ticks: r.ticks }; }).catch(() => {});
-    await Promise.race([sleep(3000), new Promise((res) => { const t = setInterval(() => { if (fresh.reply) { clearInterval(t); res(); } }, 50); })]);
-    if (fresh.reply) fresh.final = fresh.reply.instanceId !== fresh.baseInstanceId ? "replied-changed-instance" : "replied";
-    const report = { ...baseReport("lifecycle"), pageEvents: localEvents.slice(), wasDiscarded: document.wasDiscarded ?? null, nonces: nonces.map((n) => ({ ...n })) };
-    try {
-      const r = unwrap(await needSW()({ cmd: "lifecycle" }));
-      const first = lsGet("probe.firstInstanceId");
-      Object.assign(report, { instanceId: r.instanceId, firstInstanceId: first, instanceChanged: first === null ? null : first !== r.instanceId, ownerEpoch: r.ownerEpoch, ticks: r.ticks, connectedPorts: r.connectedPorts, connects: r.connects, workerEvents: r.events });
-    } catch (e) { report.sharedWorkerError = `${e.name}: ${e.message}`; }
+    const report = { ...baseReport("lifecycle"), pending: true, pageEvents: localEvents.slice(), wasDiscarded: document.wasDiscarded ?? null, nonces: nonces.map((n) => ({ ...n })) };
+    lastReport = report; render(report);
+    $("status").textContent = "lifecycle: awaiting the SharedWorker's answers (tap again or End waits to report without them)";
+    const echoed = swCall ? swCall({ cmd: "echo", nonce: fresh.nonce }).then((r) => {
+      if (r.nonce !== fresh.nonce || fresh.final !== null) return;
+      fresh.reply = { instanceId: r.instanceId, ownerEpoch: r.ownerEpoch, ticks: r.ticks };
+      fresh.final = fresh.baseInstanceId !== null && r.instanceId !== fresh.baseInstanceId ? "replied-changed-instance" : "replied";
+    }) : Promise.resolve();
+    const read = Promise.resolve().then(() => needSW()({ cmd: "lifecycle" })).then((raw) => {
+      const r = unwrap(raw); const first = lsGet("probe.firstInstanceId");
+      Object.assign(report, { instanceId: r.instanceId, firstInstanceId: first, instanceChanged: first === null ? null : first !== r.instanceId, ownerEpoch: r.ownerEpoch, epochState: r.epochState, ticks: r.ticks, connectedPorts: r.connectedPorts, connects: r.connects, workerEvents: r.events });
+    });
+    try { await held(Promise.all([echoed, read]), "the SharedWorker's lifecycle answers", "lifecycle"); } catch (e) { report.sharedWorkerError = `${e.name}: ${e.message}`; }
+    report.pending = false; report.nonces = nonces.map((n) => ({ ...n }));
     report.visibility = document.visibilityState; report.totalMs = Math.round(performance.now() - t0);
     lastReport = report; render(report);
     $("status").textContent = `lifecycle: ${await post(report)}`;
@@ -525,20 +563,23 @@
       const evidence = { prfEnabled, ...provider, sameSaltEqual, differentSaltDiffers, firstPlusSecond: pair };
       if (!sameSaltEqual || !differentSaltDiffers) return { refused: true, detail: `prf outputs: sameSaltEqual=${sameSaltEqual} differentSaltDiffers=${differentSaltDiffers}`, evidence };
       return { detail: "prf enabled; same salt twice equal; different salt differs", evidence };
-    }, 180000)];
+    })];
     const report = { ...baseReport("passkey"), groups: { custody: list } };
     report.summary = summarize(report.groups); lastReport = report; render(report);
     $("status").textContent = `passkey: ${await post(report)}`;
   }
 
   // ---- owner death ----
+  // The old instance's end arrives as its instance lock: the browser grants "probe-instance-<id>" once that agent ends.
+  // Then one connect, one ping, one epoch read; the report compares the records (instance id, epoch) and never retries.
   async function reconnect(oldId) {
-    let last = null;
-    for (let i = 0; i < 15; i++) {
-      try { connectSW(); last = unwrap(await withTimeout(swCall({ cmd: "ping" }), 3000, "reconnect ping")); if (last.instanceId !== oldId) return { replaced: true, instanceId: last.instanceId, ownerEpoch: last.ownerEpoch, connectedPorts: last.connectedPorts }; } catch (e) { last = { error: `${e.name}: ${e.message}` }; }
-      await sleep(250);
-    }
-    return { replaced: false, last };
+    try {
+      await held(navigator.locks.request(`probe-instance-${oldId}`, () => undefined), `SharedWorker ${oldId} to end (its instance lock)`);
+      connectSW();
+      const r = unwrap(await held(swCall({ cmd: "ping" }), "the new SharedWorker's ping"));
+      const e = unwrap(await held(swCall({ cmd: "epoch" }), "the owner-lifetime Web Lock (the prior SharedWorker still holds it)"));
+      return { replaced: r.instanceId !== oldId, instanceId: r.instanceId, ownerEpoch: e.ownerEpoch, epochState: e.epochState, connectedPorts: r.connectedPorts };
+    } catch (err) { return { replaced: false, last: { error: `${err.name}: ${err.message}` } }; }
   }
   const ownerBc = new BroadcastChannel("probe-owner");
   ownerBc.onmessage = async (e) => {
@@ -549,13 +590,14 @@
   };
   async function killOwner() {
     await envReady;
-    const before = unwrap(await needSW()({ cmd: "ping" }));
-    await needSW()({ cmd: "kill" }).catch(() => {});
+    const before = { ...unwrap(await needSW()({ cmd: "ping" })), ...unwrap(await held(needSW()({ cmd: "epoch" }), "the owner-lifetime Web Lock (a prior SharedWorker still holds it)")) };
+    // Fire and move on: the instance lock, never the kill reply, tells this tab the worker ended.
+    needSW()({ cmd: "kill" }).catch(() => {});
     ownerBc.postMessage({ type: "owner-killed", from: tab, oldId: before.instanceId, oldEpoch: before.ownerEpoch });
     const after = await reconnect(before.instanceId);
     ownerChanges.push({ oldInstanceId: before.instanceId, oldEpoch: before.ownerEpoch, ...after });
     const report = { ...baseReport("owner-death"), before: { instanceId: before.instanceId, ownerEpoch: before.ownerEpoch, connectedPorts: before.connectedPorts }, after,
-      instanceChanged: after.replaced, epochAdvanced: after.replaced ? after.ownerEpoch > before.ownerEpoch : null };
+      instanceChanged: after.replaced, epochAdvanced: after.replaced && after.epochState === "counted" ? after.ownerEpoch > before.ownerEpoch : null };
     lastReport = report; render(report); $("status").textContent = `owner-death: ${await post(report)}`;
   }
 
@@ -586,6 +628,7 @@
   $("run").addEventListener("click", () => { run().catch((e) => { $("status").textContent = `run failed: ${e.name}: ${e.message}`; $("run").disabled = false; }); });
   $("lifecycle").addEventListener("click", () => { lifecycleCheck(); });
   $("passkey").addEventListener("click", () => { passkey(); });
+  $("end-waits").addEventListener("click", () => endWaits());
   $("copy").addEventListener("click", async () => { try { await navigator.clipboard.writeText($("json").value); } catch { $("json").select(); document.execCommand("copy"); } });
   window.__probe = { get report() { return lastReport; }, tab };
 })();

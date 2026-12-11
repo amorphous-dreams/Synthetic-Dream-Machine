@@ -39,6 +39,7 @@ function standHost() {
       connectionState: { getSnapshot: () => ({ status: "local" }), subscribe: () => () => undefined },
       activeWikiId: "w", wikiDocUrl: "automerge:w", floorDocUrl: "automerge:o",
       faceProviders: { lit: async () => undefined, drop: async () => undefined },
+      pool: { waitRoad: () => [], onWaitsMoved: () => () => undefined },   // the wait board hears the lit vessel's island pool
       floorStatus: async () => ({ ok: false, refusal: "floor-no-nexus", detail: "no Nexus AID is known for this hearth" }),
       flush: async () => undefined, close: async () => undefined,
     };

@@ -107,7 +107,7 @@ describe("a verb's answer reads off the outcome ledger in the answer store", () 
 
 // ── the outcome ledger diet (steps 1 and 2) ──────────────────
 //
-// These proofs run the island's own `writeOutcome` behind the door: the verdict row lands in the answer store and the
+// These proofs run the island's own `writeOutcome` behind the door: the verdict entry lands in the answer store and the
 // whole answer in its answer ring, exactly as a vessel's island writes them.
 
 type Placed = { requestId: string; verb: string; args: Record<string, unknown>; requestedBy: string; effectKey?: string; face?: string };
@@ -134,7 +134,7 @@ async function doorOver(s: ReturnType<typeof stand>, control: CompositeStore, is
 }
 
 describe("step 1 — reads leave the ledger alone", () => {
-  test("RED: a read leaves no receipt and no outcome row; the same id with the same input answers the held answer and places nothing; a changed input refuses by name", async () => {
+  test("RED: a read leaves no receipt and no outcome entry; the same id with the same input answers the held answer and places nothing; a changed input refuses by name", async () => {
     const s = stand();
     let placed = 0;
     const door = await doorOver(s, s.control, (o) => { placed += 1; setTimeout(() => { void islandConcludes(s.control, o, { now: "heron-day" }); }, 20); });
@@ -144,7 +144,7 @@ describe("step 1 — reads leave the ledger alone", () => {
       expect(first["status"], JSON.stringify(first)).toBe("done");
       expect(JSON.stringify(first["results"])).toContain("heron-day");
       expect(await titlesUnder(s.control, RECEIPT_TITLES), "no receipt title").toEqual([]);
-      expect(await titlesUnder(s.control, OUTCOME_URI_PREFIX), "no outcome row").toEqual([]);
+      expect(await titlesUnder(s.control, OUTCOME_URI_PREFIX), "no outcome entry").toEqual([]);
       // SAME ID, SAME DIGEST: the held answer reads back; the island hears nothing.
       const again = await send(door.socketPath, read);
       expect(again["status"]).toBe("done");
@@ -199,7 +199,7 @@ describe("step 1 — reads leave the ledger alone", () => {
     } finally { await door.close(); }
   });
 
-  test("RED: a read whose change report comes back non-empty lands a verdict row after the fact, and the seat says read-verb-wrote; CONTROL: a write keeps its row, and neither rests a receipt", async () => {
+  test("RED: a read whose change report comes back non-empty lands a verdict entry after the fact, and the seat says read-verb-wrote; CONTROL: a write keeps its entry, and neither rests a receipt", async () => {
     const s = stand();
     const door = await doorOver(s, s.control, (o) => { setTimeout(() => { void islandConcludes(s.control, o, { now: "x" }, o.verb === "ddate" ? { "doc-it-wrote": ["head-1"] } : {}); }, 20); });
     try {
@@ -207,7 +207,7 @@ describe("step 1 — reads leave the ledger alone", () => {
       expect(wrote["status"]).toBe("done");
       expect(await titlesUnder(s.control, OUTCOME_URI_PREFIX)).toEqual([`${OUTCOME_URI_PREFIX}read-wrote`]);
       expect(door.lines.some((line) => line.includes("read-verb-wrote") && line.includes("ddate"))).toBe(true);
-      // CONTROL: a verb outside the read set leaves its verdict row as before.
+      // CONTROL: a verb outside the read set leaves its verdict entry as before.
       const write = await send(door.socketPath, { verb: "get", args: {}, requestedBy: "did:key:test-operator", requestId: "write-1" });
       expect(write["status"]).toBe("done");
       expect(await titlesUnder(s.control, RECEIPT_TITLES)).toEqual([]);
@@ -216,11 +216,11 @@ describe("step 1 — reads leave the ledger alone", () => {
   });
 });
 
-describe("step 2 — the verdict row stays, the answer rides the ring", () => {
-  const rowOf = async (s: ReturnType<typeof stand>, requestId: string): Promise<Record<string, unknown>> =>
+describe("step 2 — the verdict entry stays, the answer rides the ring", () => {
+  const entryOf = async (s: ReturnType<typeof stand>, requestId: string): Promise<Record<string, unknown>> =>
     JSON.parse(JSON.stringify((await s.control.get(`${OUTCOME_URI_PREFIX}${requestId}`))?.tiddler ?? null)) as Record<string, unknown>;
 
-  test("RED: the verdict row holds no results and the live answer rides whole; once the ring lets the body go, a re-ask answers done + result-sha256 + a released body and places nothing", async () => {
+  test("RED: the verdict entry holds no results and the live answer rides whole; once the ring lets the body go, a re-ask answers done + result-sha256 + a released body and places nothing", async () => {
     const s = stand();
     let placed = 0;
     const write = { verb: "get", args: { n: 1 }, requestedBy: "did:key:test-operator", requestId: "diet-1" };
@@ -229,8 +229,8 @@ describe("step 2 — the verdict row stays, the answer rides the ring", () => {
       const live = await send(door.socketPath, write);
       expect(live["status"], JSON.stringify(live)).toBe("done");
       expect(JSON.stringify(live["results"]), "the live answer rides whole").toContain("private-heron");
-      const stored = JSON.stringify(await rowOf(s, "diet-1"));
-      expect(stored, "the verdict row holds no body").not.toContain("private-heron");
+      const stored = JSON.stringify(await entryOf(s, "diet-1"));
+      expect(stored, "the verdict entry holds no body").not.toContain("private-heron");
       expect(stored).not.toContain("results");
       expect(stored).not.toContain("touched");
       expect(stored).not.toContain("\"cause\"");
@@ -240,7 +240,7 @@ describe("step 2 — the verdict row stays, the answer rides the ring", () => {
       // While the ring holds it, a re-ask reads the body whole, with no second placement.
       const again = await send(door.socketPath, write);
       expect(JSON.stringify(again["results"])).toContain("private-heron");
-      // THE RING LETS THE BODY GO (its bound): the verdict row answers, the body released by its measure.
+      // THE RING LETS THE BODY GO (its bound): the verdict entry answers, the body released by its measure.
       answerRingOf(s.control).clear();
       const reasked = await send(door.socketPath, write);
       expect(reasked["status"], JSON.stringify(reasked)).toBe("done");
@@ -255,13 +255,13 @@ describe("step 2 — the verdict row stays, the answer rides the ring", () => {
     } finally { await door.close(); }
   });
 
-  test("RED: a visit's verdict row carries the flag and no body: once the ring lets go the re-ask reads withheld, never a released hash", async () => {
+  test("RED: a visit's verdict entry carries the flag and no body: once the ring lets go the re-ask reads withheld, never a released hash", async () => {
     const s = stand();
     const visit = { verb: "get", args: { target: 1 }, requestedBy: "did:key:test-operator", requestId: "diet-visit" };
     const door = await doorOver(s, s.control, (o) => { setTimeout(() => { void islandConcludes(s.control, o, { visit: true, face: 1, tiddler: { text: "sibling-secret" } }); }, 20); });
     try {
       expect(JSON.stringify(await send(door.socketPath, visit))).toContain("sibling-secret");
-      expect(JSON.stringify(await rowOf(s, "diet-visit"))).not.toContain("sibling-secret");
+      expect(JSON.stringify(await entryOf(s, "diet-visit"))).not.toContain("sibling-secret");
       answerRingOf(s.control).clear();
       const reasked = await send(door.socketPath, visit);
       expect(reasked["status"]).toBe("done");
@@ -271,7 +271,7 @@ describe("step 2 — the verdict row stays, the answer rides the ring", () => {
     } finally { await door.close(); }
   });
 
-  test("RED: a restart begins with an empty answer home: a fresh store holds no row and no body for an id the last life answered", async () => {
+  test("RED: a restart begins with an empty answer home: a fresh store holds no entry and no body for an id the last life answered", async () => {
     const s = stand();
     await islandConcludes(s.control, { requestId: "diet-life", verb: "get", args: {}, requestedBy: "did:key:test-operator" }, { body: "private-heron" });
     expect(await s.control.get(`${OUTCOME_URI_PREFIX}diet-life`)).not.toBeNull();
@@ -280,7 +280,7 @@ describe("step 2 — the verdict row stays, the answer rides the ring", () => {
     expect(answerRingOf(nextLife).get("diet-life")).toBeNull();
   });
 
-  test("RED: the main thread's own ask (`askIslandVerb`) settles on the answer in the ring: a ledgered verb past its bare verdict row, and a read that lands no row at all", async () => {
+  test("RED: the main thread's own ask (`askIslandVerb`) settles on the answer in the ring: a ledgered verb past its bare verdict entry, and a read that lands no entry at all", async () => {
     const s = stand();
     const within = <T,>(p: Promise<T>): Promise<T> => Promise.race([p, new Promise<never>((_, reject) => setTimeout(() => reject(new Error("the ask never settled on the answer")), 3_000))]);
     const ledgered = askIslandVerb({
@@ -294,6 +294,6 @@ describe("step 2 — the verdict row stays, the answer rides the ring", () => {
       placeVerb: (o) => { setTimeout(() => { void islandConcludes(s.control, o as Placed, { wikis: 3 }); }, 20); },
     });
     expect(await within(read.answer)).toEqual({ wikis: 3 });
-    expect(await titlesUnder(s.control, OUTCOME_URI_PREFIX), "the read landed no row").toEqual([`${OUTCOME_URI_PREFIX}ask-ledgered`]);
+    expect(await titlesUnder(s.control, OUTCOME_URI_PREFIX), "the read landed no entry").toEqual([`${OUTCOME_URI_PREFIX}ask-ledgered`]);
   });
 });

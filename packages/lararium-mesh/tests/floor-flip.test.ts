@@ -1,6 +1,6 @@
 /**
  * floor-flip (3c, follow-lei S1) — a mount loads its plugin set from the floor it stands on, never from the founding record's own
- * blob rows. The floor resolves whole for its plugins (the offering verified, every required id present, every blob re-hashed);
+ * blob entries. The floor resolves whole for its plugins (the offering verified, every required id present, every blob re-hashed);
  * the engine stays island-supplied under a mount check (the island's core folds to the floor's `engine`). A floor that does not
  * resolve, or whose engine moved, serves the island's set and names why; no floor named serves the island quietly.
  */
@@ -32,7 +32,7 @@ const EXTRA = blob("$:/plugins/operator/extra", "extra-1", "plugin");
 const island: Record<string, LarBlobEntry> = Object.fromEntries([CORE, GRAMMAR, HOUSE, BASE].map((b) => [b.id, b]));
 
 const provenance = { source: "https://example.test", commit: "0".repeat(40), path: "p.json", licence: "MIT" };
-const offer = (rows: readonly LarBlobEntry[]) => signFloorOffering({ seed: new Uint8Array(32).fill(7), blobs: rows.map((b) => ({ id: b.id, version: b.version, sha256: b.sha256, provenance })) });
+const offer = (entries: readonly LarBlobEntry[]) => signFloorOffering({ seed: new Uint8Array(32).fill(7), blobs: entries.map((b) => ({ id: b.id, version: b.version, sha256: b.sha256, provenance })) });
 const SAME = await offer([GRAMMAR, HOUSE, BASE]);
 const NEWER = await offer([GRAMMAR, HOUSE2, BASE, EXTRA]);
 const SHORT = await offer([HOUSE, BASE]);

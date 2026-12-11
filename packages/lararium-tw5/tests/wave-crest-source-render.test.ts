@@ -14,7 +14,7 @@ describe.skipIf(wikiSkip)(`wave crest source window${skipNote}`, () => {
     ] });
     const html = engine.wiki.renderTiddler("text/html", "probe");
     expect(html).toContain("<pre><code>");
-    expect(html).toContain("// &gt;0 = too slow");
+    expect(html).toContain("w.count &lt;= limits.count");
     expect(html).toContain("`WaveLanding`");
     expect(html).not.toContain("<em>");
   });

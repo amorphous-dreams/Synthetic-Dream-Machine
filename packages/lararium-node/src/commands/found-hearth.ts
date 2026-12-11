@@ -17,7 +17,7 @@
  *
  * ── A RESTORE AS PERSONA ZERO ───────────────────────────────────────────────────────────────────
  * With `restore` (a face's backup bundle, its body still sealed, and its bundle key), step 2 lands THAT face's root
- * at h0 through the one restore (its commit row, its checks, its provisional mark) in place of a fresh root; step 3
+ * at h0 through the one restore (its commit entry, its checks, its provisional mark) in place of a fresh root; step 3
  * seats a fresh seed charter over it, with a fresh chair the restored face holds; step 4 lights it bound to that
  * charter's AID. A bundle carries no seat key, so the lost hearth's chair carries no authority here. A founding that
  * stopped part way resumes only its own root: a root that differs at h0 refuses, and nothing mints over it
@@ -261,7 +261,7 @@ export async function runFoundHearth(opts: FoundHearthOptions): Promise<FoundHea
   const body = await asFounding(() => openRestoreBody(restore.sealedBody, restore.bundleKey));
   const held = (await listPersonaRosterLines()).find((l) => l.handleIndex === 0);
   if (pending === null && held?.verifyingKey === body.root.verifyingKey) {
-    // AN EARLIER RUN OF THIS SAME FOUNDING LANDED THE FACE: its pending row left only once the face lit, so the
+    // AN EARLIER RUN OF THIS SAME FOUNDING LANDED THE FACE: its pending entry left only once the face lit, so the
     // charter and the face stand, and each step answers what it already wrote.
     const charter = await seed();
     const face = await light();

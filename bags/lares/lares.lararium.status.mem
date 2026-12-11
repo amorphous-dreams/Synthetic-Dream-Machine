@@ -24,7 +24,7 @@ The pins layer as TiddlyWiki stacks layers, so the asker's context picks: the ho
 
 The keys line names the act keywords a call may name (`keys: get= put= delete= rename= filter= act= rite= bag= …`); the full door list moved behind `lares help`.
 
-The two dials read as the `set` panel reads them (lar:///ha.ka.ba/lares/api/noosphere-boot #/set-and-setting): `mu` the lens, its cells below naming each view and the door it runs until the carriers of the next landings fold them into one call; `aperture` the range, defaulting to `beat`. The terminal's own door walks the views; these rows stand as its testimony.
+The two dials read as the `set` panel reads them (lar:///ha.ka.ba/lares/api/noosphere-boot #/set-and-setting): `mu` the lens, its cells below naming each view and the door it runs until the carriers of the next landings fold them into one call; `aperture` the range, defaulting to `beat`. The terminal's own door walks the views; these cells stand as its testimony.
 
 <<~/ahu>>
 
@@ -130,6 +130,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;zwf-byI1kOHM9uYZQ26gVcb8Aa1bX5-hyVHQieVuTMo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;bBpobKt6TrgDfUmGwYsNFuXXOofjIjR9mmR8kkQD4-k`>>
 
 <<^ code=`&#x0004;` to=`?`>>

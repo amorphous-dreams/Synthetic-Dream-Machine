@@ -7,7 +7,7 @@
  */
 
 /**
- * Island → vessel: one verb ANSWER the daemon island's answer store took (`answerStore`): an outcome's verdict row, or
+ * Island → vessel: one verb ANSWER the daemon island's answer store took (`answerStore`): an outcome's verdict entry, or
  * the effect index beside a done one. The vessel holds it in its own answer store for the caller that waits on it;
  * nothing rests.
  */

@@ -30,15 +30,15 @@ function rig(paceMs?: number) {
 describe("a boot step names what it waits on", () => {
   test("the entry line lands before the work runs; the landing line carries the span and the count", async () => {
     const r = rig();
-    let release!: (rows: number) => void;
-    const landed = r.wait("face-catalog", "the sealed catalog's hydration", () => new Promise<number>((resolve) => { release = resolve; }), (rows) => `${rows} row(s)`);
+    let release!: (entries: number) => void;
+    const landed = r.wait("face-catalog", "the sealed catalog's hydration", () => new Promise<number>((resolve) => { release = resolve; }), (entries) => `${entries} entry(s)`);
     expect(r.lines).toEqual(["[boot] face-catalog: awaits the sealed catalog's hydration"]);
     r.advance(15_012);
     release(41);
     expect(await landed).toBe(41);
     expect(r.lines).toEqual([
       "[boot] face-catalog: awaits the sealed catalog's hydration",
-      "[boot] face-catalog: stood in 15012ms (41 row(s))",
+      "[boot] face-catalog: stood in 15012ms (41 entry(s))",
     ]);
     expect(r.armed()).toBe(false);
   });
@@ -98,7 +98,7 @@ describe("the boot lines in the shore log and beside the milestones", () => {
   const lines = [
     bootAwaitsLine("face-catalog", "the sealed catalog's hydration through the daemon island's holder"),
     bootStillLine("face-catalog", "the sealed catalog's hydration through the daemon island's holder", 2, BOOT_PACE_MS),
-    bootStoodLine("face-catalog", 15_012, "41 row(s)"),
+    bootStoodLine("face-catalog", 15_012, "41 entry(s)"),
   ];
 
   test("every line of one step files under one event, at info", () => {

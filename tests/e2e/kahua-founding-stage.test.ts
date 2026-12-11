@@ -75,8 +75,8 @@ describe.skipIf(!stagedTarget || !built)("the founding pins the face's kahua sta
     // `vessel lay` reads the canon source, which a scratch LAR_ROOT holds empty, and the
     // fleet bag projects under its own bag id (`bags/kahua`), never a folder of its own beside the face root. A write to each layer drives
     // its projection; the face rides the folder name alone.
-    const source = join(hearth!.root, "stage-row.mem");
-    const uri = "lar:///ha.ka.ba/kahua/memory/kahua-founding-stage-row";
+    const source = join(hearth!.root, "stage-tiddler.mem");
+    const uri = "lar:///ha.ka.ba/kahua/memory/kahua-founding-stage-tiddler";
     writeFileSync(source, `<<^ code=\`&#x0001;\` from=\`?\` to=\`${uri}\`>>\n<<^ code=\`&#x0002;\`>>\n\n\`\`\`toml meta\nuri-path = "${uri.slice("lar:///".length)}"\n\`\`\`\n\n! A stage meme\n\n<<^ code=\`&#x0003;\`>>\n\n<<^ code=\`&#x0004;\` to=\`?\`>>\n`);
     const put = await hearth!.cli(["put", `title=${uri}`, "recipe=default", `file=${source}`, "json=true"]);
     expect(put.json?.["ok"], said(put)).toBe(true);
@@ -85,17 +85,17 @@ describe.skipIf(!stagedTarget || !built)("the founding pins the face's kahua sta
       const data = event.data as Record<string, unknown>;
       return data["bagId"] === "lar:///ha.ka.ba/wikis/daemon/working" && data["path"] === daemonWikiDir(hearth!.root);
     } }, { budgetMs: 60_000 });
-    // A lift names a STAGED row: the body lands in the face's local canon (bags/daemon-<F>) first, and the lift names its digest.
-    const staged = await hearth!.cli(["kahua", "stage", "rites/founding-stage-row", "text=the stage stands"]);
+    // A lift names a STAGED entry: the body lands in the face's local canon (bags/daemon-<F>) first, and the lift names its digest.
+    const staged = await hearth!.cli(["kahua", "stage", "rites/founding-stage-tiddler", "text=the stage stands"]);
     expect(staged.code, said(staged)).toBe(0);
     const digest = (JSON.parse(staged.stdout.trim().split("\n").pop() ?? "{}") as { digest: string }).digest;
-    const lift = await hearth!.cli(["kahua", "lift", "rites/founding-stage-row", `digest=${digest}`, "taint=none", `sources=${JSON.stringify([{ title: uri, revision: "r1" }])}`]);
+    const lift = await hearth!.cli(["kahua", "lift", "rites/founding-stage-tiddler", `digest=${digest}`, "taint=none", `sources=${JSON.stringify([{ title: uri, revision: "r1" }])}`]);
     expect(lift.code, said(lift)).toBe(0);
     await expectEntry(hearth!, { kind: "bag-projected", match: (event) => {
       const data = event.data as Record<string, unknown>;
       return data["bagId"] === KAHUA_BAG && data["path"] === kahuaStageDir(hearth!.root);
     } }, { budgetMs: 60_000 });
-    expect(existsSync(join(daemonWikiDir(hearth!.root), "ha.ka.ba/kahua/memory/kahua-founding-stage-row.mem"))).toBe(true);
+    expect(existsSync(join(daemonWikiDir(hearth!.root), "ha.ka.ba/kahua/memory/kahua-founding-stage-tiddler.mem"))).toBe(true);
     expect(existsSync(kahuaStageDir(hearth!.root))).toBe(true);
     // CONTROL (placement over patterns): the daemon wiki's mirrors stand in the worn face's root alone, `faces/<pet name>/wikis/daemon`
     // and `faces/<pet name>/bags/daemon`; the daemon document and the control document name no mirror, so neither the tracked-shape

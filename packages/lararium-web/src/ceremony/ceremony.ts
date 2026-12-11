@@ -27,7 +27,7 @@ function refuse(refusal: string): void {
   $("ceremony-form").hidden = true;
 }
 
-/** The card leaves the document as the ask settles: no code row stays painted. */
+/** The card leaves the document as the ask settles: no code record stays painted. */
 function unpaintCard(): void {
   const card = document.getElementById("ceremony-card");
   if (card) { card.textContent = ""; card.hidden = true; }
@@ -49,17 +49,18 @@ function paint(ask: CeremonyAsk, port: MessagePort): void {
       : ask.kind === "bind-first" ? "Bind a passphrase to this browser before it holds a face's secrets. Keep it: nothing here recovers it."
         : ask.kind === "ward" ? ask.words || `Enter this face's passphrase for one ward act (${ask.act}).`
           : ask.kind === "card" ? ask.words
+          : ask.kind === "hand" ? ask.words || `Enter your passphrase to run one hand act (${ask.act}). It runs this act alone.`
           : "Enter this browser's passphrase to clear it. Its secrets will then rest in the clear in this browser's storage.";
   $("ceremony-face").textContent = ask.face ?? "this browser";
   $("ceremony-digest").textContent = ask.digest;
-  // A CARD ASK paints its card for the person to copy onto paper; the typed code rows answer it. No other ask paints one.
+  // A CARD ASK paints its card for the person to copy onto paper; the typed code records answer it. No other ask paints one.
   const card = $("ceremony-card");
   card.textContent = ask.kind === "card" ? (ask.card ?? []).join("\n") : "";
   card.hidden = ask.kind !== "card";
   const pass = $("ceremony-pass") as HTMLInputElement;
   const again = $("ceremony-again") as HTMLInputElement;
   pass.autocomplete = ask.kind === "bind-first" ? "new-password" : ask.kind === "card" ? "off" : "current-password";
-  pass.placeholder = ask.kind === "card" ? "the three code rows" : "";
+  pass.placeholder = ask.kind === "card" ? "the three code records" : "";
   again.required = ask.kind === "bind-first";
   again.hidden = ask.kind !== "bind-first";
   const passkey = $("ceremony-passkey") as HTMLButtonElement;
@@ -157,7 +158,19 @@ function standReset(askId: string): void {
         form.hidden = true;
         // A database another tab holds open names itself on the document (`data-reset-waits`) until its delete lands.
         const waits = (database: string | null): void => { if (database === null) delete document.body.dataset["resetWaits"]; else document.body.dataset["resetWaits"] = database; };
-        return burnPlace({ ...ambientResetEnv(signal, say), waits }, askId, gatePass).then(
+        // A wait the person may end shows its act beside the words (`data-reset-word`), and leaves once the wait ends on its own.
+        const askWord = (offer: string, withdraw: AbortSignal): Promise<void> => new Promise<void>((resolve, reject) => {
+          const act = document.createElement("button");
+          act.type = "button";
+          act.dataset["resetWord"] = offer;
+          act.textContent = offer;
+          const gone = (): void => { act.remove(); reject(new Error("the wait ended on its own")); };
+          act.addEventListener("click", () => { withdraw.removeEventListener("abort", gone); act.remove(); resolve(); }, { once: true });
+          if (withdraw.aborted) { gone(); return; }
+          withdraw.addEventListener("abort", gone, { once: true });
+          $("ceremony-state").after(act);
+        });
+        return burnPlace({ ...ambientResetEnv(signal, say), waits, askWord }, askId, gatePass).then(
           (report) => done(`This browser's vessel stands at its anon floor again (${String(report.databases.length)} store(s) burned). Every tab of this site boots afresh. This window closes.`),
           (err: unknown) => {
             // The ask left the record while this window stood (the page withdrew it, or another window settled it): nothing burned.

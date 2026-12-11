@@ -1,6 +1,6 @@
 /**
  * The sigil tiddlers write the kupono grammar: every call a NAMED, TICKED value, and no arrow between
- * two values. (Train Q, row Q5.)
+ * two values. (Train Q, entry Q5.)
  *
  * ── WHAT THE SHELF PROMISES ─────────────────────────────────────────────────────────────────────
  * The tiddlers under `tiddlers/sigil-*.tid` are the SOURCE of the grammar: their `lar-*pattern` fields
@@ -17,7 +17,7 @@
  *   · no worked specimen in a comment keeps a quoted value or an arrow between values;
  *   · `sigil-set.tid` fires `lares=`, and `sigil-lares.tid` stands as the house's own stage direction. The burn
  *     (no retired name keeps a tiddler) rides `seed-kupono-cut`, which reads the retired names off the
- *     canon row at grammar-watch#/the-kupono-cut; this file keeps no list of them.
+ *     canon entry at grammar-watch#/the-kupono-cut; this file keeps no list of them.
  *
  * CONTROLS ride beside each law: the OLD arrow forms fail the NEW patterns, a known-good existing
  * pattern still passes, and the checkers themselves flag a planted bad specimen.
@@ -303,7 +303,7 @@ describe("a worked specimen inside a tiddler keeps the grammar", () => {
 });
 
 // ── L6 · the set sigil, the lares act sigil, the names ────────────────────────────────────────
-// The burn lives in seed-kupono-cut ("no retired name keeps a sigil tiddler"), read off the canon row.
+// The burn lives in seed-kupono-cut ("no retired name keeps a sigil tiddler"), read off the canon entry.
 describe("the Cut 4 frame sigils", () => {
   test("★ sigil-set.tid fires lares= with the aim, steer and yield orders ★", () => {
     const t = byHead.get("set")!;

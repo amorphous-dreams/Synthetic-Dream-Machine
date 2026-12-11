@@ -4,8 +4,8 @@ TIDDLER DOOR (lar:///ha.ka.ba/lares/docs/pono/wiki-surface-scout #/a-lean).
 ONE CALL. Each record tool forwards `{verb, params, surface: "mcp"}` to the vessel's `call` verb, the params in their neutral
 names; the vessel binds them against the carrier's live #/takes, so the seat guards no argument of its own. VERB-TABLE
 PARITY: one table (`fixtures/tiddler-door-answers.json`) drives this skin and the CLI's (`lares-cli/tests/tiddler-door.test.ts`):
-a record row's `call` names the `{verb, params}` both skins send, and its `output` comes back verbatim; an engine row rides
-`act` by address, the vessel answers `handler/seat`, and the seat's own act puts the row's `{verb, args}` on the socket.
+a record entry's `call` names the `{verb, params}` both skins send, and its `output` comes back verbatim; an engine entry rides
+`act` by address, the vessel answers `handler/seat`, and the seat's own act puts the entry's `{verb, args}` on the socket.
 Beside it: each tool states its annotations, a write the vessel answers owed raises by name, and a house refusal crosses
 the seat in its own words.
 
@@ -25,12 +25,12 @@ from lares_mcp import DaemonCoordinator, build_mcp
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 RECORD_TOOLS = ("get", "put", "delete", "rename")
-# The engine reads a row names by its seat act, each the carrier that seats it.
+# The engine reads an entry names by its seat act, each the carrier that seats it.
 ENGINE_ACTS = {"wiki_render": "lar:///engine.wiki.renders", "wiki_status": "lar:///engine.layer.reads"}
 with open(os.path.join(_HERE, "fixtures", "tiddler-door-answers.json"), encoding="utf-8") as _f:
-    _TABLE = json.load(_f)["rows"]
-_ROWS = [r for r in _TABLE if r["tool"] in RECORD_TOOLS]
-_ENGINE_ROWS = [r for r in _TABLE if r["tool"] in ENGINE_ACTS]
+    _TABLE = json.load(_f)["entries"]
+_ENTRIES = [r for r in _TABLE if r["tool"] in RECORD_TOOLS]
+_ENGINE_ENTRIES = [r for r in _TABLE if r["tool"] in ENGINE_ACTS]
 
 
 class _FakeDaemon:
@@ -120,7 +120,7 @@ def call_line(verb: str, params: dict) -> dict:
 
 
 def by_signature(fn, params: dict) -> dict:
-    """A row's neutral params as a tool takes them: the names its signature declares, then `params` for the rest."""
+    """An entry's neutral params as a tool takes them: the names its signature declares, then `params` for the rest."""
     declared = set(inspect.signature(fn).parameters) - {"params"}
     named = {k: v for k, v in params.items() if k in declared}
     rest = {k: v for k, v in params.items() if k not in declared}
@@ -141,30 +141,30 @@ def test_the_record_tools_register_and_state_their_annotations(daemon):
 
 
 def test_the_table_names_the_record_tools_and_the_engine_acts():
-    assert {row["tool"] for row in _ROWS} == {"get", "put", "delete"}
-    assert all("call" in row for row in _ROWS)
-    assert {row["tool"] for row in _ENGINE_ROWS} == set(ENGINE_ACTS)
+    assert {entry["tool"] for entry in _ENTRIES} == {"get", "put", "delete"}
+    assert all("call" in entry for entry in _ENTRIES)
+    assert {entry["tool"] for entry in _ENGINE_ENTRIES} == set(ENGINE_ACTS)
 
 
-@pytest.mark.parametrize("row", _ROWS, ids=[f"{r['tool']}:{r['call']['params'].get('title') or r['call']['params'].get('filter') or 'list'}" for r in _ROWS])
-def test_verb_table_parity_a_record_tool_sends_the_rows_call_and_the_row_output_returns(daemon, row):
-    daemon.output = row["output"]
-    fn = _tools()[row["tool"]]
-    out = fn(**by_signature(fn, row["call"]["params"]))
-    assert [daemon.wire(i) for i in range(len(daemon.lines))] == [call_line(row["call"]["verb"], row["call"]["params"])]
-    assert out == row["output"]
+@pytest.mark.parametrize("entry", _ENTRIES, ids=[f"{r['tool']}:{r['call']['params'].get('title') or r['call']['params'].get('filter') or 'list'}" for r in _ENTRIES])
+def test_verb_table_parity_a_record_tool_sends_the_entries_call_and_the_entry_output_returns(daemon, entry):
+    daemon.output = entry["output"]
+    fn = _tools()[entry["tool"]]
+    out = fn(**by_signature(fn, entry["call"]["params"]))
+    assert [daemon.wire(i) for i in range(len(daemon.lines))] == [call_line(entry["call"]["verb"], entry["call"]["params"])]
+    assert out == entry["output"]
 
 
-@pytest.mark.parametrize("row", _ENGINE_ROWS, ids=[f"{r['tool']}:{r['wire']['args'].get('title') or r['wire']['args'].get('recipe')}" for r in _ENGINE_ROWS])
-def test_verb_table_parity_an_engine_act_runs_in_the_seat_and_the_row_wire_rides(daemon, row):
-    address = ENGINE_ACTS[row["tool"]]
-    bound = {k.replace("_", "-"): v for k, v in row["mcp"].items()}
+@pytest.mark.parametrize("entry", _ENGINE_ENTRIES, ids=[f"{r['tool']}:{r['wire']['args'].get('title') or r['wire']['args'].get('recipe')}" for r in _ENGINE_ENTRIES])
+def test_verb_table_parity_an_engine_act_runs_in_the_seat_and_the_entry_wire_rides(daemon, entry):
+    address = ENGINE_ACTS[entry["tool"]]
+    bound = {k.replace("_", "-"): v for k, v in entry["mcp"].items()}
     daemon.answers = [seated(address, bound)]
-    daemon.output = row["output"]
-    out = _tools()["act"](address=address, args=row["mcp"])
+    daemon.output = entry["output"]
+    out = _tools()["act"](address=address, args=entry["mcp"])
     assert daemon.wire(0) == call_line(address, bound)
-    assert daemon.wire(1) == row["wire"] and len(daemon.lines) == 2
-    assert out == row["output"]
+    assert daemon.wire(1) == entry["wire"] and len(daemon.lines) == 2
+    assert out == entry["output"]
 
 
 def test_a_record_tool_guards_no_argument_and_the_vessels_refusal_crosses_by_name(daemon):
@@ -214,7 +214,7 @@ def test_a_write_the_vessel_answers_owed_raises_owed_with_the_band_never_ok(daem
 
 def test_an_act_the_vessel_answers_owed_raises_owed_at_the_session_door(monkeypatch, tmp_path_factory):
     """KAHUA-STAGE answers staged: true over a held save; the seat stamps `rest` on the act's answer, and
-    `uds.session_act` (every session act rides it) raises `owed` naming the band, never the bare row."""
+    `uds.session_act` (every session act rides it) raises `owed` naming the band, never the bare entry."""
     d = tmp_path_factory.mktemp("uds-act")
     path = os.path.join(d, "daemon.sock")
     srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
@@ -283,8 +283,8 @@ def test_a_line_sweep_rides_match_and_context_on_the_one_get(daemon):
     the one `get`, no new tool; the vessel's own refusal (`filter-context-alone`) comes back in its words. The card's words
     render from the carriers through the wiki; the contact walk reads them."""
     t = _tools()
-    daemon.output = {"recipe": "default", "filter": "[tag[x]]", "rows": [{"title": "T", "fields": {}, "lines": [{"n": 2, "text": "it is"}], "matches": 1}], "total": 1, "next": None, "asOf": "0123456789abcdef"}
-    assert t["get"](filter="[tag[x]]", recipe="default", params={"match": " is ", "context": 0})["rows"][0]["matches"] == 1
+    daemon.output = {"recipe": "default", "filter": "[tag[x]]", "entries": [{"title": "T", "fields": {}, "lines": [{"n": 2, "text": "it is"}], "matches": 1}], "total": 1, "next": None, "asOf": "0123456789abcdef"}
+    assert t["get"](filter="[tag[x]]", recipe="default", params={"match": " is ", "context": 0})["entries"][0]["matches"] == 1
     assert daemon.wire() == call_line("get", {"filter": "[tag[x]]", "recipe": "default", "match": " is ", "context": 0})
     refusal = "filter-context-alone: `context` shapes the lines `match` finds; name `match=<words>` beside it, or drop `context`."
     daemon.error = {"errorMessage": refusal, "refusal": {"reason": "filter-context-alone"}}

@@ -4,9 +4,9 @@
  * The fleet-join door left two things on this vessel: its face-scoped key for each scope, sealed in custody
  * (`vessel-face-key`), and the face's record (`face-join-record`), holding the root holder's certificates over
  * those keys and the root's grants. This door reads them, re-reads each grant under the record's root key, names
- * the vessel's key from its custody row and never from a certificate, and hands back the inputs
+ * the vessel's key from its custody record and never from a certificate, and hands back the inputs
  * `openJoinedFaceSession` takes beside the session table: that mesh door checks the chain, supplies the face,
- * opens the session and mints its signer, and refuses a certificate over any key but the custody row's.
+ * opens the session and mints its signer, and refuses a certificate over any key but the custody record's.
  *
  * The session table stays private to the mesh; the node's sovereign dial holds it, and brings what this
  * vessel learned at the Nexus (the admit as the held-root reader read it, and the face's withdrawal memory).
@@ -25,7 +25,7 @@ export interface JoinedFaceProof {
   /** The certificate the root holder issued at the join, as the record keeps it: the mesh door re-reads it. */
   readonly certificate:   unknown;
   readonly grant:         FaceGrantReading;
-  /** This vessel's face-scoped key at the scope, read from its custody row. */
+  /** This vessel's face-scoped key at the scope, read from its custody record. */
   readonly vesselFaceKey: string;
   readonly apart:         readonly string[];
   readonly custody:       VesselFaceKeyCustody;

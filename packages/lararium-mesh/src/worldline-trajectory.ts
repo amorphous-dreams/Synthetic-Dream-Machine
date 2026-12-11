@@ -532,10 +532,10 @@ export interface RewindThenForkResult {
  * edges), re-project the ITC registry from the surviving VALID edges (the rewound-frontier stamp),
  * then fork a new concurrent sibling off it.
  *
- * The bi-temporal discipline holds by construction: the caller's `opens` are the append-only tx-rows
+ * The bi-temporal discipline holds by construction: the caller's `opens` are the append-only tx-entries
  * (the durable KG's `kapaeTurn` sets `valid_to`, never deletes); this function drops the rewound
- * turnKeys from the VALID VIEW only, so the row survives while the view sheds it (the TOKI/XTDB audit
- * row). The re-projected stamp is a DERIVED projection — the fork rides a re-derivable frontier, so no
+ * turnKeys from the VALID VIEW only, so the entry survives while the view sheds it (the TOKI/XTDB audit
+ * entry). The re-projected stamp is a DERIVED projection — the fork rides a re-derivable frontier, so no
  * global-now sneaks in (the guard). PURE: `opens`/`closes` are untouched; a fresh registry is built.
  *
  * The DURABLE half — actually closing `valid_to` in the mempalace KG — is `kapaeTurn` (node-side); the
@@ -552,7 +552,7 @@ export function rewindThenFork(
   const rewound = new Set<string>();
   for (const k of rewoundTurnKeys) if (k) rewound.add(k);
 
-  // The kapae VALID-VIEW filter: drop every open edge keyed to a rewound turn. The tx-row survives in
+  // The kapae VALID-VIEW filter: drop every open edge keyed to a rewound turn. The tx-entry survives in
   // the durable KG (append-only); only the projected view sheds it (valid-time non-monotone).
   const validOpens = rewound.size === 0 ? opens : opens.filter((e) => !(e.turnKey && rewound.has(e.turnKey)));
   const dropped = opens.length - validOpens.length;

@@ -88,7 +88,7 @@ describe("the vessel's secret home rests sealed from its first byte", () => {
     expect(restsAny(inner, address.documentId)).toBe(true);
     expect(restsClear(inner, address.documentId)).toBe(false);
 
-    // The address round-trips through its custody row's bytes; a fresh holder reopens the home with it.
+    // The address round-trips through its custody record's bytes; a fresh holder reopens the home with it.
     const kept = decodeSecretHomeAddress(encodeSecretHomeAddress(address))!;
     const second = holderStore(inner);
     const again = new Repo({ storage: second.store, network: [] });

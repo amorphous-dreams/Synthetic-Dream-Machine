@@ -19,7 +19,7 @@
  */
 
 import type { WardCredential } from "../ward-credential.js";
-import { existsSync, readFileSync } from "fs";
+import { existsSync } from "fs";
 import { type AutomergeUrl, type DocHandle, type Repo } from "@automerge/automerge-repo";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { personaBagIdFor } from "@lararium/mesh/persona-scope";
@@ -61,6 +61,7 @@ import { wsUrlForOrigin } from "../lan-address.js";
 import { appendPersonaActs, readFacePersonaRecords } from "../persona-act-store.js";
 
 import { resolveFace } from "../face-selector.js";
+import { readSocialBootstrap } from "../social-bootstrap.js";
 export type { DeviceAdmitPayload } from "@lararium/keyhive";
 
 /**
@@ -254,10 +255,7 @@ export async function runDeviceAdmit(opts: DeviceAdmitOptions): Promise<DeviceAd
   }
 
   // The bootstrap names the daemon doc and each face's planes; the face's group and cabal ride its own anchors.
-  const bootstrapPlugin = JSON.parse(readFileSync(bootstrap, "utf8")) as { text?: string };
-  const tiddlers = (JSON.parse(bootstrapPlugin.text ?? "{}") as {
-    tiddlers?: Record<string, { text?: string }>;
-  }).tiddlers ?? {};
+  const tiddlers = readSocialBootstrap(bootstrap);
 
   const face = await resolveFace(opts.face);
   // EVERY FACE STANDS ON ITS OWN ANCHORS (its mount entry), the founding face among them; no document pins one.
@@ -361,7 +359,7 @@ export async function runDeviceAdmit(opts: DeviceAdmitOptions): Promise<DeviceAd
   // roll leases it stale; its next answer renews the seated edge at the epoch then current (the renewal below).
   const leasePrefix = leaseEpochPrefix(personaGroupId);
   const leaseSlotValues: string[] = [];
-  // The admission READS the lease through the vessel's own custody (the secret home's row opens first, the key stands before a
+  // The admission READS the lease through the vessel's own custody (the secret home's entry opens first, the key stands before a
   // byte reads). FAIL CLOSED (M16): a secret home that will not open refuses the admission by name, never signs at the genesis epoch.
   const stateMap = await openVesselSecretHome(repo).then(
     (home) => (home.handle.doc() as LarDoc | undefined)?.tiddlers ?? {},
@@ -380,11 +378,11 @@ export async function runDeviceAdmit(opts: DeviceAdmitOptions): Promise<DeviceAd
   const reading = readFace(personaKelChain, issuerAnchor);
   if (!reading) throw new Error("[lares fleet join answer] Face proof: no-lineage; re-found the face");
 
-  // THE FACE'S PROOF ANSWERS FOR THE PLANE (sealed-store#/owed, U1): the plane's row rests in the face's own catalog,
+  // THE FACE'S PROOF ANSWERS FOR THE PLANE (sealed-store#/owed, U1): the plane's entry rests in the face's own catalog,
   // sealed, which a door with no vessel standing never opens; the bootstrap names the plane, and the projection below
   // verifies its records against the face's lineage before any act lands.
-  const rowUrl = opts.catalogUrl ? await makeCatalogAccessor(repo, opts.catalogUrl).urlOf(personaBagIdFor(personaGroupId)).catch(() => null) : null;
-  if (rowUrl !== null && rowUrl !== personaUrl) throw new Error("[lares fleet join answer] Face proof: the catalog names another persona plane than the founding's bootstrap");
+  const entryUrl = opts.catalogUrl ? await makeCatalogAccessor(repo, opts.catalogUrl).urlOf(personaBagIdFor(personaGroupId)).catch(() => null) : null;
+  if (entryUrl !== null && entryUrl !== personaUrl) throw new Error("[lares fleet join answer] Face proof: the catalog names another persona plane than the founding's bootstrap");
   const operationStore = new AutomergeDocStore(await repo.find<LarDoc>(personaUrl as AutomergeUrl), personaBagIdFor(personaGroupId));
   const atomSeed = await loadFaceAtomOfGroup(personaGroupId);
   if (!atomSeed) throw new Error("this face holds no atom; re-found or re-admit it");
@@ -400,7 +398,7 @@ export async function runDeviceAdmit(opts: DeviceAdmitOptions): Promise<DeviceAd
     personaGroupId, reading, issuerAnchor, records, leaseSlotValues, signerSeed, hearthTrueName, deviceKey,
     kelEpoch: personaKelChain[personaKelChain.length - 1]!.seq,
     vesselTag: opts.vesselTag,
-    // THE HEARTH'S DAEMON WORKING DOCUMENT (road row `L4f`): the working slot this vessel's own fixed-title state names for the
+    // THE HEARTH'S DAEMON WORKING DOCUMENT (road entry `L4f`): the working slot this vessel's own fixed-title state names for the
     // face, read off the map the lease fence read above. The root signs it into the joinee's edge act, so the joinee's page
     // at this hearth mounts the document this hearth projects; a vessel that stands no slot for the face names none.
     hearthDaemon: hearthDaemonOf(stateMap, personaGroupId),

@@ -306,7 +306,7 @@ describe("RED the vest hands the living fire, and the successor lands par", () =
     expect(payload.node).toHaveLength(32);
     expect(payload.faces).toHaveLength(1);
     expect(payload.faces[0]!.fck).toBeInstanceOf(Uint8Array);
-    expect(payload.faces[0]).toMatchObject({ fcid: expect.any(String), ordinal: 0 });
+    expect(payload.faces[0]).toMatchObject({ custodyId: expect.any(String), ordinal: 0 });
   });
 
   test("L3 THE SLOT WIRE STANDS FROZEN: a v1 slot sealed under fixed keys (its plaintext packed by hand from the documented layout) opens under the current reader, byte for byte; a reader accepts every version an older image could write", () => {
@@ -324,7 +324,7 @@ describe("RED the vest hands the living fire, and the successor lands par", () =
     expect(payload!.spent).toBe(3);
     expect(payload!.worn).toBe(7);
     expect(payload!.faces).toHaveLength(1);
-    expect(payload!.faces[0]).toMatchObject({ fcid: "fcid-golden", ordinal: 2, spent: 1 });
+    expect(payload!.faces[0]).toMatchObject({ custodyId: "fcid-golden", ordinal: 2, spent: 1 });
     expect(Buffer.from(payload!.faces[0]!.fck).toString("hex")).toBe("22".repeat(32));
     // CONTROL: the same slot under another key, or one byte of ciphertext moved, opens nothing.
     expect(keeperSlotOpen(new Uint8Array(32).fill(0x5b), golden.body as never)).toBeNull();
@@ -402,11 +402,11 @@ describe("RED the struck fire and the budget", () => {
     const h = await house("keeper-land-struck-only");
     await h.commit();
     const [face] = fx!.kept.handOver!()!.faces;
-    fx!.kept.seedSpent!(1, [{ fcid: face!.fcid, spent: 2 }]);
+    fx!.kept.seedSpent!(1, [{ custodyId: face!.custodyId, spent: 2 }]);
     const moved = await handoff(h, h.old);
     expect(moved.landed).toMatchObject({ reading: "landed" });
     const carried = moved.next.holder.handOver!()!;
-    expect(carried.faces).toEqual([expect.objectContaining({ fcid: face!.fcid, spent: 2 })]);
+    expect(carried.faces).toEqual([expect.objectContaining({ custodyId: face!.custodyId, spent: 2 })]);
     expect(moved.next.holder.attemptsLeft()).toBe(UNLOCK_ATTEMPTS_PER_BOOT - 1);
     carried.treeKey.fill(0); for (const f of carried.faces) f.fck.fill(0);
     expect(await moved.next.door({ op: "keeper-land" })).toMatchObject({ reading: "keeper-not-struck" });
@@ -798,7 +798,7 @@ describe("RED the keeper lei's cold read (F1, F3, F5, F6): a licensed commit ves
     expect(past).toMatchObject({ next: D2, supersedes: expect.stringMatching(/^[0-9a-f]{64}$/) });
   });
 
-  test("keeperSuccessorStale reads closures and rows alone: self-successor, keeper-moved, arrival, unreported", () => {
+  test("keeperSuccessorStale reads closures and entries alone: self-successor, keeper-moved, arrival, unreported", () => {
     const at = (closure: string, next: string) => ({ tessera: "t", v: 1, next, begun: "c", devices: 1, body: { closure, next } as never });
     expect(keeperSuccessorStale(null, D)).toBeNull();
     expect(keeperSuccessorStale(at(D, D), D)).toBe("self-successor");

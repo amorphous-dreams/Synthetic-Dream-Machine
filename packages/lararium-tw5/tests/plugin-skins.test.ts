@@ -59,26 +59,28 @@ describe("two skins: the grammar and the house", () => {
   });
 });
 
-describe("a skin packs its code-memes beside the modules they window", () => {
+describe("a skin packs modules, and the carriers that window them rest in canon", () => {
   const CARRIER = "text/memetic-wikitext+tiddlywiki";
   const metaOf = (text: string, key: string): string => rootMetaFields(text)[key] as string;
+  const canonAt = (rel: string): string => fileURLToPath(new URL(`../../../bags/lararium/ha.ka.ba/lararium/tw5/${rel}`, import.meta.url));
 
-  test("S4: each packed code-meme windows a module its own skin packs, and names that module's packed bytes", () => {
-    const seen: string[] = [];
+  test("S4: no skin packs a heleuma carrier (a .tid structure or a .mem carrier, never mixed)", () => {
     for (const stem of ["lares-memetic-wikitext", "lares-lararium"]) {
-      const packed = packedOf(stem);
-      for (const [title, tiddler] of Object.entries(packed)) {
-        const text = tiddler["text"] ?? "";
-        if (tiddler["type"] !== CARRIER || !["ha", "ka", "ba"].includes(metaOf(text, "heleuma"))) continue;
-        seen.push(title);
-        expect(metaOf(text, "title"), `${title}: the carrier names its own tiddler`).toBe(title);
-        const ref = metaOf(text, "module-ref");
-        expect(packed[ref]?.["type"], `${title}: module-ref ${ref} names a module this skin packs`).toBe("application/javascript");
-        expect(text, `${title}: #/source windows the module by title`).toContain(`<$transclude $tiddler="${ref}"/>`);
-        expect(metaOf(text, "source-sha256"), `${title}: source-sha256 names the packed module's bytes (cure: pnpm --filter @lararium/tw5 build:heleuma:commit)`).toBe(`sha256:${sha256HexSync(packed[ref]!["text"]!)}`);
-      }
+      const carriers = Object.entries(packedOf(stem)).filter(([, t]) => t["type"] === CARRIER && ["ha", "ka", "ba"].includes(metaOf(t["text"] ?? "", "heleuma")));
+      expect(carriers.map(([title]) => title), `${stem}: heleuma carriers packed in the skin`).toEqual([]);
     }
-    expect(seen, "the house skin packs the meme fold's code-meme").toContain("lar:///ha.ka.ba/lararium/tw5/heleuma/meme-fold");
+  });
+
+  test("S4: each canon carrier windowing a house-skin module names that module's packed bytes", () => {
+    const packed = packedOf("lares-lararium");
+    for (const name of ["heleuma/relink", "heleuma/meme-fold"]) {
+      const text = readFileSync(canonAt(`${name}.mem`), "utf8");
+      const ref = metaOf(text, "module-ref");
+      expect(metaOf(text, "uri-path"), `${name}: uri-path names its canon home`).toBe(`ha.ka.ba/lararium/tw5/${name}`);
+      expect(packed[ref]?.["type"], `${name}: module-ref ${ref} names a module the house skin packs`).toBe("application/javascript");
+      expect(text, `${name}: #/source windows the module by title`).toContain(`<$transclude $tiddler="${ref}"/>`);
+      expect(metaOf(text, "source-sha256"), `${name}: source-sha256 names the packed module's bytes (cure: pnpm --filter @lararium/tw5 build:heleuma:commit)`).toBe(`sha256:${sha256HexSync(packed[ref]!["text"]!)}`);
+    }
   });
 });
 

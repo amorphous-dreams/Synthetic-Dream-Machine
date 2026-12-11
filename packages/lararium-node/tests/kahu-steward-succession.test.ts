@@ -3,13 +3,13 @@
  *
  * Canon (kahu.mem, the gate's shape): "the face's lineage re-issues that key by a hand-over the standing key and its
  * successor both sign … a gate stands a presenter under the HEAD of that key's line alone and reads a line that forks
- * as denied". The hearth's Kahu steward is persona zero's per-Nexus key, and the canon counted only rows sealed by
- * exactly the key the row holds now: after `lares persona reissue` the steward read the successor, no row and no kept
+ * as denied". The hearth's Kahu steward is persona zero's per-Nexus key, and the canon counted only records sealed by
+ * exactly the key the record holds now: after `lares persona reissue` the steward read the successor, no record and no kept
  * file matched it, and `standKahuCanon` stood none.
  *
  *   C0  CONTROL: before any re-issue the founding stands both documents.
  *   R1  RED: after a real re-issue of persona zero's key at the hearth's Nexus, the canon stands the same documents.
- *   R2  RED: the head re-seals the steward's registrations: the realm row under the head stands, the predecessor's row
+ *   R2  RED: the head re-seals the steward's registrations: the realm record under the head stands, the predecessor's record
  *       retires, and the kept file names the head.
  *   R3  RED: a line that forks (a second hand-over from the admitted key) stands none, and names no rogue document.
  */
@@ -32,13 +32,14 @@ import { ownedStore } from "../src/owned-store.js";
 import { larBootstrapPath, larDataDir, larSealHome } from "../src/vessel-paths.js";
 import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
 import { foundHearthDirect } from "./found-route.js";
+import { readSocialBootstrap } from "../src/social-bootstrap.js";
 
 vi.setConfig({ testTimeout: 300_000, hookTimeout: 300_000 });
 const GENESIS = join(import.meta.dirname, "..", "..", "..", "genesis");
 const r = mkdtempSync(join(tmpdir(), "lar-kahu-succession-"));
 cpSync(GENESIS, join(r, "genesis"), { recursive: true, filter: (s) => !s.endsWith("social-bootstrap.json") });
 afterAll(() => { rmSync(r, { recursive: true, force: true }); });
-const groupPin = (): string => Object.entries((JSON.parse((JSON.parse(readFileSync(larBootstrapPath(), "utf8")) as { text: string }).text) as { tiddlers: Record<string, { text: string }> }).tiddlers).find(([title]) => title.startsWith(`${PERSONA_MEMBERSHIP_PREFIX}/`))![1].text!;
+const groupPin = (): string => Object.entries((({ tiddlers: readSocialBootstrap(larBootstrapPath()) }) as { tiddlers: Record<string, { text: string }> }).tiddlers).find(([title]) => title.startsWith(`${PERSONA_MEMBERSHIP_PREFIX}/`))![1].text!;
 
 type Repo = Parameters<typeof standKahuCanon>[0]["repo"];
 let founded: Promise<void> | null = null;
@@ -81,7 +82,7 @@ describe("the Kahu steward reads as its key line", () => {
     });
   });
 
-  test("R2 — the head re-seals: its row stands, the predecessor's row retires, the kept file names the head", async () => {
+  test("R2 — the head re-seals: its record stands, the predecessor's record retires, the kept file names the head", async () => {
     await onHearth(async ({ repo, aid, sealHome, stand }) => {
       await stand();
       const head = nexusKeyPublicOf((await readNexusKey(0, aid))!);
@@ -89,8 +90,8 @@ describe("the Kahu steward reads as its key line", () => {
       expect(head).not.toBe(before);
       const realm = await materializeSharedLarDoc(repo, realmDocUrl(aid), "realm");
       for (const bag of [LARES_DOC_URI, LARARIUM_DOC_URI]) {
-        expect(realm.doc()?.tiddlers?.[realmBagKey(bag, head)], `${bag}: the head's row`).toBeDefined();
-        expect(realm.doc()?.tiddlers?.[realmBagKey(bag, before)], `${bag}: the predecessor's row`).toBeUndefined();
+        expect(realm.doc()?.tiddlers?.[realmBagKey(bag, head)], `${bag}: the head's record`).toBeDefined();
+        expect(realm.doc()?.tiddlers?.[realmBagKey(bag, before)], `${bag}: the predecessor's record`).toBeUndefined();
         expect(keptOf(sealHome, aid, bag).keptBy).toEqual([head]);
       }
     });

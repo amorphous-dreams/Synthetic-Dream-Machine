@@ -30,7 +30,7 @@ function writeBundle(dest: string): BundleManifest {
     files.push({ path: rel, sha256: sha256Hex(text), bytes: Buffer.byteLength(text) });
   };
   put(REDECLARE_FILE, `${JSON.stringify({ schema: BUNDLE_SCHEMA, faces: [] })}\n`);
-  const manifest: BundleManifest = { schema: BUNDLE_SCHEMA, bundleId: bundleIdOf(files), faces: [], files, rows: [], counts: zeroCounts(), tempBytes: {}, omissions: [] };
+  const manifest: BundleManifest = { schema: BUNDLE_SCHEMA, bundleId: bundleIdOf(files), faces: [], files, entries: [], counts: zeroCounts(), tempBytes: {}, omissions: [] };
   writeFileSync(join(dest, MANIFEST_FILE), `${JSON.stringify(manifest, null, 2)}\n`);
   return manifest;
 }
@@ -41,7 +41,7 @@ function rig(over: { listed?: string[]; active?: string[]; kept?: string[]; refu
   const state = { kept: [...(over.kept ?? [])], active: new Set(over.active ?? []) };
   const listed = over.listed ?? ["daemon", "alpha", "bravo", "charlie", "delta"];
   const ports: KeepPorts = {
-    row: async (verb) => {
+    entry: async (verb) => {
       calls.push(verb);
       if (verb === "swarm-show") return { ok: true, output: { lei: over.lei === false ? { standing: false, refusal: "absent" } : { standing: true } } };
       return { ok: true, output: { tessera: "e".repeat(64), lei: "d".repeat(64), n: 1 } };

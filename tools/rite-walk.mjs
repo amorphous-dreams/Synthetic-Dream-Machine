@@ -11,12 +11,12 @@
 // checkout's `bags/` into the root's own canon source (so the steward's lay lays house canon) and runs under a scratch HOME.
 //
 // THE RECEIPT (`<out>/rite-report.json`, human lines beside it in `rite-report.txt`): the git head, the runbook
-// carrier's hash and seal, the walker's own hash, a row per step, and a digest over the outcomes a replay compares.
+// carrier's hash and seal, the walker's own hash, an entry per step, and a digest over the outcomes a replay compares.
 //
 // Usage: node tools/rite-walk.mjs --out <dir> [--root <scratch root>] [--to <step>] [--from <step>] [--keep] [--bind]
 //   --bind   read the join alone (each step and its runbook line); no root, no act
 //   --to     stop after the named step; --keep leaves the root standing for the next leg
-//   --from   start at the named step, on the root a kept leg left (`--root`); the receipt carries both legs' rows
+//   --from   start at the named step, on the root a kept leg left (`--root`); the receipt carries both legs' entries
 //   --runbook <file>   read the rite from another carrier (a fixture)
 //   --image-leg        walk the image leg instead (the built image, the pūlama, the aho, the kūkulu, on a real container
 //                      under a named Docker scope); its own flags and law rest in `tools/rite-walk/image-leg.mjs`
@@ -170,7 +170,7 @@ export async function riteWalk(opts, say = console.log) {
   const statePath = join(minted, "rite-work", STATE);
   const state = opts.from
     ? (existsSync(statePath) ? JSON.parse(readFileSync(statePath, "utf8")) : (() => { throw new RiteWalkRefusal(`${minted} carries no kept leg (${STATE})`); })())
-    : { vars: {}, rows: [], passed: [], up: false, port: null, legs: [] };
+    : { vars: {}, entries: [], passed: [], up: false, port: null, legs: [] };
 
   const home = join(minted, "home");
   mkdirSync(home, { recursive: true });
@@ -181,14 +181,14 @@ export async function riteWalk(opts, say = console.log) {
   const ctx = await hands(minted, state, boxHome);
   const first = opts.from ? bound.findIndex((s) => s.id === opts.from) : 0;
   const last = opts.to ? bound.findIndex((s) => s.id === opts.to) : bound.length - 1;
-  let rows;
+  let entries;
   try {
     if (opts.from && state.up) await ctx.up();
-    rows = await walk(bound.slice(first, last + 1), {
+    entries = await walk(bound.slice(first, last + 1), {
       run: (step) => step.run(ctx),
       standIn: () => ctx.reset(),
       passed: state.passed,
-      say: (row) => say(`${verdict(row).padEnd(28)} ${row.step.padEnd(24)} ${row.runbook}  ${row.answer ? `→ ${row.answer.slice(0, 160)}` : ""}${row.refusal ? `\n${" ".repeat(29)}✗ ${row.refusal}` : ""}`),
+      say: (entry) => say(`${verdict(entry).padEnd(28)} ${entry.step.padEnd(24)} ${entry.runbook}  ${entry.answer ? `→ ${entry.answer.slice(0, 160)}` : ""}${entry.refusal ? `\n${" ".repeat(29)}✗ ${entry.refusal}` : ""}`),
     });
   } catch (e) {
     await ctx.close();
@@ -196,22 +196,22 @@ export async function riteWalk(opts, say = console.log) {
     throw e;
   }
   await ctx.close();
-  state.rows = [...state.rows.filter((r) => !rows.some((n) => n.step === r.step)), ...rows];
+  state.entries = [...state.entries.filter((r) => !entries.some((n) => n.step === r.step)), ...entries];
   state.legs.push({ from: bound[first].id, to: bound[last].id });
-  state.passed = state.rows.filter((r) => r.outcome === "pass" || (r.outcome === "unreached" && STEPS.find((s) => s.id === r.step)?.standIn)).map((r) => r.step);
+  state.passed = state.entries.filter((r) => r.outcome === "pass" || (r.outcome === "unreached" && STEPS.find((s) => s.id === r.step)?.standIn)).map((r) => r.step);
   if (opts.keep) writeFileSync(statePath, JSON.stringify(state));
   else rmSync(minted, { recursive: true, force: true, maxRetries: 8, retryDelay: 250 });
 
-  // Steps outside every leg walked so far read unreached by name, so the receipt carries a row per step.
+  // Steps outside every leg walked so far read unreached by name, so the receipt carries an entry per step.
   const order = new Map(bound.map((s, i) => [s.id, i]));
-  const all = bound.map((s) => state.rows.find((r) => r.step === s.id)
+  const all = bound.map((s) => state.entries.find((r) => r.step === s.id)
     ?? { step: s.id, runbook: `founding-runbook.mem:${s.line}`, command: s.fence ?? s.prose, expect: s.expect ?? null, outcome: "unreached", cause: s.unreached ?? "outside-this-leg", answer: "", ms: 0 });
   all.sort((a, b) => order.get(a.step) - order.get(b.step));
   const walker = sha256(readFileSync(join(CHECKOUT, "tools/rite-walk.mjs")) + "\n" + readFileSync(join(CHECKOUT, "tools/rite-walk/steps.mjs")));
   const report = receipt({
     head: git("rev-parse", "HEAD"), dirty: git("status", "--porcelain") !== "",
     runbook: carrierIdentity(opts.runbook ? runbookPath : RUNBOOK, text), walker: `sha256:${walker}`,
-    rows: all, legs: state.legs,
+    entries: all, legs: state.legs,
   });
   const faults = receiptFaults(report.steps);
   if (faults.length > 0) throw new Error(`the receipt breaks the outcome law:\n  ${faults.join("\n  ")}`);

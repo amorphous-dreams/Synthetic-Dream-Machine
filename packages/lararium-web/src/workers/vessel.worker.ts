@@ -3,9 +3,12 @@
 // evaluates; the page's messages that arrive meanwhile wait in order. Wrapped in run().catch (never a top-level await) so a
 // rejection surfaces as a logged error and an `ended` message instead of a silent module-eval failure.
 import { registerWorkerErrorRelay, initKeyhiveWasm } from "./worker-boot.js";
+import { answerOpfsRelease } from "@lararium/browser/opfs-hold";
 import type { PageToVessel, VesselToPage } from "../vessel-protocol.js";
 
 registerWorkerErrorRelay("vessel-worker");
+// A reset asks this worker to let go of the origin's files before the page ends it; the first listener answers (`opfs-hold`).
+answerOpfsRelease(self as unknown as Parameters<typeof answerOpfsRelease>[0]);
 
 const scope = self as unknown as { postMessage(msg: VesselToPage, transfer: Transferable[]): void; addEventListener(type: "message", l: (e: MessageEvent) => void): void };
 const waiting: PageToVessel[] = [];

@@ -109,16 +109,16 @@ describe("the stage address", () => {
 });
 
 describe("adoption at boot", () => {
-  test("RED: a device of the face adopts the stage its verified projection pins: the doc stands locally and the catalog row names it; CONTROL: an unpinned face or a pin naming another doc registers nothing", async () => {
+  test("RED: a device of the face adopts the stage its verified projection pins: the doc stands locally and the catalog entry names it; CONTROL: an unpinned face or a pin naming another doc registers nothing", async () => {
     const repo = new Repo({ network: [] });
-    const rows: Record<string, string> = {};
-    const register = (bag: string, url: string) => { rows[bag] = url; };
+    const entries: Record<string, string> = {};
+    const register = (bag: string, url: string) => { entries[bag] = url; };
     expect(await adoptKahuaStage({ repo, group: GROUP, projection: { planes: {} }, register })).toBeNull();
     expect(await adoptKahuaStage({ repo, group: GROUP, projection: { planes: { [KAHUA_PLANE]: "automerge:2j9knpCseyhnK8izDmLpGP5WMdZQ" } }, register })).toBeNull();
-    expect(rows).toEqual({});
+    expect(entries).toEqual({});
     const url = await adoptKahuaStage({ repo, group: GROUP, projection: { planes: { [KAHUA_PLANE]: kahuaStageDocUrl(GROUP) } }, register });
     expect(url).toBe(kahuaStageDocUrl(GROUP));
-    expect(rows).toEqual({ [KAHUA_BAG]: url });
+    expect(entries).toEqual({ [KAHUA_BAG]: url });
     expect(repo.handles[(await repo.find<LarDoc>(url!)).documentId]).toBeDefined();
   });
 

@@ -17,8 +17,8 @@
  *     reads the checkout's tracked carriers (`bags/lares` and `bags/lararium` always; every other holding but the public board
  *     `crossroads`, and only where the bag's own `meta.mem` declares `cap-tier = "public"`).
  *
- * The LIVE house-canon documents stay outside both: they rest in the Kahu realm, a founding mints them, and no seed row or
- * catalog row names one. (lar:///ha.ka.ba/lararium/node/genesis-island#/the-floor-rides-releases)
+ * The LIVE house-canon documents stay outside both: they rest in the Kahu realm, a founding mints them, and no seed entry or
+ * catalog entry names one. (lar:///ha.ka.ba/lararium/node/genesis-island#/the-floor-rides-releases)
  *
  * Determinism invariant:
  *   The KUPONO law (`genesis-actor-seed`): actorSeed folds ONLY what every Lararium shares and boots
@@ -135,7 +135,8 @@ async function collectPlugins(attestations: Map<string, PluginBuildAttestation>)
     const blob = new Uint8Array(readFileSync(path));
     const sha  = sha256HexBytesSync(blob);
     let id      = basename(file, ".json");
-    let version = "unknown";
+    // A version word rides only where an outside tool names its own (a stock TW5 theme); a house blob names none.
+    let version: string | undefined;
     let author: string | undefined;
     let source: string | undefined;
     // No declared plugin envelope until one is READ — a bare tiddler array is base seed, not a plugin.
@@ -175,10 +176,10 @@ async function collectPlugins(attestations: Map<string, PluginBuildAttestation>)
                   : `signed by ${provenance.signer.slice(0, 16)}…`;
       console.log(`[genesis] plugin attestation  ${id}  modules=${att.moduleCount}  manifest=${att.moduleManifestSha256.slice(0, 12)}…  provenance: ${stood}`);
     }
-    console.log(`[genesis] vendored ${kind.padEnd(7)} ${id}  v${version}  sha=${sha.slice(0, 12)}…`);
+    console.log(`[genesis] vendored ${kind.padEnd(7)} ${id}${version ? `  v${version}` : ""}  sha=${sha.slice(0, 12)}…`);
 
     entries.push({
-      id, version, sha256: sha, mimeType: "application/json", blob, license: "MIT", kind,
+      id, ...(version && { version }), sha256: sha, mimeType: "application/json", blob, license: "MIT", kind,
       ...(author      && { author }),
       ...(source      && { source }),
       ...(att         && { attestation: att }),
@@ -301,13 +302,12 @@ async function main(): Promise<void> {
   };
   const artifact = buildGenesisDoc(inputs);
   console.log(`[genesis] engineCid             = ${artifact.engineCid}`);
-  console.log(`[genesis] grammarCid            = ${artifact.grammarCid}   (required grammar — kāhuli's fast ratchet)`);
   // L5 / Streams retirement — genesis bakes `pluginsCid` over the BOOT SET ALONE now (no optional
   // plugin ever rides the immutable seed again); an operator's own collection travels as a signed
   // offering announced on the Crossroads board and selected per wiki recipe (R3), never baked here.
   console.log(`[genesis] pluginsCid            = ${artifact.pluginsCid}   (boot-set-only fold; operator offerings travel via nexus publish, never baked in)`);
 
-  // Verify integrity before writing (recomputes + matches all three region CIDs).
+  // Verify integrity before writing (recomputes + matches both region CIDs).
   const counts = verifyGenesisArtifact(artifact);
 
   // Layer C: write the production bundle. The deterministic Automerge bytes remain
@@ -330,14 +330,14 @@ async function main(): Promise<void> {
   const unbaked = join(genesisDir, "unbaked.json");
   if (existsSync(unbaked)) { rmSync(unbaked); console.log("[genesis] ✓ genesis/unbaked.json retired: the floor door bakes genesis as a build write"); }
 
-  console.log(`[genesis] ✓ floor (${release ? "cut" : "carried"})  ${floor.manifestCid}  ${Object.keys(floor.bags).sort().map((slug) => `${slug}=${floor.bags[slug]!.index.cid} (${floor.rows[slug]} rows)`).join("  ")}`);
+  console.log(`[genesis] ✓ floor (${release ? "cut" : "carried"})  ${floor.manifestCid}  ${Object.keys(floor.bags).sort().map((slug) => `${slug}=${floor.bags[slug]!.index.cid} (${floor.entries[slug]} entries)`).join("  ")}`);
   console.log(`[genesis] ✓ genesis/cas  ${artifact.casEntries.length} blob file(s) by CID (${casWrote} newly written)`);
   console.log(`[genesis] ✓ seed.json  PLAIN-DATA floor seed (the boot artifact)  tiddlers=${Object.keys(artifact.seed.tiddlers).length}  blobs=${Object.keys(artifact.seed.blobs).length}`);
   console.log(`[genesis] ✓ blobs(meta)=${counts.blobCount}  tiddlers=${counts.tiddlerCount}`);
   console.log(`[genesis] ✓ sha256=${artifact.sha256}  cid=${artifact.cid}`);
-  console.log(`[genesis] ✓ engineCid=${artifact.engineCid}  grammarCid=${artifact.grammarCid}  pluginsCid=${artifact.pluginsCid}`);
+  console.log(`[genesis] ✓ engineCid=${artifact.engineCid}  pluginsCid=${artifact.pluginsCid}`);
   console.log(`[genesis] wrote ${join(genesisDir, "seed.json")} + genesis/cas/<cid>`);
-  console.log("[genesis] S5 gate A satisfied — blob metadata + three region witness tiddlers injected; bytes shipped to CAS.");
+  console.log("[genesis] S5 gate A satisfied — blob metadata + two region witness tiddlers injected; bytes shipped to CAS.");
 }
 
 main().catch((err: unknown) => {

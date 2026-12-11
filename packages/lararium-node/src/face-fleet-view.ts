@@ -71,7 +71,7 @@ export function faceFleetFacets(bootstrapTiddlers: BootTiddlers, personaGroup: s
  * The documents the mounted face's bridge may read beyond its own view: every document the catalog points at (`automerge:` text) under a
  * title that is NOT a face-scoped bag id (nor the kahua stage, which crosses on its own face's facet alone): the vessel's books (a wiki, a draft, the catalog, the oracle) and the pointers its planes
  * stand on (a realm's doc, its steward, its standing), as document IDs. An ALLOW-LIST: a document the catalog does not point at
- * reads nothing across the bridge, so a foreign face's plane whose catalog row is absent, withheld or face-scoped is shut out by
+ * reads nothing across the bridge, so a foreign face's plane whose catalog record is absent, withheld or face-scoped is shut out by
  * default and never let in by an omission. The mounted face's own five planes ride its view. The Kahu canon this vessel
  * stands (`lares`, `lararium`, registered by the realm and never the catalog) rides the bridge as the vessel's books too.
  */
@@ -132,9 +132,9 @@ export function faceFleetViews(bootstrap: () => BootTiddlers | null, wornGroup?:
       const facets = tiddlers ? faceFleetFacets(tiddlers, face.personaGroup, kahuaOf, promoteOf) : null;
       if (facets === null || facets.documents.length === 0) return;
       const view = new SessionDocumentView({ profile: "face", facets });
-      // The mounted face is the caller's (sealed custody's); no bootstrap row names one.
+      // The mounted face is the caller's (sealed custody's); no bootstrap record names one.
       const worn = wornGroup ? wornGroup() : null;
-      // THE FACE'S DAEMON WORKING SLOT (road row `L4f`): the document this vessel's control document names for the face's
+      // THE FACE'S DAEMON WORKING SLOT (road record `L4f`): the document this vessel's control document names for the face's
       // working slot, read at each decision (the slot may stand after the seat), reaches a session that proved that face.
       const working = (documentId: DocumentId): boolean => {
         if (view.closed) return false;

@@ -1,8 +1,8 @@
 /**
  * `lares lei show | kui | unstring | restring | land | terms` — the lei door on the CLI.
  *
- * A lei grants one rite (`push` · `kukulu` · `keep`) at one branch under one reach. Each sub-verb plans one row of the store door and the
- * args it carries (`leiPlan`); the row runs in the vessel, where the hand-only gate, the ward and the co-sign stand:
+ * A lei grants one rite (`push` · `kukulu` · `keep`) at one branch under one reach. Each sub-verb plans one entry of the store door and the
+ * args it carries (`leiPlan`); the entry runs in the vessel, where the hand-only gate, the ward and the co-sign stand:
  *
  *   show       `swarm-show`          reads lei lines; `rite= branch= [head=]` selects one line (`data.lei`);
  *                                    naming no face with several faces open, it reads every open face's line (`data.faces`)
@@ -17,10 +17,10 @@
  *   land       `swarm-lei-kui` · `swarm-lei-unstring` with `signed`: lands a record the hand signed at the pūlama's hand door
  *                                    (`pulama-main.js lei …`), where a vessel under a pūlama sends its lei acts: the line names the
  *                                    pūlama's printed answer (its record and face) or a bare record with `face=`. A lei (a kui,
- *                                    or a restring after the tip it names) rides the kui row, an unstring the unstring row; the
+ *                                    or a restring after the tip it names) rides the kui entry, an unstring the unstring entry; the
  *                                    vessel verifies the record and asks no route. An answer for every face (`faces`) lands each
  *                                    face's record by its own face, and names where the pūlama's signing stopped (`stopped`)
- *   terms      no row written:       prints ONE stdout line, the terms JSON the pūlama's `lei kui|restring|unstring` takes (the
+ *   terms      no entry written:       prints ONE stdout line, the terms JSON the pūlama's `lei kui|restring|unstring` takes (the
  *                                    pūlama opens no document, so the host hands it what the vessel knows): `face` from
  *                                    `face=`, else for a keep the keep's face (the face whose keep lei stands, else h0), else
  *                                    the daemon mount; a restring's `after` from the line's tip (`swarm-show`'s `data.lei`).
@@ -48,8 +48,8 @@ export interface LeiPlan { readonly verb: LeiVerb; readonly args: Record<string,
 
 const ACTS: Readonly<Record<string, LeiVerb>> = { show: "swarm-show", kui: "swarm-lei-kui", unstring: "swarm-lei-unstring", restring: "swarm-lei-restring" };
 
-/** One pūlama answer's (or a bare record's) row: the record as `signed`, and the face the answer or the line names. */
-function landRow(r: Record<string, unknown>, named: number | undefined): LeiPlan {
+/** One pūlama answer's (or a bare record's) entry: the record as `signed`, and the face the answer or the line names. */
+function landEntry(r: Record<string, unknown>, named: number | undefined): LeiPlan {
   // THE PŪLAMA'S ANSWER carries the record and its face; a bare record carries neither answer nor face.
   const answer = r["op"] === "lei";
   const record = (answer ? r["record"] : r) as Record<string, unknown> | undefined;
@@ -66,8 +66,8 @@ function landRow(r: Record<string, unknown>, named: number | undefined): LeiPlan
 export interface LeiLandStop { readonly face?: number; readonly reading: string; readonly detail?: string }
 
 /**
- * `land`: the rows the hand's records land by. One answer (or a bare record) lands one row; the answer of one stringing for every
- * face (`faces`) lands one row per face that signed, each by its own face, and names where the signing stopped (`stopped`).
+ * `land`: the entries the hand's records land by. One answer (or a bare record) lands one entry; the answer of one stringing for every
+ * face (`faces`) lands one entry per face that signed, each by its own face, and names where the signing stopped (`stopped`).
  * An answer that signed nothing lands nothing and refuses by usage.
  */
 export function leiLandPlans(args: ParsedArgs): { readonly plans: readonly LeiPlan[]; readonly stopped?: LeiLandStop } {
@@ -85,15 +85,15 @@ export function leiLandPlans(args: ParsedArgs): { readonly plans: readonly LeiPl
     const signed = each.filter((f) => f["reading"] === "signed");
     const stop = each.find((f) => f["reading"] !== "signed");
     if (signed.length === 0) throw new LeiUsage(`the pūlama signed nothing (${String(r["reading"])}), so nothing lands`);
-    return { plans: signed.map((f) => landRow(f, undefined)),
+    return { plans: signed.map((f) => landEntry(f, undefined)),
       ...(stop ? { stopped: { ...(typeof stop["face"] === "number" ? { face: stop["face"] } : {}), reading: String(stop["reading"]), ...(typeof stop["detail"] === "string" ? { detail: stop["detail"] } : {}) } } : {}) };
   }
   // A refusal the pūlama answered signed nothing to land.
   if (r["op"] === "lei" && r["reading"] !== "signed") throw new LeiUsage(`the pūlama signed nothing (${String(r["reading"])}), so nothing lands`);
-  return { plans: [landRow(r, named)] };
+  return { plans: [landEntry(r, named)] };
 }
 
-/** One sub-verb's store row and args, or a `LeiUsage` naming what the line lacks. The vessel's door judges the values. */
+/** One sub-verb's store entry and args, or a `LeiUsage` naming what the line lacks. The vessel's door judges the values. */
 export function leiPlan(args: ParsedArgs): LeiPlan {
   const sub = args.positional[0];
   const verb = sub === undefined ? undefined : ACTS[sub];
@@ -265,7 +265,7 @@ export async function leiTerms(args: ParsedArgs, ports: LeiTermsPorts): Promise<
   return termsAt(act, a, face, after);
 }
 
-/** The terms' live ports: the swarm-show row through the store door, the custody door's census, the face the vessel wears. */
+/** The terms' live ports: the swarm-show entry through the store door, the custody door's census, the face the vessel wears. */
 const TERMS_PORTS: LeiTermsPorts = {
   show: async (rite, branch, face) => {
     try { return { ok: true, output: (await storeVerb("swarm-show", { rite, branch, face })).output }; }
@@ -295,14 +295,14 @@ async function cmdLeiTerms(line: ParsedArgs): Promise<number> {
   }
 }
 
-/** A line that answers one row per face: each face's answer, and where the line stopped (the face, by its refusal). */
-async function perFace(args: ParsedArgs, head: Record<string, unknown>, rows: ReadonlyArray<{ readonly face?: number; run(): Promise<Record<string, unknown>> }>, stopped?: LeiLandStop): Promise<number> {
+/** A line that answers one entry per face: each face's answer, and where the line stopped (the face, by its refusal). */
+async function perFace(args: ParsedArgs, head: Record<string, unknown>, entries: ReadonlyArray<{ readonly face?: number; run(): Promise<Record<string, unknown>> }>, stopped?: LeiLandStop): Promise<number> {
   const faces: Record<string, unknown>[] = [];
-  for (const row of rows) {
-    try { faces.push({ ...(row.face !== undefined ? { face: row.face } : {}), ...await row.run() }); }
+  for (const entry of entries) {
+    try { faces.push({ ...(entry.face !== undefined ? { face: entry.face } : {}), ...await entry.run() }); }
     catch (err) {
       const failure = storeFailure(err);
-      const at = row.face !== undefined ? `h${row.face}: ` : "";
+      const at = entry.face !== undefined ? `h${entry.face}: ` : "";
       emitAnswer(args, { ok: false, data: { ...head, faces }, error: { code: failure.code, message: `${at}${failure.message}` }, human: () => { console.log(JSON.stringify({ ...head, faces })); console.error(`lares lei: ${at}${failure.message}`); } }, `lares lei: ${at}${failure.message}`);
       return exitFor(failure.code);
     }
@@ -317,7 +317,7 @@ async function perFace(args: ParsedArgs, head: Record<string, unknown>, rows: Re
   return 0;
 }
 
-/** Every verb the lei door answers: the four store rows, the pūlama answer's landing, and the terms read. */
+/** Every verb the lei door answers: the four store entries, the pūlama answer's landing, and the terms read. */
 export const LEI_VERBS: readonly string[] = [...Object.keys(ACTS), "land", "terms"];
 
 export async function cmdLei(args: ParsedArgs): Promise<number> {
@@ -337,12 +337,12 @@ export async function cmdLei(args: ParsedArgs): Promise<number> {
   if (landing !== null && (landing.plans.length > 1 || landing.stopped !== undefined)) {
     return perFace(args, {}, landing.plans.map((p) => ({ ...(typeof p.args["face"] === "number" ? { face: p.args["face"] } : {}), run: run(p) })), landing.stopped);
   }
-  const { all, ...rowArgs } = plan.args;
+  const { all, ...entryArgs } = plan.args;
   const line = { rite: plan.args["rite"], branch: plan.args["branch"] };
   try {
     // ONE STRINGING FOR EVERY FACE (no pūlama): ONE route for every open face, each face's kui by its own hand at its own line's tip.
     if (all === true) {
-      const every = await everyFaceTerms(rowArgs, TERMS_PORTS);
+      const every = await everyFaceTerms(entryArgs, TERMS_PORTS);
       const route = await gatherWardRoute(`lares lei kui all=true (${every.map((t) => `h${String(t["face"])}`).join(", ")})`);
       return await perFace(args, line, every.map((t) => ({ face: t["face"] as number, run: run({ verb: "swarm-lei-kui", args: t }, route) })));
     }
@@ -352,13 +352,13 @@ export async function cmdLei(args: ParsedArgs): Promise<number> {
       if (open.length > 1) return await perFace(args, line, open.map((face) => ({ face, run: run({ verb: "swarm-show", args: { ...plan.args, face } }) })));
     }
     // A KUI WITH NO PŪLAMA NAMES THE LINE'S TIP ITSELF, as `terms` does: one read of the line (and a refusal the vessel predicts, before
-    // any route is asked), then the row at that face and tip.
-    let row = plan;
+    // any route is asked), then the entry at that face and tip.
+    let entry = plan;
     if (landing === null && plan.verb === "swarm-lei-kui") {
       const read = await leiTerms({ ...args, positional: ["terms", "kui"] }, TERMS_PORTS);
-      row = { verb: plan.verb, args: { ...rowArgs, face: read["face"], after: read["after"] } };
+      entry = { verb: plan.verb, args: { ...entryArgs, face: read["face"], after: read["after"] } };
     }
-    const output = await run(row)();
+    const output = await run(entry)();
     emitAnswer(args, { ok: true, data: output, human: () => console.log(JSON.stringify(output)) }, `lares lei ${String(args.positional[0])}: done`);
     return 0;
   } catch (err) {

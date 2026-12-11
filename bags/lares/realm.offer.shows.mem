@@ -32,7 +32,7 @@ The address stands ''candidate'' until the operator reads the landing's list. Th
 <<has entity=`arg` name=`all` params=`kind/switch ~ every one`>>
 <<has entity=`arg` name=`after` params=`takes/word ~ the cursor a prior page answered as next`>>
 <<has entity=`arg` name=`limit` params=`takes/count ~ cap each surface's transcripts, oldest first`>>
-<<has entity=`arg` name=`nexus` params=`takes/word ~ the Nexus whose offer table takes the row`>>
+<<has entity=`arg` name=`nexus` params=`takes/word ~ the Nexus whose offer table takes the entry`>>
 ```
 
 <<~/ahu>>
@@ -84,6 +84,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;AmBEGHR4FjHM471BwCEzgmjcwvXXtSujHeUC1Um5pkg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;6W7TtlI3OmELYZMLRVcwiSfp12ChIqAe38ndnDwTBLI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

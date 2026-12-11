@@ -175,8 +175,8 @@ const sweeps = new Set<() => void>();
  */
 export const READ_VERBS: ReadonlySet<string> = new Set([
   "tiddler-get", "wiki-filter", "wiki-render", "wiki-status", "meme-get", "meme-list", "list-wikis", "where", "ddate",
-  "events", "offer-list", "offer-show", "persona-state", "promote-state", "switcher-state", "share-list", "circle-list",
-  "circle-state", "intent-view", "unbound-docs", "sealed-reading", "canon-layer",
+  "events", "offer-list", "offer-show", "persona-state", "hand-state", "promote-state", "switcher-state", "share-list", "circle-list",
+  "intent-view", "unbound-docs", "sealed-reading", "canon-layer",
   // The vessel's door to the island's sealed tier: each reads the island's rest and writes no document.
   "sealed-value", "sealed-held",
   // A watch writes one record into its engine (`$:/state/lares/watch/<id>`), which never persists: no document moves.
@@ -190,10 +190,10 @@ export function answersUntracked(verb: string, reported: boolean): boolean {
 
 /**
  * A READ RIDES THE ANSWER RING (`answer-home` `answerRingOf`): a verb the house names READ, asked with no effect key,
- * writes no outcome row. Its answer reaches its caller through the vessel's memory alone, and a
+ * writes no outcome entry. Its answer reaches its caller through the vessel's memory alone, and a
  * re-ask past that memory runs the read afresh, which changes nothing. An effect key names an effect to land once, so a
- * read that carries one leaves its verdict row and its effect row as a write does. The door and the island both read this one predicate, so neither waits
- * on a row the other never writes.
+ * read that carries one leaves its verdict entry and its effect entry as a write does. The door and the island both read this one predicate, so neither waits
+ * on an entry the other never writes.
  */
 export function ridesAnswerRing(verb: string, effectKey?: string | undefined): boolean {
   return effectKey === undefined && READ_VERBS.has(verb);

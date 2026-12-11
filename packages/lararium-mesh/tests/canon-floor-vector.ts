@@ -1,7 +1,7 @@
 /**
  * canon-floor-vector — ONE VECTOR, TWO HOSTS: the recipes both vessels compose and the canon floor each must stack under THE
  * CANON FLOOR BY PLACE (ruling 2026-11-26-canon-floor-by-place: "I want `lares` in all wikis, `lararium+lares` in the herm/hearth
- * wiki"). The mesh suite runs it in Node; the browser-node suite runs the same rows through the browser package's own import of
+ * wiki"). The mesh suite runs it in Node; the browser-node suite runs the same tiddlers through the browser package's own import of
  * the mesh, so a fork between the two derivations reads red on one side.
  */
 import { CROSSROADS_DOC_URI, KAHUA_DOC_URI, LARARIUM_DOC_URI, LARES_DOC_URI, bagUri } from "../src/lar-uris.js";
@@ -13,7 +13,7 @@ export const TW5_DOCS = bagUri("tw5-docs");
 export const TW5_DEV = bagUri("tw5-dev");
 export const FLOOR = bagUri("floor");
 
-export interface CanonFloorRow {
+export interface CanonFloorTiddler {
   readonly name: string;
   readonly recipe: WikiRecipe;
   /** The canon the wiki's floor stacks, top first, in the order `recipeFloorStack` reads it (oracle and docs included). */
@@ -22,7 +22,7 @@ export interface CanonFloorRow {
   readonly never: readonly string[];
 }
 
-export const CANON_FLOOR_VECTOR: readonly CanonFloorRow[] = [
+export const CANON_FLOOR_VECTOR: readonly CanonFloorTiddler[] = [
   { name: "a plain wiki", recipe: { wikiSlug: "plain" }, floorTail: [LARES, FLOOR], never: [LARARIUM, TW5_DOCS, TW5_DEV] },
   { name: "a wiki with a library", recipe: { wikiSlug: "corpus", libraryBags: [bagUri("elyncia")] }, floorTail: [LARES, FLOOR], never: [LARARIUM, TW5_DOCS, TW5_DEV] },
   { name: "the lares quine wiki", recipe: { wikiSlug: "lares" }, floorTail: [FLOOR], never: [LARARIUM, TW5_DOCS, TW5_DEV] },

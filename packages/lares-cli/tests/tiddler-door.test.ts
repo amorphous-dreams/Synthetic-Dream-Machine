@@ -8,8 +8,8 @@
  * the carrier that shaped it.
  *
  * VERB-TABLE PARITY: one table (`lararium-sensorium/scripts/fixtures/tiddler-door-answers.json`) drives this skin and the MCP
- * seat's (`test_tiddler_tools.py`). A call-shape row names the `{verb, params}` the CLI sends (`call`); every other row the
- * daemon wire itself. Either way the row's `output` comes back verbatim as `json=true` `data`.
+ * seat's (`test_tiddler_tools.py`). A call-shape entry names the `{verb, params}` the CLI sends (`call`); every other entry the
+ * daemon wire itself. Either way the entry's `output` comes back verbatim as `json=true` `data`.
  */
 import { afterEach, describe, test, expect, vi } from "vitest";
 import { readFileSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
@@ -40,7 +40,7 @@ vi.mock("../src/store-door.js", () => ({
   storeVerb: async (verb: string, args: Record<string, unknown>) => { h.calls.push({ verb, args }); return { output: h.reply }; },
   StoreDoorRefusal: class extends Error {},
 }));
-// A suite a summoned spirit runs carries `LARES_SUMMONED`, which would stamp `work=` on every put: these rows read an unsummoned hand.
+// A suite a summoned spirit runs carries `LARES_SUMMONED`, which would stamp `work=` on every put: these entries read an unsummoned hand.
 delete process.env["LARES_SUMMONED"];
 // A daemon stands for these doors (the mocked verbs answer for it); a bench with no socket reads the house-down answer otherwise.
 vi.mock("../src/local-connector.js", async (orig) => ({ ...(await orig<typeof import("../src/local-connector.js")>()), udsSocketPresent: () => true }));
@@ -59,14 +59,14 @@ import { cmdMeme } from "../src/commands/meme.js";
 import { COMMANDS, dispatch } from "../src/bin/lares.js";
 import { parseArgs, isCallWord, type ParsedArgs } from "../src/parse-args.js";
 
-interface Row {
+interface Entry {
   tool: string;
   cli: { command: string; positional: string[]; options: Record<string, string>; flags: Record<string, boolean> };
   call?: { verb: string; params: Record<string, string> };
   wire: { verb: string; args: Record<string, unknown> };
   output: Record<string, unknown>;
 }
-const TABLE = JSON.parse(readFileSync(new URL("../../lararium-sensorium/scripts/fixtures/tiddler-door-answers.json", import.meta.url), "utf8")) as { rows: Row[] };
+const TABLE = JSON.parse(readFileSync(new URL("../../lararium-sensorium/scripts/fixtures/tiddler-door-answers.json", import.meta.url), "utf8")) as { entries: Entry[] };
 const fixture = (value: string): string =>
   value.startsWith("@fixture/") ? new URL(`../../lararium-sensorium/scripts/fixtures/${value.slice(9)}`, import.meta.url).pathname : value;
 
@@ -123,32 +123,32 @@ afterEach(() => { h.calls.length = 0; h.refuse = ""; h.replyFor = null; h.reply 
 
 describe("verb-table-parity — the CLI half of the tiddler door's one table", () => {
   test("the table names all its tools, and every door it names stands in the command table", () => {
-    expect(new Set(TABLE.rows.map((r) => r.tool))).toEqual(new Set(["act", "get", "put", "delete", "wiki_render", "wiki_status", "kahua_get", "meme_offer_show"]));
+    expect(new Set(TABLE.entries.map((r) => r.tool))).toEqual(new Set(["act", "get", "put", "delete", "wiki_render", "wiki_status", "kahua_get", "meme_offer_show"]));
     const names = new Set(COMMANDS.map((c) => c.name));
-    for (const row of TABLE.rows) expect(names.has(row.cli.command) || isCallWord(row.cli.command), row.cli.command).toBe(true);
+    for (const entry of TABLE.entries) expect(names.has(entry.cli.command) || isCallWord(entry.cli.command), entry.cli.command).toBe(true);
   });
 
-  test("every record, filter and act row speaks the call shape: its line is params alone, and it names the call it sends", () => {
-    const calls = TABLE.rows.filter((r) => ["get", "put", "delete", "rename", "act"].includes(r.tool));
+  test("every record, filter and act entry speaks the call shape: its line is params alone, and it names the call it sends", () => {
+    const calls = TABLE.entries.filter((r) => ["get", "put", "delete", "rename", "act"].includes(r.tool));
     expect(calls.length).toBeGreaterThan(10);
-    for (const row of calls) {
-      expect(row.call, row.tool).toBeDefined();
-      expect(isCallWord(row.cli.command), row.tool).toBe(true);
-      expect(row.cli.options, row.tool).toEqual({});
-      expect(row.cli.flags, row.tool).toEqual({});
+    for (const entry of calls) {
+      expect(entry.call, entry.tool).toBeDefined();
+      expect(isCallWord(entry.cli.command), entry.tool).toBe(true);
+      expect(entry.cli.options, entry.tool).toEqual({});
+      expect(entry.cli.flags, entry.tool).toEqual({});
     }
   });
 
-  for (const row of TABLE.rows) {
-    test(`${row.tool} (${row.cli.command} ${row.cli.positional.join(" ")}): the row's ${row.call ? "call" : "wire"} rides the socket and the row's output comes back verbatim`, async () => {
-      h.reply = row.output;
-      const options = Object.fromEntries(Object.entries(row.cli.options).map(([key, value]) => [key, fixture(value)]));
-      const positional = row.call ? row.cli.positional.map((tok) => tok.replace(/^([a-z][a-z0-9-]*=)(@fixture\/.*)$/, (_m, head: string, value: string) => head + fixture(value))) : row.cli.positional;
-      const { exit, printed } = await run(argv(row.cli.command, positional, options, row.cli.flags));
-      expect(h.calls).toEqual([row.call ? call(row.call.verb, row.call.params) : row.wire]);
+  for (const entry of TABLE.entries) {
+    test(`${entry.tool} (${entry.cli.command} ${entry.cli.positional.join(" ")}): the entry's ${entry.call ? "call" : "wire"} rides the socket and the entry's output comes back verbatim`, async () => {
+      h.reply = entry.output;
+      const options = Object.fromEntries(Object.entries(entry.cli.options).map(([key, value]) => [key, fixture(value)]));
+      const positional = entry.call ? entry.cli.positional.map((tok) => tok.replace(/^([a-z][a-z0-9-]*=)(@fixture\/.*)$/, (_m, head: string, value: string) => head + fixture(value))) : entry.cli.positional;
+      const { exit, printed } = await run(argv(entry.cli.command, positional, options, entry.cli.flags));
+      expect(h.calls).toEqual([entry.call ? call(entry.call.verb, entry.call.params) : entry.wire]);
       expect(exit).toBe(0);
       expect(printed).toMatchObject({ ok: true });
-      expect(printed["data"]).toEqual(row.output);
+      expect(printed["data"]).toEqual(entry.output);
     });
   }
 });
@@ -286,7 +286,7 @@ describe("the call door plans one call: {verb, params, surface: cli}", () => {
     expect(door.dry).toBe(false);
   });
 
-  test("★ a preview rides the mu carry alone: a bound dry-run param (a row a layer added) never becomes the runner's flag; CONTROL: a _ carry does ★", () => {
+  test("★ a preview rides the mu carry alone: a bound dry-run param (an entry a layer added) never becomes the runner's flag; CONTROL: a _ carry does ★", () => {
     const line = argv("act", [], {}, {});
     expect(actArgsOf(line, null, { uri: "lar:///t", "dry-run": true }, null).flags["dry-run"]).toBeUndefined();
     expect(actArgsOf(line, "ADD", { title: "T", "dry-run": true }, null).flags["dry-run"]).toBeUndefined();
@@ -308,10 +308,10 @@ describe("the call door plans one call: {verb, params, surface: cli}", () => {
     } finally { err.mockRestore(); }
   });
 
-  test("each call verb's row reads no param of its own: the call door binds them in the VM, beside the global params", () => {
+  test("each call verb's entry reads no param of its own: the call door binds them in the VM, beside the global params", () => {
     for (const name of ["get", "put", "delete", "rename", "watch"]) {
-      const row = COMMANDS.find((c) => c.name === name)!;
-      expect(row.handler, name).toBe(cmdCall);
+      const entry = COMMANDS.find((c) => c.name === name)!;
+      expect(entry.handler, name).toBe(cmdCall);
       // A call head keeps its params as written: this side folds none, so none refuses here; the carrier's #/takes binds them.
       const parsed = parseArgs([name, "title=T", "face=1"]);
       expect(parsed.positional, name).toEqual(["title=T", "face=1"]);
@@ -542,7 +542,7 @@ describe("a get by filter answers in pages", () => {
 
   test("the lines lens prints grep-shaped: each matching line under its full title, the page count on stderr", async () => {
     const title = "lar:///ha.ka.ba/kahua/memory/state/handoff";
-    h.reply = { recipe: "default", filter: "[tag[x]]", rows: [{ title, fields: {}, lines: [{ n: 4, text: "The floor is green." }, { n: 9, text: "x".repeat(8), cut: true }], matches: 2 }], total: 1, next: null, asOf: "0123456789abcdef", ...by("engine.filter.pages") };
+    h.reply = { recipe: "default", filter: "[tag[x]]", entries: [{ title, fields: {}, lines: [{ n: 4, text: "The floor is green." }, { n: 9, text: "x".repeat(8), cut: true }], matches: 2 }], total: 1, next: null, asOf: "0123456789abcdef", ...by("engine.filter.pages") };
     const r = await prose(said("get", "filter=[tag[x]]", "match= is "));
     expect(r.exit).toBe(0);
     expect(h.calls).toEqual([call("get", { filter: "[tag[x]]", match: " is " })]);
@@ -620,7 +620,7 @@ describe("a get by title answers on a gradient", () => {
  *
  * `readCarrierShape` reads a fault that exists NOWHERE in the records it composes: a guest pastes a whole framed carrier into an
  * `ahu` section, the child's bytes read as a legal carrier, the root's bytes read as a legal carrier, and `expandRefs` joins them
- * into an illegal one carrying TWO text frames where only the first verifies (`child-grade-decision.mem` #/measured rows 11, 13).
+ * into an illegal one carrying TWO text frames where only the first verifies (`child-grade-decision.mem` #/measured entries 11, 13).
  * The door reads a carrier answered in one page (its `shape`, where it faults), and the CLI reads a carrier `aperture=arc` joined
  * from pages. IT REPORTS RATHER THAN REFUSES: the bytes still land, and the fault reaches both channels with a non-zero exit.
  */

@@ -1,7 +1,7 @@
 /**
  * `lares vault {status,lock,bind,unbind,backup,restore,reseat,recard}` — the vessel key custody door.
  *
- * The vessel key seals the vessel's private rows. The pūlama's dial opens it on the standing vessel (`lares wear`), and
+ * The vessel key seals the vessel's private entries. The pūlama's dial opens it on the standing vessel (`lares wear`), and
  * `lock` drops it;
  * `bind` and `unbind` change the human routes that open it, and an unbind that rotates moves the key itself in one
  * act; `status` gives one reading of every standing file the carrier table names, and names every private file it
@@ -13,14 +13,14 @@
 
 import {
   FsCustodyIo, unlockCustody, bindCustodySlot, unbindCustodySlot, custodyStatus, bindFaceSlot, unbindFaceSlot, openFaceTree, readFaceIndexSync,
-  type CustodyHomes, type CustodyStatus, type CustodyStatusRow,
+  type CustodyHomes, type CustodyStatus, type CustodyStatusEntry,
 } from "@lararium/node";
 import { ATTEMPT_BUDGET } from "@lararium/mesh/attempt-budget";
 import { openTreeKey, decodeSlotTree, slotsOpenedBy, type Credential, type SlotSpec, type SlotTree } from "@lararium/mesh/keyslot-door";
 import { nativeKdf } from "@lararium/mesh/node";
 import { larIdentityDir, larDataDir, larSealHome } from "../env.js";
-import { gatherBundleRoute, gatherCards, gatherCredentials, gatherNewSlot, gatherStayingSlot } from "../custody-prompt.js";
-import { backupLines, cutBundleAtPulama, cutBundleToFile } from "../vault-backup.js";
+import { gatherCards, gatherCredentials, gatherNewSlot, gatherStayingSlot } from "../custody-prompt.js";
+import { backupLines, cutBundleAtPulama } from "../vault-backup.js";
 import { confirmLockByCensus } from "../lock-receipt.js";
 import { RecardUsage, vaultRecard } from "../vault-recard.js";
 import { importLines, restoreFromBundle, restoreFromCards, restoreLines } from "../vault-restore.js";
@@ -29,11 +29,10 @@ import { handFaceRouteToVessel, seatNewFaceRoute } from "../face-route-prompt.js
 import { udsAlive } from "../local-connector.js";
 import { sendCustodyFrame } from "../custody-door.js";
 import { pulamaWaitsLine } from "./wear.js";
-import { pulamaStands } from "../house-config.js";
 import { emit, exitFor, refuseUsage, wantsJson } from "../render.js";
 import { helpLines } from "../command-help.js";
 import type { ParsedArgs } from "../parse-args.js";
-import { keepSlotAtBind, provedRoutes, reseatKeepPair, type CustodyOpenAnswer } from "../keep-seat.js";
+import { keepSlotAtBind, provedRoutes, reseatKeepPair } from "../keep-seat.js";
 import { tableCovers } from "../verb-table.js";
 
 function usage(args: ParsedArgs, typed?: string): number {
@@ -52,7 +51,7 @@ function custodyHomes(): CustodyHomes {
   return { identity: larIdentityDir(), storage: larDataDir(), seal: larSealHome() };
 }
 
-/** The sentence `vault status` prints beside the relation rows, and `vault unbind` beside its rotation offer. */
+/** The sentence `vault status` prints beside the relation entries, and `vault unbind` beside its rotation offer. */
 const RELATION_LINE =
   "rotation never repairs the loss of a relation carrier: a relation secret derives from no house key, so only the " +
   "other party can re-issue it. Back the carrier itself up.";
@@ -75,7 +74,7 @@ export async function cmdVault(given: ParsedArgs): Promise<number> {
       case "unbind":     return await vaultUnbind(args);
       case "backup":     return await vaultBackup(args, daemonUp);
       case "restore":    return await vaultRestore(args, daemonUp);
-      case "reseat":     return await vaultReseat(args, daemonUp);
+      case "reseat":     return vaultReseat(args);
       case "recard":     return await vaultRecard(args);
       default:
         console.error(`lares vault: unknown sub-verb "${tableCovers(v)}"`);
@@ -136,17 +135,17 @@ async function vaultStatus(args: ParsedArgs, daemonUp: boolean): Promise<number>
   return 0;
 }
 
-/** How many files one row and reading may print by name before the section folds them into one counted line. */
-const ROW_FOLD = 4;
+/** How many files one entry and reading may print by name before the section folds them into one counted line. */
+const ENTRY_FOLD = 4;
 
-/** One standing file's line: the row, where it rests, its custody class, its key class, its ONE reading, and why. */
-function rowLine(r: CustodyStatusRow): string {
+/** One standing file's line: the entry, where it rests, its custody class, its key class, its ONE reading, and why. */
+function entryLine(r: CustodyStatusEntry): string {
   const why = r.fault
     ? r.bare === null
-      ? `  FAULT — the vessel key governs this row and no seal of it stands (it reads ${r.reading})`
+      ? `  FAULT — the vessel key governs this entry and no seal of it stands (it reads ${r.reading})`
       : r.reading === "bare"
-        ? "  FAULT — this file took the row's spelling and fails the name its own bytes derive"
-        : `  FAULT — this row rests outside the vessel key, and the file reads ${r.reading}: no rotation re-seals it`
+        ? "  FAULT — this file took the entry's spelling and fails the name its own bytes derive"
+        : `  FAULT — this entry rests outside the vessel key, and the file reads ${r.reading}: no rotation re-seals it`
     : r.bare !== null ? `  by law: ${r.bare}` : "";
   return `    ${r.name.padEnd(30)} ${r.home.padEnd(9)} ${r.custody.padEnd(11)} ${String(r.keyClass ?? "-").padEnd(14)} ${r.reading.padEnd(10)} ${r.file}${why}`;
 }
@@ -154,8 +153,8 @@ function rowLine(r: CustodyStatusRow): string {
 /**
  * The "custody (S key)" section: the slot tree, each face as one counted line, the carrier counts, every fault by name, then
  * every private file the carrier table does not name. `verbose=true` adds ONE reading of every standing file the table names
- * (a row outside the vessel key prints the law it rests bare under); the summary never lists a sound row by name, so a
- * store of many sealed rows still reads in a dozen lines. A hot or cold row that reads anything but `sealed` prints as a
+ * (an entry outside the vessel key prints the law it rests bare under); the summary never lists a sound entry by name, so a
+ * store of many sealed records still reads in a dozen lines. A hot or cold entry that reads anything but `sealed` prints as a
  * fault, in the summary too.
  */
 function printCustody(c: CustodyStatus, verbose: boolean): void {
@@ -166,41 +165,41 @@ function printCustody(c: CustodyStatus, verbose: boolean): void {
     console.log(`  slot tree      ${c.tree.slots.length} slot(s)`);
     for (const sl of c.tree.slots) console.log(`    ${sl.id}  t=${sl.t}  ${sl.pins.join(" + ")}`);
   }
-  // A face's rows fold into ONE line per face: its handle index, its custody id, the count of rows that rest under its key and
-  // the two digests the floor index names for it. A face row never prints by name here; only a fault does.
-  const faceRows = c.rows.filter((r) => r.custody === "face-hot" || r.custody === "face-cold" || r.custody === "ward-cold");
+  // A face's entries fold into ONE line per face: its handle index, its custody id, the count of entries that rest under its key and
+  // the two digests the floor index names for it. A face entry never prints by name here; only a fault does.
+  const faceEntries = c.entries.filter((r) => r.custody === "face-hot" || r.custody === "face-cold" || r.custody === "ward-cold");
   const floorIndex = readFaceIndexSync(larIdentityDir()).faces;
   floorIndex.forEach((f, ordinal) => {
-    if (!("fcid" in f)) return;
-    const mine = faceRows.filter((r) => r.file.startsWith(`faces/${f.fcid}/`));
+    if (!("custodyId" in f)) return;
+    const mine = faceEntries.filter((r) => r.file.startsWith(`faces/${f.custodyId}/`));
     const sealedHere = mine.filter((r) => r.reading === "sealed" && !r.fault).length;
     const faultsHere = mine.filter((r) => r.fault).length;
     const dg = (d: string | null): string => (d === null ? "-" : `${d.slice(0, 12)}…`);
-    console.log(`  face h${ordinal}        ${f.fcid.slice(0, 12)}…  ${mine.length} record(s): ${sealedHere} sealed under its key, ${faultsHere} at fault   group ${dg(f.group)}  ask ${dg(f.ask)}`);
+    console.log(`  face h${ordinal}        ${f.custodyId.slice(0, 12)}…  ${mine.length} record(s): ${sealedHere} sealed under its key, ${faultsHere} at fault   group ${dg(f.group)}  ask ${dg(f.ask)}`);
   });
-  const sealed = c.rows.filter((r) => r.reading === "sealed" && !r.fault).length;
-  const byLaw = c.rows.filter((r) => r.bare !== null && !r.fault).length;
-  const faults = c.rows.filter((r) => r.fault);
-  console.log(c.rows.length === 0
+  const sealed = c.entries.filter((r) => r.reading === "sealed" && !r.fault).length;
+  const byLaw = c.entries.filter((r) => r.bare !== null && !r.fault).length;
+  const faults = c.entries.filter((r) => r.fault);
+  console.log(c.entries.length === 0
     ? "  carriers       none standing"
-    : `  carriers       ${c.rows.length} standing: ${sealed} sealed under the vessel key, ${byLaw} outside it by law, ${faults.length} at fault`);
-  // A row that names many files (a spend per burn, a rest file per record) folds into one counted line per reading.
-  const groups = new Map<string, CustodyStatusRow[]>();
-  for (const r of c.rows.filter((x) => !(x.custody === "face-hot" || x.custody === "face-cold" || x.custody === "ward-cold") || x.fault)) {
-    const key = `${r.row}\u0000${r.reading}`;
+    : `  carriers       ${c.entries.length} standing: ${sealed} sealed under the vessel key, ${byLaw} outside it by law, ${faults.length} at fault`);
+  // An entry that names many files (a spend per burn, a rest file per record) folds into one counted line per reading.
+  const groups = new Map<string, CustodyStatusEntry[]>();
+  for (const r of c.entries.filter((x) => !(x.custody === "face-hot" || x.custody === "face-cold" || x.custody === "ward-cold") || x.fault)) {
+    const key = `${r.record}\u0000${r.reading}`;
     groups.set(key, [...(groups.get(key) ?? []), r]);
   }
-  for (const rows of groups.values()) {
-    if (rows[0]!.fault) { for (const r of rows) console.log(rowLine(r)); continue; }
+  for (const entries of groups.values()) {
+    if (entries[0]!.fault) { for (const r of entries) console.log(entryLine(r)); continue; }
     if (!verbose) continue;
-    if (rows.length <= ROW_FOLD) { for (const r of rows) console.log(rowLine(r)); continue; }
-    const r = rows[0]!;
-    console.log(`    ${`${r.row} ×${rows.length}`.padEnd(30)} ${r.home.padEnd(9)} ${r.custody.padEnd(11)} ${String(r.keyClass ?? "-").padEnd(14)} ${r.reading.padEnd(10)}${r.bare !== null ? `   by law: ${r.bare}` : ""}`);
+    if (entries.length <= ENTRY_FOLD) { for (const r of entries) console.log(entryLine(r)); continue; }
+    const r = entries[0]!;
+    console.log(`    ${`${r.record} ×${entries.length}`.padEnd(30)} ${r.home.padEnd(9)} ${r.custody.padEnd(11)} ${String(r.keyClass ?? "-").padEnd(14)} ${r.reading.padEnd(10)}${r.bare !== null ? `   by law: ${r.bare}` : ""}`);
   }
-  if (c.outside.length === 0) console.log("  outside the table  nothing: every private file in the three homes answers to a row");
-  for (const o of c.outside) console.log(`  OUTSIDE THE TABLE  ${o.home}/${o.file} (${o.why}): no row names this file, so no rotation re-seals it and no bundle weighs it`);
-  const relation = c.rows.filter((r) => r.keyClass === "relation");
-  console.log(`  relation class ${relation.length} standing${relation.length ? ` (${relation.map((r) => r.row).join(", ")})` : ""}`);
+  if (c.outside.length === 0) console.log("  outside the table  nothing: every private file in the three homes answers to an entry");
+  for (const o of c.outside) console.log(`  OUTSIDE THE TABLE  ${o.home}/${o.file} (${o.why}): no entry names this file, so no rotation re-seals it and no bundle weighs it`);
+  const relation = c.entries.filter((r) => r.keyClass === "relation");
+  console.log(`  relation class ${relation.length} standing${relation.length ? ` (${relation.map((r) => r.record).join(", ")})` : ""}`);
   console.log(`  note           ${RELATION_LINE}`);
 }
 
@@ -282,23 +281,23 @@ async function vaultLockFace(args: ParsedArgs, daemonUp: boolean, face: number):
 /** The face's custody id and its opened tree, or null after saying why. */
 async function openFaceOrRefuse(args: ParsedArgs, verb: string, homes: CustodyHomes, io: FsCustodyIo, face: number, creds: readonly Credential[]) {
   const entry = readFaceIndexSync(homes.identity).faces[face];
-  if (entry === undefined || !("fcid" in entry)) {
+  if (entry === undefined || !("custodyId" in entry)) {
     emit(args, { ok: false, error: { code: "face-not-named", message: `no face h${face} stands in the floor index` }, human: () => console.error(`lares vault ${verb}: no face h${face} stands in the floor index — nothing changed`) });
     return null;
   }
-  const o = await openFaceTree({ io, homes, fcid: entry.fcid, credentials: creds });
+  const o = await openFaceTree({ io, homes, custodyId: entry.custodyId, credentials: creds });
   if (o.reading !== "opens") {
     const why = o.reading === "no-slot-opens" ? `no route of face h${face} opens under what was presented — nothing was changed` : `the slot tree of face h${face} reads ${o.reading} — nothing was changed`;
     emit(args, { ok: false, error: { code: o.reading, message: why }, data: { reading: o.reading }, human: () => console.error(`lares vault ${verb}: ${why}`) });
     return null;
   }
-  return { fcid: entry.fcid, fck: o.fck };
+  return { custodyId: entry.custodyId, fck: o.fck };
 }
 
 /**
  * `vault backup face=<N> out=<file>`: cut one face's backup bundle. The standing vessel, unlocked and wearing
- * that face, builds the body behind its custody door; this command reads the vessel's own route and then the
- * bundle's new route on a terminal, binds the bundle's slot tree in its own process and writes the file.
+ * that face, builds the body behind its custody door; the pūlama already bound the bundle under the face's own
+ * route (`pulama backup N`), so this command asks no route and writes the file.
  */
 async function vaultBackup(args: ParsedArgs, daemonUp: boolean): Promise<number> {
   const faceRaw = args.options["face"];
@@ -312,26 +311,14 @@ async function vaultBackup(args: ParsedArgs, daemonUp: boolean): Promise<number>
     emit(args, { ok: false, error: { code: "no-vessel", message: why }, human: () => console.error(`lares vault backup: ${why}`) });
     return 1;
   }
-  // UNDER A PŪLAMA THE ROUTE PROVED THERE: `pulama backup N` opened the root and bound the bundle under the face's own route,
-  // and this cut asks no route at all.
-  if (pulamaStands()) {
-    const landed = await cutBundleAtPulama({ face: Number(faceRaw), out, send: (frame) => sendCustodyFrame(frame) });
-    if (!landed.ok) {
-      emit(args, { ok: false, error: { code: landed.reason, message: landed.message }, data: { reason: landed.reason }, human: () => console.error(`lares vault backup: ${landed.reason}: ${landed.message}`) });
-      return 1;
-    }
-    emit(args, { ok: true, data: { ...landed }, human: () => { for (const line of backupLines(landed)) console.log(line); } });
-    return 0;
-  }
-  if (!wantsJson(args)) console.log("First this vessel's own route: it proves a person stands at this cut.");
-  const vesselCredentials = await gatherCredentials("lares vault backup", { kind: "vessel" }, routeFlag(args));
-  const bundleRoutes = await gatherBundleRoute("lares vault backup");
-  const result = await cutBundleToFile({ face: Number(faceRaw), out, vesselCredentials, bundleRoutes, send: (frame) => sendCustodyFrame(frame) });
-  if (!result.ok) {
-    emit(args, { ok: false, error: { code: result.reason, message: result.message }, data: { reason: result.reason, ...(result.attemptsLeft !== undefined ? { attemptsLeft: result.attemptsLeft } : {}) }, human: () => console.error(`lares vault backup: ${result.reason}: ${result.message}`) });
+  // THE ROUTE PROVED AT THE PŪLAMA: `pulama backup N` opened the root and bound the bundle under the face's own route, and this
+  // cut asks no route at all.
+  const landed = await cutBundleAtPulama({ face: Number(faceRaw), out, send: (frame) => sendCustodyFrame(frame) });
+  if (!landed.ok) {
+    emit(args, { ok: false, error: { code: landed.reason, message: landed.message }, data: { reason: landed.reason }, human: () => console.error(`lares vault backup: ${landed.reason}: ${landed.message}`) });
     return 1;
   }
-  emit(args, { ok: true, data: { ...result }, human: () => { for (const line of backupLines(result)) console.log(line); } });
+  emit(args, { ok: true, data: { ...landed }, human: () => { for (const line of backupLines(landed)) console.log(line); } });
   return 0;
 }
 
@@ -418,7 +405,7 @@ async function vaultBind(args: ParsedArgs): Promise<number> {
     const f = await openFaceOrRefuse(args, "bind", homes, io, face, faceCreds);
     if (!f) return 1;
     const spec = await gatherNewSlot(`lares vault bind face=${face}`, args.flags["paper"] ? "paper" : "passphrase");
-    const out = await bindFaceSlot({ io, homes, fcid: f.fcid, fck: f.fck, spec });
+    const out = await bindFaceSlot({ io, homes, custodyId: f.custodyId, fck: f.fck, spec });
     emit(args, { ok: true, data: { face, slotId: out.slotId, slots: out.tree.slots.length }, human: () => console.log(`bound: slot ${out.slotId} now opens face h${face} (${out.tree.slots.length} slot(s) stand). The node tree stands untouched.`) });
     // A PAPER SHEET JUST READ BACK joins the keep pair too, opened by the route this bind took (`../keep-seat.ts`).
     await keepSlotAtBind(faceCreds, spec, keepSay(args));
@@ -443,7 +430,7 @@ async function vaultUnbindFace(args: ParsedArgs, homes: CustodyHomes, io: FsCust
   const f = await openFaceOrRefuse(args, "unbind", homes, io, face, creds);
   if (!f) return 1;
   const entry = readFaceIndexSync(homes.identity).faces[face];
-  const treeBytes = await io.read(`${homes.identity}/faces/${f.fcid}/fk-slots.bin`);
+  const treeBytes = await io.read(`${homes.identity}/faces/${f.custodyId}/fk-slots.bin`);
   const tree = decodeSlotTree(treeBytes);
   if (tree.reading !== "readable") throw new UsageError(`the slot tree of face h${face} does not read; nothing changed`);
   if (!tree.tree.slots.some((sl) => sl.id === slotId)) throw new UsageError(`no slot ${slotId} stands in face h${face}'s tree`);
@@ -457,7 +444,7 @@ async function vaultUnbindFace(args: ParsedArgs, homes: CustodyHomes, io: FsCust
       staying.push(got.spec);
     }
   }
-  const out = await unbindFaceSlot({ io, homes, fcid: f.fcid, fck: f.fck, slotId, ...(staying ? { rotate: staying } : {}) });
+  const out = await unbindFaceSlot({ io, homes, custodyId: f.custodyId, fck: f.fck, slotId, ...(staying ? { rotate: staying } : {}) });
   void entry;
   const say = (line: string): void => { if (!wantsJson(args)) console.log(line); };
   say(`unbound: slot ${slotId} no longer opens face h${face} (${out.tree.slots.length} slot(s) stand). The node tree stands untouched.`);
@@ -524,48 +511,19 @@ async function reseatAfterUnbind(tree: SlotTree, creds: readonly Credential[], s
   try {
     const proved = provedRoutes({ reading: "opens", proved: await slotsOpenedBy(tree, creds, nativeKdf) }, creds);
     if (proved === null) {
-      say("keep: the route that authorised this unbind opens none of the slots that stay, so the keep seats no fresh pair under it; run `lares vault reseat` with a staying route");
+      say("keep: the route that authorised this unbind opens none of the slots that stay, so the keep seats no fresh pair under it; run `pulama-main.js keep-seat` through the house's shim");
       return;
     }
     await reseatKeepPair(proved.map((r) => r.creds), say, proved);
-  } catch (e) { say(`keep: the keep did not re-seat (${e instanceof Error ? e.message : String(e)}); run \`lares vault reseat\``); }
+  } catch (e) { say(`keep: the keep did not re-seat (${e instanceof Error ? e.message : String(e)}); run \`pulama-main.js keep-seat\` through the house's shim`); }
 }
 
 /**
- * `vault reseat`: a fresh keep pair under the route custody proves. Beside a standing vessel the route proves against its held key
- * (a `prove` frame, opening nothing new); with none standing it opens the slot tree here and lets the key go. A house a pūlama keeps
- * seats at the pūlama's own hand door (`pulama-main.js keep-seat`), where its route rides.
+ * `vault reseat`: the house stands under its pūlama, so a fresh keep pair seats at the pūlama's own hand door
+ * (`pulama-main.js keep-seat`), where its route rides; this verb names that door and changes nothing.
  */
-async function vaultReseat(args: ParsedArgs, daemonUp: boolean): Promise<number> {
-  const door = daemonUp ? await sendCustodyFrame({ op: "custody" }) : null;
-  if (pulamaStands() || (typeof door?.["pulama"] === "object" && door["pulama"] !== null)) {
-    const why = "a pūlama keeps this house's custody, so its route rides the pūlama's own hand door: run `pulama-main.js keep-seat` there";
-    emit(args, { ok: false, error: { code: "keep-seat-at-pulama", message: why }, human: () => console.error(`lares vault reseat: ${why}`) });
-    return 1;
-  }
-  const creds = await gatherCredentials("lares vault reseat", { kind: "vessel" }, routeFlag(args));
-  let answer: CustodyOpenAnswer;
-  if (daemonUp) {
-    const a = await sendCustodyFrame({ op: "prove", credentials: creds });
-    if (a === null || a["reading"] !== "proves" || !Array.isArray(a["opener"])) {
-      const why = a === null ? "the vessel stopped answering before the proof landed" : `the route proves nothing against the vessel's held key (${String(a["reading"] ?? a["errorMessage"] ?? "no reading")}); nothing changed`;
-      emit(args, { ok: false, error: { code: String(a?.["reading"] ?? "daemon-unreachable"), message: why }, human: () => console.error(`lares vault reseat: ${why}`) });
-      return 1;
-    }
-    answer = { reading: "opens", opener: a["opener"] as number[], ...(Array.isArray(a["proved"]) ? { proved: a["proved"] as CustodyOpenAnswer["proved"] & object } : {}) };
-  } else {
-    const homes = custodyHomes();
-    const u = await openOrRefuse(args, "reseat", homes, new FsCustodyIo(homes), creds);
-    if (!u) return 1;
-    u.treeKey.fill(0); u.sk?.fill(0);
-    answer = u;
-  }
-  const lines: string[] = [];
-  const proved = provedRoutes(answer, creds);
-  const seated = proved !== null && await reseatKeepPair(proved.map((r) => r.creds), (l) => lines.push(l), proved);
-  emit(args, seated
-    ? { ok: true, data: { reseated: true }, human: () => { for (const l of lines) console.log(l); } }
-    : { ok: false, error: { code: "keep-seat-unseatable", message: "the proved route holds no human route the keep binds (a passkey alone); nothing changed" }, human: () => console.error("lares vault reseat: the proved route holds no human route the keep binds; nothing changed") });
-  if (wantsJson(args)) for (const l of lines) console.error(l);
-  return seated ? 0 : 1;
+function vaultReseat(args: ParsedArgs): number {
+  const why = "a pūlama keeps this house's custody, so its route rides the pūlama's own hand door: run `pulama-main.js keep-seat` there";
+  emit(args, { ok: false, error: { code: "keep-seat-at-pulama", message: why }, human: () => console.error(`lares vault reseat: ${why}`) });
+  return 1;
 }

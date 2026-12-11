@@ -141,7 +141,7 @@ test("LIVE: every subpath a reader names stands in mesh's exports map", () => {
 
 /**
  * Subpaths that stood public BEFORE the rewrite, each lending more than the barrel did. The rewrite widened none of
- * them; this list only shrinks (a door or a ruling takes a row off).
+ * them; this list only shrinks (a door or a ruling takes an entry off).
  */
 const PRE_REWRITE_WIDE = new Map([
   ["./spirit-shrine", "the spirit verbs' own door (#545), read by lares-cli"], ["./hand-refusal", "a host door the cli reads"],

@@ -189,7 +189,7 @@ export function settledOf(candidates: readonly StreamEntry[], all: readonly Stre
 /**
  * THE CLUES (the clue view): each spirit turn lands an entry whose
  * `drift-ward` names the joint that breaks first on outside contact, beside the `about` it points at (`<title>@<hash>`). The
- * ledger stands as a VIEW over those entries, never as rows of its own:
+ * ledger stands as a VIEW over those entries, never as entries of its own:
  *
  *   open       no entry names the clue in `re`, and its `about` still stands at the pinned hash
  *   contacted  some entry names it in `re`; that entry's note carries the result

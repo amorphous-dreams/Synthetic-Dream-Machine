@@ -16,9 +16,9 @@ uri-path  = "carriage.bundle.imports"
 
 ! carriage.bundle.imports ~ the return: an exported bundle verifies whole, previews, then lands as fresh acts
 
-`import <dest>` verifies every hash and path in the bundle before anything moves, then PREVIEWS and stops. `apply=true` replays the re-declare list as fresh acts, maps each bundle face to the ONE face here that carries its pet-name (none or two refuse by name), re-pours the working and face canon rows through the ingest gesture (a diverged id answers conflict and never overwrites), re-lifts the kahua heads under the new face's grant, keyed by title and body digest, and lands draft and temp files where none stands.
+`import <dest>` verifies every hash and path in the bundle before anything moves, then PREVIEWS and stops. `apply=true` replays the re-declare list as fresh acts, maps each bundle face to the ONE face here that carries its pet-name (none or two refuse by name), re-pours the working and face canon tiddlers through the ingest gesture (a diverged id answers conflict and never overwrites), re-lifts the kahua heads under the new face's grant, keyed by title and body digest, and lands draft and temp files where none stands.
 
-A journal under `<root>/config` lets an interrupted import re-enter to the same end, and a second import lands nothing. A face standing shut waits: the lines name `lares pulama light N`, then import again; a working layer lands at the wear of a face that holds a writer's seat there. The exit reads 0 clean, `verb-error` where a row refused, `conflict` where a row stood off.
+A journal under `<root>/config` lets an interrupted import re-enter to the same end, and a second import lands nothing. A face standing shut waits: the lines name `lares pulama light N`, then import again; a working layer lands at the wear of a face that holds a writer's seat there. The exit reads 0 clean, `verb-error` where a tiddler refused, `conflict` where a tiddler stood off.
 
 <<~/ahu>>
 
@@ -28,7 +28,7 @@ A journal under `<root>/config` lets an interrupted import re-enter to the same 
 
 ```memetic-wikitext
 <<has entity=`example` name=`preview` params=`dest/./house-keep ~ verify the bundle and name what would land; nothing moves`>>
-<<has entity=`example` name=`apply` params=`dest/./house-keep apply/true ~ replay the re-declare list and land the rows`>>
+<<has entity=`example` name=`apply` params=`dest/./house-keep apply/true ~ replay the re-declare list and land the tiddlers`>>
 ```
 
 <<~/ahu>>
@@ -39,7 +39,7 @@ A journal under `<root>/config` lets an interrupted import re-enter to the same 
 
 ```memetic-wikitext
 <<has entity=`arg` name=`dest` params=`takes/dir needs/required seat/1 as/<dest> ~ the bundle directory an export wrote`>>
-<<has entity=`arg` name=`apply` params=`kind/switch ~ land the rows; absent, a preview that verifies the bundle and writes nothing`>>
+<<has entity=`arg` name=`apply` params=`kind/switch ~ land the tiddlers; absent, a preview that verifies the bundle and writes nothing`>>
 ```
 
 <<~/ahu>>
@@ -75,9 +75,9 @@ Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
 <<has entity=`band` name=`previewed` params=`exit/0 fields/[[bundleId applied faceMap redeclare minted tallies skipped waiting warnings]] ~ the bundle verified whole; the tallies name what would land`>>
-<<has entity=`band` name=`applied` params=`exit/0 ~ every row landed or stood already`>>
-<<has entity=`band` name=`stood-off` params=`exit/conflict ~ a row stood off against a diverged id; nothing overwrote it`>>
-<<has entity=`band` name=`refused` params=`exit/verb-error ~ a row refused; the lines name each`>>
+<<has entity=`band` name=`applied` params=`exit/0 ~ every tiddler landed or stood already`>>
+<<has entity=`band` name=`stood-off` params=`exit/conflict ~ a tiddler stood off against a diverged id; nothing overwrote it`>>
+<<has entity=`band` name=`refused` params=`exit/verb-error ~ a tiddler refused; the lines name each`>>
 ```
 
 <<~/ahu>>
@@ -107,6 +107,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;G0Or9zaTtpiOEGWB7mt52am-rVSbg_8kf18FHGg9o0s`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;OZGrouNi4pTGCkE_ia6HfqFdbxfhJDIglNXpd3sd5AQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -15,7 +15,7 @@
  *     literal by intent           NOTHING — renders its own text
  *     defined, renders            NOTHING — renders the definition
  *
- * Rows two and three agree in every observable the house can read. One names a defect and the other
+ * Entries two and three agree in every observable the house can read. One names a defect and the other
  * names the design, and until now nothing anywhere could tell them apart.
  *
  * ── WHAT MAKES THE ANSWER AVAILABLE ─────────────────────────────────────────────────────────────
@@ -151,11 +151,11 @@ for (const rel of carrierFiles(REPO)) {
 const classed = { arrived: [], intended: [], slack: [], silent: [] };
 for (const [src, c] of calls) {
   const html = render(src);
-  const row = { src, ...c };
-  if (!echoed(html, src)) classed.arrived.push(row);
-  else if (REASON.has(c.head)) { row.why = REASON.get(c.head); classed.intended.push(row); }
-  else if (!DECLARED.has(c.head)) classed.slack.push(row);
-  else classed.silent.push(row);
+  const entry = { src, ...c };
+  if (!echoed(html, src)) classed.arrived.push(entry);
+  else if (REASON.has(c.head)) { entry.why = REASON.get(c.head); classed.intended.push(entry); }
+  else if (!DECLARED.has(c.head)) classed.slack.push(entry);
+  else classed.silent.push(entry);
 }
 
 const n = (a) => a.reduce((t, r) => t + r.n, 0);

@@ -12,13 +12,13 @@
  *       standing directory that holds no bundle each refuse by name before the line reads;
  *   K7  the command line names its workspace, and reads `--into`, `--accept-omissions` and `--face` beside it.
  *   K8  keep-reads-the-keep-face-whoever-wears: a keep that names no face acts as the keep's face, one per house (the face whose
- *       keep lei already stands, else h0), names it on every row but the receipt (the place signs that one for every face) and
+ *       keep lei already stands, else h0), names it on every entry but the receipt (the place signs that one for every face) and
  *       in its answer; a named `--face N` rides as named; the lei
  *       hint names the keep's face.
  *   K10 keep-acts-as-the-keep-face-with-none-worn: a pūlama lit h0, h1 and h2 and the vessel wears none of them: the keep
- *       acts as the face whose keep lei stands (else h0), rides it on every row but the receipt and answers it, never asking a
+ *       acts as the face whose keep lei stands (else h0), rides it on every entry but the receipt and answers it, never asking a
  *       worn face.
- *   K11 keep-names-its-code-once: a row refused under a message that already leads with its code reads that code once.
+ *   K11 keep-names-its-code-once: an entry refused under a message that already leads with its code reads that code once.
  */
 import { closeScratch, openScratch, type Scratch } from "../../lararium-node/tests/support/scratch-fixture.js";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
@@ -50,20 +50,20 @@ function writeBundle(dest: string, notes: Readonly<Record<string, string>>): Bun
   // as a house keeps its last seal, so an unmoved cut names the same bundle.
   put(REDECLARE_FILE, ROSTER_SEALED);
   files.sort((a, b) => (a.path < b.path ? -1 : 1));
-  const onDisk = { schema: BUNDLE_SCHEMA, bundleId: bundleIdOf(files), faces: [{ key: "f0" }], files, rows: [], counts: zeroCounts(), tempBytes: {}, omissions: [] };
+  const onDisk = { schema: BUNDLE_SCHEMA, bundleId: bundleIdOf(files), faces: [{ key: "f0" }], files, entries: [], counts: zeroCounts(), tempBytes: {}, omissions: [] };
   writeFileSync(join(dest, MANIFEST_FILE), `${JSON.stringify(onDisk, null, 2)}\n`);
   // The cut answers the opened view: each face by its pet-name.
   return { ...onDisk, faces: [{ key: "f0", petname: "steward" }] } as BundleManifest;
 }
 
-/** The vessel's rows and the cut, recorded; `lei` names what the keep line reads, `begin` what the begin row answers. */
+/** The vessel's entries and the cut, recorded; `lei` names what the keep line reads, `begin` what the begin entry answers. */
 function rig(over: { lei?: Record<string, unknown>; leiOn?: Record<number, Record<string, unknown>>; begin?: RiteVerbAnswer; notes?: Record<string, string>; mount?: number | null } = {}) {
   const calls: string[] = [], stagedAtBegin: string[] = [];
   const state = { notes: over.notes ?? { heron: "remember the heron\n" }, begin: over.begin, lei: over.lei ?? { standing: true, reach: "wide", returnsLeft: 2, after: LEI } };
   const ports: KeepPorts = {
-    row: async (verb, args) => {
+    entry: async (verb, args) => {
       calls.push(`${verb} ${JSON.stringify(args)}`);
-      // THE DOOR'S CHORE GATE: a row asked as a face other than the daemon mount refuses, naming both. A vessel that wears
+      // THE DOOR'S CHORE GATE: an entry asked as a face other than the daemon mount refuses, naming both. A vessel that wears
       // no face (`mount: null`) stands no gate (`choreAtDoor` answers null), as a pūlama's lit set with none worn leaves it.
       const mount = over.mount === undefined ? 0 : over.mount;
       if (mount !== null && typeof args["face"] === "number" && args["face"] !== mount) return { ok: false, code: "chore-face-not-mounted", message: `chore-face-not-mounted: asked as h${String(args["face"])}, the daemon mount runs h${mount}` };
@@ -132,7 +132,7 @@ describe("the keep rite, vessel half", () => {
     expect(readFileSync(join(dest, "faces/f0/working/heron.tid"), "utf8")).toBe("remember the heron\n");
     expect(readdirSync(workspace()).sort()).toEqual([".git", "README.md", "house"]);
     expect(readFileSync(join(workspace(), "README.md"), "utf8")).toBe("the operator's own backup repo\n");
-    // `--into` names another place inside the workspace, and a face rides each row.
+    // `--into` names another place inside the workspace, and a face rides each entry.
     const deep = rig({ mount: 1 });
     const there = await riteKeep(deep.ports, { workspace: "backup", into: "devices/one/house", face: 1, acceptOmissions: true });
     expect(there.dest).toBe(join(workspace(), "devices", "one", "house"));
@@ -229,17 +229,17 @@ describe("the keep rite, vessel half", () => {
     expect(plan("workspace=backup", "into=devices/one/house", "accept-omissions=true", "face=1")).toEqual({ workspace: "backup", into: "devices/one/house", acceptOmissions: true, face: 1 });
   });
 
-  test("K8 keep-reads-the-keep-face: the face whose keep line stands acts on every row, else h0; a face the door will not read names itself", async () => {
+  test("K8 keep-reads-the-keep-face: the face whose keep line stands acts on every entry, else h0; a face the door will not read names itself", async () => {
     const STANDING = { standing: true, reach: "wide", returnsLeft: 3, tip: LEI };
     // The lei stands on h1 and h1 wears: h0's line refuses at the door's gate, h1's stands, and the keep acts as h1.
     const r = rig({ leiOn: { 1: STANDING }, mount: 1 });
     const out = await riteKeep({ ...r.ports, houseFaces: async () => ({ open: [0, 1], shut: [] }) }, { workspace: "backup" });
     expect(out).toMatchObject({ kept: true, face: 1, faceBy: "keep" });
-    const rows = r.calls.filter((c) => !c.startsWith("cut"));
-    expect(rows[0]).toBe(`swarm-show ${JSON.stringify({ rite: "keep", branch: "backup", face: 0 })}`);
-    expect(rows.slice(1).map((c) => c.split(" ")[0])).toEqual(["swarm-show", "rite-begin"]);
-    // Every row after the first names the keep's face.
-    expect(rows.slice(1).every((c) => c.includes('"face":1'))).toBe(true);
+    const entries = r.calls.filter((c) => !c.startsWith("cut"));
+    expect(entries[0]).toBe(`swarm-show ${JSON.stringify({ rite: "keep", branch: "backup", face: 0 })}`);
+    expect(entries.slice(1).map((c) => c.split(" ")[0])).toEqual(["swarm-show", "rite-begin"]);
+    // Every entry after the first names the keep's face.
+    expect(entries.slice(1).every((c) => c.includes('"face":1'))).toBe(true);
     // The lei stands on h0: the keep acts as h0 and reads no other face.
     const zero = rig({ leiOn: { 0: STANDING } });
     expect(await riteKeep({ ...zero.ports, houseFaces: async () => ({ open: [1, 0], shut: [] }) }, { workspace: "backup" })).toMatchObject({ face: 0, faceBy: "keep" });
@@ -251,17 +251,17 @@ describe("the keep rite, vessel half", () => {
     expect(named.calls[0]).toBe(`swarm-show ${JSON.stringify({ rite: "keep", branch: "backup", face: 2 })}`);
   });
 
-  test("K10 keep-acts-as-the-keep-face-with-none-worn: faces lit h0, h1, h2 and none worn: the face whose lei stands acts on every row, else h0, and the answer says which", async () => {
+  test("K10 keep-acts-as-the-keep-face-with-none-worn: faces lit h0, h1, h2 and none worn: the face whose lei stands acts on every entry, else h0, and the answer says which", async () => {
     const STANDING = { standing: true, reach: "wide", returnsLeft: 3, tip: LEI };
     const lit = async () => ({ open: [0, 1, 2], shut: [] });
     // The lei stands on h2, and the vessel wears no face: the keep acts as h2.
     const r = rig({ leiOn: { 2: STANDING }, mount: null });
     const out = await riteKeep({ ...r.ports, houseFaces: lit }, { workspace: "backup" });
     expect(out).toMatchObject({ kept: true, face: 2, faceBy: "keep" });
-    const rows = r.calls.filter((c) => !c.startsWith("cut"));
-    expect(rows.slice(0, 3)).toEqual([0, 1, 2].map((f) => `swarm-show ${JSON.stringify({ rite: "keep", branch: "backup", face: f })}`));
-    expect(rows.slice(3).map((c) => c.split(" ")[0])).toEqual(["rite-begin"]);
-    expect(rows.slice(3).every((c) => c.includes('"face":2'))).toBe(true);
+    const entries = r.calls.filter((c) => !c.startsWith("cut"));
+    expect(entries.slice(0, 3)).toEqual([0, 1, 2].map((f) => `swarm-show ${JSON.stringify({ rite: "keep", branch: "backup", face: f })}`));
+    expect(entries.slice(3).map((c) => c.split(" ")[0])).toEqual(["rite-begin"]);
+    expect(entries.slice(3).every((c) => c.includes('"face":2'))).toBe(true);
     // The lei stands on h0: h0, and no other face read (the bundle the first keep laid stands, so this one spends nothing).
     const zero = rig({ leiOn: { 0: STANDING }, mount: null });
     expect(await riteKeep({ ...zero.ports, houseFaces: lit }, { workspace: "backup" })).toMatchObject({ face: 0, faceBy: "keep" });
@@ -271,7 +271,7 @@ describe("the keep rite, vessel half", () => {
     await expect(riteKeep({ ...none.ports, houseFaces: lit }, { workspace: "backup" })).rejects.toThrow(/lares lei kui rite=keep branch=backup returns=<n> face=0/);
   });
 
-  test("K11 keep-names-its-code-once: a refused row whose message already leads with its code reads the code once", async () => {
+  test("K11 keep-names-its-code-once: a refused entry whose message already leads with its code reads the code once", async () => {
     const seat = rig({ mount: 0 });
     const c = await riteKeep({ ...seat.ports, houseFaces: async () => ({ open: [0, 1], shut: [] }) }, { workspace: "backup", face: 1 }).catch((e: unknown) => e as KeepRefused);
     expect(c).toBeInstanceOf(KeepRefused);
@@ -282,7 +282,7 @@ describe("the keep rite, vessel half", () => {
     expect(new KeepRefused("vessel-locked", "vessel-locked: run `lares wear`").message).toBe("vessel-locked: run `lares wear`");
   });
 
-  test("K9 keep-names-a-lei-it-cannot-see: none read standing while a face stands shut, or its line refused, names `lares rite keep face=N`; a row refused at the chore gate says the keep belongs to the operator's hand", async () => {
+  test("K9 keep-names-a-lei-it-cannot-see: none read standing while a face stands shut, or its line refused, names `lares rite keep face=N`; an entry refused at the chore gate says the keep belongs to the operator's hand", async () => {
     // h2 stands shut: a lei may stand there, so the refusal names it and the line that keeps as it.
     const shut = rig({ leiOn: {} });
     const a = await riteKeep({ ...shut.ports, houseFaces: async () => ({ open: [0], shut: [2] }) }, { workspace: "backup" }).catch((e: unknown) => e as Error);

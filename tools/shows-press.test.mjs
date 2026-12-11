@@ -1,7 +1,7 @@
 /**
  * shows-press can read every verdict it owes — each planted against a FAKE vessel, so no daemon stands.
  *
- * The plan reads planted records through the real readers (affordance-read's `rowsOf` and its kin, from tw5's built dist), the
+ * The plan reads planted records through the real readers (affordance-read's `linesOf` and its kin, from tw5's built dist), the
  * way the witness reads the baked one; the press answers from a table keyed on the sigil, standing in for `lares -` and the
  * vessel's `call`. Each verdict reads planted: answers, a host door's bound answer, refuses-as-shown, a red refusal, a band
  * the carrier never tables, an `asks` no gate names, a felled vessel and its re-stand, and every held reason.
@@ -11,13 +11,13 @@ import { spawnSync } from "node:child_process";
 import { join, resolve } from "node:path";
 import { mock, test } from "node:test";
 import { spawn } from "node:child_process";
-import { logReaches, runChild, ABSENT_BAGS, SEED_RECORDS, WATCH_FILL, HELD_REASONS, postureOf, censusLines, envelopeOf, isolatedEnv, mentions, planRows, pressAll, refusalOf, verdictOf } from "./shows-press.mjs";
+import { logReaches, runChild, ABSENT_BAGS, SEED_RECORDS, WATCH_FILL, HELD_REASONS, postureOf, censusLines, envelopeOf, isolatedEnv, mentions, planTiddlers, pressAll, refusalOf, verdictOf } from "./shows-press.mjs";
 
 const ROOT = resolve(import.meta.dirname, "..");
 const DIST = join(ROOT, "packages/lararium-tw5/dist");
 const read = await import(join(DIST, "affordance-read.js"));
-const rows = await import(join(DIST, "affordance-rows.js"));
-const LIB = { ...read, parseHasRows: rows.parseHasRows };
+const tiddlers = await import(join(DIST, "affordance-lines.js"));
+const LIB = { ...read, parseHasLines: tiddlers.parseHasLines };
 
 const seat = (address) => `lar:///${address}`;
 const has = (entity, name, params) => `<<has entity=\`${entity}\` name=\`${name}\` params=\`${params}\`>>`;
@@ -44,7 +44,7 @@ const PACK = {
       takes: [has("arg", "title", "takes/title ~ the title"), has("arg", "base", "takes/hash ~ the base"), has("arg", "expected", "takes/words ~ the value expected"),
         has("arg", "fresh", "~ throw anew"), has("arg", "yes", "~ the intent off a terminal")],
       gate: [has("gate", "read", "who/seat-or-hand ~ the read cap"), has("gate", "fresh", "who/hand ~ a fresh read rides a hand")],
-      refuses: [has("refusal", "conflict", "~ a stale expected"), has("refusal", "param-unknown", "~ a param no row names")],
+      refuses: [has("refusal", "conflict", "~ a stale expected"), has("refusal", "param-unknown", "~ a param no tiddler names")],
       answers: [has("band", "answered", "exit/0 ~ the read landed"), has("band", "asks", "exit/5 ~ a seat asked a hand's act")],
       shows: [
         has("example", "plain", "title/[[Room 4]] ~ read a room"),
@@ -79,7 +79,7 @@ function fakeVessel() {
     switch (room) {
       case "4": return ok({ has: "<<~ has record>>" });
       case "5": return refused("conflict", "the expected value stood stale");
-      case "6": return refused("param-unknown", "no row names `titel`");
+      case "6": return refused("param-unknown", "no tiddler names `titel`");
       case "7": return ok({ band: "sideways" });
       case "8": return ok({ handler: "host", address: "lar:///test.thing.reads", params: { title: "Room 8" } });
       case "9": return ok({ band: "asks" });
@@ -91,10 +91,10 @@ function fakeVessel() {
   return { press, pressed, vessel: { alive: () => standing, restand: async () => { restands++; standing = true; } }, restands: () => restands };
 }
 
-test("the plan reads each row's sigil through rowsOf, holds by the rows' own testimony, and fills yes=true where #/takes names it", () => {
-  const plan = planRows(PACK, LIB);
+test("the plan reads each tiddler's sigil through linesOf, holds by the tiddlers' own testimony, and fills yes=true where #/takes names it", () => {
+  const plan = planTiddlers(PACK, LIB);
   const by = Object.fromEntries(plan.map((c) => [c.address, c]));
-  const reads = Object.fromEntries(by["lar:///test.thing.reads"].rows.map((r) => [r.name, r]));
+  const reads = Object.fromEntries(by["lar:///test.thing.reads"].tiddlers.map((r) => [r.name, r]));
   assert.equal(reads.plain.sigil, "<<~ lares act=`test.thing.reads` title=`Room 4`>>");
   assert.deepEqual(reads.plain.fill, { yes: "true" });
   assert.deepEqual(reads.stale.shown, ["conflict"]);
@@ -102,26 +102,26 @@ test("the plan reads each row's sigil through rowsOf, holds by the rows' own tes
   assert.match(reads["a-base"].why, /base\/<hash>/);
   assert.equal(reads.fresh.held, "hand");
   assert.match(reads.fresh.why, /binds fresh/);
-  assert.equal(by["lar:///test.hand.acts"].rows[0].held, "hand");
-  assert.equal(by["lar:///test.custody.signs"].rows[0].held, "custody");
-  assert.match(by["lar:///test.custody.signs"].rows[0].why, /key\/face-root/);
-  assert.equal(by["lar:///test.empty.stands"].rows.length, 0);
+  assert.equal(by["lar:///test.hand.acts"].tiddlers[0].held, "hand");
+  assert.equal(by["lar:///test.custody.signs"].tiddlers[0].held, "custody");
+  assert.match(by["lar:///test.custody.signs"].tiddlers[0].why, /key\/face-root/);
+  assert.equal(by["lar:///test.empty.stands"].tiddlers.length, 0);
   assert.match(by["lar:///test.no.record"].unread, /no carrier record/);
 });
 
-test("a hand posture (the runner carries no seat mark) presses the rows a hand's gate held, and still holds the custody door", () => {
-  const plan = planRows(PACK, LIB, { posture: "hand" });
+test("a hand posture (the runner carries no seat mark) presses the tiddlers a hand's gate held, and still holds the custody door", () => {
+  const plan = planTiddlers(PACK, LIB, { posture: "hand" });
   const by = Object.fromEntries(plan.map((c) => [c.address, c]));
-  assert.equal(by["lar:///test.hand.acts"].rows[0].held, undefined);
-  assert.equal(by["lar:///test.thing.reads"].rows.find((r) => r.name === "fresh").held, undefined);
-  assert.equal(by["lar:///test.custody.signs"].rows[0].held, "custody");
+  assert.equal(by["lar:///test.hand.acts"].tiddlers[0].held, undefined);
+  assert.equal(by["lar:///test.thing.reads"].tiddlers.find((r) => r.name === "fresh").held, undefined);
+  assert.equal(by["lar:///test.custody.signs"].tiddlers[0].held, "custody");
 });
 
-test("every verdict reads from a planted answer, a felled vessel re-stands, and the census names each row", async () => {
-  const plan = planRows(PACK, LIB);
+test("every verdict reads from a planted answer, a felled vessel re-stands, and the census names each tiddler", async () => {
+  const plan = planTiddlers(PACK, LIB);
   const fake = fakeVessel();
   const results = await pressAll(plan, fake.press, fake.vessel);
-  const v = Object.fromEntries(results.map((r) => [`${r.address}#${r.row.name}`, r]));
+  const v = Object.fromEntries(results.map((r) => [`${r.address}#${r.example.name}`, r]));
   const at = (name) => v[`lar:///test.thing.reads#${name}`];
   assert.equal(at("plain").verdict, "answers");
   assert.equal(at("stale").verdict, "refuses-as-shown");
@@ -139,7 +139,7 @@ test("every verdict reads from a planted answer, a felled vessel re-stands, and 
   assert.equal(at("after").verdict, "answers");
   assert.equal(at("a-base").verdict, "held");
   assert.equal(v["lar:///test.hand.acts#act"].verdict, "held");
-  // Held rows never reach the press.
+  // Held tiddlers never reach the press.
   assert.ok(!fake.pressed.some((p) => /Room 1[23]/.test(p.sigil)));
   assert.ok(fake.pressed.every((p) => p.fill.yes === "true"));
 
@@ -147,7 +147,7 @@ test("every verdict reads from a planted answer, a felled vessel re-stands, and 
   const line = (address) => lines.find((l) => l.trimStart().startsWith(address));
   assert.match(line("lar:///test.thing.reads"), /answers 3 \(bound 1\) · refuses-as-shown 1 · held 2 \(hand 1, placeholder 1\) · red 4  ✗/);
   assert.match(line("lar:///test.hand.acts"), /held 1 \(hand 1\) · red 0$/);
-  assert.match(line("lar:///test.empty.stands"), /no #\/shows rows/);
+  assert.match(line("lar:///test.empty.stands"), /no #\/shows tiddlers/);
   assert.match(line("lar:///test.no.record"), /✗ no carrier record/);
   assert.ok(lines.includes("    lar:///test.custody.signs#sign  custody: gate root key/face-root"));
   assert.ok(lines.some((l) => l === "      <<~ lares act=`test.thing.reads` title=`Room 6`>>  (filled: yes=true)"));
@@ -155,12 +155,12 @@ test("every verdict reads from a planted answer, a felled vessel re-stands, and 
 });
 
 test("a press that throws or writes no envelope reads red, naming why", () => {
-  const row = { shown: [], fill: {} };
-  assert.match(verdictOf(row, {}, { threw: "spawn ENOENT" }).why, /threw: spawn ENOENT/);
-  const none = verdictOf(row, {}, { code: 1, stdout: "", stderr: "boom\n" });
+  const tiddler = { shown: [], fill: {} };
+  assert.match(verdictOf(tiddler, {}, { threw: "spawn ENOENT" }).why, /threw: spawn ENOENT/);
+  const none = verdictOf(tiddler, {}, { code: 1, stdout: "", stderr: "boom\n" });
   assert.equal(none.verdict, "red");
   assert.match(none.why, /exit 1 and no envelope: boom/);
-  assert.equal(verdictOf(row, { bands: ["owed"] }, refused("owed", "the write waits unsealed", 6)).verdict, "answers");
+  assert.equal(verdictOf(tiddler, { bands: ["owed"] }, refused("owed", "the write waits unsealed", 6)).verdict, "answers");
 });
 
 test("the readers: refusal codes, the last envelope, whole-word mentions, the isolated env", () => {
@@ -179,7 +179,7 @@ test("the readers: refusal codes, the last envelope, whole-word mentions, the is
   assert.equal(postureOf({ PATH: "/bin" }), "hand");
 });
 
-test("write rows into canon hold as canon-reach, an absent bag holds as no-bag, and the watch rows fill a face or hold", () => {
+test("write tiddlers into canon hold as canon-reach, an absent bag holds as no-bag, and the watch tiddlers fill a face or hold", () => {
   const pack = {
     carriers: { "lar:///test.record.puts": {}, "lar:///test.record.removes": {}, "lar:///test.filter.watches": {}, "lar:///test.record.reads": {} },
     records: {
@@ -191,8 +191,8 @@ test("write rows into canon hold as canon-reach, an absent bag holds as no-bag, 
         shows: [has("example", "hold-a-line", "filter/[tag[memory]] recipe/default ~ one line per change"), has("example", "list", "filter/[prefix[$:/state/lares/watch/]] ~ every live watch")] }),
     },
   };
-  const by = (plan) => Object.fromEntries(plan.flatMap((c) => c.rows.map((r) => [`${c.address.split("/").pop()}#${r.name}`, r])));
-  const fill = by(planRows(pack, LIB));
+  const by = (plan) => Object.fromEntries(plan.flatMap((c) => c.tiddlers.map((r) => [`${c.address.split("/").pop()}#${r.name}`, r])));
+  const fill = by(planTiddlers(pack, LIB));
   assert.equal(fill["test.record.puts#a-new"].held, undefined);
   assert.equal(fill["test.record.puts#a-whole"].held, "canon-reach");
   assert.match(fill["test.record.puts#a-whole"].why, /recipe\/lares/);
@@ -204,7 +204,7 @@ test("write rows into canon hold as canon-reach, an absent bag holds as no-bag, 
   // A face-taking carrier fills face=0 (two faces stand open once the sibling lights); the list press keeps no watch hold.
   assert.equal(fill["test.filter.watches#list"].fill.face, "0");
   assert.equal(fill["test.filter.watches#list"].fill.hold, undefined);
-  const held = by(planRows(pack, LIB, { watch: "hold" }));
+  const held = by(planTiddlers(pack, LIB, { watch: "hold" }));
   assert.equal(held["test.filter.watches#hold-a-line"].held, "watch");
   assert.equal(held["test.filter.watches#list"].held, undefined);
   assert.ok(["canon-reach", "no-bag", "watch"].every((h) => HELD_REASONS.includes(h)));
@@ -218,10 +218,10 @@ test("the seed records name each example's title exactly and never reach canon",
   assert.equal(byTitle["Room 4"].tag, "memory");
   assert.equal(byTitle["Room 5"].text, "[[Room 4]]");
   assert.match(byTitle["lar:///ha.ka.ba/memory/x"].text, /slot=`#\/why`/);
-  assert.equal(byTitle["lar:///ha.ka.ba/lares/docs/pono/example"].text, "an example the carriers' rows name");
+  assert.equal(byTitle["lar:///ha.ka.ba/lares/docs/pono/example"].text, "an example the carriers' tiddlers name");
 });
 
-test("bag-wide canon rows, no-content carriers, canon reads and sibling visits hold; a face-taking carrier fills face=0; a write row reseeds the titles it names", async () => {
+test("bag-wide canon tiddlers, no-content carriers, canon reads and sibling visits hold; a face-taking carrier fills face=0; a write tiddler reseeds the titles it names", async () => {
   const pack = {
     carriers: { "lar:///carriage.bag.drops": {}, "lar:///carriage.bag.copies": {}, "lar:///engine.record.reads": {}, "lar:///lares.lararium.status": {}, "lar:///engine.record.renames": {} },
     records: {
@@ -233,16 +233,16 @@ test("bag-wide canon rows, no-content carriers, canon reads and sibling visits h
       ...carrier("engine.record.renames", { takes: [has("arg", "title", "takes/title"), has("arg", "to", "takes/title")], shows: [has("example", "mv", "title/[[Room 4]] to/[[Room Four]] ~ rename")] }),
     },
   };
-  const plan = planRows(pack, LIB);
-  const row = (c, n) => plan.find((p) => p.address.endsWith(c)).rows.find((r) => r.name === n);
-  assert.equal(row("bag.drops", "drop").held, "canon-reach");
-  assert.equal(row("bag.drops", "scratch").held, undefined);
-  assert.equal(row("bag.copies", "copy").held, "no-content");
-  assert.equal(row("record.reads", "canon").held, "no-bag");
-  assert.equal(row("record.reads", "visit").held, "face-unmounted");
-  assert.equal(row("record.reads", "own").held, undefined);
-  assert.equal(row("lararium.status", "plain").fill.face, "0");
-  assert.equal(row("lararium.status", "named").fill.face, undefined);
+  const plan = planTiddlers(pack, LIB);
+  const tiddler = (c, n) => plan.find((p) => p.address.endsWith(c)).tiddlers.find((r) => r.name === n);
+  assert.equal(tiddler("bag.drops", "drop").held, "canon-reach");
+  assert.equal(tiddler("bag.drops", "scratch").held, undefined);
+  assert.equal(tiddler("bag.copies", "copy").held, "no-content");
+  assert.equal(tiddler("record.reads", "canon").held, "no-bag");
+  assert.equal(tiddler("record.reads", "visit").held, "face-unmounted");
+  assert.equal(tiddler("record.reads", "own").held, undefined);
+  assert.equal(tiddler("lararium.status", "plain").fill.face, "0");
+  assert.equal(tiddler("lararium.status", "named").fill.face, undefined);
   assert.ok(["no-content", "face-unmounted"].every((h) => HELD_REASONS.includes(h)));
   const reseeded = [];
   const results = await pressAll(plan, async () => ok({}), { alive: () => true, restand: async () => {}, reseed: async (s) => { reseeded.push(s); } });

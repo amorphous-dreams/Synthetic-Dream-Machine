@@ -4,7 +4,7 @@
  *   P1  a founder's first presentation makes its certificate sure, opens a live session, and presents that session's
  *       signer with the history the face folded and the arm it was handed; RED: the certificate it presents is the
  *       VESSEL's under the face (the one its record keeps), never the session's certificate the signer carries
- *   P2  a joined vessel presents from its join record and custody row, the founder doors never reached
+ *   P2  a joined vessel presents from its join record and custody record, the founder doors never reached
  *   P3  an absent proof names the piece that is absent, a chain the opener refuses names the opener's refusal, and
  *       neither leaves a session in the table
  *   P4  RED: a session's target reads and writes nothing: a founder with no certificate standing refuses by the absent

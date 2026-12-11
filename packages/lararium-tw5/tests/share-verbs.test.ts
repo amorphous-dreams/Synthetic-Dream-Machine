@@ -1,5 +1,5 @@
 /**
- * share-verbs — the share rows rest in the vessel's control document: `share-set` writes or removes one row (its filters read
+ * share-verbs — the share entries rest in the vessel's control document: `share-set` writes or removes one entry (its filters read
  * as a title list of pet-names), `share-list` answers them; a filter operator or a torn slug refuses by name.
  */
 import { describe, expect, test } from "vitest";
@@ -12,43 +12,43 @@ import type { VerbContext } from "../src/verb-dispatcher.js";
 
 const ctx = (composite: CompositeStore): VerbContext => ({ daemon: composite, invocation: { requestId: "r", action: "share-set", args: {} } as unknown as Verb, cap: async () => ({ ok: true }) }) as VerbContext;
 
-describe("the share rows in the control document", () => {
-  test("set, list, replace and remove one row; a filter operator and a torn slug refuse", async () => {
+describe("the share entries in the control document", () => {
+  test("set, list, replace and remove one entry; a filter operator and a torn slug refuse", async () => {
     const control = new CompositeStore();
     control.addLayer({ bagId: VESSEL_STATE_HOME, store: new MemoryTiddlerStore(VESSEL_STATE_HOME), writable: true, defaultWritable: true });
     const set = makeShareSetReactor({ state: () => control }), list = makeShareListReactor({ state: () => control });
     await set({ slug: "notes", read: "reader [[the referee]]", write: "owner", note: "why" }, ctx(control));
     expect((await control.get("$:/config/lares/share/notes"))?.tiddler["read"]).toBe("reader [[the referee]]");
-    expect((await list({}, ctx(control)))["rows"]).toEqual([{ slug: "notes", kind: "bag", read: "reader [[the referee]]", write: "owner", note: "why" }]);
+    expect((await list({}, ctx(control)))["entries"]).toEqual([{ slug: "notes", kind: "bag", read: "reader [[the referee]]", write: "owner", note: "why" }]);
     await set({ slug: "notes", read: "*", write: "" }, ctx(control));
-    expect((await list({}, ctx(control)))["rows"]).toEqual([{ slug: "notes", kind: "bag", read: "*", write: "" }]);
+    expect((await list({}, ctx(control)))["entries"]).toEqual([{ slug: "notes", kind: "bag", read: "*", write: "" }]);
     await expect(set({ slug: "notes", read: "[tag[x]]" }, ctx(control))).rejects.toMatchObject({ reason: "share-filter-unsupported" });
     await expect(set({ slug: "Not A Slug", read: "*" }, ctx(control))).rejects.toMatchObject({ reason: "share-slug-malformed" });
     await set({ slug: "notes", remove: true }, ctx(control));
-    expect((await list({}, ctx(control)))["rows"]).toEqual([]);
+    expect((await list({}, ctx(control)))["entries"]).toEqual([]);
   });
 
-  test("a row of another kind standing for the slug refuses share-kind-standing and writes nothing; unshared first, the other kind sets", async () => {
+  test("an entry of another kind standing for the slug refuses share-kind-standing and writes nothing; unshared first, the other kind sets", async () => {
     const control = new CompositeStore();
     control.addLayer({ bagId: VESSEL_STATE_HOME, store: new MemoryTiddlerStore(VESSEL_STATE_HOME), writable: true, defaultWritable: true });
     const set = makeShareSetReactor({ state: () => control }), list = makeShareListReactor({ state: () => control });
     await set({ slug: "cold-shelf", kind: "wiki", read: "referee", write: "", owner: "steward" }, ctx(control));
     const refused = set({ slug: "cold-shelf", kind: "bag", read: "engineer referee", write: "" }, ctx(control));
     await expect(refused).rejects.toMatchObject({ reason: "share-kind-standing" });
-    await expect(set({ slug: "cold-shelf", kind: "bag", read: "x", write: "" }, ctx(control))).rejects.toThrow(/stands shared as a wiki row.*unshare it first/);
-    expect((await list({}, ctx(control)))["rows"], "the wiki row stands whole").toEqual([{ slug: "cold-shelf", kind: "wiki", read: "referee", write: "", owner: "steward" }]);
+    await expect(set({ slug: "cold-shelf", kind: "bag", read: "x", write: "" }, ctx(control))).rejects.toThrow(/stands shared as a wiki entry.*unshare it first/);
+    expect((await list({}, ctx(control)))["entries"], "the wiki tiddler stands whole").toEqual([{ slug: "cold-shelf", kind: "wiki", read: "referee", write: "", owner: "steward" }]);
     await set({ slug: "cold-shelf", remove: true }, ctx(control));
     await set({ slug: "cold-shelf", kind: "bag", read: "engineer", write: "" }, ctx(control));
-    expect((await list({}, ctx(control)))["rows"]).toEqual([{ slug: "cold-shelf", kind: "bag", read: "engineer", write: "" }]);
+    expect((await list({}, ctx(control)))["entries"]).toEqual([{ slug: "cold-shelf", kind: "bag", read: "engineer", write: "" }]);
   });
 
-  test("a row set with its owner keeps the owner by pet-name, as the file's row does", async () => {
+  test("an entry set with its owner keeps the owner by pet-name, as the file's entry does", async () => {
     const control = new CompositeStore();
     control.addLayer({ bagId: VESSEL_STATE_HOME, store: new MemoryTiddlerStore(VESSEL_STATE_HOME), writable: true, defaultWritable: true });
     const set = makeShareSetReactor({ state: () => control }), list = makeShareListReactor({ state: () => control });
-    expect(await set({ slug: "notes", kind: "wiki", read: "referee", write: "engineer", owner: " steward " }, ctx(control))).toMatchObject({ row: { owner: "steward" } });
-    expect((await list({}, ctx(control)))["rows"]).toEqual([{ slug: "notes", kind: "wiki", read: "referee", write: "engineer", owner: "steward" }]);
+    expect(await set({ slug: "notes", kind: "wiki", read: "referee", write: "engineer", owner: " steward " }, ctx(control))).toMatchObject({ entry: { owner: "steward" } });
+    expect((await list({}, ctx(control)))["entries"]).toEqual([{ slug: "notes", kind: "wiki", read: "referee", write: "engineer", owner: "steward" }]);
     await set({ slug: "notes", kind: "wiki", read: "referee", write: "engineer", owner: "" }, ctx(control));
-    expect((await list({}, ctx(control)))["rows"], "CONTROL: a blank owner sets none").toEqual([{ slug: "notes", kind: "wiki", read: "referee", write: "engineer" }]);
+    expect((await list({}, ctx(control)))["entries"], "CONTROL: a blank owner sets none").toEqual([{ slug: "notes", kind: "wiki", read: "referee", write: "engineer" }]);
   });
 });

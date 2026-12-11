@@ -59,7 +59,7 @@ any other sigil — `pin` names the posture directly, whichever rendering the ta
 propagation postures, and each links the other directly. `kahea` weaves ''live'' — as an include,
 re-resolving the target on every render pass. `aka` weaves ''frozen'' — by pinning the target at the
 moment the weave runs, so the source carries a pin rather than a subscription. Neither sigil mirrors
-the other: `aka` names its own sigil, its own family-contract row (`propagation:none` against
+the other: `aka` names its own sigil, its own family-contract line (`propagation:none` against
 `kahea`'s `propagation:push-forward`), and its own English weave name.
 
 ''Weave slice.'' A frozen read renders through each child-slot sigil's `~aka~<sigil>`
@@ -167,6 +167,6 @@ confidence-bounded = true
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;TziiYcC6goqZiMt_nwQGxzjdV3dsF9eWTqUIJKmmhBM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;pnHOmDVcru2JtjcG2lxqDRo64eXJCJmG_F9YR48MwLI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

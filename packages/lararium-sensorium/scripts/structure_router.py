@@ -68,7 +68,9 @@ _STANZA_WORK_CAP = 8 * _MAX_SENT_CHARS ** 3
 # PROGRESSIVE BOUNDING — a chat block mixes prose with code / tool-output / sigil runs, and the O(n³)
 # constituency search on those non-prose tails carries the cost. The loosest per-sentence cap whose bounded
 # text fits the work cap parses the block, so the block's real prose still lands a CLEAN constituency tree
-# (a heavier tail just truncates harder); the tightest cap takes whatever fits none.
+# (a heavier tail just truncates harder). A block that fits no cap REFUSES the stanza tier by name and takes the
+# next tier (spaCy): the work cap ENFORCES, so no parse runs past its budget (sol-deep B-H18). The estimate
+# predicts the cubic search alone; it bounds no model load, tokenizer edge, native deadlock or GPU stall.
 _STANZA_CAPS = (_MAX_SENT_CHARS, 600, 200)
 
 
@@ -301,7 +303,7 @@ def _device_cap() -> str:
 
 def _bound_sentences(text: str, cap: int = _MAX_SENT_CHARS) -> str:
     """Truncate any candidate sentence over `cap` chars so the O(n³) constituency parse stays bounded. Splits
-    on sentence terminals and hard line breaks (a table's rows, a run-on's absent terminals), keeps each
+    on sentence terminals and hard line breaks (a table's entries, a run-on's absent terminals), keeps each
     segment's head, and rejoins preserving the delimiters — graceful degradation of the pathological tail,
     never a hang. Prose sentences sit far under the cap; only data/layout runs get clipped."""
     parts = _re.split(r"([.!?\n])", text)          # keep the delimiters so layout survives
@@ -320,13 +322,14 @@ def _stanza_work(text: str, cap: int) -> int:
     return sum(min(len(seg), cap) ** 3 for seg in _re.split(r"[.!?\n]", text))
 
 
-def _stanza_cap(text: str) -> int:
+def _stanza_cap(text: str) -> int | None:
     """Choose the per-sentence cap BEFORE the parse: the loosest of `_STANZA_CAPS` whose bounded text fits
-    `_STANZA_WORK_CAP`, else the tightest. The same text always answers the same cap."""
+    `_STANZA_WORK_CAP`, else None, a refusal by name (the work no cap fits stays unparsed by this tier). The same
+    text always answers the same cap."""
     for cap in _STANZA_CAPS:
         if _stanza_work(text, cap) <= _STANZA_WORK_CAP:
             return cap
-    return _STANZA_CAPS[-1]
+    return None
 
 
 def _prose_stanza(text: str) -> dict | None:
@@ -362,7 +365,12 @@ def _prose_stanza(text: str) -> dict | None:
             _stanza_nlp = None
             return None
     clipped = text[:100_000]
-    for cap in (_stanza_cap(clipped),):      # the text's own shape chose the cap; the parse runs once, to its end
+    chosen = _stanza_cap(clipped)
+    if chosen is None:
+        # The block's work fits no cap: the stanza tier refuses it by name, and the next tier takes it.
+        sys.stderr.write("structure_router: stanza refuses a block past its work cap — spaCy tier\n")
+        return None
+    for cap in (chosen,):      # the text's own shape chose the cap; the parse runs once, to its end
         try:
             doc = _stanza_nlp(_bound_sentences(clipped, cap))
             root = {"type": "source_file", "children": []}

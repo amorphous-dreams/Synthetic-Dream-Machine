@@ -55,7 +55,7 @@ describe("the work slot's acts", () => {
 });
 
 describe("the stream's unread entries, its comms via TiddlyWiki (weave#/hearing)", () => {
-  const rows = [
+  const entries = [
     { title: "e1", fields: { note: "finding: the floor reads stale since 11-20, so canon never reaches h1", writer: "weave-lives:reader" } },
     { title: "e2", fields: { note: "claims: act 3", writer: "weave-lives:surveyor" } },
     { title: "e3", fields: { note: "beat three", writer: "weave-lives:surveyor" } },
@@ -63,16 +63,16 @@ describe("the stream's unread entries, its comms via TiddlyWiki (weave#/hearing)
   ];
 
   test("RED: the line names the unread count and each entry's writer and note, compact at the rank", () => {
-    const pulse = heardLine("weave-lives#1", rows, "pulse")!;
+    const pulse = heardLine("weave-lives#1", entries, "pulse")!;
     expect(pulse).toContain("4 unread on weave-lives#1");
     expect(pulse).not.toContain("by crest");
     expect(pulse).not.toContain("finding:");
     expect(pulse).toContain("lares get filter='[lares.heard[weave-lives#1]]' recipe=default");
-    const beat = heardLine("weave-lives#1", rows, "beat")!;
+    const beat = heardLine("weave-lives#1", entries, "beat")!;
     expect(beat).toContain("weave-lives:reader: finding: the floor reads stale");
     expect(beat).toContain("…");
     expect(beat).toContain("1 more");
-    expect(heardLine("weave-lives#1", rows, "theme")).toContain("weave-lives:reader: finding: the floor reads stale since 11-20, so canon never reaches h1");
+    expect(heardLine("weave-lives#1", entries, "theme")).toContain("weave-lives:reader: finding: the floor reads stale since 11-20, so canon never reaches h1");
   });
 
   test("RED: nothing unread reads one short line; an unread read (null) gives none", () => {

@@ -19,7 +19,7 @@
 #                 ${LARES_HOUSE}/config       -> /lar/config       config.json, meta.json, the repo registry (written)
 #               /lar/workspaces/<name>  each operator-configured WORKSPACE the host shim binds read-write (`up workspace=
 #                                    <name>=<dir>`, or LARES_WORKSPACES): a private wiki's workspace mirror rests in one its
-#                                    share row names (cabal-realm#/the-working-layer); the shim refuses one inside the hearth,
+#                                    share record names (cabal-realm#/the-working-layer); the shim refuses one inside the hearth,
 #                                    and the checkout binds like any directory (road rank 4j)
 #               /lar/cache (container filesystem) and /lar/run (tmpfs) stay inside the container: scratch and
 #               levers, never the host's.
@@ -224,8 +224,8 @@ services:
       # Node's route ownership. Only a Lararium (a vessel with a lit face) mounts them — see `herm` below.
       LAR_PRONAOS_WEB_ROOT: /app/packages/lararium-web/dist
       LAR_PRONAOS_ARTIFACT_RECORD: /app/pronaos-build/pronaos-artifact.json
-      # THE PŪLAMA (road L47e). Set by the host shim when LARES_PULAMA=1, empty otherwise: empty, the vessel holds custody
-      # itself; set, it keeps no key and asks the standing pūlama for row operations over the socket below.
+      # THE PŪLAMA (road L47e). The host shim sets it on every call, since the house always stands under its pūlama: the
+      # vessel keeps no key and asks the standing pūlama for custody operations over the socket below.
       # The wire probe (open-node-vessel.ts): `LAR_WIRE_LOG=1` on the shim's call logs each share verdict, for one diagnostic compose.
       LAR_WIRE_LOG: ${LAR_WIRE_LOG:-}
       LAR_PULAMA_SOCKET: ${LAR_PULAMA_SOCKET:-}
@@ -382,10 +382,10 @@ services:
   # and never sends a key across. That socket rests in the named volume `lares-pulama-socket`, never a host path: a host
   # process running as the operator's uid reaches it only through Docker. The image pre-creates /pulama/socket for its
   # runtime user, so the volume's first mount takes that owner and mode. The operator lights it by their own route
-  # (the founding, else `tools/lares-container.sh up` on a real terminal); a restart of the pūlama comes up unlit. It keeps no network
+  # (the founding, else `lares pulama light admit=true` in the human's terminal or glass, gated by their password); a restart of the pūlama comes up unlit. It keeps no network
   # and no writable root; its private state rests in LARES_HOUSE/hearth/pulama, so a founding clears it with the rest of the hearth
-  # (operator, 2026-12-09); the vessel's hearth bind reaches that directory too. Profiled: it stands
-  # only when the shim's LARES_PULAMA=1 asks.
+  # (operator, 2026-12-09); the vessel's hearth bind reaches that directory too. Profiled: the shim names
+  # the profile on every keeper act, since the house always stands under its pūlama.
   #
   # TWO KEEPER SERVICES, ONE FIRE (the keeper tally, lar:///ha.ka.ba/kahua/memory/research/keeper-tessera#/vesting): `pulama` and
   # `pulama-b` share one stanza, so a successor stands beside the lit keeper over the same socket volume and state dir. Exactly
@@ -452,7 +452,7 @@ services:
     command: ["help"]
     restart: "no"
 
-  # The VPS-herm surface: the same image standing wiki-less (the carriage crossroads). A herm handed any
+  # The VPS-herm surface: the same image carrying a clear place-owned Herm working layer (the carriage crossroads). A herm handed any
   # LAR_PRONAOS_* input refuses to boot, so it is its own service. It takes the SAME hearth as `lares` would, so
   # run ONE of the two (the one-holder law refuses the second); a host picks its surface by `up lares` or
   # `--profile herm up herm`.

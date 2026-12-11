@@ -11,7 +11,7 @@
  * ── THE SESSION RECORD ───────────────────────────────────────────────────────────────────────────
  * Memory alone; the house persists no roster of sessions. Each record holds its id (minted here, fresh each worker life),
  * the tab's own id, the owner epoch that minted it, the face it wears (a field of the SESSION, never of the port, so a
- * switch, row `B8`, moves one field), its generation (a switch advances it) and its admission. A respawned house mints a
+ * switch, line `B8`, moves one field), its generation (a switch advances it) and its admission. A respawned house mints a
  * fresh `ownerEpoch` and fresh ids, and refuses an earlier greeting by name (`stale-owner-epoch`, `unknown-session`).
  *
  * ── ADMISSION ────────────────────────────────────────────────────────────────────────────────────
@@ -46,7 +46,7 @@
  * (`book`/`spend`): a booking for a face the session does not wear refuses `face-not-worn`, and each booking spends once.
  * The asker's session seals (`seal`), on this thread, while its face stands unlocked; when the asker cannot answer, only
  * another admitted unlocked session of the SAME face seals, and otherwise the work names `seal-awaits-session`. A clear names
- * one face (`clear`; none refuses `clear-face-absent`). A face switch (row `B8`) runs the five-step fence over the session's
+ * one face (`clear`; none refuses `clear-face-absent`). A face switch (line `B8`) runs the five-step fence over the session's
  * own record (`switchFace`): freeze and preflight (the target face admits by the session's own unlock), the intent, the
  * fence of the outgoing generation (its acts end, its bookings retire, its face's provider drops where it held the last
  * session), advance and mount (the generation advances, the target's provider lights), the outcome; a refused preflight
@@ -75,7 +75,7 @@ export type VesselSessionRefusal =
 const SAYS: Record<VesselSessionRefusal, string> = {
   "store-owned": "another vessel worker owns this store; one owner per store, and steal never passes",
   "no-engine-locks": "this engine offers no Web Locks, so one owner per store cannot be proven",
-  "session-unadmitted": "this session has not proven its own unlock; it reads no sealed row and signs nothing",
+  "session-unadmitted": "this session has not proven its own unlock; it reads no sealed record and signs nothing",
   "signer-unavailable": "the vessel stands at its floor: public readings alone, and no signer answers",
   "stale-owner-epoch": "the greeting names an earlier owner; this vessel respawned and mints fresh sessions",
   "unknown-session": "this vessel minted no such session",
@@ -89,7 +89,7 @@ const SAYS: Record<VesselSessionRefusal, string> = {
   "face-names-a-handle": "a face names its PersonaGroup, never a local handle index h<N>",
   "face-index-mismatch": "the face's tree anchors another PersonaGroup; nothing was seated",
   "session-faceless": "this session wears no face yet; it reads no face's body",
-  "body-absent": "no such row rests under this session's face",
+  "body-absent": "no such record rests under this session's face",
   "request-booked": "this request id already books a face",
   "request-unbooked": "no standing booking carries this request id",
   "seal-awaits-session": "no admitted unlocked session of this face can seal; the work waits for one",
@@ -119,7 +119,7 @@ export interface VesselSession {
   readonly ownerEpoch: string;
   /** The face (PersonaGroup) this session wears; null until it wears one. A field of the session, never of the port. */
   face: string | null;
-  /** Advances at a face switch (row `B8`) alone. */
+  /** Advances at a face switch (line `B8`) alone. */
   generation: number;
   admission: SessionAdmission;
   admittedBy: SessionAdmittedBy | null;
@@ -137,7 +137,7 @@ export interface FaceProviderDoor {
 /** One request's booking: the session and the face (with its generation) the request acts as. */
 export interface FaceBooking { readonly sessionId: string; readonly face: string; readonly generation: number }
 
-/** The face switch's hooks (row `B8`): the intent written before the fence, the outcome after the advance. */
+/** The face switch's hooks (line `B8`): the intent written before the fence, the outcome after the advance. */
 export interface FaceSwitchOptions {
   readonly ask: (question: HouseAsk) => Promise<CustodyAnswer>;
   readonly intent?: (i: { readonly sessionId: string; readonly from: string | null; readonly to: string; readonly generation: number }) => Promise<unknown>;
@@ -545,15 +545,15 @@ export async function standVesselHouse<V extends LitVessel>(opts: VesselHouseOpt
       void host.request(lifetimeLock, {}, async () => { await drop(sessionId, "port-lost"); }).catch(() => undefined);
     },
 
-    /** Read one row of the session's own face: a port the house never minted, or never admitted, reads nothing. */
-    async body(sessionId: string, row: string): Promise<Uint8Array> {
+    /** Read one record of the session's own face: a port the house never minted, or never admitted, reads nothing. */
+    async body(sessionId: string, record: string): Promise<Uint8Array> {
       const s = sessionOf(sessionId);
       if (s.admission !== "admitted") throw new VesselSessionRefused("session-unadmitted");
       if (switching.has(sessionId)) throw new VesselSessionRefused("session-switching");
       if (s.face === null) throw new VesselSessionRefused("session-faceless");
       const face = s.face;
-      const bytes = await act(sessionId, readFaceRecord(opts.idbName, face, row).catch((e: unknown) => { throw named(e); }), true);
-      if (bytes === null) throw new VesselSessionRefused("body-absent", row);
+      const bytes = await act(sessionId, readFaceRecord(opts.idbName, face, record).catch((e: unknown) => { throw named(e); }), true);
+      if (bytes === null) throw new VesselSessionRefused("body-absent", record);
       return bytes;
     },
 
@@ -613,7 +613,7 @@ export async function standVesselHouse<V extends LitVessel>(opts: VesselHouseOpt
     },
 
     /**
-     * The face switch (row `B8`), the five-step fence over one session's own record: freeze and preflight (the target face
+     * The face switch (line `B8`), the five-step fence over one session's own record: freeze and preflight (the target face
      * admits by THIS session's own unlock), the intent, the fence of the outgoing generation, advance and mount, the outcome.
      * A refused preflight leaves the outgoing generation live; a mount that fails closes the session. Every other session stands.
      */

@@ -16,7 +16,7 @@ export { bodyEvidence, startOf, processLives, readBench, liveBodies } from "./fo
 const PREFIX = stageTitleOf("wake/");
 const inside = (root, path) => { const rel = relative(resolve(root), resolve(path)); return rel !== '' && rel !== '..' && !rel.startsWith('../') && !isAbsolute(rel); };
 export function parseWorktrees(text) {
-  return text.split('\0\0').filter(Boolean).map(row => Object.fromEntries(row.split('\0').filter(Boolean).map(line => { const i = line.indexOf(' '); return i < 0 ? [line, true] : [line.slice(0, i), line.slice(i + 1)]; })));
+  return text.split('\0\0').filter(Boolean).map(entry => Object.fromEntries(entry.split('\0').filter(Boolean).map(line => { const i = line.indexOf(' '); return i < 0 ? [line, true] : [line.slice(0, i), line.slice(i + 1)]; })));
 }
 // One decision per bench, ranked: unsaved work keeps it, a living body or provisioner keeps it, a held claim keeps it, an unlanded head
 // keeps it; past those it goes. No clock decides: liveness reads from pids, the head from refs, the claim from the forge's own cuts.

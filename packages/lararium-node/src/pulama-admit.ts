@@ -10,30 +10,30 @@
  *
  * A vessel that dials with no offer, while the host reports an admitted image, gets served again: a restart with no rebuild
  * (a container restart, a host reboot and a fresh `light`) wakes standing. That service spends no lei and rests one
- * re-service row, so the count of such wakes reads off the records. An unadmitted image with no offer stays at the floor.
+ * re-service record, so the count of such wakes reads off the records. An unadmitted image with no offer stays at the floor.
  *
  * ── THE RECORDS, ALL UNDER THE PŪLAMA'S OWN KEY, IN ITS OWN STORE ───────────────────────────────
- *   admitted/<image>              ONE row per image: the faces it serves, the act that admitted it (`rite` or `hand`), each
+ *   admitted/<image>              ONE record per image: the faces it serves, the act that admitted it (`rite` or `hand`), each
  *                                 lit face's tessera (`tesserae`) and the admission's own tessera. A rite admits on every
  *                                 face's own rite tessera (its guest and host halves rest in the rite's records), and its
  *                                 tessera names that set; a hand admits every face under its one tessera. A later admission
- *                                 of the same image writes over the row.
- *   reserved/<image>/<n>          one row per re-service, counted from 1, claimed atomically
+ *                                 of the same image writes over the record.
+ *   reserved/<image>/<n>          one record per re-service, counted from 1, claimed atomically
  *   admit/<tessera>/guest · host  the hand's own tessera: `admit-begun` rests before the admission, `admit-landed` after
  *                                 it, naming the begun half by its cid. Both halves come from the one hand act.
  *   unadmitted/<image>/<tessera>  THE HAND'S UNADMIT: a signed tombstone naming the admission tessera it ends. An admission
- *                                 stands only while no tombstone names its tessera, so a row deleted and brought back from a
+ *                                 stands only while no tombstone names its tessera, so a record deleted and brought back from a
  *                                 keep copy still reads ended; a re-admission writes a new tessera, which no tombstone names.
  *                                 The tombstone gates FUTURE service: a session the pūlama already served keeps running. And a
  *                                 host-file write sits outside this lock like any tamper of the state dir: deleting the
  *                                 tombstone file, or restoring an older state dir, re-admits the image.
  *
- * A READ TRUSTS A ROW ONLY UNDER THE PŪLAMA'S KEY. The key derives from the custody root, so a row written into the state
- * directory by anything that never held that root reads as no admission: the file alone admits nothing. A row the key
+ * A READ TRUSTS A RECORD ONLY UNDER THE PŪLAMA'S KEY. The key derives from the custody root, so a record written into the state
+ * directory by anything that never held that root reads as no admission: the file alone admits nothing. A record the key
  * signed whose faces read no lit set answers the set's own reading (`lit-faces-empty`, `lit-faces-malformed`), and the
  * gate refuses by it.
  *
- * No route and no key rests in any row: each holds digests, faces' custody ids and a signature.
+ * No route and no key rests in any record: each holds digests, faces' custody ids and a signature.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/the-worn-house#/the-pulama
  */
 import type { KeeperCosign } from "@lararium/mesh/keeper-cosign";
@@ -56,7 +56,7 @@ export const pulamaAdmitTesseraTitle = (tessera: string, half: "guest" | "host")
 export const pulamaUnadmittedTitle = (image: string, tessera: string): string => `${PREFIX}unadmitted/${imageKey(image)}/${tessera}`;
 
 /** The face an admission serves, as the pūlama's custody names it. */
-export interface AdmittedFace { readonly fcid: string; readonly ordinal: number }
+export interface AdmittedFace { readonly custodyId: string; readonly ordinal: number }
 /** One lit face's tessera on an admission: the rite's own for that face, or the hand's one tessera. */
 export interface AdmittedTessera { readonly ordinal: number; readonly tessera: string }
 /** One face a par kūkulu admits, with the tessera its own rite began and landed under. */
@@ -175,7 +175,7 @@ async function sign<A extends PulamaAdmitBody["act"]>(parts: Parts<A>, by: Kukul
   return { body, signer: by.key.toLowerCase(), sig: await by.sign(canonicalJsonBytes(body)) };
 }
 
-/** One row as the pūlama's own record, or null: its shape, its domain, its signature, and the pūlama's key as its signer. */
+/** One record as the pūlama's own record, or null: its shape, its domain, its signature, and the pūlama's key as its signer. */
 export function verifiedPulamaRecord(text: string | null, pulamaKey: string): SignedPulamaAdmit | null { return verified(text, pulamaKey); }
 function verified(text: string | null, pulamaKey: string): SignedPulamaAdmit | null {
   if (text === null) return null;
@@ -187,32 +187,32 @@ function verified(text: string | null, pulamaKey: string): SignedPulamaAdmit | n
   } catch { return null; }
 }
 
-/** One admission as its row names it. */
+/** One admission as its record names it. */
 export interface PulamaAdmission { readonly faces: readonly AdmittedFace[]; readonly by: "rite" | "hand"; readonly tessera: string; readonly tesserae: readonly AdmittedTessera[] }
 /**
- * A row the pūlama's key signed that names no standing admission: its faces read no lit set (the set's own reading), or its
+ * A record the pūlama's key signed that names no standing admission: its faces read no lit set (the set's own reading), or its
  * tesserae fail to name one tessera per face as its act binds them (`admission-tesserae-mismatch`).
  */
 export interface PulamaAdmissionRefused { readonly refusal: LitFacesRefusal | "admission-tesserae-mismatch"; readonly message: string }
 
 /** What the kūkulu gate and the hand door ask of the admitted set. */
 export interface PulamaAdmissions {
-  /** The faces `image` stands admitted for, read under the pūlama's key; the set's reading where the signed row names no
-   *  lit set; null where no row of it verifies. */
+  /** The faces `image` stands admitted for, read under the pūlama's key; the set's reading where the signed record names no
+   *  lit set; null where no record of it verifies. */
   admitted(image: string, by: KukuluSigner): Promise<PulamaAdmission | PulamaAdmissionRefused | null>;
   /** Rest `image` as admitted by a kūkulu that landed par: every lit face with the tessera its own rite rests on. */
   admitByRite(image: string, rites: readonly AdmittedRite[], by: KukuluSigner): Promise<void>;
   /** THE HAND'S ADMISSION: rest the begun half, the admission, then the landed half. Answers the tessera. */
   admitByHand(image: string, faces: readonly AdmittedFace[], by: KukuluSigner): Promise<{ readonly tessera: string }>;
-  /** Rest one re-service row for `image`; answers its count. */
+  /** Rest one re-service record for `image`; answers its count. */
   reserved(image: string, faces: readonly AdmittedFace[], by: KukuluSigner): Promise<number>;
   /**
    * THE HAND'S UNADMIT: rest the tombstone ending the admission of `image` that stands; null where none stands. A slot already
-   * holding a signed tombstone answers `already` (ended by an earlier write); one holding a row no pūlama key signed answers
+   * holding a signed tombstone answers `already` (ended by an earlier write); one holding a record no pūlama key signed answers
    * `occupied`, naming the slot, and the admission still stands. It never answers ended while no signed tombstone rests.
    */
   unadmit(image: string, by: KukuluSigner): Promise<{ readonly ends: string; readonly already?: true } | { readonly occupied: string; readonly ends: string } | null>;
-  /** The images whose signed admission row stands ended by a tombstone. */
+  /** The images whose signed admission record stands ended by a tombstone. */
   ended(by: KukuluSigner): Promise<readonly string[]>;
   /** Every admission that stands (verifies and names a lit set), and each image's count of re-services. */
   list(by: KukuluSigner): Promise<ReadonlyArray<{ readonly image: string; readonly faces: readonly AdmittedFace[]; readonly by: "rite" | "hand"; readonly tessera: string; readonly tesserae: readonly AdmittedTessera[]; readonly reserved: number }>>;
@@ -223,7 +223,7 @@ function admittedFacesOf(raw: unknown): { readonly ok: true; readonly faces: rea
   const parsed = litFacesOf(raw);
   if (!parsed.ok) return parsed;
   const wire = litFacesWire(parsed.faces);
-  if (wire.some(face => face.fcid === undefined)) return { ok: false, refusal: "lit-faces-malformed", message: "lit-faces-malformed: admission faces need custody ids" };
+  if (wire.some(face => face.custodyId === undefined)) return { ok: false, refusal: "lit-faces-malformed", message: "lit-faces-malformed: admission faces need custody ids" };
   return { ok: true, faces: wire as readonly AdmittedFace[] };
 }
 function canonicalFaces(raw: unknown): readonly AdmittedFace[] {
@@ -233,19 +233,19 @@ function canonicalFaces(raw: unknown): readonly AdmittedFace[] {
 }
 
 /**
- * The tesserae an admission row names, read against its faces: one per face in the faces' order, each 64 hex; a hand's each
+ * The tesserae an admission record names, read against its faces: one per face in the faces' order, each 64 hex; a hand's each
  * equal to its one tessera, a rite's set named by its tessera. Any other set refuses `admission-tesserae-mismatch`.
  */
 function tesseraeOf(raw: unknown, faces: readonly AdmittedFace[], how: "rite" | "hand", tessera: string): readonly AdmittedTessera[] | PulamaAdmissionRefused {
   const mismatch = (why: string): PulamaAdmissionRefused => ({ refusal: "admission-tesserae-mismatch", message: `admission-tesserae-mismatch: ${why}` });
-  if (!Array.isArray(raw) || raw.length !== faces.length) return mismatch(`the row names ${Array.isArray(raw) ? raw.length : "no"} tesserae for ${faces.length} face(s)`);
+  if (!Array.isArray(raw) || raw.length !== faces.length) return mismatch(`the record names ${Array.isArray(raw) ? raw.length : "no"} tesserae for ${faces.length} face(s)`);
   const out: AdmittedTessera[] = [];
   for (const [i, t] of raw.entries()) {
-    const row = t as Partial<AdmittedTessera> | null;
+    const record = t as Partial<AdmittedTessera> | null;
     const face = faces[i]!.ordinal;
-    if (typeof row !== "object" || row === null || row.ordinal !== face || typeof row.tessera !== "string" || !TESSERA.test(row.tessera)) return mismatch(`h${face} names no tessera of its own in the row`);
-    if (how === "hand" && row.tessera !== tessera) return mismatch(`a hand admits every face under its one tessera, and h${face} names another`);
-    out.push({ ordinal: row.ordinal, tessera: row.tessera });
+    if (typeof record !== "object" || record === null || record.ordinal !== face || typeof record.tessera !== "string" || !TESSERA.test(record.tessera)) return mismatch(`h${face} names no tessera of its own in the record`);
+    if (how === "hand" && record.tessera !== tessera) return mismatch(`a hand admits every face under its one tessera, and h${face} names another`);
+    out.push({ ordinal: record.ordinal, tessera: record.tessera });
   }
   return how === "rite" && tesseraOfSet(out) !== tessera ? mismatch("the rite's tessera names another set of face tesserae") : out;
 }
@@ -258,14 +258,14 @@ export function pulamaAdmissions(records: SwarmWikiPort): PulamaAdmissions {
     return tomb !== null && tomb.body.act === "image-unadmitted" && tomb.body.image === image && tomb.body.ends === tessera;
   };
   const admitted: PulamaAdmissions["admitted"] = async (image, by) => {
-    const row = verified(await records.read(pulamaAdmittedTitle(image)), by.key);
-    if (row === null || row.body.act !== "image-admitted" || row.body.image !== image) return null;
+    const record = verified(await records.read(pulamaAdmittedTitle(image)), by.key);
+    if (record === null || record.body.act !== "image-admitted" || record.body.image !== image) return null;
     // AN ADMISSION STANDS ONLY WHILE NO TOMBSTONE NAMES ITS TESSERA.
-    if (await tombstoned(image, row.body.tessera, by)) return null;
-    const faces = admittedFacesOf(row.body.faces);
+    if (await tombstoned(image, record.body.tessera, by)) return null;
+    const faces = admittedFacesOf(record.body.faces);
     if (!faces.ok) return { refusal: faces.refusal, message: faces.message };
-    const tesserae = tesseraeOf(row.body.tesserae, faces.faces, row.body.by, row.body.tessera);
-    return "refusal" in tesserae ? tesserae : { faces: faces.faces, by: row.body.by, tessera: row.body.tessera, tesserae };
+    const tesserae = tesseraeOf(record.body.tesserae, faces.faces, record.body.by, record.body.tessera);
+    return "refusal" in tesserae ? tesserae : { faces: faces.faces, by: record.body.by, tessera: record.body.tessera, tesserae };
   };
   const rest = async (image: string, faces: readonly AdmittedFace[], how: "rite" | "hand", tessera: string, tesserae: readonly AdmittedTessera[], by: KukuluSigner): Promise<void> => {
     const act = await sign<"image-admitted">({ act: "image-admitted", image, faces, by: how, tessera, tesserae }, by);
@@ -275,7 +275,7 @@ export function pulamaAdmissions(records: SwarmWikiPort): PulamaAdmissions {
     admitted,
     async admitByRite(image, rites, by) {
       for (const r of rites) if (typeof r.tessera !== "string" || !TESSERA.test(r.tessera)) throw new Error(`admission-tessera-malformed: the rite of h${r.ordinal} names no tessera`);
-      const faces = canonicalFaces(rites.map((r) => ({ fcid: r.fcid, ordinal: r.ordinal })));
+      const faces = canonicalFaces(rites.map((r) => ({ custodyId: r.custodyId, ordinal: r.ordinal })));
       const tesserae = faces.map((f) => ({ ordinal: f.ordinal, tessera: rites.find((r) => r.ordinal === f.ordinal)!.tessera }));
       await rest(image, faces, "rite", tesseraOfSet(tesserae), tesserae, by);
     },
@@ -302,25 +302,25 @@ export function pulamaAdmissions(records: SwarmWikiPort): PulamaAdmissions {
       const tomb = await sign<"image-unadmitted">({ act: "image-unadmitted", image, ends: standing.tessera }, by);
       const slot = pulamaUnadmittedTitle(image, standing.tessera);
       if (await records.writeNew(slot, JSON.stringify(tomb))) return { ends: standing.tessera };
-      // THE SLOT HELD A ROW: a signed tombstone there ended it already; anything else leaves the admission standing.
+      // THE SLOT HELD A RECORD: a signed tombstone there ended it already; anything else leaves the admission standing.
       return await tombstoned(image, standing.tessera, by) ? { ends: standing.tessera, already: true } : { occupied: slot, ends: standing.tessera };
     },
     async ended(by) {
       const out: string[] = [];
       for (const title of await records.list(pulamaAdmittedPrefix())) {
-        const row = verified(await records.read(title), by.key);
-        if (row === null || row.body.act !== "image-admitted" || pulamaAdmittedTitle(row.body.image) !== title) continue;
-        if (await tombstoned(row.body.image, row.body.tessera, by)) out.push(row.body.image);
+        const record = verified(await records.read(title), by.key);
+        if (record === null || record.body.act !== "image-admitted" || pulamaAdmittedTitle(record.body.image) !== title) continue;
+        if (await tombstoned(record.body.image, record.body.tessera, by)) out.push(record.body.image);
       }
       return out;
     },
     async list(by) {
       const out: Array<{ image: string; faces: readonly AdmittedFace[]; by: "rite" | "hand"; tessera: string; tesserae: readonly AdmittedTessera[]; reserved: number }> = [];
       for (const title of await records.list(pulamaAdmittedPrefix())) {
-        const row = verified(await records.read(title), by.key);
-        if (row === null || row.body.act !== "image-admitted" || pulamaAdmittedTitle(row.body.image) !== title) continue;
-        const admission = await admitted(row.body.image, by);
-        if (admission !== null && !("refusal" in admission)) out.push({ image: row.body.image, ...admission, reserved: (await records.list(pulamaReservedPrefix(row.body.image))).length });
+        const record = verified(await records.read(title), by.key);
+        if (record === null || record.body.act !== "image-admitted" || pulamaAdmittedTitle(record.body.image) !== title) continue;
+        const admission = await admitted(record.body.image, by);
+        if (admission !== null && !("refusal" in admission)) out.push({ image: record.body.image, ...admission, reserved: (await records.list(pulamaReservedPrefix(record.body.image))).length });
       }
       return out;
     },

@@ -15,8 +15,8 @@
  *   V6  RED: the board moves while A's seat signs an open (the handshake lands the completed admit first): the
  *       revoke A signed reads stale on A's own judge, and no partial leaves.
  *   V4  RED: an admit whose supplied contract-in does not verify refuses before any seat signs.
- *   V5  The store door's rows carry the same act (the path `lares nexus contract out=true` and `--partial` take), and
- *       a refusal answers under the row's own name.
+ *   V5  The store door's records carry the same act (the path `lares nexus contract out=true` and `--partial` take), and
+ *       a refusal answers under the record's own name.
  * A 2-of-3 control and the whole-quorum and no-seat open refusals wait on a fixture that seats such a roster beside
  * a joint Nexus (train N step 5's add-a-chair roll); the cofound door founds two of two.
  */
@@ -268,21 +268,21 @@ describe("a two-founder Nexus contracts across its two vaults", () => {
     expect(signing.calls).toBe(before + 1);
   });
 
-  test("V5 — the store door's rows open, cosign and land the act, and a refusal answers by the row's name", async () => {
+  test("V5 — the store door's records open, cosign and land the act, and a refusal answers by the record's name", async () => {
     const A = await vault("two-da"), B = await vault("two-db");
     const { aid } = await jointNexus(A, B);
-    const rows = (v: Vault) => { at(v); return storeDoorReactors({ storageDir: larDataDir(), sealHome: larSealHome(), repo: v.repo }); };
+    const records = (v: Vault) => { at(v); return storeDoorReactors({ storageDir: larDataDir(), sealHome: larSealHome(), repo: v.repo }); };
     at(A);
     const leaf = await mintNexusLeaf(0, aid);
-    const opened = await rows(A)["nexus-contract-open"]({ action: "admit", nym: leaf.verifyingKey, aid }, {} as never);
+    const opened = await records(A)["nexus-contract-open"]({ action: "admit", nym: leaf.verifyingKey, aid }, {} as never);
     expect(opened["verdict"]).toBe("ready");
-    const cosigned = await rows(B)["nexus-contract-partial"]({ partial: courier(opened["partial"]) }, {} as never);
+    const cosigned = await records(B)["nexus-contract-partial"]({ partial: courier(opened["partial"]) }, {} as never);
     expect(cosigned["verdict"]).toBe("complete");
     expect((cosigned["landed"] as { memberHeld: boolean }).memberHeld).toBe(true);
-    const again = await rows(B)["nexus-contract-partial"]({ partial: courier(opened["partial"]) }, {} as never);
+    const again = await records(B)["nexus-contract-partial"]({ partial: courier(opened["partial"]) }, {} as never);
     expect(again["refusal"]).toBe("nexus-contract-partial-refused");
     expect(String(again["refused"])).toMatch(/reads replay/);
-    const landed = await rows(A)["nexus-contract-partial"]({ partial: courier(cosigned["partial"]) }, {} as never);
+    const landed = await records(A)["nexus-contract-partial"]({ partial: courier(cosigned["partial"]) }, {} as never);
     expect(landed["verdict"]).toBe("complete");
     expect(await memberHere(A, aid, leaf.verifyingKey)).toBe(true);
   });

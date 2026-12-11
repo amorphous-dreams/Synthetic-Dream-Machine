@@ -4,7 +4,7 @@
  *
  * ── A CREDENTIAL NEVER RIDES A VERB ─────────────────────────────────────────────────────────────
  * A verb's arguments get hashed into an input digest, handed to the daemon island and recorded with its
- * outcome (a write's verdict row). A credential on that road leaves a digest any reader of the daemon's document tests guesses against,
+ * outcome (a write's verdict record). A credential on that road leaves a digest any reader of the daemon's document tests guesses against,
  * offline. So the custody door stands AHEAD of the verb seat: the socket's front hands each parsed frame here
  * first, and a custody frame never becomes an invocation — no digest, no receipt, no outcome, no worker message
  * carries it. The handler logs the slot id that opened and the name of a refusal, and nothing of what was sent.
@@ -15,7 +15,7 @@
  *
  * ── WHAT EACH FRAME DOES ────────────────────────────────────────────────────────────────────────
  *   unlock   hand the credentials to the holder; when the key opens, tear the standing composition down and
- *            compose again with the sovereign rows. A composition that refuses leaves the floor standing and the
+ *            compose again with the sovereign records. A composition that refuses leaves the floor standing and the
  *            answer says so.
  *   lock     drop the key, tear the composition down, compose at the floor.
  *   custody  read: unlocked or not, the slot that opened, attempts left, what stands. Opens nothing.
@@ -35,15 +35,15 @@
  * An unlocked vessel's door answers any process of its own user, and no act of the table hands out a root. A
  * bundle rebuilds a face's root for whoever holds its route, so the cut rides a frame of its own, apart from the
  * act table: it carries the vessel's own route, and the holder proves that route opens the key it holds before
- * any row opens (`CustodyHolder.proves`). A route that opens no slot spends one of the boot's unlock attempts and
+ * any record opens (`CustodyHolder.proves`). A route that opens no slot spends one of the boot's unlock attempts and
  * refuses `no-slot-opens`; spent attempts refuse `attempts-spent`. The frame carries `op`, `credentials`, `face`
  * and `key`, and nothing beside them. The door logs how the cut ended, by name, and nothing of the route, the
- * key, the face's rows or the sealed body.
+ * key, the face's records or the sealed body.
  *
- * ── A SEALED ROW'S ACT RIDES THIS DOOR, NEVER A STORE VERB ──────────────────────────────────────
+ * ── A SEALED RECORD'S ACT RIDES THIS DOOR, NEVER A STORE VERB ──────────────────────────────────────
  * A store verb's output rests in the daemon's document as an outcome, in the clear, and the digest of its
  * arguments rests in a receipt. A roster key, a pet-name or a handle-book snapshot on that road would leave its
- * sealed row for an unsealed document. An `act` frame never becomes an invocation: no digest, no receipt, no
+ * sealed record for an unsealed document. An `act` frame never becomes an invocation: no digest, no receipt, no
  * outcome and no worker message carries its arguments or its answer. The frame names an act of the table and
  * that act's typed arguments and nothing else: a key beside `op`, `act` and `args` refuses the frame, an act the
  * table does not name refuses by name, and no act takes a credential of this vessel. The door logs the act's NAME and how it
@@ -124,7 +124,7 @@ export type CustodyAnswer =
   | { readonly op: "act"; readonly act: string; readonly result: Record<string, unknown> }
   /** Each document with saves held in memory (`SealedDocumentStore.held`), by id and never by body; `standing` names
    *  the composition that answered ("recomposing" while none sits, when `held` reads null). */
-  | { readonly op: "census"; readonly held: readonly HeldSaves[] | null; readonly standing: string; readonly locked: boolean; readonly everOpened?: boolean; readonly facesLocked?: readonly number[]; readonly facesLit?: readonly number[]; readonly facesDark?: readonly ServedDark[]; readonly worn?: number }
+  | { readonly op: "census"; readonly floor?: string; readonly held: readonly HeldSaves[] | null; readonly standing: string; readonly locked: boolean; readonly everOpened?: boolean; readonly facesLocked?: readonly number[]; readonly facesLit?: readonly number[]; readonly facesDark?: readonly ServedDark[]; readonly worn?: number }
   /** Each document by id, its store, counts and class, and the names that reach it; never a body. */
   | { readonly op: "doc-census"; readonly census: DocCensusReading; readonly standing: string }
   /** What each island the composition holds wrote to its mirrors, and what it left and why. */
@@ -168,7 +168,7 @@ type RefusedFace = { readonly ordinal: number; readonly cause: string; readonly 
  */
 export const servedDark = (refused: readonly RefusedFace[], lit: readonly number[], pulama = false, closing: readonly RefusedFace[] = [], holding: readonly HeldSaves_[] = []): ServedDark[] => [
   ...refused.filter((r) => lit.includes(r.ordinal)).map((r) => ({ face: r.ordinal, cause: r.cause, note: servedDarkNote(r.ordinal, r.cause, pulama, r.heldSaves ?? 0), ...(r.heldSaves ? { heldSaves: r.heldSaves } : {}) })),
-  // A FACE A LOCK HOLDS OR SHUT reads no refused light and may stand outside the served set; while it holds saves its row
+  // A FACE A LOCK HOLDS OR SHUT reads no refused light and may stand outside the served set; while it holds saves its record
   // stands all the same, with their count: the census shows every face the gates would refuse over.
   ...holding.filter((h) => !refused.some((r) => r.ordinal === h.ordinal && lit.includes(r.ordinal))).map((h) => ({ face: h.ordinal, cause: h.cause, note: servedDarkNote(h.ordinal, h.cause, pulama, h.saves), heldSaves: h.saves })),
   ...closing.filter((r) => lit.includes(r.ordinal)).map((r) => ({ face: r.ordinal, cause: r.cause, note: heldClosingNote(r.ordinal, r.cause) })),
@@ -188,9 +188,9 @@ type HeldSaves_ = { readonly ordinal: number; readonly cause: string; readonly s
  * the refusal's words, or null where nothing is held.
  */
 export const heldSavesRefusal = (holding: readonly HeldSaves_[], pulama: boolean, act: string, face?: number): string | null => {
-  const rows = holding.filter((h) => h.saves > 0 && (face === undefined || h.ordinal === face));
-  if (rows.length === 0) return null;
-  const each = rows.map((h) => `face h${h.ordinal} holds ${h.saves} save(s) in memory that no seat has sealed (its light refused); ${darkCure(h.ordinal, h.cause, pulama)}, and its own seat seals them`).join(". ");
+  const dark = holding.filter((h) => h.saves > 0 && (face === undefined || h.ordinal === face));
+  if (dark.length === 0) return null;
+  const each = dark.map((h) => `face h${h.ordinal} holds ${h.saves} save(s) in memory that no seat has sealed (its light refused); ${darkCure(h.ordinal, h.cause, pulama)}, and its own seat seals them`).join(". ");
   return `${act} would drop them, so nothing moved. ${each}`;
 };
 
@@ -217,7 +217,7 @@ export const heldSavesLossLines = (holding: ReadonlyArray<{ readonly ordinal: nu
 
 export interface CustodyFrameDeps {
   readonly holder: CustodyHolder;
-  /** Tear the standing composition down and compose again: `sovereign` true with the private rows, false at the floor. */
+  /** Tear the standing composition down and compose again: `sovereign` true with the private records, false at the floor. */
   readonly recompose: (sovereign: boolean, ward?: WardCredential) => Promise<CustodyStanding>;
   /** Light a face; the answer (`lit` or `refused`) rides back where the live composition gives it. */
   readonly lightFace?: (ordinal: number) => Promise<"lit" | "refused" | void>;
@@ -246,6 +246,8 @@ export interface CustodyFrameDeps {
   readonly closeFaces?: () => Promise<void>;
   /** What stands now. */
   readonly standing: () => string;
+  /** The checkout floor or fallback currently mounted by the composition. */
+  readonly floorStanding?: () => string | null;
   /** The composition owner completes this read barrier; a query holds across its active work. */
   readonly settled?: () => Promise<void>;
   /** The wiki the standing composition holds waiting on a face (its `wiki-awaits-face` line), or null. */
@@ -331,7 +333,7 @@ const ACT_FRAME_KEYS: ReadonlySet<string> = new Set(["op", "act", "args"]);
 function actFault(e: unknown): { readonly reason: string; readonly extra: { home?: string; file?: string; reading?: string } } {
   if (e instanceof SealedActRefused) return { reason: e.reason, extra: {} };
   if (e instanceof CustodyLocked) return { reason: "custody-locked", extra: {} };
-  if (e instanceof CustodyRecordUnavailable) return { reason: "row-unavailable", extra: { home: e.home, file: e.file, reading: e.reading } };
+  if (e instanceof CustodyRecordUnavailable) return { reason: "record-unavailable", extra: { home: e.home, file: e.file, reading: e.reading } };
   return { reason: "act-failed", extra: {} };
 }
 
@@ -470,7 +472,7 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
     // `lockFace` only ever drops a key this vessel's own holder opened.
     const refuseFaces = async (reading: "face-refused" | "face-not-named", detail: object): Promise<CustodyAnswer> => {
       if (freshly) await holder.lock();           // a key never rests over a floor
-      else for (const fcid of holder.unlockedFaces()) if (!openBefore.has(fcid)) await holder.lockFace(fcid);
+      else for (const custodyId of holder.unlockedFaces()) if (!openBefore.has(custodyId)) await holder.lockFace(custodyId);
       deps.onLog(`unlock: ${reading}`);
       return { op: "unlock", reading, ...detail, standing: deps.standing() };
     };
@@ -484,11 +486,11 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
       const readings = await holder.unlockFaces(credentials);
       const opened = readings.filter((r) => r.reading === "opens" || r.reading === "already-unlocked").map((r) => (r as { ordinal: number }).ordinal);
       openedOrdinals = opened;
-      const byFcid = new Map(readings.flatMap((r) => ("fcid" in r ? [[r.fcid, r.reading] as const] : [])));
+      const byCustodyId = new Map(readings.flatMap((r) => ("custodyId" in r ? [[r.custodyId, r.reading] as const] : [])));
       faceReadings = [];
       for (const ordinal of standing) {
         const at = await holder.faceStanding({ ordinal });
-        const reading = opened.includes(ordinal) ? "opened" : at !== null && at.unlocked ? "opened" : at !== null ? (byFcid.get(at.fcid) ?? "stayed-shut") : "stayed-shut";
+        const reading = opened.includes(ordinal) ? "opened" : at !== null && at.unlocked ? "opened" : at !== null ? (byCustodyId.get(at.custodyId) ?? "stayed-shut") : "stayed-shut";
         faceReadings.push({ face: ordinal, reading: reading === "opened" ? "opened" : `stayed-shut:${reading}` });
       }
       if (standing.length > 0 && opened.length === 0) return refuseFaces("face-refused", { faces: readings.map((r) => r.reading), faceReadings });
@@ -531,7 +533,7 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
     if (!freshly && mountedWasOpen && mountedBefore !== undefined && (mounted === undefined || mounted === mountedBefore) && deps.lightFace) {
       for (const ordinal of openedOrdinals) {
         const face = await holder.faceStanding({ ordinal });
-        if (ordinal !== mountedBefore && face?.unlocked && !openBefore.has(face.fcid)) await deps.lightFace(ordinal);
+        if (ordinal !== mountedBefore && face?.unlocked && !openBefore.has(face.custodyId)) await deps.lightFace(ordinal);
       }
       return { op: "unlock", ...u, ...perFace, standing: deps.standing(), held: true };
     }
@@ -601,14 +603,14 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
     // host side down, the face held dark), so no act queued behind this lock holds that close, and only now does the key lock.
     // A PŪLAMA HOLDS THIS VESSEL'S FACE KEYS: a face lock lands at the pūlama alone (its hand's `close`), never here.
     if (deps.pulama) throw new Error(`face h${ordinal}'s key rests with this vessel's pūlama: close it there, by its hand`);
-    await holder.lockFace(named.fcid);
+    await holder.lockFace(named.custodyId);
     deps.onLog(`locked: face h${ordinal} key dropped`);
     // A MOUNT THE OPENING (OR THE DEFAULT RULE) CHOSE SLIDES: locked, it moves to the next open face holding anchors, and the
     // vessel composes there. With none, NO MOUNT stands: the vessel composes at the floor (no default rule picks a pending face),
     // and the next opening chooses afresh. A mount a person named does not slide: its lock leaves the floor.
     if (wasOpen && ordinal === mountBefore && !namedMount) {
       const open = new Set(holder.unlockedFaces());
-      const next = await lowestAnchored(listFaceCustodyIds().filter((f) => open.has(f.fcid)).map((f) => f.ordinal));
+      const next = await lowestAnchored(listFaceCustodyIds().filter((f) => open.has(f.custodyId)).map((f) => f.ordinal));
       if (next !== undefined) { setMountedFace(next); mountByOpening = true; } else clearDaemonMount();
       deps.onLog(next !== undefined ? `the mount slides to h${next}, the next face standing open that holds anchors` : `no open face holding anchors takes h${ordinal}'s mount; the vessel stands at the floor`);
       const stood = await deps.recompose(true);
@@ -700,7 +702,7 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
     }
   };
 
-  /** One cut, run on the door's one chain. The route proves first; nothing of a row opens before it does. */
+  /** One cut, run on the door's one chain. The route proves first; nothing of a record opens before it does. */
   const runBackup = (credentials: readonly Credential[], face: number, keyHex: string, wardRoute: readonly Credential[]) => async (): Promise<CustodyAnswer> => {
     const refuse = (reason: string, errorMessage: string, extra: object = {}): CustodyAnswer => {
       deps.onLog(`backup: refused (${reason})`);
@@ -1011,8 +1013,8 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
           try {
             const open = new Set(holder.unlockedFaces());
             const faces = listFaceCustodyIds();
-            facesLocked = faces.filter((f) => !open.has(f.fcid)).map((f) => f.ordinal);
-            facesLit = faces.filter((f) => open.has(f.fcid)).map((f) => f.ordinal);
+            facesLocked = faces.filter((f) => !open.has(f.custodyId)).map((f) => f.ordinal);
+            facesLit = faces.filter((f) => open.has(f.custodyId)).map((f) => f.ordinal);
           } catch { facesLocked = []; facesLit = []; }
         }
         // `worn` names the daemon mount under a held key, absent where none wears: a stop over faces lit and none worn names the
@@ -1022,7 +1024,8 @@ export function custodyFrameHandler(deps: CustodyFrameDeps): CustodyDoor {
         let facesDark: ServedDark[] = [];
         try { facesDark = servedDark(deps.refusedLights?.() ?? [], facesLit, deps.pulama !== undefined, deps.refusedCloses?.() ?? [], deps.refusedHolds?.() ?? []); } catch { facesDark = []; }
         if (holder.isUnlocked()) everOpened = true;
-        answer(sock, { op: "census", held, standing: deps.standing(), locked: !holder.isUnlocked(), everOpened, ...(facesLocked.length > 0 ? { facesLocked } : {}), ...(facesLit.length > 0 ? { facesLit } : {}), ...(facesDark.length > 0 ? { facesDark } : {}), ...(worn !== undefined ? { worn } : {}) });
+        const floor = deps.floorStanding?.();
+        answer(sock, { op: "census", ...(floor ? { floor } : {}), held, standing: deps.standing(), locked: !holder.isUnlocked(), everOpened, ...(facesLocked.length > 0 ? { facesLocked } : {}), ...(facesLit.length > 0 ? { facesLit } : {}), ...(facesDark.length > 0 ? { facesDark } : {}), ...(worn !== undefined ? { worn } : {}) });
       };
       void chain.then(read, read).catch(error => answer(sock, { op, status: "error", errorMessage: String(error), refusal: { reason: "custody-read-failed" } }));
       return true;

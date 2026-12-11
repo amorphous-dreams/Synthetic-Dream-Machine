@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { custodyRootDoor, deriveGateBundle, sovereignGateRoot, sovereignRoute, type GateBundlePin } from "@lararium/mesh/gate-bundle-door";
 import { world } from "../../lararium-mesh/tests/face-gate-fixture.js";
 import { hearthDialTiddlers, readHearthDialPin } from "../src/hearth-dial-pin.js";
+import { encodeSocialBootstrap } from "../src/social-bootstrap.js";
 
 const door = custodyRootDoor({ derive: () => new Uint8Array(32).fill(4) });
 const sovereignAt = (nexus: string, route = "/ws"): GateBundlePin => {
@@ -25,7 +26,7 @@ const bootstrapWith = (tiddlers: Record<string, unknown>): string => {
   const dir = mkdtempSync(join(tmpdir(), "lares-hearth-pin-read-"));
   dirs.push(dir);
   const path = join(dir, "social-bootstrap.json");
-  writeFileSync(path, JSON.stringify({ title: "$:/plugins/lares/bootstrap", text: JSON.stringify({ tiddlers }) }));
+  writeFileSync(path, encodeSocialBootstrap(tiddlers as never));
   return path;
 };
 const URL_ = "ws://127.0.0.1:4242/ws";

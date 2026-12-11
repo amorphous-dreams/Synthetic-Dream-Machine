@@ -48,6 +48,7 @@ import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { casKeyOfCanonicalUri } from "@lararium/mesh/pointer-address";
 import { FLOOR_CID_FIELD, withoutFloorMarkers } from "@lararium/mesh/floor-bag";
 import { openFloorEnvelope } from "@lararium/mesh/floor-envelope";
+import { CoalesceSeat } from "@lararium/mesh/nalu";
 import type { TW5Engine } from "./tw5-vm.js";
 import { FLOOR_HYDRATOR } from "./place-meme.js";
 import type { LaresTw5Extension } from "./types/lares-globals.js";
@@ -55,6 +56,9 @@ import type { LaresTw5Extension } from "./types/lares-globals.js";
 /** A carrier body resolver over the corpus CAS — the fs-less worker's shore onto the
  *  process-shared byte plane (the kernel's `host.resolveByCid`). */
 export type CarrierResolver = (cid: string) => Promise<Uint8Array | null>;
+
+/** How many lazy bodies one wiki resolves at once; further asks wait their turn (see `installLazyResolver`). */
+export const LAZY_RESOLVES_IN_FLIGHT = 16;
 
 export interface LazyResolverOptions {
   /** Mint a per-session object URL for a base64-family body — the browser's `URL.createObjectURL`
@@ -220,7 +224,18 @@ export function installLazyResolver(tw5: TW5Engine, resolveByCid: CarrierResolve
     }
   };
 
-  const handler = (title: string): void => { void resolveOne(title); };
+  // THE DRAIN HOLDS A COUNT, NEVER A CLOCK (clockless D): the nalu coalesce seat on counted lanes resolves at most
+  // `LAZY_RESOLVES_IN_FLIGHT` bodies at once; a title asked past that waits in arrival order (once, however often TW5 re-fires
+  // it; a re-fire during its resolve owes one more) and starts as any resolve settles, so one silent CAS read holds one lane
+  // and never the rest. A render that asks a whole list of skinny titles at once walks the CAS a few reads deep, and the
+  // island's task queue stays free for its ports.
+  const seat = new CoalesceSeat<string>({
+    lanes: LAZY_RESOLVES_IN_FLIGHT,
+    run: (title) => resolveOne(title),
+    yieldPort: () => Promise.resolve(),
+    report: (error, title) => console.error(`[lazy-resolver] ${String(title)}: ${error instanceof Error ? error.message : String(error)}`),
+  });
+  const handler = (title: string): void => { seat.mark(title); };
   wiki.addEventListener("lazyLoad", handler);
-  return () => { wiki.removeEventListener?.("lazyLoad", handler); delete (wiki as Record<string, unknown>)[FLOOR_HYDRATOR]; };
+  return () => { wiki.removeEventListener?.("lazyLoad", handler); void seat.settle(); delete (wiki as Record<string, unknown>)[FLOOR_HYDRATOR]; };
 }

@@ -14,11 +14,11 @@
  * it. A hostful title (`lar://host/path`) and a hostless one (`lar:///path`) both stand.
  *
  * ONE DOOR. Every record a document rests takes the stored shape (`stored-record.ts`, `storedRecord`), and
- * that constructor calls {@link assertStorableTitle}: a store write, a registry row and a board row all
+ * that constructor calls {@link assertStorableTitle}: a store write, a registry entry and a board entry all
  * refuse there. A store asserts once more ahead of its change, over every put and every tombstone (a
  * tombstone against an absent title mints the key), so a family refuses whole before any byte moves. No
  * verb, route or shore carries a check of its own. A reactor that answers per carrier reads
- * {@link storableTitleFault} ahead of its write and names the refusal in its row; the door still stands
+ * {@link storableTitleFault} ahead of its write and names the refusal in its entry; the door still stands
  * behind it.
  *
  * The refusal REPORTS and never drops in silence: a verb answers it by name, and the wiki shore raises its

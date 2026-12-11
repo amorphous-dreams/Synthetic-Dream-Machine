@@ -52,7 +52,7 @@
  *   C5 each hand-over refusal names its own cure.
  *   C6 a write-seated member's own roll under the realm's state-roll prefix counts on no seat but its own: the owner alone rolls.
  *   C7 the `sealed-admit` door opens no realm-derived act; a member's cure names its handle; `no-head-held` names its own cure.
- *   C8 the realm's owner reads as the lit face whose PersonaGroup derives the realm, never by the ledger's one seat row per face.
+ *   C8 the realm's owner reads as the lit face whose PersonaGroup derives the realm, never by the ledger's one seat entry per face.
  *
  * A6 the rest seals for the roster:
  *   G3 a face seated `admin` in another face's realm mounts it and writes `working`; a face seated `read` mounts it, reads it,
@@ -426,7 +426,7 @@ describe("A5 — a roll derives from state; a revoke rolls now", () => {
     await removeWorkingLayerFace(a.hive, workingLayerKeyDocs(v.ledger.d, realmId, SLUG)[0]!, bOnA);
     const s2 = await seats.get("steward")!.sealValues({ bagId: WORKING, values: [change("y2 two")], signer: a.signer });
     expect(said(s2)).toBe("OK");
-    expect(keyOf(s2), "no removal row noted, yet the head's boxes served a reader the roster no longer seats: the seal rolled first").not.toBe(keyOf(s1));
+    expect(keyOf(s2), "no removal entry noted, yet the head's boxes served a reader the roster no longer seats: the seal rolled first").not.toBe(keyOf(s1));
     await projectWorkingLayerRoster(a.hive, v.ledger, realmId, SLUG, new Map(), { notesRemovals: true });
     seats = await island.stand();
     const s3 = await seats.get("steward")!.sealValues({ bagId: WORKING, values: [change("y2 three")], signer: a.signer });
@@ -436,16 +436,16 @@ describe("A5 — a roll derives from state; a revoke rolls now", () => {
     void b;
   });
 
-  test("Y2b (F1): a revoke whose removal row a non-noting projection dropped still rolls before the next seal", async () => {
+  test("Y2b (F1): a revoke whose removal entry a non-noting projection dropped still rolls before the next seal", async () => {
     const { v, a, b, realmId, bOnA } = await sharedWorkingLayer([0xe3, 0xf4]);
     const island = islandOf(v, [a, b]);
     const seats = await island.stand();
     const s1 = await seats.get("steward")!.sealValues({ bagId: WORKING, values: [change("y2b one")], signer: a.signer });
     await removeWorkingLayerFace(a.hive, workingLayerKeyDocs(v.ledger.d, realmId, SLUG)[0]!, bOnA);
-    // The mount's projection (no removals noted) drops the seat row; the later noting projection finds nothing to note.
+    // The mount's projection (no removals noted) drops the seat entry; the later noting projection finds nothing to note.
     await projectWorkingLayerRoster(a.hive, v.ledger, realmId, SLUG, new Map(), {});
     await projectWorkingLayerRoster(a.hive, v.ledger, realmId, SLUG, new Map(), { notesRemovals: true });
-    expect(workingLayerRemovals(v.ledger.d, realmId, SLUG), "the row never landed").toEqual([]);
+    expect(workingLayerRemovals(v.ledger.d, realmId, SLUG), "the entry never landed").toEqual([]);
     const fresh = await island.stand();
     const s2 = await fresh.get("steward")!.sealValues({ bagId: WORKING, values: [change("y2b two")], signer: a.signer });
     expect(said(s2)).toBe("OK");
@@ -461,7 +461,7 @@ describe("A5 — a roll derives from state; a revoke rolls now", () => {
     let seats = await island.stand();
     const w1 = change("y3 one");
     expect(said(await seats.get("steward")!.sealValues({ bagId: WORKING, values: [w1], signer: a.signer }))).toBe("OK");
-    // ONE LANDING: the row stops naming the engineer and names the referee.
+    // ONE LANDING: the entry stops naming the engineer and names the referee.
     const landed = await landWorkingLayer({ slug: SLUG }, [{ face: "group-referee", agentHex: cOnA, access: "write" }], {
       provider: a.hive, ledger: v.ledger, ownerFace: "group-steward",
       keyholder: async () => ({ handOver: async (agentHex: string) => { const out = await seats.get("steward")!.holder.handOver({ bagId: WORKING, reader: agentHex, signer: a.signer, chained: true }); if ("refusal" in out) throw new Error(said(out)); } }),
@@ -563,9 +563,10 @@ describe("A6 — the rest gate retires", () => {
 });
 
 describe("A8 — a landing signs under a person's hand alone", () => {
-  test("W2: a seat, a tab, a watcher and an ask no door read leave the hand-over's cure to the person; the CLI's own hand lands", () => {
-    for (const asker of ["seat", "tab", "watcher", undefined]) expect(landsUnderAHand({ ...(asker !== undefined ? { asker } : {}) }), String(asker)).toBe(false);
+  test("W2: a seat, a watcher and an ask no door read leave the hand-over's cure to the person; the CLI's own hand and a pass-booked glass land", () => {
+    for (const asker of ["seat", "watcher", undefined]) expect(landsUnderAHand({ ...(asker !== undefined ? { asker } : {}) }), String(asker)).toBe(false);
     expect(landsUnderAHand({ asker: "cli" })).toBe(true);
+    expect(landsUnderAHand({ asker: "tab" })).toBe(true);
   });
 });
 
@@ -730,18 +731,18 @@ describe("A9 — a working layer founded closed before its realm bound it admits
     expect(handOverCure("lares", "no-head-held", owner)).toMatch(/holds no key of the working layer's head.*`lares wiki share lares`/);
   });
 
-  test("C8: the realm's owner reads as the lit face whose group derives the realm, whatever agent the ledger's seat row names", async () => {
+  test("C8: the realm's owner reads as the lit face whose group derives the realm, whatever agent the ledger's seat entry names", async () => {
     const { v, a, b, landAgain, seat, realmId, readBook, book } = await closedThenSeated([0xdb, 0xdc]);
-    // ANOTHER DEVICE OF THE OWNER FACE overwrote the face's one seat row with its own agent.
+    // ANOTHER DEVICE OF THE OWNER FACE overwrote the face's one seat entry with its own agent.
     noteWorkingLayerSeat(v.ledger.d, realmId, SLUG, "group-steward", "ab".repeat(32));
     await readBook();
     expect((await landAgain(seat(a, b))).unhanded, "the owner's admission still counts under its own chain").toEqual([]);
     expect(book.writers(WORKING)?.owner, "the owner reads as the steward's own chain").toEqual(a.own);
   });
 
-  test("C9: the book never reads its owner off the ledger's seat row: a face that names no group owns nothing", async () => {
+  test("C9: the book never reads its owner off the ledger's seat entry: a face that names no group owns nothing", async () => {
     const { v, a, b, book } = await closedThenSeated([0xdf, 0xe0]);
-    // THE ALPHA LINE carries no ledger-row fallback: a caller outside the contract hands faces without their groups.
+    // THE ALPHA LINE carries no ledger-entry fallback: a caller outside the contract hands faces without their groups.
     const groupless = [{ agent: a.id, chain: () => a.own }, { agent: b.id, chain: () => b.own }] as unknown as RealmFace[];
     await book.read(WORKING, [a.hive, b.hive], v.ledger.d, groupless);
     expect(book.writers(WORKING)?.owner, "no group, no owner").toBe(null);

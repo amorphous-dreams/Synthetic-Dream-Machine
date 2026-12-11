@@ -14,8 +14,11 @@
 /** What the ceremony may take for this ask. The ward takes a passphrase alone; a bind-first takes a passphrase alone. */
 export type CeremonyRoute = "passphrase" | "passkey";
 
-/** `card`: a founding's cold card to write on paper and type back (the place card); its lines ride the brokered port alone. */
-export type CeremonyAskKind = "unlock" | "bind-first" | "clear" | "ward" | "card";
+/** `card`: a founding's cold card to write on paper and type back (the place card); its lines ride the brokered port alone.
+ *  `hand`: one hand act asked at the glass (rulings/2026-12-10-hand-acts-at-terminal-or-glass): the person's password, which the
+ *  keeper proves against the custody slot trees and spends on ONE pass for the act this window paints (`act`, `digest`); at a
+ *  bare floor, where no password stands yet, the person types the act's own words. */
+export type CeremonyAskKind = "unlock" | "bind-first" | "clear" | "ward" | "card" | "hand";
 
 /**
  * THE RESET ASK (browser-vessel-lift#/the-reset): the page's own ask, never the vessel's. It carries no secret and no port, so
@@ -27,6 +30,13 @@ export type CeremonyAskKind = "unlock" | "bind-first" | "clear" | "ward" | "card
  */
 export type PageAskKind = CeremonyAskKind | "reset";
 export const RESET_CHANNEL = "lares:reset";
+/**
+ * THE FILES' HOLD: each tab that built a vessel worker holds this Web Lock shared for as long as that worker may hold an OPFS
+ * handle, and lets it go only once the worker answered its release (`@lararium/browser/opfs-hold`); the burn takes it exclusive
+ * before it removes the file system. A worker's own locks free at terminate, before its file handles do, so the tab holds this
+ * one for it.
+ */
+export const OPFS_HOLD_LOCK = "lares:opfs-holder";
 export type ResetSignal =
   /** The gate passed: every tab stands its vessel worker down, so no tab holds a store the burn deletes. */
   | { readonly t: "reset:stand-down"; readonly askId: string }
@@ -53,7 +63,7 @@ export type ProofAnswer =
 /** A passkey pin's public half: the authenticator's credential id and the PRF salt it evaluates. */
 export interface CeremonyPasskey { readonly credentialId: Uint8Array; readonly prfSalt: Uint8Array }
 
-/** The ask as the ceremony paints it: a public label and its digest, the face, the kind. Never a route, key or row; a card
+/** The ask as the ceremony paints it: a public label and its digest, the face, the kind. Never a route, key or record; a card
  *  ask alone carries its card's printed lines, for the person to copy, on this brokered port and never to the page. */
 export interface CeremonyAsk {
   readonly t: "ask";
@@ -69,7 +79,7 @@ export interface CeremonyAsk {
   readonly passkeys: readonly CeremonyPasskey[];
   /** Public words: an attempt count, a note. */
   readonly words: string;
-  /** A card ask's printed card (its fields, its three code rows, its confirm phrase). Absent on every other ask. */
+  /** A card ask's printed card (its fields, its three code records, its confirm phrase). Absent on every other ask. */
   readonly card?: readonly string[];
 }
 

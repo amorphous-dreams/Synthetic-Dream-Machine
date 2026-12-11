@@ -15,7 +15,7 @@ import { unlockedFaceOrdinals } from "./custody-seat.js";
 import { mountedFaceOrdinal } from "./node-vessel-identity.js";
 
 export class FaceNotNamed extends Error {
-  /** The refusal's class, for the one log line: `none-held` · `none-worn` · `name-one` · `face-not-open` · `face-row-other-face`. */
+  /** The refusal's class, for the one log line: `none-held` · `none-worn` · `name-one` · `face-not-open` · `face-record-other-face`. */
   readonly klass: string;
   constructor(message: string, klass = "name-one") { super(message); this.klass = klass; }
 }
@@ -43,8 +43,8 @@ export async function resolveFace(named?: number, opts: { readonly worn?: boolea
 }
 
 /**
- * A face row's arguments bound to the session's face: every face-naming key (`face`, `handleIndex`) set to `ordinal`, or
- * null where a key names another face. A row reads its face by whichever key it takes, so both name the one face.
+ * A face record's arguments bound to the session's face: every face-naming key (`face`, `handleIndex`) set to `ordinal`, or
+ * null where a key names another face. A record reads its face by whichever key it takes, so both name the one face.
  */
 export function faceVerbArgs(args: Readonly<Record<string, unknown>>, ordinal: number): Record<string, unknown> | null {
   for (const key of ["face", "handleIndex"] as const) if (args[key] !== undefined && args[key] !== ordinal) return null;

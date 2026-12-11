@@ -1,6 +1,6 @@
 /**
  * THE GENESIS FLOOR'S ENVELOPES REST WHERE ISLANDS READ THEM (floor-design §18 G3). Genesis ships each bag's record index and
- * every envelope it names; the vessel's CAS mirror writes each envelope an index row names under its own CID, so the island's
+ * every envelope it names; the vessel's CAS mirror writes each envelope an index entry names under its own CID, so the island's
  * indexed read resolves the tree's genesis floor off the runtime CAS alone, and the sweep's protect set names each envelope.
  */
 import { afterEach, describe, expect, test } from "vitest";
@@ -27,7 +27,7 @@ describe("the genesis floor's envelopes rest in the runtime CAS", () => {
     const floorCid = seed.tiddlers[GENESIS_FLOOR_TIDDLER]!.tiddler.cid!;
     const floor = await resolveFloor(floorCid, async (cid) => readVerifiedCasBlobFromFs(cid, runtime));
     if ("refusal" in floor) throw new Error(`${floor.refusal}: ${floor.reason}`);
-    expect(Object.keys(floor.rows["lares"]!).length).toBeGreaterThan(0);
+    expect(Object.keys(floor.entries["lares"]!).length).toBeGreaterThan(0);
     // Every envelope an index names stands protected from the sweep.
     const protect = genesisProtectSet(GENESIS);
     if (protect === "unreadable") throw new Error("genesis protect set unreadable");

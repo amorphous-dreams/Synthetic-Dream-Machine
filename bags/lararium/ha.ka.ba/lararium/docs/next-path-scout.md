@@ -122,7 +122,7 @@ The kit's `#/cutover` list misses six of these: `nexus-client-dial.ts`, `oracle-
 - The same signature carries a deliberate door for a known second store, `_skip_name_check: bool = False` (`:287`, documented at `:320-325`).
 - The sensorium's form store opens a collection named `form` at three sites. All three skip the identity check, and none skips the name check:
   - `lararium-sensorium/scripts/form_encoder.py:764-766`, the writer, with `create=True`;
-  - `loci_io.py:186`, the reader, which swallows the error at `:187-189` and degrades to 0 rows;
+  - `loci_io.py:186`, the reader, which swallows the error at `:187-189` and degrades to 0 records;
   - `content_io.py:124`, when `--collection form` reaches it.
 - The upstream lines rest on a scratch clone of `d9bf01e`, since removed. The submodule stands uninitialised here, and the suite did not run; the failing tests read as *inferred*: every store test through the `store` fixture at `test_form_encoder.py:436-438`.
 
@@ -258,7 +258,7 @@ Gates: the browser walks. The device measures go by hand on the operator's table
 | Phone and tablet capabilities stay assumed | One `tools/capability-probe/` run on each device |
 | The second machine's readiness stays unknown | `docker image inspect` on the second machine shows the image digest the release manifest names |
 | A mis-copied cold-key card freezes a two-seat Nexus at its first roll | `lares nexus seal cold rehearse` at the dress rehearsal, with every card read back |
-| The form reader hides the next mempalace break as 0 rows (`loci_io.py:187-189`) | After the cure, a test that opens `form` against the real library with no fake and expects rows |
+| The form reader hides the next mempalace break as 0 records (`loci_io.py:187-189`) | After the cure, a test that opens `form` against the real library with no fake and expects records |
 
 ## Canon and changelog lines for the controller
 

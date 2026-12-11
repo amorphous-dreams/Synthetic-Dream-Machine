@@ -21,35 +21,35 @@ const keyed = async (n: number): Promise<SwarmSignerPort> => ({ key: await ed255
 /** A vessel that holds no face root: its own signer refuses every signature, as a vessel under a pūlama does. */
 async function stand(opts: { readonly cosign?: SwarmDoorDeps["cosign"] } = {}) {
   const root = await keyed(1);
-  const rows = new Map<string, string>();
-  const wiki: SwarmWikiPort = { read: async (t) => rows.get(t) ?? null, write: async (t, x) => { rows.set(t, x); }, writeNew: async (t, x) => (rows.has(t) ? false : (rows.set(t, x), true)),
-    list: async (prefix) => [...rows.keys()].filter((t) => t.startsWith(prefix)) };
+  const tiddlers = new Map<string, string>();
+  const wiki: SwarmWikiPort = { read: async (t) => tiddlers.get(t) ?? null, write: async (t, x) => { tiddlers.set(t, x); }, writeNew: async (t, x) => (tiddlers.has(t) ? false : (tiddlers.set(t, x), true)),
+    list: async (prefix) => [...tiddlers.keys()].filter((t) => t.startsWith(prefix)) };
   const keyless: SwarmSignerPort = { key: root.key, sign: async () => { throw new Error("needs-the-human: this vessel holds no face root"); } };
   const deps: SwarmDoorDeps = {
     group: GROUP, face: { group: GROUP, grant: (k) => k === root.key }, signer: keyless, trust: { hand: (k) => k === root.key, vessel: () => false }, epoch: () => 0, wiki,
     who: { kind: "hand", id: root.key }, cosign: opts.cosign ?? (() => soloCosign(GROUP, root)),
   };
-  return { deps, rows, root, wiki };
+  return { deps, tiddlers, root, wiki };
 }
 
 const land = (record: unknown, deps: SwarmDoorDeps) => swarmCommand({ action: "lei-land", record } as never, deps);
 
 describe("the vessel lands a lei the hand signed at the pūlama", () => {
-  test("RED: a kui record signed apart lands byte for byte at its own row, then a restring after its tip and an unstring of the newer lei land, the vessel signing nothing; CONTROL: the keyless vessel's own kui refuses", async () => {
+  test("RED: a kui record signed apart lands byte for byte at its own tiddler, then a restring after its tip and an unstring of the newer lei land, the vessel signing nothing; CONTROL: the keyless vessel's own kui refuses", async () => {
     const s = await stand();
     // CONTROL: this vessel opens no face root, so a kui it would sign itself never lands.
     await expect(swarmCommand({ action: "lei-kui", rite: "kukulu", branch: BRANCH, returns: 2, after: null }, s.deps)).rejects.toThrow(/needs-the-human/);
-    expect(s.rows.size).toBe(0);
+    expect(s.tiddlers.size).toBe(0);
     const first = await signSwarmAct({ act: "lei", group: GROUP, rite: "kukulu", branch: BRANCH, after: null, reach: "wide", returns: 2 }, s.root);
     const cid = swarmActCid(first);
     expect(await land(first, s.deps)).toMatchObject({ rite: "kukulu", branch: BRANCH, reach: "wide", returns: 2, landed: cid });
-    expect(JSON.parse(s.rows.get(swarmLeiRecordTitle("kukulu", BRANCH, cid))!)).toEqual(first);
+    expect(JSON.parse(s.tiddlers.get(swarmLeiRecordTitle("kukulu", BRANCH, cid))!)).toEqual(first);
     // A RESTRING RIDES KUI: the hand signs a lei after the tip it read, and it lands as a kui after that tip. The record may ride as its JSON text.
     const newer = await signSwarmAct({ act: "lei", group: GROUP, rite: "kukulu", branch: BRANCH, after: cid, reach: "wide", returns: 1 }, s.root);
     expect(await land(JSON.stringify(newer), s.deps)).toMatchObject({ landed: swarmActCid(newer) });
     const unstrung = await signSwarmAct({ act: "lei-unstrung", group: GROUP, rite: "kukulu", branch: BRANCH, lei: swarmActCid(newer) }, s.root);
     expect(await land(unstrung, s.deps)).toMatchObject({ lei: swarmActCid(newer), unstrung: true, landed: swarmActCid(unstrung) });
-    expect(JSON.parse(s.rows.get(swarmLeiUnstrungTitle(swarmActCid(newer)))!)).toEqual(unstrung);
+    expect(JSON.parse(s.tiddlers.get(swarmLeiUnstrungTitle(swarmActCid(newer)))!)).toEqual(unstrung);
   });
 
   test("RED: a record signed by no grant, one of another group, one whose terms moved after the signature, and a body no lei forms each refuse `swarm-hand-record-unverified` and land nothing; CONTROL: the same record unaltered lands", async () => {
@@ -63,7 +63,7 @@ describe("the vessel lands a lei the hand signed at the pūlama", () => {
     for (const [name, bad] of [["no grant", foreign], ["another group", elsewhere], ["moved terms", moved], ["no lei", receipt], ["no record", { body: 1 }], ["no JSON", "{"]] as const) {
       await expect(land(bad, s.deps), name).rejects.toMatchObject({ code: "swarm-hand-record-unverified" });
     }
-    expect(s.rows.size).toBe(0);
+    expect(s.tiddlers.size).toBe(0);
     expect(await land(good, s.deps)).toMatchObject({ landed: swarmActCid(good) });
   });
 
@@ -80,14 +80,14 @@ describe("the vessel lands a lei the hand signed at the pūlama", () => {
     const push = await signSwarmAct({ act: "lei", group: GROUP, rite: "push", branch: BRANCH, after: null, reach: "wide", returns: 1 }, s.root);
     await expect(land(push, s.deps)).rejects.toMatchObject({ code: "ward-awaiting-cosign" });
     expect(asked.length).toBeGreaterThan(0);
-    expect([...s.rows.keys()].some((t) => t.startsWith(swarmLeiTitle("push", BRANCH)))).toBe(false);
+    expect([...s.tiddlers.keys()].some((t) => t.startsWith(swarmLeiTitle("push", BRANCH)))).toBe(false);
   });
 
   test("RED: a seat lands no hand record (`swarm-needs-hand`); CONTROL: the hand lands it", async () => {
     const s = await stand();
     const good = await signSwarmAct({ act: "lei", group: GROUP, rite: "kukulu", branch: BRANCH, after: null, reach: "wide", returns: 2 }, s.root);
     await expect(land(good, { ...s.deps, who: { kind: "seat", id: "a-seat" } })).rejects.toMatchObject({ code: "swarm-needs-hand" });
-    expect(s.rows.size).toBe(0);
+    expect(s.tiddlers.size).toBe(0);
     await expect(land(good, s.deps)).resolves.toMatchObject({ landed: swarmActCid(good) });
   });
 });

@@ -380,7 +380,7 @@ export function checkOwes(owed, say = console.log) {
   if (dark.length) say(`DARK ${dark.length} · owed and unrun, no lamp lit: ${dark.map((f) => f.path).join(", ")}`);
   if (owed.via === "dark") say("floor-owes: no fold answered, so the gate fails wide; land the fold on develop or light the doors for the narrow ticket");
   if (owed.refuse.length === 0) return 0;
-  say(`floor-owes: ${owed.refuse.length} path(s) stand in no seam on develop's table, so the gate runs whole; seat them in packages/lararium-tw5/tiddlers-lararium/floor-seams.tid (a MOVES row, or FREE, or CONFIG) and the next ticket narrows`);
+  say(`floor-owes: ${owed.refuse.length} path(s) stand in no seam on develop's table, so the gate runs whole; seat them in packages/lararium-tw5/tiddlers-lararium/floor-seams.tid (a MOVES tiddler, or FREE, or CONFIG) and the next ticket narrows`);
   return 0;
 }
 

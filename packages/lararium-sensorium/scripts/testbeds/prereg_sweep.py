@@ -68,11 +68,11 @@ def c1_reading(streams: "list[list]", *, min_support: int, max_candidates: int) 
     """One induction over the real streams and one over the twin, same invocation."""
     from form_induction import mdl_select, mine_sequences, delta_p_bigrams
 
-    def induce(rows: "list[list]") -> dict:
-        cands = mine_sequences(rows, min_support, max_forms=64) + delta_p_bigrams(
-            rows, min_support=min_support
+    def induce(entries: "list[list]") -> dict:
+        cands = mine_sequences(entries, min_support, max_forms=64) + delta_p_bigrams(
+            entries, min_support=min_support
         )
-        sel = mdl_select(rows, cands, min_support=min_support, max_forms=64)
+        sel = mdl_select(entries, cands, min_support=min_support, max_forms=64)
         return {
             "dl0": round(sel["dl0"], 2),
             "dl": round(sel["dl"], 2),

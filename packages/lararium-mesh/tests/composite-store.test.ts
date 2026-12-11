@@ -558,7 +558,7 @@ describe("CompositeStore live layer surgery", () => {
     expect(projected.some((c) => c.title === "only-high" && c.record === null)).toBe(true);
   });
 
-  test("RED: a late layer whose titles a higher layer already covers lands zero rows; CONTROL: a title it alone answers lands once, to subscribers and projections both", async () => {
+  test("RED: a late layer whose titles a higher layer already covers lands zero tiddlers; CONTROL: a title it alone answers lands once, to subscribers and projections both", async () => {
     const composite = new CompositeStore();
     const low  = new MemoryTiddlerStore("lar:///low");
     const high = new MemoryTiddlerStore("lar:///high");

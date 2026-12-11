@@ -60,7 +60,7 @@ describe("★ a retired bag takes no landing through the composite ★", () => {
     expect(String((err as Error).message)).toContain(BAG);
     expect(await store.get("lar:///t/new")).toBeNull();
     const kept = await store.get("lar:///t/kept");
-    expect(kept, "the kept row still stands").not.toBeNull();
+    expect(kept, "the kept entry still stands").not.toBeNull();
     expect(kept?.meta?.deleted).toBeFalsy();
   });
 
@@ -76,7 +76,7 @@ describe("★ a retired bag takes no landing through the composite ★", () => {
     }
     expect(await store.get("lar:///t/new")).toBeNull();
     const kept = await store.get("lar:///t/kept");
-    expect(kept, "the kept row still stands").not.toBeNull();
+    expect(kept, "the kept entry still stands").not.toBeNull();
     expect(kept?.meta?.deleted).toBeFalsy();
   });
 

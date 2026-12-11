@@ -217,7 +217,7 @@ run_b "B founds its own hearth (own device key, own vault, own seed charter)"  f
 run_b "B stands"                              vessel stand init=true skip-build=true
 unlock_root "$B_ROOT" B || exit 1
 # Persona zero declares its Handle and reads its key back once B stands open: a host house's client process opens no
-# vessel key, so the label lands on B's sealed rows through B's own vessel.
+# vessel key, so the label lands on B's sealed records through B's own vessel.
 step "B names its own persona"
 if B_MINT=$(as_b persona new 0 name="$B_PROBE" handle='Independent Operator' json=true 2>&1); then
   ok; B_PERSONA_KEY=$(printf '%s' "$B_MINT" | grep -oE '"verifyingKey":"[0-9a-f]{64}"' | head -1 | cut -d'"' -f4)
@@ -239,7 +239,7 @@ step "★ B's key is FOREIGN to A — no shared seed on disk ★"
 # persona, A's root holds the name nowhere, the key B's mint printed sits among none of the kahu
 # keys A minted, and the two vessels' own floor keys differ.
 # UNMEASURED HERE: whether a sealed copy of B's seed rests under A's root. Nothing in this run carries one there,
-# and no reading of A's sealed rows by this harness could tell B's seed from A's own.
+# and no reading of A's sealed records by this harness could tell B's seed from A's own.
 vessel_key_of() { cat "$1"/hearth/identity/.vessel-key.json 2>/dev/null | grep -oE '"verifyingKey": *"[0-9a-f]{64}"' | head -1 | grep -oE '[0-9a-f]{64}'; }
 A_LIST=$(as_a persona list json=true 2>/dev/null); B_LIST=$(as_b persona list json=true 2>/dev/null)
 A_VESSEL=$(vessel_key_of "$A_ROOT"); B_VESSEL=$(vessel_key_of "$B_ROOT")
@@ -325,7 +325,7 @@ const { loadVesselVerifyingKey } = await import(`${D}/node-vessel-identity.js`);
 const { vesselHomeDirs }          = await import(`${D}/vessel-homes.js`);
 // The persona roster and each root rest sealed under the vessel key. This helper stands where a command stands with
 // no vessel answering it: it seats its own holder and opens it, under the staged root's published test route, at the
-// first sealed row a mode reads.
+// first sealed record a mode reads.
 const { FsCustodyIo, makeCustodyHolder, seatCustodyWhenNeeded, vesselCustodyHomes, signAsSeat } = await import(`${D}/index.js`);
 const { TEST_PASSPHRASE } = await import(`${process.env.REPO_ROOT}/tools/test-custody-route.mjs`);
 seatCustodyWhenNeeded(
@@ -343,7 +343,7 @@ async function reading() {
   const doc    = readNexusDoc(sealHome);
   const roster = M.foundingRoster(doc);
   const island = nodeNexusIsland({ ownVesselKey: await loadVesselVerifyingKey(), sealHome });
-  // The Nexus board and antigen rest CLEAR, in the store's replica home (fate-storage); custody holds the sealed rows.
+  // The Nexus board and antigen rest CLEAR, in the store's replica home (fate-storage); custody holds the sealed records.
   const repo   = new Repo({ storage: new NodeFSStorageAdapter(vesselHomeDirs(larDataDir()).replica) });
   try {
     const board   = await M.materializeSharedLarDoc(repo, M.carriageDocUrl(island), "board:carriage-contracts");

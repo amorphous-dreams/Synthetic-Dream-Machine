@@ -15,6 +15,10 @@
  *   F5 — once the person joins a face (the fleet-join door, the full pin inside the root's signature), the device
  *        crosses the hearth's sovereign gate under that face's scoped key, and the gate it proved is the pinned one
  *   F6 — the joined face reads and verifies the same floor
+ *   F7 — THE GLASS'S FLOOR ACCEPT (glass-hands; rulings/2026-12-10-hand-acts-at-terminal-or-glass): `lares("floor", "accept")`
+ *        raises a `hand` ask; the harness answers it in the keeper's ceremony window as a person types their password; the
+ *        keeper proves it and mints one pass, the accept runs, and a moved pin admits at the keeper in that same act. The page's
+ *        console never carries the password. CONTROL: a second `floor accept` with nothing newer moves no pin and admits nothing.
  *
  * The node's own read decides each step through the page's DOM state; a timeout only bounds a wait.
  */
@@ -70,18 +74,28 @@ async function freshDevice(): Promise<Page> {
   return page;
 }
 
+/**
+ * Open the vessel console where the wiki takes the page: once the mirror stands it fills the viewport, and the identity & admit
+ * panel (the fleet door) sits beneath it, one tap on the corner toggle away, as a person reaches it.
+ */
+async function openConsole(page: Page): Promise<void> {
+  if (await page.locator("#lar-console-toggle").isChecked()) return;
+  if (await page.locator("#mirror").getAttribute("data-lar-shown") !== "mirror") return;
+  await page.locator("label.console-toggle").click();
+}
+
 const tail = (page: Page): string => (consoles.get(page) ?? []).filter((l) => !l.startsWith("Warning: Global assignment")).slice(-120).join("\n");
 
-/** Wait for the vessel panel's status row to read live; a boot failure names itself. */
+/** Wait for the vessel panel's status line to read live; a boot failure names itself. */
 async function awaitLive(page: Page): Promise<void> {
-  const row = await page.waitForFunction(() => {
-    // The panel repaints whole once the vessel stands: its status row is the one keyed `status`.
-    const rows = [...document.querySelectorAll("#vessel .row")];
-    const t = rows.find((r) => r.querySelector(".k")?.textContent === "status")?.querySelector(".v")?.textContent ?? "";
+  const item = await page.waitForFunction(() => {
+    // The panel repaints whole once the vessel stands: its status line is the one keyed `status`.
+    const items = [...document.querySelectorAll("#vessel .line")];
+    const t = items.find((r) => r.querySelector(".k")?.textContent === "status")?.querySelector(".v")?.textContent ?? "";
     return t.startsWith("live") || t.startsWith("boot failed") ? t : false;
   }, undefined, { timeout: WAIT }).then((h) => h.jsonValue()).catch(() => "never live");
-  const phases = row === "never live" ? await page.locator("#phases").innerText().catch(() => "") : "";
-  expect(row, `phases: ${phases.replace(/\n/g, " · ")}\n${tail(page)}\n--- hearth ---\n${hearth?.bootLog().slice(-3000)}`).toMatch(/^live/);
+  const phases = item === "never live" ? await page.locator("#phases").innerText().catch(() => "") : "";
+  expect(item, `phases: ${phases.replace(/\n/g, " · ")}\n${tail(page)}\n--- hearth ---\n${hearth?.bootLog().slice(-3000)}`).toMatch(/^live/);
 }
 
 /** The floor read's outcome as the page paints it: verified, or the named reason it is not. */
@@ -91,7 +105,8 @@ async function floorOutcome(page: Page): Promise<string> {
     if (panel.includes("verified floor")) return "verified";
     const status = document.querySelector("#floor-status")?.textContent ?? "";
     return status.startsWith("✗") ? status : false;
-  }, undefined, { timeout: WAIT }).then((h) => h.jsonValue() as Promise<string>).catch(() => "no outcome");
+  }, undefined, { timeout: WAIT }).then((h) => h.jsonValue() as Promise<string>)
+    .catch(async () => `no outcome (the status still reads: ${await page.locator("#floor-status").textContent().catch(() => "unread")})`);
 }
 
 /** The genesis floor manifest's bytes, copied beside the run, and the approval file the seat signs over them. */
@@ -105,24 +120,24 @@ function floorFiles(): { manifestFile: string; approvalFile: string } {
 }
 
 /**
- * The seat signs the manifest's exact bytes BEFORE the vessel stands: `nexus approve open` reads the sealed seat rows, which a
- * standing vessel's key session owns, so the approval rides the founding rite and only the release (a store verb) waits for the
- * live hearth.
+ * The seat signs the manifest's exact bytes once the vessel stands unlocked: `nexus approve open` reads the sealed seat lines,
+ * which the standing vessel's key session owns (no host process opens them since the offline opener burned), and the release
+ * (a store verb) follows on the same live hearth.
  */
 async function approveGenesisFloor(cli: (args: readonly string[]) => Promise<{ code: number; stdout: string; stderr: string }>): Promise<void> {
   const { manifestFile, approvalFile } = floorFiles();
-  const opened = await cli(["nexus", "approve", "open", manifestFile, "--purpose", "floor-release", "--surface", "floor-release", "--class", "high-impact", "--out", approvalFile]);
+  const opened = await cli(["nexus", "approve", "open", manifestFile, "purpose=floor-release", "surface=floor-release", "class=high-impact", `out=${approvalFile}`]);
   expect(opened.code, `${opened.stderr}\n${opened.stdout}`).toBe(0);
 }
 
 /** The hearth's cabal seals the release over the approval it signed at founding. */
 async function releaseGenesisFloor(): Promise<void> {
   const { manifestFile, approvalFile } = floorFiles();
-  const released = await hearth!.cli(["nexus", "release", manifestFile, "--approval", approvalFile]);
+  const released = await hearth!.cli(["nexus", "release", manifestFile, `approval=${approvalFile}`]);
   expect(released.code, `${released.stderr}\n${released.stdout}`).toBe(0);
 }
 
-/** The crossing row's standing (`data-standing`) and the gate key a verified crossing proved (`data-gate-key`). */
+/** The crossing line's standing (`data-standing`) and the gate key a verified crossing proved (`data-gate-key`). */
 async function crossing(page: Page): Promise<{ standing: string | null; gateKey: string | null; text: string }> {
   return page.evaluate(() => {
     const el = document.querySelector('[data-live-status="connection"]');
@@ -130,7 +145,7 @@ async function crossing(page: Page): Promise<{ standing: string | null; gateKey:
   });
 }
 
-/** Wait until the crossing row reads `standing`; answer what it read last. */
+/** Wait until the crossing line reads `standing`; answer what it read last. */
 async function awaitStanding(page: Page, standing: string): Promise<{ standing: string | null; gateKey: string | null; text: string }> {
   await page.waitForFunction((want) => document.querySelector('[data-live-status="connection"]')?.getAttribute("data-standing") === want, standing, { timeout: WAIT }).catch(() => null);
   return crossing(page);
@@ -141,9 +156,11 @@ beforeAll(async () => {
   hearth = await openStaged({
     tag: "floor-crossing",
     // The face stands at its own hearth's Nexus, so a fleet join certifies the device's face-scoped key there.
-    found: async (cli, root) => { await foundStagedHearth(cli, root, "hearth"); await mintStagedNexusKey(root); await approveGenesisFloor(cli); },
+    found: async (cli, root) => { await foundStagedHearth(cli, root, "hearth"); await mintStagedNexusKey(root); },
     daemonEnv: { LAR_PRONAOS_WEB_ROOT: WEB_ROOT, LAR_PRONAOS_ARTIFACT_RECORD: RECORD },
   });
+  // The seat signs once the vessel stands unlocked: its key session owns the sealed seat lines, and no host process opens them.
+  await approveGenesisFloor(hearth.cli);
   // The banner's crossing line names the URL a device opens: `[lararium]   <url>   (<face kind>)`.
   const deadline = performance.now() + WAIT;
   for (;;) {
@@ -227,8 +244,9 @@ describe("a browser device at the floor, then under a joined face", () => {
   test("F5 — a joined face crosses the hearth's sovereign gate under its own scoped key", async () => {
     const page = faceless!;
     const offerFile = join(scratch, "offer.json"), requestFile = join(scratch, "request.json"), answerFile = join(scratch, "answer.json");
-    const offered = await hearth!.cli(["fleet", "join", "offer", "--out", offerFile]);
+    const offered = await hearth!.cli(["fleet", "join", "offer", `out=${offerFile}`]);
     expect(offered.code, offered.stderr).toBe(0);
+    await openConsole(page);
     await page.locator("#admit-paste").fill(readFileSync(offerFile, "utf8"));
     await page.locator("#admit-apply").click();
     const minted = await page.waitForFunction(() => {
@@ -239,7 +257,7 @@ describe("a browser device at the floor, then under a joined face", () => {
     expect(minted.refused, tail(page)).toBeUndefined();
     writeFileSync(requestFile, minted.request!);
     const relay = relayOfBanner();
-    const answered = await hearth!.cli(["fleet", "join", "answer", requestFile, "--sync-url", relay, "--out", answerFile]);
+    const answered = await hearth!.cli(["fleet", "join", "answer", requestFile, `sync-url=${relay}`, `out=${answerFile}`]);
     expect(answered.code, answered.stderr).toBe(0);
     const answer = JSON.parse(readFileSync(answerFile, "utf8")) as { carriage: { gatePin: { signingKey: string; tier: string } } };
     expect(answer.carriage.gatePin.tier).toBe("sovereign");
@@ -258,5 +276,20 @@ describe("a browser device at the floor, then under a joined face", () => {
 
   test("F6 — the joined face reads and verifies the same floor", async () => {
     expect(await floorOutcome(faceless!), tail(faceless!)).toBe("verified");
+  });
+
+  test("F7 — the glass's floor accept proves the password at the keeper and admits the pin the accept lands, in one act", async () => {
+    const page = faceless!;
+    type Answer = { ok: boolean; data?: Record<string, unknown>; error?: { code: string; message: string } };
+    const lares = (...argv: string[]): Promise<Answer> => page.evaluate((words) => (window as unknown as { lares: (...a: string[]) => Promise<Answer> }).lares(...words), argv);
+    const first = await lares("floor", "accept");
+    expect(first.ok, `${JSON.stringify(first)}\n${tail(page)}`).toBe(true);
+    expect(first.data?.["hand"]).toMatchObject({ act: "floor accept" });
+    if (first.data?.["moved"] === true) expect(first.data?.["admitted"]).toMatchObject({ reading: "admitted" });
+    // CONTROL: nothing newer stands, so the second accept moves no pin and admits nothing; its pass spends unused.
+    const again = await lares("floor", "accept");
+    expect(again.ok, JSON.stringify(again)).toBe(true);
+    expect(again.data?.["moved"]).not.toBe(true);
+    expect(again.data?.["admitted"]).toBeUndefined();
   });
 });

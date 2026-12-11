@@ -4,7 +4,7 @@
  * Each device holds a WARD KEY per face: a signing key that opens only inside a fresh unlock of that face's ward on that device,
  * its public half riding the device's signed admission into the face (`wardKey`, beside the blinded vessel tag). A node derives it
  * from the face's own ward key (the random key its `ward-slots.bin` tree wraps), a browser mints it at random in the face's own
- * keystore row; neither reads a vessel-wide key or a seed, so two faces of one vessel present ward keys no reader links.
+ * keystore record; neither reads a vessel-wide key or a seed, so two faces of one vessel present ward keys no reader links.
  *
  * An approve of a ward ask carries the answerer's ward signature over (the answer, the ask's digest, the fleet frontier the answerer
  * read), so the co-signer's fresh unlock stands on the wire, and the frontier the outcome must cite rides the co-signer's own

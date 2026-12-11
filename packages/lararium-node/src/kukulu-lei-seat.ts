@@ -5,7 +5,7 @@
  * The family owns both (`@lararium/mesh`: `readLei`, `returnLei`, `beginRite`, `landRite`); this module holds the thin adapter.
  *
  * ── THE RECORDS REST WHERE NO VESSEL WRITES ─────────────────────────────────────────────────────
- * Every row lands in the pūlama's record store (`pulama-state`), under the family's own titles: the offered lei at
+ * Every tiddler lands in the pūlama's record store (`pulama-state`), under the family's own titles: the offered lei at
  * `lei/kukulu/<branch>/<cid>`, each return at `lei-returned/<cid>/<n>`, the tessera's halves at `tessera/<tessera>/guest` and
  * `…/host`. The pūlama counts a lei's returns in this store alone, so a vessel never spends past the count by hiding a
  * return, and never forges a half.
@@ -17,7 +17,7 @@
  *
  * ── THE OFFER LANDS ONLY WHAT VERIFIES ──────────────────────────────────────────────────────────
  * The vessel offers its lei, the lei that one follows (a chain reads from its first lei), and any unstringing it holds. Each
- * row lands only where the family's own reader verifies it as the hand's record at its own title; a row that verifies as
+ * tiddler lands only where the family's own reader verifies it as the hand's record at its own title; a tiddler that verifies as
  * nothing lands nowhere, and the read then finds no lei.
  *
  * ── THE LEI STANDS AS THE CONSENT ───────────────────────────────────────────────────────────────
@@ -27,7 +27,7 @@
  * answers the half it rests, never a second return.
  *
  * ONE LEI PER LIT FACE: the gate begins one rite per face it lights, each under that face's group and hand. Every face's lei
- * rests on the branch's one line here, and a face that finds only other faces' rows there reads `swarm-lei-absent`.
+ * rests on the branch's one line here, and a face that finds only other faces' tiddlers there reads `swarm-lei-absent`.
  *
  * A `kukulu` lei waits on no co-sign (`leiRiteCosigns`), so the ward witness the family's reader takes decides nothing here.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/the-worn-house#/the-pulama
@@ -52,7 +52,7 @@ const trustOf = (at: KukuluRiteAt): SwarmTrust => {
   return { hand: (key) => at.hand(key), vessel: (key) => key.toLowerCase() === pulama };
 };
 
-/** Land one offered row at the title its own body belongs at, where the family's reader verifies it there. */
+/** Land one offered tiddler at the title its own body belongs at, where the family's reader verifies it there. */
 async function landOffered(records: SwarmWikiPort, raw: unknown, trust: SwarmTrust, at: KukuluRiteAt): Promise<void> {
   let title: string;
   try {
@@ -86,7 +86,7 @@ export function kukuluRiteOver(records: SwarmWikiPort): KukuluRitePort {
         return { ok: true as const, tessera: begun.tessera, lei: begun.lei, n: begun.n };
       } catch (err) {
         // ONE LINE, EVERY LIT FACE'S LEI: the pūlama's store rests each face's kukulu lei under the branch's one line, so a
-        // face whose hand strung none there reads the other faces' rows as another group's. That face has no lei here.
+        // face whose hand strung none there reads the other faces' tiddlers as another group's. That face has no lei here.
         if (err instanceof SwarmRefused) return { ok: false as const, refusal: err.code === "swarm-lei-group" ? "swarm-lei-absent" : err.code };
         throw err;
       }

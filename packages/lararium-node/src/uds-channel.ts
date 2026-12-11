@@ -4,14 +4,14 @@
  * The daemon already holds the WARM daemon replica and the worker VerbDispatcher. A co-located `lares` CLI hands the
  * daemon a capability-bearing invocation over this Unix-domain socket and awaits the answer: one-shot maintenance frames
  * and bound session frames. The daemon hands an invocation to its worker over the direct channel; the worker puts the
- * whole outcome in the vessel's answer ring and, for a write, a verdict row in the vessel's answer store (`answer-home`),
+ * whole outcome in the vessel's answer ring and, for a write, a verdict entry in the vessel's answer store (`answer-home`),
  * both memory alone, which no recipe composes and no mirror names. No receipt rests: what the door holds about a
  * request id in this life lives in its ask book (lar:///ha.ka.ba/lararium/mesh/receipt-ledger).
  *
  *   transport  = this socket (kernel-local, authority-agnostic)
  *   authority  = the session's verified face and worker-held profile on a bound socket;
  *                a one-shot maintenance invocation follows the worker's verify-then-delegate gate
- *   record     = the answer ring, a write's verdict row, an effect's effect row
+ *   record     = the answer ring, a write's verdict entry, an effect's effect entry
  *
  * THE CHANNEL SERVES ITS VESSEL'S CLAIM. The vessel claimed the store's rendezvous name before it opened its Repo
  * (`claimStore`), and that one socket answers here once the vessel serves verbs: no second bind, and no unlink of a path

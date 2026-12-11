@@ -18,7 +18,7 @@
 //             name with its subject) or names an answer word (sentinel, ack, settled, rested, drained, quiesced,
 //             disconnect). A poll on a near-shore event (a tab opened) bars nothing about a far shore's silence.
 //
-// NAMED ALLOWANCES carry { file, test, reason, owner }: the owner row names the lane or row whose landing kills the
+// NAMED ALLOWANCES carry { file, test, reason, owner }: the owner entry names the lane or entry whose landing kills the
 // allowance. A bare allowance (no reason, no owner) reads red; one that matches no open finding is STALE and reads red.
 //
 // A COUNTED BACKLOG against a ceiling that only comes down (the `evergreen-boundary` shape). Over the ceiling fails and

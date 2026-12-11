@@ -49,7 +49,7 @@ import { isCondemned } from "@lararium/mesh/doc-load-probe-contract";
 import { mintHeldRestKey } from "@lararium/mesh/held-rest-key";
 import { personaScopedBagIds } from "@lararium/mesh/persona-scope";
 import { sealedAddressOf, SEALED_CHUNK_MARK, SEALED_HEADER_LEN } from "@lararium/mesh/sealed-chunk-door";
-import { SealedDocumentStore, type SealedBagRow } from "@lararium/mesh/sealed-doc-store";
+import { SealedDocumentStore, type SealedBagRecord } from "@lararium/mesh/sealed-doc-store";
 import { waitHandle } from "@lararium/mesh/wait-handle-door";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { makeChildProcessDocLoadProbe, probeDocLoad, quarantineDoc, quarantineHoldOf, readQuarantineManifests, recoverCleanTail, releaseQuarantinedDoc, resolveChildPath } from "../src/doc-load-probe.js";
@@ -85,12 +85,12 @@ let vesselKeyNow: Key | null = null;
 
 /** The sealed store's ports for one form, mapping `sealedId` (or every document while it stays unknown) to the bag. */
 function sealedStore(storageDir: string, form: Form, key: Key, sealedId: () => string | null, hydrates = false): SealedDocumentStore {
-  const row: SealedBagRow = form === "held" ? { bagId: PLANES.intents, face: null, held: key } : { bagId: PLANES.intents, face: FACE };
+  const rec: SealedBagRecord = form === "held" ? { bagId: PLANES.intents, face: null, held: key } : { bagId: PLANES.intents, face: FACE };
   const faced = form !== "held";
   const inner: StorageAdapterInterface = new NodeFSStorageAdapter(join(storageDir, "replica"));
   return new SealedDocumentStore({
     inner,
-    bagOf: (documentId) => (sealedId() === null || sealedId() === documentId ? row : null),
+    bagOf: (documentId) => (sealedId() === null || sealedId() === documentId ? rec : null),
     sessionFace: () => (faced && faceUp ? wornFace : null),
     sessionOf: () => (faced && faceUp ? { id: "probe-session", subject: wornFace } : null),
     ...(form === "lifted" ? { vesselKey: () => vesselKeyNow } : {}),

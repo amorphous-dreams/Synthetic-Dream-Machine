@@ -3,11 +3,11 @@
  *
  * The browser's place signer arms its KEL and signs no face act. Each face act signs with that
  * face's atom, a random seed no other seed derives, and the face's group secret seals to it. The seed rests in the
- * face's own custody row, `face-atom/<PersonaGroup>`, under the slot tree beside the face's other secret rows: a
- * face's secret rows take a slot first, so a vessel with no slot mints no atom. A browser that restores onto a
- * fresh origin finds no row and mints a fresh atom; the earlier atom never resurrects.
+ * face's own custody record, `face-atom/<PersonaGroup>`, under the slot tree beside the face's other secret records: a
+ * face's secret records take a slot first, so a vessel with no slot mints no atom. A browser that restores onto a
+ * fresh origin finds no record and mints a fresh atom; the earlier atom never resurrects.
  *
- * The record "this browser holds atom X for group G" rests as that row alone, never on a wire or a board.
+ * The record "this browser holds atom X for group G" rests as that record alone, never on a wire or a board.
  *
  * Meme: lar:///ha.ka.ba/lararium/browser/browser-face-atom
  */
@@ -27,13 +27,13 @@ import { browserWardBindRoute, browserWardKeyMint, browserWardKeyOf, browserWard
 import type { WardRoute } from "./ward-core.js";
 import type { BrowserWardRoute } from "./browser-ward-cosign.js";
 
-/** The custody row that keeps one face's atom seed. */
+/** The custody record that keeps one face's atom seed. */
 export const faceAtomRecord = (personaGroup: string): string => {
   if (personaGroup.length === 0) throw new Error("[browser-face-atom] an atom names its PersonaGroup");
   return `face-atom/${personaGroup}`;
 };
 
-/** This browser's row store for one face atom custody contract. */
+/** This browser's record store for one face atom custody contract. */
 export function browserFaceAtomRecords(idbName: string): FaceAtomRecords {
   return {
     async read(personaGroup) {
@@ -41,10 +41,10 @@ export function browserFaceAtomRecords(idbName: string): FaceAtomRecords {
       return held as Uint8Array | undefined;
     },
     withRecord(personaGroup, step) {
-      const row = faceAtomRecord(personaGroup);
+      const record = faceAtomRecord(personaGroup);
       return withCustodyRecords(idbName, async (records) => step(
-        await records.read(row) as Uint8Array | undefined,
-        async (seed) => { await records.write(row, Uint8Array.from(seed)); },
+        await records.read(record) as Uint8Array | undefined,
+        async (seed) => { await records.write(record, Uint8Array.from(seed)); },
       ));
     },
   };
@@ -71,41 +71,41 @@ export async function standBrowserFaceAtomSeed(idbName: string, personaGroup: st
   return standFaceAtomSeed(browserFaceAtomRecords(idbName), personaGroup);
 }
 
-/** Keep the seed a founding minted under the group it founded; a row already standing must hold the same seed. */
+/** Keep the seed a founding minted under the group it founded; a record already standing must hold the same seed. */
 export async function keepBrowserFaceAtomSeed(idbName: string, personaGroup: string, seed: Uint8Array): Promise<void> {
   await keepFaceAtomSeed(browserFaceAtomRecords(idbName), personaGroup, seed);
 }
 
-/** The custody row that keeps one face's address secret: the face's catalog document derives its address from it. */
-export const faceAddressSecretRow = (personaGroup: string): string => {
+/** The custody record that keeps one face's address secret: the face's catalog document derives its address from it. */
+export const faceAddressSecretRecord = (personaGroup: string): string => {
   if (personaGroup.length === 0) throw new Error("[browser-face-atom] an address secret names its PersonaGroup");
   return `face-address-secret/${personaGroup}`;
 };
 
 /**
  * THE FACE'S ADDRESS SECRET MINTS AT ITS FOUNDING, beside its atom, under the same slot tree: 32 random bytes where none
- * stands; a row already standing keeps its bytes. No read mints one, and a joined browser lands the bytes its answer
+ * stands; a record already standing keeps its bytes. No read mints one, and a joined browser lands the bytes its answer
  * carried (`browser-fleet-join`).
  */
 export async function mintBrowserFaceAddressSecret(idbName: string, personaGroup: string): Promise<void> {
-  const row = faceAddressSecretRow(personaGroup);
+  const record = faceAddressSecretRecord(personaGroup);
   await withCustodyRecords(idbName, async (records) => {
-    const held = await records.read(row);
+    const held = await records.read(record);
     if (held instanceof Uint8Array && held.length === 32) return;
-    if (held !== undefined) throw new Error("[browser-face-atom] the face's address secret row reads malformed");
+    if (held !== undefined) throw new Error("[browser-face-atom] the face's address secret record reads malformed");
     const fresh = crypto.getRandomValues(new Uint8Array(32));
-    try { await records.write(row, Uint8Array.from(fresh)); } finally { fresh.fill(0); }
+    try { await records.write(record, Uint8Array.from(fresh)); } finally { fresh.fill(0); }
   });
 }
 
 /** The face's address secret this browser holds (the caller zeroes the copy), or null; a read never mints. */
 export async function readBrowserFaceAddressSecret(idbName: string, personaGroup: string): Promise<Uint8Array | null> {
-  const held = await readKeystoreRecord(idbName, faceAddressSecretRow(personaGroup));
+  const held = await readKeystoreRecord(idbName, faceAddressSecretRecord(personaGroup));
   return held instanceof Uint8Array && held.length === 32 ? Uint8Array.from(held) : null;
 }
 
-/** The custody row that keeps one face's tag secret: the blinded vessel tag each admission into the face carries stands on it. */
-export const vesselFaceTagRow = (personaGroup: string): string => {
+/** The custody record that keeps one face's tag secret: the blinded vessel tag each admission into the face carries stands on it. */
+export const vesselFaceTagRecord = (personaGroup: string): string => {
   if (personaGroup.length === 0) throw new Error("[browser-face-atom] a tag secret names its PersonaGroup");
   return `vessel-face-tag/${personaGroup}`;
 };
@@ -131,26 +131,26 @@ export interface BrowserTagDoorWard {
 
 /**
  * THE BROWSER VESSEL'S TAG DOOR: the blinded per-face tag one admission of this browser carries (`vessel-face-tag`).
- * The face's tag secret rests in its own row beside its atom, 32 random bytes minted at the face's founding or first
+ * The face's tag secret rests in its own record beside its atom, 32 random bytes minted at the face's founding or first
  * join request and derived from no seed, so the place seed computes no face's tag. A re-join on the face reads the
- * row and presents the same tag. The door answers the tag, the face's ward key (`wardSignRecord`, minted under a ward of its own at the
+ * record and presents the same tag. The door answers the tag, the face's ward key (`wardSignRecord`, minted under a ward of its own at the
  * first ask), the tag's signature and the ward key's POP (its own signature over (group, atom, ward key)), and zeroes the copies it
- * read. The key's public half reads off the plain row beside its ward, so naming the key opens no seed; the pop signs only inside a
+ * read. The key's public half reads off the plain record beside its ward, so naming the key opens no seed; the pop signs only inside a
  * ward act of this face (the per-act ward worker, opened from the route typed for it, zeroed after): the mint's own act where this ask
  * mints the key, a fresh one where the key stood. A mint asks its route twice (`bind`, `retype`) and binds only where both match.
  * An ask with no route refuses `ward-needs-fresh-unlock`, a passkey `ward-passkey-refused`.
  */
-export function browserVesselFaceTagDoor(idbName = "lares:vessel", ward: BrowserTagDoorWard = {}, rowFace?: string): VesselFaceTagDoor {
+export function browserVesselFaceTagDoor(idbName = "lares:vessel", ward: BrowserTagDoorWard = {}, recordFace?: string): VesselFaceTagDoor {
   return async (group, deviceKey) => {
     // A FOUNDING'S TAG SECRET MINTS BEFORE ITS GROUP NAMES THE FACE'S TREE: the founding hands the unnamed face it stands, the
-    // row seals under that face's own tree, and the name the ceremony then gives the tree reads the same row by its group.
-    const row = vesselFaceTagRow(rowFace ?? group);
+    // record seals under that face's own tree, and the name the ceremony then gives the tree reads the same record by its group.
+    const record = vesselFaceTagRecord(recordFace ?? group);
     const secret = await withCustodyRecords(idbName, async (records) => {
-      const held = await records.read(row);
+      const held = await records.read(record);
       if (held instanceof Uint8Array && held.length === 32) return Uint8Array.from(held);
-      if (held !== undefined) throw new Error("[browser-face-atom] the face's tag secret row reads malformed");
+      if (held !== undefined) throw new Error("[browser-face-atom] the face's tag secret record reads malformed");
       const fresh = crypto.getRandomValues(new Uint8Array(32));
-      await records.write(row, Uint8Array.from(fresh));
+      await records.write(record, Uint8Array.from(fresh));
       return fresh;
     });
     try {

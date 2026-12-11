@@ -84,11 +84,11 @@ export interface VesselIslandPoolOptions {
   floorCid?: (recipe: WikiRecipe) => string | null | Promise<string | null>;
   /** The founding record (the genesis island document): each wiki mount shadow-reads its floor beside it (`floor-shadow`). */
   foundingRecord?: () => LarDoc | null | undefined;
-  /** The blob rows the image's genesis seed ships: the shadow read checks a floor's plugins against these (`floor-shadow`). */
+  /** The blob tiddlers the image's genesis seed ships: the shadow read checks a floor's plugins against these (`floor-shadow`). */
   imageSeedBlobs?: () => LarDoc["blobs"] | null | undefined;
   /** Held disk-write capability: canon bag → mirror configs this pool MAY project. */
   diskMirrorGrant?: readonly { bagId: string; mirrorRoot: string; scope: string; perWikiSlug?: boolean; selfCanon?: boolean }[];
-  /** Mount failures tolerated per wiki in a row before the cap trips. */
+  /** Mount failures tolerated per wiki in a tiddler before the cap trips. */
   maxMountFailures?: number;
 }
 

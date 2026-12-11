@@ -25,9 +25,9 @@
  *   hum       (what remains after the fold, Confusion ◇)   measure each slot; `fold=<slot> line=<n>` moves one line to
  *                                   the ash ledger, and what stays reads as the card; a bare `hum <pet>` does the whole rest:
  *                                   it folds the pet's own talk by class (settled plain entries, one line per stream in `slot=`,
- *                                   default `#/open`; answered findings to the lane's `finding/<lane>#/findings`; protected rows to the
+ *                                   default `#/open`; answered findings to the lane's `finding/<lane>#/findings`; protected entries to the
  *                                   day's ask) and, where hum's own lane-head gate reads the lane landed, the lane's other traces
- *                                   too (`@lararium/tw5/memory-close-fold`); each folded row takes `ash-ready` for o-takiage, and
+ *                                   too (`@lararium/tw5/memory-close-fold`); each folded entry takes `ash-ready` for o-takiage, and
  *                                   none deletes. `aperture=` bounds an unlanded or open lane's read (beat or narrower: its own talk alone); a closed, landed lane folds fully at every reach. `span=` scales the lines it writes (pulse the count, beat a cut note, measure and wider the note whole; unnamed, it follows the aperture). `streams=` and `lane=` retired: a
  *                                   passed one answers a note naming the bare form, then runs bare
  *   hum end   (the stream's end: hum carrying words)  a stream ends and its return lands on its own record:
@@ -90,14 +90,14 @@ import {
   SHRINE_SLOTS, ASH_ROUNDS, INSTANCE_ID, CAS_ROUNDS, DISTILL_SLOT, LINEAGE_FIELDS, MEMORY_PREFIX, PET_NAME, PET_NAME_LAW, PRECOMPACT_CARD_CHARS,
   RESIDUE_CAP_CHARS, SLOT_DIGEST, SLUG_CHARS, SPIRIT_RECIPE, SPIRIT_SOURCES, SpiritRefusal, TRUE_UP_EVERY, OM_CAP_CHARS,
   advisoryLine, ashLedgerOf, attentionLines, attentionTitles, instancesLine, bytesOf, carryFields, carryFilter,
-  carryDepth, carryInstanceOf, carryParent, carryParents, carryRows, compactionTitle, crossingRefusal, crossingWrite, digestOf, distillHold, landedOf,
+  carryDepth, carryInstanceOf, carryParent, carryParents, carryTiddlers, compactionTitle, crossingRefusal, crossingWrite, digestOf, distillHold, landedOf,
   fieldsAndHashOf, foldAshLine, foldOut, settledSlotLines, guardWords, handRefusal, isCarry, leaseClaim, ledgerDescription, measure, namesTitleIn,
   omText, pickLine, presenceJoin, presenceLine, presenceRead, presenceSeenLine, rawSlug, redactedText, residueCut,
-  residueFields, residueFilter, residueHash, residueOf, residueTitle, rowsOf, secretCount, shq, shrineSource, sideOf, slotBody,
+  residueFields, residueFilter, residueHash, residueOf, residueTitle, tiddlersOf, secretCount, shq, shrineSource, sideOf, slotBody,
   slotDigest, slotMissing, slotWriteBody, spiritHash, spiritIdOf, spiritRecordOf, spiritUnknown, starterText,
   testimonyLines, titleSlug, titlesOf, wakingCap, writerField,
   ALANA_DISPLAY, MANDATE_HASH, cardField, cardRecordOf, cardSlotHeld, echoJoin, echoReceipt, echoStands, echoTurned, mandateLines, offerHeld, offererOf, offeringDamaged, offeringOf, offeringRead, offeringWrite,
-  type SpiritOffering, type SideWrite, type SlotWrite, type SpiritAwake, type SpiritCarry, type SpiritRecord, type SpiritRow, type SpiritSource,
+  type SpiritOffering, type SideWrite, type SlotWrite, type SpiritAwake, type SpiritCarry, type SpiritRecord, type SpiritTiddler, type SpiritSource,
 } from "@lararium/mesh/spirit-shrine";
 import { transcriptHandbacks, unreadWitness, witnessLine, witnessOf, witnessTally, type Witnessed } from "@lararium/mesh/spirit-witness";
 import { STACK_SLOT, type SpiritHold, capHolder, capLine, profilesOf, sealedOf, spiritOf, stackBody, stackLine, stackOf, stackWrite } from "@lararium/mesh/spirit-stack";
@@ -141,7 +141,7 @@ const SOURCES = SPIRIT_SOURCES;
 type Source = SpiritSource;
 type Record_ = SpiritRecord;
 type Carry = SpiritCarry;
-type Row = SpiritRow;
+type Entry = SpiritTiddler;
 type Awake = SpiritAwake;
 
 /** How otakiage reads the hand behind this command: the house gate over the command's own branch. A suite names its reading. */
@@ -373,8 +373,8 @@ async function workActsOf(args: ParsedArgs, pet: string): Promise<WorkAct[] | nu
   }
 }
 
-/** The stack's holders as card rows: each cap's name, who strings it and that it stands set; a value never rides. */
-const holderRows = (stack: readonly SpiritHold[]): string | null =>
+/** The stack's holders as card entries: each cap's name, who strings it and that it stands set; a value never rides. */
+const holderEntries = (stack: readonly SpiritHold[]): string | null =>
   stack.length === 0 ? null : stack.map((h) => `* ${h.cap.replace(/^lar:\/\/\/(?:spirit\.)?/, "")} (${h.held}) set`).join("\n");
 /** The room the wake's testimony, doors and narrowed shrine fold keep past the card; the card folds its weave slots to fit the rest. */
 const CARD_RESERVE_CHARS = 2400;
@@ -395,9 +395,9 @@ async function heardOfWake(args: ParsedArgs, stream: string, seat: string | null
   try {
     const listed = await tryDoor(args, { verb: "wiki-filter", args: { recipe: RECIPE, filter: heardFilter(stream, seat), fields: ["title", "note", "writer", "stream", "seat"] } });
     if (!listed.ok) return null;
-    const rows = rowsOf(listed.output);
-    const line = heardLine(stream, rows, rank, seat);
-    return line === null ? null : { stream, unread: rows.length, line };
+    const entries = tiddlersOf(listed.output);
+    const line = heardLine(stream, entries, rank, seat);
+    return line === null ? null : { stream, unread: entries.length, line };
   } catch {
     return null;
   }
@@ -729,12 +729,12 @@ async function newShrine(args: ParsedArgs, pet: string): Promise<number> {
 // ── om ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** Every carry under a spirit's keys with its lineage, newest first (one filter read); the carry named reads the instance's own last one where an instance asks, and its words where asked. */
-async function latestCarry(args: ParsedArgs, label: string, keys: readonly string[], words = false, instance: string | null = null): Promise<{ carry: Carry | null; rows: Row[] }> {
+async function latestCarry(args: ParsedArgs, label: string, keys: readonly string[], words = false, instance: string | null = null): Promise<{ carry: Carry | null; entries: Entry[] }> {
   const listed = await door(args, label, "wiki-filter", { recipe: RECIPE, filter: carryFilter(keys), fields: [...LINEAGE_FIELDS] });
-  const { top, rows } = carryRows(keys, listed, instance);
-  if (top === undefined) return { carry: null, rows };
+  const { top, tiddlers: entries } = carryTiddlers(keys, listed, instance);
+  if (top === undefined) return { carry: null, entries };
   const text = words ? (await fieldsOf(args, label, top.title))["text"] ?? "" : "";
-  return { carry: { title: top.title, fields: top.fields, text }, rows };
+  return { carry: { title: top.title, fields: top.fields, text }, entries };
 }
 
 /** The titles a record's #/attention names, unfolded with their descriptions in one filter read. */
@@ -892,12 +892,12 @@ async function om(args: ParsedArgs, ctx: Ctx): Promise<number> {
   }
   // A waking instance ends its own crossing: the compaction it marked has turned; a sibling's mark stands.
   if (rec.crossing !== null && instance !== null) await markCrossing(args, rec, instance, ctx, false);
-  const { carry, rows } = await latestCarry(args, "om", [key, pet], source === "compact", instance);
+  const { carry, entries } = await latestCarry(args, "om", [key, pet], source === "compact", instance);
   const parent = carry?.fields["parent"];
-  const siblings = parent ? rows.filter((r) => r.fields["parent"] === parent).length : 0;
+  const siblings = parent ? entries.filter((r) => r.fields["parent"] === parent).length : 0;
   // Each live sibling's chain: its own last carry.
   const chains = awake.filter((a) => a.instance !== instance).flatMap((a) => {
-    const tip = rows.find((r) => carryInstanceOf(r.fields) === a.instance);
+    const tip = entries.find((r) => carryInstanceOf(r.fields) === a.instance);
     return tip === undefined ? [] : [`${pet}:${a.instance.slice(0, 8)}'s chain: ${tip.title} (depth ${tip.fields["depth"] ?? "?"})`];
   });
   const testimony = [...(presence === null ? [] : [presence]), ...testimonyLines(rec, carry, siblings), ...chains, ...(leaseLine === null ? [] : [leaseLine]), ...owedTestimony];
@@ -943,7 +943,7 @@ async function om(args: ParsedArgs, ctx: Ctx): Promise<number> {
   // The weave folds at the rank the wake asked, and its bytes come out of the room the card's fold may take.
   // THE CARD FIRST: where the canon template stands, one render carries the weave, identity, acts, comms, landing, floor, grant
   // and close, so the line-by-line reads below stay unread.
-  const card = await cardOfWake(args, pet, stream, bound.rank, bound.face, ask.named ? null : OM_CAP_CHARS - CARD_RESERVE_CHARS, holderRows(stack));
+  const card = await cardOfWake(args, pet, stream, bound.rank, bound.face, ask.named ? null : OM_CAP_CHARS - CARD_RESERVE_CHARS, holderEntries(stack));
   // The card speaks the cap and stack holders itself (its holders procedure); a wake with no card carries the stack as the has line.
   if (card === null) testimony.splice(stackAt, 0, `The stack (${STACK_SLOT}: \`lares spirit hum ${pet} fold='${STACK_SLOT}'\` lists it cap by cap): ${stackLine(pet, rec.fields)}`);
   const woven: Weave = card !== null ? { rank: card.weave, text: card.text, folded: true } : await weaveOf(args, bound.rank, bound.face);
@@ -1140,7 +1140,7 @@ async function weaveHears(args: ParsedArgs, rec: Record_, pet: string, instance:
     for (let page = 0; page < STREAM_PAGES; page++) {
       const listed = await tryDoor(args, { verb: "wiki-filter", args: { recipe: RECIPE, filter: `[prefix[${streamRootOf(stream)}-]has[note]]`, fields: [...STREAM_FIELDS, "writer"], ...(after === null ? {} : { after }) } });
       if (!listed.ok) return null;
-      for (const row of rowsOf(listed.output)) { const entry = heardEntryOf(row.title, row.fields); if (entry !== null) all.push(entry); }
+      for (const listedEntry of tiddlersOf(listed.output)) { const entry = heardEntryOf(listedEntry.title, listedEntry.fields); if (entry !== null) all.push(entry); }
       after = typeof listed.output["next"] === "string" && listed.output["next"] !== "" ? listed.output["next"] : null;
       if (after === null) break;
     }
@@ -1246,11 +1246,11 @@ async function openCluesLine(args: ParsedArgs, stream: string): Promise<string |
   try {
     const listed = await tryDoor(args, { verb: "wiki-filter", args: { recipe: RECIPE, filter: `[lares.clues[open],[${stream}]]`, fields: ["title", "about", "drift-ward"] } });
     if (!listed.ok) return null;
-    const rows = rowsOf(listed.output).filter((row) => typeof row.fields["drift-ward"] === "string" && typeof row.fields["about"] === "string");
-    if (rows.length === 0) return null;
-    const named = rows.slice(0, WAKE_CLUES).map((row) => `[[${row.title}]] · ${String(row.fields["drift-ward"]).slice(0, 120)}`).join("; ");
-    const more = rows.length > WAKE_CLUES ? `; ${rows.length - WAKE_CLUES} more: lares msg stream=${shq(stream)} mu='?0'` : "";
-    return `Open clues on ${stream} (${rows.length}; each names the joint that breaks first on outside contact, and a msg naming it in re carries the contact's result): ${named}${more}`;
+    const entries = tiddlersOf(listed.output).filter((entry) => typeof entry.fields["drift-ward"] === "string" && typeof entry.fields["about"] === "string");
+    if (entries.length === 0) return null;
+    const named = entries.slice(0, WAKE_CLUES).map((entry) => `[[${entry.title}]] · ${String(entry.fields["drift-ward"]).slice(0, 120)}`).join("; ");
+    const more = entries.length > WAKE_CLUES ? `; ${entries.length - WAKE_CLUES} more: lares msg stream=${shq(stream)} mu='?0'` : "";
+    return `Open clues on ${stream} (${entries.length}; each names the joint that breaks first on outside contact, and a msg naming it in re carries the contact's result): ${named}${more}`;
   } catch {
     return null;
   }
@@ -1264,12 +1264,12 @@ const STREAM_PAGES = 256;
 const STREAM_FOLD_SLOT = "#/open";
 
 /** Every stream entry the view holds, page by page; a listing that never ends refuses, since a partial graph misreads heads and seen. */
-async function streamRows(args: ParsedArgs): Promise<Row[]> {
-  const out: Row[] = [];
+async function streamEntries(args: ParsedArgs): Promise<Entry[]> {
+  const out: Entry[] = [];
   let after: string | null = null;
   for (let page = 0; page < STREAM_PAGES; page++) {
     const listed = await door(args, "hum", "wiki-filter", { recipe: RECIPE, filter: `[prefix[${STREAM_STAGE}]has[note]]`, fields: [...STREAM_FIELDS], ...(after === null ? {} : { after }) });
-    out.push(...rowsOf(listed));
+    out.push(...tiddlersOf(listed));
     after = typeof listed["next"] === "string" && listed["next"] !== "" ? listed["next"] : null;
     if (after === null) return out;
   }
@@ -1287,7 +1287,7 @@ async function foldPut(args: ParsedArgs, w: FoldWrite): Promise<string> {
 /** True where stream entries stand under the pet's own family (`stream/<pet>-…`): the lane spoke through the house, whatever record stands behind it. */
 async function streamFamilyStands(args: ParsedArgs, pet: string): Promise<boolean> {
   const listed = await door(args, "hum", "wiki-filter", { recipe: RECIPE, filter: `[prefix[${STREAM_STAGE}${pet}-]has[note]limit[1]]`, fields: ["title"] });
-  return rowsOf(listed).length > 0;
+  return tiddlersOf(listed).length > 0;
 }
 
 /** What a fold of the lane answers: its data for the answer, and its human lines for the terminal. */
@@ -1298,19 +1298,19 @@ interface HumFold { readonly data: Record<string, unknown>; readonly lines: stri
  * The pet's own talk (stream entries the island's leaf classes plain or answered-finding, once `settledOf` reads them settled)
  * folds always; the lane's other traces (heard cursor, touch, invitation, aftermath request) fold only where hum's own lane-head
  * gate reads the lane landed. Plain talk folds to one line per stream in `slot=` (default `#/open`), each
- * answered finding lands its own line, with its answer, in the lane's `finding/<lane>#/findings`, a row carrying a protection mark joins
+ * answered finding lands its own line, with its answer, in the lane's `finding/<lane>#/findings`, an entry carrying a protection mark joins
  * the day's one ask record, and rulings, hand-backs, operator words and open findings stay. Only once the lines land does each
- * folded row take `ash-ready` and a `folded` field: o-takiage stays the burn, and nothing here deletes.
+ * folded entry take `ash-ready` and a `folded` field: o-takiage stays the burn, and nothing here deletes.
  */
 async function humFold(args: ParsedArgs, pet: string, ctx: Ctx, rec: SpiritRecord): Promise<HumFold> {
   const slot = wordOf(args.options["slot"]) ?? STREAM_FOLD_SLOT;
   const day = ctx.now().toISOString().slice(0, 10);
-  const rows = await streamRows(args);
-  const entries = rows.map((row) => entryOf(row.title, row.fields)).filter((entry): entry is StreamEntry => entry !== null);
+  const heard = await streamEntries(args);
+  const entries = heard.map((item) => entryOf(item.title, item.fields)).filter((entry): entry is StreamEntry => entry !== null);
   const settled = new Set(settledOf(entries, entries, pet));
   const M = STAGE_ROOT;
   const listed = await door(args, "hum", "wiki-filter", { recipe: RECIPE, filter: `[prefix[${STREAM_STAGE}${pet}-]] [prefix[${M}seat/${pet}/]] [prefix[${M}touch/${pet}]] [prefix[${FORGE_BRANCH}${pet}]] [prefix[${M}aftermath/${pet}]] [[${M}aftermath-invitation/${pet}]] [[${M}lane-head/${pet}]] [[${ASK}${day}]]`, fields: [...LANE_FIELDS] });
-  const held = new Map<string, Record<string, string>>(rowsOf(listed).map((row) => [row.title, Object.fromEntries(Object.entries(row.fields).map(([k, v]) => [k, String(v)]))]));
+  const held = new Map<string, Record<string, string>>(tiddlersOf(listed).map((entry) => [entry.title, Object.fromEntries(Object.entries(entry.fields).map(([k, v]) => [k, String(v)]))]));
   const world = { get: (t: string) => held.get(t), titles: (prefix: string) => [...held.keys()].filter((t) => t.startsWith(prefix)).sort() };
   // APERTURE bounds non-final reads; SPAN scales the lines the fold writes.
   const taken = wordOf(args.options["aperture"]);
@@ -1550,7 +1550,7 @@ async function landCarry(args: ParsedArgs, ctx: Ctx): Promise<number> {
   const rec = (await resolveRecord(args, "hum", pet))!;
   const { text, cut } = await residueWords(args, `hum ${pet} end=compaction`);
   const key = rec.id ?? pet;
-  const { rows: chain } = await latestCarry(args, "hum", [...new Set([key, pet])]);
+  const { entries: chain } = await latestCarry(args, "hum", [...new Set([key, pet])]);
   // Each instance keeps its own chain; an instance with none yet takes the newest carry any instance landed.
   const parent = carryParent(chain, instance);
   const hash = spiritHash(text);
@@ -1732,9 +1732,9 @@ async function humReturn(given: ParsedArgs, ctx: Ctx): Promise<number> {
  * `return-unanswered` naming each one and the beat that answers it, so no return lands over an unread finding.
  */
 async function answersAll(args: ParsedArgs, pet: string): Promise<void> {
-  const open = rowsOf(await door(args, "hum", "wiki-filter", { recipe: RECIPE, filter: unansweredFilter(pet, seatOf(pet)), fields: ["title", "note", "writer", "stream", "seat"] }));
+  const open = tiddlersOf(await door(args, "hum", "wiki-filter", { recipe: RECIPE, filter: unansweredFilter(pet, seatOf(pet)), fields: ["title", "note", "writer", "stream", "seat"] }));
   if (open.length === 0) return;
-  const named = open.map((row) => `${row.title} (${authorOf(row.fields)}: ${String(row.fields["note"] ?? "").replace(/\s+/g, " ").trim()})`);
+  const named = open.map((entry) => `${entry.title} (${authorOf(entry.fields)}: ${String(entry.fields["note"] ?? "").replace(/\s+/g, " ").trim()})`);
   throw new SpiritRefusal("return-unanswered", `return-unanswered: ${open.length} partner finding${open.length === 1 ? "" : "s"} on ${pet} stand${open.length === 1 ? "s" : ""} unanswered, so nothing landed: ${named.join("; ")}. Answer each with a beat, then return again: \`lares msg stream=${pet} re=${open[0]!.title} note='<answer>'\``, 4);
 }
 
@@ -1762,12 +1762,12 @@ async function otakiage(args: ParsedArgs, ctx: Ctx): Promise<number> {
   const key = await keyOf(args, "otakiage", rec);
   const keys = [...new Set([key, pet])];
   const listed = await door(args, "otakiage", "wiki-filter", { recipe: RECIPE, filter: residueFilter(keys), fields: [...LINEAGE_FIELDS] });
-  const titles = residueOf(keys, rowsOf(listed).map((r) => r.title));
+  const titles = residueOf(keys, tiddlersOf(listed).map((r) => r.title));
   // A carry a standing carry names as its parent holds the chain: the child burns first.
-  const parents = carryParents(rowsOf(listed), titles);
+  const parents = carryParents(tiddlersOf(listed), titles);
   const stamp = ctx.now();
   const day = stamp.toISOString().slice(0, 10);
-  // Hold what the last distill mark leaves uncovered, what a link still reaches, and every row whose words no home holds yet.
+  // Hold what the last distill mark leaves uncovered, what a link still reaches, and every entry whose words no home holds yet.
   const burnable: string[] = [];
   const held: Array<{ title: string; why: string }> = [];
   for (const title of titles) {
@@ -1787,7 +1787,7 @@ async function otakiage(args: ParsedArgs, ctx: Ctx): Promise<number> {
     burnable.push(title);
   }
   const distill = `lares spirit ah ${pet} distill=true`;
-  // THE ASH IS THE GIT HISTORY: the scoped rite pins every row whole (fields, text, note) in the face projection's git, drills the
+  // THE ASH IS THE GIT HISTORY: the scoped rite pins every entry whole (fields, text, note) in the face projection's git, drills the
   // restore from that commit, and only then deletes; the wiki keeps one ledger line naming the commit.
   let burned: string[] = [];
   let ledger: string | null = null;
@@ -1871,7 +1871,7 @@ async function found(args: ParsedArgs): Promise<number> {
   emit(args, {
     ok: true, data: { ...out },
     human: () => {
-      console.log(`${dry ? "would set" : "set"} the course item into ${String(out["work"])} (${String(out["row"] ?? "").length} bytes, moved whole${out["created"] === true ? "; the slot founds" : ""})`);
+      console.log(`${dry ? "would set" : "set"} the course item into ${String(out["work"])} (${String(out["entry"] ?? "").length} bytes, moved whole${out["created"] === true ? "; the slot founds" : ""})`);
       if (dry) console.log(`  found it: lares spirit found work=${work} lead='${lead}'`);
     },
   });

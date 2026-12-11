@@ -65,8 +65,8 @@ export const heavy = [
   "tests/worker-handle-exit.test.ts",
   "tests/surface-mount-vessel-path.test.ts",
   "tests/surface-mount-real-island.test.ts",
-  // a nested island booting the full TW5 kernel off dist, following its floor row
-  "tests/floor-row-swaps-live-island.test.ts",
+  // a nested island booting the full TW5 kernel off dist, following its floor record
+  "tests/floor-mount-swaps-live-island.test.ts",
   "tests/verb-tiddler-dispatch.test.ts",
   // Surfaced by `tests/heavy-roster-is-complete.test.ts`, which applies the criteria above to every
   // suite in the directory. These four stood a live listener or a nested island while running in the
@@ -147,12 +147,12 @@ export const heavy = [
 export const mainExclude = ["tests/e2e/**", ...heavy];
 
 /**
- * The suites' custody: a when-needed seat that founds or opens a scratch custody at the first sealed row a suite
+ * The suites' custody: a when-needed seat that founds or opens a scratch custody at the first sealed record a suite
  * touches under its own temp root (`tests/support/scratch-custody-setup.ts`). Both projects load it.
  */
 const setupFiles = ["../../tools/vitest-scratch-house.mjs", "../../tools/vitest-silence-guard.mjs", "tests/support/scratch-custody-setup.ts"];
 /**
- * Room for a founding. A vector that reaches a sealed row under a fresh root founds that root's custody first, and
+ * Room for a founding. A vector that reaches a sealed record under a fresh root founds that root's custody first, and
  * the founding derives a key from a passphrase (about half a second alone, several under a loaded run). The default
  * five seconds then measures the box, never the vector, so every vector here gets this much.
  */

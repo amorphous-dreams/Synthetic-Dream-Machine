@@ -89,7 +89,7 @@ const framed = (slot: string, body: string) => `<<~ ahu slot=\`${slot}\`>>\n\n${
 interface StageOpts {
   kind?: "current" | "none"; slotBytes?: Record<string, number>; instances?: string; open?: string; patch?: string; put?: string;
   titles?: string[]; ledgerStands?: boolean; fields?: Record<string, string>; residue?: Record<string, Record<string, string>>;
-  backlinks?: Record<string, string[]>; slotTexts?: Record<string, string>; rows?: Array<{ title: string; fields: Record<string, string> }>;
+  backlinks?: Record<string, string[]>; slotTexts?: Record<string, string>; entries?: Array<{ title: string; fields: Record<string, string> }>;
   /** Other familiars whose records stand, by pet name, each with its fields and its #/entry. */
   others?: Record<string, { fields?: Record<string, string>; entry?: string }>;
   /** Records a `[search[...]]` finds naming a title. */
@@ -225,10 +225,10 @@ function stage(opts: StageOpts = {}) {
       if (searched) return { titles: opts.mentions?.[searched[1]!] ?? [] };
       if (Array.isArray(args["fields"]) && (args["fields"] as string[]).includes("parent")) {
         const titles = opts.titles ?? [];
-        return { titles, rows: titles.map((t) => ({ title: t, fields: { title: t, ...(opts.residue?.[t] ?? {}) } })) };
+        return { titles, entries: titles.map((t) => ({ title: t, fields: { title: t, ...(opts.residue?.[t] ?? {}) } })) };
       }
-      if (filter.includes("lares.unanswered")) return { rows: opts.unanswered ?? [], titles: (opts.unanswered ?? []).map((r) => r.title) };
-      if (args["fields"]) return { rows: opts.rows ?? [] };
+      if (filter.includes("lares.unanswered")) return { entries: opts.unanswered ?? [], titles: (opts.unanswered ?? []).map((r) => r.title) };
+      if (args["fields"]) return { entries: opts.entries ?? [] };
       return { titles: opts.titles ?? [] };
     }
     if (verb === "tiddler-delete") return { decision: "removed" };
@@ -263,9 +263,9 @@ const error = (r: { printed: Record<string, unknown> }) => r.printed["error"] as
 afterEach(() => { h.calls.length = 0; });
 
 describe("the spirit door stands in the command table", () => {
-  test("its row names every verb and every option its handler reads", () => {
-    const row = COMMANDS.find((c) => c.name === "spirit")!;
-    expect(row.verbs).toEqual(["help", "om", "ah", "hum", "otakiage", "found"]);
+  test("its entry names every verb and every option its handler reads", () => {
+    const entry = COMMANDS.find((c) => c.name === "spirit")!;
+    expect(entry.verbs).toEqual(["help", "om", "ah", "hum", "otakiage", "found"]);
   });
   test("hum hears every end: the folded verbs refuse as any unknown verb, and an end no end holds refuses usage", async () => {
     stage();
@@ -281,16 +281,16 @@ describe("the spirit door stands in the command table", () => {
   });
 });
 
-describe("found: the course row founds a lane through the engine's one act", () => {
+describe("found: the course entry founds a lane through the engine's one act", () => {
   test("the door forwards work and lead as lane-found, and prints the founding", async () => {
-    h.answer = (verb) => (verb === "lane-found" ? { verb, decision: "founded", work: "lar:///ha.ka.ba/shrine/spirit/ferry#/work-drives", shrine: "lar:///ha.ka.ba/shrine/spirit/ferry", course: "c", row: "# Ferry.\n", created: true } : {});
+    h.answer = (verb) => (verb === "lane-found" ? { verb, decision: "founded", work: "lar:///ha.ka.ba/shrine/spirit/ferry#/work-drives", shrine: "lar:///ha.ka.ba/shrine/spirit/ferry", course: "c", entry: "# Ferry.\n", created: true } : {});
     const r = await run(argv(["found"], { work: "ferry", lead: "Ferry" }));
     expect(r.exit).toBe(0);
     expect(h.calls.map((c) => [c.verb, c.args])).toEqual([["lane-found", { work: "ferry", lead: "Ferry" }]]);
     expect(data(r)["decision"]).toBe("founded");
   });
   test("dry rides as a preview, and a missing word refuses by name before any door call", async () => {
-    h.answer = (verb) => ({ verb, decision: "preview", work: "w", row: "# Ferry.\n" });
+    h.answer = (verb) => ({ verb, decision: "preview", work: "w", entry: "# Ferry.\n" });
     await run(argv(["found"], { work: "ferry", lead: "Ferry", dry: "true" }));
     expect(h.calls[0]!.args).toEqual({ work: "ferry", lead: "Ferry", dry: true });
     h.calls.length = 0;
@@ -301,7 +301,7 @@ describe("found: the course row founds a lane through the engine's one act", () 
   test("a typed dry=true previews: the parsed line lands in flags, and the door still asks lane-found to land nothing", async () => {
     // The familiar's friction (work/final-clocks): the typed line `dry=true` founded for real, since parseArgs files a
     // true/false value under flags and the door read options alone.
-    h.answer = (verb) => ({ verb, decision: "preview", work: "w", row: "# Ferry.\n" });
+    h.answer = (verb) => ({ verb, decision: "preview", work: "w", entry: "# Ferry.\n" });
     const typed = parseArgs(["spirit", "found", "work=ferry", "lead=Ferry", "dry=true", "json=true"]);
     await run(typed);
     expect(h.calls.map((c) => [c.verb, c.args])).toEqual([["lane-found", { work: "ferry", lead: "Ferry", dry: true }]]);
@@ -333,7 +333,7 @@ describe("the pet name resolves the record", () => {
   });
 
   test("hum on a lane whose writers only beat through lares msg founds the record from its stream family, then folds", async () => {
-    stage({ kind: "none", rows: [{ title: `${MEMORY_PREFIX}stream/lane-sheds-2-aaa`, fields: { title: `${MEMORY_PREFIX}stream/lane-sheds-2-aaa`, stream: "lane-sheds-2", note: "beat" } }] });
+    stage({ kind: "none", entries: [{ title: `${MEMORY_PREFIX}stream/lane-sheds-2-aaa`, fields: { title: `${MEMORY_PREFIX}stream/lane-sheds-2-aaa`, stream: "lane-sheds-2", note: "beat" } }] });
     const r = await run(argv(["hum", "lane-sheds-2"]));
     expect(r.exit).toBe(0);
     expect(shrinePuts().map((c) => c.args["title"])).toEqual([`lar:///ha.ka.ba/shrine/spirit/lane-sheds-2`]);
@@ -357,7 +357,7 @@ describe("the pet name resolves the record", () => {
   });
 
   test("hum on a name with no record and no stream family still refuses spirit-unknown, and a fold= read never founds", async () => {
-    stage({ kind: "none", rows: [{ title: `${MEMORY_PREFIX}stream/lane-sheds-2-aaa`, fields: { title: "x", note: "beat" } }] });
+    stage({ kind: "none", entries: [{ title: `${MEMORY_PREFIX}stream/lane-sheds-2-aaa`, fields: { title: "x", note: "beat" } }] });
     expect(error(await run(argv(["hum", "lane-sheds-2"], { fold: "#/open" }))).code).toBe("spirit-unknown");
     stage({ kind: "none" });
     expect(error(await run(argv(["hum", "lane-sheds-2"]))).code).toBe("spirit-unknown");
@@ -1036,7 +1036,7 @@ describe("om reads by source and reads the carry as testimony", () => {
 
   test("the titles #/attention names unfold with their descriptions inside the cap", async () => {
     const t1 = "lar:///ha.ka.ba/lares/api/voices";
-    stage({ slotTexts: { "#/attention": `!! Where attention starts\n\n* ''Canon:'' ${t1} · lar:///ha.ka.ba/lares/docs/pono/spirit-circle.` }, rows: [{ title: t1, fields: { description: "the thirteen voices" } }] });
+    stage({ slotTexts: { "#/attention": `!! Where attention starts\n\n* ''Canon:'' ${t1} · lar:///ha.ka.ba/lares/docs/pono/spirit-circle.` }, entries: [{ title: t1, fields: { description: "the thirteen voices" } }] });
     const r = await run(argv(["om", "lares-alpha"]));
     const filterCall = h.calls.find((c) => c.verb === "wiki-filter" && (c.args["fields"] as string[] | undefined)?.includes("description"));
     expect(filterCall!.args["filter"]).toBe(`[[${t1}]] [[lar:///ha.ka.ba/lares/docs/pono/spirit-circle]]`);
@@ -1492,7 +1492,7 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
   });
 
   test("RED: om names the stream's unread entries through its comms via TiddlyWiki, compact at the wake's aperture (weave#/hearing)", async () => {
-    stage({ carrier: "<<c>>", weave: "<<w>>", rows: [{ title: "e1", fields: { title: "e1", note: "finding: the partner beat", writer: "lares-alpha:reader" } }] });
+    stage({ carrier: "<<c>>", weave: "<<w>>", entries: [{ title: "e1", fields: { title: "e1", note: "finding: the partner beat", writer: "lares-alpha:reader" } }] });
     const r = await run(argv(["om", "lares-alpha"]));
     expect(r.exit).toBe(0);
     const heard = h.calls.find((c) => c.verb === "wiki-filter" && String(c.args["filter"]).includes("lares.heard"));
@@ -1554,7 +1554,7 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     expect(String(data(r)["text"]).split("\n").at(-1)).toBe("span: pulse");
   });
 
-  test("RED: a seated pet's holders ride to the card as rows, names and holders only, never a value", async () => {
+  test("RED: a seated pet's holders ride to the card as entries, names and holders only, never a value", async () => {
     stage({ kind: "none", one: { pet: "lares-alpha", tags: "stage/spirit lar:///spirit.lane.holds lar:///spirit.mandate.offers", lane: "read a PR cold", "mandate-hash": "abc123", text: "{{||lar:///ha.ka.ba/kahua/memory/template/tasked-spirit}}" }, carrier: "<<c>>", weave: "<<w>>", wakingCard: "! Waking card" });
     await run(argv(["om", "lares-alpha"]));
     const call = String(h.calls.find((c) => c.verb === "wiki-render" && String(c.args["text"]).includes(WAKING_CARD_URI))!.args["text"]);
@@ -1688,10 +1688,10 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     expect(String(puts(LEDGER)[0]!.args["append"])).toContain("Old loop");
     expect(String(puts(LEDGER)[0]!.args["append"])).not.toContain("Rulings");
     expect(slotPuts().at(-1)!.args["text"]).toBe(`!! Open\n\n${ruling}\n${undated}\n${today}`);
-    const rows = data(r)["slotFold"] as Array<{ slot: string; folded: number; held: Array<{ why: string }> }>;
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ slot: "#/open", folded: 1 });
-    expect(rows[0]!.held.map((x) => x.why).sort()).toEqual(["current", "gem", "undated"]);
+    const entries = data(r)["slotFold"] as Array<{ slot: string; folded: number; held: Array<{ why: string }> }>;
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({ slot: "#/open", folded: 1 });
+    expect(entries[0]!.held.map((x) => x.why).sort()).toEqual(["current", "gem", "undated"]);
   });
 
   test("a bare hum holds every dated line that names the operator in any form, a approval, an ask, or any quote mark; only a plain dated trace folds", async () => {
@@ -1706,11 +1706,11 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     ];
     stage({ open: `!! Open\n\n${plain}\n${shapes.join("\n")}`, slotBytes: { "#/open": OPEN_CAP + 10 } });
     const r = await run(argv(["hum", "lares-alpha"]));
-    const rows = data(r)["slotFold"] as Array<{ folded: number; held: Array<{ why: string }> }>;
+    const entries = data(r)["slotFold"] as Array<{ folded: number; held: Array<{ why: string }> }>;
     expect(String(puts(LEDGER)[0]!.args["append"])).toContain("Old loop");
     for (const line of shapes) expect(String(puts(LEDGER)[0]!.args["append"])).not.toContain(line.slice(2, 30));
-    expect(rows[0]!.folded).toBe(1);
-    expect(rows[0]!.held.filter((x) => x.why === "gem")).toHaveLength(shapes.length);
+    expect(entries[0]!.folded).toBe(1);
+    expect(entries[0]!.held.filter((x) => x.why === "gem")).toHaveLength(shapes.length);
   });
 
   test("a bare hum leaves a slot inside its budget alone", async () => {
@@ -2356,7 +2356,7 @@ describe("the instance names a spirit's model stream (ruling 2026-11-25-body-bec
   const offered = (): Record<string, string> => ({ pet: "lares-alpha", text: MANDATE, "mandate-hash": sha(MANDATE), "offer-seq": "1", lane: ONE, grant: "read-only", "offered-by": "hand" });
   const card = (): Record<string, string> => ({ pet: "lares-alpha", lane: "read a PR cold", text: "{{||lar:///ha.ka.ba/memory/template/tasked-spirit}}", tags: "stage/spirit-card" });
 
-  test("the spirit row accepts --instance; body= names only a seat's body kind (seat-by-intent, 2026-12-02), never an instance", () => {
+  test("the spirit entry accepts --instance; body= names only a seat's body kind (seat-by-intent, 2026-12-02), never an instance", () => {
     // THE INSTANCE RIDES instance= ALONE: body= reads one of the seat's three body kinds, so an instance id never fits it.
   });
 
@@ -2389,23 +2389,23 @@ describe("the instance names a spirit's model stream (ruling 2026-11-25-body-bec
 
 describe("a bare hum folds settled entries into the shrine (comms-ux-enacts landing 17; hum-bare)", () => {
   const S = "lar:///ha.ka.ba/memory/stream/";
-  const row = (title: string, fields: Record<string, string>) => ({ title, fields: { title, ...fields } });
+  const entry = (title: string, fields: Record<string, string>) => ({ title, fields: { title, ...fields } });
   const fd = (r: Parameters<typeof data>[0]) => data(r)["fold"] as Record<string, unknown>;
   const humStreams = (options: Record<string, string> = {}): ParsedArgs =>
     ({ command: "spirit", positional: ["hum", "lares-alpha"], options, flags: { json: true } } as unknown as ParsedArgs);
   // lares-alpha: a (folded before), b, c (asks tern), d (the head); tern#1 keeps its own entry.
   const graph = (more: Array<{ title: string; fields: Record<string, string> }> = []) => [
-    row(`${S}lares-alpha-aaaaaaaa-a`, { stream: "lares-alpha", note: "summoned by hand", tags: "ash-ready" }),
-    row(`${S}lares-alpha-bbbbbbbb-b`, { stream: "lares-alpha", prev: `${S}lares-alpha-aaaaaaaa-a`, note: "built the leaf" }),
-    row(`${S}lares-alpha-cccccccc-c`, { stream: "lares-alpha", prev: `${S}lares-alpha-bbbbbbbb-b`, to: "tern", note: "asked tern" }),
-    row(`${S}lares-alpha-dddddddd-d`, { stream: "lares-alpha", prev: `${S}lares-alpha-cccccccc-c`, note: "the head" }),
-    row(`${S}tern-t`, { stream: "tern", note: "tern's own" }),
+    entry(`${S}lares-alpha-aaaaaaaa-a`, { stream: "lares-alpha", note: "summoned by hand", tags: "ash-ready" }),
+    entry(`${S}lares-alpha-bbbbbbbb-b`, { stream: "lares-alpha", prev: `${S}lares-alpha-aaaaaaaa-a`, note: "built the leaf" }),
+    entry(`${S}lares-alpha-cccccccc-c`, { stream: "lares-alpha", prev: `${S}lares-alpha-bbbbbbbb-b`, to: "tern", note: "asked tern" }),
+    entry(`${S}lares-alpha-dddddddd-d`, { stream: "lares-alpha", prev: `${S}lares-alpha-cccccccc-c`, note: "the head" }),
+    entry(`${S}tern-t`, { stream: "tern", note: "tern's own" }),
     ...more,
   ];
   const marks = () => h.calls.filter((c) => c.verb === "tiddler-put" && String(c.args["title"]).startsWith(S));
 
   test("RED: the settled entries fold as one line per stream into #/open, then each takes ash-ready and a folded field; none leaves", async () => {
-    stage({ rows: graph() });
+    stage({ entries: graph() });
     const r = await run(humStreams());
     expect(r.exit).toBe(0);
     // b settles; a stands marked already, c waits on tern, d leads its stream, and tern's entry belongs to another entity.
@@ -2421,7 +2421,7 @@ describe("a bare hum folds settled entries into the shrine (comms-ux-enacts land
   });
 
   test("RED: a reply that names the asked entry settles it; --slot names another slot", async () => {
-    stage({ rows: graph([row(`${S}tern-r`, { stream: "tern", prev: `${S}tern-t`, re: `${S}lares-alpha-cccccccc-c`, note: "answered" })]), slotTexts: { "#/kulana": "!! Kulana" } });
+    stage({ entries: graph([entry(`${S}tern-r`, { stream: "tern", prev: `${S}tern-t`, re: `${S}lares-alpha-cccccccc-c`, note: "answered" })]), slotTexts: { "#/kulana": "!! Kulana" } });
     const r = await run(humStreams({ slot: "#/kulana" }));
     expect(fd(r)["folded"]).toEqual([`${S}lares-alpha-bbbbbbbb-b`, `${S}lares-alpha-cccccccc-c`]);
     expect(String(slotPuts()[0]!.args["title"])).toBe(`${URI}#/kulana`);
@@ -2430,7 +2430,7 @@ describe("a bare hum folds settled entries into the shrine (comms-ux-enacts land
   });
 
   test("RED: nothing settled folds nothing and marks nothing", async () => {
-    stage({ rows: graph().slice(2, 4) });
+    stage({ entries: graph().slice(2, 4) });
     const r = await run(humStreams());
     expect(r.exit).toBe(0);
     expect(fd(r)["folded"]).toEqual([]);
@@ -2442,25 +2442,25 @@ describe("a bare hum folds settled entries into the shrine (comms-ux-enacts land
 describe("a bare hum folds the lane by class (lar:///ha.ka.ba/memory/forge/close-folds)", () => {
   const S = "lar:///ha.ka.ba/memory/stream/";
   const M = "lar:///ha.ka.ba/memory/";
-  const row = (title: string, fields: Record<string, string>) => ({ title, fields: { title, ...fields } });
+  const entry = (title: string, fields: Record<string, string>) => ({ title, fields: { title, ...fields } });
   const fd = (r: Parameters<typeof data>[0]) => data(r)["fold"] as Record<string, unknown>;
   const humLane = (): ParsedArgs => ({ command: "spirit", positional: ["hum", "lares-alpha"], options: {}, flags: { json: true } } as unknown as ParsedArgs);
   const e = (h8: string, slug: string) => `${S}lares-alpha-${h8}-${slug}`;
   const lane = () => [
-    row(`${M}lane-head/lares-alpha`, { about: `spirit/lares-alpha@${"a".repeat(40)}`, ancestry: "in-develop" }),
-    row(`${M}seat/lares-alpha/3`, { status: "revoked" }),
-    row(e("11111111", "claim"), { stream: "lares-alpha", writer: "lares-alpha:writer", note: "claim: built the leaf" }),
-    row(e("22222222", "finding"), { stream: "lares-alpha", writer: "lares-alpha:reader", prev: e("11111111", "claim"), note: "finding: the test never runs" }),
-    row(e("33333333", "answer"), { stream: "lares-alpha", writer: "lares-alpha:writer", prev: e("22222222", "finding"), re: e("22222222", "finding"), note: "answer: it runs now" }),
-    row(e("44444444", "ruling"), { stream: "lares-alpha", writer: "lares-alpha:writer", prev: e("33333333", "answer"), note: "ruling: the fold rides hum" }),
-    row(e("55555555", "close"), { stream: "lares-alpha", writer: "lares-alpha:writer", prev: e("44444444", "ruling"), note: "closed: the head" }),
-    row(`${M}touch/lares-alpha`, { text: "touched", "memory-protection": "human" }),
-    row(`${M}aftermath-invitation/lares-alpha`, { "aftermath-status": "landed" }),
+    entry(`${M}lane-head/lares-alpha`, { about: `spirit/lares-alpha@${"a".repeat(40)}`, ancestry: "in-develop" }),
+    entry(`${M}seat/lares-alpha/3`, { status: "revoked" }),
+    entry(e("11111111", "claim"), { stream: "lares-alpha", writer: "lares-alpha:writer", note: "claim: built the leaf" }),
+    entry(e("22222222", "finding"), { stream: "lares-alpha", writer: "lares-alpha:reader", prev: e("11111111", "claim"), note: "finding: the test never runs" }),
+    entry(e("33333333", "answer"), { stream: "lares-alpha", writer: "lares-alpha:writer", prev: e("22222222", "finding"), re: e("22222222", "finding"), note: "answer: it runs now" }),
+    entry(e("44444444", "ruling"), { stream: "lares-alpha", writer: "lares-alpha:writer", prev: e("33333333", "answer"), note: "ruling: the fold rides hum" }),
+    entry(e("55555555", "close"), { stream: "lares-alpha", writer: "lares-alpha:writer", prev: e("44444444", "ruling"), note: "closed: the head" }),
+    entry(`${M}touch/lares-alpha`, { text: "touched", "memory-protection": "human" }),
+    entry(`${M}aftermath-invitation/lares-alpha`, { "aftermath-status": "landed" }),
   ];
   const marks = () => h.calls.filter((c) => c.verb === "tiddler-put" && Array.isArray(c.args["tagsAdd"]));
 
-  test("RED: plain traces fold to lines and take ash-ready after the lines land; the answered finding lands in #/findings; a marked row joins the day's ask; the ruling and the head stay; bytes ride the answer", async () => {
-    stage({ rows: lane(), patch: "put" });
+  test("RED: plain traces fold to lines and take ash-ready after the lines land; the answered finding lands in #/findings; a marked entry joins the day's ask; the ruling and the head stay; bytes ride the answer", async () => {
+    stage({ entries: lane(), patch: "put" });
     const r = await run(humLane());
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     const d = fd(r);
@@ -2480,9 +2480,9 @@ describe("a bare hum folds the lane by class (lar:///ha.ka.ba/memory/forge/close
   });
 
   test("RED: a passed streams= or lane= answers a one-line note naming the bare form, then runs bare", async () => {
-    stage({ rows: lane(), patch: "put" });
+    stage({ entries: lane(), patch: "put" });
     const bare = await run(humLane());
-    stage({ rows: lane(), patch: "put" });
+    stage({ entries: lane(), patch: "put" });
     const r = await run({ command: "spirit", positional: ["hum", "lares-alpha"], options: { lane: "true" }, flags: { json: true, streams: true } } as unknown as ParsedArgs);
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     expect(String(data(r)["note"])).toMatch(/streams= lane= retired.*bare `lares spirit hum lares-alpha`/);
@@ -2494,7 +2494,7 @@ describe("a bare hum folds the lane by class (lar:///ha.ka.ba/memory/forge/close
   const openLine = () => String(h.calls.find((c) => c.verb === "tiddler-put" && c.args["title"] === `${URI}#/open`)!.args["text"]);
 
   test("RED: span sets the scale of the folded lines and aperture the lane it reads: a pulse span writes the count alone while the whole lane folds", async () => {
-    stage({ rows: lane(), patch: "put" });
+    stage({ entries: lane(), patch: "put" });
     const r = await run(humWith({ span: "pulse" }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     expect(fd(r)).toMatchObject({ span: "pulse" });
@@ -2506,7 +2506,7 @@ describe("a bare hum folds the lane by class (lar:///ha.ka.ba/memory/forge/close
   });
 
   test("RED: an unnamed span follows the aperture a hand names; a landed lane still folds its traces", async () => {
-    stage({ rows: lane(), patch: "put" });
+    stage({ entries: lane(), patch: "put" });
     const r = await run(humWith({ aperture: "beat" }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     expect(fd(r)).toMatchObject({ span: "beat" });
@@ -2515,17 +2515,17 @@ describe("a bare hum folds the lane by class (lar:///ha.ka.ba/memory/forge/close
   });
 
   test("RED: a named span wins over the aperture; neither named folds the whole lane at measure", async () => {
-    stage({ rows: lane(), patch: "put" });
+    stage({ entries: lane(), patch: "put" });
     const r = await run(humWith({ aperture: "beat", span: "theme" }));
     expect(fd(r)).toMatchObject({ span: "theme" });
     expect(fd(r)["folded"]).toContain(`${M}seat/lares-alpha/3`);
-    stage({ rows: lane(), patch: "put" });
+    stage({ entries: lane(), patch: "put" });
     const bare = await run(humLane());
     expect(fd(bare)).toMatchObject({ span: "measure" });
   });
 
   test("RED (otakiage-lands act 4): the final hum (crest landed, seats revoked) lifts the ruling into #/findings, marks it, and hands the lane to o-takiage; a narrow aperture still runs the final", async () => {
-    stage({ rows: lane(), patch: "put" });
+    stage({ entries: lane(), patch: "put" });
     const r = await run(humLane());
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     const final = data(r)["final"] as { lifts: Array<{ id: string; home: string }>; list: string; refused: { code: string } | null; otakiage: unknown };
@@ -2534,18 +2534,18 @@ describe("a bare hum folds the lane by class (lar:///ha.ka.ba/memory/forge/close
     expect(final.list).toBeUndefined();
     const lifted = h.calls.find((c) => c.verb === "tiddler-put" && c.args["title"] === e("44444444", "ruling"));
     expect(lifted!.args).toMatchObject({ fields: { folded: `${MEMORY_PREFIX}finding/lares-alpha#/findings` }, tagsAdd: ["ash-ready"] });
-    // The rite ran in the lane's scope: this stage's retain law answers no verdict, so every row holds and nothing deletes.
+    // The rite ran in the lane's scope: this stage's retain law answers no verdict, so every entry holds and nothing deletes.
     expect(final.refused).toBeNull();
     expect(final.otakiage).toMatchObject({ scope: "lane:lares-alpha", burned: [] });
     expect(h.calls.filter((c) => c.verb === "tiddler-delete")).toEqual([]);
-    stage({ rows: lane(), patch: "put" });
+    stage({ entries: lane(), patch: "put" });
     const narrow = await run(humWith({ aperture: "beat" }));
     expect(data(narrow)["final"]).toBeDefined();
     expect(fd(narrow)["folded"]).toContain(`${M}seat/lares-alpha/3`);
   });
 
   test("RED: a span naming no rank refuses before any door opens", async () => {
-    stage({ rows: lane(), patch: "put" });
+    stage({ entries: lane(), patch: "put" });
     const r = await run(humWith({ span: "wide" }));
     expect(r.exit).not.toBe(0);
     expect(h.calls).toEqual([]);
@@ -2561,13 +2561,13 @@ describe("the weave shows what is new: om and ah answer the sibling beats since 
     { title: B("2"), fields: { stream: STREAM, note: "writer: red test up", prev: B("1"), writer: "lares-alpha:s-writer" } },
     { title: B("3"), fields: { stream: STREAM, note: "scout: cursor rides the side record", prev: B("2"), writer: "lares-alpha:s-scout" } },
   ];
-  /** The stage plus the weave's two reads: the stream's rows and the inbox, and the msg door's landing. */
+  /** The stage plus the weave's two reads: the stream's entries and the inbox, and the msg door's landing. */
   function weaveStage(opts: { side?: Record<string, string>; inbox?: Array<{ title: string; from: string; note: string }> } = {}) {
     stage(opts.side ? { side: opts.side } : {});
     const base = h.answer;
     const landed: string[] = [];
     h.answer = (verb, args) => {
-      if (verb === "wiki-filter" && String(args["filter"]).startsWith(`[prefix[${ROOT}-]`)) return { rows: beats() };
+      if (verb === "wiki-filter" && String(args["filter"]).startsWith(`[prefix[${ROOT}-]`)) return { entries: beats() };
       if (verb === "msg" && args["read"] === "inbox") return { inbox: opts.inbox ?? [], total: (opts.inbox ?? []).length };
       if (verb === "msg") { landed.push(String(args["note"])); return { decision: "put", title: B("4"), prev: B("3"), stream: args["stream"] }; }
       return base(verb, args);
@@ -2632,7 +2632,7 @@ describe("the weave shows what is new: om and ah answer the sibling beats since 
     const many = Array.from({ length: 8 }, (_, i) => ({ title: B(`${i + 1}`), fields: { stream: STREAM, note: `scout beat ${i + 1}`, writer: "lares-alpha:s-scout", ...(i === 0 ? { prev: B("0") } : { prev: B(`${i}`) }) } }));
     const base = h.answer;
     h.answer = (verb, args) => {
-      if (verb === "wiki-filter" && String(args["filter"]).startsWith(`[prefix[${ROOT}-]`)) return { rows: [{ title: B("0"), fields: { stream: STREAM, note: "scout beat 0", writer: "lares-alpha:s-scout" } }, ...many] };
+      if (verb === "wiki-filter" && String(args["filter"]).startsWith(`[prefix[${ROOT}-]`)) return { entries: [{ title: B("0"), fields: { stream: STREAM, note: "scout beat 0", writer: "lares-alpha:s-scout" } }, ...many] };
       if (verb === "msg" && args["read"] === "inbox") return { inbox: [] };
       return base(verb, args);
     };

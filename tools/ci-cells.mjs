@@ -5,7 +5,7 @@
  * ── WHY CELLS ────────────────────────────────────────────────────────────────────────────────────
  * One serial `pnpm test` walked every package in turn (29 minutes of a 31-minute run) and one witness job walked the
  * whole fleet then the tool self-tests (19 minutes). A cell runs a slice on its own runner; the slowest cell sets the
- * wall clock. The two tables below are the one statement of the slices: the workflow's matrix rows, the workspace's
+ * wall clock. The two tables below are the one statement of the slices: the workflow's matrix vectors, the workspace's
  * packages and `tools/witness-all.sh`'s roster are each held to them by `ci-cells.test.mjs`.
  *
  * ── THE GATES ────────────────────────────────────────────────────────────────────────────────────
@@ -29,7 +29,7 @@ const pkg = (name, dir, shard, extra = {}) => ({ name, dir, ...(shard ? { shard 
 const dealt = (name, dir, part, parts) => pkg(name, dir, null, { deal: "node-unit", part, parts });
 
 /**
- * The package-suite cells. A `shard` of `i/n` runs vitest's own shard; the n rows of one package are the whole package.
+ * The package-suite cells. A `shard` of `i/n` runs vitest's own shard; the n vectors of one package are the whole package.
  * `vitest: false` marks a suite that writes no vitest JSON report (the TiddlyWiki5 jasmine edition): the cell's own exit
  * answers for it.
  *
@@ -52,7 +52,7 @@ const dealt = (name, dir, part, parts) => pkg(name, dir, null, { deal: "node-uni
 /**
  * THE BROWSER CELLS STAND DIM IN CI (operator, 2026-11-20: "disable all browser tests for now, while we move quickly to settle
  * the road"). The whole browser side gets a deep Mu from scratch later,
- * and its CI reds had been flaking. No cell below launches a browser: the `web-tw5` and `cli-mesh` matrix rows in ci.yml name
+ * and its CI reds had been flaking. No cell below launches a browser: the `web-tw5` and `cli-mesh` matrix vectors in ci.yml name
  * no engines and no Playwright container, and the browser vitest projects stand out of the package configs. The test FILES
  * all stay in the tree, untouched, for the browser Mu to relight.
  *
@@ -82,10 +82,10 @@ export const BROWSER_DIM = Object.freeze({
   alsoDark: Object.freeze([
     "packages/lararium-web/vitest.crossing.config.ts (the floor crossing: its three e2e files and its ci.yml step)",
     "@lararium/tw5: the filter-cts-chromium, standalone-single-file and syncer-back-parity e2e files",
-    ".github/workflows/ci.yml: the Chromium pull, and the `engines` and `container` of the web-tw5 and cli-mesh matrix rows",
+    ".github/workflows/ci.yml: the Chromium pull, and the `engines` and `container` of the web-tw5 and cli-mesh matrix vectors",
     "tools/held-out-cells.mjs: the browser-weld driver",
   ]),
-  relightCi: "restore the `engines` and `container` of the two matrix rows and the dropped quick-job steps in ci.yml, and the browser-weld driver in held-out-cells.mjs",
+  relightCi: "restore the `engines` and `container` of the two matrix vectors and the dropped quick-job steps in ci.yml, and the browser-weld driver in held-out-cells.mjs",
 });
 export const TEST_CELLS = Object.freeze([
   { cell: "node-a", packages: [dealt("@lararium/node", "packages/lararium-node", 1, 2)] },
@@ -109,7 +109,7 @@ export const TEST_CELLS = Object.freeze([
 
 const CLEAN = /^witness-all: every witness clean$/m;
 /**
- * The witness cells. `host` names the job that runs a cell when it has no matrix row of its own. The `rest` cell runs the
+ * The witness cells. `host` names the job that runs a cell when it has no matrix vector of its own. The `rest` cell runs the
  * fleet without its apart witnesses (`APART` in witness-all.sh: contract-witness, which rides held-out.yml's by-hand run since
  * collapse K6), then the tool self-tests, and its log must carry the fleet's held-out roll call and the self-tests' summary.
  * `must` is what a green log carries. Measured (seconds): the rest of the fleet ~460 · self-tests 258.
@@ -218,9 +218,9 @@ export function evaluateTestCells({ reports, cells = TEST_CELLS, tracked }) {
 /** The dealt packages' file law: each tracked file ran in exactly one cell, every heavy file in the last part, no file ran that nobody tracks. */
 function dealtFileProblems({ reports, cells, tracked }) {
   const problems = [];
-  const rows = cells.flatMap((c) => c.packages.filter((p) => p.deal).map((p) => ({ cell: c.cell, ...p })));
-  for (const dir of new Set(rows.map((r) => r.dir))) {
-    const mine = rows.filter((r) => r.dir === dir);
+  const vectors = cells.flatMap((c) => c.packages.filter((p) => p.deal).map((p) => ({ cell: c.cell, ...p })));
+  for (const dir of new Set(vectors.map((r) => r.dir))) {
+    const mine = vectors.filter((r) => r.dir === dir);
     const want = tracked?.[dir];
     if (!want || !Array.isArray(want.files) || want.files.length === 0) { problems.push(`unread file set: ${dir} is dealt across cells and the gate was handed no tracked list for it`); continue; }
     const last = Math.max(...mine.map((r) => r.part));

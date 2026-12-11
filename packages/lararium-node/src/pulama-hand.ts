@@ -44,7 +44,7 @@
  *   image    THE HOST'S REPORT of the image digest it raises (the kūkulu gate's input port), with an optional seed line: the
  *            seed that image offers beside the founding record, ratchet by ratchet, as the host read it (D1). The pūlama
  *            opens no document, so it names the line and never computes it; `status` and `admit` repeat it, and no admitted
- *            row carries it: admission moves nothing.
+ *            record carries it: admission moves nothing.
  *   tessera  the tessera halves the pūlama witnessed, as they rest: `rite-begun` for each kūkulu it served, `rite-landed`
  *            for each that composed; and, while lit, the admitted images with each one's count of re-services.
  *   lei      THE HAND STRINGS, RESTRINGS OR UNSTRINGS A LEI (`act`: `kui` · `restring` · `unstring`), SIGN-ONLY. The vessel under
@@ -148,7 +148,7 @@ import {
   type SwarmSignerPort,
   type SwarmWikiPort,
 } from "@lararium/mesh/swarm-tiddlers";
-import { type Credential } from "@lararium/mesh/keyslot-door";
+import { REKEY_ROTATION_OFFER, type Credential } from "@lararium/mesh/keyslot-door";
 import { PULAMA_SIGN_KINDS, pulamaSignKind, type PulamaSignContext } from "./pulama-sign.js";
 import { nativeKdf } from "@lararium/mesh/node";
 import { UNLOCK_ATTEMPTS_PER_BOOT, type CustodyHolder } from "./custody-holder.js";
@@ -184,7 +184,7 @@ function credentialsOf(v: unknown): readonly Credential[] | null {
 
 /** The face root the hand's `lei` act signs under, read in the pūlama, where the root rests. */
 export interface PulamaLeiHand {
-  /** The PersonaGroup the face at this ordinal names (its anchors row); null where none reads. */
+  /** The PersonaGroup the face at this ordinal names (its anchors record); null where none reads. */
   group(ordinal: number): Promise<string | null>;
   /** The face root's signer for ONE act, opened fresh under the operator's route (a ward act); a route that opens no slot of the
    *  face's ward throws the ward's refusal by its reading. */
@@ -193,7 +193,7 @@ export interface PulamaLeiHand {
 
 /** The face root the hand's `publish` act signs one offering under, read in the pūlama, where the root rests. */
 export interface PulamaPublishHand {
-  /** The face root's PUBLIC key at this ordinal (its roster row; no route opens for it); absent where none reads. */
+  /** The face root's PUBLIC key at this ordinal (its roster record; no route opens for it); absent where none reads. */
   key(ordinal: number): Promise<string | null | undefined>;
   /** The face root's signer for ONE offering, opened fresh under the operator's route (a ward act); a route that opens no slot
    *  of the face's ward throws the ward's refusal by its reading. */
@@ -204,9 +204,9 @@ export { offeringTermsOf, type PulamaOfferingTerms } from "./pulama-offering.js"
 
 /** The face root the hand's `sign` act signs ONE record under (every registered kind), read in the pūlama, where the root rests. */
 export interface PulamaSignHand {
-  /** The face root's PUBLIC key at this ordinal (its roster row; no route opens for it); absent where none reads. */
+  /** The face root's PUBLIC key at this ordinal (its roster record; no route opens for it); absent where none reads. */
   key(ordinal: number): Promise<string | null | undefined>;
-  /** The PersonaGroup the face at this ordinal names (its anchors row); null where none reads. */
+  /** The PersonaGroup the face at this ordinal names (its anchors record); null where none reads. */
   group(ordinal: number): Promise<string | null>;
   /** The face root's signer for ONE record, opened fresh under the operator's route (a ward act). */
   signer(ordinal: number, credentials: readonly Credential[]): Promise<{ readonly key: string; sign(bytes: Uint8Array): Promise<string> }>;
@@ -252,7 +252,7 @@ function rekeyLines(tree: string, companion: CompanionRekey): readonly string[] 
     `${tree} opens under the new passphrase now, and the old one opens it no more.`,
     companionLine(companion),
     "Every other slot keeps its own route: the vessel's and each face's stand independent, so this rekey moved none of them.",
-    "The key itself stays (no rotation): a copy of the tree taken before this rekey still opens it under the old route.",
+    "The key itself stays (no rotation): a copy of the tree taken before this rekey still opens it under the old route, and reads what gets sealed after; only a rotation closes that route.",
   ];
 }
 
@@ -305,9 +305,9 @@ export function pulamaHandDoor(a: {
       ...(a.fire ? { fire: a.fire.holds() } : {}), ...(passing ? { passing } : {}) };
   };
   const passingRefusal = (op: string): PulamaHandAnswer => ({ op, reading: "fire-passing", detail: "this keeper vested its fire to a successor, so its hand door writes nothing more; `lares rite kukulu` finishes the handoff (the successor takes the fire and this keeper locks) or, where the successor failed, relights one keeper by passphrase" });
-  const openFaces = async (): Promise<Array<{ fcid: string; ordinal: number }>> => {
-    const open: Array<{ fcid: string; ordinal: number }> = [];
-    for (const fcid of holder.unlockedFaces()) { const at = await holder.faceStanding({ fcid }); if (at !== null) open.push({ fcid: at.fcid, ordinal: at.ordinal }); }
+  const openFaces = async (): Promise<Array<{ custodyId: string; ordinal: number }>> => {
+    const open: Array<{ custodyId: string; ordinal: number }> = [];
+    for (const custodyId of holder.unlockedFaces()) { const at = await holder.faceStanding({ custodyId }); if (at !== null) open.push({ custodyId: at.custodyId, ordinal: at.ordinal }); }
     return open.sort((x, y) => x.ordinal - y.ordinal);
   };
   const standing = async (): Promise<KeeperStanding> => ({ closure, image: a.image.raised(), faces: await openFaces(), worn: a.worn?.() ?? null, spent: UNLOCK_ATTEMPTS_PER_BOOT - holder.attemptsLeft() });
@@ -346,8 +346,8 @@ export function pulamaHandDoor(a: {
     const open = new Set(holder.unlockedFaces());
     const wornNow = a.worn?.();
     return readFaceIndexSync(holder.homes.identity).faces.flatMap((f, ordinal) => {
-      if (!("fcid" in f)) return [];
-      return [`h${ordinal} ${["sealed", ...(open.has(f.fcid) ? ["lit"] : []), ...(wornNow === ordinal ? ["worn"] : [])].join(" · ")}`];
+      if (!("custodyId" in f)) return [];
+      return [`h${ordinal} ${["sealed", ...(open.has(f.custodyId) ? ["lit"] : []), ...(wornNow === ordinal ? ["worn"] : [])].join(" · ")}`];
     });
   };
   /**
@@ -365,7 +365,7 @@ export function pulamaHandDoor(a: {
     const kind = pulamaSignKind(kindName);
     if (kind === null) return { op, reading: "sign-kind-unknown", face, detail: `the hand signs ${Object.keys(PULAMA_SIGN_KINDS).join(", ")} alone, never ${JSON.stringify(kindName)}` };
     const key = await port.key(face);
-    if (typeof key !== "string" || key === "") return { op, reading: "face-root-unread", face, detail: `face h${face} names no root key on its roster row, so nothing signs for it` };
+    if (typeof key !== "string" || key === "") return { op, reading: "face-root-unread", face, detail: `face h${face} names no root key on its roster record, so nothing signs for it` };
     const ctx: PulamaSignContext = { key: key.toLowerCase(), group: await port.group(face).catch(() => null) };
     // THE CLOSED RECORD READS BEFORE THE ROUTE: the root signs a registered kind's preimage, never bytes a frame names.
     const read = await kind.termsOf(raw, ctx);
@@ -376,7 +376,7 @@ export function pulamaHandDoor(a: {
     let signed: { readonly record: unknown; readonly cid: string };
     try {
       const signer = await port.signer(face, credentials);
-      if (signer.key.toLowerCase() !== ctx.key) return { op, reading: "sign-key-mismatch", face, detail: `h${face}'s root signer names another key than its roster row` };
+      if (signer.key.toLowerCase() !== ctx.key) return { op, reading: "sign-key-mismatch", face, detail: `h${face}'s root signer names another key than its roster record` };
       signed = await kind.sign(read.terms, signer);
     } catch (err) {
       const e = err as { reading?: unknown; code?: unknown; message?: unknown };
@@ -441,8 +441,8 @@ export function pulamaHandDoor(a: {
         // THE ROUTE PROVES A PERSON STANDS HERE: it opens a slot of this vessel's tree to the key already held, and opens nothing new.
         const proof = await holder.proves(credentials);
         if (proof.reading !== "proves") { log(`admit: ${proof.reading}`); return { op: "admit", ...proof, ...status() }; }
-        const open: Array<{ fcid: string; ordinal: number }> = [];
-        for (const fcid of holder.unlockedFaces()) { const at = await holder.faceStanding({ fcid }); if (at !== null) open.push({ fcid: at.fcid, ordinal: at.ordinal }); }
+        const open: Array<{ custodyId: string; ordinal: number }> = [];
+        for (const custodyId of holder.unlockedFaces()) { const at = await holder.faceStanding({ custodyId }); if (at !== null) open.push({ custodyId: at.custodyId, ordinal: at.ordinal }); }
         if (!open.length) return { op: "admit", reading: "face-locked", openFaces: [], ...status() };
         const { tessera } = await a.admissions.admitByHand(image, open, await pulamaSignerOf(holder));
         log(`admitted by hand: the reported image ${image} stands admitted`);
@@ -461,8 +461,8 @@ export function pulamaHandDoor(a: {
         const ended = await a.admissions.unadmit(image, await pulamaSignerOf(holder));
         if (ended === null) return { op: "unadmit", reading: "image-not-admitted", digest: image, ...status() };
         if ("occupied" in ended) {
-          log("unadmit: the tombstone slot holds a row the pūlama never signed; the admission still stands");
-          return { op: "unadmit", reading: "unadmit-slot-occupied", digest: image, slot: ended.occupied, detail: `the tombstone slot ${ended.occupied} holds a row the pūlama's key never signed, so no tombstone rests and the admission still stands; clear that row from the pūlama's state dir, then unadmit again`, ...status() };
+          log("unadmit: the tombstone slot holds a record the pūlama never signed; the admission still stands");
+          return { op: "unadmit", reading: "unadmit-slot-occupied", digest: image, slot: ended.occupied, detail: `the tombstone slot ${ended.occupied} holds a record the pūlama's key never signed, so no tombstone rests and the admission still stands; clear that record from the pūlama's state dir, then unadmit again`, ...status() };
         }
         if (ended.already === true) return { op: "unadmit", reading: "unadmitted", already: true, digest: image, ends: ended.ends, ...status() };
         log("unadmitted by hand: an image's admission rests ended under a tombstone");
@@ -478,7 +478,7 @@ export function pulamaHandDoor(a: {
           return { op: "lei", reading: "lei-malformed", detail: "a lei act names kui, restring or unstring, and the face by its whole ordinal" };
         }
         let open = false;
-        for (const fcid of holder.unlockedFaces()) { if ((await holder.faceStanding({ fcid }))?.ordinal === face) { open = true; break; } }
+        for (const custodyId of holder.unlockedFaces()) { if ((await holder.faceStanding({ custodyId }))?.ordinal === face) { open = true; break; } }
         if (!open) return { op: "lei", act, reading: "face-locked", face, ...status() };
         const group = await a.lei.group(face);
         if (group === null) return { op: "lei", act, reading: "face-group-unread", face, detail: `face h${face} names no PersonaGroup in its anchors, so no lei signs for it` };
@@ -547,7 +547,8 @@ export function pulamaHandDoor(a: {
         // ONE SLOT TAKES A NEW ROUTE, AND NO OTHER MOVES (operator ruling 2026-12-09): the vessel's tree (`slot: "vessel"`) or one
         // face's own tree (`slot: N`). Its current route proves through the lit holder's attempt budget, opens that one tree, binds
         // the new passphrase there and unbinds each single-pin slot the current route opened. The key itself stays: every other
-        // tree, every carrier, and every lit key read as before.
+        // tree, every carrier, and every lit key read as before. So every rekey's answer carries the rotation offer, as every unbind's
+        // does (`keyslot`): a copy taken before the rekey still opens under the old route, and only a rotation moves the lock.
         if (passing) return passingRefusal("rekey");
         const which = f["slot"], next = f["next"];
         const credentials = credentialsOf(f["credentials"]);
@@ -573,7 +574,7 @@ export function pulamaHandDoor(a: {
             const gone = slotsTheRouteLeaves(bound.tree, opened.proved.map((p) => p.slot));
             for (const slotId of gone) await unbindCustodySlot({ io, homes, treeKey: opened.treeKey, slotId });
             log(`rekey: the vessel's tree took a new route (slot ${bound.slotId}); ${gone.length} slot(s) of the old route left; its serving tree reads ${serving.reading}`);
-            return { op: "rekey", reading: "rekeyed", slot: which, bound: bound.slotId, unbound: gone, companion: serving, lines: rekeyLines("the vessel's tree", serving) };
+            return { op: "rekey", reading: "rekeyed", slot: which, bound: bound.slotId, unbound: gone, companion: serving, lines: rekeyLines("the vessel's tree", serving), rotationOffer: REKEY_ROTATION_OFFER };
           } finally { opened.treeKey.fill(0); }
         }
         const at = await holder.faceStanding({ ordinal: which as number });
@@ -584,15 +585,15 @@ export function pulamaHandDoor(a: {
           if (proof.reading !== "opens") { log(`rekey h${String(which)}: ${proof.reading}`); return { op: "rekey", slot: which, reading: proof.reading, ...("attemptsLeft" in proof ? { attemptsLeft: proof.attemptsLeft } : {}) }; }
           proof.fck.fill(0);
         }
-        const opened = await openFaceTree({ io, homes, fcid: at.fcid, credentials });
+        const opened = await openFaceTree({ io, homes, custodyId: at.custodyId, credentials });
         if (opened.reading !== "opens") return { op: "rekey", slot: which, reading: opened.reading };
         try {
-          const ward = await rekeyWardTree(io, homes, at.fcid, credentials, spec);
-          const bound = await bindFaceSlot({ io, homes, fcid: at.fcid, fck: opened.fck, spec });
+          const ward = await rekeyWardTree(io, homes, at.custodyId, credentials, spec);
+          const bound = await bindFaceSlot({ io, homes, custodyId: at.custodyId, fck: opened.fck, spec });
           const gone = slotsTheRouteLeaves(bound.tree, [opened.slot]);
-          for (const slotId of gone) await unbindFaceSlot({ io, homes, fcid: at.fcid, fck: opened.fck, slotId });
+          for (const slotId of gone) await unbindFaceSlot({ io, homes, custodyId: at.custodyId, fck: opened.fck, slotId });
           log(`rekey: face h${String(which)}'s tree took a new route (slot ${bound.slotId}); ${gone.length} slot(s) of the old route left; its ward tree reads ${ward.reading}`);
-          return { op: "rekey", reading: "rekeyed", slot: which, bound: bound.slotId, unbound: gone, companion: ward, lines: rekeyLines(`face h${String(which)}'s tree`, ward) };
+          return { op: "rekey", reading: "rekeyed", slot: which, bound: bound.slotId, unbound: gone, companion: ward, lines: rekeyLines(`face h${String(which)}'s tree`, ward), rotationOffer: REKEY_ROTATION_OFFER };
         } finally { opened.fck.fill(0); }
       }
       case "recard": {
@@ -741,10 +742,10 @@ export function pulamaHandDoor(a: {
           catch { return red("hoala-slot-refused", `the node key the hoʻāla lei's slot carried opens no custody root of this house; ${HOALA_HAND_CURE}`); }
           lived = true;
           const by = await pulamaSignerOf(holder);
-          const adopted: Array<{ fcid: string; ordinal: number }> = [];
+          const adopted: Array<{ custodyId: string; ordinal: number }> = [];
           for (const face of opened.payload.faces) {
-            const lit = await holder.adoptFace?.(face.fcid, face.fck);
-            if (lit?.reading === "opens" || lit?.reading === "already-unlocked") adopted.push({ fcid: face.fcid, ordinal: face.ordinal });
+            const lit = await holder.adoptFace?.(face.custodyId, face.fck);
+            if (lit?.reading === "opens" || lit?.reading === "already-unlocked") adopted.push({ custodyId: face.custodyId, ordinal: face.ordinal });
           }
           const intent = raiseIntent(a.image.raised(), by.key);
           const landed = await hoalaLand(a.records, by, a.hoala, { slot: opened.slot, text: opened.text, payload: opened.payload, image: a.image.raised(), lit: adopted, closure: closure ?? opened.slot.body.closure, ...(intent !== null ? { intent } : {}) });
@@ -840,10 +841,10 @@ export function pulamaHandDoor(a: {
           if (binds !== null) return red(binds.refusal, binds.detail);
           const adopted: string[] = [];
           for (const face of payload.faces) {
-            const opened = await holder.adoptFace?.(face.fcid, face.fck);
-            if (opened?.reading === "opens") adopted.push(face.fcid);
+            const opened = await holder.adoptFace?.(face.custodyId, face.fck);
+            if (opened?.reading === "opens") adopted.push(face.custodyId);
           }
-          holder.seedSpent?.(payload.spent, payload.faces.map((face) => ({ fcid: face.fcid, spent: face.spent })));
+          holder.seedSpent?.(payload.spent, payload.faces.map((face) => ({ custodyId: face.custodyId, spent: face.spent })));
           const landed = await keeperLand(a.records, by, { ...await standing(), worn: a.worn?.() ?? payload.worn, vest: { slot: pulamaRecordCid(slot), node: true, faces: adopted }, tessera: slot.body.tessera });
           if ("refusal" in landed) return red(landed.refusal, landed.detail);
           if (!landed.pair.par) return red(landed.pair.red ?? "keeper-red", `the keeper pair reads ${landed.pair.red ?? "red"}; the successor locks and the old fire still burns`);
@@ -888,7 +889,7 @@ export function pulamaHandDoor(a: {
       }
       case "tessera": {
         const halves: unknown[] = [];
-        for (const title of await a.records.list(swarmTesseraPrefix())) { const text = await a.records.read(title); if (text !== null) { try { halves.push(JSON.parse(text)); } catch { /* a row that forms no record lists as nothing */ } } }
+        for (const title of await a.records.list(swarmTesseraPrefix())) { const text = await a.records.read(title); if (text !== null) { try { halves.push(JSON.parse(text)); } catch { /* a record that forms no record lists as nothing */ } } }
         // The admitted set reads only under the pūlama's key, so an unlit pūlama lists none.
         const admitted = a.admissions && holder.isUnlocked() ? await a.admissions.list(await pulamaSignerOf(holder)) : [];
         return { op: "tessera", halves, admitted };

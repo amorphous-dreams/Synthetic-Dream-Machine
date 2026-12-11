@@ -1,19 +1,19 @@
 /**
- * node-walk-store — a walk record rests as one row per hearth under the vessel key, and its acts ride the custody door.
+ * node-walk-store — a walk record rests as one record per hearth under the vessel key, and its acts ride the custody door.
  *
- *   W1  a record rests as a S-sealed row named by a digest of the hearth's gate key; its relay, its invite and a
+ *   W1  a record rests as a S-sealed record named by a digest of the hearth's gate key; its relay, its invite and a
  *       carried document's key appear nowhere in the file, and it reads back identically and lists.
  *                                                 control: nothing at a hearth's path reads as no walk there
- *   W2  RED: A WRONG KEY REPLACES NO RECORD. A row another vessel sealed refuses the read, the list and the update
+ *   W2  RED: A WRONG KEY REPLACES NO RECORD. A record another vessel sealed refuses the read, the list and the update
  *       by name; its bytes never move; the sealing vessel still opens it.   control: its own key writes
  *   W3  RED: moved bytes, bare bytes (an earlier build's cleartext record), another shape, a malformed wallet, and
  *       a record filed under another hearth's name each refuse the read, the list and the update. A stray file no
- *       row could carry lists as no hearth. An update whose decision answers a malformed record seals nothing.
+ *       record could carry lists as no hearth. An update whose decision answers a malformed record seals nothing.
  *   W4  RED: THE FLOOR READS NO WALK RECORD. A locked seat refuses the read, the list and the update by name, and
- *       the composing vessel reads a walk row under a sovereign composition alone (every read site in
+ *       the composing vessel reads a walk record under a sovereign composition alone (every read site in
  *       `open-node-vessel.ts` stands behind `sovereign`).
- *   W5  THE ROW RESTS IN ITS FACE: the store takes a face, and the row lands under that face's identity home.
- *       No walk row lists as walking nowhere; a row that refuses its listing
+ *   W5  THE RECORD RESTS IN ITS FACE: the store takes a face, and the record lands under that face's identity home.
+ *       No walk record lists as walking nowhere; a record that refuses its listing
  *       refuses the list by name.
  *   W6  THE WALK ACTS: `walk.take` keeps a carried invite and answers `dialing: "now"` with ONE re-presentation
  *       when the hearth's gate equals the standing dial's, `next-stand` otherwise and with no dial standing; a
@@ -21,7 +21,7 @@
  *       record; `walk.invite` hands out a real invite, a second one hands out another, and an empty wallet refuses.
  *   W7  ONE HAND: two hand-outs that start together over one token answer it once, under the one custody holder;
  *       an update that declines moves no byte. ONE HEARTH: the one-hearth store refuses a keep while any other
- *       hearth's row stands, inside the same custody hold.
+ *       hearth's record stands, inside the same custody hold.
  *   W8  RED: A LOCK UNDER A LIVE WALK. The key locks, then a grant arrives on the riding walk: the store refuses
  *       `CustodyLocked`, the walk tells its fault port, and nothing floats.   control: unlocked, the grant keeps
  */
@@ -54,7 +54,7 @@ const RECORD: WalkRecord = {
   nexusAid: AID, relay: RELAY, invite: CARRIED_INVITE,
   carried: [{ cid: "blake3:" + "ab".repeat(32), ref: "cd".repeat(32), key: "9f".repeat(32) }],
 };
-const rowPath = (gate = GATE): string => handleRecordPath(walkRecordFile(0, gate));
+const recordPath = (gate = GATE): string => handleRecordPath(walkRecordFile(0, gate));
 
 const drops: Array<() => Promise<void>> = [];
 afterEach(async () => { for (const drop of drops.splice(0).reverse()) await drop(); });
@@ -74,7 +74,7 @@ describe("a walk record at rest", () => {
     expect(await store().read(GATE)).toBeNull();                                   // control: no walk there
     expect(await listWalkRecords()).toEqual([]);
     await put(GATE, RECORD);
-    const file = readFileSync(rowPath());
+    const file = readFileSync(recordPath());
     expect(readFckCarrier(file)).toBe("sealed");
     for (const secret of [RELAY, CARRIED_INVITE, "5a".repeat(32), "9f".repeat(32), GATE]) expect(file.includes(Buffer.from(secret)), secret).toBe(false);
     expect(faceRecordNames().filter((n) => n.startsWith("walk-")).every((n) => /^walk-h0-[0-9a-f]{32}\.json$/.test(n))).toBe(true);
@@ -88,20 +88,20 @@ describe("a walk record at rest", () => {
     const as = (c: SeatedScratchCustody): void => { process.env["LAR_ROOT"] = c.root; seatCustody(c.holder); };
     as(b);
     await put(GATE, RECORD);
-    const foreign = readFileSync(rowPath()), bPath = rowPath();
+    const foreign = readFileSync(recordPath()), bPath = recordPath();
     as(a);
     await put(GATE, { ...RECORD, relay: "ws://another-synthetic-hearth/ws" });
-    expect(readFileSync(rowPath()).equals(foreign)).toBe(false);                   // two keys, two encodings
-    copyFileSync(bPath, rowPath());
+    expect(readFileSync(recordPath()).equals(foreign)).toBe(false);                   // two keys, two encodings
+    copyFileSync(bPath, recordPath());
     const read = await refusal(store().read(GATE));
     expect(read).toBeInstanceOf(CustodyRecordUnavailable);
     expect(read).toMatchObject({ home: "identity", file: walkRecordFile(0, GATE) });
     expect(await refusal(listWalkRecords())).toBeInstanceOf(CustodyRecordUnavailable);
     expect(await refusal(put(GATE, { nexusAid: AID }))).toBeInstanceOf(CustodyRecordUnavailable);   // a wallet never lands over it
-    expect(readFileSync(rowPath()).equals(foreign)).toBe(true);
-    const aRow = rowPath();
+    expect(readFileSync(recordPath()).equals(foreign)).toBe(true);
+    const aRecord = recordPath();
     as(b);
-    copyFileSync(aRow, rowPath());
+    copyFileSync(aRecord, recordPath());
     expect(await store().read(GATE)).toEqual(RECORD);                              // the sealing vessel still opens it
     await put(GATE, { nexusAid: AID });                                  // CONTROL: its own key writes
     expect(await store().read(GATE)).toEqual({ nexusAid: AID });
@@ -111,17 +111,17 @@ describe("a walk record at rest", () => {
   test("W3 — moved bytes, bare bytes, another shape and a misfiled record refuse; a stray file lists as no hearth", async () => {
     await custody("walk-w3");
     await put(GATE, RECORD);
-    const sealed = readFileSync(rowPath());
+    const sealed = readFileSync(recordPath());
     const moved = Buffer.from(sealed);
     moved[moved.length - 1] = moved[moved.length - 1]! ^ 0x01;
     for (const standing of [moved, Buffer.from(JSON.stringify({ gatePubKey: GATE, record: RECORD }))]) {
-      writeFileSync(rowPath(), standing);
+      writeFileSync(recordPath(), standing);
       expect(await refusal(store().read(GATE))).toBeInstanceOf(CustodyRecordUnavailable);
       expect(await refusal(listWalkRecords())).toBeInstanceOf(CustodyRecordUnavailable);
       expect(await refusal(put(GATE, RECORD))).toBeInstanceOf(CustodyRecordUnavailable);
-      expect(readFileSync(rowPath()).equals(standing)).toBe(true);
+      expect(readFileSync(recordPath()).equals(standing)).toBe(true);
     }
-    writeFileSync(rowPath(), sealed);                                              // the true row again: the sealed writer replaces only what the key sealed
+    writeFileSync(recordPath(), sealed);                                              // the true record again: the sealed writer replaces only what the key sealed
     const enc = (v: unknown): Uint8Array => new TextEncoder().encode(JSON.stringify(v));
     const shapes = [
       { gatePubKey: GATE }, { gatePubKey: GATE, record: { relay: RELAY } }, { gatePubKey: OTHER_GATE, record: RECORD },
@@ -141,25 +141,25 @@ describe("a walk record at rest", () => {
       expect(await refusal(put(GATE, RECORD))).toMatchObject({ reading: "malformed" });
     }
     await writeCustodyRecord("identity", walkRecordFile(0, GATE), enc({ gatePubKey: GATE, record: RECORD }));   // control: the true shape opens again
-    writeFileSync(join(rowPath(), "..", "a-stray-name.txt"), "not a row");
+    writeFileSync(join(recordPath(), "..", "a-stray-name.txt"), "not a record");
     expect(await listWalkRecords()).toEqual([{ face: 0, gatePubKey: GATE, record: RECORD }]);
-    // An update whose decision answers a malformed record seals nothing, and the standing row stays.
-    const standing = readFileSync(rowPath());
+    // An update whose decision answers a malformed record seals nothing, and the standing record stays.
+    const standing = readFileSync(recordPath());
     expect(String(await refusal(store().update(GATE, (held) => ({ ...held!, wallet: "x" as never }))))).toMatch(/reads malformed; nothing sealed/);
     expect(String(await refusal(store().update(GATE, (held) => ({ ...held!, nexusAid: "nexus-" + "b".repeat(64) }))))).toMatch(/reads malformed; nothing sealed/);
-    expect(readFileSync(rowPath()).equals(standing)).toBe(true);
+    expect(readFileSync(recordPath()).equals(standing)).toBe(true);
   });
 
   test("W4 — the floor reads no walk record", async () => {
     const c = await custody("walk-w4");
     await put(GATE, RECORD);
-    const standing = readFileSync(rowPath());
+    const standing = readFileSync(recordPath());
     await c.holder.lock();
     expect(await refusal(store().read(GATE))).toBeInstanceOf(CustodyLocked);
     expect(await refusal(listWalkRecords())).toBeInstanceOf(CustodyLocked);
     expect(await refusal(put(GATE, { nexusAid: AID }))).toBeInstanceOf(CustodyLocked);
-    expect(readFileSync(rowPath()).equals(standing)).toBe(true);
-    // THE COMPOSING VESSEL reads a walk row under a sovereign composition alone: each read site names `sovereign`.
+    expect(readFileSync(recordPath()).equals(standing)).toBe(true);
+    // THE COMPOSING VESSEL reads a walk record under a sovereign composition alone: each read site names `sovereign`.
     const compose = readFileSync(new URL("../src/open-node-vessel.ts", import.meta.url), "utf8").split("\n");
     // One read decides whether this composition walks at all: the default relay's. The dial reads no record of its own:
     // the walker route ships SHUT by name (the shut-routes house ruling, stable-founding-road #/rulings).
@@ -168,17 +168,17 @@ describe("a walk record at rest", () => {
     for (const line of reads) expect(/\bsovereign\b/.test(line), line.trim()).toBe(true);
   });
 
-  test("W5 — the row rests in its face's identity home, and the store takes no directory", async () => {
+  test("W5 — the record rests in its face's identity home, and the store takes no directory", async () => {
     const c = await custody("walk-w5");
     expect(nodeWalkStore.length).toBe(1);
     expect(listWalkRecords.length).toBe(0);
-    expect(await listWalkRecords()).toEqual([]); // no face row, walking nowhere
+    expect(await listWalkRecords()).toEqual([]); // no face record, walking nowhere
     expect(faceRecordNames().some((n) => n.startsWith("walk-"))).toBe(false);
     await put(GATE, RECORD);
-    expect(readFckCarrier(readFileSync(rowPath()))).toBe("sealed");
-    expect(rowPath().startsWith(join(c.homes.identity, "faces"))).toBe(true);
-    // A row that cannot open refuses the listing; it never reads as walking nowhere.
-    writeFileSync(rowPath(), "bare row");
+    expect(readFckCarrier(readFileSync(recordPath()))).toBe("sealed");
+    expect(recordPath().startsWith(join(c.homes.identity, "faces"))).toBe(true);
+    // A record that cannot open refuses the listing; it never reads as walking nowhere.
+    writeFileSync(recordPath(), "bare record");
     const listed = await refusal(listWalkRecords());
     expect(listed).toBeInstanceOf(CustodyRecordUnavailable);
     expect(listed).toMatchObject({ home: "identity", file: walkRecordFile(0, GATE) });
@@ -201,7 +201,7 @@ describe("a walk record at rest", () => {
     expect(await reason(runSealedAct("walk.take", { carried: invite() }, ctx(GATE, true)))).toMatch(/^act-refused: this vessel .*face/);
     expect(await reason(runSealedAct("walk.invite", {}, ctx(null, false)))).toMatch(/^act-refused: .*walks nowhere/);
     expect(represented).toBe(0);
-    expect(existsSync(rowPath())).toBe(false);
+    expect(existsSync(recordPath())).toBe(false);
     // The standing dial pins this hearth: the take re-presents once and says so.
     expect(await runSealedAct("walk.take", { carried: invite(), face: 0 }, ctx(GATE, true))).toMatchObject({ gatePubKey: GATE, nexusAid: AID, relay: RELAY, dialing: "now" });
     expect(represented).toBe(1);
@@ -213,7 +213,7 @@ describe("a walk record at rest", () => {
     // A dial pinned elsewhere refuses the take, as the door's own rule says.
     expect(await reason(runSealedAct("walk.take", { carried: invite(), face: 0 }, ctx(OTHER_GATE, true)))).toMatch(/^act-refused: .*dial stands to the hearth/);
     expect(await runSealedAct("walk.state", {}, ctx(null, false))).toEqual({ walks: [expect.objectContaining({ gatePubKey: GATE, relay: RELAY, redeeming: true, wallet: 0 })] });
-    expect(readFckCarrier(readFileSync(rowPath()))).toBe("sealed");
+    expect(readFckCarrier(readFileSync(recordPath()))).toBe("sealed");
     // THE HAND-OUT, for real: an empty wallet refuses; two tokens leave as two invites, newest first, each once.
     expect(await reason(runSealedAct("walk.invite", {}, ctx(null, false)))).toMatch(/^act-refused: .*holds no invite/);
     const older = mintHostToken(epoch), newer = mintHostToken(epoch);
@@ -232,31 +232,31 @@ describe("a walk record at rest", () => {
     const epoch = await mintHostingAct({ leafSeed: HEARTH, nexusAid: AID, prev: null, cap: 3 });
     const token = mintHostToken(epoch);
     await put(GATE, { nexusAid: AID, wallet: [{ epoch: epoch.cid, token }] });
-    const sealed = readFileSync(rowPath());
+    const sealed = readFileSync(recordPath());
     expect(await store().update(GATE, () => null)).toBeNull();                     // a declined update moves no byte
-    expect(readFileSync(rowPath()).equals(sealed)).toBe(true);
+    expect(readFileSync(recordPath()).equals(sealed)).toBe(true);
     const handed = await Promise.all([popInvite(store(), GATE), popInvite(nodeWalkStore({ face: 0 }), GATE)]);
     expect(handed.filter((i) => i !== null)).toHaveLength(1);
     expect(decodeInvite(handed.find((i) => i !== null)!)!.token).toEqual(token);
     expect((await store().read(GATE))!.wallet).toEqual([]);
-    // ONE HEARTH, decided inside the custody hold: a row that stands for another hearth, readable or not, refuses
+    // ONE HEARTH, decided inside the custody hold: a record that stands for another hearth, readable or not, refuses
     // a keep under the one-hearth store, and the plain store still serves the hearth already walked at.
     const sole = nodeWalkStore({ face: 0, oneHearth: true });
     expect(await refusal(sole.update(OTHER_GATE, () => ({ nexusAid: AID })))).toBeInstanceOf(WalksElsewhere);
-    expect(existsSync(rowPath(OTHER_GATE))).toBe(false);
+    expect(existsSync(recordPath(OTHER_GATE))).toBe(false);
     expect(await sole.update(GATE, (held) => ({ ...held!, relay: RELAY }))).toMatchObject({ relay: RELAY });   // CONTROL: its own hearth
-    writeFileSync(rowPath(OTHER_GATE), "bytes no key sealed");
+    writeFileSync(recordPath(OTHER_GATE), "bytes no key sealed");
     expect(await refusal(sole.update(GATE, (held) => held))).toBeInstanceOf(WalksElsewhere);
   });
 
-  test("W7 — one-hearth checks row names in every face", async () => {
+  test("W7 — one-hearth checks record names in every face", async () => {
     const c = await custody("walk-w7-faces");
     await put(GATE, { nexusAid: AID });
     await nodeWalkStore({ face: 1 }).update(OTHER_GATE, () => ({ nexusAid: AID }));
     expect((await listWalkRecords()).map(({ face, gatePubKey }) => ({ face, gatePubKey }))).toEqual([
       { face: 1, gatePubKey: OTHER_GATE }, { face: 0, gatePubKey: GATE },
     ]);
-    await c.holder.lockFace(findFace(readFaceIndexSync(c.homes.identity), { ordinal: 1 })!.fcid);
+    await c.holder.lockFace(findFace(readFaceIndexSync(c.homes.identity), { ordinal: 1 })!.custodyId);
     expect((await listWalkRecords()).map(({ face }) => face)).toEqual([0]);
     await expect(nodeWalkStore({ face: 0, oneHearth: true }).update(GATE, (held) => held)).rejects.toBeInstanceOf(WalksElsewhere);
     expect(await store().read(GATE)).toEqual({ nexusAid: AID });

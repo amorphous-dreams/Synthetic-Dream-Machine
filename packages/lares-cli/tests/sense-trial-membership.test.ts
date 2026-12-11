@@ -1,6 +1,6 @@
 /**
- * The trial CLI accepts only Content rows named by the current semantic receipt.
- * The cap deliberately returns hostile high-ranked rows before the valid row; the
+ * The trial CLI accepts only Content entries named by the current semantic receipt.
+ * The cap deliberately returns hostile high-ranked entries before the valid entry; the
  * witness checks the boundary after the real `cmdSense` filtering path.
  */
 import { beforeEach, describe, expect, test, vi } from "vitest";
@@ -84,7 +84,7 @@ describe("sense search trial receipt membership", () => {
     vi.spyOn(console, "error").mockImplementation((line: unknown) => { seam.errors.push(String(line)); });
   });
 
-  test("only the receipted CID survives highly ranked foreign, stale, and inconsistent rows", async () => {
+  test("only the receipted CID survives highly ranked foreign, stale, and inconsistent entries", async () => {
     seam.candidates = [
       hit("cid-foreign", "source-current", "rev-current"),
       hit("cid-stale", "source-current", "rev-old"),
@@ -97,7 +97,7 @@ describe("sense search trial receipt membership", () => {
 
     const result = readOutput().data.result;
     expect(seam.searchArgs[0]?.k).toBe(32);
-    expect(result.results.map((row: Record<string, unknown>) => row.cid)).toEqual(["cid-receipted"]);
+    expect(result.results.map((entry: Record<string, unknown>) => entry.cid)).toEqual(["cid-receipted"]);
     expect(result.total_after_filter).toBe(1);
     expect(result.filter_exhaustive).toBe(false);
   });
@@ -106,7 +106,7 @@ describe("sense search trial receipt membership", () => {
   test.each([
     ["source", ["source-key=source-other"]],
     ["revision", ["revision=rev-other"]],
-  ])("the caller's %s filter alone rejects an otherwise receipted row", async (_which, filter) => {
+  ])("the caller's %s filter alone rejects an otherwise receipted entry", async (_which, filter) => {
     seam.candidates = [hit("cid-receipted", "source-current", "rev-current")];
 
     expect(await run("search", "query", "trial-root=/tmp/trial-op", "model-home=/tmp/model-home", ...filter, "json=true"), seam.errors.join("\n")).toBe(0);

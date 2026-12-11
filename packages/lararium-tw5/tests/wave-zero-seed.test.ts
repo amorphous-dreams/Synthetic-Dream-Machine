@@ -12,9 +12,9 @@
  * Both then mount the same shore and await the seed checkpoint. The vectors read: (a) wave zero reaches the wiki's observers
  * as ONE `change` dispatch naming every preloaded title, once the seed stands (the nalu law: one wave, all observers, one
  * dispatch), never one per tiddler (CONTROL: the per-change road dispatches every seeded title too); (b) the landed ledger
- * holds, title for title, the row the per-change road writes (bag, heads, fields); (c) the module and the startup record preloaded
+ * holds, title for title, the entry the per-change road writes (bag, heads, fields); (c) the module and the startup record preloaded
  * and ran; (d) the tombstoned title stands absent and preloads nothing. (e) THE SEED ALONE TEACHES THE SHORE: no layer replays at
- * mount, and the books stand from the seed read (`standFromSeed`). (f) ONE ROW PER SYNCED TITLE: a startup action's creation of
+ * mount, and the books stand from the seed read (`standFromSeed`). (f) ONE ENTRY PER SYNCED TITLE: a startup action's creation of
  * a title no layer holds stands synced at the shore's start, so the bridge sends nothing and nothing warns.
  */
 import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
@@ -102,8 +102,8 @@ async function stand(): Promise<Stood> {
   return { engine, adaptor, seed, dispatched, dispatches, repo };
 }
 
-/** The landed row as a test compares it: bag, heads and the tiddler's field strings (null where the wave left no tiddler). */
-function rowOf(adaptor: IslandAdaptor, title: string): unknown {
+/** The landed entry as a test compares it: bag, heads and the tiddler's field strings (null where the wave left no tiddler). */
+function entryOf(adaptor: IslandAdaptor, title: string): unknown {
   const entry = adaptor.ledger.landedOf(title);
   if (!entry) return undefined;
   const tiddler = entry.tiddler as { getFieldStrings(): Record<string, string> } | null;
@@ -132,8 +132,8 @@ describe.skipIf(wikiSkip)(`wave zero: the seed boots as preloads through the nal
     expect([...seed.titles].filter((title) => !naming[0]!.includes(title)), "the one dispatch names every preloaded title").toEqual([]);
 
     // The ledger names the composition bag for each live title.
-    for (const title of seed.titles) expect(rowOf(zero.adaptor, title), title).toBeDefined();
-    expect(rowOf(zero.adaptor, PLAIN[0]!), "the ledger filled").toMatchObject({ bag: CANON });
+    for (const title of seed.titles) expect(entryOf(zero.adaptor, title), title).toBeDefined();
+    expect(entryOf(zero.adaptor, PLAIN[0]!), "the ledger filled").toMatchObject({ bag: CANON });
 
     // The draft preloaded through the nalu form: the draft base stays on the store record.
     const wiki = zero.engine.$tw.wiki as unknown as WikiReader;
@@ -143,13 +143,13 @@ describe.skipIf(wikiSkip)(`wave zero: the seed boots as preloads through the nal
     // (c) the module defined at boot and evaluates; the startup action ran at TW5's boot pass, once.
     expect((zero.engine.$tw as unknown as { modules: { execute(t: string): Record<string, unknown> } }).modules.execute(MODULE)["seeded"]).toBe(11);
     expect(wiki.getTiddler(PROBE)?.fields["text"]).toBe("ran");
-    // (d) the tombstone over a lower live copy: absent, never preloaded, and its row names the tombstone's bag.
+    // (d) the tombstone over a lower live copy: absent, never preloaded, and its entry names the tombstone's bag.
     expect(seed.titles.has(SHADOWED)).toBe(false);
     expect(wiki.getTiddler(SHADOWED)).toBeUndefined();
-    expect(rowOf(zero.adaptor, SHADOWED)).toMatchObject({ bag: WORKING, fields: null });
+    expect(entryOf(zero.adaptor, SHADOWED)).toMatchObject({ bag: WORKING, fields: null });
   }, 240_000);
 
-  test("(e) THE SEED ALONE TEACHES THE SHORE: the mount replays no layer and lands no seed title as a row, yet the ledger reads every seed title as landed, so the checkpoint's one dispatch raises no hand", async () => {
+  test("(e) THE SEED ALONE TEACHES THE SHORE: the mount replays no layer and lands no seed title as an entry, yet the ledger reads every seed title as landed, so the checkpoint's one dispatch raises no hand", async () => {
     const repo = new Repo({ network: [] });
     const ready = [
       { slot: CANON, handle: repo.import<LarDoc>(saved.canon) as DocHandle<LarDoc> },
@@ -160,16 +160,16 @@ describe.skipIf(wikiSkip)(`wave zero: the seed boots as preloads through the nal
     const seed = await readIslandSeed(composite, houseSkins());
     const engine = await bootTestWiki({ seed: seed.preloads });
     const { adaptor } = mountIslandShore(engine, laid, seed);
-    let rows = 0;
-    adaptor.onSliceLanded((landed) => { rows += landed; });
+    let entries = 0;
+    adaptor.onSliceLanded((landed) => { entries += landed; });
     const unbridge = bridgeWikiToAdaptor(engine, adaptor);
     try {
       await seedDrained(engine);
       await adaptor.awaitWikiDispatch();
       await adaptor.landingIdle();
-      // The temp layer's five config pointers (the write layer, herm, temp, draft, personal) alone land as rows; CONTROL: the seed carries hundreds of titles.
+      // The temp layer's five config pointers (the write layer, herm, temp, draft, personal) alone land as entries; CONTROL: the seed carries hundreds of titles.
       expect(seed.titles.size).toBeGreaterThan(300);
-      expect(rows, "the mount lands the slot pointers alone, never a seed title").toBeLessThanOrEqual(5);
+      expect(entries, "the mount lands the slot pointers alone, never a seed title").toBeLessThanOrEqual(5);
       const wiki = engine.$tw.wiki as unknown as { getTiddler(title: string): unknown };
       for (const title of seed.titles) {
         expect(adaptor.isFoam(title, wiki.getTiddler(title) ?? null), `${title} reads as landed`).toBe(true);
@@ -225,7 +225,7 @@ describe.skipIf(wikiSkip)(`wave zero: the seed boots as preloads through the nal
     } finally { await adaptor.stop(); engine.dispose(); await repo.shutdown(); }
   }, 240_000);
 
-  test("(f) ONE ROW PER SYNCED TITLE: a startup action that CREATES a persisted title no layer holds keeps it in the wiki, the store never holds it, the bridge sends nothing, and nothing warns that a write reached no bag", async () => {
+  test("(f) ONE ENTRY PER SYNCED TITLE: a startup action that CREATES a persisted title no layer holds keeps it in the wiki, the store never holds it, the bridge sends nothing, and nothing warns that a write reached no bag", async () => {
     const BORN = "seed/born-at-boot", ACT = "lar:///t/seed/startup-creates";
     const repo = new Repo({ network: [] });
     const handle = repo.create<LarDoc>(emptyLarDoc());
@@ -249,7 +249,7 @@ describe.skipIf(wikiSkip)(`wave zero: the seed boots as preloads through the nal
       await adaptor.landingIdle();
       expect(wiki.getTiddler(BORN)?.fields["text"], "the wiki keeps the creation").toBe("born");
       expect(await composite.get(BORN), "no store holds it").toBeNull();
-      expect(adaptor.ledger.landedOf(BORN), "no layer landed it: the landed ledger keeps no row, the start baseline reads it synced").toBeUndefined();
+      expect(adaptor.ledger.landedOf(BORN), "no layer landed it: the landed ledger keeps no entry, the start baseline reads it synced").toBeUndefined();
       expect(adaptor.isFoam(BORN, wiki.getTiddler(BORN) ?? null), "the boot's value reads as synced").toBe(true);
       expect(await composite.storeForBag(WORKING)!.get(BORN), "the working layer never took a write of it").toBeNull();
       expect(adaptor.holdsHand(BORN), "the bridge raised no hand").toBe(false);

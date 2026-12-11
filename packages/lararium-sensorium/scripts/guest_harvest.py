@@ -24,6 +24,7 @@ import shutil
 import subprocess
 import sys
 
+import named_job
 import session_discovery as sd
 
 #: The python discovery labels its copilot-cli surface `copilot`; the stage tree + normalizer keys
@@ -141,9 +142,9 @@ def _run_mine(exe, palace, stage, wing):
     """The VANILLA mine — one invocation per wing over the staged tree, NOTHING but the native flags.
     Returns the miner's stdout. The mine runs to its own exit: the staged tree bounds the work, and a
     failing miner answers through its own exit code. Isolated so a test can stub the subprocess."""
-    return subprocess.run(
-        [exe, "--palace", palace, "mine", stage, "--mode", "convos", "--wing", wing],
-        check=True, capture_output=True, text=True,
+    # A named job a person can end (`named_job`): the person's interrupt ends this wing's mine by name, never a clock.
+    return named_job.run(
+        f"mine {wing}", [exe, "--palace", palace, "mine", stage, "--mode", "convos", "--wing", wing], check=True,
     ).stdout
 
 

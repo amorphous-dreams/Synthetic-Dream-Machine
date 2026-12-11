@@ -45,8 +45,8 @@ import { WARD_ROOT_PREFIX, type WardRoute } from "./ward-core.js";
 const KEY_RECORD = "vessel-key";
 
 /**
- * The identity continuity rows rest in an IndexedDB database of their own, apart from every keystore: a keystore
- * database deleted or lost while this one stands lets the next open refuse a re-found key. Each row reads `founding`
+ * The identity continuity records rest in an IndexedDB database of their own, apart from every keystore: a keystore
+ * database deleted or lost while this one stands lets the next open refuse a re-found key. Each record reads `founding`
  * from the first mint's start and `founded` once the key stands, keyed by the keystore's database name. IndexedDB
  * stands on every thread a vessel runs on, a dedicated worker's included.
  */
@@ -64,7 +64,7 @@ function openContinuityIdb(): Promise<IDBDatabase> {
   });
 }
 
-/** The continuity row for the keystore `idbName`: what it holds, or null where no mint ever started there. */
+/** The continuity record for the keystore `idbName`: what it holds, or null where no mint ever started there. */
 export async function readBrowserIdentityContinuity(idbName: string): Promise<unknown> {
   const db = await openContinuityIdb();
   try { return (await idbGet<unknown>(db, CONTINUITY_STORE, idbName)) ?? null; } finally { db.close(); }
@@ -81,8 +81,8 @@ async function writeBrowserIdentityContinuity(idbName: string, value: BrowserIde
 // `upgradeneeded` when it rises; that browser rule names this constant. It orders nothing of ours: no record, store or
 // reader compares it, and no house order rides it (a store that does not match re-founds by name).
 const IDB_VERSION       = 11;
-const ANCHORS_STORE        = "anchors";           // per-index veiled-Handle anchors (public doc-ids)
-const ANCHOR_ROSTER_STORE  = "anchor-roster";     // the EXPLICIT anchored-index record
+const ANCHORS_STORE        = "anchors";           // each face's mount entry by its PersonaGroup (public doc-ids)
+const ANCHOR_ROSTER_STORE  = "anchor-roster";     // stands in the schema with no reader or writer: a face's own entry names it
 // The two-layer pet-names (#64 stage 4): the PRIVATE own-persona label map (fleet-only; never PUBLICLY
 // federates) + the PUBLIC own-published-face record. Per-index, keyed by `h${N}` like the persona-root slots.
 const PERSONA_PETNAME_STORE      = "persona-petnames";        // handleIndex → the human's PRIVATE label
@@ -93,14 +93,11 @@ const PERSONA_DECLARATION_STORE  = "persona-declarations";    // handleIndex →
 // v4 additive stores (all causal-island-LOCAL, never federated):
 export const CIRCLE_STORE           = "circles-follow";      // circleId → nym[] (the IoC follow-graph, private)
 export const HANDLE_BOOK_STORE      = "handle-book";         // "snapshot" → HandleBookSnapshot (others' nyms + labels)
-// The optional PRF wrap uses the persona's `h${N}` key; custody still gates the root row.
+// The optional PRF wrap uses the persona's `h${N}` key; custody still gates the root record.
 export const SEED_WRAP_STORE        = "seed-wrap";           // face-root/<PersonaGroup> → SeedWrapRecord
 // The fleet-join store carries signed public material for each joined face.
 export const FLEET_JOIN_STORE       = "fleet-join";          // `record:${group}` · `dial:${group}`
-const ROSTER_RECORD        = "roster";            // the anchor roster key
 
-/** A per-handle-index key shared by persona rows and their adjacent stores. */
-function personaRootKey(handleIndex: number): string { return `h${handleIndex}`; }
 /** A seed wrap's key: the face's PersonaGroup, the root it rides beside. */
 function seedWrapKey(face: string): string { return `face-root/${face}`; }
 
@@ -135,9 +132,9 @@ export function openVesselIdb(idbName: string): Promise<IDBDatabase> {
       // nothing is followed until the vessel acts.
       if (!db.objectStoreNames.contains(CIRCLE_STORE))           db.createObjectStore(CIRCLE_STORE);
       if (!db.objectStoreNames.contains(HANDLE_BOOK_STORE))      db.createObjectStore(HANDLE_BOOK_STORE);
-      // The optional seed-wrap store stays distinct from the custody row.
+      // The optional seed-wrap store stays distinct from the custody record.
       if (!db.objectStoreNames.contains(SEED_WRAP_STORE))        db.createObjectStore(SEED_WRAP_STORE);
-      // The public fleet rows stand beside the custody tree.
+      // The public fleet records stand beside the custody tree.
       if (!db.objectStoreNames.contains(FLEET_JOIN_STORE))       db.createObjectStore(FLEET_JOIN_STORE);
     };
     req.onsuccess = () => {
@@ -236,7 +233,7 @@ export function faceOfVessel(idbName: string): string | null { return vesselFace
 
 /**
  * THE VAULT PORT'S ORDINAL: the mesh `PersonaVault` names a root by handle index, and this browser's vault serves ONE face, the one
- * the session wears, at the founding ordinal. No row files under it (a root rests under its face's own custody tree), so any other
+ * the session wears, at the founding ordinal. No record files under it (a root rests under its face's own custody tree), so any other
  * ordinal names no root here and refuses by name.
  */
 function refuseOtherHandle(idbName: string, handleIndex: number): void {
@@ -262,7 +259,7 @@ async function refuseUnwornFace(idbName: string, handleIndex: number, face: stri
 }
 
 /**
- * A persona-root slot rides the worn face's WARD (`browser-ward-tree.ts`), never the keystore's row door: a load opens the root
+ * A persona-root slot rides the worn face's WARD (`browser-ward-tree.ts`), never the keystore's record door: a load opens the root
  * fresh under `ward` for one act and a save lands it under a ward bound over `ward`. With no route, a held root refuses
  * `ward-needs-fresh-unlock`; a face the roster names no root for loads as absent.
  */
@@ -287,7 +284,7 @@ function idbPersonaRootSlot(idbName: string, handleIndex: number, ward: WardRout
 /** The device keypair slot — the vessel's OWN signing capability (the Individual), distinct from every
  *  persona-root (the two-key atom: device-key ⊥ persona-root). It rests clear in the `bootstrap` store beside the place KEL
  *  it signs, as a node's `.vessel-key.json` rests beside `.vessel-kel.json`: outside custody, so no keeper holds it and it
- *  reads while the place stands locked; it mints only while the custody stands open. The continuity rows guard a founded
+ *  reads while the place stands locked; it mints only while the custody stands open. The continuity records guard a founded
  *  vessel whose key went missing. */
 function idbKeypairStore(idbName: string): KeypairStore {
   return {
@@ -329,21 +326,21 @@ export async function generateOrLoadBrowserVesselIdentity(
     throw new Error(`[browser-vessel-identity] continuity-unavailable — refusing to mint before continuity can be recorded: ${String(error)}`);
   }
   if (continuity !== null && continuity !== "founded" && continuity !== "founding") {
-    throw new Error(`[browser-vessel-identity] continuity-state-invalid — the continuity row for "${idbName}" holds an unknown value.`);
+    throw new Error(`[browser-vessel-identity] continuity-state-invalid — the continuity record for "${idbName}" holds an unknown value.`);
   }
 
   const keyStore = idbKeypairStore(idbName);
   const existing = await keyStore.load();
   if (continuity === "founded" && !existing) {
     throw new Error(
-      `[browser-vessel-identity] continuity-lost — the continuity row for "${idbName}" reads founded, but its IndexedDB identity is absent; ` +
+      `[browser-vessel-identity] continuity-lost — the continuity record for "${idbName}" reads founded, but its IndexedDB identity is absent; ` +
       `refusing to found a blank vessel under the same name. Restore the origin data or recover the vessel before opening it.`,
     );
   }
 
   if (!existing) {
     // A MINT RUNS ONLY WHERE THE CUSTODY STANDS OPEN, as a node's vessel key mints only inside a held custody: a sealed
-    // keystore this page holds no unlock for refuses before any byte lands, the continuity row included.
+    // keystore this page holds no unlock for refuses before any byte lands, the continuity record included.
     const custody = await readBrowserCustody(idbName);
     if (custody.reading === "sealed" && !custody.unlocked) throw new BrowserCustodyRefused("sealed-locked", idbName, KEY_RECORD);
     try {
@@ -357,7 +354,7 @@ export async function generateOrLoadBrowserVesselIdentity(
   try {
     await writeBrowserIdentityContinuity(idbName, "founded");
   } catch (error) {
-    throw new Error(`[browser-vessel-identity] continuity-unavailable — the identity stands but its continuity row could not be written: ${String(error)}`);
+    throw new Error(`[browser-vessel-identity] continuity-unavailable — the identity stands but its continuity record could not be written: ${String(error)}`);
   }
   // A seated founding card arms the place KEL in the same act; with none seated the leaf founds no KEL, and the explicit door
   // below refuses by name until a ceremony seats one.
@@ -406,13 +403,13 @@ export async function foundBrowserPlaceKel(
   return { aid, minted: true };
 }
 
-/** The head this leaf accepts from board or bundle rows: its own chain pins the inception, the one mesh fold reads the rows. */
+/** The head this leaf accepts from board or bundle records: its own chain pins the inception, the one mesh fold reads the records. */
 export async function readBrowserPlaceHead(
-  idbName: string, rows: readonly unknown[], lastAccepted: { readonly aid: string; readonly seq: number; readonly headDigest: string } | null,
+  idbName: string, records: readonly unknown[], lastAccepted: { readonly aid: string; readonly seq: number; readonly headDigest: string } | null,
 ): Promise<PlaceKelReading> {
   const own = await loadBrowserPlaceKel(idbName);
   if (own === null || !own.ok) return { ok: false, refusal: "gap" };
-  return acceptPlaceHead(lastAccepted, foldPlaceKel([...own.chain, ...rows], { aid: own.aid }));
+  return acceptPlaceHead(lastAccepted, foldPlaceKel([...own.chain, ...records], { aid: own.aid }));
 }
 
 /**
@@ -438,17 +435,17 @@ async function loadBrowserSigningSeed(idbName = "lares:vessel"): Promise<Uint8Ar
 // The isomorphic control flow (generate/load/wear/custody-refuse/roster) lives platform-blind in mesh's
 // persona-vault; THIS adapter supplies the browser shores: the root slot of the face the vessel wears, a JSON
 // active-persona selector, the anchor store, and (SURFACED) a NULL recovery store. The at-rest guard stays HERE
-// (custody-by-type): each root rests under its own face's tree through the keystore's row door.
+// (custody-by-type): each root rests under its own face's tree through the keystore's record door.
 //
 // ROOT-ON-FOUNDER: the founding ceremony mints founder-side only; a joinee's vault holds anchors at its
 // admitted index with NO matching root (listRoots()=[]). ONE ROOT PER FACE: the vault port's founding ordinal
-// names the face the vessel wears, and the roster reads that face's line by its custody tree; no row files under a handle index.
+// names the face the vessel wears, and the roster reads that face's line by its custody tree; no record files under a handle index.
 
 /** The roster line of the face this session wears (its root's public key), or undefined where it wears none or holds no root for it. */
 async function wornRosterLine(idbName: string): Promise<PersonaRosterLine | undefined> {
   const tree = await wornFaceTreeOf(idbName);
   if (tree === null) return undefined;
-  return (await readBrowserPersonaRoster((row) => readKeystoreRecord(idbName, row))).find((l) => l.tree === tree);
+  return (await readBrowserPersonaRoster((record) => readKeystoreRecord(idbName, record))).find((l) => l.tree === tree);
 }
 
 /**
@@ -457,7 +454,7 @@ async function wornRosterLine(idbName: string): Promise<PersonaRosterLine | unde
  */
 async function readPersonaRoster(idbName: string): Promise<number[]> {
   if (faceOfVessel(idbName) !== null) return (await wornRosterLine(idbName)) ? [0] : [];
-  return (await readBrowserPersonaRoster((row) => readKeystoreRecord(idbName, row))).length > 0 ? [0] : [];
+  return (await readBrowserPersonaRoster((record) => readKeystoreRecord(idbName, record))).length > 0 ? [0] : [];
 }
 
 /**
@@ -479,47 +476,42 @@ function tabActivePersonaStore(idbName: string): ActivePersonaStore {
   };
 }
 
+/** The key a face's mount entry rests under in the anchors store: its PersonaGroup, never a handle index. */
+function faceMountKey(group: string): string { return `face/${group}`; }
+
 /**
- * The IDB AnchorStore — over a PRIMED in-memory snapshot.
+ * Keep a face's MOUNT ENTRY (its anchors: the PersonaGroup, the MeshCabal, the signer DID, the KEL prefix and the device edge),
+ * keyed by that face's PersonaGroup, and land it before answering: the founding and the admit write it, and every boot after
+ * lights that face from it (`readFaceMount`), as a node lights each face from its own anchors. Public ids alone.
+ */
+export async function keepBrowserFaceMount(idbName: string, anchors: IdentityAnchors): Promise<void> {
+  const db = await openVesselIdb(idbName);
+  try { await idbPut(db, ANCHORS_STORE, faceMountKey(anchors.personaGroupId), anchors); } finally { db.close(); }
+}
+
+/**
+ * The IDB AnchorStore — over a PRIMED in-memory snapshot of the WORN face's mount entry.
  *
- * SURFACED FORK (core-shape mismatch, resolved adapter-side): the mesh `AnchorStore` shore is SYNCHRONOUS
- * (`load`/`save`/`list` return values, not Promises) — it was shaped around node's sync fs. IndexedDB is
- * fundamentally async, so the browser cannot read it synchronously mid-call. Rather than churn the core to
- * async (which would force node's sync fs stores async too, across the whole identity surface), this
- * adapter primes an in-memory snapshot from IDB ONCE at vault construction (async) and serves the sync
- * reads from it; a `save` updates the snapshot synchronously and WRITES THROUGH to IDB fire-and-forget.
- * Sound because anchors carry ONLY PUBLIC doc-ids (no secret, no custody risk), the in-process snapshot is
- * authoritative for the vessel's life, and IDB re-primes at the next construction ("live process state is
- * the boundary", the same pattern the active-surface pointer rides).
+ * The mesh `AnchorStore` shore reads synchronously, and IndexedDB reads async, so this adapter primes the snapshot from IDB once
+ * at vault construction. The browser wears one face per session at the vault's ordinal 0 (one root per face), so ordinal 0
+ * names the face this vessel wears, and its entry rests keyed by that face's PersonaGroup (`keepBrowserFaceMount`): a second
+ * face founded in this browser keeps its own entry beside the first. A thread that wears no face, or a founding's unnamed
+ * face, holds no entry. A `save` updates the snapshot and writes through fire-and-forget (public ids alone).
  */
 async function primeIdbAnchorStore(idbName: string): Promise<AnchorStore> {
-  const db = await openVesselIdb(idbName);
-  const rosterRaw = await idbGet<{ anchors?: unknown }>(db, ANCHOR_ROSTER_STORE, ROSTER_RECORD);
-  const roster: number[] = Array.isArray(rosterRaw?.anchors)
-    ? [...new Set(rosterRaw.anchors.filter((n): n is number => Number.isSafeInteger(n) && n >= 0))].sort((a, b) => a - b)
-    : [];
-  const snapshot = new Map<number, IdentityAnchors>();
-  for (const i of roster) {
-    const parsed = await idbGet<Partial<IdentityAnchors>>(db, ANCHORS_STORE, personaRootKey(i));
-    const anchors = readIdentityAnchors(parsed);
-    if (anchors) snapshot.set(i, anchors);
+  const worn = faceOfVessel(idbName);
+  let held: IdentityAnchors | null = null;
+  if (worn !== null) {
+    const db = await openVesselIdb(idbName);
+    try { held = readIdentityAnchors(await idbGet<Partial<IdentityAnchors>>(db, ANCHORS_STORE, faceMountKey(worn))); } finally { db.close(); }
   }
-  db.close();
-  const rosterSet = new Set(roster);
   return {
-    load: (handleIndex) => snapshot.get(handleIndex) ?? null,
-    list: () => [...rosterSet].sort((a, b) => a - b),
+    load: (handleIndex) => (handleIndex === 0 ? held : null),
+    list: () => (held ? [0] : []),
     save: (handleIndex, anchors) => {
-      snapshot.set(handleIndex, anchors);   // the in-process snapshot IS authoritative this vessel's life
-      rosterSet.add(handleIndex);
-      const roots = [...rosterSet].sort((a, b) => a - b);
-      // Write through fire-and-forget (public ids — a lost write self-heals at the next founding/admit).
-      void (async () => {
-        const wdb = await openVesselIdb(idbName);
-        await idbPut(wdb, ANCHORS_STORE, personaRootKey(handleIndex), anchors);
-        await idbPut(wdb, ANCHOR_ROSTER_STORE, ROSTER_RECORD, { anchors: roots });
-        wdb.close();
-      })();
+      if (handleIndex !== 0) throw new BrowserCustodyRefused("face-names-a-handle", idbName, `h${handleIndex}`, "a mount entry rests under its own face, and this vault serves the worn face alone");
+      held = anchors;
+      void keepBrowserFaceMount(idbName, anchors);
     },
   };
 }
@@ -601,7 +593,7 @@ export async function loadBrowserPersonaRootSeed(idbName = "lares:vessel", handl
 }
 
 /**
- * Whether this vessel HOLDS face `handleIndex`'s root, read with no seed and no route: the roster names it and its warded row
+ * Whether this vessel HOLDS face `handleIndex`'s root, read with no seed and no route: the roster names it and its warded record
  * stands in the ward's frame. A walk's possession check rides this, so an unattended walk prompts for nothing.
  */
 export async function browserPersonaRootHeld(idbName = "lares:vessel", handleIndex = 0): Promise<boolean> {
@@ -627,8 +619,8 @@ export async function writeBrowserSeedWrap(idbName: string, face: string, wrap: 
   if ((await readFaceCustody(idbName, named)).reading !== "absent") {
     throw new Error("ward-passkey-refused: this face's root rests warded under its own tree's human routes; a PRF wrap would open it by a passkey");
   }
-  // A clear-password leaves the keystore reading clear while a face's ward rows stand: any root ward row refuses the wrap too.
-  if ((await browserKeystoreCustodyIo(idbName).list()).some((row) => row.startsWith(WARD_ROOT_PREFIX))) {
+  // A clear-password leaves the keystore reading clear while a face's ward records stand: any root ward record refuses the wrap too.
+  if ((await browserKeystoreCustodyIo(idbName).list()).some((record) => record.startsWith(WARD_ROOT_PREFIX))) {
     throw new BrowserWardRefused("seed-wrap-beside-ward", "a root ward stands in this browser; a PRF wrap would open its root by a passkey");
   }
   const db = await openVesselIdb(idbName);

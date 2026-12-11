@@ -105,7 +105,7 @@ C5. **The anti-apophenia re-grounding** (library bed).
 ## Reading discipline
 
 Findings file against the law they press on, never only their method. A
-surprise outside these vows opens the next sheet's first row. Confidence
+surprise outside these vows opens the next sheet's first entry. Confidence
 vows precede claims. And the sheet itself stays append-only once the first
 bed rebuilds — corrections arrive as dated strikethroughs, never silent edits.
 
@@ -205,7 +205,7 @@ at matched size in the harness's history).
  reads as arrangement alone. Vowed at.
 - Template character: the kept templates skew LITURGICAL — sigil anatomy
   (sharktooth open/close, ahu pairing, iam fence scaffolds, ranks/loulou
-  rows) and TW5 heading/list forms; vow: at least half the kept templates
+  entries) and TW5 heading/list forms; vow: at least half the kept templates
  carry sigil tokens. Vowed at.
 - Injectivity: the shape plane stays near-injective at 525 records
   (collision rate ≈ 0; tiny api stubs MAY collide — reported either way).

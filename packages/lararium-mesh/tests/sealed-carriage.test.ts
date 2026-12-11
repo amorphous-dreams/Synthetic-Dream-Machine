@@ -298,7 +298,7 @@ describe("sealed-carriage — refusals", () => {
   });
 
   it("gives declared bytes back when a message ends", () => {
-    // Room for one large message at a time: four in a row must all pass.
+    // Room for one large message at a time: four in an entry must all pass.
     const reader = sealedReader({ bufferBytes: 2 * MAX + 5 });
     const writer = sealedWriter();
     for (let i = 0; i < 4; i++) {

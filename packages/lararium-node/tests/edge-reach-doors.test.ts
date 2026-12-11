@@ -48,6 +48,7 @@ import { makeEdgeShadowRing } from "../src/edge-shadow-ring.js";
 import { scratchRoot as root, scratchHome, it } from "./support/scratch-fixture.js";
 import { keepHouse } from "./support/kept-house.js";
 import { seedFoundedDaemonDoc } from "./founded-daemon-fixture.js";
+import { encodeSocialBootstrap } from "../src/social-bootstrap.js";
 
 const REALM = "a".repeat(64);
 
@@ -79,7 +80,7 @@ const house = keepHouse("lares-edge-reach-doors-", async () => {
     await repo.flush();
     mkdirSync(dirname(larBootstrapPath()), { recursive: true });
     const packed = { [DAEMON_BAG_ID]: { title: DAEMON_BAG_ID, text: handle.url, kind: "registry" } };
-    writeFileSync(larBootstrapPath(), JSON.stringify({ text: JSON.stringify({ tiddlers: packed }) }), "utf8");
+    writeFileSync(larBootstrapPath(), encodeSocialBootstrap(packed as never), "utf8");
   });
 });
 beforeEach(() => house.into(root, scratchHome));
@@ -247,7 +248,7 @@ describe("two faces open and none named: no door picks a face", () => {
     });
     expect(other).toEqual({ anchors: [], kept: [] });                       // the face that did not act keeps its ledger as it stood
   });
-  it("RED — the seal roll anchors by authority: the carriage anchor is the place's row and lands with no face; the edge row resolves its face before any write, two open and none named refuse, and named, the face's realm anchor lands", async () => {
+  it("RED — the seal roll anchors by authority: the carriage anchor is the place's record and lands with no face; the edge record resolves its face before any write, two open and none named refuse, and named, the face's realm anchor lands", async () => {
     const { opened, openedEpoch } = await seatCharter();
     const closing = foundingRoster(readNexusDoc(larSealHome()));
     await direct(runCabalVouch)({ face: 0, joiner: await nymOf(13), realm: REALM });

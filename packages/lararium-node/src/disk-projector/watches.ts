@@ -68,6 +68,6 @@ export function unsettled(core: ProjectorCore): { readonly pending: ReadonlyArra
     const origin = (core._tw5?.$tw.wiki.getTiddler?.(uri)?.fields as Record<string, unknown> | undefined)?.["$origin-bag"];
     return typeof origin === "string" ? origin : null;
   };
-  const row = (uri: string) => ({ uri, bagId: bagOf(uri) });
-  return { pending: (core.gate?.pending() ?? []).map(row), failed: [...core.failedRoots].map(row) };
+  const entry = (uri: string) => ({ uri, bagId: bagOf(uri) });
+  return { pending: (core.gate?.pending() ?? []).map(entry), failed: [...core.failedRoots].map(entry) };
 }

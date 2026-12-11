@@ -123,6 +123,7 @@ function fakeVessel() {
       connectionState: { getSnapshot: () => ({ status: "local" }), subscribe: (l: (state: unknown) => void) => { listeners.add(l); return () => { listeners.delete(l); }; } },
       activeWikiId: "w", wikiDocUrl: "automerge:w", floorDocUrl: "automerge:o",
       faceProviders: { lit: async () => undefined, drop: async () => undefined },
+      pool: { waitRoad: () => [], onWaitsMoved: () => () => undefined },   // the wait board hears the lit vessel's island pool
       ports: {
         place: (surface: string, binding: string) => { placed.push({ surface, binding }); return { ok: true as const }; },
         close: (binding: string) => { closed.push(binding); },

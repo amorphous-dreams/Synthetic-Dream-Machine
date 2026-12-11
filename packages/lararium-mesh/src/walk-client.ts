@@ -119,7 +119,7 @@ export function isWalkRecord(v: unknown): v is WalkRecord {
 }
 
 /**
- * Where a walker keeps its records — IndexedDB in a browser, a sealed row on a node. Keyed by the hearth's gate key.
+ * Where a walker keeps its records — IndexedDB in a browser, a sealed record on a node. Keyed by the hearth's gate key.
  * The store holds no bare write: a record changes through `update` alone.
  */
 export interface WalkStore {

@@ -13,7 +13,7 @@ const URL_ = process.env.PROBE_URL ?? "http://localhost:8080";
 const MUST_GRANT = [
   "session.sharedworker", "session.sharedworker-module", "session.dedicated-worker", "session.port-chain", "session.locks-cross-context",
   "engine.wasm-sharedworker", "engine.wasm-dedicated-worker", "engine.wasm-instantiatestreaming", "engine.automerge-wasm",
-  "persistence.idb-page", "persistence.idb-dedicated-worker", "persistence.idb-sharedworker", "persistence.opfs-contention-dedicated-worker", "persistence.sentinels",
+  "persistence.idb-page", "persistence.idb-dedicated-worker", "persistence.idb-sharedworker", "persistence.opfs-contention-dedicated-worker", "persistence.sentinels", "persistence.idb-version-upgrade",
   "custody.ed25519", "custody.aes-gcm", "wire.websocket-echo", "wire.subprotocol-carriage",
 ];
 const red = [];
@@ -60,7 +60,7 @@ await stage("owner death", async () => {
   await page2.waitForFunction("window.__probe && document.getElementById('status') !== null", null, { timeout: 0 });
   await page2.waitForFunction(() => document.querySelector("#json") !== null, null, { timeout: 0 });
   await page2.locator("#lifecycle").click();
-  await waitReport(page2, "r => r.kind === 'lifecycle'");
+  await waitReport(page2, "r => r.kind === 'lifecycle' && r.pending === false");
   const l = await report(page2);
   check(l.ownerChanges?.some((c) => c.replaced) === true, "the other tab reconnected to the new owner by itself");
   check(l.nonces?.at(-1)?.final?.startsWith("replied"), `lifecycle nonce answered (${l.nonces?.at(-1)?.final})`);

@@ -29,15 +29,15 @@ import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { type Repo, type DocHandle } from "@lararium/mesh/automerge";
 import { type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { ownEntry, plainField } from "@lararium/mesh/stored-value";
-import { catalogRowHalf, litFaceCatalogOf, makeCatalogView } from "@lararium/mesh/catalog-view";
+import { catalogEntryHalf, litFaceCatalogOf, makeCatalogView } from "@lararium/mesh/catalog-view";
 import { houseCanonUrl, resolveHouseCanon, wikiCanonAddress } from "@lararium/mesh/house-canon-doc";
 import { plainRecordOrNull } from "@lararium/mesh/stored-value";
 import { realmStandingDocUrl } from "@lararium/mesh/realm-bag";
 
 export interface CatalogAccessor {
-  /** The `catalog` registry doc itself, resolved + cached (the floor with the face's rows laid over it, U1). */
+  /** The `catalog` registry doc itself, resolved + cached (the floor with the face's entries laid over it, U1). */
   handle(): Promise<DocHandle<LarDoc>>;
-  /** The floor's catalog alone: its public rows, readable before the face's sealed catalog opens. */
+  /** The floor's catalog alone: its public entries, readable before the face's sealed catalog opens. */
   floor?(): Promise<DocHandle<LarDoc>>;
   /** The AutomergeUrl a registry entry points at, or null if unregistered. */
   urlOf(bagUri: string): Promise<string | null>;
@@ -54,9 +54,9 @@ export interface CatalogAccessor {
    *  the cap-gate upstream, never a composite read-only flag. */
   storeOf(bagUri: string): Promise<LarTiddlerStore | null>;
   /**
-   * THE DIRECT ROAD to a private-synced home (the face's persona plane): `find`/`storeOf` pass such a row by, so no verb
+   * THE DIRECT ROAD to a private-synced home (the face's persona plane): `find`/`storeOf` pass such an entry by, so no verb
    * lookup, library mount or membership scan reaches it, and the home's own readers and writers (the face-join grant, the
-   * PersonaGroup ring) resolve it here by the url its row names. Any other row answers as `find`/`storeOf` would.
+   * PersonaGroup ring) resolve it here by the url its entry names. Any other entry answers as `find`/`storeOf` would.
    */
   homeOf?(bagUri: string): Promise<DocHandle<LarDoc> | null>;
   homeStoreOf?(bagUri: string): Promise<LarTiddlerStore | null>;
@@ -78,7 +78,7 @@ export function makeCatalogAccessor(repo: Repo, catalogUrl: string, faceCatalogU
   let _catalog: Promise<DocHandle<LarDoc>> | null = null;
   let _floor: Promise<DocHandle<LarDoc>> | null = null;
   let _face: string | null = null;
-  // The floor alone, cached apart: a floor row never waits on the face's catalog, which rests sealed and hydrates only
+  // The floor alone, cached apart: a floor tiddler never waits on the face's catalog, which rests sealed and hydrates only
   // once the island's holder stands (sealed-store#/owed, T2).
   const floorHandle = (): Promise<DocHandle<LarDoc>> => {
     if (!_floor) {
@@ -89,8 +89,8 @@ export function makeCatalogAccessor(repo: Repo, catalogUrl: string, faceCatalogU
     return _floor;
   };
   const handle = (): Promise<DocHandle<LarDoc>> => {
-    // THE SPLIT CATALOG (sealed-store#/owed, U1): a lit face's own rows rest in its catalog, laid over the floor's; the
-    // view routes each write by its row's class. Unnamed, the face this process stands lit over the floor answers
+    // THE SPLIT CATALOG (sealed-store#/owed, U1): a lit face's own entries rest in its catalog, laid over the floor's; the
+    // view routes each write by its entry's class. Unnamed, the face this process stands lit over the floor answers
     // (`litFaceCatalogOf`); with none, the floor answers alone.
     const face = faceCatalogUrl === undefined ? litFaceCatalogOf(catalogUrl) : faceCatalogUrl;
     if (!_catalog || _face !== face) {
@@ -115,8 +115,8 @@ export function makeCatalogAccessorOver(repo: Repo, catalog: DocHandle<LarDoc>):
 }
 
 function accessorOver(handle: () => Promise<DocHandle<LarDoc>>, catalogUrl: string, repo: Repo, floorHandle?: () => Promise<DocHandle<LarDoc>>): CatalogAccessor {
-  // A row its class rests on the floor reads the floor alone (`catalogRowHalf`).
-  const halfFor = (title: string): Promise<DocHandle<LarDoc>> => (floorHandle && catalogRowHalf(title) === "floor" ? floorHandle() : handle());
+  // An entry its class rests on the floor reads the floor alone (`catalogEntryHalf`).
+  const halfFor = (title: string): Promise<DocHandle<LarDoc>> => (floorHandle && catalogEntryHalf(title) === "floor" ? floorHandle() : handle());
   const urlOf = async (bagUri: string): Promise<string | null> => {
     if (bagUri === CATALOG_DOC_URI) return catalogUrl;
     const cat = await halfFor(bagUri);
@@ -130,8 +130,8 @@ function accessorOver(handle: () => Promise<DocHandle<LarDoc>>, catalogUrl: stri
 
   const find = async (bagUri: string): Promise<DocHandle<LarDoc> | null> => {
     if (bagUri === CATALOG_DOC_URI) return handle();
-    const row = await recordOf(bagUri);
-    if (plainField(row, "kind") === "private-synced") return null;
+    const entry = await recordOf(bagUri);
+    if (plainField(entry, "kind") === "private-synced") return null;
     const url = await urlOf(bagUri);
     if (!url) return null;
     return findOrThrow(repo, url, `bag ${bagUri}`);
@@ -156,17 +156,17 @@ function accessorOver(handle: () => Promise<DocHandle<LarDoc>>, catalogUrl: stri
 }
 
 /** The door `resolveHouseCanon` reads a bag through over this catalog: the Kahu realm's standing registration (read off the
- *  catalog's floor half, where the realm's rows rest), then the bag's own registry row. */
-function catalogCanonDoor(catalog: CatalogAccessor, bagUri: string): { realm: (bag: string) => Promise<string | null>; row: () => Promise<string | null> } {
+ *  catalog's floor half, where the realm's entries rest), then the bag's own registry entry. */
+function catalogCanonDoor(catalog: CatalogAccessor, bagUri: string): { realm: (bag: string) => Promise<string | null>; entry: () => Promise<string | null> } {
   return {
     realm: async (bag) => realmStandingDocUrl((await (catalog.floor ?? catalog.handle)()).doc(), bag),
-    row: () => catalog.urlOf(bagUri),
+    entry: () => catalog.urlOf(bagUri),
   };
 }
 
 /**
  * The document a recipe's LIBRARY bag mounts from, by the one order (`resolveHouseCanon`): for a house canon bag, the Kahu
- * realm's standing registration read off this catalog, ahead of any registry row; a registry row only where the realm names
+ * realm's standing registration read off this catalog, ahead of any registry entry; a registry entry only where the realm names
  * none, and for every other bag. It names a url and grants no reach: every write into the document clears the Kahu predicate
  * at its own door.
  */

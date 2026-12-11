@@ -13,7 +13,7 @@
  *   · closing the socket closes the channel; a send to a closed socket drops, as a ws send to a closed peer does;
  *   · THE FLOOR PIN SET (house ruling "Floor pins", carrier (a)): a SOVEREIGN session hears, once at open, one sealed
  *     "session" message of kind `hearth/floor-pins` whose body is the floor pins this hearth stands at the Nexus that
- *     seated it (`floorPins`), with the place's floor pin claims and KEL rows beside them where it stands a KEL (`floorProof`). The
+ *     seated it (`floorPins`), with the place's floor pin claims and KEL entries beside them where it stands a KEL (`floorProof`). The
  *     verified crossing is the authenticated relation the dialer files them under. A floor
  *     session, a session naming no Nexus, an empty set or a provider that fails sends nothing; the session stands.
  *   · A SESSION SETTLES BEFORE THE ADAPTER HEARS IT (`settle`): the composer readies what the adapter's first answer to
@@ -65,7 +65,7 @@ export interface GateSyncServerOptions {
   readonly floorPins?: (nexus: string) => readonly GateBundlePin[] | Promise<readonly GateBundlePin[]>;
   /** Runs once for each opened session, before the adapter sees it; a rejection closes the session's channel. */
   readonly settle?: (session: GateSession) => Promise<void>;
-  /** The floor pin CLAIMS for those pins and the place KEL rows that fold to their head, sent beside the set (null sends the set bare). */
+  /** The floor pin CLAIMS for those pins and the place KEL entries that fold to their head, sent beside the set (null sends the set bare). */
   readonly floorProof?: (pins: readonly GateBundlePin[]) => Promise<HearthFloorProof | null>;
 }
 

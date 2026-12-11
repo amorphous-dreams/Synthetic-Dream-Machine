@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * lares-git-guard-hook — Claude's `PreToolUse(Bash)` hook that `lares home tend` seats (the reality tunnel's
- * `claude.git-guard-hook` row): it hands the call to the git guard of the checkout the session works in.
+ * `claude.git-guard-hook` entry): it hands the call to the git guard of the checkout the session works in.
  *
  * The guard itself (`tools/git-guard.mjs`: no Bash call reaches `git stash`, a push that forces or a push that deletes a
  * remote branch) belongs to the tree that carries it, so this hook carries no table of its own. It reads the checkout from

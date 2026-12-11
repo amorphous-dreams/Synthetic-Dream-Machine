@@ -4,7 +4,7 @@
  * envelope names (`routedInnerBags` -> `verifier.kahuReach`), and the wiki island it delegates to trusts that gate
  * (`kahuReachClearedAtGate`) because it holds no board and no sentinel.
  *
- * Proven: the envelope's system bags are named (destination and source), and a library bag mounts from the registry row or the realm's standing registration; CONTROLS: a user bag, a wiki slot and a
+ * Proven: the envelope's system bags are named (destination and source), and a library bag mounts from the registry entry or the realm's standing registration; CONTROLS: a user bag, a wiki slot and a
  * flat verb name none, and a wiki island composed with no gate flag still refuses a stranger by itself.
  */
 import { describe, test, expect } from "vitest";
@@ -39,31 +39,31 @@ describe("a routed envelope's system bags reach the Kahu gate", () => {
   });
 });
 
-describe("a recipe's library bag mounts from the Kahu realm's standing document for a house canon bag, else from its registry row", () => {
-  const accessor = (rows: Record<string, string>, doc: unknown): CatalogAccessor => ({
-    urlOf: async (bag) => rows[bag] ?? null,
+describe("a recipe's library bag mounts from the Kahu realm's standing document for a house canon bag, else from its registry entry", () => {
+  const accessor = (entries: Record<string, string>, doc: unknown): CatalogAccessor => ({
+    urlOf: async (bag) => entries[bag] ?? null,
     recordOf: async () => null,
     handle: async () => ({ doc: () => doc }) as never,
   }) as unknown as CatalogAccessor;
 
-  test("a registry row wins; a user bag with no row reads null; a system bag with no realm standing reads null", async () => {
+  test("a registry entry wins; a user bag with no entry reads null; a system bag with no realm standing reads null", async () => {
     const empty = accessor({ [bagUri("garden")]: "automerge:garden" }, { tiddlers: {} });
     expect(await libraryDocUrl(empty, bagUri("garden"))).toBe("automerge:garden");
     expect(await libraryDocUrl(empty, bagUri("orchard"))).toBeNull();
     expect(await libraryDocUrl(empty, BAG_IDS.lararium)).toBeNull();
   });
 
-  test("a house canon library mounts from the realm's standing document while a registry row names another (CONTROL: with no realm standing, the row answers; a user bag reads its row beside a realm)", async () => {
+  test("a house canon library mounts from the realm's standing document while a registry entry names another (CONTROL: with no realm standing, the entry answers; a user bag reads its entry beside a realm)", async () => {
     const REALM = "ab".repeat(32);
     const tiddlers: Record<string, unknown> = {};
     const put = (k: string, text: string) => { tiddlers[k] = storedLarRecord(k, { text }, "test"); };
     put(REALM_ID_TIDDLER, REALM);
     put(realmDocPointer(REALM), realmDocUrl(REALM));
     put(realmStandingPointer(REALM), JSON.stringify([{ kind: REALM_BAG_DOMAIN, realmId: REALM, bagUri: BAG_IDS.lares, docUrl: "automerge:lares-live", keptBy: ["cd".repeat(32)], readTier: "contract", signatures: [{ signer: "cd".repeat(32), sig: "00".repeat(64) }] }]));
-    const rows = { [BAG_IDS.lares]: "automerge:stray", [bagUri("garden")]: "automerge:garden" };
-    expect(await libraryDocUrl(accessor(rows, { tiddlers }), BAG_IDS.lares)).toBe("automerge:lares-live");
-    expect(await libraryDocUrl(accessor(rows, { tiddlers }), bagUri("garden"))).toBe("automerge:garden");
-    expect(await libraryDocUrl(accessor(rows, { tiddlers: {} }), BAG_IDS.lares)).toBe("automerge:stray");
+    const entries = { [BAG_IDS.lares]: "automerge:stray", [bagUri("garden")]: "automerge:garden" };
+    expect(await libraryDocUrl(accessor(entries, { tiddlers }), BAG_IDS.lares)).toBe("automerge:lares-live");
+    expect(await libraryDocUrl(accessor(entries, { tiddlers }), bagUri("garden"))).toBe("automerge:garden");
+    expect(await libraryDocUrl(accessor(entries, { tiddlers: {} }), BAG_IDS.lares)).toBe("automerge:stray");
   });
 });
 

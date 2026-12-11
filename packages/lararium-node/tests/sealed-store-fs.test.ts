@@ -31,11 +31,11 @@ describe("filesystem store mirrors memory integrity laws", () => {
     } finally { rmSync(join(dir, ".."), { recursive: true, force: true }); }
   });
 
-  it("tampered records and rows disappear while their untouched neighbors remain", async () => {
+  it("tampered records and entries disappear while their untouched neighbors remain", async () => {
     const base = root(), dir = join(base, "sealed"), rest = fsSealedStoreRest(dir);
     try {
       const kind: RestKind = "index", good = Uint8Array.of(1, 2, 3), other = Uint8Array.of(4, 5, 6);
-      const goodName = `row.${restDigest(good)}`, otherName = `row.${restDigest(other)}`;
+      const goodName = `entry.${restDigest(good)}`, otherName = `entry.${restDigest(other)}`;
       await rest.put(kind, goodName, good); await rest.put(kind, otherName, other);
       const before = readFileSync(join(dir, kind, goodName));
       const changed = Uint8Array.from(before); changed[0]! ^= 1;

@@ -82,7 +82,7 @@ describe("runEdgeSeatFacts", () => {
     await expect(direct(runEdgeSeatFacts)({ fleetRoot: "not-hex" })).rejects.toThrow(EdgeSeatError);
   });
 
-  it("keeps a counted raise after its board row is deleted", async () => {
+  it("keeps a counted raise after its board entry is deleted", async () => {
     const fleetRoot = (await loadPersonaGroupRootVerifyingKey(0))!;
     const device = "ae".repeat(32);
     const raise = await direct(runEdgeKapae)({ device, raised: true });

@@ -87,7 +87,7 @@ offering, the manifest and the seed's floor witness, and leaves every index and 
 honest about the code its floor rides beside. Dropping the code fields would change the format rank 4h ruled, so the fields stay.
 
 ''What reads which.'' The genesis-parity witness reads each code blob against its source, so a plugin or engine edit reads
-DRIFT until a bake (the floor door's, in every landing), and reads the floor against its own coherence (manifest, offering, index rows, the
+DRIFT until a bake (the floor door's, in every landing), and reads the floor against its own coherence (manifest, offering, index entries, the
 seed's floor witness), never against the live tree, so a canon edit reads green. A Nexus moves a standing vessel's floor
 by its own release road (`lares nexus release cut=true` from the checkout, the accept, a reboot), apart from genesis.
 
@@ -131,7 +131,7 @@ three tiers of one thing:
 
 |!Region |!What it folds |!What advancing it means |
 |`engineCid` |the TW5 core — the engine a place boots |the SLOW ratchet; it moves the engine under every vessel of a mesh, and no device-delegation edge signs it (an edge's `hearthTrueName` names the seed-charter Nexus AID) |
-|`grammarCid` |the required grammar ALONE |marked to RETIRE — the grammar holds no versions (kahu#/contract); retirement owed in code, pending a scout's measurement of its consumers |
+|//(grammar)// |the required grammar ALONE |RETIRED as a region — the grammar holds no versions (kahu#/contract); the seed bakes no grammar witness, and the fold survives only as the seed comparison's word |
 |`pluginsCid` |the plugin-class blobs the bake packs — neither the grammar nor the base seed |a REGION, never a kāhuli tier — an operator's own offerings travel by `nexus publish`, and plugin drift never counts as grammar drift |
 
 ''The engine's preimage follows no region fold.'' `computeEngineCid` takes the core digest alone, so no
@@ -174,6 +174,6 @@ than none, because every vessel downstream would carry the lie by hash.
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/api/residency-model`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/keyhive/capability-provider`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;6bfA6N5k9gpwI5k2jUuBICbgkeFuCTpFnKMWte3sDOA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ECTBYqaNm49KLhhSwgQ9Bf6PDtHHfSUw4rsv-W8lRdo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

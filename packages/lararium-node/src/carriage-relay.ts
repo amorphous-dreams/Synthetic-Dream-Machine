@@ -35,7 +35,7 @@ import { makeBagTracker, type BagTracker } from "./bag-tracker.js";
 export interface CarriageRelay {
   /** The bound port the members dial (`ws://<host>:<port>`). */
   readonly port: number;
-  /** The durable relay row's verifying key, handed to dialing hearths with the URL. */
+  /** The durable relay record's verifying key, handed to dialing hearths with the URL. */
   readonly gatePubKey: string;
   /** The `cid → holders` hint index the Nexus discovers sealed bodies through (secret-free, plaintext-blind). */
   readonly tracker: BagTracker;

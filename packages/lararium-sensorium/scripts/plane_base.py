@@ -11,11 +11,11 @@ different things, and every cross-plane instrument compared them as though they 
                                             subset of the induced constructicon)
     persistence  id = a CLAIM cid         → one fiber per CLAIM     → a SHEAF over the CLAIM base
 
-A structure row answers "what does this SHAPE do across the corpus"; a content row answers "what does
+A structure entry answers "what does this SHAPE do across the corpus"; a content entry answers "what does
 this RECORD say". A sup-norm between them reads a distance between two different universes and returns
 a number anyway. The registry survives — it holds the truer object — so the instruments re-type to it.
 
-THE EXTENSION MAP. `lar_provenance` on a structure row lists the records exhibiting that pattern. That
+THE EXTENSION MAP. `lar_provenance` on a structure entry lists the records exhibiting that pattern. That
 list IS the cosheaf's pushforward, and `pushforward()` below is the ONLY road across the planes. It
 carries the two facts the ad-hoc crossings hid:
 
@@ -51,7 +51,7 @@ BASE_CLAIM = "claim"        # a testimony claim cid — what a CLAIM asserts
 
 BASES = (BASE_RECORD, BASE_PATTERN, BASE_TEMPLATE, BASE_CLAIM)
 
-#: Which base each durable plane's row ids ACTUALLY key on, read off the writers:
+#: Which base each durable plane's entry ids ACTUALLY key on, read off the writers:
 #: content_io/form_store store by cid · structurepalace_io stores by structural hash ·
 #: persistence_io stores by claim_cid. A plane not listed here has no declared base and no
 #: instrument may read it cross-plane.
@@ -62,7 +62,7 @@ PLANE_BASE = {
     "persistence": BASE_CLAIM,
 }
 
-#: The planes whose rows need the pushforward before any record-base instrument may read them.
+#: The planes whose entries need the pushforward before any record-base instrument may read them.
 COSHEAF_PLANES = tuple(p for p, b in PLANE_BASE.items() if b != BASE_RECORD)
 
 
@@ -78,7 +78,7 @@ class BaseMismatch(TypeError):
 class Section:
     """One plane's reading, stamped with the base it stands over and how it got there.
 
-    `origin` reads as testimony, never decoration: a section minted straight off a plane whose rows
+    `origin` reads as testimony, never decoration: a section minted straight off a plane whose entries
     key on this base says "native"; a section carried across by the extension map says
     "pushforward:lar_provenance" and names its combine. An instrument may therefore assert not just
     THAT the bases agree but that a pattern plane earned its record-base reading honestly."""

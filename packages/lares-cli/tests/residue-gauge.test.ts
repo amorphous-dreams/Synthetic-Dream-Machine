@@ -3,7 +3,7 @@
  *
  * Act 1: every write a summoned stream makes (msg, put, ah) stamps its lane and lands a byte tally in the herm's working layer.
  * Act 4: the operator's own hand (no summons) never enters a tally.
- * Act 2: the final hum reads the tally and the lane's touched rows, writes one ratio record per lane per crest.
+ * Act 2: the final hum reads the tally and the lane's touched entries, writes one ratio record per lane per crest.
  * Act 3: the herm shows the ratio across lanes and crests.
  */
 import { describe, expect, test } from "vitest";
@@ -35,7 +35,7 @@ describe("act 1: a summoned write stamps its lane and carries its bytes", () => 
   test("RED: a summoned process tallies under its summons' pet", async () => {
     expect((await callPlan(parseArgs(["msg", "note=n"]), sources("braid#1"))).tally?.lane).toBe("braid");
   });
-  test("RED: the tally's own rows never tally (no loop through the herm)", async () => {
+  test("RED: the tally's own entries never tally (no loop through the herm)", async () => {
     const plan = await callPlan(parseArgs(["put", `title=${RESIDUE_ROOT}/tally/ferry`, "text=x"]), sources(SUMMONED));
     expect(plan.tally ?? null).toBeNull();
   });
@@ -59,8 +59,8 @@ describe("act 4: the human's own hand never enters a tally", () => {
   });
 });
 
-describe("the tally row accumulates per lane", () => {
-  test("RED: each write adds its bytes and counts one write; two lanes keep two rows", async () => {
+describe("the tally entry accumulates per lane", () => {
+  test("RED: each write adds its bytes and counts one write; two lanes keep two entries", async () => {
     const house = fakeHouse();
     await tallyWrite(house, { lane: "ferry", bytes: 100 });
     await tallyWrite(house, { lane: "ferry", bytes: 40 });

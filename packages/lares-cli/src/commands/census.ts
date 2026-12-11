@@ -14,16 +14,16 @@
  * next boot's projector writes it from the records. The census names each (`owed`: carrier, bag, island) and never counts
  * it as an item, so a stop proceeds over it.
  *
- * A SAVE AT REST UNDER THE VESSEL'S KEY HAS LANDED. A held row the store reads `kept` (every content save of it rests at its
+ * A SAVE AT REST UNDER THE VESSEL'S KEY HAS LANDED. A held entry the store reads `kept` (every content save of it rests at its
  * storage key sealed under the vessel's key: sealed-pending under its face, or an unnamed push in the vessel's inbox) survives
  * the stop, and the next process carries it back into its wait. The census names it (`kept`: document, refusal, saves) and
  * never counts it as an item.
  *
- * AN UNASKED PUSH OF HEADS ALONE DROPS NO CONTENT. A `save-unnamed` row names a document no map, roster or local caller names
+ * AN UNASKED PUSH OF HEADS ALONE DROPS NO CONTENT. A `save-unnamed` entry names a document no map, roster or local caller names
  * here (sealed-doc-store, "unknown means hold"). Where the store reads it `contentFree` (every save it holds a sync state:
  * peers' heads, no change, no checkpoint), the census names it (`unasked`: document, saves, bytes, and its age in saves the
  * store took since) and never counts it as an item, so `down` stops over it naming it and the keep's manifest names it as an
- * omission. A content save of any held row that waits in memory alone counts as owed, whoever made it: an island keeps no
+ * omission. A content save of any held entry that waits in memory alone counts as owed, whoever made it: an island keeps no
  * store of its own, so no other copy answers for it.
  *
  * Two lines carry it, both read-only and neither asking custody: the custody door's `census` frame (the saves, by
@@ -49,13 +49,13 @@ export interface OwedCarrier { readonly uri: string; readonly bagId: string | nu
 /** One unnamed document whose held saves carry no content (sync states alone): its saves and bytes, and its age in saves the store took since. */
 export interface UnaskedPush { readonly documentId: string; readonly saves: number; readonly bytes: number; readonly heldAcross: number }
 
-/** One held row whose every content save rests under the vessel's key: a stop keeps it, so it counts as landed. */
-export interface KeptRow { readonly documentId: string; readonly refusal: string; readonly saves: number; readonly bagId: string | null }
+/** One held entry whose every content save rests under the vessel's key: a stop keeps it, so it counts as landed. */
+export interface KeptEntry { readonly documentId: string; readonly refusal: string; readonly saves: number; readonly bagId: string | null }
 
 /** One item a stop would drop. */
 export type CensusItem =
   | { readonly kind: "held-save"; readonly refusal: string; readonly documentId: string; readonly saves: number; readonly bagId: string | null;
-      /** How many of the row's saves also rest sealed-pending under the vessel's key: a stop keeps those. */
+      /** How many of the entry's saves also rest sealed-pending under the vessel's key: a stop keeps those. */
       readonly pending?: number;
       /** The document's unsealed saves fill their counted ceiling: a further save of it refuses (`held-bound`). */
       readonly atBound?: true }
@@ -63,14 +63,16 @@ export type CensusItem =
   | { readonly kind: "untracked"; readonly path: string; readonly bagId: string | null; readonly island: string };
 
 export interface CensusReading {
+  /** The checkout cut or fallback standing at the vessel, including any cut refusal. */
+  readonly floor?: string;
   readonly clean: boolean;
   readonly items: readonly CensusItem[];
   readonly unanswered: ReadonlyArray<{ readonly part: string; readonly why: string }>;
-  /** THE UNASKED ROWS (`save-unnamed`, sync states alone): a document waiting here for a name that holds no content, so a stop
+  /** THE UNASKED ENTRIES (`save-unnamed`, sync states alone): a document waiting here for a name that holds no content, so a stop
    *  drops no change and the census reads clean beside them (absent where none waits). */
   readonly unasked?: readonly UnaskedPush[];
-  /** THE KEPT ROWS: held saves whose content all rests under the vessel's key, so a stop keeps them (absent where none). */
-  readonly kept?: readonly KeptRow[];
+  /** THE KEPT ENTRIES: held saves whose content all rests under the vessel's key, so a stop keeps them (absent where none). */
+  readonly kept?: readonly KeptEntry[];
   /** THE OWED WRITES: carriers the projector's queue still owes a file, each record at rest in the store (absent where none). */
   readonly owed?: readonly OwedCarrier[];
   /** THE LIT SET: each face whose key stands open, each sealing its own memory under its own key (absent where none reads). */
@@ -123,12 +125,13 @@ const countOf = (v: unknown): number => (Number.isSafeInteger(v) && (v as number
 export async function readCensus(lines: CensusLines = LIVE_LINES): Promise<CensusReading> {
   const items: CensusItem[] = [];
   const unasked: UnaskedPush[] = [];
-  const kept: KeptRow[] = [];
+  const kept: KeptEntry[] = [];
   const unanswered: Array<{ part: string; why: string }> = [];
   if (!lines.socketPresent()) {
     return { clean: false, items, unanswered: [{ part: "the vessel", why: "no vessel answers on this store's socket" }] };
   }
   const custody = await lines.custody();
+  const withFloor = typeof custody?.["floor"] === "string" ? { floor: custody["floor"] } : {};
   const held = custody?.["held"];
   if (custody === null) {
     unanswered.push({ part: "the sealed rest", why: "the custody door closed with no answer" });
@@ -137,30 +140,30 @@ export async function readCensus(lines: CensusLines = LIVE_LINES): Promise<Censu
   } else if (!Array.isArray(held)) {
     unanswered.push({ part: "the sealed rest", why: `no composition sits to count its saves (the vessel stands ${String(custody["standing"] ?? "unread")})` });
   } else {
-    for (const row of held as Array<Record<string, unknown>>) {
-      const refusal = String(row["refusal"]);
-      const documentId = row["documentId"];
+    for (const entry of held as Array<Record<string, unknown>>) {
+      const refusal = String(entry["refusal"]);
+      const documentId = entry["documentId"];
       if (!HELD_REFUSAL_SET.has(refusal) || typeof documentId !== "string") {
-        unanswered.push({ part: "the sealed rest", why: "a held-save row arrived in a shape this door cannot read" });
+        unanswered.push({ part: "the sealed rest", why: "a held-save entry arrived in a shape this door cannot read" });
         continue;
       }
-      const saves = typeof row["saves"] === "number" ? row["saves"] : 1;
-      // ONLY A ROW OF SYNC STATES ALONE reads unasked; any held content save, or a row that names none, stays owed (fail closed).
-      if (refusal === UNASKED_REFUSAL && row["contentFree"] === true) {
-        unasked.push({ documentId, saves, bytes: countOf(row["bytes"]), heldAcross: countOf(row["heldAcross"]) });
+      const saves = typeof entry["saves"] === "number" ? entry["saves"] : 1;
+      // ONLY A ENTRY OF SYNC STATES ALONE reads unasked; any held content save, or an entry that names none, stays owed (fail closed).
+      if (refusal === UNASKED_REFUSAL && entry["contentFree"] === true) {
+        unasked.push({ documentId, saves, bytes: countOf(entry["bytes"]), heldAcross: countOf(entry["heldAcross"]) });
         continue;
       }
-      const pending = countOf(row["pending"]);
-      const bagId = typeof row["bagId"] === "string" ? row["bagId"] : null;
-      // A ROW THE STORE READS KEPT rests whole under the vessel's key: landed, never an item (any other shape stays owed).
-      if (row["kept"] === true && pending > 0) {
+      const pending = countOf(entry["pending"]);
+      const bagId = typeof entry["bagId"] === "string" ? entry["bagId"] : null;
+      // A ENTRY THE STORE READS KEPT rests whole under the vessel's key: landed, never an item (any other shape stays owed).
+      if (entry["kept"] === true && pending > 0) {
         kept.push({ documentId, refusal, saves, bagId });
         continue;
       }
       items.push({
         kind: "held-save", refusal, documentId, saves, bagId,
         ...(pending > 0 ? { pending } : {}),
-        ...(row["atBound"] === true ? { atBound: true as const } : {}),
+        ...(entry["atBound"] === true ? { atBound: true as const } : {}),
       });
     }
   }
@@ -168,11 +171,11 @@ export async function readCensus(lines: CensusLines = LIVE_LINES): Promise<Censu
   const facesLocked = Array.isArray(custody?.["facesLocked"]) ? (custody!["facesLocked"] as unknown[]).filter((n): n is number => Number.isSafeInteger(n)) : [];
   for (const n of facesLocked) unanswered.push({ part: `the face h${n}`, why: `h${n} stands locked; unlock it (\`lares pulama light ${n}\`), then down` });
   // Before any shore can run, the shut key and empty sealed rest prove this vessel has written nothing.
-  // A malformed custody answer, held row, or locked face still goes through the ordinary census.
+  // A malformed custody answer, held entry, or locked face still goes through the ordinary census.
   if (custody?.["op"] === "census" && custody["status"] !== "error" && custody["standing"] !== "herm"
       && custody["locked"] === true && custody["everOpened"] === false && (held === null || (Array.isArray(held) && held.length === 0))
       && facesLocked.length === 0) {
-    return { clean: true, items: [], unanswered: [], lockedSinceBoot: true };
+    return { ...withFloor, clean: true, items: [], unanswered: [], lockedSinceBoot: true };
   }
   let shore: ShoreCensus;
   try { shore = await lines.shore(); }
@@ -194,18 +197,18 @@ export async function readCensus(lines: CensusLines = LIVE_LINES): Promise<Censu
   // (`everOpened`), and it counts held saves with no key (documents and counts, never a value). A vessel that never opened, whose
   // sealed rest names no held save (or sits uncomposed, with no store to hold one), wrote nothing: no carrier queue ever ran and
   // no shore took a record. The census reads clean and says why. A door that names no `everOpened`, a key that
-  // opened and shut again, or a held row in any shape this door cannot read stays unread, and the stop asks.
+  // opened and shut again, or a held entry in any shape this door cannot read stays unread, and the stop asks.
   const sealedRestUnread = unanswered.some((u) => u.part === "the sealed rest" && !/^no composition sits/.test(u.why));
   if (lockedHearth && custody?.["everOpened"] === false && !sealedRestUnread) {
-    if (items.length === 0) return { clean: true, items, unanswered: [], lockedSinceBoot: true, ...(unasked.length > 0 ? { unasked } : {}), ...(kept.length > 0 ? { kept } : {}), ...withOwed };
+    if (items.length === 0) return { ...withFloor, clean: true, items, unanswered: [], lockedSinceBoot: true, ...(unasked.length > 0 ? { unasked } : {}), ...(kept.length > 0 ? { kept } : {}), ...withOwed };
     // HELD SAVES OVER A VESSEL THAT NEVER OPENED: the islands' `vessel-locked` refusals name no unread content (no projector ever
     // ran), so they leave the list, and the census answers its items (exit 3): the stop lists exactly what it would drop.
     const moot = (u: { readonly part: string; readonly why: string }): boolean => /\bvessel-locked\b/.test(u.why) || (u.part === "the sealed rest" && /^no composition sits/.test(u.why));
     const rest = unanswered.filter((u) => !moot(u));
-    return { clean: false, items, unanswered: rest, ...(unasked.length > 0 ? { unasked } : {}), ...(kept.length > 0 ? { kept } : {}), ...withOwed };
+    return { ...withFloor, clean: false, items, unanswered: rest, ...(unasked.length > 0 ? { unasked } : {}), ...(kept.length > 0 ? { kept } : {}), ...withOwed };
   }
   if (lockedHearth && items.length === 0) {
-    return { clean: false, items, unanswered: [{ part: "the vessel", why: VESSEL_LOCKED_CENSUS }], ...withOwed };
+    return { ...withFloor, clean: false, items, unanswered: [{ part: "the vessel", why: VESSEL_LOCKED_CENSUS }], ...withOwed };
   }
   const facesLit = Array.isArray(custody?.["facesLit"]) ? (custody!["facesLit"] as unknown[]).filter((n): n is number => Number.isSafeInteger(n)) : [];
   const worn = Number.isSafeInteger(custody?.["worn"]) ? (custody!["worn"] as number) : null;
@@ -213,15 +216,15 @@ export async function readCensus(lines: CensusLines = LIVE_LINES): Promise<Censu
     const r = d as { face?: unknown; cause?: unknown; note?: unknown };
     return Number.isSafeInteger(r.face) && typeof r.cause === "string" && typeof r.note === "string" ? [{ face: r.face as number, cause: r.cause, note: r.note }] : [];
   }) : [];
-  return { clean: items.length === 0 && unanswered.length === 0, items, unanswered, ...(facesLit.length > 0 ? { facesLit, worn } : {}), ...(facesDark.length > 0 ? { facesDark } : {}), ...(unasked.length > 0 ? { unasked } : {}), ...(kept.length > 0 ? { kept } : {}), ...withOwed };
+  return { ...withFloor, clean: items.length === 0 && unanswered.length === 0, items, unanswered, ...(facesLit.length > 0 ? { facesLit, worn } : {}), ...(facesDark.length > 0 ? { facesDark } : {}), ...(unasked.length > 0 ? { unasked } : {}), ...(kept.length > 0 ? { kept } : {}), ...withOwed };
 }
 
 /** One unasked push as one printed line: its document and count, and why a stop leaves it. Never a body. */
 export const unaskedLine = (u: UnaskedPush): string =>
   `census: unasked  doc ${u.documentId}  ${u.saves} save(s), ${u.bytes} byte(s), held across ${u.heldAcross} later save(s): sync states alone, peers' heads and no change, so a stop drops no content here`;
 
-/** One kept row as one printed line: its document and count, and why a stop keeps it. Never a body. */
-export const keptLine = (k: KeptRow): string =>
+/** One kept entry as one printed line: its document and count, and why a stop keeps it. Never a body. */
+export const keptLine = (k: KeptEntry): string =>
   `census: kept  ${k.refusal}  doc ${k.documentId}  ${k.saves} save(s)  bag ${k.bagId ?? "(none mapped)"}: at rest under the vessel's key, so a stop keeps them and the next boot carries them back`;
 
 /** One owed write as one printed line: its carrier and bag, and why a stop leaves it. */
@@ -251,11 +254,12 @@ export async function cmdCensus(args: ParsedArgs, lines: CensusLines = LIVE_LINE
     ...(code === 2 && reading.unanswered[0]?.why !== VESSEL_LOCKED_CENSUS ? { error: { code: "census-unanswered", message: reading.unanswered.map((u) => `${u.part}: ${u.why}`).join("; ") } } : {}),
     ...(code === 3 ? { error: { code: "census-items", message: `${reading.items.length} item(s) rest nowhere yet; a stop now drops them` } } : {}),
     human: () => {
+      if (reading.floor) console.log(`census: floor — ${reading.floor}`);
       // A SERVED FACE DARK HERE drops no save, so it never turns the census red; its line names the cause and the clearing act.
       for (const d of reading.facesDark ?? []) console.error(`census: ${d.note}`);
-      // AN UNASKED ROW (sync states alone) names itself and never turns the census red: it holds no content.
+      // AN UNASKED ENTRY (sync states alone) names itself and never turns the census red: it holds no content.
       for (const u of reading.unasked ?? []) console.error(unaskedLine(u));
-      // A KEPT ROW (its content at rest under the vessel's key) names itself and never turns the census red: a stop keeps it.
+      // A KEPT ENTRY (its content at rest under the vessel's key) names itself and never turns the census red: a stop keeps it.
       for (const k of reading.kept ?? []) console.error(keptLine(k));
       // AN OWED WRITE (a record at rest whose file the queue still owes) names itself and never turns the census red.
       for (const o of reading.owed ?? []) console.error(owedLine(o));

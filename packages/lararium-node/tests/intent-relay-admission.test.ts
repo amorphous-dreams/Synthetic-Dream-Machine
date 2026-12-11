@@ -16,7 +16,7 @@ async function standAndSweep(ports: Parameters<typeof intentRelayService>[0]): P
 }
 
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -40,13 +40,14 @@ import { intentRelayKeyOrMint } from "../src/intent-relay-key-store.js";
 import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
 import { direct } from "./direct-store.js";
 import { foundDirect, openTestCustody, seatSeedCharter } from "./found-route.js";
+import { readSocialBootstrap } from "../src/social-bootstrap.js";
 
 const ROOT = mkdtempSync(join(tmpdir(), "lar-relay-admission-"));
 const storage = join(ROOT, "hearth", "vessel"), genesis = join(ROOT, "genesis");
 const builtGenesis = join(new URL("../", import.meta.url).pathname, "..", "..", "genesis");
 let group = "", catalogUrl = "";
 afterAll(() => rmSync(ROOT, { recursive: true, force: true }));
-const row = (verb: Parameters<typeof storeDoorDirect>[0], args: Record<string, unknown>) => withLarRoot(ROOT, async () => { await openTestCustody(); return storeDoorDirect(verb, args, { sealHome: larSealHome(), storageDir: storage }); });
+const record = (verb: Parameters<typeof storeDoorDirect>[0], args: Record<string, unknown>) => withLarRoot(ROOT, async () => { await openTestCustody(); return storeDoorDirect(verb, args, { sealHome: larSealHome(), storageDir: storage }); });
 beforeAll(async () => {
   mkdirSync(storage, { recursive: true }); mkdirSync(genesis, { recursive: true });
   cpSync(builtGenesis, genesis, { recursive: true, filter: (src) => !src.endsWith("social-bootstrap.json") });
@@ -54,7 +55,7 @@ beforeAll(async () => {
   await withLarRoot(ROOT, () => seatSeedCharter({ name: "relay-admission" }));
   await withLarRoot(ROOT, () => direct(runFoundTheFace)({ storageDir: storage, genesisDir: genesis }));
   await withLarRoot(ROOT, async () => {
-    const packed = JSON.parse((JSON.parse(readFileSync(larBootstrapPath(), "utf8")) as { text: string }).text) as { tiddlers: Record<string, { text?: string }> };
+    const packed = ({ tiddlers: readSocialBootstrap(larBootstrapPath()) }) as { tiddlers: Record<string, { text?: string }> };
     group = Object.entries(packed.tiddlers).find(([title]) => title.startsWith(`${PERSONA_MEMBERSHIP_PREFIX}/`))![1].text!;
     const bags = personaSiblingBagIds(personaBagIdFor(group))!;
     catalogUrl = await ownedStore(storage, async (repo) => {
@@ -71,7 +72,7 @@ beforeAll(async () => {
 describe("relay admission over a founded face", () => {
   test("RED: argument substitution refuses on the face service path; CONTROL: unchanged entry lands durably and show lists its receipt", async () => {
     const seed = new Uint8Array(32).fill(37), agent = { key: await ed25519VerifyingKeyFromSeed(seed), sign: ed25519SignerFromSeed(seed) };
-    const granted = await row("intent-root", { action: "delegate", agent: agent.key, prefix: "MOVE", policy: { kind: "closed-args", args: { x: { type: "integer", oneOf: [1] } } }, until: `roster:${"c".repeat(64)}` }) as { cid: string };
+    const granted = await record("intent-root", { action: "delegate", agent: agent.key, prefix: "MOVE", policy: { kind: "closed-args", args: { x: { type: "integer", oneOf: [1] } } }, until: `roster:${"c".repeat(64)}` }) as { cid: string };
     const entry = await buildAgentIntent({ group, signer: agent, delegation: granted.cid, verb: "MOVE", args: { x: 1 }, nonce: "", audience: { mode: "every" }, verbs: faceIntentVerbs() });
     await withLarRoot(ROOT, async () => {
       await openTestCustody(); await intentRelayKeyOrMint();
@@ -99,16 +100,16 @@ describe("relay admission over a founded face", () => {
         } finally { service.close(); gate.close(); await new Promise<void>((resolve) => http.close(() => resolve())); flush.mockRestore(); }
       });
     });
-    const shown = await row("intent-show", {}) as { delegations: unknown[]; rows: Array<{ admissions: Array<{ cid: string; relay: string }> }> };
+    const shown = await record("intent-show", {}) as { delegations: unknown[]; entries: Array<{ admissions: Array<{ cid: string; relay: string }> }> };
     expect(shown.delegations).toHaveLength(1);
-    expect(shown.rows[0]!.admissions).toEqual([expect.objectContaining({ cid: expect.any(String), relay: expect.any(String) })]);
+    expect(shown.entries[0]!.admissions).toEqual([expect.objectContaining({ cid: expect.any(String), relay: expect.any(String) })]);
   }, 240_000);
 });
 
 
 test("RED: flush failure after append reports fault and retry recovers its receipt; CONTROL: working flush admits", async () => {
   const seed = new Uint8Array(32).fill(71), agent = { key: await ed25519VerifyingKeyFromSeed(seed), sign: ed25519SignerFromSeed(seed) };
-  const grant = await row("intent-root", { action: "delegate", agent: agent.key, prefix: "MOVE", policy: { kind: "closed-args", args: { x: { type: "integer", oneOf: [1, 2] } } }, until: `roster:${"d".repeat(64)}` }) as { cid: string };
+  const grant = await record("intent-root", { action: "delegate", agent: agent.key, prefix: "MOVE", policy: { kind: "closed-args", args: { x: { type: "integer", oneOf: [1, 2] } } }, until: `roster:${"d".repeat(64)}` }) as { cid: string };
   const entry = await buildAgentIntent({ group, signer: agent, delegation: grant.cid, verb: "MOVE", args: { x: 1 }, nonce: "", audience: { mode: "every" }, verbs: faceIntentVerbs() });
   await withLarRoot(ROOT, async () => { await openTestCustody(); await intentRelayKeyOrMint(); await ownedStore(storage, async repo => {
     const loaded = await loadIntentFace(repo, catalogUrl, { group }), face = await resolveIntentRelayFace(group, { repo, catalogUrl });
@@ -132,7 +133,7 @@ test("RED: flush failure after append reports fault and retry recovers its recei
 
 test("RED: key rotation between public-key read and signing cannot produce an unverifiable receipt; CONTROL: stable key verifies", async () => {
   const seed = new Uint8Array(32).fill(72), agent = { key: await ed25519VerifyingKeyFromSeed(seed), sign: ed25519SignerFromSeed(seed) };
-  const grant = await row("intent-root", { action: "delegate", agent: agent.key, prefix: "MOVE", policy: { kind: "closed-args", args: { x: { type: "integer", oneOf: [1, 2] } } }, until: `roster:${"e".repeat(64)}` }) as { cid: string };
+  const grant = await record("intent-root", { action: "delegate", agent: agent.key, prefix: "MOVE", policy: { kind: "closed-args", args: { x: { type: "integer", oneOf: [1, 2] } } }, until: `roster:${"e".repeat(64)}` }) as { cid: string };
   const make = (x: number) => buildAgentIntent({ group, signer: agent, delegation: grant.cid, verb: "MOVE", args: { x }, nonce: "", audience: { mode: "every" }, verbs: faceIntentVerbs() });
   await withLarRoot(ROOT, async () => { await openTestCustody(); await intentRelayKeyOrMint(); await ownedStore(storage, async repo => {
     const loaded = await loadIntentFace(repo, catalogUrl, { group }), face = await resolveIntentRelayFace(group, { repo, catalogUrl });
@@ -155,7 +156,7 @@ test("RED: key rotation between public-key read and signing cannot produce an un
 
 test("RED: a held face reads a KEL that changed after signing, live, in the commit turn; CONTROL: unchanged face admits", async () => {
   const seed = new Uint8Array(32).fill(73), agent = { key: await ed25519VerifyingKeyFromSeed(seed), sign: ed25519SignerFromSeed(seed) };
-  const grant = await row("intent-root", { action: "delegate", agent: agent.key, prefix: "MOVE", policy: { kind: "closed-args", args: { x: { type: "integer", oneOf: [1, 2] } } }, until: `roster:${"f".repeat(64)}` }) as { cid: string };
+  const grant = await record("intent-root", { action: "delegate", agent: agent.key, prefix: "MOVE", policy: { kind: "closed-args", args: { x: { type: "integer", oneOf: [1, 2] } } }, until: `roster:${"f".repeat(64)}` }) as { cid: string };
   const make = (x: number) => buildAgentIntent({ group, signer: agent, delegation: grant.cid, verb: "MOVE", args: { x }, nonce: "", audience: { mode: "every" }, verbs: faceIntentVerbs() });
   await withLarRoot(ROOT, async () => { await openTestCustody(); await intentRelayKeyOrMint(); await ownedStore(storage, async repo => {
     const loaded = await loadIntentFace(repo, catalogUrl, { group }), face = await resolveIntentRelayFace(group, { repo, catalogUrl });

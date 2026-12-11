@@ -14,9 +14,9 @@
  * THE LAW BEFORE THE ACT. Two more reads ride the shim beside the memory: the law index (`lawArgv`) and the pins that head it
  * (`lawPinsArgv`), both the call door's `get filter=…` over the worn face's daemon wiki, so the session reads the house's
  * law the way it reads its working memory. The filters (`@lararium/tw5`'s `daemon-law-tiddlers`) read the pin set the wiki
- * holds (`$:/config/lares/law/pins`) and the law by address, and their canon guard keeps every row to a record a canon layer
+ * holds (`$:/config/lares/law/pins`) and the law by address, and their canon guard keeps every entry to a record a canon layer
  * answers. The block reads into every session's context, so it also prints each title only as one `lar:` address within a
- * byte cap, caps the pins it shows, and says that its rows read as data.
+ * byte cap, caps the pins it shows, and says that its entries read as data.
  *
  * WHO IS HOME. Beside the law rides the hearth roster (`rosterArgv`, the shim's `vessel roster json=true`): the worn face and who
  * holds it, the seats here by presence and far by last signed act, the lanes and the open vota, framed by provenance and weight
@@ -79,13 +79,13 @@ export function shimRunner(hookUrl) {
   return (name, argv) => (name === "menu" ? spawnRead(process.execPath, [join(hookDir, "lares-menu-read.mjs"), laresBin]) : name === "homes" ? spawnRead(process.execPath, [laresBin, ...argv]) : name === "git" ? spawnRead("git", argv) : spawnRead(shim, argv));
 }
 
-/** One page of the view: the filter door's own row ceiling, and the byte cap both the door and the render keep. */
-export const INDEX_ROWS = 32;
+/** One page of the view: the filter door's own entry ceiling, and the byte cap both the door and the render keep. */
+export const INDEX_ENTRIES = 32;
 export const INDEX_BYTES = 4096;
 /** The reads' shared budget; the harness's own timeout stays the only bound above it. */
 export const WAKE_BUDGET_MS = 12_000;
 /**
- * The rows in play: the state rows, derived by their address prefix and never listed here; a slot title (`…#/entry`)
+ * The entries in play: the state entries, derived by their address prefix and never listed here; a slot title (`…#/entry`)
  * stays out, its meme already stands in the block. A cold session reads them before the index, the handoff (where one
  * stands) first and the rest in the door's title order: the stage memes carry no `modified` field, so no sort by it
  * stands.
@@ -95,12 +95,12 @@ export const STATE_FILTER = "[lares.stage[state]!regexp[#]]";
 export const STATE_HANDOFF = `${STATE_PREFIX}handoff`;
 /**
  * The tag of the one cold-boot view (first-three-wave-map#/the-handoff-walk; road `L43`). The index lists the rest: the
- * state rows lead in their own block, so the view leaves their prefix out.
+ * state entries lead in their own block, so the view leaves their prefix out.
  */
 export const INDEX_TAG = "stage/index";
 export const INDEX_FILTER = `[tag[${INDEX_TAG}]] -[lares.stage[state]]`;
-/** The rows in play stay short: a row ceiling, a byte cap on the block, and one on each row's line. */
-export const STATE_ROWS = 8;
+/** The entries in play stay short: an entry ceiling, a byte cap on the block, and one on each entry's line. */
+export const STATE_ENTRIES = 8;
 export const STATE_BYTES = 2048;
 export const STATE_LINE_BYTES = 320;
 /**
@@ -112,13 +112,13 @@ export const STATE_LINE_BYTES = 320;
 export const LAW_PINS_TITLE = "$:/config/lares/law/pins";
 export const LAW_PINS_FILTER = "[lares.law.pins[]]";
 export const LAW_INDEX_FILTER = "[lares.law[]]";
-/** The law block: at most this many pins (the rest counted), then this many law rows; byte caps on the block, a line, a title. */
-export const LAW_PIN_ROWS = 16;
-export const LAW_ROWS = 8;
+/** The law block: at most this many pins (the rest counted), then this many law entries; byte caps on the block, a line, a title. */
+export const LAW_PIN_ENTRIES = 16;
+export const LAW_ENTRIES = 8;
 export const LAW_TITLE_BYTES = 200;
 export const LAW_BYTES = 4096;
 export const LAW_LINE_BYTES = 240;
-/** The page the law read asks: the door's row ceiling, and room for that many rows of `role` lines. */
+/** The page the law read asks: the door's entry ceiling, and room for that many entries of `role` lines. */
 const LAW_PAGE_BYTES = 16384;
 
 const CURE = "stand it with tools/lares-container.sh up";
@@ -140,21 +140,21 @@ export const observeArgv = () => ["vessel", "stand", "observe=true", "json=true"
 /** The shim's argv for one page of the memory index, read in the worn face's daemon wiki. */
 export const indexArgv = (after) => [
   "get", `filter=${INDEX_FILTER}`, "fields=title,description",
-  `limit=${INDEX_ROWS}`, `max-bytes=${INDEX_BYTES}`, "json=true", ...(after ? [`after=${after}`] : []),
+  `limit=${INDEX_ENTRIES}`, `max-bytes=${INDEX_BYTES}`, "json=true", ...(after ? [`after=${after}`] : []),
 ];
 export const attractorsArgv = () => ["get", "filter=[lares.attractors[]]", "limit=32", "json=true"];
-/** The shim's argv for the rows in play, read in the worn face's daemon wiki. */
+/** The shim's argv for the entries in play, read in the worn face's daemon wiki. */
 export const stateArgv = () => [
   "get", `filter=${STATE_FILTER}`, "fields=title,description",
-  `limit=${STATE_ROWS}`, `max-bytes=${INDEX_BYTES}`, "json=true",
+  `limit=${STATE_ENTRIES}`, `max-bytes=${INDEX_BYTES}`, "json=true",
 ];
 /** The shim's argv for one page of the law index, read in the worn face's daemon wiki: title, description and role. */
 export const lawArgv = () => [
   "get", `filter=${LAW_INDEX_FILTER}`, "fields=title,description,role",
-  `limit=${INDEX_ROWS}`, `max-bytes=${LAW_PAGE_BYTES}`, "json=true",
+  `limit=${INDEX_ENTRIES}`, `max-bytes=${LAW_PAGE_BYTES}`, "json=true",
 ];
 /** The shim's argv for the pins that stand, titles alone. */
-export const lawPinsArgv = () => ["get", `filter=${LAW_PINS_FILTER}`, `limit=${INDEX_ROWS}`, "json=true"];
+export const lawPinsArgv = () => ["get", `filter=${LAW_PINS_FILTER}`, `limit=${INDEX_ENTRIES}`, "json=true"];
 /** The host CLI's argv for the homes line. */
 export const homesArgv = () => ["home", "read", "brief=true"];
 
@@ -241,64 +241,64 @@ export function observation(result) {
   return { up, owed: false, library: up ? libraryLine(frame) : null, line: up ? JSON.stringify(frame) : `vessel down (the observation answered node.up false); ${CURE}` };
 }
 
-/** A row's line, its description cut where the line would outrun `lineCap` bytes; its address stays whole. */
-function rowLine(row, lineCap) {
-  const description = String(row?.fields?.description ?? "").replace(/\s+/g, " ").trim();
-  const line = description ? `${row.title} — ${description}` : String(row.title);
+/** An entry's line, its description cut where the line would outrun `lineCap` bytes; its address stays whole. */
+function entryLine(entry, lineCap) {
+  const description = String(entry?.fields?.description ?? "").replace(/\s+/g, " ").trim();
+  const line = description ? `${entry.title} — ${description}` : String(entry.title);
   if (bytes(line) <= lineCap) return line;
-  const room = Math.max(0, lineCap - bytes(`${row.title} — …`));
-  return `${row.title} — ${Buffer.from(description, "utf8").subarray(0, room).toString("utf8").replace(/\uFFFD+$/, "")}…`;
+  const room = Math.max(0, lineCap - bytes(`${entry.title} — …`));
+  return `${entry.title} — ${Buffer.from(description, "utf8").subarray(0, room).toString("utf8").replace(/\uFFFD+$/, "")}…`;
 }
 
 /**
- * One block of rows for one page the filter door answered: a count line, one line per row, and one line naming the call
- * that reads further. The block keeps `cap` bytes of rows: a row past the cap leaves, by count, and a row whose own
+ * One block of entries for one page the filter door answered: a count line, one line per entry, and one line naming the call
+ * that reads further. The block keeps `cap` bytes of entries: an entry past the cap leaves, by count, and an entry whose own
  * line outruns the cap alone shows with its description cut.
  */
-function renderRows(answer, { head: label, filter, cap, lineCap = cap, rows: order = (rows) => rows, empty }) {
+function renderEntries(answer, { head: label, filter, cap, lineCap = cap, entries: order = (entries) => entries, empty }) {
   const data = answer?.data ?? {};
-  const rows = order(Array.isArray(data.rows) ? data.rows : (Array.isArray(data.titles) ? data.titles.map((title) => ({ title, fields: {} })) : []));
-  const total = typeof data.total === "number" ? data.total : rows.length;
+  const entries = order(Array.isArray(data.entries) ? data.entries : (Array.isArray(data.titles) ? data.titles.map((title) => ({ title, fields: {} })) : []));
+  const total = typeof data.total === "number" ? data.total : entries.length;
   const view = viewOf(filter);
-  if (total === 0 && rows.length === 0) return empty(view);
+  if (total === 0 && entries.length === 0) return empty(view);
   const lines = [];
   let size = 0;
-  for (const row of rows) {
-    let line = rowLine(row, lineCap);
+  for (const entry of entries) {
+    let line = entryLine(entry, lineCap);
     if (size + bytes(line) + 1 > cap) {
       if (lines.length > 0) break;
-      // The first row alone outruns the cap: its description gives way, its address stays whole.
-      line = rowLine(row, cap - 1);
+      // The first entry alone outruns the cap: its description gives way, its address stays whole.
+      line = entryLine(entry, cap - 1);
     }
     lines.push(line);
     size += bytes(line) + 1;
   }
-  const head = `${label}: ${total} rows${lines.length < total ? ` (${lines.length} shown)` : ""}`;
-  const cut = lines.length < rows.length;
+  const head = `${label}: ${total} entries${lines.length < total ? ` (${lines.length} shown)` : ""}`;
+  const cut = lines.length < entries.length;
   const next = typeof data.next === "string" && data.next !== "" ? data.next : null;
-  // A cursor names the page behind the door's own page; a render cut drops rows inside that page, so it names the view whole.
+  // A cursor names the page behind the door's own page; a render cut drops entries inside that page, so it names the view whole.
   const further = cut
-    ? `cut at the wake's byte cap after ${lines.length} of ${total} rows; read the whole view: ${view})`
+    ? `cut at the wake's byte cap after ${lines.length} of ${total} entries; read the whole view: ${view})`
     : next
       ? `read further: ${view}, after="${next}")`
-      : `read a row: get(title=<title>, recipe="default", aperture="arc"); the same view: ${view})`;
+      : `read an entry: get(title=<title>, recipe="default", aperture="arc"); the same view: ${view})`;
   return [head, ...lines, further].join("\n");
 }
 
 /** The index block for one page the filter door answered. */
 export function renderIndex(answer, cap = INDEX_BYTES) {
-  return renderRows(answer, {
+  return renderEntries(answer, {
     head: "Lares memory index", filter: INDEX_FILTER, cap,
-    empty: (view) => `Lares memory index: 0 rows\nno row carries the tag ${INDEX_TAG} in the worn face's daemon wiki; the view: ${view})`,
+    empty: (view) => `Lares memory index: 0 entries\nno entry carries the tag ${INDEX_TAG} in the worn face's daemon wiki; the view: ${view})`,
   });
 }
 
-/** The rows-in-play block: the handoff row first where one stands, the rest in the door's own order. */
+/** The entries-in-play block: the handoff entry first where one stands, the rest in the door's own order. */
 export function renderState(answer, cap = STATE_BYTES) {
-  return renderRows(answer, {
+  return renderEntries(answer, {
     head: "Lares working memories on the stage (start here)", filter: STATE_FILTER, cap, lineCap: STATE_LINE_BYTES,
-    rows: (rows) => [...rows.filter((r) => r?.title === STATE_HANDOFF), ...rows.filter((r) => r?.title !== STATE_HANDOFF)],
-    empty: (view) => `Lares working memories on the stage: no row stands under ${STATE_PREFIX} in the worn face's daemon wiki; the view: ${view})`,
+    entries: (entries) => [...entries.filter((r) => r?.title === STATE_HANDOFF), ...entries.filter((r) => r?.title !== STATE_HANDOFF)],
+    empty: (view) => `Lares working memories on the stage: no entry stands under ${STATE_PREFIX} in the worn face's daemon wiki; the view: ${view})`,
   });
 }
 
@@ -317,7 +317,7 @@ function filterAnswer(result) {
   return { answer };
 }
 
-/** The rows-in-play read's lines: the block where the door answered a page, else `Lares rows in play unread: <cause>` with the view. */
+/** The entries-in-play read's lines: the block where the door answered a page, else `Lares entries in play unread: <cause>` with the view. */
 export function stateLines(result) {
   const { fault, answer } = filterAnswer(result);
   return fault ? `Lares working memories on the stage unread: ${fault}; the view: ${viewOf(STATE_FILTER)})` : renderState(answer);
@@ -332,32 +332,32 @@ export function indexLines(result) {
 const LAW_VIEW = `${viewOf(LAW_INDEX_FILTER).replace('"fields": "title,description"', '"fields": "title,description,role"')})`;
 const LAW_FURTHER = `read the rest: act(address="lar:///engine.law.indexes", args={"after": <next>}) or lares law index all=true; the filter: ${LAW_VIEW}; pin or unpin: act(address="lar:///engine.law.pins", args={"uri": <title>}) · act(address="lar:///engine.law.unpins", args={"uri": <title>}) (lares law pin|unpin <uri>)`;
 
-/** The line that frames the rows by provenance and weight: canon grounds each one, the five tools turn it, and both hands hold the frame. */
-export const LAW_WEIGHT_LINE = "these rows come from canon, the house's settled ground (🜃); read one whole (get(title=<title>, recipe=\"default\", aperture=\"arc\")) and turn it through the five tools beside the live work; operator and node hold the frame together";
+/** The line that frames the entries by provenance and weight: canon grounds each one, the five tools turn it, and both hands hold the frame. */
+export const LAW_WEIGHT_LINE = "these entries come from canon, the house's settled ground (🜃); read one whole (get(title=<title>, recipe=\"default\", aperture=\"arc\")) and turn it through the five tools beside the live work; operator and node hold the frame together";
 /** A title prints only as one `lar:` address with no whitespace, within its byte cap. */
 const printableTitle = (title) => typeof title === "string" && /^lar:\/\/\/\S+$/.test(title) && bytes(title) <= LAW_TITLE_BYTES;
 
 /**
- * The law block: the standing pins (marked, at most `LAW_PIN_ROWS`, the rest counted), then the first `LAW_ROWS` law rows
+ * The law block: the standing pins (marked, at most `LAW_PIN_ENTRIES`, the rest counted), then the first `LAW_ENTRIES` law entries
  * the pins leave out, each with its description or role, and the calls that read the rest. `pinsAnswer` names the pins;
- * where it stands unread the block marks none and shows `LAW_ROWS` rows. A title that reads as no single `lar:` address,
+ * where it stands unread the block marks none and shows `LAW_ENTRIES` entries. A title that reads as no single `lar:` address,
  * or outruns its byte cap, never prints, whatever the door answered.
  */
 export function renderLaw(answer, pinsAnswer = null, cap = LAW_BYTES) {
   const data = answer?.data ?? {};
-  const rows = (Array.isArray(data.rows) ? data.rows : []).filter((row) => printableTitle(row?.title));
-  const total = typeof data.total === "number" ? data.total : rows.length;
+  const entries = (Array.isArray(data.entries) ? data.entries : []).filter((entry) => printableTitle(entry?.title));
+  const total = typeof data.total === "number" ? data.total : entries.length;
   const pinned = new Set(Array.isArray(pinsAnswer?.data?.titles) ? pinsAnswer.data.titles : []);
-  if (total === 0 && rows.length === 0) {
-    return `Lares law (pinned first): 0 rows; no canon law answers in the worn face's daemon wiki (its pin set: ${LAW_PINS_TITLE}); the view: ${LAW_VIEW}`;
+  if (total === 0 && entries.length === 0) {
+    return `Lares law (pinned first): 0 entries; no canon law answers in the worn face's daemon wiki (its pin set: ${LAW_PINS_TITLE}); the view: ${LAW_VIEW}`;
   }
   let pins = 0;
-  while (pins < rows.length && pinned.has(rows[pins]?.title)) pins++;
-  const shownPins = Math.min(pins, LAW_PIN_ROWS);
-  const lineOf = (row, mark) => {
-    const fields = row?.fields ?? {};
-    const one = { title: row.title, fields: { description: String(fields.description ?? "").trim() || String(fields.role ?? "") } };
-    return `${mark} ${rowLine(one, LAW_LINE_BYTES)}`;
+  while (pins < entries.length && pinned.has(entries[pins]?.title)) pins++;
+  const shownPins = Math.min(pins, LAW_PIN_ENTRIES);
+  const lineOf = (entry, mark) => {
+    const fields = entry?.fields ?? {};
+    const one = { title: entry.title, fields: { description: String(fields.description ?? "").trim() || String(fields.role ?? "") } };
+    return `${mark} ${entryLine(one, LAW_LINE_BYTES)}`;
   };
   const lines = [];
   let size = 0;
@@ -368,11 +368,11 @@ export function renderLaw(answer, pinsAnswer = null, cap = LAW_BYTES) {
     return true;
   };
   let printed = 0;
-  for (const row of rows.slice(0, shownPins)) { if (!push(lineOf(row, "📌"))) break; printed++; }
+  for (const entry of entries.slice(0, shownPins)) { if (!push(lineOf(entry, "📌"))) break; printed++; }
   if (pins > printed) push(`📌 +${pins - printed} more pinned (lares law index, act(address="lar:///engine.law.indexes"))`);
   let shown = printed;
-  for (const row of rows.slice(pins, pins + LAW_ROWS)) { if (!push(lineOf(row, "  "))) break; shown++; }
-  return [`Lares law (pinned first): ${pins} pinned · ${total} rows${shown < total ? ` (${shown} shown)` : ""}`, LAW_WEIGHT_LINE, ...lines, LAW_FURTHER].join("\n");
+  for (const entry of entries.slice(pins, pins + LAW_ENTRIES)) { if (!push(lineOf(entry, "  "))) break; shown++; }
+  return [`Lares law (pinned first): ${pins} pinned · ${total} entries${shown < total ? ` (${shown} shown)` : ""}`, LAW_WEIGHT_LINE, ...lines, LAW_FURTHER].join("\n");
 }
 
 /** The law reads' lines: the block where the door answered a page, else `Lares law unread: <cause>` with the view. */
@@ -389,12 +389,12 @@ export function lawLines(result, pinsResult = null) {
  * seats in their two grains, the lanes and the open vota, within a byte cap; a vessel that answers no "up" skips it quietly.
  */
 export const ROSTER_BYTES = 2048;
-export const ROSTER_ROWS = 8;
+export const ROSTER_ENTRIES = 8;
 export const rosterArgv = () => ["vessel", "roster", "json=true"];
 const ROSTER_FURTHER = "read it whole: act(address=\"lar:///face.roster.reads\") or lares vessel roster";
-/** The line that frames the rows by provenance and weight: the vessel's own live reading, turned through the five tools. */
+/** The line that frames the entries by provenance and weight: the vessel's own live reading, turned through the five tools. */
 export const ROSTER_WEIGHT_LINE =
-  "these rows come from this vessel's own live reading: a seat here stands by the kernel's hold on its socket, a far seat by its signature on the face intent plane; " +
+  "these entries come from this vessel's own live reading: a seat here stands by the kernel's hold on its socket, a far seat by its signature on the face intent plane; " +
   "turn them through the five tools (🜁 verify a claim before you lean on it, 🜄 weigh who stands with whom against the live work) and hold the operator's seat as an equal; operator and node hold the frame together";
 const TOKEN = /^[a-z0-9][a-z0-9:._-]{0,63}$/;
 const tok = (v) => (typeof v === "string" && TOKEN.test(v) ? v : "?");
@@ -404,14 +404,14 @@ const face = (v) => (Number.isSafeInteger(v) && v >= 0 ? `h${v}` : "h?");
 const kindOf = (s) => (s?.kind === "ai" ? `an AI seat (${tok(s.hand)})` : `a hand (${tok(s.hand)})`);
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
-/** One roster row's line, either grain, in plain words. */
+/** One roster entry's line, either grain, in plain words. */
 function rosterSeatLine(s) {
   if (s?.grain === "local") return `${seatId(s.seat)}  ${face(s.face)}  ${kindOf(s)}, here by presence`;
   const heard = (Array.isArray(s?.lastHeard) ? s.lastHeard : []).map((t) => `${tok(t?.entry)} ${hexOf(t?.cid)}`).join(", ") || "no act";
   return `${seatId(s?.seat)}  ${face(s?.face)}  ${s?.self ? "this vessel's own atom, " : ""}last heard at ${heard} (${tok(s?.standing)})`;
 }
 
-/** The roster block from the shim's JSON answer: count line, weight line, rotation, rows within the cap, the gap, and where to read on. */
+/** The roster block from the shim's JSON answer: count line, weight line, rotation, entries within the cap, the gap, and where to read on. */
 export function renderRoster(answer, cap = ROSTER_BYTES) {
   const r = answer?.data ?? {};
   const counts = r.counts ?? {};
@@ -422,7 +422,7 @@ export function renderRoster(answer, cap = ROSTER_BYTES) {
   const holders = Array.isArray(rot.holders) ? rot.holders : [];
   const held = !Number.isSafeInteger(rot.worn) ? "" : holders.length > 0 ? `, held by ${holders.map(byId).join(" and ")}` : ", and no session holds it now";
   const other = (Array.isArray(rot.underOther) ? rot.underOther : []).map((o) => `; ${seatId(o?.seat)} acts under ${face(o?.face)}`).join("");
-  const rows = [
+  const entries = [
     ...seats.map((s) => `${s?.grain === "local" ? "here" : "far "}  ${rosterSeatLine(s)}`),
     ...(Array.isArray(r.lanes) ? r.lanes : []).map((l) => `lane  ${face(l?.face)} ${tok(l?.verb)} (intent ${hexOf(l?.intent)}): claimed by ${hexOf(l?.claimant)}`),
     ...(Array.isArray(r.vota) ? r.vota : []).map((v) => `votum ${face(v?.face)} ${tok(v?.verb)} (intent ${hexOf(v?.intent)}): waits on ${v?.waitsOn === "answer" ? "an answer" : v?.waitsOn === "frontier" ? "a frontier this vessel does not hold" : `an outcome, ${v?.owedBy ? `owed by ${hexOf(v.owedBy)}` : "unclaimed"}`}`),
@@ -430,15 +430,15 @@ export function renderRoster(answer, cap = ROSTER_BYTES) {
   ];
   const lines = [];
   let size = 0;
-  for (const row of rows) {
-    if (lines.length >= ROSTER_ROWS || size + bytes(row) + 1 > cap) break;
-    lines.push(row);
-    size += bytes(row) + 1;
+  for (const entry of entries) {
+    if (lines.length >= ROSTER_ENTRIES || size + bytes(entry) + 1 > cap) break;
+    lines.push(entry);
+    size += bytes(entry) + 1;
   }
-  const cut = lines.length < rows.length ? [`cut at the wake's cap after ${lines.length} of ${rows.length} rows`] : [];
-  // The rows the vessel itself left out (each face keeps eight per list), counted in the body it answered.
+  const cut = lines.length < entries.length ? [`cut at the wake's cap after ${lines.length} of ${entries.length} entries`] : [];
+  // The entries the vessel itself left out (each face keeps eight per list), counted in the body it answered.
   const left = ["local", "far", "lanes", "vota"].reduce((n, k) => n + (Number.isSafeInteger(r.more?.[k]) && r.more[k] > 0 ? r.more[k] : 0), 0);
-  if (left > 0) cut.push(`+${left} more rows the vessel left out (each face keeps 8 per list)`);
+  if (left > 0) cut.push(`+${left} more entries the vessel left out (each face keeps 8 per list)`);
   return [
     `Lares hearth (who is home): ${count(Number(counts.local ?? 0), "seat", "seats")} here · ${Number(counts.far ?? 0)} heard from afar · ${count(Number(counts.lanes ?? 0), "lane", "lanes")} · ${count(Number(counts.vota ?? 0), "open votum", "open vota")}`,
     ROSTER_WEIGHT_LINE,
@@ -609,11 +609,11 @@ function underBudget(budgetMs) {
 }
 
 /**
- * The SessionStart context: the vessel's frame, the homes line, the rows in play (the state rows, handoff first), the
+ * The SessionStart context: the vessel's frame, the homes line, the entries in play (the state entries, handoff first), the
  * law (pinned first), then the memory index, on every wake. The reads start together. A vessel that answers anything but up stops the memory
  * reads, and the wake says once that it skipped them.
  */
-// `source` (startup, resume, clear, compact) changes nothing the wake reads: every wake leads with the rows in play.
+// `source` (startup, resume, clear, compact) changes nothing the wake reads: every wake leads with the entries in play.
 export async function wake({ run, budgetMs = WAKE_BUDGET_MS, source: _source = "", keepWorkspace = null, workspaces = [], treeStands = () => true }) {
   const reads = { observe: run("observe", observeArgv()), index: run("index", indexArgv()), homes: run("homes", homesArgv()) };
   // The optional reads: a runner that answers none leaves their lines out.
@@ -705,7 +705,7 @@ export async function wake({ run, budgetMs = WAKE_BUDGET_MS, source: _source = "
 
 /**
  * The PreCompact text: Claude Code appends a PreCompact hook's stdout to the compaction's instructions, so this hands
- * the summary the addresses to keep. The rows in play and the index ride the same door and the same budget; a fault
+ * the summary the addresses to keep. The entries in play and the index ride the same door and the same budget; a fault
  * names its cause and the other read rides on.
  */
 export async function compactCarry({ run, budgetMs = WAKE_BUDGET_MS }) {

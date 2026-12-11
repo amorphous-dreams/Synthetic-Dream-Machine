@@ -4,7 +4,7 @@
  * A dyad names neither a place nor a person: it names ONE HUMAN'S RELATIONSHIP WITH ONE DEVICE, and that device
  * meets the face through its ATOM alone. The atom is a random key that mints when the device joins the group, rests
  * in that face's own custody on that vessel, and derives from no device seed. The place key stands in no face
- * relation, so the dyad has ONE end: the atom's DID. The vessel's own list of its atoms is a local custody row and
+ * relation, so the dyad has ONE end: the atom's DID. The vessel's own list of its atoms is a local custody record and
  * rides no wire or board.
  *
  * THE ATOM STAYS LOCAL. Every atom reads UNIQUE at the infra layer: it never spans devices, so no infra-layer key

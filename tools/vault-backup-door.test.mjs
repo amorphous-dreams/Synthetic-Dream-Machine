@@ -162,7 +162,7 @@ test("a standing vessel cuts one face's backup bundle through its custody door",
     vessel = null;
     assert.equal(everyByte(root).includes(seed), false, "no file under the root holds the root's seed in the clear");
     assert.equal(everyByte(root).includes(Buffer.from(key.bundleKey).toString("hex")), false, "no file under the root holds the bundle key");
-    // The cut left no private file outside the carrier table, and no row at fault.
+    // The cut left no private file outside the carrier table, and no record at fault.
     assert.deepEqual(custodyBreaches(custodyReading(root)), [], "the vessel that cut holds no private file outside the carrier table");
   } finally {
     await vessel?.stop();

@@ -20,7 +20,7 @@ export async function promoteCommand(request: PromoteCommandRequest, deps: Promo
   if (action === "drop") return (await door.unpromote({ digest })) ?? {};
   if (action === "orphan") return (await door.decideOrphan({ digest, decision: request.decision as "keep" | "drop" })) ?? {};
   const listing = await door.list();
-  const item = listing.waiting.find(row => row.digest === digest) ?? (action === "flag" ? listing.rows.find(row => row.digest === digest) : undefined);
+  const item = listing.waiting.find(entry => entry.digest === digest) ?? (action === "flag" ? listing.entries.find(entry => entry.digest === digest) : undefined);
   if (action === "prepare" && !item) throw new PromoteRefused("promote-unknown", "no waiting item carries the digest");
   const input = { wiki, digest, title: item?.title ?? digest, classes: item?.classes ?? [], why: why! };
   return (await (action === "prepare" ? deps.boardDoor.prepare(input) : deps.boardDoor.flag(input))) ?? {};

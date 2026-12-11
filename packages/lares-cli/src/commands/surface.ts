@@ -21,11 +21,11 @@
  * a bound workspace) owns ONE disk root, and that root holds ONE git tree. A wiki several of the operator's own faces share (a
  * cabal of one) rests once, in its REALM's root, named by the realm's local pet name (operator ruling 2026-11-19): the working layer
  * mirror `realms/<realm pet name>/wikis/<slug>/`, a capability of the realm's one tree (`.git` at
- * `realms/<realm pet name>/`), or the workspace its share row names, which holds its own. `init realm=<realm pet name>` makes the
+ * `realms/<realm pet name>/`), or the workspace its share entry names, which holds its own. `init realm=<realm pet name>` makes the
  * realm's root a pool under the realm's identity (`<pet name> <folded>@realm.invalid`), never a face's, lifting any tree nested
  * below it with its history kept, and each workspace the realm's wikis bind a pool under the wiki's identity; `check` from one
  * refuses a face root inside it. A pet name binds nothing here: it is the human-scale grip on the crypto identities beneath it, so
- * the check names no pet-name row (an index file, an author, a remote); it guards crypto identity (a signing key two pools share)
+ * the check names no pet-name entry (an index file, an author, a remote); it guards crypto identity (a signing key two pools share)
  * and structure (one tree per entity root: none nested below a face or realm root, none over several; no repo over the house's
  * homes); `commit realm=<realm pet name>` stages by the synced base as the face commit does, one commit per tree.
  *
@@ -312,9 +312,9 @@ export class SurfaceRefused extends Error {
   constructor(readonly code: string, message: string) { super(`${code}: ${message}`); }
 }
 
-function pendingPaths(rows: readonly unknown[]): string[] {
-  return rows.map((row) => {
-    const path = (row as { path?: unknown } | null)?.path;
+function pendingPaths(entries: readonly unknown[]): string[] {
+  return entries.map((entry) => {
+    const path = (entry as { path?: unknown } | null)?.path;
     if (typeof path !== "string" || path === "") throw new SurfaceRefused("surface-shore-unread", "a pending removal named no path");
     return resolve(path);
   });
@@ -362,7 +362,7 @@ export function surfaceInitRealm(root: string, petName: string): SurfaceInitResu
   return byHand(() => ({ ...initRealmPool(root, petName), lifted: liftNestedTrees(root, petName) }));
 }
 
-/** Make a workspace a share row binds for one wiki (standing) a pool under the WIKI's identity (`initWorkspacePool`). */
+/** Make a workspace a share entry binds for one wiki (standing) a pool under the WIKI's identity (`initWorkspacePool`). */
 export function surfaceInitWorkspace(root: string, slug: string): SurfaceInitResult {
   return byHand(() => initWorkspacePool(root, slug));
 }
@@ -443,34 +443,34 @@ export function surfaceCheck(top: string, projections: string, config: string): 
 
 // ── the realm pool ─────────────────────────────────────────────────────────────────────────────────────────
 
-/** The share rows the house's config holds (`config/share.tid`); none where no file stands or it reads malformed. */
-export function houseShareRows(config: string): ShareEntry[] {
+/** The share entries the house's config holds (`config/share.tid`); none where no file stands or it reads malformed. */
+export function houseShareEntries(config: string): ShareEntry[] {
   try { return parseShareFile(readFileSync(join(config, SHARE_CONFIG_FILE), "utf8")); } catch { return []; }
 }
 
 /** One tree a realm's wikis rest in: the realm's own root (`kind: "realm"`, holding every wiki no workspace takes) or a workspace a
- *  share row binds for one wiki (`kind: "workspace"`), with the wiki slugs it holds. */
+ *  share entry binds for one wiki (`kind: "workspace"`), with the wiki slugs it holds. */
 export interface RealmPool { readonly kind: "realm" | "workspace"; readonly root: string; readonly slugs: readonly string[] }
 
 /**
  * THE TREES A NAMED REALM'S WIKIS REST IN: the realm's root `<root>/realms/<realm pet name>/` for every wiki its label names
- * that no workspace takes, and the workspace each share row names for its wiki (where that workspace binds here); `unlaid` names
- * each wiki of the realm's root whose folder stands nowhere yet. A pet name no label carries refuses by name; a row naming a
+ * that no workspace takes, and the workspace each share entry names for its wiki (where that workspace binds here); `unlaid` names
+ * each wiki of the realm's root whose folder stands nowhere yet. A pet name no label carries refuses by name; an entry naming a
  * workspace that binds nowhere refuses by name.
  */
 export function realmPoolsOf(doors: SurfaceDoors, petName: string): { readonly petName: string; readonly pools: readonly RealmPool[]; readonly unlaid: readonly string[] } {
   const projections = doors.projections();
   const label = findRealmLabel(projections, petName);
   if (label === null) throw new SurfaceRefused("surface-realm-unnamed", `no realm on this house wears the pet name ${JSON.stringify(petName)}: \`lares realm list\` names them`);
-  const rows = houseShareRows(doors.config());
+  const entries = houseShareEntries(doors.config());
   const at = realmPlacement(projections);
   const inRoot: string[] = [], unlaid: string[] = [];
   const workspaces: RealmPool[] = [];
   for (const { slug } of label.realms) {
-    const name = rows.find((r) => r.kind === "wiki" && r.slug === slug)?.workspace?.trim();
+    const name = entries.find((r) => r.kind === "wiki" && r.slug === slug)?.workspace?.trim();
     if (name) {
       const dir = doors.workspace(name);
-      if (dir === null) throw new SurfaceRefused("surface-realm-workspace-unbound", `the share row for "${slug}" names the workspace "${name}", and it binds no directory here: bind it (\`workspace=${name}=<dir>\` at \`up\`, or LARES_WORKSPACES)`);
+      if (dir === null) throw new SurfaceRefused("surface-realm-workspace-unbound", `the share entry for "${slug}" names the workspace "${name}", and it binds no directory here: bind it (\`workspace=${name}=<dir>\` at \`up\`, or LARES_WORKSPACES)`);
       workspaces.push({ kind: "workspace", root: dir, slugs: [slug] });
       continue;
     }
@@ -480,19 +480,19 @@ export function realmPoolsOf(doors: SurfaceDoors, petName: string): { readonly p
   return { petName: label.petName, pools: [{ kind: "realm", root: realmRoot(projections, label.petName), slugs: inRoot }, ...workspaces], unlaid };
 }
 
-/** The pool a repo top stands as: a realm root's pet name, or the wiki slug of a share row's workspace whose top stands there;
+/** The pool a repo top stands as: a realm root's pet name, or the wiki slug of a share entry's workspace whose top stands there;
  *  else null (a face pool, or no pool). */
 export function realmAt(top: string, doors: SurfaceDoors): string | null {
   const at = real(top);
   const realms = real(join(doors.projections(), REALMS_PROJECTION_DIR));
   const parts = relative(realms, at).split(sep);
   if (within(at, realms) && parts.length === 1 && parts[0] !== "") return parts[0]!;
-  for (const row of houseShareRows(doors.config())) {
-    const name = row.workspace?.trim();
-    if (row.kind !== "wiki" || !name) continue;
+  for (const entry of houseShareEntries(doors.config())) {
+    const name = entry.workspace?.trim();
+    if (entry.kind !== "wiki" || !name) continue;
     let dir: string | null = null;
     try { dir = doors.workspace(name); } catch { dir = null; }
-    if (dir !== null && real(dir) === at) return row.slug;
+    if (dir !== null && real(dir) === at) return entry.slug;
   }
   return null;
 }
@@ -502,7 +502,7 @@ export interface RealmCheck { readonly breaches: readonly SurfaceBreach[]; reado
 
 /**
  * THE REALM CHECK over the realm pool `name` (a realm root, or a workspace) whose top stands at `top`. Beside the pool check's
- * house-wide rows (no repo at the house root or config/, no house face root inside, no tree nested below an entity root), it refuses a
+ * house-wide entries (no repo at the house root or config/, no house face root inside, no tree nested below an entity root), it refuses a
  * `faces/` folder at the pool's top or at the top of a wiki or bag folder it holds: a face root rests in its own pool, never inside a
  * realm's. A pet name binds nothing: an author naming a face, an index file and a remote on a cabal of one's realm all pass, since a
  * realm pool commits unsigned under the realm's identity and carries no crypto identity a remote could join.
@@ -526,7 +526,7 @@ export function surfaceCheckRealm(top: string, name: string, projections: string
  * counts where its working layer holds a wiki a realm label groups, where the face keeps a personal layer or a recovery folder for a
  * wiki whose working layer stands (`personal/<slug>/`, `recovery/<slug>/`, empty or not), or where the root holds its own `.git`
  * (a tree the editor's Source Control shows even before a label groups a wiki). A slug whose working layer stands nowhere names no
- * root. Workspace roots stay out: a share row binds one only where the machine names it, so `surface open` leaves them to the
+ * root. Workspace roots stay out: a share entry binds one only where the machine names it, so `surface open` leaves them to the
  * realm commands (`commit realm=`) and shows the realm trees every face reaches.
  */
 export function realmPools(projections: string, root: string): string[] {
@@ -551,7 +551,7 @@ export function realmPools(projections: string, root: string): string[] {
 /**
  * THE EDITOR `surface open` RUNS, a house setting the operator keeps: the config tiddler `$:/config/lares/surface/Editor`, whose
  * text names the command (`code-insiders`, or several words, as `flatpak run com.visualstudio.code`). It rests in the house's
- * config home beside the share rows (`<config>/surface-editor.tid`, a .tid a person edits by hand), which the host reads with the
+ * config home beside the share entries (`<config>/surface-editor.tid`, a .tid a person edits by hand), which the host reads with the
  * vessel down and a re-founding keeps. A file that holds no such tiddler, or names no command, reads what the PATH stands (`surfaceEditorOnPath`).
  */
 export const SURFACE_EDITOR_TITLE = "$:/config/lares/surface/Editor";
@@ -635,7 +635,7 @@ function changedPaths(root: string): string[] {
  *  else why not. `lone` marks a carrier the house wrote as its `.meta` alone (a pointer whose body the tier lacked). */
 type Agreement = { readonly ok: true; readonly uri: string | null; readonly lone?: true } | { readonly ok: false; readonly why: string };
 
-/** The rows a commit weighs, each list keyed by the path its agreement stands at. */
+/** The entries a commit weighs, each list keyed by the path its agreement stands at. */
 type BasesAt = ReadonlyMap<string, ReadonlyArray<{ readonly uri: string; readonly base: SyncedBase }>>;
 
 /**
@@ -686,13 +686,13 @@ function shadowAgreementAt(file: string, shadows: BasesAt, spell: (file: string)
     : { ok: false, why: "a kāpae shadow stands off the house's write of it: the bytes moved by hand" };
 }
 
-/** Fold tree rows into lists keyed by the path each agreement stands at. */
-function basesByPath(rows: ReadonlyArray<{ readonly uri: string; readonly base: SyncedBase }>): BasesAt {
+/** Fold tree entries into lists keyed by the path each agreement stands at. */
+function basesByPath(entries: ReadonlyArray<{ readonly uri: string; readonly base: SyncedBase }>): BasesAt {
   const bases = new Map<string, Array<{ uri: string; base: SyncedBase }>>();
-  for (const row of rows) {
-    const list = bases.get(row.base.path) ?? [];
-    list.push({ uri: row.uri, base: row.base });
-    bases.set(row.base.path, list);
+  for (const entry of entries) {
+    const list = bases.get(entry.base.path) ?? [];
+    list.push({ uri: entry.uri, base: entry.base });
+    bases.set(entry.base.path, list);
   }
   return bases;
 }
@@ -713,7 +713,7 @@ export const HAND_SEAM = "by-hand";
 export function surfaceCommit(root: string, tree: SyncedTree, seam: string = HAND_SEAM, spell: (file: string) => string = resolve, pending: ReadonlySet<string> = new Set()): SurfaceCommitResult {
   if (!SEAM.test(seam)) throw new SurfaceRefused("surface-seam-malformed", `a seam names one slug (a-z, 0-9, -), never ${JSON.stringify(seam)}`);
   if (!existsSync(join(root, ".git"))) throw new SurfaceRefused("surface-no-pool", `no pool stands at ${root}: run \`lares surface init\` (\`realm=<realm pet name>\` for a realm's wikis)`);
-  const bases = basesByPath(tree.rows()), shadows = basesByPath(tree.shadows().rows());
+  const bases = basesByPath(tree.entries()), shadows = basesByPath(tree.shadows().entries());
   const staged: string[] = [], apart: SurfaceApart[] = [], removed: string[] = [];
   const carriers = new Set<string>(), kapae = new Set<string>();
   const fileOf = (rel: string): string => join(root, ...rel.split("/"));
@@ -831,7 +831,7 @@ async function cmdCommit(args: ParsedArgs, doors: SurfaceDoors): Promise<number>
   const { seam } = read;
   const named = realmOption(args);
   if ("stray" in named) return refuseUsage(args, "surface commit", helpLines("surface commit"), named.stray);
-  // A realm commits each tree its wikis rest in that stands on disk (its root, and any workspace a share row binds), ONE commit
+  // A realm commits each tree its wikis rest in that stands on disk (its root, and any workspace a share entry binds), ONE commit
   // per tree; a standing root with no tree refuses.
   const face = named.realm === null ? await doors.face(args) : null;
   const roots = named.realm !== null
@@ -839,7 +839,7 @@ async function cmdCommit(args: ParsedArgs, doors: SurfaceDoors): Promise<number>
     : [faceRoot(doors.projections(), face!.petname)];
   for (const root of roots) if (!existsSync(join(root, ".git"))) throw new SurfaceRefused("surface-no-pool", `no pool stands at ${root}: run \`lares surface init\` (\`realm=<realm pet name>\` for a realm's wikis)`);
   const tree = doors.tree();
-  const bases = basesByPath(tree.rows());
+  const bases = basesByPath(tree.entries());
   const needsShore = roots.some((root) => changedPaths(root).some((rel) => {
     const content = rel.endsWith(".meta") ? rel.slice(0, -5) : rel;
     const file = join(root, ...content.split("/"));
@@ -878,7 +878,7 @@ async function cmdCommit(args: ParsedArgs, doors: SurfaceDoors): Promise<number>
 /**
  * INIT A REALM: the realm's root becomes its one pool (`.git` at `realms/<pet name>/`, every wiki folder inside a capability of that
  * tree) under the realm's identity, never a face's, lifting any tree nested below it with its history kept; each workspace a share
- * row binds for one of its wikis becomes its own pool under that wiki's identity. A wiki whose folder stands nowhere yet is named
+ * entry binds for one of its wikis becomes its own pool under that wiki's identity. A wiki whose folder stands nowhere yet is named
  * and left: the house lays it at the wiki's next mount. A realm whose root and workspaces all stand nowhere refuses by name.
  */
 async function cmdInitRealm(args: ParsedArgs, doors: SurfaceDoors, petName: string): Promise<number> {

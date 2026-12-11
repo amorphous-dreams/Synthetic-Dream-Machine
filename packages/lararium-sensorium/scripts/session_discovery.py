@@ -101,7 +101,7 @@ def discover_codex():
 
 def discover_copilot_cli():
     """Every session in the Copilot CLI's ONE global SQLite store, each filed under the wing its
-    recorded cwd names (canonical in the `sessions` row). The pointer is the store; the entry carries
+    recorded cwd names (canonical in the `sessions` record). The pointer is the store; the entry carries
     the native session selector so capture narrows to that one session."""
     out = []
     db = _COPILOT_CLI_STORE
@@ -109,10 +109,10 @@ def discover_copilot_cli():
         return out
     try:
         from copilot_sqlite_normalize import read_sessions
-        rows = read_sessions(db)
+        records = read_sessions(db)
     except Exception:  # noqa: BLE001 — a broken store reports nothing rather than a partial wing
         return out
-    for sid, cwd, _turns in rows:
+    for sid, cwd, _turns in records:
         if not sid:
             continue
         wing = wing_from_dir(cwd) if cwd else _COPILOT_UNSORTED

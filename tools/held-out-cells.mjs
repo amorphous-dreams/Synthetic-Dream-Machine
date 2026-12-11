@@ -61,16 +61,16 @@ export const budgetMinutes = (seconds) => Math.ceil((seconds * 3) / 60) + 12;
 
 /** Parse a scenario script's `--list` answer: `<name> <seconds>` per line. Throws on any other shape. */
 export function parseScenarioList(text) {
-  const rows = text.split("\n").filter((l) => l.trim() !== "").map((line) => {
+  const items = text.split("\n").filter((l) => l.trim() !== "").map((line) => {
     const m = /^([a-z0-9][a-z0-9-]*) ([1-9][0-9]*)$/.exec(line);
     if (!m) throw new Error(`held-out-cells: the scenario list line reads as no <name> <seconds>: ${JSON.stringify(line)}`);
     return { scenario: m[1], seconds: Number(m[2]) };
   });
-  if (rows.length === 0) throw new Error("held-out-cells: the scenario list names no scenario");
-  const names = rows.map((r) => r.scenario);
+  if (items.length === 0) throw new Error("held-out-cells: the scenario list names no scenario");
+  const names = items.map((r) => r.scenario);
   const twice = names.find((n, i) => names.indexOf(n) !== i);
   if (twice) throw new Error(`held-out-cells: the scenario list names "${twice}" twice`);
-  return rows;
+  return items;
 }
 
 const listScenarios = (script) => execFileSync("bash", [join(ROOT, script), "--list"], { encoding: "utf8" });
@@ -125,13 +125,13 @@ export function evaluateMerge({ cells, verdicts, head }) {
   }
   const drivers = [];
   for (const c of cells) {
-    let row = drivers.find((d) => d.driver === c.driver);
-    if (!row) drivers.push(row = { driver: c.driver, cells: 0, green: [], red: [], missing: [], seconds: 0 });
-    row.cells++;
+    let item = drivers.find((d) => d.driver === c.driver);
+    if (!item) drivers.push(item = { driver: c.driver, cells: 0, green: [], red: [], missing: [], seconds: 0 });
+    item.cells++;
     const v = byCell.get(c.cell);
     const label = c.scenario || c.cell;
-    if (!v) row.missing.push(label);
-    else { (v.ok === true && v.status === 0 ? row.green : row.red).push(label); row.seconds += Number(v.seconds) || 0; }
+    if (!v) item.missing.push(label);
+    else { (v.ok === true && v.status === 0 ? item.green : item.red).push(label); item.seconds += Number(v.seconds) || 0; }
   }
   for (const d of drivers) d.ok = d.red.length === 0 && d.missing.length === 0;
   const sum = (k) => drivers.reduce((n, d) => n + d[k].length, 0);

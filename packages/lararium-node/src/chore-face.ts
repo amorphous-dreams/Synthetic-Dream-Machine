@@ -8,8 +8,8 @@
  * as `C13` in the ONE FACE band (rank 34).
  *
  * THE GATE DENIES BY DEFAULT. Every verb reads as a chore except the ones `CHORE_FREE_VERBS` names with their reasons: the
- * reads, which keep their path, and the rows of the place, which act as the place and never as a face. A new verb stands a
- * chore until it joins the list with its reason. The face rows ride `session:act` as the session's own face, outside this gate.
+ * reads, which keep their path, and the entries of the place, which act as the place and never as a face. A new verb stands a
+ * chore until it joins the list with its reason. The face entries ride `session:act` as the session's own face, outside this gate.
  *
  */
 import { actingFaceOf, choreReceiptMark, type ChoreAsk, type ChoreReceiptMark } from "@lararium/mesh/chore-ask";
@@ -18,7 +18,7 @@ import type { Hand } from "@lararium/mesh/session-contract";
 import { STORE_DOOR_FACE_VERBS, STORE_DOOR_VERBS } from "./store-door-verbs.js";
 
 const READ = "reads and writes nothing under any face's authority";
-const PLACE = "a row of the place: acts as the place, never as a face";
+const PLACE = "an entry of the place: acts as the place, never as a face";
 
 /** The verbs a session of a face other than the mount still places, each with its reason; every other verb reads as a chore. */
 export const CHORE_FREE_VERBS: Readonly<Record<string, string>> = Object.freeze({
@@ -34,6 +34,7 @@ export const CHORE_FREE_VERBS: Readonly<Record<string, string>> = Object.freeze(
   "recall": READ, "status": READ, "rejim": READ, "worldline": READ, "worldline-compare": READ, "worldline-trajectory": READ,
   "analyze": READ, "ki": READ, "li": READ, "jing": READ, "couple-r": READ, "forecast": READ, "mismatch": READ, "flow": READ,
   "roster": READ, "inspect": READ, "residency": READ, "wiki-active": READ, "echo": READ, "ddate": READ,
+  "vessel-end": "ends a standing wait by the person's word; writes and signs nothing under any face's authority",
   ...Object.fromEntries(STORE_DOOR_VERBS.filter((verb) => !STORE_DOOR_FACE_VERBS.has(verb)).map((verb) => [verb, PLACE])),
 });
 

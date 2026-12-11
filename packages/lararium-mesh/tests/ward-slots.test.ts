@@ -1,5 +1,5 @@
 /**
- * ward-slots — the face's WARD key rests in its own slot tree, bound over human routes alone, and seals the warded rows under its
+ * ward-slots — the face's WARD key rests in its own slot tree, bound over human routes alone, and seals the warded records under its
  * own frame. A passkey is a web2.5 registry route (an authenticator vendor's PRF), so the ward binds none and opens no tree that
  * carries one, even one a hand edited. Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness#/the-ward
  */

@@ -78,7 +78,7 @@ describe("projector records the last whole carrier it read or wrote", () => {
     expect(p.pendingRemovals()[0]).toMatchObject({ bagId: BAG, uri: URI, path: s.file, base: { disk: agreed, records: agreed, observed } });
   });
 
-  test("a pending row reads a sibling's live evidence and names a retired or legacy base without inventing observation", async () => {
+  test("a pending entry reads a sibling's live evidence and names a retired or legacy base without inventing observation", async () => {
     const s = await stand(), agreed = s.hash();
     rmSync(s.file);
     await s.p.sense([URI]);

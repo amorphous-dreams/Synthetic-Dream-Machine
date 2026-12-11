@@ -3,16 +3,16 @@ import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 seatSuiteWard();
 /**
  * direct-door-face-proof — a direct store door (no vessel standing) that reads a face plane reads the face's own proof,
- * never a plane row (sealed-store#/owed, U1): a face's plane rows rest in its own catalog, sealed, which no door opens
- * without the vessel's daemon island; the floor's catalog names public rows alone.
+ * never a plane entry (sealed-store#/owed, U1): a face's plane entries rest in its own catalog, sealed, which no door opens
+ * without the vessel's daemon island; the floor's catalog names public entries alone.
  *
- *   D1 — RED: over a floor catalog naming no face row, the intent door loads the face: its intents plane is the one the
+ *   D1 — RED: over a floor catalog naming no face entry, the intent door loads the face: its intents plane is the one the
  *        face's signed plane act names, and the persona plane the founding's bootstrap names projects the face's log
- *   D2 — the direct `intent show` row answers over that floor
- *   CONTROL — a catalog row that names another intents plane than the face's signed act refuses `intent-plane-unproved`
+ *   D2 — the direct `intent show` entry answers over that floor
+ *   CONTROL — a catalog entry that names another intents plane than the face's signed act refuses `intent-plane-unproved`
  */
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { personaBagIdFor, personaSiblingBagIds } from "@lararium/mesh/persona-scope";
@@ -26,6 +26,7 @@ import { loadIntentFace } from "../src/commands/intent.js";
 import { withLarRoot } from "../../../tests/harness/with-lar-root.js";
 import { direct } from "./direct-store.js";
 import { foundDirect, openTestCustody, seatSeedCharter } from "./found-route.js";
+import { readSocialBootstrap } from "../src/social-bootstrap.js";
 
 const ROOT = mkdtempSync(join(tmpdir(), "lar-direct-face-proof-"));
 const storage = join(ROOT, "hearth", "vessel"), genesis = join(ROOT, "genesis");
@@ -39,12 +40,12 @@ beforeAll(async () => {
   await withLarRoot(ROOT, () => seatSeedCharter({ name: "direct-face-proof" }));
   await withLarRoot(ROOT, () => direct(runFoundTheFace)({ storageDir: storage, genesisDir: genesis }));
   await withLarRoot(ROOT, async () => {
-    const packed = JSON.parse((JSON.parse(readFileSync(larBootstrapPath(), "utf8")) as { text: string }).text) as { tiddlers: Record<string, { text?: string }> };
+    const packed = ({ tiddlers: readSocialBootstrap(larBootstrapPath()) }) as { tiddlers: Record<string, { text?: string }> };
     group = Object.entries(packed.tiddlers).find(([title]) => title.startsWith(`${PERSONA_MEMBERSHIP_PREFIX}/`))![1].text!;
     const bags = personaSiblingBagIds(personaBagIdFor(group))!;
     intentsUrl = packed.tiddlers[bags.intents]!.text!;
     [floorUrl, forgedUrl] = await ownedStore(storage, async (repo) => {
-      // THE FLOOR AS THE SPLIT LEAVES IT: no face row.
+      // THE FLOOR AS THE SPLIT LEAVES IT: no face entry.
       const floor = repo.create<LarDoc>({ tiddlers: {} } as unknown as LarDoc);
       const stray = repo.create<LarDoc>({ tiddlers: {} } as unknown as LarDoc);
       const forged = repo.create<LarDoc>({ tiddlers: {
@@ -57,8 +58,8 @@ beforeAll(async () => {
   });
 }, 240_000);
 
-describe("a direct store door reads the face's proof, never a plane row", () => {
-  test("D1 — RED: over a floor naming no face row, the intent door loads the face's signed intents plane", async () => {
+describe("a direct store door reads the face's proof, never a plane entry", () => {
+  test("D1 — RED: over a floor naming no face entry, the intent door loads the face's signed intents plane", async () => {
     await withLarRoot(ROOT, async () => {
       await openTestCustody();
       await ownedStore(storage, async (repo) => {
@@ -70,12 +71,12 @@ describe("a direct store door reads the face's proof, never a plane row", () => 
     });
   }, 120_000);
 
-  test("D2 — the direct intent show row answers over the floor", async () => {
+  test("D2 — the direct intent show entry answers over the floor", async () => {
     const shown = await withLarRoot(ROOT, async () => { await openTestCustody(); return storeDoorDirect("intent-show", {}, { sealHome: larSealHome(), storageDir: storage }); }) as { delegations?: unknown[] };
     expect(Array.isArray(shown.delegations)).toBe(true);
   }, 120_000);
 
-  test("CONTROL — a catalog row naming another intents plane than the face's signed act refuses intent-plane-unproved", async () => {
+  test("CONTROL — a catalog entry naming another intents plane than the face's signed act refuses intent-plane-unproved", async () => {
     await withLarRoot(ROOT, async () => {
       await openTestCustody();
       await ownedStore(storage, async (repo) => {

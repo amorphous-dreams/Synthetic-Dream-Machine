@@ -2,7 +2,7 @@
  * floor-local (3d, follow-lei S2) — THE LOCAL FLOOR. The pin grows a local form over its base: the local manifest it mounts (the
  * base's engine and canon record indexes, the adopted seed's plugins offering), the base its descent walks from, a receipt (the adopted
  * seed's CID) and the prior pin kept alive. An adopt moves forward only and never stacks on an unconfirmed one; the engine never
- * adopts here (held). A confirm lands at par; a revert lands the prior back as a forward row, never a deletion. A release accept
+ * adopts here (held). A confirm lands at par; a revert lands the prior back as a forward record, never a deletion. A release accept
  * over a local floor moves (the let-go), never reads as held.
  */
 import { describe, expect, test } from "vitest";
@@ -52,7 +52,7 @@ function portsOver(home: ReturnType<typeof memoryHome>, nexus: string = NEXUS, f
   const staged: string[] = []; const alerts: string[] = [];
   const ports: FloorPinPorts = {
     home, nexus, floorKey: () => floorKey, genesisManifest: BASE.cid, requiredBlobIds: [LARES_MEMETIC_WIKITEXT_PLUGIN_URI],
-    rows: async () => [], fetchCas: async (cid) => cas.get(cid) ?? null,
+    entries: async () => [], fetchCas: async (cid) => cas.get(cid) ?? null,
     stage: async (blobs) => { for (const b of blobs) { staged.push(b.cid); cas.set(b.cid, b.bytes); } },
     mount: { floorSwap: false, alert: (r) => { alerts.push(r.why); } },
   };
@@ -97,7 +97,7 @@ describe("the adopt decision", () => {
     expect(decideFloorAdopt({ pin: genesisPin, base: BASE.m, seed: { cid: RECEIPT, manifest: BASE.m } })).toMatchObject({ ok: true, moved: false });
   });
 
-  test("RED: confirm lands at par; revert lands the prior back as a forward row; CONTROL: neither moves a plain pin", () => {
+  test("RED: confirm lands at par; revert lands the prior back as a forward record; CONTROL: neither moves a plain pin", () => {
     const first = decideFloorAdopt({ pin: genesisPin, base: BASE.m, seed: { cid: RECEIPT, manifest: SEED.m } });
     if (!first.ok || !first.moved) throw new Error("adopt");
     const c = confirmLocalFloor(first.pin);
@@ -158,7 +158,7 @@ describe("the cold read's answers (#577, S2)", () => {
     expect(decideFloorAccept({ pin: first.pin, standing, target: releaseCid })).toMatchObject({ ok: true, moved: true });
   });
 
-  test("RED: a local row whose prior names another release reads torn", () => {
+  test("RED: a local record whose prior names another release reads torn", () => {
     const local: FloorPin = { ...genesisPin, manifest: "9".repeat(64), local: { base: BASE.cid, receipt: RECEIPT, prior: { release: "1".repeat(64), manifest: BASE.cid, base: null, receipt: null }, state: "staged" } };
     expect(readFloorPin(JSON.parse(JSON.stringify(local)), NEXUS)).toBeNull();
   });
@@ -316,5 +316,18 @@ describe("one attempt per boot, and par settles a person's staged floor (F6, F7:
     expect(claimStagedFloor(ports, genesisPin, "boot-1")).toEqual({ act: "none", mount: BASE.cid });
     expect(settleStagedFloor(ports, { source: "floor", manifest: BASE.cid }, "boot-1")).toEqual({ act: "none" });
     expect(done.changes).toBe(0);
+  });
+  test("RED (pulama-browser K5): a keeper's admitted pins serve each mount — an accept no pin admits mounts genesis and names why; null admits as it reads", async () => {
+    const accepted: FloorPin = { ...genesisPin, manifest: SEED.cid };
+    const home = homeWith(accepted);
+    const daemon = async () => ({ doc: () => home.doc() });
+    const args = (admits?: (nexus: string, manifest: string) => boolean | null) => ({ daemon, islandDoc: () => undefined, pick: { nexus: NEXUS }, ...(admits ? { admits } : {}) });
+    const info = (await import("vitest")).vi.spyOn(console, "info").mockImplementation(() => {});
+    expect(await vesselFloorCid(args() as never), "no keeper: the accept mounts").toBe(SEED.cid);
+    expect(await vesselFloorCid(args((n, m) => n === NEXUS && m === SEED.cid) as never), "an admitted pin mounts").toBe(SEED.cid);
+    expect(await vesselFloorCid(args(() => false) as never), "an unadmitted accept mounts genesis").toBeNull();
+    expect(info.mock.calls.some(([line]) => String(line).includes("floor-unadmitted"))).toBe(true);
+    expect(await vesselFloorCid(args(() => null) as never), "no admission read yet: the accept mounts").toBe(SEED.cid);
+    info.mockRestore();
   });
 });

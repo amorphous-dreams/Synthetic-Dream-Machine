@@ -236,9 +236,9 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     say("MCP get filter= pages", pages);
     expect(pages.flatMap((p) => (p.ok ? (p.data["titles"] as string[]) : []))).toEqual(cliTitles);
     expect(pages.map((p) => (p.ok ? p.data["next"] : "refused"))).toEqual([cursors[0], cursors[1], null]);
-    const rows = payload(said.results[3]);
-    say("MCP get filter= rows with named fields", rows);
-    expect(rows.ok && (rows.data["rows"] as Array<{ title: string; fields: Record<string, string> }>)[0]).toEqual({ title: uriOf(2), fields: { status: "open", tags: "memory project" } });
+    const withFields = payload(said.results[3]);
+    say("MCP get filter= tiddlers with named fields", withFields);
+    expect(withFields.ok && (withFields.data["entries"] as Array<{ title: string; fields: Record<string, string> }>)[0]).toEqual({ title: uriOf(2), fields: { status: "open", tags: "memory project" } });
     // CONTROL: a malformed filter refuses by name on both skins.
     const bad = payload(said.results[4]);
     say("MCP get filter= malformed", bad);
@@ -292,28 +292,28 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     expect(seatUnstamped(seat)).toEqual({ ok: true, data: unstamped(dataOf(cli)) });
   }, 180_000);
 
-  test("many-relate: a filter answers each row's card on both skins; one slot unfolds by its own get", async () => {
+  test("many-relate: a filter answers each tiddler's card on both skins; one slot unfolds by its own get", async () => {
     const filter = `[[${uriOf(3)}]] [[${uriOf(3)}#/why]]`;
     const cli = await lar.cli(["get", `filter=${filter}`, "mu=many-relate", ...D]);
     say("CLI get filter= mu=many-relate", dataOf(cli));
     expect(cli.code, cli.stderr).toBe(0);
-    // `mu=many-relate` reads the card depth: each row carries the has line a get answers, never the collapse lens's bytes and slots.
-    const rows = dataOf(cli)["rows"] as Array<{ title: string; has: string; bytes?: number; slots?: unknown }>;
-    expect(rows.map((r) => r.title)).toEqual([uriOf(3), `${uriOf(3)}#/why`]);
-    for (const row of rows) {
-      expect(row.has).toMatch(/^<<~ has name=`/);
-      expect(row.has).toContain(row.title);
-      expect(row.bytes, "a card row carries no collapse bytes").toBeUndefined();
-      expect(row.slots, "a card row carries no collapse slots").toBeUndefined();
+    // `mu=many-relate` reads the card depth: each tiddler carries the has line a get answers, never the collapse lens's bytes and slots.
+    const cards = dataOf(cli)["entries"] as Array<{ title: string; has: string; bytes?: number; slots?: unknown }>;
+    expect(cards.map((r) => r.title)).toEqual([uriOf(3), `${uriOf(3)}#/why`]);
+    for (const card of cards) {
+      expect(card.has).toMatch(/^<<~ has name=`/);
+      expect(card.has).toContain(card.title);
+      expect(card.bytes, "a card tiddler carries no collapse bytes").toBeUndefined();
+      expect(card.slots, "a card tiddler carries no collapse slots").toBeUndefined();
     }
-    expect(rows[0]!.has).toContain("position/root");
-    expect(rows[1]!.has).toContain("position/slot");
+    expect(cards[0]!.has).toContain("position/root");
+    expect(cards[1]!.has).toContain("position/slot");
     const meme = await lar.cli(["get", `title=${uriOf(3)}`, "mu=relate", ...D]);
     const skinny = dataOf(meme)["meme"] as { bytes: number; slots: Array<{ slot: string; bytes: number; first: string | null }> };
     expect(skinny.slots.map((x) => x.slot)).toContain("#/why");
     const unfolded = await lar.cli(["get", `title=${uriOf(3)}`, "slot=#/why", "mu=!0", ...D]);
     expect(String((dataOf(unfolded)["meme"] as { slotText?: string }).slotText)).toContain("Because walk 3 measured it.");
-    // THE SEAT'S CARD DEPTH: the seat's `get` sends the same `mu` through the same call, so it answers the same rows.
+    // THE SEAT'S CARD DEPTH: the seat's `get` sends the same `mu` through the same call, so it answers the same tiddlers.
     const seat = payload((await speak(entry, [{ name: "get", arguments: { filter, recipe: "default", mu: "many-relate" } }])).results[0]);
     say("MCP get filter= mu=many-relate", seat);
     expect(seat.ok, seat.ok ? "" : seat.said).toBe(true);
@@ -410,7 +410,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     expect(refused.code).toBe(4);
     expect(dataOf(refused)).toMatchObject({ decision: "refused", refusal: "tiddler-delete-in-a-family", tombstoned: [], consequence: { position: "root", family: uriOf(extra), refusals: [] } });
     const acts = (dataOf(refused)["consequence"] as { acts: Array<{ title: string; act: string }> }).acts;
-    expect(acts.filter((row) => row.act === "retract").map((row) => row.title)).toEqual(family);
+    expect(acts.filter((tiddler) => tiddler.act === "retract").map((tiddler) => tiddler.title)).toEqual(family);
     const slotRefused = await lar.cli(["delete", `title=${uriOf(extra)}#/why`, "family=true", ...D]);
     say("CLI delete of a called slot, family=true", slotRefused.json);
     expect(dataOf(slotRefused)).toMatchObject({ decision: "refused", refusal: "tiddler-delete-in-a-family" });

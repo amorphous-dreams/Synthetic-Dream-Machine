@@ -77,7 +77,7 @@ async function rig(boundary?: ManualBoundary, yieldHost?: () => Promise<void>) {
   adaptor.start();
   const save = vi.spyOn(adaptor, "saveTiddler");
   const unbridge = bridgeWikiToAdaptor(engine, adaptor);
-  await turns(); // settle the manual pointer setup: the shore stood its rows over the pointers at start, so they read as foam
+  await turns(); // settle the manual pointer setup: the shore stood its entries over the pointers at start, so they read as foam
   /** Resolves once the shore has heard every title since `mark` (`arrivals.length` taken before the write). The store's own event ends the wait. */
   const hearSince = (mark: number, titles: readonly string[]): Promise<void> => new Promise<void>((resolve) => {
     const check = (): void => { const seen = new Set(arrivals.slice(mark)); if (titles.every((title) => seen.has(title))) { hearers.delete(check); resolve(); } };
@@ -455,11 +455,14 @@ describe.skipIf(wikiSkip)(`wiki shore stage-one vectors${skipNote}`, () => {
     rawWiki.addEventListener = (type, fn) => { if (type === "change") delayedChange = fn; else nativeAdd(type, fn); };
     rawWiki.removeEventListener = (type, fn) => { if (type !== "change") nativeRemove(type, fn); };
     const releaseBridge = bridgeWikiToAdaptor(r.engine, r.adaptor);
-    const originalLand = (r.adaptor as unknown as { _landOne(change: unknown, handSettled?: boolean): Promise<void> })._landOne.bind(r.adaptor);
-    const drainSawHand = vi.spyOn(r.adaptor as unknown as { _landOne(change: unknown, handSettled?: boolean): Promise<void> }, "_landOne")
-      .mockImplementation(async (change, settled) => {
+    // The spy forwards EVERY argument the road threads through its own recursion (the hand settled, the dispatch heard, the cut
+    // settled): a spy that drops one re-enters the road as unheard on each pass, and the wave chases the wiki's dispatch forever.
+    type LandOne = { _landOne(...args: unknown[]): Promise<void> };
+    const originalLand = (r.adaptor as unknown as LandOne)._landOne.bind(r.adaptor);
+    const drainSawHand = vi.spyOn(r.adaptor as unknown as LandOne, "_landOne")
+      .mockImplementation(async (...args) => {
         expect(r.save, "the change bridge ran before the queued item reached the drain").not.toHaveBeenCalled();
-        return originalLand(change, settled);
+        return originalLand(...args);
       });
     const door = r.adaptor as unknown as { engineApply: (change: { title: string; record?: { tiddler?: { text?: string } } | null }) => void };
     const originalDoor = door.engineApply;

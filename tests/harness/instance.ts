@@ -45,7 +45,7 @@ import { realmPlacement } from "../../packages/lararium-node/src/realm-labels.js
 function removeStagedRoot(root: string): void {
   rmSync(root, { recursive: true, force: true, maxRetries: 8, retryDelay: 250 });
 }
-import { seedTestCustody, unlockTestCustody } from "./test-door.js";
+import { markTestScratch, seedTestCustody, unlockTestCustody } from "./test-door.js";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
@@ -130,17 +130,17 @@ export function cliFor(env: Record<string, string>): (args: readonly string[]) =
 
 /**
  * A founding seals custody from birth and gathers its human route from a TTY alone, so a scripted harness names the
- * route EXPLICITLY: before `found` it stages the scratch root and founds its custody with a fixed test
- * passphrase (`tools/seed-test-custody.mjs`, idempotent). The product carries no bypass for this.
+ * route EXPLICITLY: before `found` it stages the scratch root and its marker, and the CLI it spawns loads
+ * tools/test-ward-route.mjs, which seats the published test route on the founding's own seams. The product carries no bypass for this.
  */
-function seedCustodyFor(env: Record<string, string>, args: readonly string[]): void {
+function markScratchFor(env: Record<string, string>, args: readonly string[]): void {
   if (args[0] !== "found") return;
   const at = args.findIndex((a) => a.startsWith("root="));
   const named = at < 0 ? undefined : args[at]!.slice("root=".length);
   const root = named ?? env["LAR_ROOT"] ?? process.env["LAR_ROOT"];
   if (!root) return;
   stageGenesis(root);
-  seedTestCustody(root);
+  markTestScratch(root);   // the founding seals its own custody at birth through the harness route
 }
 
 /** The marks an AI harness sets in its shells (`HARNESS_SEAT_MARKS` in the CLI). The staged CLI stands as the operator's hand, so a run under a harness reads as CI does. */
@@ -152,7 +152,7 @@ const handEnv = (env: Record<string, string>): NodeJS.ProcessEnv => {
 };
 
 function runCli(env: Record<string, string>, args: readonly string[]): Promise<CliResult> {
-  seedCustodyFor(env, args);
+  markScratchFor(env, args);
   return new Promise((resolve) => {
     // The harness hands its staged CLI the test ward route explicitly (the product binary never answers one from a file).
     const child = spawn(process.execPath, ["--import", TEST_WARD_ROUTE, CLI_BIN, ...args], {
@@ -691,13 +691,13 @@ export async function openStagedFleet(opts: { readonly bookSlug: string; readonl
         const nym = typeof cf["nym"] === "string" ? cf["nym"] : "";
         const sig = typeof cf["carrierSig"] === "string" ? cf["carrierSig"] : "";
         if (!nym || !sig) throw new Error(`fleet: carry-for minted no seal\n${carryFor.stdout}\n${carryFor.stderr.slice(-600)}`);
-        // The carry lands WITH the place's floor pin claim and the KEL rows that fold to its head (W14): the file `carry-for` printed.
+        // The carry lands WITH the place's floor pin claim and the KEL records that fold to its head (W14): the file `carry-for` printed.
         const claimFile = join(herm.root, "floor-pin.json");
         writeFileSync(claimFile, JSON.stringify({ floorPin: cf["floorPin"], placeKel: cf["placeKel"] }), "utf8");
         const carry = await A.cli(["nexus", "carry", nym, `carrier=${sig}`, `floor-pin=${claimFile}`, "json=true"]);
         crossing.push(`A nexus carry ${nym.slice(0, 12)}… → ${carry.code}: ${carry.stdout.trim().slice(0, 160)}`);
         if (carry.code !== 0) throw new Error(`fleet: A refused the carrier seal (${carry.code})\n${carry.stderr.slice(-600)}`);
-        // `nexus carry` runs as a `nexus-contract` door row against A's standing vessel, which fires the SAME
+        // `nexus carry` runs as a `nexus-contract` door record against A's standing vessel, which fires the SAME
         // `afterRoll` hook every board write fires.
 
         // A herm dials no hearth (lar:///ha.ka.ba/lararium/node/carry-bundle): it stands once and says so on its own
@@ -787,7 +787,7 @@ export interface JoineeOptions {
 export interface FleetJoinFiles { readonly offer: string; readonly request: string; readonly answer: string }
 /**
  * A STAGED face's own device edge, COMPLETE (the root's half plus the atom's countersignature): it rests in the face's
- * identity anchors under custody (pin step 6 burned the daemon doc's singular self-edge row), read in this process under
+ * identity anchors under custody (pin step 6 burned the daemon doc's singular self-edge record), read in this process under
  * the test route, as `joinedFaceCard` reads the card. A live hearth's custody stays its operator's: the read refuses one.
  */
 export async function faceDeviceEdge(instance: Pick<LarInstance, "mode" | "root">, handleIndex = 0): Promise<DeviceDelegationTiddler> {

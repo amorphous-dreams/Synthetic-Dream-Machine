@@ -41,7 +41,7 @@ export type ScanStatus = "new" | "unchanged" | "changed" | "non-nfc" | "deleted"
 
 /** A vanished carrier the Synced tree still projects — the WIRE shape: rides an INGEST wave's
  *  `deletions[]` exactly as `resolveRenames`/`submitIngest` send it. No `file` here (§2.2) — a
- *  rename-deletion's `file` would be the NEW home a renamed row's OWN uri already names, never a
+ *  rename-deletion's `file` would be the NEW home a renamed entry's OWN uri already names, never a
  *  usable path for the VANISHED source uri this record carries, so a reader that re-stat'd it (the
  *  watcher's causal rescan) would stat the wrong file entirely. The island gate splits rename
  *  re-links from tombstones off `uri` alone. */
@@ -60,7 +60,7 @@ export interface ArmedDeletion extends PendingDeletion {
   readonly file: string;
 }
 
-export interface ScanRow {
+export interface ScanEntry {
   readonly file:       string;
   readonly uri:        string;
   readonly text:       string;
@@ -84,8 +84,8 @@ export interface ScanRow {
    *  the carrier so the island keeps the sidecar's fields across a body edit.
    *  Absent for a self-contained filetype (`.mem`/`.tid`) or no sidecar. */
   readonly meta?:      string;
-  /** R2 — set on a `renamed` row: the VANISHED source URI whose byte-identical
-   *  observation this carrier re-homes. The row rides as an ADD (so the island
+  /** R2 — set on a `renamed` entry: the VANISHED source URI whose byte-identical
+   *  observation this carrier re-homes. The entry rides as an ADD (so the island
    *  re-links records change-id-preserving, `pairRenames`), the source rides
    *  the wave as a rename-deletion, and the CLI moves the observation post-confirm. */
   readonly renameFrom?: string;
@@ -110,7 +110,7 @@ export function carriedBasesOf(uri: string, bases: Readonly<Record<string, strin
   };
 }
 
-/** A file a scan read no carrier from, and why: every file a scan lists lands as a row, a shadow, or one of these. */
+/** A file a scan read no carrier from, and why: every file a scan lists lands as an entry, a shadow, or one of these. */
 export interface ScanSkip {
   readonly file: string;
   readonly why:  string;
@@ -122,18 +122,18 @@ export function skipLines(skipped: readonly ScanSkip[]): string[] {
 }
 
 export interface ScanResult {
-  readonly rows:    ScanRow[];
+  readonly entries:    ScanEntry[];
   /** NO SILENT SKIPS: each file the scan read no carrier from, named with why. Over a source holding no kāpae shadow,
-   *  `skipped.length + rows.length` equals the files the scan was handed (a shadow speaks in `shadows` or
+   *  `skipped.length + entries.length` equals the files the scan was handed (a shadow speaks in `shadows` or
    *  `refusedShadows`, and a carrier its own shadow stands beside rides out under that shadow's raise). */
   readonly skipped: ScanSkip[];
-  /** R2 — the rename-deletions a FULL scan discovered (each `renamed` row's gone
+  /** R2 — the rename-deletions a FULL scan discovered (each `renamed` entry's gone
    *  source), threaded into the INGEST wave's `deletions[]` so the island pairs
    *  them and re-homes records. Absent on a partial (watcher) scan, which pairs
    *  its own vanished set by content (`pairedDeletions`). */
   readonly renameDeletions?: PendingDeletion[];
   /** THE KĀPAE THE SOURCE SPEAKS: each title a shadow file (`<stem>.kapae`) names, where its bytes prove a
-   *  raise and agree with the title its siting derives. The wave raises a kāpae over each, and no row
+   *  raise and agree with the title its siting derives. The wave raises a kāpae over each, and no entry
    *  carries a shadowed title (remove-wins inside one export). Absent where the source holds no shadow. */
   readonly shadows?: string[];
   /** The shadow files that proved no kāpae, each with the refusal that names why. */
@@ -199,7 +199,7 @@ export function listSourceFiles(source: string): string[] | null {
 
 /** Derive a file's carrier-root URI for one mirror plane (bags/ canon vs
  *  wikis/ working write-layer). The watcher and CLI both feed a source; this
- *  names which address reverse-derivation a row carries. A file no rule reads answers null, or `{ why }` naming the reason
+ *  names which address reverse-derivation an entry carries. A file no rule reads answers null, or `{ why }` naming the reason
  *  the scan's skip carries (a bare null reads "no address derives"). */
 export type FileToUriFn = (root: string, file: string) => string | null | { readonly why: string };
 
@@ -305,7 +305,7 @@ export function scanFiles(
   /** HEAD's words for a file with no synced base (`poolHeads`): absent, no git history stands in for a base. */
   heads?: BaseFromGit,
 ): ScanResult {
-  const rows: ScanRow[] = [];
+  const entries: ScanEntry[] = [];
   const skipped: ScanSkip[] = [];
   const shadows = new Set<string>();
   const refusedShadows: Array<{ file: string; refusal: string }> = [];
@@ -334,7 +334,7 @@ export function scanFiles(
       // vanished paths; it tombstones none and hands each to the vessel's shore, where it stands pending
       // until a person answers). A gone path that holds no base skips: no agreement ever stood there.
       const goneSynced = tree.baseAt(syncedTreeKey(toBag, uri), file)?.disk ?? null;
-      if (goneSynced !== null) rows.push({ file, uri, text: "", diskHash: "", syncedHash: goneSynced, status: "deleted", ext });
+      if (goneSynced !== null) entries.push({ file, uri, text: "", diskHash: "", syncedHash: goneSynced, status: "deleted", ext });
       else skipped.push({ file, why: "gone from disk, and no base ever stood at its path" });
       continue;
     }
@@ -342,7 +342,7 @@ export function scanFiles(
     // TEXT bytes first walk in HERE; non-NFC refuses loudly, never enters. A binary
     // carrier rides base64 (pure ASCII), so the NFC law does not touch it.
     if (!binary && text !== text.normalize("NFC")) {
-      rows.push({ file, uri, text, diskHash: "", syncedHash: null, status: "non-nfc", ext });
+      entries.push({ file, uri, text, diskHash: "", syncedHash: null, status: "non-nfc", ext });
       continue;
     }
     // Pair a `.meta` sidecar sitting beside a content file — its fields ride WITH
@@ -374,26 +374,26 @@ export function scanFiles(
       base === null ? "new" : digestsEqual(diskHash, base.disk) ? "unchanged" : "changed";
     const syncedHash = base?.disk ?? null;
     const syncedRecordsHash = base !== null && !digestsEqual(base.disk, base.records) ? base.records : undefined;
-    rows.push({ file, uri, text, diskHash, syncedHash, ...(syncedRecordsHash !== undefined ? { syncedRecordsHash } : {}), status, ext, binary, ...(meta !== undefined ? { meta } : {}) });
+    entries.push({ file, uri, text, diskHash, syncedHash, ...(syncedRecordsHash !== undefined ? { syncedRecordsHash } : {}), status, ext, binary, ...(meta !== undefined ? { meta } : {}) });
   }
   // NO SYNCED BASE: the pool's HEAD stands in where it holds the file (a re-found cleared the tree, the pool kept its
-  // history). The row still reads `new` and rides the wave, so the island weighs it against the records and drops the
-  // HEAD base where they hold nothing. The rows read after the walk, so one batch answers them all.
+  // history). The entry still reads `new` and rides the wave, so the island weighs it against the records and drops the
+  // HEAD base where they hold nothing. The entries read after the walk, so one batch answers them all.
   if (heads !== undefined) {
-    const baseless = (row: ScanRow): boolean => row.status === "new" && !row.binary;
-    heads.prime?.(rows.filter(baseless).map((row) => row.file));
-    rows.forEach((row, i) => {
-      const head = baseless(row) ? headBaseOf(row.uri, heads(row.file)) : null;
+    const baseless = (entry: ScanEntry): boolean => entry.status === "new" && !entry.binary;
+    heads.prime?.(entries.filter(baseless).map((entry) => entry.file));
+    entries.forEach((entry, i) => {
+      const head = baseless(entry) ? headBaseOf(entry.uri, heads(entry.file)) : null;
       if (head === null) return;
-      rows[i] = { ...row, syncedHash: head.disk, ...(!digestsEqual(head.disk, head.records) ? { syncedRecordsHash: head.records } : {}), headBase: true as const };
+      entries[i] = { ...entry, syncedHash: head.disk, ...(!digestsEqual(head.disk, head.records) ? { syncedRecordsHash: head.records } : {}), headBase: true as const };
     });
     heads.endPass?.();
   }
   // REMOVE-WINS INSIDE ONE EXPORT: a carrier standing beside the shadow of its own title carries nothing.
   // `familiesOf` leans on this strip: see its note.
-  const kept = shadows.size > 0 ? rows.filter((row) => !shadows.has(row.uri)) : rows;
+  const kept = shadows.size > 0 ? entries.filter((entry) => !shadows.has(entry.uri)) : entries;
   return {
-    rows: kept, skipped,
+    entries: kept, skipped,
     ...(shadows.size > 0 ? { shadows: [...shadows].sort() } : {}),
     ...(refusedShadows.length > 0 ? { refusedShadows } : {}),
   };
@@ -418,21 +418,21 @@ export interface BaseAsk {
   readonly file: string;
   /** The whole-carrier hash of the bytes the wave's scan read there. */
   readonly disk: string;
-  /** The hash of the render the records carry, where the wave holds one (the island's row, an echo of HEAD's base, the
+  /** The hash of the render the records carry, where the wave holds one (the island's entry, an echo of HEAD's base, the
    *  gesture's own read). Absent: a base the owner's tree already holds for these bytes names it, else the disk hash does. */
   readonly records?: string;
-  /** The causal heads the wave's records landed at (the row's own, else its wave's): the base vouches for that history. */
+  /** The causal heads the wave's records landed at (the entry's own, else its wave's): the base vouches for that history. */
   readonly heads?: readonly string[];
   /** A RENAME THE ISLAND CONFIRMED: the vanished source this carrier re-homed from. The source's base of these bytes gives
-   *  its records side, its document and its heads to the new row, and leaves where its own file stands no more. */
+   *  its records side, its document and its heads to the new entry, and leaves where its own file stands no more. */
   readonly from?: string;
 }
 
 /** What the owner answers a wave's bases, by count: every ask lands in exactly one. */
 export interface BaseAnswer {
-  /** A row the owner's tree took: it landed, or it waits pending on its seal as the owner's own pin. */
+  /** An entry the owner's tree took: it landed, or it waits pending on its seal as the owner's own pin. */
   readonly recorded: number;
-  /** A base the tree already named, row for row: nothing moved. */
+  /** A base the tree already named, entry for entry: nothing moved. */
   readonly kept: number;
   /** A pin of the same agreement already waits on its seal there: the ask waits with it. */
   readonly waiting: number;
@@ -468,10 +468,10 @@ const basesAnswered = (a: BaseAnswer): number => a.recorded + a.kept + a.waiting
  * act). `doc` names the document the owner reads for the bag, where it names one.
  *
  *   · THE FILE MOVED SINCE THE WAVE HASHED IT (the wave hashed it last, `baseAsksOf`): its next reader owns that observation.
- *   · A PIN OF THE SAME AGREEMENT WAITS THERE: the ask waits with it (`metWaiting`). The pin lands the row, with its heads,
+ *   · A PIN OF THE SAME AGREEMENT WAITS THERE: the ask waits with it (`metWaiting`). The pin lands the entry, with its heads,
  *     once they rest; the projector's own echo meets this.
- *   · THE TREE ALREADY NAMES THE AGREEMENT, with heads or with none to add: the row stays put.
- *   · ELSE THE ROW SETS, with the owner's document and the wave's heads. A newer agreement supersedes a waiting pin.
+ *   · THE TREE ALREADY NAMES THE AGREEMENT, with heads or with none to add: the entry stays put.
+ *   · ELSE THE ENTRY SETS, with the owner's document and the wave's heads. A newer agreement supersedes a waiting pin.
  */
 export function landBases(tree: SyncedTree, bag: string, asks: readonly BaseAsk[], doc?: string): BaseAnswer {
   const tally = { recorded: 0, kept: 0, waiting: 0, moved: 0, unread: 0, outsideMirror: 0, differs: 0, owed: 0 };
@@ -486,15 +486,15 @@ export function landBases(tree: SyncedTree, bag: string, asks: readonly BaseAsk[
     const standing = tree.baseAt(key, ask.file);
     const records = ask.records ?? source?.records ?? (standing !== null && digestsEqual(standing.disk, ask.disk) ? standing.records : ask.disk);
     const heads = ask.heads !== undefined && ask.heads.length > 0 ? ask.heads : source?.heads;
-    const rowDoc = source?.doc ?? doc;
+    const entryDoc = source?.doc ?? doc;
     // A BASE LEAVES WITH ITS OWN FILE: the source gives up each base of these bytes whose file stands no more.
     if (fromKey !== null) for (const b of carried) if (!existsSync(b.path)) tree.deleteAt(fromKey, b.path);
     const agrees = standing !== null && digestsEqual(standing.disk, ask.disk) && digestsEqual(standing.records, records);
     if (agrees && tree.pendingAt(key, ask.file)) { tree.metWaiting(key, ask.file); tally.waiting += 1; continue; }
-    // A ROW THAT ALREADY NAMES THIS AGREEMENT STAYS PUT, unless the wave names heads the row lacks: a row rewritten headless
+    // A ENTRY THAT ALREADY NAMES THIS AGREEMENT STAYS PUT, unless the wave names heads the entry lacks: an entry rewritten headless
     // would drop the history its writer vouched for.
     if (agrees && (heads === undefined || standing!.heads !== undefined)) { tally.kept += 1; continue; }
-    tree.set(key, ask.file, ask.disk, records, rowDoc, heads);
+    tree.set(key, ask.file, ask.disk, records, entryDoc, heads);
     tally.recorded += 1;
   }
   return tally;
@@ -522,15 +522,15 @@ export type BaseRoad = (args: Record<string, unknown>) => Promise<unknown>;
 /**
  * THE DOOR TO THE ISLAND THAT PROJECTS THE BAG. Every island's Synced tree rests in one directory, and each island's pins
  * live in its own memory, so a base lands only through the island whose projector mirrors its bag: that island alone holds
- * the pin a row there would meet, and the document and heads the row vouches for. `roads` names the islands to ask for a
+ * the pin an entry there would meet, and the document and heads the entry vouches for. `roads` names the islands to ask for a
  * bag, the likeliest first (the island that took the wave); an island that mounts no disk shore (`no-disk-shore`) or whose
  * projector holds no mirror of the bag (`bag-unprojected`) passes the ask to the next road.
  *
  * Each page of bases rides the shore's `base` act carrying the carrier, the file and a rename's source ALONE: the island
  * hashes the file, renders its own records and names its own document and heads (`pinAgreement`), so no hash this caller
  * computed lands. Where no island projects the bag, where an island refuses, and where a road faults, nothing lands and the
- * page counts `owed`, with why: the door never writes a row by its own hand. After an answer the gesture's own tree reads
- * each carrier's rows afresh, so what the island landed answers the gesture's next read.
+ * page counts `owed`, with why: the door never writes an entry by its own hand. After an answer the gesture's own tree reads
+ * each carrier's entries afresh, so what the island landed answers the gesture's next read.
  */
 export function islandBaseDoor(roads: (bag: string) => readonly BaseRoad[], tree: SyncedTree): BaseDoor {
   const count = (o: Record<string, unknown>, name: string): number => (typeof o[name] === "number" && Number.isSafeInteger(o[name]) && (o[name] as number) >= 0 ? (o[name] as number) : 0);
@@ -578,19 +578,19 @@ export function basePathsNamed(value: unknown): Array<{ readonly uri: string; re
 }
 
 /**
- * The bases a wave's answered rows name. The gesture records what it landed; the projector records what it projects; both
+ * The bases a wave's answered entries name. The gesture records what it landed; the projector records what it projects; both
  * name the same key and the same hash where they agree. A bag no mounted wiki mirrors never projects, and a pack file never
  * projects back, so without the gesture's base the next scan reads every landed carrier `new` and a vanished file never
  * reads as a deletion.
  *
  * One base for each result that decided `ingest` or `noop` (a noop says the records already say what the disk says): the
  * candidate's disk hash on the disk side, and on the records side the hash the island answered for the render its records
- * hold (`canonicalHash`). A row that names no render (an echo noop, a pointer) leaves the records side to the tree's owner
- * (`landBases`). Never `conflict`, `refuse`, or a result naming no candidate. Each base carries the heads its row names,
+ * hold (`canonicalHash`). An entry that names no render (an echo noop, a pointer) leaves the records side to the tree's owner
+ * (`landBases`). Never `conflict`, `refuse`, or a result naming no candidate. Each base carries the heads its entry names,
  * else its wave's (`waveHeads`): the document's history when the agreement stood.
  */
 export function baseAsksOf(
-  candidates: readonly ScanRow[],
+  candidates: readonly ScanEntry[],
   resultCarriers: ReadonlyArray<Record<string, unknown>>,
   waveHeads?: readonly string[],
 ): BaseAsk[] {
@@ -622,7 +622,7 @@ export function baseAsksOf(
 export function recordLandedCarriers(
   tree: SyncedTree,
   toBag: string,
-  candidates: readonly ScanRow[],
+  candidates: readonly ScanEntry[],
   resultCarriers: ReadonlyArray<Record<string, unknown>>,
   waveHeads?: readonly string[],
 ): number {
@@ -632,20 +632,20 @@ export function recordLandedCarriers(
 /**
  * The island's per-carrier answer, as an outcome carries it.
  *
- * AN OUTCOME KEEPS EVERY ROW ONLY UNDER ITS AUDIT CAP. Past the cap (`boundOutcomeOutput`, `@lararium/tw5`
+ * AN OUTCOME KEEPS EVERY ENTRY ONLY UNDER ITS AUDIT CAP. Past the cap (`boundOutcomeOutput`, `@lararium/tw5`
  * `verb-vm.ts`) the durable outcome holds a count, a tally per decision, a hash, a short sample, and every
- * `refuse` and `conflict` row up to the cap (`held`, with `heldMore` counting the ones it leaves unnamed), and
+ * `refuse` and `conflict` entry up to the cap (`held`, with `heldMore` counting the ones it leaves unnamed), and
  * the CLI reads that same outcome as its answer. A whole-bag seed crosses the cap, so every reader of
- * `carriers` reads through here: `rows` holds what the outcome names (all rows under the cap; past it, the held
- * rows), and `bounded` holds the count, the tally and `heldMore` where the rest stayed behind.
+ * `carriers` reads through here: `entries` holds what the outcome names (all entries under the cap; past it, the held
+ * entries), and `bounded` holds the count, the tally and `heldMore` where the rest stayed behind.
  */
 export interface CarrierAnswer {
-  readonly rows:    ReadonlyArray<Record<string, unknown>>;
+  readonly entries:    ReadonlyArray<Record<string, unknown>>;
   readonly bounded: { readonly count: number; readonly tallies: Readonly<Record<string, number>>; readonly heldMore: number } | null;
 }
 
 export function readCarrierAnswer(carriers: unknown): CarrierAnswer {
-  if (Array.isArray(carriers)) return { rows: carriers as Array<Record<string, unknown>>, bounded: null };
+  if (Array.isArray(carriers)) return { entries: carriers as Array<Record<string, unknown>>, bounded: null };
   if (carriers !== null && typeof carriers === "object") {
     const o = carriers as Record<string, unknown>;
     const count = o["boundedArrayCount"];
@@ -656,14 +656,14 @@ export function readCarrierAnswer(carriers: unknown): CarrierAnswer {
         && Array.isArray(held) && typeof heldMore === "number") {
       const clean: Record<string, number> = {};
       for (const [k, v] of Object.entries(tallies as Record<string, unknown>)) if (typeof v === "number") clean[k] = v;
-      return { rows: held as Array<Record<string, unknown>>, bounded: { count, tallies: clean, heldMore } };
+      return { entries: held as Array<Record<string, unknown>>, bounded: { count, tallies: clean, heldMore } };
     }
   }
-  return { rows: [], bounded: null };
+  return { entries: [], bounded: null };
 }
 
-/** A wave under this many carriers answers with every row whole. It never exceeds the outcome's audit cap
- *  (`AUDIT_ARRAY_CAP`, `@lararium/tw5` `verb-vm.ts`); `tests/ingest-settles-every-row.test.ts` welds the two. */
+/** A wave under this many carriers answers with every entry whole. It never exceeds the outcome's audit cap
+ *  (`AUDIT_ARRAY_CAP`, `@lararium/tw5` `verb-vm.ts`); `tests/ingest-settles-every-entry.test.ts` welds the two. */
 export const INGEST_PAGE = 32;
 
 /** One refused or conflicting carrier, as a person reads it: where, what the island decided, and why. */
@@ -675,33 +675,33 @@ export interface AskingCarrier {
 }
 
 /** Why the island refused or stood off, in its own words: every warning it gave, else its reason, else its code. */
-function whyOf(row: Record<string, unknown>): string {
-  const warnings = Array.isArray(row["warnings"]) ? (row["warnings"] as unknown[]).filter((w): w is string => typeof w === "string" && w !== "") : [];
+function whyOf(entry: Record<string, unknown>): string {
+  const warnings = Array.isArray(entry["warnings"]) ? (entry["warnings"] as unknown[]).filter((w): w is string => typeof w === "string" && w !== "") : [];
   if (warnings.length > 0) return warnings.join("; ");
-  if (typeof row["reason"] === "string" && row["reason"]) return row["reason"];
-  if (typeof row["code"] === "string" && row["code"]) return row["code"];
-  return row["decision"] === "conflict"
+  if (typeof entry["reason"] === "string" && entry["reason"]) return entry["reason"];
+  if (typeof entry["code"] === "string" && entry["code"]) return entry["code"];
+  return entry["decision"] === "conflict"
     ? "the disk and the records both moved past the base this file last agreed on"
     : "the island named no reason";
 }
 
-/** What an INGEST gesture settled: every wave it sent, and every row those waves named. */
+/** What an INGEST gesture settled: every wave it sent, and every entry those waves named. */
 export interface IngestSettlement {
   /** The first wave: its request id names the gesture's audit record, and its error ends the gesture. */
   readonly first:    IngestSubmitResult;
-  /** Every later wave the gesture sent to read a row the first answer left behind. */
+  /** Every later wave the gesture sent to read an entry the first answer left behind. */
   readonly pages:    readonly IngestSubmitResult[];
   /** How many carriers the gesture submitted. */
   readonly submitted: number;
   /** Every carrier address the gesture submitted, and every vanished address it sent as a deletion. */
   readonly asked:    readonly string[];
   readonly askedDeletions: readonly string[];
-  /** The carriers the answer accounts for as taken: a row that says it landed, already matched, or stands
+  /** The carriers the answer accounts for as taken: an entry that says it landed, already matched, or stands
    *  `derived` (a render the renderer writes, rendered-derives.ts), a tally that proves every unnamed carrier
    *  landed, or a rename the island confirmed. */
   readonly landed:   ReadonlySet<string>;
   /** The carriers no answer accounts for: neither landed, refused, nor standing in a conflict. A wave the
-   *  island answered without their rows, or a later wave that failed before reaching them. */
+   *  island answered without their entries, or a later wave that failed before reaching them. */
   readonly unanswered: readonly string[];
   /** The decision the island gave each carrier it NAMED, by uri. Past the cap a landed carrier may go unnamed. */
   readonly named:    ReadonlyMap<string, Record<string, unknown>>;
@@ -723,7 +723,7 @@ export interface IngestSettlement {
    *  pin until its heads rest, and `owed` ones reached no owner and ask again at the next wave over their files. */
   readonly bases?: BaseAnswer;
   /** Each carrier whose records the gesture moved (`ingest`), with the hash its records render as the island
-   *  named it, or as the one pure door read it where the rows stayed behind the cap. The settle word asks the
+   *  named it, or as the one pure door read it where the entries stayed behind the cap. The settle word asks the
    *  projection after exactly these (`settle`, `shore-verb.ts`). */
   readonly rendered: ReadonlyArray<{ readonly uri: string; readonly records: string; readonly heads?: readonly string[] }>;
   /** A later wave that ended in an error: the gesture stops there and names what stays unread. */
@@ -831,7 +831,7 @@ export function standingAfterFault(
  * carrier landed, or that very deletion applied: a later wave over other files clears nothing.
  *
  *   · a carrier the wave refused, or that drew no answer, stands owed with the reason;
- *   · a carrier the answer accounts for as taken (a row that landed, matched or stands `derived`, a proving tally,
+ *   · a carrier the answer accounts for as taken (an entry that landed, matched or stands `derived`, a proving tally,
  *     a confirmed rename) leaves the set;
  *   · a wave the island answered with an error leaves everything it carried owed, its deletions too;
  *   · a vanished address the summary names settled (a rename's source, or one whose records hold
@@ -846,7 +846,7 @@ export function standingAfterWave(standing: StandingAsks, s: IngestSettlement): 
   const owedDeletions = new Map(standing.owedDeletions);
   for (const uri of s.landed) owed.delete(uri);
   for (const r of s.refused) owed.set(r.uri, r.why);
-  const unread = s.pageError !== undefined ? `a later wave failed (${s.pageError.message})` : "the island answered the wave without this carrier's row";
+  const unread = s.pageError !== undefined ? `a later wave failed (${s.pageError.message})` : "the island answered the wave without this carrier's entry";
   for (const uri of s.unanswered) owed.set(uri, unread);
   // The vanished addresses the summary names settled. A summary that names none leaves each one owed.
   const applied = new Set<string>([...renamedSources(s.deletions), ...absentSources(s.deletions)]);
@@ -859,9 +859,9 @@ export function standingAfterWave(standing: StandingAsks, s: IngestSettlement): 
  * The records side the gesture can read for itself: a framed meme with no sidecar renders through the one
  * pure door the projector reads (`canonicalizeCarrierText`), so both pin the same hash. A carrier beside a
  * sidecar, a native filetype, a binary body and a carrier the door cannot read whole all answer null: the
- * island's own row names their render.
+ * island's own entry names their render.
  */
-function ownRecordsSide(c: ScanRow): string | null {
+function ownRecordsSide(c: ScanEntry): string | null {
   return recordsSideOf(c.uri, c.text, c.meta, c.binary === true);
 }
 
@@ -968,7 +968,7 @@ export async function settleIngest(
 
 /** One grain of the first pass: a carrier with the deletion its rename pairs, a loose deletion, or one kāpae. */
 interface IngestFamily {
-  readonly candidates: readonly ScanRow[];
+  readonly candidates: readonly ScanEntry[];
   readonly deletions: readonly PendingDeletion[];
   readonly kapae: readonly string[];
 }
@@ -992,7 +992,7 @@ function familiesOf(opts: SubmitIngestOpts): IngestFamily[] {
   const deletions = opts.deletions ?? [];
   const byUri = new Map(deletions.map((d) => [d.uri, d] as const));
   const claimed = new Set<string>();
-  const marked = new Map<ScanRow, PendingDeletion[]>();
+  const marked = new Map<ScanEntry, PendingDeletion[]>();
   for (const c of opts.candidates) {
     const d = c.renameFrom === undefined ? undefined : byUri.get(c.renameFrom);
     if (d !== undefined && !claimed.has(d.uri)) { claimed.add(d.uri); marked.set(c, [d]); }
@@ -1000,7 +1000,7 @@ function familiesOf(opts: SubmitIngestOpts): IngestFamily[] {
   // The content road: `pairedDeletions`' uniqueness over what no mark claimed.
   const gone = new Map<string, number>();
   for (const d of deletions) if (!claimed.has(d.uri)) gone.set(d.syncedHash, (gone.get(d.syncedHash) ?? 0) + 1);
-  const holding = new Map<string, ScanRow[]>();
+  const holding = new Map<string, ScanEntry[]>();
   for (const c of opts.candidates) holding.set(c.diskHash, [...(holding.get(c.diskHash) ?? []), c]);
   for (const d of deletions) {
     if (claimed.has(d.uri) || gone.get(d.syncedHash) !== 1) continue;
@@ -1016,7 +1016,7 @@ function familiesOf(opts: SubmitIngestOpts): IngestFamily[] {
   return families;
 }
 
-/** A family's weight as the daemon will read it (`ingest-wave-budget`): every row counts, each deletion and kāpae one record. */
+/** A family's weight as the daemon will read it (`ingest-wave-budget`): every entry counts, each deletion and kāpae one record. */
 function familyWeight(f: IngestFamily): WaveWeight {
   let w: WaveWeight = { count: f.deletions.length + f.kapae.length };
   for (const c of f.candidates) {
@@ -1060,7 +1060,7 @@ function mergeSettlements(
   let deletions: Record<string, unknown> | undefined;
   for (const s of all) {
     for (const uri of s.landed) landed.add(uri);
-    for (const [uri, row] of s.named) named.set(uri, row);
+    for (const [uri, entry] of s.named) named.set(uri, entry);
     for (const [k, v] of Object.entries(s.tallies)) tallies[k] = (tallies[k] ?? 0) + v;
     if (s.deletions !== undefined) {
       deletions = { ...s.deletions, ...(deletions ?? {}) };
@@ -1088,16 +1088,16 @@ function mergeSettlements(
 }
 
 /**
- * THE WHOLE GESTURE: submit, read every row a person or the base needs, pin what landed.
+ * THE WHOLE GESTURE: submit, read every entry a person or the base needs, pin what landed.
  *
- * One wave carries every candidate. Under the audit cap its outcome names every row and the gesture ends
- * there. Past the cap the outcome holds a tally and the rows that ask for a hand, and two readings may stay
+ * One wave carries every candidate. Under the audit cap its outcome names every entry and the gesture ends
+ * there. Past the cap the outcome holds a tally and the entries that ask for a hand, and two readings may stay
  * behind:
  *
  *   · A REFUSAL THE SUMMARY LEFT UNNAMED (`heldMore` above zero). The gesture asks again for every carrier
- *     the summary did not name, in waves under the cap, so each answers with its row whole.
- *   · A LANDED CARRIER'S RENDER. A base holds two sides, and the records side comes from the island's row.
- *     Where the rows stayed behind the gesture reads that side through the pure door for a framed meme with
+ *     the summary did not name, in waves under the cap, so each answers with its entry whole.
+ *   · A LANDED CARRIER'S RENDER. A base holds two sides, and the records side comes from the island's entry.
+ *     Where the entries stayed behind the gesture reads that side through the pure door for a framed meme with
  *     no sidecar, and asks again, in waves under the cap, for each carrier the door cannot read.
  *
  * A carrier asked again reads against the records the first wave left: a landed one answers `noop` and its
@@ -1124,34 +1124,34 @@ async function settleWave(
   const answer = readCarrierAnswer((summary as { carriers?: unknown }).carriers);
   const byUri = new Map(opts.candidates.map((c) => [c.uri, c] as const));
   const named = new Map<string, Record<string, unknown>>();
-  for (const row of answer.rows) named.set(String(row["uri"]), row);
+  for (const entry of answer.entries) named.set(String(entry["uri"]), entry);
   const pages: IngestSubmitResult[] = [];
   /** What the tree's owner answered this wave's bases. */
   let bases: BaseAnswer = NO_BASES;
   const land = async (asks: readonly BaseAsk[]): Promise<void> => { if (asks.length > 0) bases = sumBases(bases, await base.land(opts.toBag, asks)); };
-  /** The records sides the pure door read for landed carriers no row named. */
+  /** The records sides the pure door read for landed carriers no entry named. */
   const ownRendered: Array<{ uri: string; records: string; heads?: readonly string[] }> = [];
-  /** The wave heads each later page's summary named, by carrier: a row that names none rides its page's. */
+  /** The wave heads each later page's summary named, by carrier: an entry that names none rides its page's. */
   const pageHeads = new Map<string, readonly string[]>();
   /** The carriers a later wave asked again: the first wave may have landed them, so their `noop` names a render. */
   const askedAgain = new Set<string>();
   let pageError: IngestSettlement["pageError"];
-  /** Carriers a tally proves landed though no row names them. */
+  /** Carriers a tally proves landed though no entry names them. */
   const provenLanded = new Set<string>();
   // A carrier the island re-homed from a vanished source rides the deletion summary and pins there
   // (`applyConfirmedRenames`).
   const rehomed = new Set<string>(renamesOf(deletions).map((r) => r.toUri));
 
   if (!answer.bounded) {
-    await land(baseAsksOf(opts.candidates, answer.rows, waveHeads));
+    await land(baseAsksOf(opts.candidates, answer.entries, waveHeads));
   } else {
     // Who stays unread. Each unnamed carrier landed only where the answer PROVES it: no refusal stays
-    // unnamed, and the tally's landed count equals the unnamed carriers. Where the tally proves less (a row
-    // this reader cannot place, a row short), every unnamed carrier gets asked again and its own row decides.
+    // unnamed, and the tally's landed count equals the unnamed carriers. Where the tally proves less (an entry
+    // this reader cannot place, an entry short), every unnamed carrier gets asked again and its own entry decides.
     const unnamed = opts.candidates.filter((c) => !named.has(c.uri) && !rehomed.has(c.uri));
     const { tallies: told, heldMore } = answer.bounded;
     const proven = heldMore === 0 && (told["ingest"] ?? 0) + (told["noop"] ?? 0) === unnamed.length;
-    const askAgain: ScanRow[] = [];
+    const askAgain: ScanEntry[] = [];
     if (!proven) {
       askAgain.push(...unnamed);
     } else {
@@ -1175,10 +1175,10 @@ async function settleWave(
         break;
       }
       const pageOut = summaryOf(result) as { carriers?: unknown; heads?: unknown } | undefined;
-      const rows = readCarrierAnswer(pageOut?.carriers).rows;
+      const entries = readCarrierAnswer(pageOut?.carriers).entries;
       const heads = headsNamed(pageOut?.heads);
-      for (const row of rows) { named.set(String(row["uri"]), row); if (heads !== undefined) pageHeads.set(String(row["uri"]), heads); }
-      await land(baseAsksOf(page, rows, heads ?? waveHeads));
+      for (const entry of entries) { named.set(String(entry["uri"]), entry); if (heads !== undefined) pageHeads.set(String(entry["uri"]), heads); }
+      await land(baseAsksOf(page, entries, heads ?? waveHeads));
     }
   }
 
@@ -1188,20 +1188,20 @@ async function settleWave(
   const recorded = basesAnswered(bases);
 
   const asking = (decision: string): AskingCarrier[] => [...named.values()]
-    .filter((row) => row["decision"] === decision)
-    .map((row) => {
-      const uri = String(row["uri"] ?? "(carrier)");
+    .filter((entry) => entry["decision"] === decision)
+    .map((entry) => {
+      const uri = String(entry["uri"] ?? "(carrier)");
       const file = byUri.get(uri)?.file;
-      return { uri, ...(file !== undefined ? { file } : {}), decision, why: whyOf(row) };
+      return { uri, ...(file !== undefined ? { file } : {}), decision, why: whyOf(entry) };
     });
   const refused = asking("refuse");
   const conflicts = asking("conflict");
-  const derived = asking("derived").filter((row) => Array.isArray(named.get(row.uri)?.["warnings"]));
-  // The tally over the whole gesture: the rows where every carrier got named, else the first wave's own
+  const derived = asking("derived").filter((entry) => Array.isArray(named.get(entry.uri)?.["warnings"]));
+  // The tally over the whole gesture: the entries where every carrier got named, else the first wave's own
   // count with the asking decisions corrected to what the later waves named.
   const tallies: Record<string, number> = {};
   if (!answer.bounded) {
-    for (const row of answer.rows) { const d = String(row["decision"]); tallies[d] = (tallies[d] ?? 0) + 1; }
+    for (const entry of answer.entries) { const d = String(entry["decision"]); tallies[d] = (tallies[d] ?? 0) + 1; }
   } else {
     Object.assign(tallies, answer.bounded.tallies);
     if (pageError === undefined) {
@@ -1209,27 +1209,27 @@ async function settleWave(
       if (conflicts.length > 0) tallies["conflict"] = conflicts.length; else delete tallies["conflict"];
     }
   }
-  // What the answer accounts for. A row that says a carrier landed, a tally that proves it, a rename the
+  // What the answer accounts for. An entry that says a carrier landed, a tally that proves it, a rename the
   // island confirmed; a refusal and a conflict each named. Every other carrier drew no answer.
   const landed = new Set<string>([...provenLanded, ...rehomed].filter((uri) => byUri.has(uri)));
-  for (const [uri, row] of named) {
-    const decision = String(row["decision"]);
+  for (const [uri, entry] of named) {
+    const decision = String(entry["decision"]);
     if (decision === "ingest" || decision === "noop" || decision === "derived" || decision === "rename-target" || decision === "rename") landed.add(uri);
     else landed.delete(uri);
   }
   const askingUris = new Set([...refused, ...conflicts].map((r) => r.uri));
   const unanswered = asked.filter((uri) => !landed.has(uri) && !askingUris.has(uri));
   const rendered: Array<{ uri: string; records: string; heads?: readonly string[] }> = [...ownRendered];
-  for (const [uri, row] of named) {
-    const records = row["canonicalHash"];
+  for (const [uri, entry] of named) {
+    const records = entry["canonicalHash"];
     // A later wave reads against the records the first wave left: a carrier the first wave landed answers
     // `noop` there, and its records moved all the same.
-    const moved = row["decision"] === "ingest" || (row["decision"] === "noop" && askedAgain.has(uri));
-    // The row names the causal heads that carried the carrier's records when the island's store keeps history:
+    const moved = entry["decision"] === "ingest" || (entry["decision"] === "noop" && askedAgain.has(uri));
+    // The entry names the causal heads that carried the carrier's records when the island's store keeps history:
     // the settle word follows them through the view and ends on the far side's close (G36).
-    // A row behind the audit cap names none of its own: it rides its page's wave heads, else the first wave's.
-    const rowHeads = headsNamed(row["heads"]) ?? pageHeads.get(uri) ?? waveHeads;
-    if (moved && byUri.has(uri) && typeof records === "string" && records !== "") rendered.push({ uri, records, ...(rowHeads !== undefined ? { heads: rowHeads } : {}) });
+    // An entry behind the audit cap names none of its own: it rides its page's wave heads, else the first wave's.
+    const entryHeads = headsNamed(entry["heads"]) ?? pageHeads.get(uri) ?? waveHeads;
+    if (moved && byUri.has(uri) && typeof records === "string" && records !== "") rendered.push({ uri, records, ...(entryHeads !== undefined ? { heads: entryHeads } : {}) });
   }
   return {
     first, pages, submitted: asked.length, asked, askedDeletions, landed, unanswered,
@@ -1238,7 +1238,7 @@ async function settleWave(
   };
 }
 
-/** The heads a row or a summary names: a whole list of head hashes, or none. */
+/** The heads an entry or a summary names: a whole list of head hashes, or none. */
 function headsNamed(value: unknown): readonly string[] | undefined {
   return Array.isArray(value) && value.length > 0 && value.every((h) => typeof h === "string" && h !== "") ? (value as string[]) : undefined;
 }
@@ -1259,12 +1259,12 @@ function diskHashNow(file: string): string | null {
   } catch { return null; }
 }
 
-/** The rows an INGEST submission carries — NEW, CHANGED, and RENAMED. A `renamed`
- *  row rides as an ADD so the island pairs it with its gone source and
+/** The entries an INGEST submission carries — NEW, CHANGED, and RENAMED. A `renamed`
+ *  entry rides as an ADD so the island pairs it with its gone source and
  *  re-links the records (change-id preserved); it returns `rename-target`, never a
  *  fresh re-land. */
-export function candidatesOf(rows: readonly ScanRow[]): ScanRow[] {
-  return rows.filter((r) => r.status === "new" || r.status === "changed" || r.status === "renamed");
+export function candidatesOf(entries: readonly ScanEntry[]): ScanEntry[] {
+  return entries.filter((r) => r.status === "new" || r.status === "changed" || r.status === "renamed");
 }
 
 /**
@@ -1276,7 +1276,7 @@ export function candidatesOf(rows: readonly ScanRow[]): ScanRow[] {
  * holds at another path (a holding copy that still stands) stays with its file.
  */
 export function renameBaseAsksOf(
-  candidates: readonly ScanRow[],
+  candidates: readonly ScanEntry[],
   deletionSummary: Record<string, unknown> | undefined,
   waveHeads?: readonly string[],
 ): BaseAsk[] {
@@ -1298,16 +1298,16 @@ export function renameBaseAsksOf(
 export function applyConfirmedRenames(
   tree: SyncedTree,
   toBag: string,
-  candidates: readonly ScanRow[],
+  candidates: readonly ScanEntry[],
   deletionSummary: Record<string, unknown> | undefined,
 ): number {
   return basesAnswered(landBases(tree, toBag, renameBaseAsksOf(candidates, deletionSummary)));
 }
 
-/** The vanished carriers in a scan — DELETED rows, as the watcher's ARMED set (§2.2): each one DID
+/** The vanished carriers in a scan — DELETED entries, as the watcher's ARMED set (§2.2): each one DID
  *  scan from a real on-disk `file`, so it carries the shape that can honestly re-stat itself later. */
-export function deletionsOf(rows: readonly ScanRow[]): ArmedDeletion[] {
-  return rows
+export function deletionsOf(entries: readonly ScanEntry[]): ArmedDeletion[] {
+  return entries
     .filter((r) => r.status === "deleted" && r.syncedHash !== null)
     .map((r) => ({ uri: r.uri, syncedHash: r.syncedHash as string, file: r.file }));
 }
@@ -1315,7 +1315,7 @@ export function deletionsOf(rows: readonly ScanRow[]): ArmedDeletion[] {
 export interface SubmitIngestOpts {
   readonly source:    string;
   readonly toBag:     string;
-  readonly candidates: readonly ScanRow[];
+  readonly candidates: readonly ScanEntry[];
   readonly did:       string;
   /** Omit for a fresh change-id; pass one to thread a known id. */
   readonly changeId?: string;
@@ -1401,16 +1401,16 @@ export interface StagedCarrier {
 }
 
 /** How a wave stages each carrier's body. */
-export type CarrierStage = (row: ScanRow) => StagedCarrier;
+export type CarrierStage = (entry: ScanEntry) => StagedCarrier;
 
 /** Every body rides inline. A caller that holds no CAS stager sends only the carriers `ridesInline` admits. */
-export const inlineStage: CarrierStage = (row) => ({ cid: "", size: Buffer.byteLength(row.text, "utf8"), skinny: false, staged: false });
+export const inlineStage: CarrierStage = (entry) => ({ cid: "", size: Buffer.byteLength(entry.text, "utf8"), skinny: false, staged: false });
 
 /** Whether a carrier rides INLINE under the blob law: no pointer kind, no `_lar_cas` flag, no body past the wall. */
-export function ridesInline(row: ScanRow): boolean {
-  if (carrierCasFlagged(row.text, row.meta)) return false;
-  if (ridesAsPointer(declaredType(row.meta) ?? mediaTypeFromExt(row.ext, row.binary ?? false))) return false;
-  return !isOversizedBody(Buffer.byteLength(row.text, "utf8"));
+export function ridesInline(entry: ScanEntry): boolean {
+  if (carrierCasFlagged(entry.text, entry.meta)) return false;
+  if (ridesAsPointer(declaredType(entry.meta) ?? mediaTypeFromExt(entry.ext, entry.binary ?? false))) return false;
+  return !isOversizedBody(Buffer.byteLength(entry.text, "utf8"));
 }
 
 /**
@@ -1552,7 +1552,7 @@ export interface LayPorts {
   readonly base?: (tree: SyncedTree, wave: Pick<MirrorWave, "wiki">) => BaseDoor;
 }
 
-/** A wave the island refused whole: one refused row per candidate and per kāpae title, each with the island's words. */
+/** A wave the island refused whole: one refused entry per candidate and per kāpae title, each with the island's words. */
 export function foldWaveRefusal(why: string, candidates: ReadonlyArray<{ readonly uri: string }>, kapae: readonly string[]): {
   readonly refused: Array<{ uri: string; why: string }>; readonly kapaeRefused: Array<{ uri: string; why: string }>;
 } {
@@ -1598,10 +1598,10 @@ export async function liveLay(wave: MirrorWave, apply: boolean, ports: LayPorts)
   const abs = mirrorFiles(wave.source, wave.skipTop).filter((r) => !r.endsWith(".meta")).map((r) => join(wave.source, ...r.split("/")));
   const scan = scanFiles(wave.source, abs, wave.toBag, tree, (_r, f) => { const s = siteWaveFile(wave, f, tree); return "why" in s ? s : s.title; });
   const bases = wave.bases ?? {};
-  const candidates = candidatesOf(scan.rows).map((r) => ({ ...r, ...carriedBasesOf(r.uri, bases) }));
+  const candidates = candidatesOf(scan.entries).map((r) => ({ ...r, ...carriedBasesOf(r.uri, bases) }));
   const kapae = scan.shadows ?? [];
   const refused = [
-    ...scan.rows.filter((r) => r.status === "non-nfc").map((r) => ({ uri: r.uri, why: "non-NFC bytes" })),
+    ...scan.entries.filter((r) => r.status === "non-nfc").map((r) => ({ uri: r.uri, why: "non-NFC bytes" })),
     ...(scan.refusedShadows ?? []).map((r) => ({ uri: r.file, why: r.refusal })),
   ];
   const read: MirrorLaid = { planned: candidates.map((c) => c.uri), kapae, landed: [], kapaeRaised: [], conflicts: [], refused, unanswered: [], skipped: scan.skipped };
@@ -1731,10 +1731,10 @@ async function folderWave(
   for (const line of skipLines(scan.skipped)) log(line);
   const sense: string[] = [];
   let vanishedNow = false;
-  for (const r of scan.rows) if (r.status === "non-nfc") log(`refuses: ${r.file} holds text outside NFC; nothing lands`);
-  for (const r of scan.rows) if (r.status !== "deleted" && gone.delete(r.uri)) sense.push(r.uri);
-  for (const d of deletionsOf(scan.rows)) if (!gone.has(d.uri)) { gone.set(d.uri, { syncedHash: d.syncedHash, file: d.file }); vanishedNow = true; }
-  const all = candidatesOf(scan.rows);
+  for (const r of scan.entries) if (r.status === "non-nfc") log(`refuses: ${r.file} holds text outside NFC; nothing lands`);
+  for (const r of scan.entries) if (r.status !== "deleted" && gone.delete(r.uri)) sense.push(r.uri);
+  for (const d of deletionsOf(scan.entries)) if (!gone.has(d.uri)) { gone.set(d.uri, { syncedHash: d.syncedHash, file: d.file }); vanishedNow = true; }
+  const all = candidatesOf(scan.entries);
   const candidates = all.filter(ridesInline);
   for (const c of all) if (!ridesInline(c)) { log(`${c.file} rides a pointer to its bytes, which the vessel's wave stages none of: the shore weighs it`); sense.push(c.uri); }
   const ride = pairedDeletions(gone, candidates);
@@ -1877,9 +1877,9 @@ export interface WorkspaceIngestOptions {
 
 /**
  * DOES THE FOLDER STAND AS THE LAST SYNC LEFT IT? The catch-up's question, answered from what the house already holds of the
- * mirror (the Synced tree's rows, and its `kapae/` shadow rows) and the files on disk, so no island wakes to ask it. A file
+ * mirror (the Synced tree's entries, and its `kapae/` shadow entries) and the files on disk, so no island wakes to ask it. A file
  * the tree holds no base for, or holds another hash for, is an add or an edit; a base whose file stands no more, or a shadow
- * row whose file stands no more or reads other bytes, is a removal or an edit. Any of these is a diff; none is no diff.
+ * entry whose file stands no more or reads other bytes, is a removal or an edit. Any of these is a diff; none is no diff.
  * `skip` names the folder's own tooling, which no wave carries (`recovery/`, `temp/`).
  */
 function folderDiffers(
@@ -1888,7 +1888,7 @@ function folderDiffers(
   const root = resolve(folder.dir) + sep;
   const inside = (path: string): boolean => path.startsWith(root) && !skip(path);
   const scan = scanFiles(folder.dir, files, folder.bag, tree, (_r, file) => titleOf(folder.site(file, tree)), heads);
-  if (scan.rows.some((r) => r.status !== "unchanged") || (scan.refusedShadows?.length ?? 0) > 0) return true;
+  if (scan.entries.some((r) => r.status !== "unchanged") || (scan.refusedShadows?.length ?? 0) > 0) return true;
   const shadowTree = tree.shadows();
   for (const file of files) {
     if (extname(file) !== KAPAE_EXT) continue;
@@ -1897,8 +1897,8 @@ function folderDiffers(
     try { text = readFileSync(file, "utf8"); } catch { continue; }
     if (typeof title !== "string" || shadowTree.baseAt(syncedTreeKey(folder.bag, title), file)?.disk !== carrierHash(text)) return true;
   }
-  for (const row of tree.rows()) if (row.bagId === folder.bag && inside(row.base.path) && !existsSync(row.base.path)) return true;
-  for (const row of shadowTree.rows()) if (row.bagId === folder.bag && inside(row.base.path) && !existsSync(row.base.path)) return true;
+  for (const entry of tree.entries()) if (entry.bagId === folder.bag && inside(entry.base.path) && !existsSync(entry.base.path)) return true;
+  for (const entry of shadowTree.entries()) if (entry.bagId === folder.bag && inside(entry.base.path) && !existsSync(entry.base.path)) return true;
   return false;
 }
 

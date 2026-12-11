@@ -2,7 +2,7 @@
  * archive-trails-the-act probe — what a creator keeps of a document it created AFTER its last Archive left.
  *
  * A vessel exports its Archive at a boot and creates documents for the rest of that session. The next stand
- * restores the Archive the boot took and replays every cap event since. A probe measures; each row carries its
+ * restores the Archive the boot took and replays every cap event since. A probe measures; each entry carries its
  * control.
  *
  *   ARCHIVE BEFORE THE ACT + EVENTS   the later document's CGKA initialises from the replay, because the Archive
@@ -10,7 +10,7 @@
  *                                     creator seals and opens what it sealed before.
  *   EVENTS ALONE (control)            the same replay with no Archive leaves the CGKA empty.
  *
- * NOT A ROW HERE, because it reads by chance: a contact card minted AFTER the Archive left and BEFORE the act mints
+ * NOT AN ENTRY HERE, because it reads by chance: a contact card minted AFTER the Archive left and BEFORE the act mints
  * a prekey the Archive never held, and the later document may key its creator to that prekey. `probes/FINDINGS.md`
  * carries the measured counts. So an Archive serves every act up to the next card its holder mints, and no further.
  */

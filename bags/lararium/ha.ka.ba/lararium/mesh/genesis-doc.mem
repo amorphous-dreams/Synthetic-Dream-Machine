@@ -8,7 +8,7 @@ cacheable     = true
 hydrate       = true
 role          = "Genesis & the two planes: immutable seed-derived CAS inventory + a living floor pointer-doc. The floor is soft-coupled to, and never authorizes, the immutable CID plane."
 source-file   = "packages/lararium-mesh/src/genesis-doc.ts"
-source-sha256 = "sha256:b12d3b9d211ef2f11b916d89e8f9a952df335ca67765bd2bb39f4b25cc1716bd"
+source-sha256 = "sha256:d18f3c45dc22b004c459115a43c5e0ce7439c73e3c1465fb761365ff106a906c"
 tags          = ["lar:///ha.ka.ba/lararium/mesh/alignment-plan", "lar:///ha.ka.ba/lararium/mesh/dreamnet-architecture"]
 title         = "lar:///ha.ka.ba/lararium/mesh/genesis-doc"
 type          = "text/memetic-wikitext+tiddlywiki"
@@ -82,7 +82,7 @@ The genesis doc seeds the ''`@floor` runtime system island'' — the protocol su
 | engine + plugin descriptors | `{id, version, sha256}` in `.blobs` (NO bytes); the bytes ride `genesis/cas/<cid>` and the immutable seed derives their exact inventory |
 | system bag descriptors | `ROOT_BAGS`: `@floor`, `lararium`, `@catalog`, `lares` — the universal floor, and nothing else |
 | system wiki-recipes | the ''`lares` wiki'' (`@floor`+`lararium`+`lares`) and the ''`lararium` wiki'' — DreamNet system bags as quine wikis |
-| region witnesses | three tiddlers under the oracle doc URI — `genesis-cid-engine`, `genesis-cid-grammar`, `genesis-cid-plugins` — written in one pass (GD-4) |
+| region witnesses | two tiddlers under the oracle doc URI — `genesis-cid-engine`, `genesis-cid-plugins` — written in one pass (GD-4); the grammar bakes none |
 
 ''GD-7 — genesis declares only the floor it stands.'' NO FACE'S PLANE GETS DECLARED HERE. `@persona-<tag>`, `@circles-<tag>`, `@identities-<tag>` and `@sessions-<tag>` each derive their id from the tag their PersonaGroup mints, so no name for them exists when this seed gets built, and a genesis every vessel shares can describe no plane belonging to one person. They describe themselves at founding, where the knowledge lives, and resolve from `@catalog` — `@floor` names what every vessel carries, and a person's relations reach no such universality.
 
@@ -97,8 +97,8 @@ The genesis doc seeds the ''`@floor` runtime system island'' — the protocol su
 | Type | Role |
 |---|---|
 | `GenesisInputs` | Caller-assembled bag: `actorSeed` (hex), `coreBlob`, `coreVersion`, optional `coreSha256`, `plugins`. |
-| `GenesisArtifact` | Build witness: deterministic Automerge verification `bytes` (never a shipped boot file), `sha256`, `cid`, the three region CIDs, the plain-data `seed`, the `casManifest`, and `casEntries` written at `genesis/cas/`. |
-| `GenesisCasManifest` | A strict in-memory projection of `seed.blobs`: `engineCid` + `grammarCid` + `pluginsCid` + sorted entries (id → cid). It never serves as a second file, boot input, or authority. |
+| `GenesisArtifact` | Build witness: deterministic Automerge verification `bytes` (never a shipped boot file), `sha256`, `cid`, the two region CIDs, the plain-data `seed`, the `casManifest`, and `casEntries` written at `genesis/cas/`. |
+| `GenesisCasManifest` | A strict in-memory projection of `seed.blobs`: `engineCid` + `pluginsCid` + sorted entries (id → cid). It never serves as a second file, boot input, or authority. |
 | `GenesisPluginEntry` | One plugin descriptor + optional `PluginBuildAttestation` (`lararium-tw5-plugin-build`). |
 
 <<~/ahu>>
@@ -150,19 +150,19 @@ The genesis doc seeds the ''`@floor` runtime system island'' — the protocol su
 ''THE HAZARD BELONGS TO THE GRAMMAR ALONE, AND SAYING SO TAKES A THIRD REGION.'' A single `pluginsCid` that folded the required grammar together with whatever plugins an operator vendored would force this warning over the whole composition — over-broad in exactly the way that matters, since an operator's own plugin collection would move the digest and change NOBODY's reading. So three regions stand, and only two of them ratchet:
 
 * ''`engineCid`'' — the TW5 core; the engine a place boots and the SLOW ratchet. No delegation preimage carries it: an edge's `hearthTrueName` names the hearth's seed-charter Nexus AID (operator ruling R1), so an engine move leaves every edge whole.
-* ''`grammarCid`'' — the REQUIRED memetic-wikitext grammar ALONE, the region whose roll can make two readers parse one carrier differently; at most it hints which formal-register snapshot a carrier's author wrote against. Marked to RETIRE as a ratchet: the grammar holds no versions and lives by use (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/kahu#/contract`>>), so its retirement stands owed in code, pending a scout's measurement of its consumers.
+* ''`grammarCid`'' — the REQUIRED memetic-wikitext grammar ALONE, the region whose roll can make two readers parse one carrier differently; at most it hints which formal-register snapshot a carrier's author wrote against. RETIRED as a ratchet: the grammar holds no versions and lives by use (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/kahu#/contract`>>), so the seed bakes no grammar witness and the release record names no grammar; the fold survives only as the seed comparison's word (`genesis-compare`).
 * ''`pluginsCid`'' — a region, never a tier (STREAMS RETIREMENT, operator ruling 2026-10-10). The checked-in seed packs the BOOT SET ALONE — the required grammar plus the boot shadows. `computePluginsCid` folds the packed entries that stand neither as grammar nor as base seed, so that seed's `pluginsCid` folds no optional entry, and the region moves with no ratchet act because it names nothing operator-specific. UNBUILT: a guard that enforces boot-set-only inputs — the collector accepts every top-level JSON file, and the builder ships every plugin it receives. An operator's own collection travels a DIFFERENT road entirely: a signed `PluginOffering` announced on the Crossroads board (`plugin-offering.ts`, `offering-announce.ts`) and selected per wiki RECIPE (`wiki-recipe.ts`'s `pluginOfferings`, R3 — "plugins load by recipe"), verified and byte-checked at mount, never baked into the immutable seed at all.
 
 The base seed (the lararium API/shadow tiddlers riding beside the lares + lararium bags) stands in NEITHER ratchet: it ships as a required blob attested by its manifest sha, and a change to it moves the ISLAND, never an epoch. Each region folds under its OWN domain, so two regions holding the same entries can never mint one digest, and the bake classifies each packed JSON by its content and the grammar URI, records the class on the entry, and never infers it from a file path.
 
-That makes `engineCid` ⊥ `grammarCid` the artifact a merge-time model agreement needs, and it already stands:
+That makes the engine's region witness the artifact a merge-time model agreement needs, and it already stands:
 
 * ''declared'' — the immutable seed's strict CAS projection, format-tagged in memory.
 * ''versioned by CONTENT'' — so //which version// answers by cid, with ''no wall clock anywhere''.
 * ''shared'' — witness tiddlers on the floor plane, the always-carried tier.
 * ''held, never fetched'' — a vessel carries it or cannot boot.
 
-''And the two rates match what a dynamic frame independently needed'': a SLOW secular ratchet (the engine — a plugin change must never perturb it) beside a FAST shared grammar ratchet; a grammar change moves `grammarCid` without moving `engineCid`.
+''The engine keeps the SLOW secular ratchet'' (a plugin change must never perturb it). The FAST shared grammar ratchet a dynamic frame once asked for stands retired: the grammar drifts by use, so a grammar change moves no recorded region and leaves `engineCid` standing.
 
 ''AND THE PAIR DOES NOT NAME A NEXUS — that reading got tested and broke.'' Identifying a confederation by an implementation hash pins the ''intension'' (what a peer RUNS) where the property wanted reads ''extensional'' (what a peer ACCEPTS). The pin sits neither necessary — five independent clients hold one chain between them, by design — nor sufficient: two nodes ran the same intended rules and split anyway on an undocumented resource ceiling. ''A hash of source certifies provenance, never behaviour.''
 
@@ -206,6 +206,6 @@ Worse for a shelter brief: an implementation hash ''mandates a monoculture'', an
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;PwpkIpKVlyEiJxa1YTk3y7pCrSNClm4qL_n-2EsEtFw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;aa9jaDUJxtRCPqoFlea7Jv3ghHBb74FkASU4cSfYO6k`>>
 
 <<^ code=`&#x0004;` to=`?`>>

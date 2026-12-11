@@ -20,7 +20,7 @@ export function promoteMainVerbs({ api, push }: { api: PromotePanelApi; push: (d
   const handlers: Record<string, (args: Record<string, unknown>) => Promise<Record<string, unknown>>> = {};
   for (const verb of PROMOTE_PANEL_VERBS) handlers[verb] = async (args) => {
     const { digest } = args;
-    // The store door's CLI row names no wiki unless `--wiki` does: absent means the daemon wiki, as `promoteCommand` reads it.
+    // The store door's CLI tiddler names no wiki unless `--wiki` does: absent means the daemon wiki, as `promoteCommand` reads it.
     const wiki = typeof args["wiki"] === "string" && args["wiki"].trim() ? args["wiki"] : "daemon";
     if (typeof digest !== "string" || !/^[0-9a-f]{64}$/i.test(digest)) throw new PromoteRefused("promote-digest-malformed", "a hex digest must be named");
     // The act's ward is named by a ref bound to this very verb and these arguments; the host resolves it, the mesh never reads it.
@@ -33,7 +33,7 @@ export function promoteMainVerbs({ api, push }: { api: PromotePanelApi; push: (d
 }
 
 /**
- * The store-door rows whose ISLAND route the panel owns: the panel's main-thread handler of this name answers a summoned verb (and pushes
+ * The store-door tiddlers whose ISLAND route the panel owns: the panel's main-thread handler of this name answers a summoned verb (and pushes
  * the fresh snapshot), while the door's own reactor of the same name serves its socket and CLI road alone. Any other shared name is a clash
  * and the verb table refuses it.
  */

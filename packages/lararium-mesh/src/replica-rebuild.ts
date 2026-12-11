@@ -14,7 +14,7 @@
  */
 
 /** One layer whose mirror owes words. */
-export interface ReplicaOwedRow {
+export interface ReplicaOwedEntry {
   /** The layer (bag) whose mirror owes. */
   readonly layer: string;
   /** The face whose layer it is (`(floor)` for none). */
@@ -27,15 +27,15 @@ export interface ReplicaOwedRow {
 
 export type ReplicaRebuildReading =
   | { readonly ok: true }
-  | { readonly ok: false; readonly refusal: "replica-owed"; readonly rows: readonly ReplicaOwedRow[]; readonly cure: string };
+  | { readonly ok: false; readonly refusal: "replica-owed"; readonly entries: readonly ReplicaOwedEntry[]; readonly cure: string };
 
 /** The cure the refusal names. */
 export const REPLICA_OWED_CURE =
   "run `lares shore flush` and read `lares shore` empty, or light the face that owns each layer and project it; a layer whose words have no plaintext twin stays owed until it projects or the record accepts its loss";
 
-/** Read whether the replica home may go: every owing row refuses, except those the record accepted lost. */
-export function replicaRebuildReading(input: { readonly owed: readonly ReplicaOwedRow[]; readonly acceptedLost: readonly string[] }): ReplicaRebuildReading {
+/** Read whether the replica home may go: every owing entry refuses, except those the record accepted lost. */
+export function replicaRebuildReading(input: { readonly owed: readonly ReplicaOwedEntry[]; readonly acceptedLost: readonly string[] }): ReplicaRebuildReading {
   const accepted = new Set(input.acceptedLost);
-  const rows = input.owed.filter((row) => (row.owes > 0 || row.twinless === true) && !accepted.has(`${row.face}:${row.layer}`));
-  return rows.length === 0 ? { ok: true } : { ok: false, refusal: "replica-owed", rows, cure: REPLICA_OWED_CURE };
+  const entries = input.owed.filter((entry) => (entry.owes > 0 || entry.twinless === true) && !accepted.has(`${entry.face}:${entry.layer}`));
+  return entries.length === 0 ? { ok: true } : { ok: false, refusal: "replica-owed", entries, cure: REPLICA_OWED_CURE };
 }

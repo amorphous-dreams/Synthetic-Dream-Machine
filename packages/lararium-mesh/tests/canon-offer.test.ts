@@ -3,11 +3,11 @@
  *
  * REDS, each with its control:
  *   · an unadmitted face offers, and canon stays unmoved (no canon write, no canon byte);
- *   · once the steward's checkout carries the offered bytes, the offer reads `carried` and leaves the open list (the row stays;
+ *   · once the steward's checkout carries the offered bytes, the offer reads `carried` and leaves the open list (the entry stays;
  *     no retire record, no seat); a partly carried offer stays open and names the records still waiting;
  *   · a moved base warns "canon is fresher" in every listing;
  *   · a replayed offer lands nothing;
- *   · withheld and `cap/**` titles refuse to be offered, and a forged row carrying one is set aside;
+ *   · withheld and `cap/**` titles refuse to be offered, and a forged entry carrying one is set aside;
  *   · node and browser bindings (an Automerge board and canon document, plain memory) reach one decision.
  */
 import { beforeAll, describe, expect, test } from "vitest";
@@ -53,12 +53,12 @@ async function landInCanon(canon: CanonWriter, offer: { readonly body: { readonl
 }
 
 /** A memory store: what a browser binding reads and writes, counting each canon write. */
-function memoryStore(rows: Record<string, LarTiddlerRecord> = {}): OfferRecordReader & CanonWriter & { listVisible(): Promise<string[]>; puts: number; rows: Record<string, LarTiddlerRecord> } {
+function memoryStore(entries: Record<string, LarTiddlerRecord> = {}): OfferRecordReader & CanonWriter & { listVisible(): Promise<string[]>; puts: number; entries: Record<string, LarTiddlerRecord> } {
   return {
-    rows, puts: 0,
-    async get(title) { return rows[title] ?? null; },
-    async listVisible() { return Object.keys(rows).filter((t) => rows[t]?.meta?.deleted !== true); },
-    async put(record) { this.puts += 1; rows[String(record.tiddler.title)] = record; },
+    entries, puts: 0,
+    async get(title) { return entries[title] ?? null; },
+    async listVisible() { return Object.keys(entries).filter((t) => entries[t]?.meta?.deleted !== true); },
+    async put(record) { this.puts += 1; entries[String(record.tiddler.title)] = record; },
   };
 }
 
@@ -81,8 +81,8 @@ describe("the offer", () => {
     const out = await offerCanonRecords({ ...ports(board, canon), source: working, signer: h1 }, { bag: "lares", titles: [T2, T1] });
     expect(out.landed).toBe(true);
     expect(canon.puts).toBe(0);
-    expect(canon.rows[T1]).toBe(canonBefore);
-    expect(canon.rows[T2]).toBeUndefined();
+    expect(canon.entries[T1]).toBe(canonBefore);
+    expect(canon.entries[T2]).toBeUndefined();
     // The offer names each record's digest and fork base: the canon carrier for T1, none for the new T2.
     const [one, two] = out.offer.body.records;
     expect(one).toMatchObject({ title: T1, base });
@@ -96,7 +96,7 @@ describe("the offer", () => {
     expect(listed.offers[0]!.fresher).toBe(false);
   });
 
-  test("RED: withheld and cap/** titles refuse to be offered; a forged row carrying one is set aside", async () => {
+  test("RED: withheld and cap/** titles refuse to be offered; a forged entry carrying one is set aside", async () => {
     for (const title of ["lar:///ha.ka.ba/bags/daemon/cap/abc", "lar:///ha.ka.ba/bags/secret/cap/face/x", "$:/temp/scratch", "lar:///ha.ka.ba/vessel/answers/outcomes/x", "lar:///ha.ka.ba/bags/lares/../daemon/cap/y"]) {
       expect(offerWithheldTitle(title)).toBe(true);
       const working = memoryStore({ [title]: rec(title, "secret") });
@@ -105,7 +105,7 @@ describe("the offer", () => {
         .rejects.toMatchObject({ refusal: "offer-withheld-title" });
       expect(Object.keys(board.doc()!.tiddlers)).toEqual([]);
     }
-    // A row forged past the door (signed, CID-true, but carrying a cap title) never counts on the board.
+    // An entry forged past the door (signed, CID-true, but carrying a cap title) never counts on the board.
     const h1 = await signer(11);
     const body = { ...openCanonOffer({ nexus: NEXUS, bag: "lares", offerer: h1.key, records: [{ record: rec(T1, "x"), base: null }] }) };
     const forgedRecord = { title: "lar:///ha.ka.ba/bags/daemon/cap/zz", fields: { title: "lar:///ha.ka.ba/bags/daemon/cap/zz", text: "k" }, digest: carrierHashOf({ title: "lar:///ha.ka.ba/bags/daemon/cap/zz", text: "k" }), base: null };
@@ -122,15 +122,15 @@ describe("the offer", () => {
 
   /**
    * THE OFFER'S TWO BOUNDS READ AS ONE LAW. An offer carries at most `CANON_OFFER_MAX_MEMES` MEMES (a root and the slot records
-   * it calls count once, so any single meme rides whole), and its board row holds at most `CANON_OFFER_RECORD_MAX` characters (the
-   * bound every reader already folds by). Either bound refuses at the open, by name, before any row lands.
+   * it calls count once, so any single meme rides whole), and its board entry holds at most `CANON_OFFER_RECORD_MAX` characters (the
+   * bound every reader already folds by). Either bound refuses at the open, by name, before any entry lands.
    */
   test("RED: one meme of 105 slot records offers whole (CONTROL: sixty-five memes refuse offer-too-many, and sixty-four land)", async () => {
-    const rows: Record<string, LarTiddlerRecord> = { [T1]: rec(T1, "the root, calling its slots") };
-    for (let i = 0; i < 105; i++) rows[`${T1}#/slot-${i}`] = rec(`${T1}#/slot-${i}`, `slot ${i}`);
+    const entries: Record<string, LarTiddlerRecord> = { [T1]: rec(T1, "the root, calling its slots") };
+    for (let i = 0; i < 105; i++) entries[`${T1}#/slot-${i}`] = rec(`${T1}#/slot-${i}`, `slot ${i}`);
     const h1 = await signer(11);
     const board = memoryBoard();
-    const out = await offerCanonRecords({ ...ports(board, memoryStore()), source: memoryStore(rows), signer: h1 }, { bag: "lares", titles: [T1] });
+    const out = await offerCanonRecords({ ...ports(board, memoryStore()), source: memoryStore(entries), signer: h1 }, { bag: "lares", titles: [T1] });
     expect(out.landed).toBe(true);
     expect(out.offer.body.records).toHaveLength(106);
     expect(foldCanonOffers(board.doc(), NEXUS).offers.map((o) => o.cid)).toEqual([out.offer.cid]);
@@ -141,7 +141,7 @@ describe("the offer", () => {
     expect((await offerCanonRecords({ ...ports(memoryBoard(), memoryStore()), source: memoryStore(pages), signer: h1 }, { bag: "lares", titles: many(64) })).landed).toBe(true);
   });
 
-  test("RED: an offer whose board row would pass CANON_OFFER_RECORD_MAX refuses offer-too-large and lands no row (CONTROL: a meme just under the bound lands and folds)", async () => {
+  test("RED: an offer whose board entry would pass CANON_OFFER_RECORD_MAX refuses offer-too-large and lands no entry (CONTROL: a meme just under the bound lands and folds)", async () => {
     const h1 = await signer(11);
     const heavy = memoryStore({ [T1]: rec(T1, "x".repeat(CANON_OFFER_RECORD_MAX)) });
     const board = memoryBoard();
@@ -180,7 +180,7 @@ describe("the steward's checkout carries an offer, and canon's own bytes say so"
     return { canon, board, offer: out.offer, working };
   }
 
-  test("RED: once canon carries every offered record the offer reads carried and leaves the open list; the row stays (CONTROL: partly carried stays open)", async () => {
+  test("RED: once canon carries every offered record the offer reads carried and leaves the open list; the entry stays (CONTROL: partly carried stays open)", async () => {
     const { canon, board, offer } = await offered();
     const open = await readCanonOffers(ports(board, canon));
     expect(open.offers.map((o) => o.carried)).toEqual([false]);
@@ -191,7 +191,7 @@ describe("the steward's checkout carries an offer, and canon's own bytes say so"
     expect(partly[0]!.carried).toBe(false);
     expect(partly[0]!.records.map((r) => [r.title, r.freshness])).toEqual([[T1, "base-holds"], [T2, "landed"]]);
     await landInCanon(canon, offer);
-    for (const r of offer.body.records) expect(carrierHashOf(canon.rows[r.title]!.tiddler as Record<string, unknown>)).toBe(r.digest);
+    for (const r of offer.body.records) expect(carrierHashOf(canon.entries[r.title]!.tiddler as Record<string, unknown>)).toBe(r.digest);
     expect((await readCanonOffers(ports(board, canon))).offers).toHaveLength(0);
     const all = await readCanonOffers(ports(board, canon), { all: true });
     expect(all.offers[0]!.carried).toBe(true);
@@ -203,7 +203,7 @@ describe("the steward's checkout carries an offer, and canon's own bytes say so"
 
   test("RED: a moved base warns 'canon is fresher' in every listing and the diff names the fields", async () => {
     const { canon, board, offer } = await offered();
-    canon.rows[T1] = rec(T1, "the steward moved canon meanwhile");
+    canon.entries[T1] = rec(T1, "the steward moved canon meanwhile");
     const listed = await readCanonOffers(ports(board, canon));
     expect(listed.offers[0]!.fresher).toBe(true);
     expect(listed.offers[0]!.records.find((r) => r.title === T1)!.freshness).toBe("canon-is-fresher");
@@ -214,8 +214,8 @@ describe("the steward's checkout carries an offer, and canon's own bytes say so"
 
 describe("both hosts", () => {
   test("RED: an Automerge binding (node) and a memory binding (browser) reach one decision", async () => {
-    const canonRow = rec(T1, "canon says one");
-    const base = carrierHashOf(canonRow.tiddler as Record<string, unknown>);
+    const canonEntry = rec(T1, "canon says one");
+    const base = carrierHashOf(canonEntry.tiddler as Record<string, unknown>);
     const h1 = await signer(31);
 
     async function run(binding: "node" | "browser") {
@@ -226,11 +226,11 @@ describe("both hosts", () => {
         const handle = repo.create<LarDoc>(emptyLarDoc());
         board = { doc: () => handle.doc(), change: (fn) => handle.change(fn) };
         const store = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), BAG);
-        await store.put({ tiddler: { ...canonRow.tiddler } }, { kind: "lares-verb", requestId: "seed" });
+        await store.put({ tiddler: { ...canonEntry.tiddler } }, { kind: "lares-verb", requestId: "seed" });
         canon = { get: (t) => store.get(t), put: (r) => store.put(r, { kind: "lares-verb", requestId: "checkout" }) };
       } else {
         board = memoryBoard();
-        canon = memoryStore({ [T1]: { tiddler: { ...canonRow.tiddler } } });
+        canon = memoryStore({ [T1]: { tiddler: { ...canonEntry.tiddler } } });
       }
       const p: CanonOfferPorts = { nexus: NEXUS, board, canon: async () => canon };
       const working = memoryStore({ [T1]: rec(T1, "offered", base), [T2]: rec(T2, "new") });

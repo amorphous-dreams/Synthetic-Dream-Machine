@@ -61,7 +61,7 @@ export interface IslandContext {
   faceCatalogUrl?: string | null;
   /** The face's kahua stage the manifest granted (`IslandGrants.kahuaUrl`); `bags/kahua` mounts from this alone. */
   kahuaUrl?: string | null;
-  /** The hearth's daemon working document the manifest granted (`IslandGrants.hearthWorkingUrl`, road row `L4f`); the daemon
+  /** The hearth's daemon working document the manifest granted (`IslandGrants.hearthWorkingUrl`, road entry `L4f`); the daemon
    *  wiki's working slot mounts it where it stands. */
   hearthWorkingUrl?: string | null;
   /** The face the kahua stage folds under (its group and its grant); null or absent, the stage reads empty. */
@@ -121,7 +121,7 @@ export interface IslandContext {
   /** The vessel's concrete disk mirror grants intersected with this recipe; absent for older/test contexts. */
   diskMirrors?: readonly { readonly bagId: string; readonly mirrorRoot: string; readonly scope: string; readonly titlePaths?: boolean; readonly tempLayer?: boolean }[];
   /**
-   * The daemon island's ANSWER store (`answerStore`, granted by `grants.answers`): its verbs' verdict rows and effect
+   * The daemon island's ANSWER store (`answerStore`, granted by `grants.answers`): its verbs' verdict records and effect
    * index, in memory alone. Never a recipe layer and never mirrored; absent on every wiki island.
    */
   answers?: CompositeStore;
@@ -137,8 +137,8 @@ export interface IslandContext {
    */
   floorCanon?: (bag: string) => FloorBag | null;
   /**
-   * THE ISLAND FOLLOWS ITS FLOOR ROW (floor-design §4, §14 Q2, §18 G7): on each change event of the floor document this island
-   * syncs, it reads the row its recipe slug names (`floorMountOf`) and mounts that floor beneath its composition live, every
+   * THE ISLAND FOLLOWS ITS FLOOR TIDDLER (floor-design §4, §14 Q2, §18 G7): on each change event of the floor document this island
+   * syncs, it reads the entry its recipe slug names (`floorMountOf`) and mounts that floor beneath its composition live, every
    * record verified by CID off the island's CID shore; adoption then reads every moved title. A floor naming other engine or
    * plugin code, or one that cannot open, keeps the standing floor and reaches `refused` once per floor. Answers the unsubscribe.
    * Absent where the island mounts no floor.
@@ -154,7 +154,7 @@ export interface IslandContext {
   secretRest?: SecretRestAnswer;
   /**
    * THE VESSEL'S FIXED-TITLE STATE (`vessel-state`: the secret home as a store): the lease slots, the device daemon pointers and
-   * the share rows, on the daemon island alone. Never a recipe layer and never mirrored; absent on every wiki island and on a
+   * the share entries, on the daemon island alone. Never a recipe layer and never mirrored; absent on every wiki island and on a
    * daemon whose vessel opened no secret home (a locked or faceless floor).
    */
   vesselState?: CompositeStore;
@@ -209,7 +209,7 @@ export interface IslandBehavior {
 }
 
 /** The daemon island's fixed-title state, or a refusal by name: a daemon island whose vessel opened no secret home (a locked or
- *  faceless floor) reads and writes no lease slot, device pointer or share row. */
+ *  faceless floor) reads and writes no lease slot, device pointer or share entry. */
 export function vesselStateOf(ctx: Pick<IslandContext, "vesselState">): CompositeStore {
   if (!ctx.vesselState) throw new Error("secret-home-unavailable: the daemon island carries no vessel state; the vessel opens its secret home with its face, and a locked or faceless floor holds none");
   return ctx.vesselState;

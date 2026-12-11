@@ -1,5 +1,5 @@
 /**
- * hearth-daemon-crossing (road row `L4f`) — a joined page at its own hearth opens the hearth's daemon working document
+ * hearth-daemon-crossing (road line `L4f`) — a joined page at its own hearth opens the hearth's daemon working document
  * through the widened carriage, and a guest page opens none.
  *
  * The face's signed log names the document for this device (`hearthDaemons`, a root-signed `device-edge` act). The crossing

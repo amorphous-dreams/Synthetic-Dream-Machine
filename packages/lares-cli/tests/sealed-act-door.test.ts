@@ -23,8 +23,8 @@
  *   D7  `lares persona sync` FILLS: each held name rides one `selves.carry` frame marked `fill`, so a name the
  *       face's plane already holds stands, and the command says which names landed and which the fleet kept.
  *                                 control: a rename (`makeFleetPetnameStore.set`) sends its carry with no `fill`
- *   D11 RED: A CLEAR PLANE OUTRANKS NO SEALED ROW. While `selves.read` names its rest `clear`, the fleet stores read
- *       the sealed row first, so a re-lit label reads over a name an older vessel left on the plane.
+ *   D11 RED: A CLEAR PLANE OUTRANKS NO SEALED RECORD. While `selves.read` names its rest `clear`, the fleet stores read
+ *       the sealed record first, so a re-lit label reads over a name an older vessel left on the plane.
  *                                 control: with the rest `sealed`, the plane's name outranks the device's copy
  *   D8  RED: A SEAT'S KEY NEVER CROSSES THE DOOR. `lares nexus seal seat` beside a standing vessel sends an arming
  *       frame that carries no key; this CLI process holds the harness's explicit read-back seat. It takes public halves back, mints each
@@ -84,7 +84,7 @@ const KEY = "ab".repeat(32);
 const downs: Array<() => Promise<void>> = [];
 let priorRoot: string | undefined;
 
-/** A marked scratch root with custody founded under the published test route and one sealed row; nothing stays seated. */
+/** A marked scratch root with custody founded under the published test route and one sealed record; nothing stays seated. */
 async function stage(): Promise<string> {
   const root = mkdtempSync(join(tmpdir(), "lar-sealed-act-door-"));
   downs.push(async () => { rmSync(root, { recursive: true, force: true }); });
@@ -277,7 +277,7 @@ describe("a command beside a standing vessel", () => {
     const frames = actFrames(all);
     for (const frame of frames.filter((f) => f["op"] === "act")) expect(Object.keys(frame).sort()).toEqual(["act", "args", "op"]);
     expect(frames.map((f) => f["act"])).toEqual(["petname.set", "selves.carry", "declaration.set", "selves.carry", "petname.clear", "selves.clear", "selves.read"]);
-    // The place's sealed rows ride the custody door's frame; a carry or a clear acts as the face, on a session of it.
+    // The place's sealed records ride the custody door's frame; a carry or a clear acts as the face, on a session of it.
     expect(frames.map((f) => f["op"])).toEqual(["act", "session:act", "act", "session:act", "act", "session:act", "act"]);
     const carries = frames.filter((f) => String(f["act"]).startsWith("selves."));
     expect(carries.map((f) => f["args"])).toEqual([{ handleIndex: 0, name: "petname" }, { handleIndex: 0, name: "handle" }, { handleIndex: 0, name: "petname" }, {}]);
@@ -329,7 +329,7 @@ describe("a command beside a standing vessel", () => {
     expect((vessel.frames as Array<Record<string, unknown>>).filter((f) => f["act"] === "selves.carry").pop()!["args"]).toEqual({ handleIndex: 1, name: "petname" });
   });
 
-  test("D11 — a plane whose rest stands clear holds no name a read trusts: the sealed row reads first", async () => {
+  test("D11 — a plane whose rest stands clear holds no name a read trusts: the sealed record reads first", async () => {
     await stage();
     let rest = "clear";
     const vessel = await standVessel({ unlocked: true, table: (act) => {
@@ -340,7 +340,7 @@ describe("a command beside a standing vessel", () => {
     } });
     const petnames = makeFleetPetnameStore(sealedPetnameStore());
     const declarations = makeFleetDeclarationStore(sealedDeclarationStore());
-    // RED: a re-light lands on the sealed row; a name an older vessel left on a clear plane never outranks it.
+    // RED: a re-light lands on the sealed record; a name an older vessel left on a clear plane never outranks it.
     expect(await readFleetSelves()).toMatchObject({ reached: true, rest: "clear" });
     expect(await petnames.get(1)).toBe("the-re-lit-label");
     expect(await petnames.entries()).toEqual([[1, "the-re-lit-label"]]);
@@ -356,7 +356,7 @@ describe("a command beside a standing vessel", () => {
     await stage();
     const { getPublicKeyAsync } = await import("@noble/ed25519");
     const keys = await Promise.all([1, 2, 3].map(async (i) => Buffer.from(await getPublicKeyAsync(new Uint8Array(32).fill(40 + i))).toString("hex")));
-    // The stub door signs each seat's inception with that seat's seed, as a vessel's door signs it with the seat row.
+    // The stub door signs each seat's inception with that seat's seed, as a vessel's door signs it with the seat entry.
     const { createPrivateKey, sign } = await import("node:crypto");
     const seatSign = (seat: string, image: string): string => Buffer.from(sign(null, Buffer.from(image, "hex"), createPrivateKey({
       key: Buffer.concat([Buffer.from("302e020100300506032b657004220420", "hex"), Buffer.alloc(32, 41 + keys.indexOf(seat))]), format: "der", type: "pkcs8" }))).toString("hex");

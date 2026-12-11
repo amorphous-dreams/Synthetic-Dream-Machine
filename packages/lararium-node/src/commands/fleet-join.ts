@@ -84,6 +84,7 @@ import { larBootstrapPath, larSealHome } from "../vessel-paths.js";
 import { DeviceAdmitTagRefused, runDeviceAdmit } from "./device-admit.js";
 import { runInit } from "./init.js";
 import { resolveFace, FaceNotNamed } from "../face-selector.js";
+import { readSocialBootstrap } from "../social-bootstrap.js";
 
 /** The face index a caller named, read whole (a non-negative integer, or a refusal by name); an unnamed face resolves as every command's does: the acting face, else the sole face, else a refusal that lists them. Never a silent `h0`. */
 async function faceIndex(face: number | undefined): Promise<number> {
@@ -107,7 +108,7 @@ const isRefusal = (v: unknown): v is { refusal: string } =>
 
 /**
  * The PersonaGroup the named face stands in, read off its own anchors (its mount entry): every face, the founding face among
- * them, carries its own, and no bootstrap row pins one. A face this vessel never founded refuses by name.
+ * them, carries its own, and no bootstrap record pins one. A face this vessel never founded refuses by name.
  */
 async function facePersonaGroup(face: number): Promise<string> {
   const anchors = await loadIdentityAnchors(face);
@@ -124,8 +125,7 @@ function requireBootstrapReads(): void {
   const path = larBootstrapPath();
   if (!existsSync(path)) return;
   try {
-    const plugin = JSON.parse(readFileSync(path, "utf8")) as { text?: string };
-    JSON.parse(plugin.text ?? "{}");
+    readSocialBootstrap(path);
   } catch {
     // A torn bootstrap names no face this landing could keep apart from: refuse rather than write over it.
     throw new FleetJoinRefused("bootstrap-torn", `${path} does not read; this landing writes nothing over it.`);
@@ -422,7 +422,7 @@ export async function runFleetJoinLand(opts: { readonly repo: Repo; readonly ans
   }
   try { await landFaceAddressSecret(answer.personaGroup, addressSecret); } finally { addressSecret.fill(0); }
   // THE LANDED HEARTH PIN, sealed under the face's own key (road `P26`): the one record a dial reads to know its hearth as
-  // this face's own. The bootstrap carries the pin to dial with; only this sealed row says which act wrote it.
+  // this face's own. The bootstrap carries the pin to dial with; only this sealed record says which act wrote it.
   await keepFaceJoinRecord({ personaGroup: answer.personaGroup, rootKey: offer.rootKey, certificates: answer.certificates, grants: answer.grants,
     ...(hearth === null ? {} : { hearthPin: admitGatePinDigest(hearth.carriage.gatePin) }) });
   // THE VEIL-LIFT LINK (ruling 1): the vessel's own key signs {veil, face, atom} once, over the atom this join minted, and the record

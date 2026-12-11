@@ -13,7 +13,7 @@
  *   L5 — a sibling's daemon CANON resolves off the control document and posts no slot notice, and a wave naming the sibling's
  *        daemon slot posts none either. CONTROL: the worn face's own resolver names its slot unmarked
  *   L6 — EACH HAT REACHED BY NAME: a sibling's daemon slot its OWN wear already named in the control document opens as that
- *        face's own (owner the sibling); a kind its wear never named still resolves nothing and mints no row
+ *        face's own (owner the sibling); a kind its wear never named still resolves nothing and mints no entry
  */
 import { describe, expect, test } from "vitest";
 import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
@@ -45,7 +45,7 @@ function stand() {
 
 describe("every lit face resolves its own slots", () => {
   test("L0 — a face that holds no writer's seat in a wiki's working layer writes its own personal layer, and its mount hears so", async () => {
-    // The binding rows rest in the daemon document: this rig lays that bag beside the control home.
+    // The binding entries rest in the daemon document: this rig lays that bag beside the control home.
     const repo = makeIslandRepo({ syncPort: new MessageChannel().port1 });
     const home = new CompositeStore();
     home.addLayer({ bagId: VESSEL_STATE_HOME, store: new MemoryTiddlerStore(VESSEL_STATE_HOME), writable: true, defaultWritable: false });
@@ -112,14 +112,14 @@ describe("every lit face resolves its own slots", () => {
   }
 
   // MEASURED (a kept rite-walk hearth, re-founded, three faces): a sibling slot minted under another face's wear refused its seal
-  // `session-face-foreign`, left unsealed at the next composition, and its control row named a document no store held, so the
+  // `session-face-foreign`, left unsealed at the next composition, and its control entry named a document no store held, so the
   // sibling's own wear refused `WorkingLayerAttachRefusal` (`document-unavailable`).
   test("L2 — a named sibling's daemon slot opens at its own wear alone: under another face's wear it resolves nothing and names no document", async () => {
     const r = targetRig();
     await r.control.put(mutableLarRecord(`${VESSEL_STATE_HOME}/daemon-slot/working/group-h0`, { text: r.wornHandle.url }, "test"), { kind: "lares-verb", requestId: "t" });
     for (const kind of ["working", "personal", "draft"] as const) {
       expect(await r.target(1, wikiSlotUri("daemon", kind)), `the sibling's ${kind} slot resolves nothing under h0's wear`).toBeNull();
-      expect(await r.control.get(`${VESSEL_STATE_HOME}/daemon-slot/${kind}/group-h1`), `no control row names a ${kind} document for the sibling`).toBeNull();
+      expect(await r.control.get(`${VESSEL_STATE_HOME}/daemon-slot/${kind}/group-h1`), `no control entry names a ${kind} document for the sibling`).toBeNull();
     }
     expect((await r.target(0, WORKING))!.store, "CONTROL: the worn face's own slot resolves").toBe(r.wornStore);
   });
@@ -184,7 +184,7 @@ describe("every lit face resolves its own slots", () => {
     expect((out!.store as unknown as { documentId: string }).documentId).toBe(own.documentId);
     expect(out!.owner, "its owner reads as the sibling").toBe(1);
     expect(await r.target(1, wikiSlotUri("daemon", "draft")), "a kind its wear never named resolves nothing").toBeNull();
-    expect(await r.control.get(`${VESSEL_STATE_HOME}/daemon-slot/draft/group-h1`), "and no row mints for it").toBeNull();
+    expect(await r.control.get(`${VESSEL_STATE_HOME}/daemon-slot/draft/group-h1`), "and no entry mints for it").toBeNull();
     expect((await r.target(0, WORKING))?.store ?? null, "CONTROL: the worn face's slot still reads the composite alone").toBe(r.wornStore);
   });
 });

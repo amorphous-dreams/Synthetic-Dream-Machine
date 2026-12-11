@@ -168,7 +168,9 @@ describe("the drop door over a live herm", () => {
     const again = await stand(85, { dropJournalPath: journal });
     const leaf = httpPersonaKelDropHerm(addressOf(again));
     expect((await leaf.pull(personaKelDropName(inception.eventCid, again.gatePubKey))).map((e) => (e as PersonaKelEvent).eventCid)).toEqual([rot.eventCid]);
-    expect(await leaf.pull(personaKelDropName(rot.eventCid, again.gatePubKey))).toEqual([]);
+    // The planted line filed nothing: an empty drop meets the closed door, which the leaf reads as a failed request
+    // (the herm's silence names no KEL verdict), never as bytes the herm kept.
+    await expect(leaf.pull(personaKelDropName(rot.eventCid, again.gatePubKey))).rejects.toThrow();
   }, 20_000);
 
 });

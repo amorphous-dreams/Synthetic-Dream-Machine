@@ -217,10 +217,10 @@ module.exports = grammar({
     // must carry a following space, so a line opening `**bold**` stays prose.
     list_item: _ => token(/[*#;:>]+[ \t][^\n]*\n?/),
 
-    // A run of `|…|` rows composes one table.
-    table: $ => prec.right(repeat1($.table_row)),
+    // A run of `|…|` lines composes one table.
+    table: $ => prec.right(repeat1($.table_line)),
 
-    table_row: _ => token(/\|[^\n]*\|[kfch]?[ \t]*\r?\n?/),
+    table_line: _ => token(/\|[^\n]*\|[kfch]?[ \t]*\r?\n?/),
 
     // `{{{filter}}}` and `{{reference}}` alone on a line — block transclusion.
     filtered_transclude_block: _ => token(prec(2, /\{\{\{[^\n]*\}\}\}[^\n]*\r?\n?/)),

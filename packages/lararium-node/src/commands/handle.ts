@@ -76,8 +76,8 @@ export async function runHandlePublish(opts: HandlePublishOptions): Promise<Hand
 }
 
 /**
- * The owner of the face `handleIndex` selects, from its SEALED anchor (the identity home's anchors row names the PersonaGroup, the
- * PersonaGroup names the face-anchor row) read against the verified persona-KEL chain beneath the anchor's prefix on the
+ * The owner of the face `handleIndex` selects, from its SEALED anchor (the identity home's anchors entry names the PersonaGroup, the
+ * PersonaGroup names the face-anchor entry) read against the verified persona-KEL chain beneath the anchor's prefix on the
  * per-Nexus board, through `readFaceOwner`. No document pins a face's prefix. Refuses by name on a missing anchor, a missing or
  * forked chain, or a chain under another prefix.
  */
@@ -88,7 +88,7 @@ async function readHandleOwner(repo: Repo, handleIndex: number, boardIsland: Ret
   }, verb);
 }
 
-/** The owner read over the sealed rows alone; `chainFor` supplies the persona-KEL chain a prefix names (the per-Nexus board's). */
+/** The owner read over the sealed entries alone; `chainFor` supplies the persona-KEL chain a prefix names (the per-Nexus board's). */
 export async function readHandleOwnerOf(
   handleIndex: number, chainFor: (prefix: string) => Promise<PersonaKelEvent[] | null>, verb: string,
 ): Promise<FaceOwner> {

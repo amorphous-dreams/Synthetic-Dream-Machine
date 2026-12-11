@@ -14,8 +14,8 @@
 export const GENESIS_SEED_FORMAT = "lararium-genesis-seed" as const;
 /** The arrival descriptor's shape name (`/.well-known/lar`). */
 export const ARRIVAL_FORMAT = "lar-arrival" as const;
-/** The floor manifest's shape name. */
-export const FLOOR_MANIFEST_FORMAT = "lararium-floor" as const;
+/** The floor manifest's shape name: one word, `floor-manifest`, across its format, its mime and its seed blob id. */
+export const FLOOR_MANIFEST_FORMAT = "lararium-floor-manifest" as const;
 /** The porch's floor answer (`GET /floor/<Nexus AID>`). */
 export const FLOOR_ANSWER_FORMAT = "lararium-floor-answer" as const;
 /** A place's accept on a Nexus's floor (`<daemon bag>/floor/accept/<Nexus AID>`). */

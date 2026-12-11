@@ -205,7 +205,7 @@ describe("an engine that falls flushes, stops and rises once", () => {
     expect(heldInFlight(readEngineFalls(storageDir))).toEqual([]);
   });
 
-  test("F10 — a row rested before falls named their pid reads whole, its pid null: the hold it names stands across the upgrade", () => {
+  test("F10 — an entry rested before falls named their pid reads whole, its pid null: the hold it names stands across the upgrade", () => {
     const storageDir = scratch();
     writeFileSync(engineFallsPath(storageDir), JSON.stringify({ falls: [
       { life: "a".repeat(32), cause: "wasm-unreachable", path: "repo", since: "2026-11-22T10:00:00.000Z", inFlight: "doc-held" },

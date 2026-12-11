@@ -75,31 +75,31 @@ export const FORWARDED_ENV: readonly string[] = ["NO_COLOR", "TERM", "COLORTERM"
 
 
 /**
- * THE SHIM'S OWN VERBS, each with the row `lares help <verb>` reads: no CLI command answers them, and the shim does
+ * THE SHIM'S OWN VERBS, each with the entry `lares help <verb>` reads: no CLI command answers them, and the shim does
  * (`tools/lares-container.sh`, whose header keeps the long account). A help ask stays on this machine (`help` stands a host
- * command), so the dispatcher reads these rows where its own table holds none.
+ * command), so the dispatcher reads these entries where its own table holds none.
  */
 const SHIM_VERB_HELP: Readonly<Record<string, { readonly usage: string; readonly about: readonly string[] }>> = {
-  up:    { usage: "lares up [capture=<dir>]... [workspace=<name>=<dir>]...", about: ["Stand the vessel's container (detached) and wait until it answers healthy. Under a pūlama it stands the keeper first and lights a dark one on this terminal by your route; the vessel then dials its pūlama for custody and wears the face last worn (`lares wear N` wears another lit face).", "A vessel stands holding no key: every start returns it to the floor until its pūlama serves it again."] },
+  up:    { usage: "lares up [capture=<dir>]... [workspace=<name>=<dir>]...", about: ["Stand the vessel's container (detached) and wait until it answers healthy. Under a pūlama it stands the keeper first and takes an authorized waking answer where one stands. If it stays dark, run `lares pulama light admit=true` in your terminal or glass and enter your password there; up asks no route. The vessel then dials its pūlama for custody and wears the face last worn (`lares wear N` wears another lit face).", "A vessel stands holding no key: every start returns it to the floor until its pūlama serves it again."] },
   down:  { usage: "lares down [compose-down args]", about: ["Stop the vessel and remove its container; the house stays in LARES_HOUSE.", "It asks the standing vessel first what a stop would drop (`vessel census`) and refuses on any item, naming the act that lands it; a save at rest under the vessel's key reads kept and stops with the house."] },
   reset: { usage: "lares reset", about: ["Clear a stopped vessel's hearth (LARES_HOUSE/hearth alone) after confirmation at a terminal.", "Sensoriums, faces, realms, library and config stay."] },
   logs:  { usage: "lares logs [compose-logs args]", about: ["Read the vessel's log (`-f` follows it)."] },
-  build: { usage: "lares build [at=<rev>] [compose-build args]", about: ["Rebuild the vessel image from one commit (HEAD unless `at=` names another) and stamp that revision as its label.", "An uncommitted or untracked file never rides it: a dirty tree builds from HEAD and names what it left out, and no checkout refuses, since the label must name a real commit."] },
+  build: { usage: "lares build [at=<rev>] [compose-build args]", about: ["Rebuild the vessel image from one commit (HEAD unless `at=` names another) and stamp that revision as its label.", "An uncommitted or untracked file never rides it: a dirty tree warns, names what it left out and builds from HEAD. A build without a git checkout refuses because the revision label must name a real commit."] },
   pulama: { usage: "lares pulama status | light [<N>…] [admit=true] | lock [<N>…] | admit | unadmit <digest> | rekey vessel|<N> | name-successor [<rev>] | down | …", about: ["The pūlama's hand verbs, on this terminal (the shim reads no route; the pūlama does). Faces hold one reach state, LIT: `light [<N>…]` lights the faces named (none named: every face the route fits) from your route, and `admit=true` admits the image the keeper hears under that same route; `lock [<N>…]` darkens the faces named live, a bare `lock` every face at every keeper standing; a seat wearing a dark face refuses `face-dark`.", "`admit` trusts the image the keeper hears, naming no face; `unadmit <digest>` ends one image's admission under your route. `status` reads each face sealed · lit · worn beside one image line.", "`rekey vessel|<N>` moves one slot (the vessel's tree, or face N's) to a new passphrase: the pūlama reads the current route and the new one twice on this terminal, and every other slot keeps its own.", "`name-successor [<rev>]` names the keeper's successor (PANI, the one who fills a place): it prints the successor closure D′ and the source tree, offers the clean-tree re-check (tools/pulama-closure.mjs on a fresh archive), then the pūlama proves your route; the next `lares rite kukulu` then hands the living fire to it unattended.", "A standing kukulu lei with returns left on the line licenses that successor itself: a no-terminal `lares rite kukulu` rests it with no route, over a revision reachable from origin, green in CI, built into an image whose closure label matches, and the rite's own return spends on it; every face the vessel holds of one device.", "`status` closes on the kūkulu reading, one line read off the checkout's closure against the running pūlama's, the pūlama's own status and the kukulu lei on the checkout's branch: `runs alone`, `keeper vests under …`, or `needs your hand: <why>`, through the gates a no-terminal `lares rite kukulu` walks."] },
   rebuild: { usage: "lares rebuild [at=<rev> | prior=true] [image=true]", about: ["The restand `lares rite kukulu` walks (run that one verb): the image of the revision (the tag, a kept image, or a build), then down (keep, census), the pūlama re-stood and lit on this terminal where its code moved or it stands unlit, up, its admit where owed, and the last face worn.", "It reads where the house stands each run, so a stopped run picks up from there; with no terminal, a light or admit owed stops it before anything moves. `image=true` stops after the image and prints the reading."] },
 };
 /**
- * Every verb the shim answers itself. `found` rides beside the help rows: the CLI table holds it at the root (its help reads its
+ * Every verb the shim answers itself. `found` rides beside the help entries: the CLI table holds it at the root (its help reads its
  * carrier, lar:///engine.vessel.founds), and on a host the shim runs that same word inside the keeper on the terminal.
  */
 export const SHIM_VERBS: ReadonlySet<string> = new Set([...Object.keys(SHIM_VERB_HELP), "found"]);
 
 /** The help lines of one shim verb, or null for a name the shim does not own. */
 export function shimHelpLines(verb: string): string[] | null {
-  const row = SHIM_VERB_HELP[verb];
-  if (row === undefined) return null;
+  const entry = SHIM_VERB_HELP[verb];
+  if (entry === undefined) return null;
   return [
-    `usage: ${row.usage}`, "", ...row.about.map((l) => `  ${l}`), "",
+    `usage: ${entry.usage}`, "", ...entry.about.map((l) => `  ${l}`), "",
     `  The host shim answers this verb (tools/lares-container.sh ${verb}); it runs on this machine, outside the vessel.`,
     "  The shim's own header keeps the full account of every verb it answers.",
   ];
@@ -185,8 +185,8 @@ export function decideRoute(input: RouteInput): Route {
     if (!input.commands.includes(name)) return "local";
     if (HOST_COMMANDS.has(name)) return "local";
     if (name === "meme" && memeLocal(args)) return "local";
-    // kūkulu calls the shim, so it runs where the shim stands; its rows forward into the vessel. keep's host half runs git in
-    // the operator's workspace clone the same way, and reaches its vessel half (`rite keep-cut`) as a row.
+    // kūkulu calls the shim, so it runs where the shim stands; its entries forward into the vessel. keep's host half runs git in
+    // the operator's workspace clone the same way, and reaches its vessel half (`rite keep-cut`) as an entry.
     if (name === "rite" && (args.positional[0] === "kukulu" || args.positional[0] === "kūkulu" || args.positional[0] === "keep" || args.positional[0] === "tend")) return "local";
   }
 

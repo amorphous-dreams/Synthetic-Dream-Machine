@@ -15,7 +15,8 @@ module-type: startup
  *                       No queue, no timer, no frame.
  *   applyNaluCrest(run) THE CREST DOOR: one synchronous run of applies (the shore's slice) lands as ONE crest, so the wiki
  *                       gathers every title it touches into one `change` dispatch. The engine names the law; the shore keeps
- *                       its per-change ledger and hand bookkeeping inside `run`.
+ *                       its per-change ledger and hand bookkeeping inside `run`. Synchronous only: an async run refuses
+ *                       before it mutates, and a crest's generation refuses its `land` hand once the crest closes.
  *   isApplyingNalu()    true while an `applyNalu` call or a crest runs, restored in a `finally`.
  *
  * The shore installs its own queue door at `$tw.lares.enqueueNalu` and removes it at teardown; this
@@ -98,21 +99,71 @@ export function applyNalu(change: LarTiddlerChange): void {
   }
 }
 
+/** A crest's run awaited: an async run, or a run that answered a thenable. The crest lands synchronous applies only. */
+export class NaluCrestAwaitedError extends Error {
+  override readonly name = "NaluCrestAwaitedError";
+  constructor(why: string) { super(`nalu-engine: a crest's run ${why} — a crest lands synchronous applies only, so land each await's outcome in a crest of its own`); }
+}
+
+/** A land handle wrote after its crest closed: a late continuation of a run that awaited. */
+export class NaluCrestClosedError extends Error {
+  override readonly name = "NaluCrestClosedError";
+  constructor(readonly generation: number, title: string) { super(`nalu-engine: crest ${generation} closed before "${title}" reached it — a continuation after the crest's run ended lands nothing`); }
+}
+
+/** The crest's own landing hand: `applyNalu` bound to ONE crest generation, refusing once that crest closes. */
+export type NaluCrestLand = (change: LarTiddlerChange) => void;
+
+/** The crest generations opened since the module stood; the open crest's generation, 0 while none stands. */
+let _crestGeneration = 0;
+let _openCrest       = 0;
+
+/** A value that awaits like a promise. Inlined, never imported: this module bundles to CJS and reaches no mesh barrel. */
+function isThenable(value: unknown): value is PromiseLike<unknown> {
+  return (typeof value === "object" || typeof value === "function") && value !== null && typeof (value as { then?: unknown }).then === "function";
+}
+
+/** A native async function: the crest can name it before it runs, so it refuses with nothing mutated. */
+function isAsyncFunction(run: unknown): boolean {
+  const tag = Object.prototype.toString.call(run);
+  return tag === "[object AsyncFunction]" || tag === "[object AsyncGeneratorFunction]";
+}
+
 /**
- * Land one crest: `run` applies its changes (each through `applyNalu`) in one synchronous stretch, and the apply flag stays
- * raised across the whole crest. TiddlyWiki gathers every title the crest touches until its own `nextTick`, so the crest
- * reaches the wiki's observers as ONE dispatch: the nalu delivers a batch, never a tiddler at a time. `run` must not await;
- * a promise it returns ends the crest at once, and the applies after its first await would scatter across dispatches.
+ * Land one crest: `run` applies its changes (each through `applyNalu`, or through the `land` hand the crest gives it) in one
+ * synchronous stretch, and the apply flag stays raised across the whole crest. TiddlyWiki gathers every title the crest touches
+ * until its own `nextTick`, so the crest reaches the wiki's observers as ONE dispatch: the nalu delivers a batch, never a tiddler
+ * at a time.
+ *
+ * THE DOOR TAKES SYNCHRONOUS APPLIES ONLY. A native async run refuses before it runs, so nothing mutates. A run that answers a
+ * thenable closes its generation and refuses (`NaluCrestAwaitedError`); its synchronous prefix stays landed (no rollback reaches
+ * it), and every later write through its `land` hand refuses (`NaluCrestClosedError`), so a continuation lands nothing.
  */
-export function applyNaluCrest<T>(run: () => T): T {
+export function applyNaluCrest<T>(run: (land: NaluCrestLand) => T): T {
   if (!_wiki) throw new NaluWikiUnavailableError("(a crest)");
+  if (isAsyncFunction(run)) throw new NaluCrestAwaitedError("names an async function");
+  const generation = ++_crestGeneration;
+  const outerCrest = _openCrest;
+  const land: NaluCrestLand = (change) => {
+    if (_openCrest !== generation) throw new NaluCrestClosedError(generation, change.title);
+    applyNalu(change);
+  };
   const outer = _applying;
   _applying = true;
+  _openCrest = generation;
+  let answer: T;
   try {
-    return run();
+    answer = run(land);
   } finally {
     _applying = outer;
+    _openCrest = outerCrest;
   }
+  if (isThenable(answer)) {
+    // The run's own rejection stays its own: a refused crest never leaves an unhandled rejection behind.
+    Promise.resolve(answer).catch(() => {});
+    throw new NaluCrestAwaitedError("answered a thenable");
+  }
+  return answer;
 }
 
 /** True while an `applyNalu` call or a crest runs. */

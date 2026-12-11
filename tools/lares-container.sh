@@ -24,7 +24,8 @@
 #                                                (HEAD unless at= names another), unpacked from its archive under the
 #                                                house's cache, through the env file, stamping that revision as its
 #                                                label; an uncommitted or untracked file never rides it, and a dirty
-#                                                tree builds from HEAD and names what it left out; no checkout refuses
+#                                                tree warns, names what it left out and builds from HEAD; a missing
+#                                                checkout refuses
 #   lares-container.sh rebuild [at=<rev> | prior=true] [image=true]
 #                                                the restand `lares rite kukulu` calls (the one human verb): the image of
 #                                                the revision (the tag, a kept rev tag, or a build), then down (keep,
@@ -85,14 +86,14 @@
 #
 # A VESSEL STANDS HOLDING NO KEY. Every start returns it to the floor: it carries and serves its public shelf and
 # every sovereign act waits. So after `up`, after `vessel stand`, and after each restart this shim performs, it dials the
-# pūlama (`wear`, detached: the dial carries no route). A vessel no pūlama keeps stays at the floor, and the line names the
-# founding that seats one. No flag, env var or pipe carries a credential, and this shim never reads one.
+# pūlama (`wear`, detached: the dial carries no route). A dial the pūlama refuses leaves the vessel at the floor, and the
+# line names what the keeper waits on. No flag, env var or pipe carries a credential, and this shim never reads one.
 #
 # ONE STORE DOOR. While a vessel stands the CLI runs by `compose exec`, sharing the daemon's /tmp (the UDS
 # rendezvous), uid and environment. With no vessel standing, one `compose run` of the `offline` service owns the
 # store for that act. So a hearth founds before `up`: `found hearth=true name=<label> faces=<pet>,…` (the Stable founding act:
-# the place, persona zero, its seed charter, each face it names), then up. Under the house's pūlama (LARES_PULAMA=1) the founding
-# runs inside the keeper's container instead, reads the route once, and lights the keeper by it, so `up` asks no route. A place
+# the place, persona zero, its seed charter, each face it names), then up. The house always stands under its pūlama, so the founding
+# runs inside the keeper's container, reads the route once, and lights the keeper by it, so `up` asks no route. A place
 # standing already lifts the same way, with the vessel stopped first: the act holds the store.
 #
 # THE HOST HOLDS THE ENGINE. The app gets no docker socket, and the CLI inside never stops or starts the daemon.
@@ -107,8 +108,8 @@
 # A STOP NEVER DROPS CONTENT. A stopped container holds no memory to count, so `down` asks the standing vessel first
 # (`vessel census`, by compose exec): the saves its sealed rest holds in memory alone and the carriers its disk projector has
 # not settled. A save at rest under the vessel's key (sealed-pending under its face, or an unnamed peer push in the vessel's
-# inbox) has landed: the census names it `kept` and a stop keeps it. A clean answer stops, printing each unasked row
-# (`census: unasked`, an unnamed document's sync states alone, no content) and each kept row it names. Any item, or a census
+# inbox) has landed: the census names it `kept` and a stop keeps it. A clean answer stops, printing each unasked line
+# (`census: unasked`, an unnamed document's sync states alone, no content) and each kept line it names. Any item, or a census
 # that cannot answer (a failed exec, a vessel that ends its census in a fault), prints what it learned and refuses, naming the way
 # that lands it, by the vessel's state (`wear N` where faces stand open and none worn, `wear` where the key stands
 # shut, a wait where a worn face holds it), then `down` again. No typed word stops over an item. With no vessel standing,
@@ -152,35 +153,14 @@ value_of() { # $1 = name
 HOUSE=$(value_of LARES_HOUSE)
 case "$HOUSE" in /*) ;; *) die "LARES_HOUSE ($HOUSE) reads relative — name the host house root by an absolute path" ;; esac
 HOUSE_CLASSES="hearth sensoriums faces realms library config forge"
-# THE PŪLAMA (road L47e): with LARES_PULAMA=1 the house's custody holder stands in its own container beside the vessel,
+# THE PŪLAMA (road L47e): the house always stands under its pūlama, the custody holder in its own container beside the vessel,
 # lit by the operator's own route (the founding, else `lares pulama light` on a terminal), and outlives every vessel restart. Its private state rests under
 # LARES_HOUSE/hearth/pulama on the host, so it keeps the operator's ownership and a founding's reset clears it with the hearth. Its socket
 # rests in a named Docker volume the pūlama and the vessel share and no host path reaches: the shim never makes, reads or
-# clears a socket on the host, and every pūlama verb enters through `compose exec pulama`. Unset, the vessel holds custody
-# itself.
-#
-# THE PŪLAMA BELONGS TO ITS HOUSE. The env file's LARES_PULAMA=1 names the pūlama of the env file's own house; a
-# LARES_HOUSE in the environment naming another house (a new house founding beside the standing one) stands that vessel
-# holding its own custody, and the line says so once, at the verb that stands or raises that vessel (`up`, `rebuild`,
-# `vessel stand`, a `pulama` verb), never on every shim line. LARES_PULAMA in the environment speaks for whichever house stands.
-PULAMA_MODE=""
-pulama_word=$(value_of LARES_PULAMA)
-if [ -z "${LARES_PULAMA:-}" ] && [ "$pulama_word" = 1 ] && [ -f "$ENV_FILE" ]; then
-  file_house=$(sed -n "s/^[[:space:]]*LARES_HOUSE=//p" "$ENV_FILE" | tail -n 1)
-  if [ -n "$file_house" ] && [ "$file_house" != "$HOUSE" ]; then
-    case "${1:-} ${2:-}" in
-      "up "*|"rebuild "*|"vessel stand"|"pulama "*)
-        printf 'lares-container: LARES_PULAMA=1 in %s names the pūlama of %s; this house (%s) holds its own custody\n' "$ENV_FILE" "$file_house" "$HOUSE" >&2 ;;
-    esac
-    pulama_word=""
-  fi
-fi
-if [ "$pulama_word" = 1 ]; then
-  PULAMA_MODE=yes
-    export LAR_PULAMA_SOCKET=/pulama/socket/pulama.sock
-  # The kūkulu's offer (its lei and the standing vessel's vouch) rests in the config bind, which the rite writes on the host.
-  export LAR_KUKULU_OFFER=/lar/config/kukulu-offer.json
-fi
+# clears a socket on the host, and every pūlama verb enters through `compose exec pulama`.
+export LAR_PULAMA_SOCKET=/pulama/socket/pulama.sock
+# The kūkulu's offer (its lei and the standing vessel's vouch) rests in the config bind, which the rite writes on the host.
+export LAR_KUKULU_OFFER=/lar/config/kukulu-offer.json
 PULAMA_MAIN="packages/lararium-node/dist/src/pulama-main.js"
 # THE ENV FILE RESTS OUTSIDE EVERY BIND: inside one, the container would read (and a reset could clear) the file that
 # names its own mounts.
@@ -273,7 +253,7 @@ ensure_house() {
   done
   mkdir -p -- "$HOUSE/forge/benches" || die "cannot make $HOUSE/forge/benches"
   # The pūlama's state rests inside the hearth (a founding clears it); the keeper binds it at /pulama/state.
-  if [ -n "$PULAMA_MODE" ]; then mkdir -p -- "$HOUSE/hearth/pulama" || die "cannot make $HOUSE/hearth/pulama"; fi
+  mkdir -p -- "$HOUSE/hearth/pulama" || die "cannot make $HOUSE/hearth/pulama"
   # The one lock directory: the host's hands lock here and the forge binds it at /lar/lock (floor.lock).
   mkdir -p -- "$HOUSE/lock" || die "cannot make $HOUSE/lock"
   # A host directory at pulama/socket mounts nowhere (the socket rides a named volume); the shim names it and never removes it.
@@ -393,10 +373,9 @@ wear_last_face() {
 }
 WORE=""
 
-# The vessel just stood (or restarted), so it holds no key. Under a pūlama the vessel dials it (`lares wear`, detached: the dial
-# carries no route), then the shim wears the last worn face (none remembered: the vessel's own mount). A vessel no pūlama keeps
-# stays at the floor: no route opens it here, and the line names the founding. A refused dial leaves the vessel standing at the
-# floor and never fails the act that stood it.
+# The vessel just stood (or restarted), so it holds no key. The vessel dials its pūlama (`lares wear`, detached: the dial
+# carries no route), then the shim wears the last worn face (none remembered: the vessel's own mount). A refused dial leaves
+# the vessel standing at the floor and never fails the act that stood it.
 dial_or_name() {
   if key_held; then
     # A HELD KEY IS NOT A WORN FACE. Under a pūlama the vessel redials its key at boot, while the mount lives in process
@@ -406,23 +385,19 @@ dial_or_name() {
     return 0
   fi
   wear=$(last_worn_face)
-  if [ -n "$PULAMA_MODE" ]; then
-    # UNDER A PŪLAMA THE ROUTE GOES TO THE PŪLAMA ALONE. The dial asks nothing, so it runs detached from this terminal.
-    # shellcheck disable=SC2046
-    if waited_exec $(pass_env) -T lares node "$CLI" wear </dev/null; then
-      wear_after_unlock
-      return 0
-    fi
-    # THE DIAL FOUND NO SESSION: a keeper gone dark since this vessel stood lights by the cheapest living answer (`keeper_light`),
-    # and where this run lit it, the vessel dials once more. A silent keeper spends no try: no route rode the dial.
-    if keeper_light && [ -n "$KL_BY" ]; then
-      # shellcheck disable=SC2046
-      if waited_exec $(pass_env) -T lares node "$CLI" wear </dev/null; then wear_after_unlock; return 0; fi
-    fi
-    printf '%s\n' 'lares-container: the vessel stands at the floor, unserved by the pūlama; `lares rite hoala` reads why (the keeper, the image, the vessel) and walks what each asks. By hand: read it with `lares-container.sh pulama status`, light it with `lares pulama light` on a terminal, admit the image that stands with `lares-container.sh pulama admit`, or raise a served vessel with `lares rite kukulu`' >&2
+  # UNDER A PŪLAMA THE ROUTE GOES TO THE PŪLAMA ALONE. The dial asks nothing, so it runs detached from this terminal.
+  # shellcheck disable=SC2046
+  if waited_exec $(pass_env) -T lares node "$CLI" wear </dev/null; then
+    wear_after_unlock
     return 0
   fi
-  printf '%s\n' 'lares-container: the vessel stands holding no vessel key, and no pūlama keeps its custody: no route opens it here; a house founds under a pūlama (LARES_PULAMA=1), whose dial opens it' >&2
+  # THE DIAL FOUND NO SESSION: a keeper gone dark since this vessel stood lights by the cheapest living answer (`keeper_light`),
+  # and where this run lit it, the vessel dials once more. A silent keeper spends no try: no route rode the dial.
+  if keeper_light && [ -n "$KL_BY" ]; then
+    # shellcheck disable=SC2046
+    if waited_exec $(pass_env) -T lares node "$CLI" wear </dev/null; then wear_after_unlock; return 0; fi
+  fi
+  printf '%s\n' 'lares-container: the vessel stands at the floor, unserved by the pūlama; `lares rite hoala` reads why (the keeper, the image, the vessel) and walks what each asks. By hand: read it with `lares-container.sh pulama status`, light it with `lares pulama light` on a terminal, admit the image that stands with `lares-container.sh pulama admit`, or raise a served vessel with `lares rite kukulu`' >&2
 }
 
 # THE IMAGE'S REVISION LABEL AGAINST THE CHECKOUT'S HEAD. A build bakes the commit it built from into the image; an image
@@ -596,9 +571,9 @@ host_read() { # $1 = why docker reaches no CLI
     hr_seen=$(printf '%s\n' "$hr_seen" | awk -F= -v id="$hr_id" 'NF && $1 != id')
     hr_seen=$(printf '%s\n%s=%s' "$hr_seen" "$hr_id" "$hr_m")
   done
-  printf '%s\n' "$hr_seen" | while IFS= read -r hr_row; do
-    [ -n "$hr_row" ] || continue
-    printf 'held in quarantine: %s (%s)\n' "${hr_row%%=*}" "${hr_row#*=}"
+  printf '%s\n' "$hr_seen" | while IFS= read -r hr_line; do
+    [ -n "$hr_line" ] || continue
+    printf 'held in quarantine: %s (%s)\n' "${hr_line%%=*}" "${hr_line#*=}"
   done
   printf '%s\n' 'hand act: `lares vessel stop` stops the vessel (a fallen engine reads the stop as the hand'"'"'s, clears the count and frees each id held in flight), then `lares vessel stand`; with the vessel stopped, `lares vessel release <documentId> [keep=true|fresh=true]` ends a quarantine hold'
 }
@@ -681,9 +656,9 @@ held_only_line() {
 census_before_stop() {
   if run_census; then rc=0; else rc=$?; fi
   if [ "$rc" -eq 0 ] && printf '%s\n' "$census_out" | grep -q '^census: clean'; then
-    # AN UNASKED ROW (an unnamed document's sync states alone, no content) leaves with the stop: each line names it, never silent.
+    # AN UNASKED LINE (an unnamed document's sync states alone, no content) leaves with the stop: each line names it, never silent.
     printf '%s\n' "$census_err" | grep '^census: unasked' >&2 || true
-    # A KEPT ROW (its content at rest under the vessel's key) stays with the house: each line names it, never silent.
+    # A KEPT LINE (its content at rest under the vessel's key) stays with the house: each line names it, never silent.
     printf '%s\n' "$census_err" | grep '^census: kept' >&2 || true
     # AN OWED WRITE (a record at rest whose file the projector's queue still owes) stays with the house: each line names it.
     printf '%s\n' "$census_err" | grep '^census: owed' >&2 || true
@@ -730,7 +705,7 @@ census_before_stop() {
   if [ "$rc" -eq 3 ]; then
     printf '%s\n' 'lares-container: down refuses: the census names content that rests nowhere yet, and a stop now drops it:' >&2
     printf '%s\n' "$census_out" | sed -e '/^$/d' -e 's/^/  /' >&2
-    # Each unasked row beside the items (sync states alone, no content): named, never hidden.
+    # Each unasked line beside the items (sync states alone, no content): named, never hidden.
     printf '%s\n' "$census_err" | grep '^census: unasked' | sed -e 's/^/  /' >&2 || true
     held_only_line
     refuse_stop
@@ -877,7 +852,7 @@ waited_run() { run_waited run --profile offline run --rm --name "$RUN_NAME" "$@"
 verb=$1; shift
 
 # A WORKSPACE (cabal-realm#/the-working-layer): an operator-configured directory a private wiki's workspace mirror rests in,
-# bound read-write at `/lar/workspaces/<name>` (a wiki's share row names it: `lares wiki share <wiki> workspace=<name>`).
+# bound read-write at `/lar/workspaces/<name>` (a wiki's share line names it: `lares wiki share <wiki> workspace=<name>`).
 # They come from `workspace=<name>=<dir>` on `up` and from LARES_WORKSPACES (the environment or the env file: `;`-separated
 # `<name>=<dir>` pairs, so they stand on every up). A workspace inside LARES_HOUSE/hearth refuses by name: a re-founding
 # clears the hearth. The checkout and LARES_WORKSPACE bind like any directory (founding road rank 4j: the checkout counts as
@@ -978,7 +953,6 @@ image_digest() {
   digest=$(docker image inspect --format '{{.Id}}' "$image") || die "cannot read the vessel image's digest ($image); nothing raised"
 }
 stand_pulama() {
-  [ -n "$PULAMA_MODE" ] || return 0
   keeper_settle
   compose --profile pulama up -d --no-recreate "$(pulama_svc)" || die "the pūlama did not stand; nothing raised"
   image_digest
@@ -995,7 +969,7 @@ stand_pulama() {
   sp_closure=$(closure_label container "$sp_id")
   [ -z "$sp_closure" ] || compose --profile pulama exec -T "$sp_svc" node "$PULAMA_MAIN" closure "$sp_closure" </dev/null >/dev/null || printf '%s\n' 'lares-container: the pūlama refused its closure report, so no successor names what it hands from' >&2
 }
-# Does a pūlama run beside the vessel? It reads the container itself, whatever LARES_PULAMA now says: running, absent, or
+# Does a pūlama run beside the vessel? It reads the container itself: running, absent, or
 # unknown where the ps fails.
 # THE FIRE'S SERVICE (the keeper tally): two keeper services stand in the compose file, `pulama` and `pulama-b`, so a successor can
 # stand beside the lit keeper. Exactly one holds the fire: the vessel socket. `pulama_svc` names the keeper that holds it, read off
@@ -1056,7 +1030,6 @@ vessel_clause() {
   [ -z "$v_img" ] || printf ' (the vessel runs %s)' "$v_img"
 }
 warn_pulama_skew() {
-  [ -n "$PULAMA_MODE" ] || return 0
   pulama_reading
   case "$pr_state" in absent|unread) return 0 ;; esac
   pr_vessel=$(vessel_clause)
@@ -1095,7 +1068,7 @@ save_vessel_log() { # $1 = the running vessel's container id
 
 # THE STOP'S OWN LINES JOIN THE SAVED LOG. The save above reads while the vessel still stands, so it ends before the
 # stand-down speaks. Once the vessel stopped and before its container leaves, the lines from its last `graceful shutdown`
-# line on (the flush spans, each `[sealed-rest]` stand-down row, `N save(s) leave unsealed`) append to that file as the
+# line on (the flush spans, each `[sealed-rest]` stand-down line, `N save(s) leave unsealed`) append to that file as the
 # engine printed them, and one line names their count. A stop that printed none appends nothing and says nothing; a log
 # that cannot be read never blocks the removal.
 STAND_DOWN_LINES=2000
@@ -1171,8 +1144,8 @@ down_if_moved() {
 # THE IMAGE BUILDS FROM A COMMIT (road rank 4l, RD2), never from the live tree. `git archive <rev>`, and each submodule's
 # own archive at the commit the revision pins, unpack in a scratch folder under the house's cache (outside the checkout
 # and outside every bind), and compose builds from there through the env file, an override naming that folder as the
-# context and the revision as the label. So an untracked or uncommitted file never rides an image; a dirty tree builds
-# from HEAD and names what it left out. A submodule whose checkout lacks the pinned commit is named and left out.
+# context and the revision as the label. So an untracked or uncommitted file never rides an image; a dirty tree
+# warns, names what it left out and builds from HEAD. A submodule whose checkout lacks the pinned commit is named and left out.
 IMAGE_REF=$(value_of LARES_IMAGE); [ -n "$IMAGE_REF" ] || IMAGE_REF=lares-surface:local
 FORGE_REF=$(value_of LARES_FORGE_IMAGE); [ -n "$FORGE_REF" ] || FORGE_REF=lares-forge:local
 case "${IMAGE_REF##*/}" in *:*) IMAGE_REPO=${IMAGE_REF%:*} ;; *) IMAGE_REPO=$IMAGE_REF ;; esac
@@ -1200,31 +1173,31 @@ tag_outgoing() {
     printf 'lares-container: the outgoing image could not take the tag %s:%s; the build goes on\n' "$IMAGE_REPO" "$t_tag" >&2
   fi
 }
-# The image the pūlama admitted last (its newest admission row, read from its state on the host) and the image it last
+# The image the pūlama admitted last (its newest admission line, read from its state on the host) and the image it last
 # raised (the host's report). Either may read empty.
 pulama_admitted_last() {
   a_dir="$HOUSE/hearth/pulama/records"
   [ -d "$a_dir" ] || return 0
   # shellcheck disable=SC2012
-  a_row=$(grep -l 'lares/pulama/admitted/' "$a_dir"/*.json 2>/dev/null | xargs -r ls -t 2>/dev/null | head -n 1) || a_row=""
-  [ -n "$a_row" ] || return 0
-  sed -n 's/.*image\\*"[[:space:]]*:[[:space:]]*\\*"\(sha256:[0-9a-f]\{64\}\).*/\1/p' "$a_row" 2>/dev/null | head -n 1
+  a_line=$(grep -l 'lares/pulama/admitted/' "$a_dir"/*.json 2>/dev/null | xargs -r ls -t 2>/dev/null | head -n 1) || a_line=""
+  [ -n "$a_line" ] || return 0
+  sed -n 's/.*image\\*"[[:space:]]*:[[:space:]]*\\*"\(sha256:[0-9a-f]\{64\}\).*/\1/p' "$a_line" 2>/dev/null | head -n 1
 }
 prune_rev_tags() {
   p_tags=$(docker image ls --format '{{.Tag}}' "$IMAGE_REPO" 2>/dev/null | tr -d '\r') || return 0
   p_admitted=$(pulama_admitted_last)
   p_raised=$(tr -d '\r\n' < "$HOUSE/hearth/pulama/image" 2>/dev/null) || p_raised=""
-  p_rows=""
+  p_lines=""
   for p_tag in $p_tags; do
     printf '%s' "$p_tag" | grep -Eq '^rev-([0-9a-f]{12}(-dirty)?|unlabeled-[0-9a-f]{1,12})$' || continue
     p_info=$(docker image inspect --format '{{.Created}} {{.Id}}' "$IMAGE_REPO:$p_tag" 2>/dev/null | tr -d '\r') || continue
     [ -n "$p_info" ] || continue
-    p_rows="$p_rows$p_info $p_tag
+    p_lines="$p_lines$p_info $p_tag
 "
   done
-  [ -n "$p_rows" ] || return 0
+  [ -n "$p_lines" ] || return 0
   p_n=0
-  printf '%s' "$p_rows" | LC_ALL=C sort -r | while read -r p_created p_id p_tag; do
+  printf '%s' "$p_lines" | LC_ALL=C sort -r | while read -r p_created p_id p_tag; do
     p_n=$((p_n + 1))
     [ "$p_n" -gt "$REV_TAGS_KEPT" ] || continue
     if [ -n "$p_admitted" ] && [ "$p_id" = "$p_admitted" ]; then printf 'lares-container: keeps %s:%s: the pūlama admitted it last\n' "$IMAGE_REPO" "$p_tag" >&2; continue; fi
@@ -1273,8 +1246,9 @@ build_image() { # $1 = the revision; the rest = compose-build args
   b_short=$(printf '%s' "$b_rev" | cut -c1-12)
   b_left=$(git -C "$b_top" status --porcelain 2>/dev/null) || b_left=""
   if [ -n "$b_left" ]; then
-    printf 'lares-container: the checkout holds %s uncommitted or untracked path(s); the image builds from %s and leaves them out:\n' "$(printf '%s\n' "$b_left" | wc -l | tr -d ' ')" "$b_short" >&2
-    printf '%s\n' "$b_left" | head -n 20 | sed 's/^/  /' >&2
+    printf 'lares-container: build refuses: the checkout holds %s uncommitted or untracked path(s); commit or clear them before building %s:\n' "$(printf '%s\n' "$b_left" | wc -l | tr -d ' ')" "$b_short" >&2
+    printf '%s\n' "$b_left" | sed 's/^/  /' >&2
+    die "dirty checkout; nothing built"
   fi
   mkdir -p -- "$HOUSE/cache" || die "cannot make $HOUSE/cache; nothing built"
   b_ctx=$(mktemp -d "$HOUSE/cache/build.XXXXXX") || die "cannot make a scratch folder under $HOUSE/cache; nothing built"
@@ -1434,7 +1408,7 @@ up_verb() {
   # THE BOOT ORDER (steps 2 and 3), outside a rebuild or a hoʻāla, which walk their own: the keeper lights by the cheapest living
   # answer BEFORE the vessel composes, and where no vessel stands yet, the image the tag names stands admitted, or the tag steps
   # back to the admitted one, or the stand stops before a vessel starts and names the admit.
-  if [ -z "$REBUILDING" ] && [ -n "$PULAMA_MODE" ]; then
+  if [ -z "$REBUILDING" ]; then
     keeper_light || printf 'lares-container: the keeper stays dark: %s; the vessel stands at the locked floor until it lights\n' "$KL_WHY" >&2
     if ! running_vessel; then
       admitted_image_or_name || die "up stops before a vessel starts: $IA_WHY (nothing started)"
@@ -1461,7 +1435,7 @@ up_verb() {
   if [ "$up_rc" -ne 0 ]; then printf '%s\n' 'lares-container: the vessel did not become ready — check tools/lares-container.sh logs; if it already runs, run up again' >&2; exit "$up_rc"; fi
   warn_image_revision
   warn_pulama_skew
-  if [ -n "$REBUILDING" ] && [ -n "$PULAMA_MODE" ]; then return 0; fi
+  if [ -n "$REBUILDING" ]; then return 0; fi
   dial_or_name
 }
 
@@ -1525,16 +1499,16 @@ image_id() { docker image inspect --format '{{.Id}}' "$IMAGE_REF" 2>/dev/null | 
 prior_revision() {
   pv_cur=$(image_id) || pv_cur=""
   pv_tags=$(docker image ls --format '{{.Tag}}' "$IMAGE_REPO" 2>/dev/null | tr -d '\r') || return 0
-  pv_rows=""
+  pv_lines=""
   for pv_tag in $pv_tags; do
     printf '%s' "$pv_tag" | grep -Eq '^rev-[0-9a-f]{12}$' || continue
     pv_info=$(docker image inspect --format '{{.Created}} {{.Id}}' "$IMAGE_REPO:$pv_tag" 2>/dev/null | tr -d '\r') || continue
     [ -n "$pv_info" ] && [ "${pv_info#* }" != "$pv_cur" ] || continue
-    pv_rows="$pv_rows$pv_info $pv_tag
+    pv_lines="$pv_lines$pv_info $pv_tag
 "
   done
-  [ -n "$pv_rows" ] || return 0
-  pv_best=$(printf '%s' "$pv_rows" | LC_ALL=C sort -r | head -n 1)
+  [ -n "$pv_lines" ] || return 0
+  pv_best=$(printf '%s' "$pv_lines" | LC_ALL=C sort -r | head -n 1)
   label_of "$IMAGE_REPO:${pv_best##* }"
 }
 R_REV=""; R_HOW=""
@@ -1577,7 +1551,7 @@ pulama_status_read() { # $1 = the image digest
   ps_successor=$(printf '%s' "$ps_flat" | sed -n 's/.*"successor":"\(sha256:[0-9a-f]\{64\}\)".*/\1/p')
   ps_closure=$(printf '%s' "$ps_flat" | sed -n 's/.*"closure":"\(sha256:[0-9a-f]\{64\}\)".*/\1/p')
   # A STALE live successor (`staleSuccessor`: a self-successor, or one a keeper of another closure rested) binds nothing current: the
-  # lei's commit supersedes it, so the lei reading treats it as none (the pūlama decides by closures and rows, never a clock).
+  # lei's commit supersedes it, so the lei reading treats it as none (the pūlama decides by closures and lines, never a clock).
   case "$ps_flat" in *'"staleSuccessor":true'*) ps_stale=$(printf '%s' "$ps_flat" | sed -n 's/.*"staleSuccessorWhy":"\([a-z-]*\)".*/\1/p'); ps_stale=${ps_stale:-stale} ;; esac
   case "$ps_flat" in *'"struckDue":true'*) ps_struck=yes ;; esac
   # THE LINKS LEFT before the struck fire (`remain`): the reading carries it, and a vested raise says it.
@@ -1623,21 +1597,19 @@ print_reading() {
   rd_image=$(image_id) || rd_image=""
   if vessel_on_image; then rd_current=true; else rd_current=false; fi
   if [ -n "$vo_running" ]; then rd_vessel=standing; else rd_vessel=down; fi
-  rd_pulama=off; rd_lit=null; rd_admitted=null; rd_keeper=""
-  if [ -n "$PULAMA_MODE" ]; then
-    pulama_reading; rd_pulama=$pr_state
-    case "$pr_state" in
-      absent|unread) ;;
-      *) pulama_status_read "$rd_image"
-         case "$ps_lit" in yes) rd_lit=true ;; no) rd_lit=false ;; esac
-         case "$ps_admitted" in yes) rd_admitted=true ;; no) rd_admitted=false ;; esac
-         if [ "$pr_state" = moved ]; then
-           if [ -n "$ps_struck" ]; then rd_keeper=',"keeper":"struck-due"'
-           elif [ -n "$ps_vest" ] && [ "$ps_vest" = "$(closure_label image "$IMAGE_REF")" ]; then rd_keeper=',"keeper":"vests"'
-           elif [ -n "$ps_lei" ] && [ "$ps_lit" = yes ] && { [ -z "$ps_successor" ] || [ -n "$ps_stale" ]; }; then rd_keeper=',"keeper":"lei"'; fi
-         fi ;;
-    esac
-  fi
+  rd_lit=null; rd_admitted=null; rd_keeper=""
+  pulama_reading; rd_pulama=$pr_state
+  case "$pr_state" in
+    absent|unread) ;;
+    *) pulama_status_read "$rd_image"
+       case "$ps_lit" in yes) rd_lit=true ;; no) rd_lit=false ;; esac
+       case "$ps_admitted" in yes) rd_admitted=true ;; no) rd_admitted=false ;; esac
+       if [ "$pr_state" = moved ]; then
+         if [ -n "$ps_struck" ]; then rd_keeper=',"keeper":"struck-due"'
+         elif [ -n "$ps_vest" ] && [ "$ps_vest" = "$(closure_label image "$IMAGE_REF")" ]; then rd_keeper=',"keeper":"vests"'
+         elif [ -n "$ps_lei" ] && [ "$ps_lit" = yes ] && { [ -z "$ps_successor" ] || [ -n "$ps_stale" ]; }; then rd_keeper=',"keeper":"lei"'; fi
+       fi ;;
+  esac
   # An offer that rests names when it rested (its file's time, UTC), so a resumed rite names the begin it picks up.
   rd_at=""
   if offer_carries "$rd_image"; then
@@ -1702,7 +1674,7 @@ ai_restand_gate() { # $1 = the verb as typed
     fi
   fi
   case "$ag_lei" in
-    # NO VESSEL AND NO ROW AT REST: the lei reads nowhere.
+    # NO VESSEL AND NO LINE AT REST: the lei reads nowhere.
     '') if [ -z "$ag_id" ]; then
           # shellcheck disable=SC2016
           die "$1 refused to an AI seat: no kukulu lei licenses it, because the lei reads nowhere while no vessel stands and the pūlama's records at rest hold none; a hand runs \`$1\` at their own terminal (nothing ran)"
@@ -2014,7 +1986,6 @@ keeper_take_fire() {
 # successor stops), unless this run carries the move the rite stood the successor for. One keeper lit and holding no socket (the
 # old one stopped, the take never ran) takes the fire. So no state leaves the house with no keeper holding the fire.
 keeper_settle() {
-  [ -n "$PULAMA_MODE" ] || return 0
   se_a=$(svc_running pulama) || se_a=""
   se_b=$(svc_running pulama-b) || se_b=""
   if [ -n "$se_a" ] && [ -n "$se_b" ]; then
@@ -2161,7 +2132,6 @@ keeper_land_struck() {
   }
 }
 keeper_light() {
-  [ -n "$PULAMA_MODE" ] || return 0
   KL_BY=""; KL_WHY=""; KL_LEFT=""
   case "$(svc_status "$(pulama_svc)")" in
     *'"lit":true'*) return 0 ;;
@@ -2169,7 +2139,7 @@ keeper_light() {
     *) KL_WHY="the keeper answers no status (read it with \`lares pulama status\`)"; return 1 ;;
   esac
   if keeper_wake_or_rollback; then return 0; fi
-  KL_WHY="$KL_WHY, and the keeper lights by your route at one door: \`lares pulama light admit=true\` on a terminal (then, so the next restart asks nothing: $HOALA_LEI_STRING)"
+  KL_WHY="$KL_WHY, and the keeper lights by your route at one door: \`lares pulama light admit=true\` on a terminal or glass, gated by your password (then, so the next restart asks nothing: $HOALA_LEI_STRING)"
   return 1
 }
 # AFTER THE HAND'S LIGHT (the light door): a due run lands the struck fire whatever stands pending, and a live successor lands struck
@@ -2218,7 +2188,6 @@ keeper_admit_by_lei() {
 }
 admitted_image_or_name() { # $1 = `step-only` to hold the lei's admit out, or nothing
   IA_STEPPED=""; IA_WHY=""; IA_BY=""; IA_LEFT=""; IA_LEI_WHY=""
-  [ -n "$PULAMA_MODE" ] || return 0
   ia_digest=$(image_id) || ia_digest=""
   [ -n "$ia_digest" ] || return 0
   pulama_status_read "$ia_digest"
@@ -2267,7 +2236,7 @@ hoala_verdict() { # $1 = what stands now where the rite stopped short, or nothin
     rv_lit=$(printf '%s' "$rv_flat" | sed -n 's/.*"facesLit":\[\([0-9,]*\)\].*/\1/p')
     rv_worn=$(printf '%s' "$rv_flat" | sed -n 's/.*"worn":\([0-9][0-9]*\).*/\1/p')
     if key_held; then rv_now="the vessel unlocked"; else rv_now="the vessel LOCKED"; fi
-    [ -z "$PULAMA_MODE" ] || rv_now="the keeper lit, $rv_now"
+    rv_now="the keeper lit, $rv_now"
     if [ -n "$rv_lit" ]; then rv_now="$rv_now, faces open: $(printf '%s' "$rv_lit" | sed -e 's/,/, h/g' -e 's/^/h/')"; else rv_now="$rv_now, faces open: none read"; fi
     if [ -n "$rv_worn" ]; then rv_now="$rv_now, wearing h$rv_worn"; else rv_now="$rv_now, no face worn"; fi
   fi
@@ -2290,51 +2259,49 @@ hoala_verb() {
   # A HOUSE THAT STANDS AWAKE: one status line, and nothing moves.
   rs_held=""; if [ -n "$rs_vessel" ] && key_held; then rs_held=yes; fi
   # 1 + 2  THE KEEPER, first: stood, settled, lit by the cheapest living answer.
-  if [ -n "$PULAMA_MODE" ]; then
-    rs_keeper=$(pulama_state)
-    [ "$rs_keeper" != unknown ] || die "rite hoala stops before anything moves: docker compose ps failed for the pūlama, so whether a keeper stands reads unknown"
-    if [ "$rs_keeper" = absent ]; then rs_note_found "no keeper standing"; rs_note_did "stood the keeper"; fi
-    stand_pulama
-    case "$(svc_status "$(pulama_svc)")" in
-      *'"lit":true'*) ;;
-      *)
-        rs_note_found "the keeper dark"
-        if keeper_light; then
-          case "$KL_BY" in
-            lei)
-              if [ -n "$KL_ROLLED" ]; then rs_note_found "the new keeper code failing its waking"; rs_note_did "stepped the keeper back to the prior closure on $KL_ROLLED and lit it there by the kukulu lei keeper half ($KL_LEFT return(s) left)"
-              elif [ -n "$KL_PRIOR" ]; then rs_note_found "the keeper's code moved"; rs_note_did "lit the keeper under its new code by the kukulu lei keeper half ($KL_LEFT return(s) left; rollback: the prior closure $(printf '%s' "$KL_PRIOR" | cut -c1-19) stays tagged, \`lares rite kukulu rollback=true\`)"
-              else rs_note_did "lit the keeper by the kukulu lei keeper half ($KL_LEFT return(s) left)"; fi ;;
-            *) rs_note_did "the keeper stands lit" ;;
-          esac
-        else hoala_stop "the keeper stays dark and the vessel at the locked floor: $KL_WHY"; fi ;;
-    esac
-    # 3  THE IMAGE: only where the vessel does not already stand unlocked on it.
-    if [ -z "$rs_held" ]; then
-      if admitted_image_or_name; then
-        if [ "$IA_BY" = lei ]; then rs_note_found "the tag on an image the keeper never admitted"; rs_note_did "admitted it under the kukulu lei keeper half ($IA_LEFT return(s) left)"; fi
-        if [ -n "$IA_STEPPED" ]; then rs_note_found "the tag on an image the keeper never admitted"; rs_note_did "stepped the tag back to the admitted image $IMAGE_REPO:$IA_STEPPED"; stand_pulama; fi
-      else
-        rs_note_found "the tag on an image the keeper never admitted"
-        # NO ADMITTED IMAGE TO STAND ON: a hand at a terminal admits this one under ONE route (the keeper reads it and names the
-        # image it admits); a seat, or no terminal, stops and the verdict names the admit and the kūkulu.
-        [ -n "$HAVE_TTY" ] && [ "$HOST_CHAIN" = hand ] || hoala_stop "nothing started: $IA_WHY"
-        printf 'lares-container: hoala: %s; the pūlama admits it on this terminal under your route (Ctrl+C leaves it unadmitted)\n' "$IA_WHY" >&2
-        compose --profile pulama exec "$(pulama_svc)" node "$PULAMA_MAIN" admit || true
-        pulama_status_read "$(image_id)"
-        [ "$ps_admitted" = yes ] || hoala_stop "the pūlama admitted nothing (above), so nothing started: $IA_WHY"
-        rs_note_did "admitted the image by your route"
-      fi
-      if [ -n "$rs_vessel" ] && vessel_moved; then
-        rs_note_found "the vessel on another image than the tag names"
-        hoala_seat_gate "stop the vessel"
-        down_vessel || die "the down path did not complete (above); the vessel stands on its image"
-        rs_note_did "stopped the vessel through the down path (keep: ${KEEP_SAID:-none ran})"
-        rs_vessel=""
-      fi
+  rs_keeper=$(pulama_state)
+  [ "$rs_keeper" != unknown ] || die "rite hoala stops before anything moves: docker compose ps failed for the pūlama, so whether a keeper stands reads unknown"
+  if [ "$rs_keeper" = absent ]; then rs_note_found "no keeper standing"; rs_note_did "stood the keeper"; fi
+  stand_pulama
+  case "$(svc_status "$(pulama_svc)")" in
+    *'"lit":true'*) ;;
+    *)
+      rs_note_found "the keeper dark"
+      if keeper_light; then
+        case "$KL_BY" in
+          lei)
+            if [ -n "$KL_ROLLED" ]; then rs_note_found "the new keeper code failing its waking"; rs_note_did "stepped the keeper back to the prior closure on $KL_ROLLED and lit it there by the kukulu lei keeper half ($KL_LEFT return(s) left)"
+            elif [ -n "$KL_PRIOR" ]; then rs_note_found "the keeper's code moved"; rs_note_did "lit the keeper under its new code by the kukulu lei keeper half ($KL_LEFT return(s) left; rollback: the prior closure $(printf '%s' "$KL_PRIOR" | cut -c1-19) stays tagged, \`lares rite kukulu rollback=true\`)"
+            else rs_note_did "lit the keeper by the kukulu lei keeper half ($KL_LEFT return(s) left)"; fi ;;
+          *) rs_note_did "the keeper stands lit" ;;
+        esac
+      else hoala_stop "the keeper stays dark and the vessel at the locked floor: $KL_WHY"; fi ;;
+  esac
+  # 3  THE IMAGE: only where the vessel does not already stand unlocked on it.
+  if [ -z "$rs_held" ]; then
+    if admitted_image_or_name; then
+      if [ "$IA_BY" = lei ]; then rs_note_found "the tag on an image the keeper never admitted"; rs_note_did "admitted it under the kukulu lei keeper half ($IA_LEFT return(s) left)"; fi
+      if [ -n "$IA_STEPPED" ]; then rs_note_found "the tag on an image the keeper never admitted"; rs_note_did "stepped the tag back to the admitted image $IMAGE_REPO:$IA_STEPPED"; stand_pulama; fi
+    else
+      rs_note_found "the tag on an image the keeper never admitted"
+      # NO ADMITTED IMAGE TO STAND ON: a hand at a terminal admits this one under ONE route (the keeper reads it and names the
+      # image it admits); a seat, or no terminal, stops and the verdict names the admit and the kūkulu.
+      [ -n "$HAVE_TTY" ] && [ "$HOST_CHAIN" = hand ] || hoala_stop "nothing started: $IA_WHY"
+      printf 'lares-container: hoala: %s; the pūlama admits it on this terminal under your route (Ctrl+C leaves it unadmitted)\n' "$IA_WHY" >&2
+      compose --profile pulama exec "$(pulama_svc)" node "$PULAMA_MAIN" admit || true
+      pulama_status_read "$(image_id)"
+      [ "$ps_admitted" = yes ] || hoala_stop "the pūlama admitted nothing (above), so nothing started: $IA_WHY"
+      rs_note_did "admitted the image by your route"
+    fi
+    if [ -n "$rs_vessel" ] && vessel_moved; then
+      rs_note_found "the vessel on another image than the tag names"
+      hoala_seat_gate "stop the vessel"
+      down_vessel || die "the down path did not complete (above); the vessel stands on its image"
+      rs_note_did "stopped the vessel through the down path (keep: ${KEEP_SAID:-none ran})"
+      rs_vessel=""
     fi
   fi
-  # 4  THE VESSEL: stood where none stands, then opened by the keeper's dial (or, with no pūlama, by its own unlock).
+  # 4  THE VESSEL: stood where none stands, then opened by the keeper's dial.
   if [ -z "$rs_vessel" ]; then
     rs_note_found "no vessel standing"
     REBUILDING=yes; up_verb; REBUILDING=""
@@ -2343,8 +2310,6 @@ hoala_verb() {
   fi
   if [ -z "$rs_held" ] && ! key_held; then
     rs_note_found "the vessel locked"
-    # WITH NO PŪLAMA no route opens the vessel here: the walk stops and names the founding that seats one.
-    [ -n "$PULAMA_MODE" ] || hoala_stop "the vessel stands at the locked floor, and no pūlama keeps its custody: no route opens it here; a house founds under a pūlama (LARES_PULAMA=1)"
     # shellcheck disable=SC2046
     if waited_exec $(pass_env) -T lares node "$CLI" wear </dev/null; then rs_note_did "opened the vessel by the keeper's dial"
     else
@@ -2367,44 +2332,42 @@ stand_house() {
   s_digest=$(image_id) || s_digest=""
   s_restand=""; s_light=""; s_admit=""; s_stays=""; s_why=""; s_vest=""; s_wake=""
   if vessel_on_image; then s_stays=yes; fi
-  if [ -n "$PULAMA_MODE" ]; then
-    pulama_reading
-    case "$pr_state" in
-      unread) die "rebuild stops before anything moves: whether the pūlama stands, or what it runs, reads unknown (read it with \`tools/lares-container.sh pulama status\`)" ;;
-      absent) s_restand=yes; s_light=yes; s_why="no pūlama runs" ;;
-      moved)
-         # THE HANDED FIRE: a lit keeper whose live successor names the closure the new image carries vests its successor with no
-         # route; else (no commit, another closure, the struck fire due, an unlit keeper) the struck fire relights by hand.
-         pulama_status_read "$s_digest"
-         if [ -n "$R_KEEPER_TO" ] && [ "$ps_lit" = yes ] && [ -z "$ps_struck" ] && [ -n "$ps_vest" ] && [ "$ps_vest" = "$(closure_label image "$IMAGE_REF")" ]; then s_vest=yes
-         else
-           s_restand=yes; s_light=yes; s_why="the pūlama's code closure moved"
-           # THE HOʻĀLA LEI CARRIES THE LIGHT ACROSS THE MOVE: with a return left, the re-stood keeper wakes under its new code by the
-           # lei (no route), and steps back to the prior closure where that code fails its waking (`keeper_wake_or_rollback`).
-           if [ -n "$ps_hoala" ] && [ -z "$ps_struck" ]; then s_light=""; s_wake=yes; fi
-           [ -z "$ps_struck" ] || s_why="the pūlama's code closure moved and the keeper's handed run owes the struck fire"
-         fi ;;
-      *) pulama_status_read "$s_digest"
-         case "$ps_lit" in
-           yes) ;;
-           # THE CHEAPEST LIVING ANSWER FIRST: a hoʻāla lei with a return left relights the keeper here, with no route.
-           no) if keeper_wake_by_lei; then pulama_status_read "$s_digest"; else s_light=yes; s_why="the pūlama stands unlit"; fi ;;
-           *) die "rebuild stops before anything moves: the pūlama answers no status, so whether it stands lit reads unknown (read it with \`tools/lares-container.sh pulama status\`)" ;;
-         esac ;;
-    esac
-    [ -z "$s_restand" ] && [ -z "$s_vest" ] || s_stays=""
-    if [ -z "$s_light" ] && [ -z "$s_stays" ] && [ "$ps_admitted" != yes ] && ! offer_carries "$s_digest"; then s_admit=yes; fi
-    # A CTRL+C AT THE ADMIT left the vessel standing on the image at the floor, the image unadmitted and no offer carrying it:
-    # the admit it never took is owed again, never a bare unlock that cannot open.
-    if [ -z "$s_light" ] && [ -n "$s_stays" ] && [ "$ps_admitted" != yes ] && ! offer_carries "$s_digest" && ! key_held; then s_admit=yes; fi
-    # A DARK KEEPER NO RESTAND MOVES stops the rebuild before anything moves: the one light door lights it, by your route.
-    if [ -n "$s_light" ] && [ -z "$s_restand" ]; then
-      die "rebuild stops before anything moves: $s_why; light it with \`lares pulama light admit=true\` on a terminal, then \`lares rite kukulu\` picks up from here"
-    fi
-    if [ -z "$HAVE_TTY" ]; then
-      [ -z "$s_light" ] || die "rebuild stops before anything moves: $s_why, and its light reads your route on a terminal; $HAND_LINE"
-      [ -z "$s_admit" ] || [ -n "$ps_hoala" ] || die "rebuild stops before anything moves: the pūlama has not admitted this image and no kūkulu offer carries it, and its admit reads your route on a terminal; $HAND_LINE (or string a kukulu lei first: lares lei kui rite=kukulu branch=<name> returns=<n> all=true)"
-    fi
+  pulama_reading
+  case "$pr_state" in
+    unread) die "rebuild stops before anything moves: whether the pūlama stands, or what it runs, reads unknown (read it with \`tools/lares-container.sh pulama status\`)" ;;
+    absent) s_restand=yes; s_light=yes; s_why="no pūlama runs" ;;
+    moved)
+       # THE HANDED FIRE: a lit keeper whose live successor names the closure the new image carries vests its successor with no
+       # route; else (no commit, another closure, the struck fire due, an unlit keeper) the struck fire relights by hand.
+       pulama_status_read "$s_digest"
+       if [ -n "$R_KEEPER_TO" ] && [ "$ps_lit" = yes ] && [ -z "$ps_struck" ] && [ -n "$ps_vest" ] && [ "$ps_vest" = "$(closure_label image "$IMAGE_REF")" ]; then s_vest=yes
+       else
+         s_restand=yes; s_light=yes; s_why="the pūlama's code closure moved"
+         # THE HOʻĀLA LEI CARRIES THE LIGHT ACROSS THE MOVE: with a return left, the re-stood keeper wakes under its new code by the
+         # lei (no route), and steps back to the prior closure where that code fails its waking (`keeper_wake_or_rollback`).
+         if [ -n "$ps_hoala" ] && [ -z "$ps_struck" ]; then s_light=""; s_wake=yes; fi
+         [ -z "$ps_struck" ] || s_why="the pūlama's code closure moved and the keeper's handed run owes the struck fire"
+       fi ;;
+    *) pulama_status_read "$s_digest"
+       case "$ps_lit" in
+         yes) ;;
+         # THE CHEAPEST LIVING ANSWER FIRST: a hoʻāla lei with a return left relights the keeper here, with no route.
+         no) if keeper_wake_by_lei; then pulama_status_read "$s_digest"; else s_light=yes; s_why="the pūlama stands unlit"; fi ;;
+         *) die "rebuild stops before anything moves: the pūlama answers no status, so whether it stands lit reads unknown (read it with \`tools/lares-container.sh pulama status\`)" ;;
+       esac ;;
+  esac
+  [ -z "$s_restand" ] && [ -z "$s_vest" ] || s_stays=""
+  if [ -z "$s_light" ] && [ -z "$s_stays" ] && [ "$ps_admitted" != yes ] && ! offer_carries "$s_digest"; then s_admit=yes; fi
+  # A CTRL+C AT THE ADMIT left the vessel standing on the image at the floor, the image unadmitted and no offer carrying it:
+  # the admit it never took is owed again, never a bare unlock that cannot open.
+  if [ -z "$s_light" ] && [ -n "$s_stays" ] && [ "$ps_admitted" != yes ] && ! offer_carries "$s_digest" && ! key_held; then s_admit=yes; fi
+  # A DARK KEEPER NO RESTAND MOVES stops the rebuild before anything moves: the one light door lights it, by your route.
+  if [ -n "$s_light" ] && [ -z "$s_restand" ]; then
+    die "rebuild stops before anything moves: $s_why; light it with \`lares pulama light admit=true\` on a terminal, then \`lares rite kukulu\` picks up from here"
+  fi
+  if [ -z "$HAVE_TTY" ]; then
+    [ -z "$s_light" ] || die "rebuild stops before anything moves: $s_why, and its light reads your route on a terminal; $HAND_LINE"
+    [ -z "$s_admit" ] || [ -n "$ps_hoala" ] || die "rebuild stops before anything moves: the pūlama has not admitted this image and no kūkulu offer carries it, and its admit reads your route on a terminal; $HAND_LINE (or string a kukulu lei first: lares lei kui rite=kukulu branch=<name> returns=<n> all=true)"
   fi
   # THE VEST RUNS BEFORE THE DOWN: a red pair, or a crash, leaves the vessel standing on the lit fire, and nothing moved.
   [ -z "$s_vest" ] || keeper_vest
@@ -2436,24 +2399,22 @@ stand_house() {
     die "the keeper stands dark ($s_why): light it with \`lares pulama light$s_light_admit\` on a terminal, then \`lares rite kukulu\` picks up from here"
   fi
   if [ -z "$s_stays" ]; then REBUILDING=yes; up_verb; fi
-  if [ -n "$PULAMA_MODE" ]; then
-    if [ -n "$s_admit" ]; then
-      # THE LEI'S CAPS LICENSE THE ADMIT: a hoʻāla lei with a return left admits the image with no route; the hand's admit stays the
-      # path where none covers it.
-      if keeper_admit_by_lei "$s_digest"; then s_admit=""; fi
-    fi
-    if [ -n "$s_admit" ]; then
-      [ -n "$HAVE_TTY" ] || die "the pūlama has not admitted this image, no kūkulu offer carries it and no standing lei covers the admit ($IA_LEI_WHY); its admit reads your route on a terminal: $HAND_LINE"
-      printf '%s\n' 'lares-container: rebuild: the pūlama admits the image; it reads your route on this terminal' >&2
-      compose --profile pulama exec "$(pulama_svc)" node "$PULAMA_MAIN" admit || die "the pūlama admitted nothing (above); the vessel stands at the floor: \`tools/lares-container.sh pulama admit\`, then \`tools/lares-container.sh wear\`"
-    fi
-    if [ -n "$s_stays" ]; then dial_or_name
-    else
-      # shellcheck disable=SC2046
-      waited_exec $(pass_env) -T lares node "$CLI" wear </dev/null || die "the vessel did not open (above); read it with \`tools/lares-container.sh pulama status\`, then \`tools/lares-container.sh wear\`"
-      if none_worn; then wear_last_face; fi
-    fi
-  elif [ -n "$s_stays" ]; then dial_or_name; fi
+  if [ -n "$s_admit" ]; then
+    # THE LEI'S CAPS LICENSE THE ADMIT: a hoʻāla lei with a return left admits the image with no route; the hand's admit stays the
+    # path where none covers it.
+    if keeper_admit_by_lei "$s_digest"; then s_admit=""; fi
+  fi
+  if [ -n "$s_admit" ]; then
+    [ -n "$HAVE_TTY" ] || die "the pūlama has not admitted this image, no kūkulu offer carries it and no standing lei covers the admit ($IA_LEI_WHY); its admit reads your route on a terminal: $HAND_LINE"
+    printf '%s\n' 'lares-container: rebuild: the pūlama admits the image; it reads your route on this terminal' >&2
+    compose --profile pulama exec "$(pulama_svc)" node "$PULAMA_MAIN" admit || die "the pūlama admitted nothing (above); the vessel stands at the floor: \`tools/lares-container.sh pulama admit\`, then \`tools/lares-container.sh wear\`"
+  fi
+  if [ -n "$s_stays" ]; then dial_or_name
+  else
+    # shellcheck disable=SC2046
+    waited_exec $(pass_env) -T lares node "$CLI" wear </dev/null || die "the vessel did not open (above); read it with \`tools/lares-container.sh pulama status\`, then \`tools/lares-container.sh wear\`"
+    if none_worn; then wear_last_face; fi
+  fi
   if [ -n "$R_KEEP_LATER" ] && [ -e "$(keep_owed_mark)" ]; then KEEP_SAID="owed; it runs after the rite lands its halves"
   else keep_after_raise; fi
   r_worn=${WORE#h}; [ -n "$r_worn" ] || r_worn=$(worn_now)
@@ -2513,7 +2474,6 @@ case "$verb" in
   keeper-stand)
     # THE RITE'S STEP BEFORE ITS OFFER (the keeper tally): a successor keeper stands beside the lit one and offers its key.
     [ "$#" -eq 0 ] || die "keeper-stand takes no argument"
-    [ -n "$PULAMA_MODE" ] || die "keeper-stand needs LARES_PULAMA=1"
     keeper_stand ;;
   vessel-image)
     # THE IMAGE THE RUNNING VESSEL RUNS, by digest (the rite lands over it, never over a tag that may have moved); none prints nothing.
@@ -2526,7 +2486,6 @@ case "$verb" in
     fi ;;
   down) ai_restand_gate down; down_vessel "$@" ;;
   pulama)
-    [ -n "$PULAMA_MODE" ] || die "pulama needs LARES_PULAMA=1 in the environment or $ENV_FILE"
     case "${1:-}" in
       down) compose --profile pulama stop pulama pulama-b ;;
       restand)
@@ -2796,20 +2755,15 @@ case "$verb" in
     ai_restand_gate build; build_image "$at" "$@" ;;
   found)
     ensure_house
-    if [ -n "$PULAMA_MODE" ]; then
-      # THE FOUNDING RUNS UNDER THE PŪLAMA'S CUSTODY (operator ruling 2026-12-09): the keeper stands unlit and hears the image,
-      # then the founding verb runs inside the keeper's container on this terminal. It reads the route ONCE, seals the vessel and
-      # every face it names, and lights the keeper by that same route at its hand door (admitting the image), so `up` asks
-      # nothing. No vessel stands meanwhile, and none ever holds the route.
-      if running_vessel; then die "a founding runs with no vessel standing; run tools/lares-container.sh down first (nothing founded)"; fi
-      [ -n "$HAVE_TTY" ] || die "the founding reads your route on a terminal inside the pūlama; run it on one (nothing founded)"
-      stand_pulama
-      # shellcheck disable=SC2046
-      compose --profile pulama exec $(pass_env) "$(pulama_svc)" node "$CLI" found skip-build=true root=/lar genesis=/app/genesis "$@"
-    else
-      # shellcheck disable=SC2046
-      waited_run $(pass_env) $(tty_flag) offline found skip-build=true root=/lar genesis=/app/genesis "$@"
-    fi ;;
+    # THE FOUNDING RUNS UNDER THE PŪLAMA'S CUSTODY (operator ruling 2026-12-09): the keeper stands unlit and hears the image,
+    # then the founding verb runs inside the keeper's container on this terminal. It reads the route ONCE, seals the vessel and
+    # every face it names, and lights the keeper by that same route at its hand door (admitting the image), so `up` asks
+    # nothing. No vessel stands meanwhile, and none ever holds the route.
+    if running_vessel; then die "a founding runs with no vessel standing; run tools/lares-container.sh down first (nothing founded)"; fi
+    [ -n "$HAVE_TTY" ] || die "the founding reads your route on a terminal inside the pūlama; run it on one (nothing founded)"
+    stand_pulama
+    # shellcheck disable=SC2046
+    compose --profile pulama exec $(pass_env) "$(pulama_svc)" node "$CLI" found skip-build=true root=/lar genesis=/app/genesis "$@" ;;
   vessel)
     observing=""
     for arg in "$@"; do if [ "$arg" = observe=true ]; then observing=yes; fi; done
@@ -2825,11 +2779,9 @@ case "$verb" in
           # back, or the stand stops and names the admit), then the vessel composes and the keeper's dial opens it.
           if ! running_vessel; then
             ensure_house; stand_pulama
-            if [ -n "$PULAMA_MODE" ]; then
-              keeper_light || printf 'lares-container: the keeper stays dark: %s; the vessel stands at the locked floor until it lights\n' "$KL_WHY" >&2
-              admitted_image_or_name || die "vessel stand stops before a vessel starts: $IA_WHY (nothing started)"
-              [ -z "$IA_STEPPED" ] || stand_pulama
-            fi
+            keeper_light || printf 'lares-container: the keeper stays dark: %s; the vessel stands at the locked floor until it lights\n' "$KL_WHY" >&2
+            admitted_image_or_name || die "vessel stand stops before a vessel starts: $IA_WHY (nothing started)"
+            [ -z "$IA_STEPPED" ] || stand_pulama
             vs_svcs=$(raise_services "") || exit 2
             # shellcheck disable=SC2086
             compose up -d --wait $vs_svcs; warn_image_revision; dial_or_name
@@ -2856,7 +2808,7 @@ case "$verb" in
     # face, and for a restring the line's tip), the pūlama reads the route on THIS terminal and signs one record, and the
     # vessel lands it. The signing's terminal output shows here as it runs (its prompt among it); the answer is the last
     # object it prints, from its opening brace at the line's start to the end, joined onto one line. A signing that answers
-    # no record lands nothing. Without a pūlama, every lei act routes as before.
+    # no record lands nothing.
     #
     # ONE KUKULU LEI (operator ruling, 2026-12-03 late: "the kukulu lei covers all the needed ocaps"): the kukulu lei carries every
     # raise ocap, and its KEEPER HALF (the sealed restart slot the keeper's own records hold, which wakes a restarted keeper and admits
@@ -2870,39 +2822,37 @@ case "$verb" in
     fi
     case "${1:-}" in
       kui|restring|unstring)
-        if [ -n "$PULAMA_MODE" ]; then
-          act=$1
-          [ -n "$HAVE_TTY" ] || die "lei under a pūlama reads its route on a terminal; run it on one (nothing signed)"
-          # shellcheck disable=SC2046
-          terms=$(compose exec $(pass_env) -T lares node "$CLI" lei terms "$@" </dev/null) || exit $?
-          # ONE PROOF: a kukulu kui readies its keeper half here, before the route reads, and the one exec below strings both halves.
-          KH_ARGS=""
-          if [ "$lei_rite" = kukulu ] && [ "$act" = kui ]; then kukulu_keeper_half kui "$lei_returns" "$lei_yes"; fi
-          # The answer rides a pipe (tee, then the last printed object), and a captured stdout makes compose drop the pty, so the
-          # exec forces one (`--no-TTY=false`): the pūlama reads the route on the operator's terminal.
-          # shellcheck disable=SC2086
-          answer=$(compose --profile pulama exec --no-TTY=false "$(pulama_svc)" node "$PULAMA_MAIN" lei "$act" "$terms" $KH_ARGS | tee /dev/stderr | tr -d '\r' | awk '/^\{/ { seen = 1; answer = "" } seen { answer = answer $0 } END { if (seen) print answer }')
-          [ -n "$answer" ] || die "the pūlama signed nothing; nothing lands"
-          lk_reading=""
-          [ -z "$KH_ARGS" ] || lk_reading=$(printf '%s' "$answer" | tr -d ' \t\n' | sed -n 's/.*"keeper":{[^}]*"reading":"\([a-z-]*\)".*/\1/p')
-          # shellcheck disable=SC2046
-          lk_rc=0; waited_exec $(pass_env) -T lares node "$CLI" lei land "$answer" </dev/null || lk_rc=$?
-          if [ "$lk_rc" != 0 ]; then
-            # A VESSEL HALF THAT LANDS NOTHING UNDOES THE KEEPER HALF the one signing strung: no keeper half outlives its vessel half.
-            if [ "$lk_reading" = strung ]; then
-              printf '%s\n' 'lares-container: the vessel half landed nothing, so the keeper half the same route strung gets unstrung; string the kukulu lei again' >&2
-              kukulu_keeper_half unstring >/dev/null || true
-            fi
-            exit "$lk_rc"
+        act=$1
+        [ -n "$HAVE_TTY" ] || die "lei under a pūlama reads its route on a terminal; run it on one (nothing signed)"
+        # shellcheck disable=SC2046
+        terms=$(compose exec $(pass_env) -T lares node "$CLI" lei terms "$@" </dev/null) || exit $?
+        # ONE PROOF: a kukulu kui readies its keeper half here, before the route reads, and the one exec below strings both halves.
+        KH_ARGS=""
+        if [ "$lei_rite" = kukulu ] && [ "$act" = kui ]; then kukulu_keeper_half kui "$lei_returns" "$lei_yes"; fi
+        # The answer rides a pipe (tee, then the last printed object), and a captured stdout makes compose drop the pty, so the
+        # exec forces one (`--no-TTY=false`): the pūlama reads the route on the operator's terminal.
+        # shellcheck disable=SC2086
+        answer=$(compose --profile pulama exec --no-TTY=false "$(pulama_svc)" node "$PULAMA_MAIN" lei "$act" "$terms" $KH_ARGS | tee /dev/stderr | tr -d '\r' | awk '/^\{/ { seen = 1; answer = "" } seen { answer = answer $0 } END { if (seen) print answer }')
+        [ -n "$answer" ] || die "the pūlama signed nothing; nothing lands"
+        lk_reading=""
+        [ -z "$KH_ARGS" ] || lk_reading=$(printf '%s' "$answer" | tr -d ' \t\n' | sed -n 's/.*"keeper":{[^}]*"reading":"\([a-z-]*\)".*/\1/p')
+        # shellcheck disable=SC2046
+        lk_rc=0; waited_exec $(pass_env) -T lares node "$CLI" lei land "$answer" </dev/null || lk_rc=$?
+        if [ "$lk_rc" != 0 ]; then
+          # A VESSEL HALF THAT LANDS NOTHING UNDOES THE KEEPER HALF the one signing strung: no keeper half outlives its vessel half.
+          if [ "$lk_reading" = strung ]; then
+            printf '%s\n' 'lares-container: the vessel half landed nothing, so the keeper half the same route strung gets unstrung; string the kukulu lei again' >&2
+            kukulu_keeper_half unstring >/dev/null || true
           fi
-          # THE KUKULU LEI'S KEEPER HALF moved with the vessel half: a kui strung it under the same route, an unstring ends it.
-          if [ "$lei_rite" = kukulu ] && [ "$act" = unstring ]; then kukulu_keeper_half unstring; exit $?; fi
-          if [ -n "$KH_ARGS" ]; then
-            if [ "$lk_reading" = strung ]; then printf '%s\n' 'lares-container: one route, both halves strung: the vessel half landed, and the keeper half rests sealed under the same proof' >&2; exit 0; fi
-            die "the vessel half stands strung; the keeper half refused (${lk_reading:-no answer}); its cure: light the keeper (\`lares pulama light\` on a terminal) or raise it with its device volume (\`lares rite kukulu\`), then $HOALA_LEI_STRING"
-          fi
-          exit 0
-        fi ;;
+          exit "$lk_rc"
+        fi
+        # THE KUKULU LEI'S KEEPER HALF moved with the vessel half: a kui strung it under the same route, an unstring ends it.
+        if [ "$lei_rite" = kukulu ] && [ "$act" = unstring ]; then kukulu_keeper_half unstring; exit $?; fi
+        if [ -n "$KH_ARGS" ]; then
+          if [ "$lk_reading" = strung ]; then printf '%s\n' 'lares-container: one route, both halves strung: the vessel half landed, and the keeper half rests sealed under the same proof' >&2; exit 0; fi
+          die "the vessel half stands strung; the keeper half refused (${lk_reading:-no answer}); its cure: light the keeper (\`lares pulama light\` on a terminal) or raise it with its device volume (\`lares rite kukulu\`), then $HOALA_LEI_STRING"
+        fi
+        exit 0 ;;
     esac
     route_cli "$verb" "$@" ;;
   kahua)
@@ -2910,8 +2860,8 @@ case "$verb" in
     # the terms in the vessel (`terms=true`: every gate, the preview and the digest typed back on THIS terminal, then ONE line naming
     # the face, the record's kind and the one unsigned act), the pūlama checks it, reads the route on this terminal and its face
     # root signs that one record (`sign`), and the vessel lands it (`land=`), building the act afresh and landing it only over a
-    # byte-equal body. Neither vessel step asks a passphrase. Without a pūlama, or for any other kahua act, it routes as before.
-    if [ -n "$PULAMA_MODE" ] && { [ "${1:-}" = lift ] || [ "${1:-}" = withdraw ] || [ "${1:-}" = carry ]; }; then
+    # byte-equal body. Neither vessel step asks a passphrase. Any other kahua act routes as any CLI verb does.
+    if { [ "${1:-}" = lift ] || [ "${1:-}" = withdraw ] || [ "${1:-}" = carry ]; }; then
       kh_hand=""
       for kh_arg do case "$kh_arg" in terms=*|land=*) kh_hand=yes ;; esac; done
       if [ -z "$kh_hand" ]; then
@@ -2933,8 +2883,8 @@ case "$verb" in
     # apply=true` reads the terms in the vessel (the face and the closed descriptor its root signs: `terms=true`), the pūlama reads
     # the route on THIS terminal and its face root signs that one descriptor (`publish`), and the vessel lands the signed
     # offering over the same source (`land=`). The answer is the last object the signing prints, joined onto one line; a
-    # signing that answers no offering lands nothing. Without a pūlama, or without apply=true, every nexus act routes as before.
-    if [ -n "$PULAMA_MODE" ] && [ "${1:-}" = publish ] && [ "${2:-}" = plugins ]; then
+    # signing that answers no offering lands nothing. Without apply=true, every nexus act routes as any CLI verb does.
+    if [ "${1:-}" = publish ] && [ "${2:-}" = plugins ]; then
       np_apply=""
       for np_arg do [ "$np_arg" = apply=true ] && np_apply=yes; done
       if [ -n "$np_apply" ]; then
@@ -2964,42 +2914,40 @@ case "$verb" in
     # `lares wear [N]`: a vessel holding no key under a pūlama dials it first (no route rides the dial), then face N wears inside
     # the lit set; a wear that landed names the face the operator wears, which the shim keeps for the next stand. Under a pūlama
     # the CLI runs detached from this terminal: the route goes to the pūlama (its light, `keeper_light`), never into a vessel's prompt.
-    if [ -n "$PULAMA_MODE" ]; then
-      attached=$HAVE_TTY; HAVE_TTY=""
-      if route_cli "$verb" "$@" </dev/null; then rc=0; else rc=$?; fi
-      HAVE_TTY=$attached
-      # A SILENT OR DARK KEEPER SPENDS NO TRY, AND THE DIAL FALLS THROUGH TO ITS LIGHT. Where the dial found no session, the
-      # keeper stands first and lights by the hoʻāla lei where one holds a return, and where this run lit it the vessel dials
-      # once more; else the keeper stays dark and the line names the one light door (`lares pulama light`). No route rides here.
-      if [ "$rc" -ne 0 ] && running_vessel && ! key_held; then
-        [ "$(pulama_state)" = running ] || { ensure_house; compose --profile pulama up -d --no-recreate "$(pulama_svc)" >&2 || true; }
-        if keeper_light && [ -n "$KL_BY" ]; then
-          HAVE_TTY=""
-          if route_cli "$verb" "$@" </dev/null; then rc=0; else rc=$?; fi
-          HAVE_TTY=$attached
-        elif [ -n "$KL_WHY" ]; then printf 'lares-container: the keeper stays dark: %s\n' "$KL_WHY" >&2; fi
-      fi
-    elif route_cli "$verb" "$@"; then rc=0; else rc=$?; fi
+    attached=$HAVE_TTY; HAVE_TTY=""
+    if route_cli "$verb" "$@" </dev/null; then rc=0; else rc=$?; fi
+    HAVE_TTY=$attached
+    # A SILENT OR DARK KEEPER SPENDS NO TRY, AND THE DIAL FALLS THROUGH TO ITS LIGHT. Where the dial found no session, the
+    # keeper stands first and lights by the hoʻāla lei where one holds a return, and where this run lit it the vessel dials
+    # once more; else the keeper stays dark and the line names the one light door (`lares pulama light`). No route rides here.
+    if [ "$rc" -ne 0 ] && running_vessel && ! key_held; then
+      [ "$(pulama_state)" = running ] || { ensure_house; compose --profile pulama up -d --no-recreate "$(pulama_svc)" >&2 || true; }
+      if keeper_light && [ -n "$KL_BY" ]; then
+        HAVE_TTY=""
+        if route_cli "$verb" "$@" </dev/null; then rc=0; else rc=$?; fi
+        HAVE_TTY=$attached
+      elif [ -n "$KL_WHY" ]; then printf 'lares-container: the keeper stays dark: %s\n' "$KL_WHY" >&2; fi
+    fi
     if [ "$rc" -eq 0 ]; then
       wf=""
       for arg in "$@"; do case "$arg" in ''|*[!0-9]*) ;; *) wf=$arg; break ;; esac; done
       if [ -n "$wf" ]; then remember_worn_face "face=$wf"
       # A bare wear under a pūlama dials alone and can leave faces lit and none worn: the shim wears the last one.
-      elif [ -n "$PULAMA_MODE" ] && none_worn; then wear_last_face; fi
+      elif none_worn; then wear_last_face; fi
     fi
     exit "$rc" ;;
   persona)
     # A FACE AFTER THE FOUNDING FOUNDS AT THE KEEPER (operator ruling 2026-12-09): under the pūlama the vessel never sees a route, so
     # `persona new N` for a face no custody stands for walks the keeper's founding first, then hands the vessel the naming and the
     # pour. The floor index (plaintext, outside every seal) says whether face N stands; the host's node reads it.
-    if [ -n "$PULAMA_MODE" ] && [ "${1:-}" = new ]; then
+    if [ "${1:-}" = new ]; then
       pn_n=${2:-}
       case "$pn_n" in ''|*[!0-9]*) route_cli "$verb" "$@"; exit $? ;; esac
       pn_name=""
       for arg in "$@"; do case "$arg" in name=*) pn_name=${arg#name=} ;; esac; done
       pn_index="$HOUSE/hearth/identity/face-index.json"
       command -v node >/dev/null 2>&1 || die "persona new reads the floor index with the host's node, and none answers here; nothing founded"
-      if ! node -e 'const f=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).faces[Number(process.argv[2])]; process.exit(f && f.fcid ? 0 : 1)' "$pn_index" "$pn_n" 2>/dev/null; then
+      if ! node -e 'const f=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).faces[Number(process.argv[2])]; process.exit(f && f.custodyId ? 0 : 1)' "$pn_index" "$pn_n" 2>/dev/null; then
         [ -n "$pn_name" ] || die "persona new $pn_n needs the face's private label: name='<pet>' (nothing founded)"
         [ -n "$HAVE_TTY" ] || die "face h$pn_n founds at the pūlama on your terminal (your route once); run tools/lares-container.sh persona new $pn_n name=<pet> on one (nothing founded)"
         printf 'lares-container: face h%s founds at the pūlama: the vessel stands down, the keeper founds, lights and admits the face by your route (once), then the vessel stands again and names it\n' "$pn_n" >&2

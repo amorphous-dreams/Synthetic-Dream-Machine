@@ -117,8 +117,8 @@ class TestNativeMetrics:
         a = {"label": "doc", "children": [{"label": "p", "children": []},
                                           {"label": "p", "children": []}]}
         b = {"label": "sec", "children": [{"label": "p", "children": []}]}
-        c = {"label": "table", "children": [{"label": "row", "children": []},
-                                            {"label": "row", "children": []}]}
+        c = {"label": "table", "children": [{"label": "entry", "children": []},
+                                            {"label": "entry", "children": []}]}
         assert 0.0 < deckard_distance(a, b) < deckard_distance(a, c) == pytest.approx(0.5)
 
     def test_characteristic_vector_survives_a_deep_chain(self):

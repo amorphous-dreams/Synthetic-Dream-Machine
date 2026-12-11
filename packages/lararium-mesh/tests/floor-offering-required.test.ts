@@ -1,6 +1,6 @@
 /**
  * A release may change the plugins a floor offers, never drop what every mount needs to boot. The required ids derive from the
- * classes the bake declares required (the memetic-wikitext parser, the base seed), read off the vessel's own island blob rows,
+ * classes the bake declares required (the memetic-wikitext parser, the base seed), read off the vessel's own island blob tiddlers,
  * and `resolveFloorWhole` refuses `floor-offering-incomplete`, naming each missing id, so accept and the release door both
  * meet it.
  */

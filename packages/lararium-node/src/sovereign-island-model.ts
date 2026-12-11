@@ -64,9 +64,11 @@ export function portTransit(port: { postMessage(msg: unknown): void; on(ev: "mes
   let seq = 0;
   return {
     async discover() { return ["vessel"]; },
-    fetchBlock(cid) {
+    fetchBlock(cid, _holder, signal) {
       return new Promise<Uint8Array | null>((resolve, reject) => {
         const requestId = `cas-${process.pid}-${++seq}`;
+        // The asker left (another leg won, or the person withdrew): the entry frees and the late answer lands unheard.
+        signal?.addEventListener("abort", () => { if (pending.delete(requestId)) reject(signal.reason); }, { once: true });
         pending.set(requestId, (bytes) => {
           if (bytes && !verifyCidBytes(bytes, cid)) reject(new Error(`CID mismatch for ${cid}`));
           else resolve(bytes);

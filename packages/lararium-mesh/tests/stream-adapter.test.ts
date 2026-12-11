@@ -100,13 +100,13 @@ describe("composePalace — the DIRECT numeric door (the next adapter's shape)",
   const numeric: StreamAdapter<number[][]> = {
     modality: "sensor",
     mode: "live",
-    ingest: (rows) => rows.map((r, i): StreamFrame => ({ seq: i, signal: r })),
+    ingest: (entries) => entries.map((r, i): StreamFrame => ({ seq: i, signal: r })),
   };
 
   test("direct signal ⇒ bands read `signal` (NOT derived); univariate ⇒ no coupling", () => {
-    const rows = [[1], [2], [3], [4]];
+    const entries = [[1], [2], [3], [4]];
     const sink = recordingSink();
-    const out = composePalace(numeric, rows, sink);
+    const out = composePalace(numeric, entries, sink);
     expect(out.frames).toBe(4);
     expect(out.content).toBe(0); // numeric stream carries no content
     expect(out.structure).toBe(0);
@@ -117,8 +117,8 @@ describe("composePalace — the DIRECT numeric door (the next adapter's shape)",
   });
 
   test("multivariate signal (≥2 columns) ⇒ coupling plane fires", () => {
-    const rows = [[1, 5], [2, 4], [3, 3], [4, 2]];
-    const out = composePalace(numeric, rows, recordingSink());
+    const entries = [[1, 5], [2, 4], [3, 3], [4, 2]];
+    const out = composePalace(numeric, entries, recordingSink());
     expect(out.bands).toBe(4);
     expect(out.coupling).toBe(4); // 2 columns → a directional lead-lag matrix
   });

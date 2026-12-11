@@ -1,11 +1,11 @@
 /**
- * sealed-acts — THE TABLE OF ACTS over a vessel's sealed rows, on a founded scratch custody.
+ * sealed-acts — THE TABLE OF ACTS over a vessel's sealed records, on a founded scratch custody.
  *
- *   T1  the table bounds the acts: a name outside it refuses `unknown-act`; an argument a row does not name
- *       refuses `bad-args`; both refuse BEFORE any row opens (a locked seat would otherwise answer first).
+ *   T1  the table bounds the acts: a name outside it refuses `unknown-act`; an argument a record does not name
+ *       refuses `bad-args`; both refuse BEFORE any record opens (a locked seat would otherwise answer first).
  *                                                                 control: a sound call at a locked seat reads CustodyLocked
- *   T2  no row takes a credential of this vessel: no act's shape names one, and a credential handed in refuses by
- *       its key's name. The restore's two rows take a BUNDLE's own key, as 64 lower hex and nothing else: the one
+ *   T2  no record takes a credential of this vessel: no act's shape names one, and a credential handed in refuses by
+ *       its key's name. The restore's two records take a BUNDLE's own key, as 64 lower hex and nothing else: the one
  *       stated exception, and it opens nothing this vessel holds.
  *   T3  the roster reads as one answer and opens no root. `seal.sign` signs as a seat this vessel holds a key
  *       for, never as a persona root, and it signs no image a caller hands it on the
@@ -15,9 +15,9 @@
  *   T4  NO ACT HANDS OUT A SEED, and none hands out what rebuilds one: every answer of every act that takes no
  *       carriage, searched whole, holds neither the persona root seed nor the vessel's signing seed, and the table
  *       names no recovery split.                                  control: the search finds a seed laid in on purpose
- *   T5  the pet-name, declaration and handle-book rows round-trip through their acts, and rest sealed.
- *   T6  an act that meets a row it cannot open refuses under the row's own name, never an empty answer.
- *   T7  the restore's two rows answer a named refusal as an ANSWER (`refused`), never a thrown fault: a body that
+ *   T5  the pet-name, declaration and handle-book records round-trip through their acts, and rest sealed.
+ *   T6  an act that meets a record it cannot open refuses under the record's own name, never an empty answer.
+ *   T7  the restore's two records answer a named refusal as an ANSWER (`refused`), never a thrown fault: a body that
  *       fails its tag, an import with no composition standing. A restore with no store to land on refuses the act.
  */
 import { seatSuiteWard } from "./support/scratch-custody-setup.js";
@@ -55,15 +55,15 @@ const reasonOf = async (run: Promise<unknown>): Promise<string> => {
 };
 
 describe("the sealed-act table", () => {
-  test("T1 — a name outside the table and an argument outside a row refuse before any row opens", async () => {
+  test("T1 — a name outside the table and an argument outside a record refuse before any record opens", async () => {
     const c = await vessel("acts-t1");
-    await c.holder.lock();                                            // locked: any refusal below that reached a row reads CustodyLocked
+    await c.holder.lock();                                            // locked: any refusal below that reached a record reads CustodyLocked
     expect(await reasonOf(runSealedAct("persona.export-seed", {}, ctx))).toBe("unknown-act");
     expect(await reasonOf(runSealedAct("toString", {}, ctx))).toBe("unknown-act");          // an inherited name names no act
     expect(await reasonOf(runSealedAct("__proto__", {}, ctx))).toBe("unknown-act");
     expect(await reasonOf(runSealedAct(7, {}, ctx))).toBe("unknown-act");
     for (const name of SEALED_ACT_NAMES) {
-      expect(await reasonOf(runSealedAct(name, { "an-argument-no-row-names": 1 }, ctx)), name).toBe("bad-args");
+      expect(await reasonOf(runSealedAct(name, { "an-argument-no-record-names": 1 }, ctx)), name).toBe("bad-args");
       expect(await reasonOf(runSealedAct(name, [1], ctx)), name).toBe("bad-args");
     }
     expect(await reasonOf(runSealedAct("petname.set", { handleIndex: 0.5, petname: "x" }, ctx))).toBe("bad-args");
@@ -81,24 +81,24 @@ describe("the sealed-act table", () => {
     await expect(runSealedAct("petname.set", { handleIndex: 0, petname: "x" }, ctx)).rejects.toBeInstanceOf(CustodyLocked);
   });
 
-  test("T2 — no row takes a credential", async () => {
+  test("T2 — no record takes a credential", async () => {
     const credentialish = /credential|passphrase|password|sheet|secret|seed|treeKey\b|key$/i;
     const named = SEALED_ACT_NAMES.flatMap((name) => Object.keys(SEALED_ACTS[name].shape).map((arg) => `${name}:${arg}`));
     expect(named.length).toBeGreaterThan(8);                           // CONTROL: the scan read real shapes
-    // ONE STATED EXCEPTION, and it names no credential of this vessel: the restore's two rows take a BUNDLE's own
+    // ONE STATED EXCEPTION, and it names no credential of this vessel: the restore's two records take a BUNDLE's own
     // key, which the person's route already opened in the command's process. It opens that one bundle's body and
     // nothing this vessel holds (custody#/the-restore).
     expect(named.filter((n) => credentialish.test(n.split(":")[1]!))).toEqual(["bundle.restore:key", "bundle.import:key"]);
-    for (const row of ["bundle.restore", "bundle.import"] as const) {
+    for (const record of ["bundle.restore", "bundle.import"] as const) {
       const body = Buffer.from("a sealed body").toString("base64");
-      // A bundle row reads a key as 64 lower hex and nothing else, and takes no route beside it.
+      // A bundle record reads a key as 64 lower hex and nothing else, and takes no route beside it.
       for (const key of ["a-passphrase-not-a-key", "AB".repeat(32), "ab".repeat(31), 7, ["ab".repeat(32)]]) {
-        expect(await reasonOf(runSealedAct(row, { body, key }, ctx)), `${row} ${String(key).slice(0, 12)}`).toBe("bad-args");
+        expect(await reasonOf(runSealedAct(record, { body, key }, ctx)), `${record} ${String(key).slice(0, 12)}`).toBe("bad-args");
       }
       for (const stray of ["credentials", "passphrase", "sheets"]) {
-        expect(await reasonOf(runSealedAct(row, { body, key: "ab".repeat(32), [stray]: "a-synthetic-credential" }, ctx))).toBe("bad-args");
+        expect(await reasonOf(runSealedAct(record, { body, key: "ab".repeat(32), [stray]: "a-synthetic-credential" }, ctx))).toBe("bad-args");
       }
-      expect(await reasonOf(runSealedAct(row, { body: "not base64 !", key: "ab".repeat(32) }, ctx))).toBe("bad-args");
+      expect(await reasonOf(runSealedAct(record, { body: "not base64 !", key: "ab".repeat(32) }, ctx))).toBe("bad-args");
     }
     for (const key of ["credentials", "passphrase", "sheets"]) {
       const refusal = await runSealedAct("persona.roots", { [key]: "a-synthetic-credential" }, ctx).catch((e: unknown) => e);
@@ -112,12 +112,12 @@ describe("the sealed-act table", () => {
     await vessel("acts-t3");
     const root = await generateOrLoadPersonaGroupRoot(0);
     const roots = await runSealedAct("persona.roots", {}, ctx);
-    // A root whose face holds no anchors row names no PersonaGroup: `group` reads null, never a guess.
+    // A root whose face holds no anchors record names no PersonaGroup: `group` reads null, never a guess.
     expect(roots).toEqual({ roots: [{ handleIndex: 0, verifyingKey: root.verifyingKey, group: null }], orphans: [] });
     const [seat] = (await seatChairs([0])).keys as [string];
     const sign = (args: Record<string, unknown>) => runSealedAct("seal.sign", { seat, ...args }, ctx) as Promise<{ signer: string; sig: string }>;
     // A WELL-FORMED ROLL SIGNS ONLY UNDER A CHARTER THAT LICENSES IT (`seal-ceremony.test.ts` walks the license).
-    // No charter stands here: the roll the parent commit's row signed for any caller refuses.
+    // No charter stands here: the roll the parent commit's record signed for any caller refuses.
     const roll = sealRollBytes({ prevEpochCid: "nexus-" + "ab".repeat(32), keys: [seat], threshold: 1, nextKeyDigests: ["cd".repeat(32)], nextThreshold: 1 });
     expect(await reasonOf(sign({ image: hex(roll) }))).toBe("act-refused");
     // EVERY OTHER IMAGE REFUSES TOO, a crossing record among them: the crossing's hands mark through the rite's own acts.
@@ -131,8 +131,8 @@ describe("the sealed-act table", () => {
       ["a roll out of its canonical spelling", { image: hex(new TextEncoder().encode(new TextDecoder().decode(roll).replace("{", "{ "))) }],
     ];
     for (const [why, args] of foreign) expect(await reasonOf(sign(args)), why).toBe("act-refused");
-    expect(await reasonOf(sign({ image: hex(roll), note: "what stood observed" }))).toBe("bad-args");   // the roll row takes no note
-    expect(await reasonOf(runSealedAct("seal.sign", { seat: root.verifyingKey.toLowerCase(), image: hex(roll) }, ctx))).toBe("act-refused");   // a root holds no seat row
+    expect(await reasonOf(sign({ image: hex(roll), note: "what stood observed" }))).toBe("bad-args");   // the roll record takes no note
+    expect(await reasonOf(runSealedAct("seal.sign", { seat: root.verifyingKey.toLowerCase(), image: hex(roll) }, ctx))).toBe("act-refused");   // a root holds no seat record
     // A vessel wears no face between commands: the wearing act stands no more, and a command's face resolves by name.
     expect(await reasonOf(runSealedAct("persona.wear", { handleIndex: 0 }, ctx))).toBe("unknown-act");
     expect(await runSealedAct("face.resolve", { face: 0 }, ctx)).toEqual({ face: 0 });
@@ -158,8 +158,8 @@ describe("the sealed-act table", () => {
     const spoken = JSON.stringify(answers).toLowerCase();
     for (const seed of seeds) expect(spoken.includes(seed)).toBe(false);
     expect(Object.keys(answers).length).toBe(calls.length);
-    // No row names a recovery split: its shares rebuild a root, so it runs in a command's own process alone. The
-    // `persona.recovery-contact.*` rows hold no share: enrolment signs with the face's own root and keeps public keys.
+    // No record names a recovery split: its shares rebuild a root, so it runs in a command's own process alone. The
+    // `persona.recovery-contact.*` records hold no share: enrolment signs with the face's own root and keeps public keys.
     expect(SEALED_ACT_NAMES.filter((n) => /recover(?!y-contact\.)|share|split|export|seed/i.test(n))).toEqual([]);
     // CONTROL: the same search finds a seed laid into an answer on purpose.
     expect(JSON.stringify({ ...answers, laid: seeds[0] }).toLowerCase().includes(seeds[0]!)).toBe(true);
@@ -183,7 +183,7 @@ describe("the sealed-act table", () => {
     expect(await runSealedAct("handle-book.load", { face: 0 }, ctx)).toEqual({ snapshot });
   });
 
-  test("T6 — an act that meets a row it cannot open refuses under the row's name", async () => {
+  test("T6 — an act that meets a record it cannot open refuses under the record's name", async () => {
     const c = await vessel("acts-t6");
     await c.holder.writeRecord("identity", handleBookFile(0), new TextEncoder().encode("{}"));
     writeFileSync(handleRecordPath(handleBookFile(0)), "{\"cleartext\":true}");
@@ -194,7 +194,7 @@ describe("the sealed-act table", () => {
     expect(readFileSync(handleRecordPath(handleBookFile(0)), "utf8")).toBe("{\"cleartext\":true}");
   });
 
-  test("T7 — the restore's rows answer a named refusal, and a restore with no store refuses the act", async () => {
+  test("T7 — the restore's records answer a named refusal, and a restore with no store refuses the act", async () => {
     await vessel("acts-t7");
     const key = "ab".repeat(32);
     const body = Buffer.from(new Uint8Array(64).fill(7)).toString("base64");

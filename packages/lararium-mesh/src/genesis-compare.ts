@@ -116,7 +116,7 @@ export interface OfferedReadings { readonly grammar: string | null; readonly lar
 function offeringReadings(record: GenesisRecordLike, digests: GenesisDigests, pin: FloorPinLike): OfferedReadings {
   const blobs = record.blobs ?? null;
   if (!pin.offering || !blobs) return { grammar: null, lararium: null, plugins: null };
-  const rows = Object.values(blobs).filter((b): b is LarBlobEntry => Boolean(b) && typeof b.mimeType === "string")
+  const entries = Object.values(blobs).filter((b): b is LarBlobEntry => Boolean(b) && typeof b.mimeType === "string")
     .map((b) => ({ id: b.id, version: b.version ?? "", sha256: b.sha256, mimeType: b.mimeType }));
   const moved = `offering ${pin.manifest.plugins}`;
   const parser = ownEntry(blobs, LARES_MEMETIC_WIKITEXT_PLUGIN_URI);
@@ -128,7 +128,7 @@ function offeringReadings(record: GenesisRecordLike, digests: GenesisDigests, pi
     // Neither side carrying the house reads as the record's own fold (both name none); one side alone reads moved.
     lararium: digests.lararium === null ? null
       : (house === undefined && offeredHouse === undefined) || (house && offeredHouse && offeredHouse.sha256 === house.sha256) ? digests.lararium : moved,
-    plugins: digests.plugins === null ? null : verifyFloorOfferingSet(pin.offering, rows) === null ? digests.plugins : moved,
+    plugins: digests.plugins === null ? null : verifyFloorOfferingSet(pin.offering, entries) === null ? digests.plugins : moved,
   };
 }
 
@@ -167,7 +167,7 @@ export interface SeedRatchetStance { readonly ratchet: GenesisRatchet; readonly 
 
 /** The line that acts on an offered skin: the adopt's preview over the pin's base (S2); `--apply` lands it by hand. */
 export const SEED_OFFER_NEXT = "lares vessel floor adopt";
-/** The line that reads the held engine: the seed row of the floor status. */
+/** The line that reads the held engine: the seed entry of the floor status. */
 export const SEED_HELD_NEXT = "lares vessel floor status grain=seed";
 
 /** Each ratchet the seed moves, with its stance and its line; a same ratchet leaves the list. */

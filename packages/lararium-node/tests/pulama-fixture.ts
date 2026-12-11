@@ -16,8 +16,8 @@ export const SESSION_DERIVES = [FLOOR_REST_KEY_INFO, GATE_BUNDLE_INFO, KUKULU_VO
 export const fixtureRoute = [{ kind: "passphrase" as const, passphrase: FIXTURE_PASSPHRASE }];
 export const fixtureSlots = [{ t: 1, pins: [{ kind: "passphrase" as const, passphrase: FIXTURE_PASSPHRASE }] }];
 
-/** The lit set over these faces: ordinals, or `{fcid, ordinal}` where the admission names a custody id. */
-export function litSet(...faces: ReadonlyArray<number | { readonly fcid: string; readonly ordinal: number }>): LitFaces {
+/** The lit set over these faces: ordinals, or `{custodyId, ordinal}` where the admission names a custody id. */
+export function litSet(...faces: ReadonlyArray<number | { readonly custodyId: string; readonly ordinal: number }>): LitFaces {
   const parsed = litFacesOf(faces);
   if (!parsed.ok) throw new Error(parsed.message);
   return parsed.faces;

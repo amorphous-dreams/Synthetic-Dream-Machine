@@ -274,7 +274,7 @@ def cross_stratum_lead(signal_a: np.ndarray, signal_b: np.ndarray,
     a, b = a[:m], b[:m]
     da = _mra_details(a, levels)
     db = _mra_details(b, levels)
-    rows = []
+    entries = []
     for j in range(1, min(len(da), len(db)) + 1):
         scale = 1 << j
         za = analytic_signal(da[j - 1])
@@ -292,10 +292,10 @@ def cross_stratum_lead(signal_a: np.ndarray, signal_b: np.ndarray,
         omega = float(np.median(inst[strong])) if inst.size and strong.any() else (
             float(np.median(inst)) if inst.size else 0.0)
         lag = dphi_bar / omega if abs(omega) > _EPS else 0.0
-        rows.append({"scale": scale, "phase_lead": dphi_bar, "coherence": coherence,
+        entries.append({"scale": scale, "phase_lead": dphi_bar, "coherence": coherence,
                      "omega": omega, "lag_ticks": lag})
-    dom = max(rows, key=lambda r: r["coherence"]) if rows else None
-    return {"scales": [r["scale"] for r in rows], "per_scale": rows, "dominant": dom}
+    dom = max(entries, key=lambda r: r["coherence"]) if entries else None
+    return {"scales": [r["scale"] for r in entries], "per_scale": entries, "dominant": dom}
 
 
 # ── the lens — a groupby a coordinate the poured content already carries ────────────────────

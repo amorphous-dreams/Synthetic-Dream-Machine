@@ -5,7 +5,7 @@
 
 ```toml meta
 cacheable = true
-role      = "the house's standing build laws that held no canon home: isomorphic by intent, no new guards, tiddlers never rows, one call shape; every other meme cites them here"
+role      = "the house's standing build laws that held no canon home: isomorphic by intent, no new guards, tiddlers never tables, one call shape; every other meme cites them here"
 status    = "ruled"
 title     = "lar:///ha.ka.ba/lares/docs/pono/house-laws"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -38,11 +38,11 @@ Until a kūkulu lands pono, the build adds no admission guard, no allow-list, no
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/tiddlers-never-rows`>>
+<<~ ahu slot=`#/tiddlers-never-tables`>>
 
-!! Tiddlers, never rows
+!! Tiddlers, never tables
 
-A record reads as a tiddler, a meme or an entry, never a "row". A place's state rests as tiddlers in a document a recipe can name (the floor's accept, follow, attempt and settle records rest as tiddlers in the place's daemon document), never in a side file or a table.
+A record reads as a tiddler, a meme or an entry, never by the database word for a table's member (operator ruling, 2026-12-10: that word blurs a tiddler, a custody record, a catalog entry, a has line and a text line into one, so the house burns it out). A place's state rests as tiddlers in a document a recipe can name (the floor's accept, follow, attempt and settle records rest as tiddlers in the place's daemon document), never in a side file or a table.
 
 <<~/ahu>>
 
@@ -54,6 +54,6 @@ Every surface speaks one call shape: `lares <verb> name=value`, the MCP tools' `
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;WSv6uKDXNHhuDr2IdytFS-vmcESZSKz1ErTpp4AKDn0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;L1cAjZ2qbs4XQOpo-2-N7KRTsjuS5No6DIvtVN1GLhQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -79,7 +79,7 @@ describe("the per-face relay service", () => {
     const r = await rig();
     const service = await r.stand(async (g) => { if (g.startsWith("a")) throw new Error("face lookup failed"); return r.face(g); });
     expect(r.log.some((message) => message.includes("skipped face"))).toBe(true);
-    expect(service.standing().map((row) => row.group)).toEqual([group]);
+    expect(service.standing().map((item) => item.group)).toEqual([group]);
     service.close();
   });
 

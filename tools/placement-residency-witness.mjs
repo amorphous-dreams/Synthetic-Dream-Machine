@@ -93,9 +93,9 @@ if (/SUMMONS_URI_PREFIX|heedSummons/.test(read("packages/lararium-tw5/src/verb-d
 
 // Each family's writer names its own home, never a wiki layer or the daemon document.
 const familyWriters = [
-  ["packages/lararium-tw5/src/verb-vm.ts", /await answers\.put\(row, origin\)/, /daemon\.put\(/],
+  ["packages/lararium-tw5/src/verb-vm.ts", /await answers\.put\(record, origin\)/, /daemon\.put\(/],
   ["packages/lararium-node/src/vessel-mailbox.ts", /updateCustodyRecord\("identity", MAILBOX_FILE/, /ANSWER_HOME_ID|DAEMON_BAG_ID/],
-  // The swarm's records rest in the vessel's sealed custody row, and the node composition hands the swarm door that row.
+  // The swarm's records rest in the vessel's sealed custody record, and the node composition hands the swarm door that record.
   ["packages/lararium-node/src/swarm-wiki.ts", /updateCustodyRecord\("identity", SWARM_RECORDS_FILE/, /DAEMON_BAG_ID|ANSWER_HOME_ID|DocHandle/],
   ["packages/lararium-node/src/open-node-vessel.ts", /swarmWiki: custodySwarmWiki\(\)/, /controlSwarmWiki/],
   ["packages/lararium-keyhive/src/lease-frontier.ts", /storeForBag\(VESSEL_STATE_HOME\)/, /DAEMON_BAG_ID|ANSWER_HOME_ID/],

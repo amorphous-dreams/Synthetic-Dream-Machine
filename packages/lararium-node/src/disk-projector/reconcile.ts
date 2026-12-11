@@ -74,7 +74,7 @@ export async function reconcileCarrier(core: ProjectorCore, rootUri: string, sig
     _leavePendingExcept(core, rootUri, keep);
     if (winner !== undefined) await core.flush(winner, rootUri, false, signal);
     // THE VIEW ANSWERS FROM A BAG NO MIRROR HOLDS: each mirror whose own bag dropped the carrier (a draft that left, a record
-    // tombstoned beneath another bag's row) settles its file as a dropped carrier's, since no flush of this root sweeps it.
+    // tombstoned beneath another bag's record) settles its file as a dropped carrier's, since no flush of this root sweeps it.
     else if (!signal?.aborted) await _scheduleUnlinkByTitle(core, rootUri, keep);
   }
   for (const bagId of shadowed) { if (signal?.aborted) return; await core.flush(bagId, rootUri, true, signal); }

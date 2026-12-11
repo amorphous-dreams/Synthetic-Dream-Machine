@@ -28,8 +28,8 @@ if [ "${1:-}" = "--control" ]; then
     const { read } = await import('$PWD/packages/lares-cli/dist/src/reality-tunnel/engine.js');
     const { Ledger } = await import('$PWD/packages/lares-cli/dist/src/reality-tunnel/engine.js');
     const { repoItems } = await import('$PWD/packages/lares-cli/dist/src/reality-tunnel/catalog.js');
-    const row = read(repoItems('$scratch'), new Ledger('$scratch/.ledger')).find((r) => r.id === 'claude.seed-link');
-    console.log(row.state);")"
+    const entry = read(repoItems('$scratch'), new Ledger('$scratch/.ledger')).find((r) => r.id === 'claude.seed-link');
+    console.log(entry.state);")"
   if [ "$state" = "foreign" ]; then
     echo "repo-tunnel-witness: the control read red (a linkless checkout names itself)"
     exit 0
@@ -41,6 +41,6 @@ fi
 # `root=` names this checkout: a borrowed CLI (`LARES_BIN`) keeps its own checkout unless told which one to read.
 out="$(node "$LARES" repo read root="$PWD" json=true)"; code=$?
 if [ "$code" -eq 0 ]; then echo "repo-tunnel-witness: $PWD holds its reality tunnel"; exit 0; fi
-printf '%s\n' "$out" | node -e 'let s="";process.stdin.on("data",c=>s+=c).on("end",()=>{try{for(const r of JSON.parse(s).data.rows)if(r.state!=="aligned"&&r.state!=="absent")console.error(`  ${r.state} ${r.id}: ${r.detail} (${r.path})`)}catch{console.error(s)}})'
+printf '%s\n' "$out" | node -e 'let s="";process.stdin.on("data",c=>s+=c).on("end",()=>{try{for(const r of JSON.parse(s).data.entries)if(r.state!=="aligned"&&r.state!=="absent")console.error(`  ${r.state} ${r.id}: ${r.detail} (${r.path})`)}catch{console.error(s)}})'
 echo "repo-tunnel-witness: $PWD stands off the tunnel (exit $code) — lares repo tend root=\"$PWD\"" >&2
 exit "$code"

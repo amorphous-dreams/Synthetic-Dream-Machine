@@ -21,7 +21,6 @@ const seedFor = (cid: string): object => ({
   blobs: { tiddlywikicore: { id: "tiddlywikicore", sha256: cid, mimeType: "application/javascript", version: "1" } },
   tiddlers: {
     "lar:///ha.ka.ba/bags/floor/genesis-cid-engine": { tiddler: { cid: "e" } },
-    "lar:///ha.ka.ba/bags/floor/genesis-cid-grammar": { tiddler: { cid: "g" } },
     "lar:///ha.ka.ba/bags/floor/genesis-cid-plugins": { tiddler: { cid: "p" } },
   },
 });
@@ -66,8 +65,8 @@ describe("lares bag cas — blobs · referenced · unreferenced · bytes, refere
     expect(r.pending).toBe(0);
     expect(r.bytes).toBe(held.length + orphan.length + core.length);
     expect(r.protected).toEqual([cidOf(core)]);
-    const heldRow = r.entries.find((e) => e.cid === cidOf(held));
-    expect(heldRow?.refs).toEqual(["bags/lares/t.w.b/photo.tid"]);
+    const heldEntry = r.entries.find((e) => e.cid === cidOf(held));
+    expect(heldEntry?.refs).toEqual(["bags/lares/t.w.b/photo.tid"]);
     expect(r.entries.find((e) => e.cid === cidOf(orphan))?.refs).toEqual([]);
     expect(r.entries.find((e) => e.cid === cidOf(core))?.protected).toBe(true);
   });

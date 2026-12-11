@@ -6,7 +6,7 @@
  * document, and records: the boot, the corpus ingest, the first frame's HTML and CSS bytes, the per-edit frame
  * bytes and the camera's render and refresh times across a run of edits, and the render-id census at the end.
  *
- * The frame crosses as a keyed `lar:frame`, so the row also reads each key's SERIALISED bytes (the JSON a
+ * The frame crosses as a keyed `lar:frame`, so the entry also reads each key's SERIALISED bytes (the JSON a
  * structured clone or a socket carries): per key, how many edit frames carried it and their mean, beside the
  * whole frame's. `lar:style` rides only when the stylesheet moved, so its count names how often it did.
  *
@@ -16,7 +16,7 @@
  * reads `window.performance` wherever `$tw.node` stands null, and the island holds no window.
  *
  * Usage:  pnpm --filter @lararium/tw5 measure:frames [edits=100]
- * Prints one JSON row; boots nothing in the tracked tree and writes nothing.
+ * Prints one JSON entry; boots nothing in the tracked tree and writes nothing.
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
@@ -48,11 +48,11 @@ function* carriers(dir: string): Generator<string> {
 }
 const titleOf = (text: string): string | null => /^title\s*=\s*"(lar:\/\/\/[^"]+)"/m.exec(text)?.[1] ?? null;
 
-const row: Record<string, unknown> = { corpus: path.relative(REPO, CORPUS), edits: EDITS };
+const entry: Record<string, unknown> = { corpus: path.relative(REPO, CORPUS), edits: EDITS };
 const t0 = performance.now();
 const engine = new TW5Engine();
 await engine.boot({ bytes: cas(core.sha256), sha256: core.sha256 }, preloads);
-row["bootMs"] = Math.round(performance.now() - t0);
+entry["bootMs"] = Math.round(performance.now() - t0);
 
 const t1 = performance.now();
 let ingested = 0, records = 0;
@@ -62,10 +62,10 @@ for (const file of carriers(CORPUS)) {
   if (!title) continue;
   try { records += engine.ingestCarrier(title, text).length; ingested++; } catch { /* a carrier the reader refuses stays out of the corpus */ }
 }
-row["ingestMs"] = Math.round(performance.now() - t1);
-row["carriers"] = ingested;
-row["records"] = records;
-row["tiddlers"] = engine.wiki.filterTiddlers("[all[tiddlers]]").length;
+entry["ingestMs"] = Math.round(performance.now() - t1);
+entry["carriers"] = ingested;
+entry["records"] = records;
+entry["tiddlers"] = engine.wiki.filterTiddlers("[all[tiddlers]]").length;
 
 // Open a story over the corpus's first carriers, as a person would.
 const story = engine.wiki.filterTiddlers("[all[tiddlers]!is[system]sort[title]limit[12]]");
@@ -116,7 +116,7 @@ const nextFrame = (): Promise<void> => new Promise((resolve, reject) => {
   tick();
 });
 await nextFrame();
-row["firstFrame"] = { htmlBytes: frames[0]!.html, cssBytes: frames[0]!.css, serialised: { ...frames[0]!.serialised, frame: frames[0]!.frame } };
+entry["firstFrame"] = { htmlBytes: frames[0]!.html, cssBytes: frames[0]!.css, serialised: { ...frames[0]!.serialised, frame: frames[0]!.frame } };
 
 const target = story[0]!;
 const t2 = performance.now();
@@ -125,20 +125,20 @@ for (let i = 1; i <= EDITS; i++) {
   engine.setTiddler({ ...(fields as Record<string, string | string[]>), text: `${String(fields["text"] ?? "")}\n\nedit ${i}` } as Record<string, string | string[]>);
   await nextFrame();
 }
-row["editRunMs"] = Math.round(performance.now() - t2);
+entry["editRunMs"] = Math.round(performance.now() - t2);
 const editFrames = frames.slice(1);
-row["framesPerEdit"] = editFrames.length / EDITS;
-row["frameBytesPerEdit"] = { html: Math.round(editFrames.reduce((a, f) => a + f.html, 0) / editFrames.length), css: Math.round(editFrames.reduce((a, f) => a + f.css, 0) / editFrames.length) };
+entry["framesPerEdit"] = editFrames.length / EDITS;
+entry["frameBytesPerEdit"] = { html: Math.round(editFrames.reduce((a, f) => a + f.html, 0) / editFrames.length), css: Math.round(editFrames.reduce((a, f) => a + f.css, 0) / editFrames.length) };
 const keyNames = [...new Set(frames.flatMap((f) => Object.keys(f.serialised)))];
-row["serialisedBytesPerEdit"] = {
+entry["serialisedBytesPerEdit"] = {
   ...Object.fromEntries(keyNames.map((key) => {
     const carried = editFrames.filter((f) => f.serialised[key] !== undefined);
     return [key, { frames: carried.length, avg: carried.length ? Math.round(carried.reduce((a, f) => a + f.serialised[key]!, 0) / carried.length) : 0 }];
   })),
   frame: { frames: editFrames.length, avg: Math.round(editFrames.reduce((a, f) => a + f.frame, 0) / editFrames.length) },
 };
-row["camera"] = Object.fromEntries(Object.entries(measures).map(([k, v]) => [k, { invocations: v.invocations, avgMs: Number((v.time / v.invocations).toFixed(2)), totalMs: Math.round(v.time) }]));
-row["renderIdCensus"] = renderIdCensus();
+entry["camera"] = Object.fromEntries(Object.entries(measures).map(([k, v]) => [k, { invocations: v.invocations, avgMs: Number((v.time / v.invocations).toFixed(2)), totalMs: Math.round(v.time) }]));
+entry["renderIdCensus"] = renderIdCensus();
 stop();
-console.log(JSON.stringify(row, null, 2));
+console.log(JSON.stringify(entry, null, 2));
 process.exit(0);

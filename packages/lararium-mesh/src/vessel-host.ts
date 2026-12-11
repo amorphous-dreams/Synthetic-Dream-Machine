@@ -80,14 +80,20 @@ export interface AwaitIslandMsgOpts<T extends IslandToVesselMsg> {
   subscribeError?: (handler: (err: Error) => void) => () => void;
   /** Optionally fire the outbound message AFTER the listener registers (no race). */
   send?: () => void;
+  /**
+   * THE SUPERVISOR'S END (clockless pattern P; sol-deep A11): a worker wedged alive (a tight wasm loop) gives no message,
+   * fault, error or exit, so the host outside it holds this signal; its abort ends the wait by the signal's reason, and a
+   * message the island sends afterward finds no listener.
+   */
+  signal?: AbortSignal;
 }
 
 /**
  * Await the first island→vessel message whose `type` matches `expectedType`.
  * Registers the listener BEFORE sending (when `send` provided) so a fast reply
  * cannot slip the gap. Cleans up every listener on settle. NO CLOCK DECIDES ABSENCE (causal-island law): the wait ends
- * on the expected message, a rejecting one, or the worker's error or exit (`subscribeError`); a mounting island still
- * loading (a 22 MB working doc after a cold boot) keeps it open.
+ * on the expected message, a rejecting one, the worker's error or exit (`subscribeError`), or the supervisor's `signal`;
+ * a mounting island still loading (a 22 MB working doc after a cold boot) keeps it open.
  */
 export function awaitIslandMsg<T extends IslandToVesselMsg>(opts: AwaitIslandMsgOpts<T>): Promise<T> {
   return new Promise<T>((resolve, reject) => {
@@ -110,6 +116,16 @@ export function awaitIslandMsg<T extends IslandToVesselMsg>(opts: AwaitIslandMsg
     }));
     if (opts.subscribeError) {
       offs.push(opts.subscribeError((err) => { cleanup(); reject(err); }));
+    }
+    if (opts.signal) {
+      const signal = opts.signal;
+      const ended = (): void => {
+        cleanup();
+        reject(signal.reason instanceof Error ? signal.reason : new Error(`[vessel-host] the wait for ${opts.expectedType} ended: ${String(signal.reason ?? "aborted")}`));
+      };
+      if (signal.aborted) { ended(); return; }
+      signal.addEventListener("abort", ended, { once: true });
+      offs.push(() => signal.removeEventListener("abort", ended));
     }
 
     opts.send?.();

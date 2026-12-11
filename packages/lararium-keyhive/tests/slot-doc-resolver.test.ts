@@ -152,7 +152,7 @@ describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
     const fp = await computeRecipeFingerprint({ wikiDocId: r.wikiUrl, libraryBagDocIds: [] });
     const rec = await r.daemon.get(slotBindingKey(DRAFT_BINDINGS_PREFIX, fp, r.group));
     expect(rec?.tiddler["text"], "the binding record names the doc under the face's own group").toBe(doc.url);
-    expect(await r.daemon.get(slotBindingKey(DRAFT_BINDINGS_PREFIX, fp)), "no row stands at the floor's title").toBeNull();
+    expect(await r.daemon.get(slotBindingKey(DRAFT_BINDINGS_PREFIX, fp)), "no entry stands at the floor's title").toBeNull();
     expect(rec?.tiddler["face-reach"]).toBe("face");
     await r.kh.dispose(); await r.repo.shutdown();
   });
@@ -228,11 +228,11 @@ describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
     const r = await rig({ seated: true });
     expect(await r.resolver.slotDoc("garden", "working", { mint: false }), "a read before the first stand founds nothing").toBeNull();
     const doc = await r.resolver.slotDoc("garden", "working");
-    const rows = ledgerWorkingLayers(r.ledger.doc());
-    expect(rows).toHaveLength(1);
-    expect(doc).toEqual({ url: realmWorkingLayerDocUrl(rows[0]!.realmId, "garden"), reach: "face" });
+    const entries = ledgerWorkingLayers(r.ledger.doc());
+    expect(entries).toHaveLength(1);
+    expect(doc).toEqual({ url: realmWorkingLayerDocUrl(entries[0]!.realmId, "garden"), reach: "face" });
     // The working bag rides this vessel's key Document for the realm: the face's own hive holds its seat there.
-    expect(r.kh.docIdOfBag(wikiSlotUri("garden", "working"))).toBe(`0x${workingLayerKeyDocs(r.ledger.doc(), rows[0]!.realmId, "garden")[0]}`);
+    expect(r.kh.docIdOfBag(wikiSlotUri("garden", "working"))).toBe(`0x${workingLayerKeyDocs(r.ledger.doc(), entries[0]!.realmId, "garden")[0]}`);
     const trace = { wikiDocId: r.wikiUrl, libraryBagDocIds: [] as readonly string[] };
     expect((await r.resolver.bindings(await computeRecipeFingerprint(trace), trace, "garden")).workingUrl).toBe(doc?.url);
     // A replay founds nothing new: the ledger still names one realm, and the slot the same document.

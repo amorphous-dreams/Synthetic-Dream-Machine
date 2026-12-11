@@ -49,7 +49,7 @@ async function stand(faces: number) {
 async function servedVessel(f: PulamaFixture) {
   const vessel = f.vessel({});
   const heard: string[] = [];
-  vessel.onClosing?.((fcid, opening) => { heard.push(fcid); void vessel.faceClosed?.(fcid, opening); });
+  vessel.onClosing?.((custodyId, opening) => { heard.push(custodyId); void vessel.faceClosed?.(custodyId, opening); });
   expect((await vessel.unlock([])).reading).toBe("opens");
   return { vessel, heard };
 }
@@ -58,13 +58,13 @@ test("F1 RED lock <face> darkens one face live: the vessel hears its close, answ
   const s = await stand(2);
   expect(await s.verb("light", ["admit=true"])).toMatchObject({ op: "light", admit: "admitted" });
   const { vessel, heard } = await servedVessel(s.fx);
-  expect(vessel.unlockedFaces()).toEqual([s.founded[0]!.fcid, s.founded[1]!.fcid]);
+  expect(vessel.unlockedFaces()).toEqual([s.founded[0]!.custodyId, s.founded[1]!.custodyId]);
   const locked = await s.verb("lock", ["1"]);
   expect(locked).toMatchObject({ op: "lock", reading: "darkened" });
-  await vi.waitFor(() => expect(s.fx.kept.unlockedFaces()).toEqual([s.founded[0]!.fcid]));
+  await vi.waitFor(() => expect(s.fx.kept.unlockedFaces()).toEqual([s.founded[0]!.custodyId]));
   // THE VESSEL HEARD IT ON THAT EVENT, no clock and no restart: its close asked, its standing then holds h1 dark.
-  expect(heard).toEqual([s.founded[1]!.fcid]);
-  await vi.waitFor(() => expect(vessel.unlockedFaces()).toEqual([s.founded[0]!.fcid]));
+  expect(heard).toEqual([s.founded[1]!.custodyId]);
+  await vi.waitFor(() => expect(vessel.unlockedFaces()).toEqual([s.founded[0]!.custodyId]));
   expect(vessel.waiting()).toEqual([1]);
   expect(vessel.isUnlocked()).toBe(true);
   // A lock naming a face twice, or no ordinal, refuses as usage; a bare lock darkens the whole keeper as before.
@@ -77,11 +77,11 @@ test("F2 RED light <face> relights the named face alone, and the live session se
   await s.verb("light", ["admit=true"]);
   const { vessel } = await servedVessel(s.fx);
   expect(await s.verb("lock", ["1", "2"])).toMatchObject({ reading: "darkened" });
-  await vi.waitFor(() => expect(s.fx.kept.unlockedFaces()).toEqual([s.founded[0]!.fcid]));
+  await vi.waitFor(() => expect(s.fx.kept.unlockedFaces()).toEqual([s.founded[0]!.custodyId]));
   const lit = await s.verb("light", ["2"]);
   expect(lit).toMatchObject({ op: "light", reading: "already-unlocked", faceReadings: ["opens"] });
-  expect(s.fx.kept.unlockedFaces().sort()).toEqual([s.founded[0]!.fcid, s.founded[2]!.fcid].sort());
-  await vi.waitFor(() => expect([...vessel.unlockedFaces()].sort()).toEqual([s.founded[0]!.fcid, s.founded[2]!.fcid].sort()));
+  expect(s.fx.kept.unlockedFaces().sort()).toEqual([s.founded[0]!.custodyId, s.founded[2]!.custodyId].sort());
+  await vi.waitFor(() => expect([...vessel.unlockedFaces()].sort()).toEqual([s.founded[0]!.custodyId, s.founded[2]!.custodyId].sort()));
   expect(vessel.waiting()).toEqual([1]);
   expect(JSON.stringify(lit)).not.toContain(FIXTURE_PASSPHRASE);
 });
@@ -116,9 +116,9 @@ test("F5 a late face serves once lit, with no admission widened: the session spa
   expect((await again.unlock([])).reading).toBe("opens");
   expect(again.litSet()).toEqual([0, 1]);
   await s.verb("light", ["1"]);
-  await vi.waitFor(() => expect(again.unlockedFaces()).toContain(late.fcid));
-  // The admission row stays as it rested: admission reaches no face.
-  const row = await s.admissions.list(await pulamaSignerOf(s.fx.kept));
-  expect(row.map((r) => r.faces.map((f) => f.ordinal))).toEqual([[0]]);
+  await vi.waitFor(() => expect(again.unlockedFaces()).toContain(late.custodyId));
+  // The admission record stays as it rested: admission reaches no face.
+  const record = await s.admissions.list(await pulamaSignerOf(s.fx.kept));
+  expect(record.map((r) => r.faces.map((f) => f.ordinal))).toEqual([[0]]);
   expect(vessel.isUnlocked()).toBe(true);
 });

@@ -4,7 +4,7 @@
 THE PROJECTOR ARC: read the three POPULATED planes of a test-bed root (content ·
 structure · form — the plane-fanout landed them over shared cids), stand a per-record
 salience restriction per plane by that plane's OWN mechanism, then sweep the ARL0 dial
-(alpha = 1/ARL0, the arl-dial law) and emit one row per rung carrying the four order
+(alpha = 1/ARL0, the arl-dial law) and emit one entry per rung carrying the four order
 parameters the concept-witness bench proved on synthetic data:
 
     dim H1      — the cohomological obstruction of the agreement nerve (sensorium_fusion)
@@ -35,7 +35,7 @@ CLOCK PURITY: no wall-clock on any path here; every draw rides a seeded PRNG; th
 sighting registers stay the stores' own. The comparator ward holds (~/.mempalace refused).
 
 HONESTY, 12 records deep: this surface WITNESSES that the instruments run end-to-end
-over real, genuinely-independent planes and emit sane rows. A LOAD-BEARING bifurcation
+over real, genuinely-independent planes and emit sane entries. A LOAD-BEARING bifurcation
 claim awaits the bigger corpuses — a 12-doc sweep cannot seat one.
 
 Usage (the mempalace venv):
@@ -120,7 +120,7 @@ def _alpha_to_confidence(alpha: float) -> float:
 def _read_planes(root: str) -> dict:
     """Read the durable plane stores under `root`, EACH OVER ITS OWN BASE.
 
-    · content — rows + warm-embed vectors, keyed by drawer cid (the RECORD base).
+    · content — entries + warm-embed vectors, keyed by drawer cid (the RECORD base).
     · structure — the PATTERN REGISTRY, read as itself: a fiber per structural hash carrying its
       recurrence count, its sightings, and the record list `lar_provenance` lays it over. It does
       NOT get flattened to one-tree-per-record here; the pushforward does that later, explicitly,
@@ -193,7 +193,7 @@ def structure_fibers(registry, cids: list) -> dict:
 
     A record exhibiting ONE pattern gets that pattern's vector back unchanged, so a one-to-one
     corpus reads exactly as before. A record exhibiting several gets all of them — never whichever
-    one the store's row order happened to hand over last."""
+    one the store's entry order happened to hand over last."""
     def fiber(h):
         lt = to_labeled(registry.trees[h])
         return characteristic_vector(lt) if lt is not None else None
@@ -385,7 +385,7 @@ def _jittered_assignment(assignment: dict, rng: random.Random, amp: float) -> di
 
 def sweep(planes: dict, *, rungs: int, arl_hi: float, arl_lo: float, trials: int,
           alpha_sig: float, seed: int) -> dict:
-    """Sweep the ARL0 dial over the populated planes: one row per rung carrying the four
+    """Sweep the ARL0 dial over the populated planes: one entry per rung carrying the four
     order parameters + the per-trace surrogate-null significance columns."""
     assignment = build_assignment(planes)
     cids = [r["cid"] for r in planes["records"]]
@@ -393,7 +393,7 @@ def sweep(planes: dict, *, rungs: int, arl_hi: float, arl_lo: float, trials: int
     symbols, alphabet = _structure_symbols(planes, cids)
     l_max = 4
 
-    rows = []
+    entries = []
     for r_i, arl0 in enumerate(geom_arl0_range(arl_hi, arl_lo, rungs)):
         arl0 = max(1.0, arl0)
         alpha = 1.0 / arl0            # the arl-dial law: ONE scalar refracts every threshold
@@ -406,7 +406,7 @@ def sweep(planes: dict, *, rungs: int, arl_hi: float, arl_lo: float, trials: int
         gate = efe_gate(assignment, reads, _VERBS, _C, agreement_tolerance=alpha)
         regime = 1 if gate["verdict"] == "surface-disagreement" else 0
 
-        row = {"arl0": arl0, "alpha": alpha, "h1_dimH1": h1, "r_sem": obs["cost"],
+        entry = {"arl0": arl0, "alpha": alpha, "h1_dimH1": h1, "r_sem": obs["cost"],
                "deltaF": d_f, "complexity": complexity, "efe_gate": regime}
 
         # H1 — jitter null (its own structure-destroyer).
@@ -415,7 +415,7 @@ def sweep(planes: dict, *, rungs: int, arl_hi: float, arl_lo: float, trials: int
             _jittered_assignment(assignment, rng, _H1_JITTER_AMP),
             agreement_tolerance=alpha)["dimH1"] for _ in range(trials)]
         for k, v in _band(float(h1), draws, alpha_sig).items():
-            row[f"h1_dimH1_{k}"] = v
+            entry[f"h1_dimH1_{k}"] = v
 
         # deltaF — iid-shuffle null banding the RAW fitted F.
         rng = random.Random(f"dF:{seed}:{r_i}")
@@ -425,7 +425,7 @@ def sweep(planes: dict, *, rungs: int, arl_hi: float, arl_lo: float, trials: int
             shuffled = {n: sorted(reads[n], key=lambda _: rng.random()) for n in reads}
             draws.append(_fitted_f(shuffled, alpha))
         for k, v in _band(f_obs, draws, alpha_sig).items():
-            row[f"deltaF_{k}"] = v
+            entry[f"deltaF_{k}"] = v
 
         # complexity — symbol-shuffle null on the SAME rung readout.
         rng = random.Random(f"cE:{seed}:{r_i}")
@@ -435,22 +435,22 @@ def sweep(planes: dict, *, rungs: int, arl_hi: float, arl_lo: float, trials: int
             rng.shuffle(s)
             draws.append(excess_entropy_bits(s, l_max))
         for k, v in _band(complexity, draws, alpha_sig).items():
-            row[f"complexity_{k}"] = v
+            entry[f"complexity_{k}"] = v
 
-        rows.append(row)
+        entries.append(entry)
 
-    return {"rows": rows, "assignment": assignment, "symbols": symbols,
+    return {"entries": entries, "assignment": assignment, "symbols": symbols,
             "alphabet": alphabet, "reads": reads}
 
 
-def to_csv(rows: list) -> str:
-    """Rows as CSV — arl0/alpha lead, the trace columns follow sorted (the bench idiom)."""
-    if not rows:
+def to_csv(entries: list) -> str:
+    """Entries as CSV — arl0/alpha lead, the trace columns follow sorted (the bench idiom)."""
+    if not entries:
         return ""
     lead = ["arl0", "alpha"]
-    rest = sorted(k for k in rows[0] if k not in lead)
+    rest = sorted(k for k in entries[0] if k not in lead)
     cols = lead + rest
-    body = [",".join(str(r.get(c, "")) for c in cols) for r in rows]
+    body = [",".join(str(r.get(c, "")) for c in cols) for r in entries]
     return "\n".join([",".join(cols)] + body)
 
 
@@ -460,22 +460,22 @@ def to_csv(rows: list) -> str:
 def run(root: str, *, rungs: int, arl_hi: float, arl_lo: float, trials: int,
         alpha_sig: float, seed: int, out_dir: "str | None") -> dict:
     """The whole RUN pass: ward the comparator, read the planes, sweep, write the data
-    out (JSON rows + CSV), and return the witness summary."""
+    out (JSON entries + CSV), and return the witness summary."""
     _refuse_comparator(root)
     planes = _read_planes(root)
     n = len(planes["records"])
     result = sweep(planes, rungs=rungs, arl_hi=arl_hi, arl_lo=arl_lo, trials=trials,
                    alpha_sig=alpha_sig, seed=seed)
-    rows = result["rows"]
+    entries = result["entries"]
 
     out = out_dir or os.path.join(root, "projector")
     os.makedirs(out, exist_ok=True)
-    rows_path = os.path.join(out, "sweep-rows.json")
-    csv_path = os.path.join(out, "sweep-rows.csv")
-    with open(rows_path, "w") as f:
-        json.dump({"root": root, "seed": seed, "rows": rows}, f, indent=2)
+    entries_path = os.path.join(out, "sweep-entries.json")
+    csv_path = os.path.join(out, "sweep-entries.csv")
+    with open(entries_path, "w") as f:
+        json.dump({"root": root, "seed": seed, "entries": entries}, f, indent=2)
     with open(csv_path, "w") as f:
-        f.write(to_csv(rows) + "\n")
+        f.write(to_csv(entries) + "\n")
 
     per_plane = {r["plane"]: len(r["value"]) for r in result["assignment"]["restrictions"]}
 
@@ -499,8 +499,8 @@ def run(root: str, *, rungs: int, arl_hi: float, arl_lo: float, trials: int,
             "verdict": c.get("verdict") or c.get("error"),
         }
 
-    h1_series = [r["h1_dimH1"] for r in rows]
-    gate_series = [r["efe_gate"] for r in rows]
+    h1_series = [r["h1_dimH1"] for r in entries]
+    gate_series = [r["efe_gate"] for r in entries]
     first_h1 = next((i for i, v in enumerate(h1_series) if v > 0), -1)
     first_flip = next((i for i, v in enumerate(gate_series) if v == 1), -1)
 
@@ -525,14 +525,14 @@ def run(root: str, *, rungs: int, arl_hi: float, arl_lo: float, trials: int,
         "pushforward_coverage": result["assignment"]["coverage"],
         "alphabet": result["alphabet"],
         "consistency": consistency,
-        "rungs": len(rows),
-        "data_out": {"rows": rows_path, "csv": csv_path},
+        "rungs": len(entries),
+        "data_out": {"entries": entries_path, "csv": csv_path},
         "h1_trace": h1_series,
         "efe_gate_trace": gate_series,
         "gate_flip_coincides_with_h1": first_h1 == first_flip,
-        "sample_rows": [rows[0], rows[len(rows) // 2], rows[-1]],
+        "sample_entries": [entries[0], entries[len(entries) // 2], entries[-1]],
         "honesty": {
-            "corpus_grain": (f"{n} records — the instruments RUN and emit sane rows; a "
+            "corpus_grain": (f"{n} records — the instruments RUN and emit sane entries; a "
                              "load-bearing bifurcation claim awaits the bigger corpuses"),
             "maxT": "family-wise maxT = a named follow-up (the bench's studentized "
                     "Westfall-Young shape ports when multiplicity stakes rise)",
@@ -561,7 +561,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(
         description="run_projector — the py RUN surface over a populated 3-plane test-bed")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    r = sub.add_parser("run", help="sweep the ARL0 dial over the planes; emit rows + witness")
+    r = sub.add_parser("run", help="sweep the ARL0 dial over the planes; emit entries + witness")
     r.add_argument("--sensorium", required=True,
                    help="the populated test-bed sensorium (never ~/.mempalace — the ward refuses)")
     r.add_argument("--rungs", type=int, default=28)

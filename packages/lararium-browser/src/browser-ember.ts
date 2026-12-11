@@ -1,18 +1,18 @@
 /**
- * browser-ember — the browser leaf's ember row and its caller (lar:///ha.ka.ba/lararium/mesh/ember#/the-pin;
+ * browser-ember — the browser leaf's ember record and its caller (lar:///ha.ka.ba/lararium/mesh/ember#/the-pin;
  * lar:///ha.ka.ba/lares/docs/pono/browser-vessel-lift#/the-slices).
  *
- * One ember secret per (this device, hearth), minted fresh for that hearth apart from every other key, resting as a D row of
- * the face that bound it, under that face's own custody slot (`browser-face-custody.ts`, row `ember/<hearth digest>`). It never
- * syncs: no bundle, provider or fleet channel carries the row, and a leaf the browser evicts loses its ember (the hearth keeps
- * its human routes). The row records the hearth's ask key beside the secret, so the ember answers only asks that hearth signed.
+ * One ember secret per (this device, hearth), minted fresh for that hearth apart from every other key, resting as a D record of
+ * the face that bound it, under that face's own custody slot (`browser-face-custody.ts`, record `ember/<hearth digest>`). It never
+ * syncs: no bundle, provider or fleet channel carries the record, and a leaf the browser evicts loses its ember (the hearth keeps
+ * its human routes). The record keeps the hearth's ask key beside the secret, so the ember answers only asks that hearth signed.
  *
- * ''It answers only while its face stands unlocked'': the row opens under the face's key alone, so a locked face refuses
+ * ''It answers only while its face stands unlocked'': the record opens under the face's key alone, so a locked face refuses
  * `face-locked` before any exchange runs, and a face with no slot refuses `no-custody-slot` (no ember mints before the bind).
  * An ask with no valid signature under the recorded hearth key refuses `ember-ask-unsigned`.
  *
  * The exchange's group (Tang's blinded exchange) belongs to the ember pin's own build under its registered domain; this module
- * takes it as a port (`EmberExchange`) and keeps the row, its door and its refusals.
+ * takes it as a port (`EmberExchange`) and keeps the record, its door and its refusals.
  */
 import { verifyEd25519 } from "@lararium/mesh/ed25519-door";
 import { FaceCustodyRefused, readFaceCustody, readFaceRecord, writeFaceRecord } from "./browser-face-custody.js";
@@ -55,13 +55,13 @@ export async function mintEmber(idbName: string, face: string, hearth: string, h
   if (hearthKey.length !== 32) throw new Error("[browser-ember] a hearth's ask key reads 32 bytes");
   const status = await readFaceCustody(idbName, face);
   if (status.reading !== "bound") throw new FaceCustodyRefused("no-custody-slot");
-  const row = await emberRecord(hearth);
-  if ((await readFaceRecord(idbName, face, row)) !== null) throw new EmberRefused("ember-stands");
+  const record = await emberRecord(hearth);
+  if ((await readFaceRecord(idbName, face, record)) !== null) throw new EmberRefused("ember-stands");
   const secret = crypto.getRandomValues(new Uint8Array(32));
   const value = new Uint8Array(64);
   value.set(secret); value.set(hearthKey, 32);
   try {
-    await writeFaceRecord(idbName, face, row, value);
+    await writeFaceRecord(idbName, face, record, value);
     return { point: exchange.publicOf(secret) };
   } finally { secret.fill(0); value.fill(0); }
 }

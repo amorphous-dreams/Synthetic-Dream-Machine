@@ -108,7 +108,7 @@ export function exportCarrierFile(tw5: TW5Engine, memeUri: string): CarrierFile 
  * Render ONE BAG'S OWN RECORD of a carrier root back to its filetype — the same shore as {@link exportCarrierFile},
  * fed the bag's records rather than the resolved view. `records` answers the root and its own fragment records
  * (`<root>#…`) from that bag alone; every other title (a carriage ref, a siting cascade) reads the live wiki. A higher
- * layer that shadows this root (a same-title draft, a personal row) therefore never leaks into the render.
+ * layer that shadows this root (a same-title draft, a personal entry) therefore never leaks into the render.
  *
  * Returns null when the bag holds no record of the root.
  */

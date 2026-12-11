@@ -1,11 +1,11 @@
 /**
- * outbox-key — the outbox key mints once into its own face-hot row under the face key, opens the same at every later
+ * outbox-key — the outbox key mints once into its own face-hot record under the face key, opens the same at every later
  * unlock, and a locked vessel opens and mints nothing (custody#/the-table, the outbox).
  *
- *   O1  the first ask mints a row sealed under the face key; the census reads it `face-hot`, sealed, no fault.
+ *   O1  the first ask mints a record sealed under the face key; the census reads it `face-hot`, sealed, no fault.
  *   O2  every later ask, and two asks at once, answer the one key the first ask landed; the bytes never move.
  *   O3  a second holder over the same tree (the next unlock) opens the same key, and a parcel sealed before opens after.
- *   O4  a locked vessel refuses `CustodyLocked` and mints nothing; a row that opens to another width refuses by name.
+ *   O4  a locked vessel refuses `CustodyLocked` and mints nothing; a record that opens to another width refuses by name.
  */
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
@@ -23,16 +23,16 @@ const path = () => handleRecordPathIn(c.homes.identity, outboxKeyFile(0));
 beforeEach(async () => { c = await seatScratchCustody("outbox-key"); });
 afterEach(async () => { await c.drop(); });
 
-describe("the outbox key's row", () => {
-  test("O1 — the first ask mints one row sealed under the face key, and the census reads it face-hot, sealed, no fault", async () => {
+describe("the outbox key's record", () => {
+  test("O1 — the first ask mints one record sealed under the face key, and the census reads it face-hot, sealed, no fault", async () => {
     expect(existsSync(path())).toBe(false);
     const key = await openOutboxKey(0);
     expect(readOutboxKey(key)).not.toBeNull();
     const resting = new Uint8Array(readFileSync(path()));
     expect(readFckCarrier(resting)).toBe("sealed");
     expect(Buffer.from(resting).includes(Buffer.from(key))).toBe(false);   // the key rests nowhere in the clear
-    const row = (await custodyStatus({ io: c.io, homes: c.homes })).rows.find((r) => r.row === "outbox-key");
-    expect(row).toMatchObject({ custody: "face-hot", keyClass: "device-minted", reading: "sealed", bare: null, fault: false });
+    const record = (await custodyStatus({ io: c.io, homes: c.homes })).entries.find((r) => r.record === "outbox-key");
+    expect(record).toMatchObject({ custody: "face-hot", keyClass: "device-minted", reading: "sealed", bare: null, fault: false });
   });
 
   test("O2 — every later ask and two asks at once answer the key the first ask landed, and its bytes never move", async () => {
@@ -58,7 +58,7 @@ describe("the outbox key's row", () => {
     } finally { await next.lock(); seatCustody(c.holder); }
   });
 
-  test("O4 — a locked vessel refuses CustodyLocked and mints nothing; a row of another width refuses by name and stays", async () => {
+  test("O4 — a locked vessel refuses CustodyLocked and mints nothing; a record of another width refuses by name and stays", async () => {
     await c.holder.lock();
     await expect(openOutboxKey(0)).rejects.toBeInstanceOf(CustodyLocked);
     expect(existsSync(path())).toBe(false);

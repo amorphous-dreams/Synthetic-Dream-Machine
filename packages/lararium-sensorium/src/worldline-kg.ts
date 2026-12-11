@@ -112,9 +112,9 @@ function runWithNdjson(r: Resolved, sub: string, records: readonly unknown[]): u
 
 /**
  * PERSIST spawn / message / handback edges → `kg_add` a prov:Delegation / prov:Communication triple
- * each. The KG row carries S/P/O, valid_from and the turn key; a handback's `round` mark and an
- * edge's `parentKey` stay off the row, so the KG reads a handback as a message (the one durable event
- * contract, a named course row, carries them). Idempotent at the KG (an identical still-open triple
+ * each. The KG entry carries S/P/O, valid_from and the turn key; a handback's `round` mark and an
+ * edge's `parentKey` stay off the entry, so the KG reads a handback as a message (the one durable event
+ * contract, a named course entry, carries them). Idempotent at the KG (an identical still-open triple
  * returns the existing id). No-op on [].
  */
 export function persistWorldlineEdges(edges: readonly WorldlineEdgeTriple[], opts: WorldlineKgOptions = {}): { added: number } {
@@ -179,14 +179,14 @@ export function kapaeTurn(turnKey: string, opts: WorldlineKgOptions & { ended: s
 }
 
 export interface KapaeThenForkResult extends RewindThenForkResult {
-  /** KG edge-rows valid-closed by the durable kapae leg (summed over every rewound turn). */
+  /** KG edge-entries valid-closed by the durable kapae leg (summed over every rewound turn). */
   readonly closed: number;
 }
 
 /**
  * REWIND-THEN-FORK (edit-and-resubmit), the DURABLE path — the ONE composition kapae → re-project →
  * fork. Fires the real {@link kapaeTurn} for each rewound turn (Leg 1: close `valid_to` in the KG,
- * append-only — the tx-row survives), then hands the caller's edge set to the mesh-pure
+ * append-only — the tx-entry survives), then hands the caller's edge set to the mesh-pure
  * {@link rewindThenFork} (re-project the ITC over the surviving VALID view → the rewound frontier →
  * itcFork the new sibling).
  *

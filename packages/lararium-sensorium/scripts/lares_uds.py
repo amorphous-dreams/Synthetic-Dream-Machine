@@ -186,7 +186,7 @@ def operator_did() -> str:
 # THE SEAT KIND this process's calls carry on every request line (`"seat": "ai"`), set by the MCP seat (`lares_mcp.py`) at its
 # start; None for the operator's own tools. The vessel reads the mark, never the absence of a session: each session a marked
 # call opens wears one face inside the lit set, and one naming a face outside it refuses `face-dark` (lararium-node
-# `seat-hand.ts`). F7's standing ruling holds: on one machine, for the dogfood, authority rides by designation; this mark is a designation, not a proof.
+# `seat-hand.ts`). F7's standing ruling holds: on one machine, for the catfood, authority rides by designation; this mark is a designation, not a proof.
 SEAT_KIND: "str | None" = None
 
 
@@ -302,7 +302,7 @@ def output(verb: str, args: "dict | None" = None, **kw) -> dict:
     """`call` unwrapped to the verb's own payload.
 
     The daemon returns a RECEIPT, not a bare value: `{status, requestId, results: {summary: {ok,
-    output}}}`. The receipt carries the verdict (its row waits at vessel/answers/outcomes/<id>, in the vessel's answer store, memory alone); `output` carries
+    output}}}`. The receipt carries the verdict (its entry waits at vessel/answers/outcomes/<id>, in the vessel's answer store, memory alone); `output` carries
     what the verb actually computed. Callers want the latter, so the envelope peels HERE — once — rather
     than in every caller, each reaching through four keys and each getting it subtly wrong.
     """
@@ -381,12 +381,12 @@ def resolve_face(face: "int | None" = None) -> int:
 
 
 def session_act(act: str, args: "dict | None" = None, *, face: "int | None" = None, hand: str = "seat") -> dict:
-    """Run ONE face row inside the standing vessel on a SESSION of `face` (`h<N>`), and return the row's answer.
+    """Run ONE face entry inside the standing vessel on a SESSION of `face` (`h<N>`), and return the entry's answer.
 
-    A face row rides `session:act` alone (the maintenance frame refuses one): the session opens under `hand`, the act
+    A face entry rides `session:act` alone (the maintenance frame refuses one): the session opens under `hand`, the act
     rides it, the session closes. The `seat` hand (the default here: a spirit's hand) seats the `seat` profile, so the
     vessel refuses it every act a person's hand alone runs. A session refusal, an act the vessel could not run and a
-    row's own refusal (`{refused}`) each raise LaresVerbError by name. Never a store: no daemon, no answer.
+    entry's own refusal (`{refused}`) each raise LaresVerbError by name. Never a store: no daemon, no answer.
     """
     path = socket_path()
     if not os.path.exists(path):

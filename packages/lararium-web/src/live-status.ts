@@ -54,7 +54,7 @@ export async function arrivalRelayUrl(
 
 /**
  * WHAT THE FLOOR'S CARRIAGE DOOR TAKES (paste, file or QR; never a URL): the hearth's floor card as its carried file
- * (the mesh's `floorCardCarriageText`, read by its `readFloorCardCarriage`: the place's signed floor pin claim for the flow route and the KEL rows that fold to its head, read by
+ * (the mesh's `floorCardCarriageText`, read by its `readFloorCardCarriage`: the place's signed floor pin claim for the flow route and the KEL lines that fold to its head, read by
  * the mesh's one reader), or the place AID alone (W14 first contact: a deliberate person-to-person transfer, conveyed APART from
  * the card). A torn card reads as a card that does not read; any other text reads as nothing. The card never anchors itself: a
  * card file that carries a second key refuses whole, so no anchor rides beside it.
@@ -127,7 +127,7 @@ export function connectionPresentation(snapshot: BrowserConnectionSnapshot, auth
 }
 
 /**
- * What the connection row publishes as data, for a reader that must not parse prose:
+ * What the connection line publishes as data, for a reader that must not parse prose:
  *   data-standing      the crossing's standing, one word (`local`, `floor`, `missing-pin`, `blocked`, `pinned`,
  *                      `connecting`, `refused`, `connected`, `disconnected`)
  *   data-gate-key      the gate key the relay PROVED on this session; absent in every other state
@@ -146,11 +146,12 @@ function setOrRemove(element: HTMLElement, name: string, value: string | null): 
 }
 
 /** Paint the vessel's replica of its current relay state; this reports the adapter's causal edges. A readings model, where one
- *  stands, hears the crossing and mode wording alone (never the gate key or the document URL the row's attributes carry). */
+ *  stands, hears the crossing and mode wording alone (never the gate key or the document URL the line's attributes carry).
+ *  `reconnect` stands as a button while the crossing reads disconnected; a dial that hangs stands on the vessel's wait board. */
 export function mountLiveStatus(parent: HTMLElement, state: Pick<BrowserConnectionState, "getSnapshot" | "subscribe">,
   readings?: { set(k: string, v: string, tone?: ConnectionPresentation["tone"]): unknown }, reconnect?: () => void): () => void {
-  const connectionRow = makeRow(parent, "crossing", "connection");
-  const modeRow = makeRow(parent, "mode", "mode");
+  const connectionLine = makeLine(parent, "crossing", "connection");
+  const modeLine = makeLine(parent, "mode", "mode");
   const retry = document.createElement("button");
   retry.textContent = "Reconnect";
   retry.addEventListener("click", () => reconnect?.());
@@ -160,14 +161,14 @@ export function mountLiveStatus(parent: HTMLElement, state: Pick<BrowserConnecti
     retry.hidden = snapshot.status !== "disconnected" || !reconnect;
     if (snapshot.status === "connected") authenticatedBefore = true;
     const presentation = connectionPresentation(snapshot, authenticatedBefore);
-    connectionRow.value.textContent = presentation.connection;
-    connectionRow.value.className = `v ${presentation.tone}`;
+    connectionLine.value.textContent = presentation.connection;
+    connectionLine.value.className = `v ${presentation.tone}`;
     const data = connectionData(snapshot);
-    connectionRow.value.setAttribute("data-standing", snapshot.status);
-    setOrRemove(connectionRow.value, "data-gate-key", data.gateKey);
-    setOrRemove(connectionRow.value, "data-wiki-doc-url", data.wikiDocUrl);
-    modeRow.value.textContent = presentation.mode;
-    modeRow.value.className = `v ${presentation.tone}`;
+    connectionLine.value.setAttribute("data-standing", snapshot.status);
+    setOrRemove(connectionLine.value, "data-gate-key", data.gateKey);
+    setOrRemove(connectionLine.value, "data-wiki-doc-url", data.wikiDocUrl);
+    modeLine.value.textContent = presentation.mode;
+    modeLine.value.className = `v ${presentation.tone}`;
     readings?.set("crossing", presentation.connection, presentation.tone);
     readings?.set("mode", presentation.mode, presentation.tone);
   };
@@ -176,9 +177,9 @@ export function mountLiveStatus(parent: HTMLElement, state: Pick<BrowserConnecti
   return () => { off(); retry.remove(); };
 }
 
-function makeRow(parent: HTMLElement, label: string, id: string): { value: HTMLElement } {
+function makeLine(parent: HTMLElement, label: string, id: string): { value: HTMLElement } {
   const line = document.createElement("div");
-  line.className = "row";
+  line.className = "line";
   const key = document.createElement("span");
   key.className = "k";
   key.textContent = label;

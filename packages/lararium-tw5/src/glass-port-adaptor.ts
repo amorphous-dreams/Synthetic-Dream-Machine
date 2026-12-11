@@ -1,4 +1,5 @@
 import type { PortIslandToVesselMsg, PortWireRecord, PortWidthName } from "@lararium/mesh/record-port";
+import type { LarTiddlerChange } from "@lararium/mesh/tiddler-store";
 import { naluFieldsOf } from "./nalu-form.js";
 
 export interface GlassWiki {
@@ -36,6 +37,12 @@ export interface GlassPortOptions {
    * module from a record, so a held plugin stands as data). The adaptor sends no `port:open` of its own.
    */
   opened?: { preloaded: readonly PortWireRecord[]; held: readonly PortWireRecord[] };
+  /**
+   * THE ENGINE'S CREST DOOR (`$tw.lares.applyNaluCrest`): every record a port message lands crosses it, through the crest's own
+   * land hand, so a glass landing meets the wiki through the same door, the same nalu form and the same crest law as an island
+   * shore's slice. Absent (an engine whose applier carries no door), each message lands bare in one synchronous run.
+   */
+  crest?: <T>(run: (land: (change: LarTiddlerChange) => void) => T) => T;
 }
 /** The one `port:open` a mirror sends, whoever sends it: the boot's handoff (with `boot`) or the adaptor's own open after a reset. */
 export function glassPortOpen(opts: Pick<GlassPortOptions, "portId" | "wikiUri" | "actor" | "width" | "fields" | "localFilter">, boot = false): Record<string, unknown> {
@@ -54,7 +61,8 @@ type Change = { title: string; fields: Record<string, string>; deleted?: true };
 type Pending = { before: PortWireRecord | null; title: string; optimistic: string; generation: number;
   peerGeneration: number; record: PortWireRecord; echoed?: true };
 // `$:/info/*` is what this page knows of itself (its URL, its browser, its mode): a session fact, never a record the port carries.
-const LOCAL = ["$:/state", "$:/temp", "$:/status", "$:/info"];
+// `lar:///lararium.local.vm/glass` holds the glass's own verbs (the wait board's end), which the page answers and the island never hears.
+const LOCAL = ["$:/state", "$:/temp", "$:/status", "$:/info", "lar:///lararium.local.vm/glass"];
 /** TW5's own date string (`YYYYMMDDHHMMSSmmm`, UTC), as `$tw.utils.stringifyDate` writes it. */
 const tw5Date = (date: Date): string => {
   const pad = (n: number, width = 2) => String(n).padStart(width, "0");
@@ -126,6 +134,26 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   const local = (title: string) => glassLocalTitle(title, opts.localFilter);
   const tag = (title: string, image: string) => tagged.set(title, [...(tagged.get(title) ?? []), image]);
   const optimistic = (title: string) => [...pending.values()].some(tx => tx.title === title);
+  // THE ONE DOOR: the crest's land hand while a message lands inside the engine's crest, or the form written bare where no door stands.
+  const origin = { kind: "crdt-remote", edgeIsland: portId } as const;
+  const bareLand = (change: LarTiddlerChange): void => {
+    if (change.record === null) wiki.deleteTiddler(change.title);
+    else wiki.addTiddler(new Tiddler(naluFieldsOf(change)));
+  };
+  const door = opts.crest ?? (<T,>(run: (land: (change: LarTiddlerChange) => void) => T): T => run(bareLand));
+  let hand: ((change: LarTiddlerChange) => void) | null = null;
+  /** Run `work` inside ONE crest: every record it lands crosses the door through that crest's hand. A crest already open carries it. */
+  const crested = <T,>(work: () => T): T => {
+    if (hand) return work();
+    return door((land) => {
+      hand = land;
+      try { return work(); } finally { hand = null; }
+    });
+  };
+  const write = (change: LarTiddlerChange): void => {
+    if (hand) hand(change);
+    else crested(() => hand!(change));
+  };
   const land = (record: PortWireRecord, peer = false) => {
     if (local(record.title)) return;
     const { title } = record;
@@ -134,7 +162,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
     if (fields) delete fields["title"];
     if (record.deleted) {
       omitted.delete(title);
-      wiki.deleteTiddler(title);
+      write({ title, record: null, origin });
       tag(title, imageOf(null));
       landed.set(title, null);
       if (record.seq !== undefined) tombstones.set(title, record.seq);
@@ -148,7 +176,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
       tag(title, wire);
       // THE NALU FORM below, as the mirror's boot store took it above (`glass-mirror.ts`). The merge with the prior landing and the
       // width's omitted fields stay here: a port record carries a field set cut to the port's width, which no CRDT envelope does.
-      wiki.addTiddler(new Tiddler(naluFieldsOf({ title, record: { tiddler: fields! } })));
+      write({ title, record: { tiddler: { ...fields!, title } }, origin });
       const readBack = imageOf(ownFields(wiki, title));
       if (readBack !== wire) tag(title, readBack);
       landed.set(title, { ...record, fields: { ...fields! }, omitted: [...missing] });
@@ -195,8 +223,13 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
     sendLocal(title, fields, imageOf(fields), generations.get(title) ?? 0);
   };
   wiki.addEventListener("change", onChange);
+  // ONE PORT MESSAGE, ONE CREST: a snapshot's records, a changes batch, a refusal's rollback or a held peer entry land together
+  // through the engine's door, in the message's own order, so the wiki dispatches the message once.
   const onMessage = (msg: PortIslandToVesselMsg) => {
     if (closed || msg.portId !== portId) return;
+    crested(() => hear(msg));
+  };
+  const hear = (msg: PortIslandToVesselMsg) => {
     if (msg.type === "port:snapshot") {
       const snapshot = snapshots.get(msg.snapshotId) ?? { n: msg.n, chunks: new Map<number, PortWireRecord[]>() };
       if (snapshot.n !== msg.n || msg.i < 1 || msg.i > msg.n) return;
@@ -331,7 +364,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
     omitted.set(record.title, [...(record.omitted ?? [])]);
     landed.set(record.title, { ...record, fields, omitted: [...(record.omitted ?? [])] });
   }
-  for (const record of opts.opened?.held ?? []) land(record);
+  crested(() => { for (const record of opts.opened?.held ?? []) land(record); });
   const unsubscribe = transport.onMessage(onMessage);
   if (!opts.opened) transport.send(glassPortOpen(opts));
   transport.send({ type: "port:presence", portId, actorKey: opts.actor, beat: 0 });

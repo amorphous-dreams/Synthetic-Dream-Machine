@@ -8,7 +8,7 @@
  *   · FIVE TRIES. `ATTEMPT_BUDGET` owns the count; the vessel's unlock bound (`UNLOCK_ATTEMPTS_PER_BOOT`, @lararium/node), each
  *     face's and each ward's bound, the browser page's ward bound, the browser boot's stand and every read-back rite derive from it.
  *   · THE CLIMB. Misses one and two read calm; the third raises the alarm; the fourth names the last try; the fifth reads spent.
- *     Every line names the tries left, what the burn does, and the road back (`ATTEMPT_STAKES`, one row per door).
+ *     Every line names the tries left, what the burn does, and the road back (`ATTEMPT_STAKES`, one entry per door).
  *   · NAMES HOLD. A refusal keeps the reading its door gave before the count moved (`no-slot-opens`, `attempts-spent`,
  *     `ward-no-slot-opens`, `ward-attempts-spent`); the count rides beside it as `attemptsLeft`, and these words ride as its
  *     detail. One difference stands between the two ward doors, named: the node's ward reads its spending miss (the fifth)
@@ -37,7 +37,7 @@ export interface AttemptStakes {
   readonly recovery: string;
 }
 
-/** One row per door that spends tries. */
+/** One entry per door that spends tries. */
 export const ATTEMPT_STAKES = {
   vessel: {
     burn: "shuts this vessel's unlock door until the vessel restarts",

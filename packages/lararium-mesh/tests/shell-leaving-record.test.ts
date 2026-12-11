@@ -4,7 +4,7 @@
  *
  * L1 (red) a hand's door never writes, tombstones or removes `shell-leavings/<slug>`: `refuseEffectLedgerWrite` and the
  *    composite's hand origins (tw-local, mcp-draft, canvas-draft) refuse `effect-ledger-house-only`; the house's own writer lands.
- * L2 (red) a row the retire did not write (no `lares-retire-wiki` authority) or whose `retires[]` holds a malformed outcome
+ * L2 (red) an entry the retire did not write (no `lares-retire-wiki` authority) or whose `retires[]` holds a malformed outcome
  *    reads as no retirement record.
  * L3 a union keeps every record once, refuses a title under other fields, and appends each retire's outcome, even when it
  *    adds no record.
@@ -44,8 +44,8 @@ describe("L1 (red) — the record of leaving takes the house's hand alone", () =
   });
 });
 
-describe("L2 (red) — a row the retire never wrote reads as no retirement record", () => {
-  test("a hand-planted row (no authority, or another authority) reads null; the house's own reads whole", () => {
+describe("L2 (red) — an entry the retire never wrote reads as no retirement record", () => {
+  test("a hand-planted entry (no authority, or another authority) reads null; the house's own reads whole", () => {
     const rec = buildRetiredShellRecord(body());
     expect(parseRetiredShellRecord(SLUG, rec)).not.toBeNull();
     const planted: LarTiddlerRecord = { tiddler: rec.tiddler };

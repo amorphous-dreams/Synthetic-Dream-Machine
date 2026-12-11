@@ -1,4 +1,4 @@
-/** The store holder runs promotion rows against the face's pinned board and local stores. */
+/** The store holder runs promotion records against the face's pinned board and local stores. */
 import { wardRootSigner } from "../ward-signer.js";
 import type { WardCredential } from "../ward-credential.js";
 import type { Repo } from "@automerge/automerge-repo";
@@ -55,9 +55,9 @@ export async function runPromoteVerb(opts: {
     },
     // The board reads under the co-sign witness: on a face of two devices, a lower stands only beside its spent co-sign.
     board: async () => readPromoteBoard(await board.records(), { ...boardFace, ward: cosignPortWitness(await nodeWardCosignPortOf(opts.repo, loaded)) }), cas: nodePromoteCas(opts.casDir, signer.key),
-    // THE WARD: a daemon or kahua commit signs its row as the face root, opened fresh under this act's route; boot reads the grant.
+    // THE WARD: a daemon or kahua commit signs its record as the face root, opened fresh under this act's route; boot reads the grant.
     wardSigner: () => wardRootSigner(index, opts.ward, `a commit in ${wiki}`), face: { grant: (key: string) => face.currentSigner(key) },
-    // THE DROP FLOOR (road L23): a bound row that leaves the ledger lands as a drop on the board, where no custody write reaches.
+    // THE DROP FLOOR (road L23): a bound record that leaves the ledger lands as a drop on the board, where no custody write reaches.
     landDrops: (tombstones) => boardDoor.drop(tombstones), owner: signer.key,
   });
   const value = (key: string) => typeof opts.args[key] === "string" ? opts.args[key] as string : undefined;

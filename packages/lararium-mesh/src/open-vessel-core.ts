@@ -120,7 +120,7 @@ export interface VesselKeel {
   /**
    * THE SYSTEM CANON THE SHORE NAMES: the live `lares` and `lararium` document urls this vessel holds, from the Kahu
    * realm's standing registrations (road `W26`). A bag the shore does not name mounts no layer, so a vessel outside the
-   * Kahu cabal holds neither document and reads the floor through `@floor`. The keel reads no catalog row for either bag.
+   * Kahu cabal holds neither document and reads the floor through `@floor`. The keel reads no catalog entry for either bag.
    * REQUIRED (T22, test-recut-road): the node's keel stands its protected-canon holder here, so a keel that omitted it
    * would leave that holder unstood for good; a keel that holds no canon says so by name, `async () => ({})`.
    */
@@ -213,7 +213,7 @@ export async function assembleVessel(keel: VesselKeel): Promise<VesselCoreAssemb
   const { islandHandle, coreHash, bootstrap } = await loadGenesis();
   addSubstrateLayer(composite, BAG_IDS.floor, islandHandle, repo);
   // The lares and lararium bags — the LIVE system documents, mounted only from what the shore names (`keel.systemCanon`):
-  // the Kahu realm's standing registrations on a vessel whose cabal admitted its group. No catalog row names either bag.
+  // the Kahu realm's standing registrations on a vessel whose cabal admitted its group. No catalog entry names either bag.
   // The named documents resolve through the tideline resolver, never the blank-mint fallback: a document that has not
   // reached this vessel yet surfaces a typed StillJoining and the layer is skipped, never a ghost minted over it.
   const named = await keel.systemCanon();
@@ -420,8 +420,8 @@ export async function assembleVessel(keel: VesselKeel): Promise<VesselCoreAssemb
  *
  * HOUSE CANON TAKES NO STAND-IN. A wiki that stands on a house canon bag (`isHouseCanonBag`) mounts the Kahu realm's
  * standing document where the vessel holds it (`presetWikiHandle`). Where it holds none, the mount mints no document, lays
- * no canon layer and files no catalog row: the bag reads through the floor (`@floor`), and the slot bindings key on the
- * bag's floor address (`floorCanonAddress`), one name on every boot. A catalog row never names house canon.
+ * no canon layer and files no catalog entry: the bag reads through the floor (`@floor`), and the slot bindings key on the
+ * bag's floor address (`floorCanonAddress`), one name on every boot. A catalog entry never names house canon.
  */
 export async function mountWikiSlot(
   keel: VesselKeel,

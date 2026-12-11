@@ -7,10 +7,10 @@ from ephemeral import session_ephemeral
 
 
 def _write(path, cwd=None):
-    row = {"type": "user"}
+    entry = {"type": "user"}
     if cwd is not None:
-        row["cwd"] = cwd
-    path.write_text(json.dumps(row) + "\n", encoding="utf-8")
+        entry["cwd"] = cwd
+    path.write_text(json.dumps(entry) + "\n", encoding="utf-8")
 
 
 def test_live_when_cwd_is_a_real_project(tmp_path, monkeypatch):

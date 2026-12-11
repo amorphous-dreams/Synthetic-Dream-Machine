@@ -9,15 +9,15 @@ type: text/vnd.tiddlywiki
      lar:///ha.ka.ba/lares/api/pono/kanawai). A reference meme renders a citation card; a content slot
      renders the frozen image: the target's current bytes, pinned with its own `ni:` check as a
      badge. Unresolved renders a clearly marked line naming the uri — never silence, never invented
-     content. Each citation row renders only when `meme-pin` answers that part — an absent field is
-     an absent row, never an empty placeholder. -->
+     content. Each citation entry renders only when `meme-pin` answers that part — an absent field is
+     an absent entry, never an empty placeholder. -->
 <$let _pin-kind={{{ [<currentTiddler>meme-pin[kind]] }}}>
 <$list filter="[<_pin-kind>match[reference]]" variable="_ignore">
 <div class="lar-pin-card" data-pin-role=<<pin-role>> data-pin-kind="reference" data-pin-uri=<<currentTiddler>>>
   <div class="lar-pin-card-role">pin-role: <<pin-role>></div>
-  <!-- One row per key `meme-pin[citation-keys]` answers (CITATION_FIELD_KEYS, present fields only) —
+  <!-- One entry per key `meme-pin[citation-keys]` answers (CITATION_FIELD_KEYS, present fields only) —
        title/author/date/seriesinfo render alike, as plain text, so one `<$list>` drives all four.
-       `target` differs — it renders as a link, not a text row — so it keeps its own row below and
+       `target` differs — it renders as a link, not a text line — so it keeps its own entry below and
        this loop excludes it. -->
   <$list filter="[<currentTiddler>meme-pin[citation-keys]] -[[target]]" variable="_k">
   <$list filter="[<currentTiddler>meme-pin<_k>]" variable="_v">

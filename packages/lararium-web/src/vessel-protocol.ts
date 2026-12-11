@@ -10,6 +10,7 @@
  *   option / result member            message
  *   ───────────────────────────────── ─────────────────────────────────────────────
  *   onPhase                           vessel → page  `phase`
+ *   the wait board                    vessel → page  `waits{waits}` (every wait a person may end, each time the standing moves)
  *   onFrame                           vessel → page  `frame`
  *   onControlResult                   vessel → page  `control-result`
  *   onControlPending                  vessel → page  `control-pending`
@@ -54,6 +55,7 @@ import type {
   BootCustodyVerdict, BrowserConnectionSnapshot, CoherenceFrameWithRev, PageLife, ProjectionSurfaceFrame,
 } from "@lararium/browser/page";
 import type { CeremonyAskKind } from "./ceremony-protocol.js";
+import type { StandingWait } from "@lararium/mesh/nalu";
 import type { FloorAnchor } from "@lararium/mesh/hearth-floor-pins";
 import type { GenesisSeed } from "@lararium/mesh/genesis-doc";
 import type { LarMsg_ControlEvent, LarMsg_ControlResult } from "@lararium/mesh/lar-camera";
@@ -148,6 +150,8 @@ export type PageToVessel =
   | { readonly t: "fleet-root:answer"; readonly callId: string; readonly personaGroup: string; readonly text: string }
   // THE CARRIED SEAT (a second round of two files): the root holder grants a carried seat request; the joined leaf asks and lands.
   | { readonly t: "fleet-root:seat"; readonly callId: string; readonly text: string }
+  /** THE PERSON ENDS A SEAT WAIT: the seat call `callId` names stops waiting on the intent door, and answers `seat-grant-abandoned`. */
+  | { readonly t: "fleet-root:seat-end"; readonly callId: string }
   | { readonly t: "fleet-seat:faces"; readonly callId: string }
   | { readonly t: "fleet-seat:request"; readonly callId: string; readonly personaGroup: string }
   | { readonly t: "fleet-seat:land"; readonly callId: string; readonly text: string }
@@ -155,7 +159,7 @@ export type PageToVessel =
   | { readonly t: "fleet-seat:working-layer"; readonly callId: string }
   // ── /leaf-fleet ──
   /** THE CONSOLE DOOR: one verb by the CLI's own argv path (`["vessel", "read"]`, `["help"]`). The vessel answers it from its own
-   *  table before any unlock; `readFace` names the origin the page reads its hearth's porch at, for a row that reads the floor. */
+   *  table before any unlock; `readFace` names the origin the page reads its hearth's porch at, for a record that reads the floor. */
   | { readonly t: "verb"; readonly callId: string; readonly argv: readonly string[]; readonly readFace: string }
   | { readonly t: "walk:restart"; readonly callId: string; readonly reason: string }
   | { readonly t: "walk:ward"; readonly callId: string; readonly bytes: Uint8Array };
@@ -164,6 +168,8 @@ export type VesselToPage =
   | { readonly t: "greeting"; readonly protocol: string; readonly ownerEpoch: string; readonly sessionId: string; readonly lifetimeLock: string; readonly refused?: string }
   | { readonly t: "ping"; readonly n: number }
   | { readonly t: "phase"; readonly phase: string }
+  /** THE WAIT BOARD AS IT STANDS: each wait a person may end, as public words (never its end); empty once every wait settled. */
+  | { readonly t: "waits"; readonly waits: readonly StandingWait[] }
   | { readonly t: "frame"; readonly frame: ProjectionSurfaceFrame }
   | { readonly t: "control-result"; readonly surface: string; readonly result: LarMsg_ControlResult }
   /** A resend that met its act still waiting at the vessel (`control-event-pending`): the act stands held, its result to come. */
@@ -221,6 +227,7 @@ export const VESSEL_PROTOCOL_TABLE = {
     "fleet-root:offer": { callId: 1, personaGroup: 1 },
     "fleet-root:answer": { callId: 1, personaGroup: 1, text: 1 },
     "fleet-root:seat": { callId: 1, text: 1 },
+    "fleet-root:seat-end": { callId: 1 },
     "fleet-seat:faces": { callId: 1 },
     "fleet-seat:request": { callId: 1, personaGroup: 1 },
     "fleet-seat:land": { callId: 1, text: 1 },
@@ -233,6 +240,7 @@ export const VESSEL_PROTOCOL_TABLE = {
     "greeting": { protocol: 1, ownerEpoch: 1, sessionId: 1, lifetimeLock: 1, refused: 0 },
     "ping": { n: 1 },
     "phase": { phase: 1 },
+    "waits": { waits: 1 },
     "frame": { frame: 1 },
     "control-result": { surface: 1, result: 1 },
     "control-pending": { surface: 1, eventId: 1 },
@@ -256,6 +264,7 @@ export const VESSEL_PROTOCOL_TABLE = {
   },
   laws: [
     "the hello opens one session and the greeting answers it; each names its protocol, and a differing name refuses protocol-skew",
+    "an ask's kind may name hand: one hand act at the glass, whose password the keeper proves and spends on one pass for that act",
   ] as readonly string[],
 };
 
@@ -279,7 +288,7 @@ export async function protocolAddressOf(table: unknown): Promise<string> {
  * THIS BUILD'S PROTOCOL: `protocolAddressOf(VESSEL_PROTOCOL_TABLE)`, pinned. A change to the table above moves the hash, the
  * witness (`tests/vessel-protocol-version.test.ts`) goes red and prints the address to pin here.
  */
-export const VESSEL_PROTOCOL = "sha256-98a91c0f266f8f66e62d678ffbee0d85bec405f0ffedbc22a05465c29675e965";
+export const VESSEL_PROTOCOL = "sha256-7a753dc02dc2ab27d62ef3e2768c9d4cf149705eb6ff9080de9153a645968571";
 
 /** The refusal two builds with differing tables give each other. */
 export const PROTOCOL_SKEW = "protocol-skew";

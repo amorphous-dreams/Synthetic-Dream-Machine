@@ -22,6 +22,7 @@ import {
   type FaceLabelInput,
   type FaceLabelShelf,
 } from "@lararium/mesh/face-label";
+import { holdOpfs } from "./opfs-hold.js";
 
 /** The slice of an OPFS directory handle the shelf drives. */
 export interface OpfsDirectoryLike {
@@ -50,8 +51,11 @@ export function opfsFaceLabelShelf(root: OpfsDirectoryLike): FaceLabelShelf {
       try { return await (await (await (await dir(false)).getFileHandle(name)).getFile()).text(); } catch { return null; }
     },
     async write(name, bytes) {
-      const writable = await (await (await dir(true)).getFileHandle(name, { create: true })).createWritable();
-      try { await writable.write(bytes); } finally { await writable.close(); }
+      const file = await (await dir(true)).getFileHandle(name, { create: true });
+      await holdOpfs(async () => {
+        const writable = await file.createWritable();
+        try { await writable.write(bytes); } finally { await writable.close(); }
+      });
     },
   };
 }

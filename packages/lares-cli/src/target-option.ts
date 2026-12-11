@@ -26,7 +26,7 @@ export function targetOption(args: ParsedArgs): { target?: string } {
 }
 
 /** A wiki door's `target=` as the verb's `target` arg, or nothing; a malformed one refuses as the door's usage. Only the
- *  doors that read a target import this module, so no other command's accepts row answers for the flag. */
+ *  doors that read a target import this module, so no other command's accepts entry answers for the flag. */
 export function targetOf(args: ParsedArgs): { target?: string } {
   try { return targetOption(args); }
   catch (error) { if (error instanceof TargetOptionMalformed) throw new DoorUsage(error.message); throw error; }

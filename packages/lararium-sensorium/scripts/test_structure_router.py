@@ -89,7 +89,7 @@ def test_unknown_kind_returns_none():
 # ── the SIGIL grammar (read-side twin of lar-sigil) ──────────────────────────────────────
 
 
-def test_sigil_row_parses_each_sharktooth():
+def test_sigil_entry_parses_each_sharktooth():
     src = (
         "<<~ set lares=`aim` from=`a` to=`b`>>\n"
         "<<~ set lares=`steer` aperture=`11/measure` ooda-ha=`9/declare-attention`>>\n"
@@ -210,10 +210,22 @@ def test_stanza_cap_rides_the_texts_own_shape_and_no_alarm_stands(monkeypatch):
     assert armed == []
 
 
-def test_stanza_cap_falls_to_the_tightest_where_no_cap_fits():
-    huge = "\n".join("x" * 700 for _ in range(400))
-    assert sr._stanza_work(huge, 600) > sr._STANZA_WORK_CAP
-    assert sr._stanza_cap(huge) == sr._STANZA_CAPS[-1]
+def test_stanza_refuses_by_name_where_no_cap_fits(monkeypatch):
+    """RED (lar:///waits.end-by-a-hand/stanza-budget, sol-deep B-H18): a block whose work fits no cap once took the
+    tightest cap and parsed past the budget anyway. Now the stanza tier refuses it by name and never calls the parser,
+    so the next tier takes the block; the budget enforces. CONTROL: a block that fits a cap still parses once."""
+    huge = "\n".join("x" * 250 for _ in range(9_000))
+    assert sr._stanza_work(huge, sr._STANZA_CAPS[-1]) > sr._STANZA_WORK_CAP
+    assert sr._stanza_cap(huge) is None
+    # The 100 000-char clip keeps a real block under the tightest cap's budget, so the parse road's refusal reads
+    # under a narrowed budget: three sentences of full-cap work, against eight.
+    monkeypatch.setattr(sr, "_STANZA_WORK_CAP", 3 * sr._STANZA_CAPS[-1] ** 3)
+    huge = "\n".join("x" * 250 for _ in range(10))
+    seen = _fake_stanza(monkeypatch)
+    assert sr._prose_stanza(huge) is None
+    assert seen == [], "the parser ran on a block past its work cap"
+    assert sr._prose_stanza("A sentence. Another sentence.") is not None
+    assert len(seen) == 1
 
 
 def test_a_real_stanza_failure_falls_through_once(monkeypatch):

@@ -31,10 +31,10 @@ let said: string[];
 const run = (sub: string, flags: Record<string, true> = {}, options: Record<string, string> = {}) =>
   cmdVessel({ command: "vessel", positional: [sub], options, flags });
 
-/** The card code a printed card carries: its rows of six four-hex groups, joined. */
+/** The card code a printed card carries: its entries of six four-hex groups, joined. */
 const printedCode = (): string => {
-  const rows = said.join("\n").split("\n").map((l) => l.trim()).filter((l) => /^([0-9a-f]{4}-){5}[0-9a-f]{4}$/.test(l));
-  return rows.slice(-3).join("-");
+  const entries = said.join("\n").split("\n").map((l) => l.trim()).filter((l) => /^([0-9a-f]{4}-){5}[0-9a-f]{4}$/.test(l));
+  return entries.slice(-3).join("-");
 };
 
 beforeEach(() => {

@@ -12,13 +12,13 @@ import { sha256HexBytesSync, utf8Bytes } from "@lararium/mesh/crypto";
 import { signFloorOffering } from "@lararium/mesh/floor-offering";
 import { logFloorFallback, resolveNodeIslandPluginCids } from "../src/node-plugin-resolution.js";
 
-const row = (id: string, label: string, kind: string, mimeType = "application/json") => {
+const tiddler = (id: string, label: string, kind: string, mimeType = "application/json") => {
   const bytes = utf8Bytes(JSON.stringify({ label }));
   return { id, version: "1", sha256: sha256HexBytesSync(bytes), mimeType, kind, bytes };
 };
-const CORE = row(ENGINE_CORE_ID, "core", "engine", "application/javascript");
-const GRAMMAR = row(LARES_MEMETIC_WIKITEXT_PLUGIN_URI, "grammar-1", "grammar");
-const GRAMMAR2 = row(LARES_MEMETIC_WIKITEXT_PLUGIN_URI, "grammar-2", "grammar");
+const CORE = tiddler(ENGINE_CORE_ID, "core", "engine", "application/javascript");
+const GRAMMAR = tiddler(LARES_MEMETIC_WIKITEXT_PLUGIN_URI, "grammar-1", "grammar");
+const GRAMMAR2 = tiddler(LARES_MEMETIC_WIKITEXT_PLUGIN_URI, "grammar-2", "grammar");
 const island = Object.fromEntries([CORE, GRAMMAR].map((b) => [b.id, b]));
 const provenance = { source: "https://example.test", commit: "0".repeat(40), path: "p.json", licence: "MIT" };
 

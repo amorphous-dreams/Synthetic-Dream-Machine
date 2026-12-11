@@ -1,7 +1,7 @@
 /**
  * THE SUBSTRATE SEAMS (browser-vessel-lift#/the-slices, slice 1): the vessel's module graph runs on a dedicated worker's thread
  * unchanged. The graph loads there, and its identity step founds, reloads the same key, and refuses a lost keystore by its
- * continuity row, all with no page global in reach.
+ * continuity record, all with no page global in reach.
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { readyWorker } from "./fixtures/ready-worker.js";
@@ -52,7 +52,7 @@ describe("the vessel graph on a worker's thread", () => {
       expect(reloaded["refused"]).toBeNull();
       expect(reloaded["verifyingKey"], "a reload loads the same key").toBe(founded["verifyingKey"]);
 
-      // The keystore goes; the continuity row stands apart from it and refuses a blank re-found.
+      // The keystore goes; the continuity record stands apart from it and refuses a blank re-found.
       await deleteIdb(idbName);
       const lost = await ask(worker, { op: "identity", idbName });
       expect(lost["verifyingKey"]).toBeNull();
