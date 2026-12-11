@@ -24,7 +24,7 @@ import { createHash } from "node:crypto";
 const LEAF_KINDS = new Set([
   "meme.sigil.body", "meme.sigil.close.body", "meme.fence.info",
   "meme.heading", "meme.list", "meme.comment", "meme.text", "meme.blank",
-  "meme.table.tiddler", "meme.transclude", "meme.transclude.filtered",
+  "meme.table.line", "meme.transclude", "meme.transclude.filtered",
   "meme.macrocall", "meme.hr", "meme.html", "meme.field", "meme.pragma",
 ]);
 /** captures that ride as fields of their parent */
