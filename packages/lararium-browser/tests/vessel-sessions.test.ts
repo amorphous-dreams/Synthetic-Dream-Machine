@@ -182,6 +182,46 @@ describe("an abrupt loss and the house's own clock", () => {
 
 });
 
+describe("the wear recomposes the lit vessel under another face (B4)", () => {
+  test("VS-W1 recompose closes the vessel the wear leaves and lights one wearing the named face, every session admitted and no key locked — CONTROL: a lock after it still brings the vessel down", async () => {
+    const idbName = await clearVessel("wear-recompose");
+    const v = { lit: 0, closed: 0, keys: 2 };
+    const faces: Array<string | null | undefined> = [];
+    const light = (first: { readonly face?: string | null }): Promise<LitVessel> => {
+      v.lit++;
+      faces.push(first.face);
+      return Promise.resolve({ face: first.face ?? null, close: async () => { v.closed++; }, keyHolders: [{ lock: () => { v.keys = 0; }, held: () => v.keys }] });
+    };
+    const house = await stand(idbName, light as never);
+    const a = house.open({ tabId: "tab-a" });
+    await house.admit(a.sessionId, { ask: tab().ask });
+    expect(v.lit).toBe(1);
+
+    const worn = await house.recompose("group-h1");
+    expect(faces[1], "the second light wears the named face").toBe("group-h1");
+    expect(worn.face).toBe("group-h1");
+    expect(v.closed, "the vessel the wear left came down once").toBe(1);
+    expect(v.keys, "a wear locks no key").toBe(2);
+    expect(house.floor()).toBe("lit");
+    expect(house.session(a.sessionId).admission, "the session keeps its admission across the wear").toBe("admitted");
+    expect(house.require(a.sessionId)).toBe(worn);
+
+    // A REFUSED LIGHT leaves the floor with every key held; the next recompose stands again.
+    const refusing = await stand(await clearVessel("wear-refused"), (() => { let n = 0; return () => (++n === 2 ? Promise.reject(new Error("composition refused")) : light({})); })() as never);
+    const b = refusing.open({ tabId: "tab-b" });
+    await refusing.admit(b.sessionId, { ask: tab().ask });
+    await expect(refusing.recompose("group-h1")).rejects.toThrow(/composition refused/);
+    expect(refusing.floor()).toBe("floor");
+    expect((await refusing.recompose("group-h0")).face).toBeNull();
+    expect(refusing.floor()).toBe("lit");
+
+    // CONTROL: the lock still brings the recomposed vessel down and locks its keys.
+    await house.close(a.sessionId, "tab-closed");
+    await until("the lock to run", () => house.floor() === "floor");
+    expect(v.keys).toBe(0);
+  }, SLOW);
+});
+
 describe("one owner per store, and a respawn mints afresh", () => {
   test("VS4 a second vessel worker over a held store refuses store-owned — CONTROL: once the first gives it back, a worker stands", async () => {
     const idbName = await clearVessel("owned");

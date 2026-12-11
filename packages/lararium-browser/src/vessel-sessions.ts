@@ -614,6 +614,44 @@ export async function standVesselHouse<V extends LitVessel>(opts: VesselHouseOpt
     },
 
     /**
+     * THE WEAR'S RECOMPOSE (B4, the mesh wear ladder's `recompose` port): the lit vessel stands again wearing `face`, with no lock.
+     * Every key stays held (the keeper holds them; a wear opens none), every session keeps its admission, and the vessel the
+     * wear leaves flushes and comes down before the new one lights. The light runs as `by` wearing `face` (an admitted session
+     * of that face where one stands, so its ceremony door answers any ask), and every other admitted face's provider lights
+     * again on the new vessel (the worn face rides its manifest). A light that refuses leaves the house at its floor with every
+     * key held: the ladder recomposes the prior face next, by this same seam.
+     */
+    async recompose(face: string): Promise<V> {
+      if (locking) throw new VesselSessionRefused("lock-ended", "a lock runs: the wear recomposes nothing");
+      if (lighting) throw new VesselSessionRefused("session-switching", "the vessel lights already");
+      const wearer = [...sessions.values()].find((x) => x.admission === "admitted" && x.face === face)
+        ?? [...sessions.values()].find((x) => x.admission === "admitted");
+      if (!wearer) throw new VesselSessionRefused("session-unadmitted", "no admitted session stands to wear the recomposed vessel");
+      const old = lit;
+      lit = null;
+      // The providers ride the vessel the wear leaves: they come down with it, and no face key locks.
+      faceLit.clear();
+      if (old) {
+        await old.flush?.().catch((e: unknown) => console.warn("[vessel-sessions] the flush before the wear did not land:", e));
+        try { await old.close(); } catch (e) { console.warn("[vessel-sessions] the vessel the wear leaves did not come down whole:", e); }
+      }
+      setFloor("lighting");
+      lighter = wearer.sessionId;
+      const p = opts.light({ ...wearer, face });
+      lighting = p;
+      let v: V;
+      try { v = await p; } catch (e) { if (lighting === p) { lighting = null; lighter = null; setFloor("floor"); } throw e; }
+      if (lighting !== p) throw new VesselSessionRefused("lock-ended", "a lock took the wear's light");
+      lighting = null;
+      lit = v;
+      setFloor("lit");
+      for (const f of new Set([...sessions.values()].filter((x) => x.admission === "admitted" && typeof x.face === "string").map((x) => x.face as string))) {
+        await lightFace(f, admittedOf(f)[0]!).catch((e: unknown) => console.warn(`[vessel-sessions] face ${f.slice(0, 12)}'s provider did not light again after the wear:`, e));
+      }
+      return v;
+    },
+
+    /**
      * The face switch (line `B8`), the five-step fence over one session's own record: freeze and preflight (the target face
      * admits by THIS session's own unlock), the intent, the fence of the outgoing generation, advance and mount, the outcome.
      * A refused preflight leaves the outgoing generation live; a mount that fails closes the session. Every other session stands.
