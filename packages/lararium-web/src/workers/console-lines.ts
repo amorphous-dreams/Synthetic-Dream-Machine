@@ -20,6 +20,7 @@
  * connection blocks): `vessel read` names that step and its blocker, and the line ends it by the person's word, never a clock.
  * `vessel end island` stands only while the daemon island waits on its wake, an ask or its teardown: `vessel read` names those
  * waits, and the line disposes the island by the person's word, never a clock.
+ * `vessel end wiki <wiki>` stands for each wiki island that waits on its wake, its teardown ack or the calls parked on it.
  *
  * WHAT A SESSION THAT HAS NOT UNLOCKED READS. Custody AT REST reaches it: how the place and each face rest (`reading`), the
  * roster, the seed's resting state. All of that rests in the clear in this browser's own store, so the door discloses nothing
@@ -107,6 +108,13 @@ export function vesselConsoleLines(ctx: VesselConsoleCtx): ConsoleVerbLine[] {
     path: ["vessel", "end", "island"],
     summary: `end the daemon island, which waits on ${islandWaits}: every wait ends by name, owed writes rest unsaved (never flushed); reload the page to stand again`,
     run: async () => { island.dispose("a person ended the daemon island's waits"); return { ended: "daemon island", waited: islandWaits }; },
+  });
+  // A WIKI ISLAND WEDGED ALIVE holds its mount, its teardown or the calls parked on it the same way (sol-deep A11): each island
+  // that waits stands its own end line, and the pool (this host, outside the worker) ends that wait by the person's word.
+  for (const { wikiId, waitsOn } of ctx.lit()?.pool.islandWaits() ?? []) endLines.push({
+    path: ["vessel", "end", "wiki", wikiId],
+    summary: `end the wiki island ${wikiId}, which waits on ${waitsOn}: its wait ends by name, owed writes rest unsaved (never flushed)`,
+    run: async () => ({ ended: wikiId, waited: waitsOn, stood: ctx.lit()?.pool.endIsland(wikiId, "a person ended this island's wait") ?? false }),
   });
   return [
     ...endLines,

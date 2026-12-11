@@ -437,6 +437,9 @@ export class VesselIslandPoolCore {
   private readonly _portDoor: ReturnType<typeof makePortDoor>;
   private readonly _onPortMessage: VesselIslandPoolCoreOptions["onPortMessage"];
   private readonly _onPortDrop: VesselIslandPoolCoreOptions["onPortDrop"];
+  /** THE WAITS A PERSON MAY END (sol-deep A11): each island whose mount or teardown stands waiting on its own word, with the
+   *  supervisor's abort for that wait. An island wedged alive gives no word, so only the person's `endIsland` ends these. */
+  private readonly _islandWaits = new Map<string, { readonly waitsOn: string; readonly abort: (why: Error) => void }>();
   private readonly _pendingWikiVerbs = new Map<string, {
     /** The island the call went to: a lease that drops rejects every call still parked on it. */
     key:     string;
@@ -922,24 +925,36 @@ export class VesselIslandPoolCore {
         const offExit = worker.onExit?.((why) => h(new Error(why)));
         return () => { offError(); offExit?.(); };
       };
-      // Browser ES-module workers signal "ready" (WASM loaded) before manifest; a warm body heard its own from the spawn.
-      if (warm) await warm.ready;
-      else if (this._host.awaitReady) {
-        await awaitIslandMsg<IslandMsg_Ready>({
-          expectedType: "ready",
-          rejectOnTypes: ["fault"],
+      // A WEDGED MOUNT ENDS BY THE PERSON'S WORD (`endIsland`): the supervisor holds the wait's signal outside the worker.
+      const wake = new AbortController();
+      this._islandWaits.set(wikiId, { waitsOn: "its wake (ready, then ea)", abort: (why) => wake.abort(why) });
+      try {
+        // Browser ES-module workers signal "ready" (WASM loaded) before manifest; a warm body heard its own from the spawn.
+        if (warm) {
+          const ended = new Promise<never>((_, reject) => { wake.signal.addEventListener("abort", () => reject(wake.signal.reason), { once: true }); });
+          ended.catch(() => {});
+          await Promise.race([warm.ready, ended]);
+        } else if (this._host.awaitReady) {
+          await awaitIslandMsg<IslandMsg_Ready>({
+            expectedType: "ready",
+            rejectOnTypes: ["fault"],
+            subscribe:      (h) => worker.listen(h),
+            subscribeError: failed,
+            signal:         wake.signal,
+          });
+        }
+
+        await awaitIslandMsg<IslandMsg_Ea>({
+          expectedType:    "ea",
+          rejectOnTypes:   ["fault"],
           subscribe:      (h) => worker.listen(h),
           subscribeError: failed,
+          send: () => worker.post(manifestMsg, [syncPort]),
+          signal:         wake.signal,
         });
+      } finally {
+        this._islandWaits.delete(wikiId);
       }
-
-      await awaitIslandMsg<IslandMsg_Ea>({
-        expectedType:    "ea",
-        rejectOnTypes:   ["fault"],
-        subscribe:      (h) => worker.listen(h),
-        subscribeError: failed,
-        send: () => worker.post(manifestMsg, [syncPort]),
-      });
     } catch (err) {
       // A failed mount cleans up after itself: the spawned worker dies, the
       // sync port closes, the failure lands in the intensity ledger. Without
@@ -1007,8 +1022,12 @@ export class VesselIslandPoolCore {
       standing.settling = false;                           // and holds no place the teardown's own ask needs
     }
     let acked = true;
+    // A teardown the island never acks ends by the person's word (`endIsland`): unacked, its owed writes read unsaved.
+    const ack = new AbortController();
+    this._islandWaits.set(wikiId, { waitsOn: "its teardown ack", abort: (why) => ack.abort(why) });
     try {
       await awaitIslandMsg<IslandMsg_TeardownAck>({
+        signal: ack.signal,
         expectedType: "teardown:ack",
         // The island answers its teardown either way: an ack, or a fault by name (`teardown-fault: …`) that ends the
         // handshake at once, unacked. Another fault crossing meanwhile (a late slot fault) ends nothing: the flush still runs.
@@ -1020,6 +1039,8 @@ export class VesselIslandPoolCore {
     } catch (err) {
       acked = false;
       console.warn(`[vessel-pool] ${wikiId}: teardown handshake failed — ${err}; terminating anyway`);
+    } finally {
+      this._islandWaits.delete(wikiId);
     }
 
     // The scoped view closes with its island: the leg stands down and every gate refuses from here on.
@@ -1090,6 +1111,41 @@ export class VesselIslandPoolCore {
       this._pendingWikiVerbs.set(requestId, { key: wikiId, resolve, reject, ...(call !== undefined ? { call } : {}) });
       worker.post(mkWikiPlaceVerb({ ...opts, requestId }));
     });
+  }
+
+  /**
+   * WHAT EACH ISLAND STANDS WAITING ON, in words (sol-deep A11): its wake, its teardown ack, or the calls parked on it. An island
+   * wedged alive ends none of these on its own; a supervisor shows them and hands the person `endIsland`.
+   */
+  islandWaits(): Array<{ readonly wikiId: string; readonly waitsOn: string }> {
+    const out = new Map<string, string[]>();
+    for (const [wikiId, wait] of this._islandWaits) out.set(wikiId, [wait.waitsOn]);
+    for (const pending of this._pendingWikiVerbs.values()) {
+      const parts = out.get(pending.key) ?? [];
+      const parked = parts.findIndex((p) => p.endsWith("parked on it"));
+      const count = parked >= 0 ? Number(parts[parked]!.split(" ")[0]) + 1 : 1;
+      const words = `${count} call${count === 1 ? "" : "s"} parked on it`;
+      if (parked >= 0) parts[parked] = words; else parts.push(words);
+      out.set(pending.key, parts);
+    }
+    return [...out].map(([wikiId, parts]) => ({ wikiId, waitsOn: parts.join("; ") }));
+  }
+
+  /**
+   * THE PERSON ENDS AN ISLAND'S WAIT (clockless pattern P): a mount waiting on its wake refuses by `why` and its worker dies; a
+   * teardown waiting on its ack ends unacked; a live island holding parked calls goes down through its teardown, which this
+   * end cuts at once, so each parked call rejects by name. An answer the island sends afterward finds no listener. Answers
+   * whether this island stood waiting on anything.
+   */
+  endIsland(wikiId: string, why: string): boolean {
+    const reason = new Error(`[vessel-pool] ${wikiId}: ${why}`);
+    const wait = this._islandWaits.get(wikiId);
+    if (wait) { wait.abort(reason); return true; }
+    const slot = this._slots.get(wikiId);
+    if (slot?.temperature !== "wela" || ![...this._pendingWikiVerbs.values()].some((p) => p.key === wikiId)) return false;
+    void this.unmountWiki(wikiId);
+    this._islandWaits.get(wikiId)?.abort(reason);
+    return true;
   }
 
   /** The island went away on its own (exit or error): every call parked on it rejects by name. */

@@ -196,3 +196,21 @@ test("RED: a daemon island that waits stands its end as a line, and the line dis
   const refused = await table.run(["vessel", "end", "island"]).catch((e: unknown) => e);
   expect((refused as ConsoleRefused).refusal).toBe("verb-not-held");
 }, 60_000);
+
+test("RED: a wiki island that waits stands its own end line, and the line ends that island's wait by the person's word (lar:///waits.end-by-a-hand/pool-island)", async () => {
+  const { vesselConsoleLines } = await import("../src/workers/console-lines.js");
+  const ended: string[] = [];
+  let waits = [{ wikiId: "notes", waitsOn: "its wake (ready, then ea)" }];
+  const pool = { islandWaits: () => waits, endIsland: (wikiId: string, why: string) => { ended.push(`${wikiId}: ${why}`); waits = []; return true; } };
+  const ctx = {
+    idbName: () => null, house: async () => null, session: () => null, wearsLit: () => false, asks: () => [],
+    lit: () => ({ pool }) as never,
+    relayUrl: () => null, seedRest: async () => ({ seedRest: "open" }), readFace: "",
+  };
+  const table = standConsoleVerbs(() => vesselConsoleLines(ctx));
+  expect((await table.help()).entries.find((e) => e.verb === "vessel end wiki notes")?.summary).toContain("its wake");
+  expect(await table.run(["vessel", "end", "wiki", "notes"])).toEqual({ ended: "notes", waited: "its wake (ready, then ea)", stood: true });
+  expect(ended).toEqual(["notes: a person ended this island's wait"]);
+  const refused = await table.run(["vessel", "end", "wiki", "notes"]).catch((e: unknown) => e);
+  expect((refused as ConsoleRefused).refusal).toBe("verb-not-held");
+}, 60_000);
