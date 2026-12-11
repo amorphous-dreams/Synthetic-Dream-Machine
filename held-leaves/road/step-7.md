@@ -40,3 +40,15 @@ bags/lararium/ha.ka.ba/lararium/mesh/founding-runbook.mem (#/fresh-state l.31, 2
 (the scratch notes burned 2026-12-10; their gems rest in gems/)
 floor-design.md and lay-burn-manifest.md once the floor burn stands (REFOUND "Sources"); rehearsal/run-*/ and scratch.* after P1-P7 read green.
 KEEP: road/refound-disk.sh (the operator's hand), rehearsal/ scripts, REFOUND.md (ticks 7; burns after 8), refound/otakiage/ (deferred), backup/.
+
+## 7b(a) The release bake (operator ruled 2026-12-11: "the bake plan stands")
+Build-stamped classes: A code-memes (bags/lararium/.../mesh/*.mem source-sha256 + bcc), B plugin outputs (plugins/*.json, plugins/standalone/*.tid + attestations, src/plugin-tiddler.generated.ts), C genesis (seed.json + cas/*), D named manifests. Hands never stage them; CI's quick gate (ci.yml:218) fails on any tracked diff after a fresh build.
+1. The tree stops moving (faces.lit, title.guard, canon.trued, triage round two merged; no hand on the bench).
+2. Guard read: git status shows only classes A-D. NOTE: the stamper (lararium-tw5/scripts/sync-heleuma.ts:109) hashes the WORKING-TREE .ts, so a hand's uncommitted source edit would bake a wrong pin; this explains the two memes (hearth-roster, uds-channel-seat) that moved on local builds: a dirty or freshly merged source, never a host value (read 2026-12-11: both pins equal HEAD's source bytes).
+3. pnpm build; then pnpm --filter @lararium/node build:genesis-release.
+4. Every changed path sits in A-D, else stop and read; burn only genesis/cas blobs seed.json no longer reaches.
+5. One pathspec commit `lar:///whole.reads-green/release-bake — ...` with trailers.
+6. Push the bench; CI's freshness gate reads green.
+7. git merge --no-ff into develop.
+8. Build on develop; an empty diff, else a bake over the merge (c4f9d32ab precedent).
+Between now and step 7: each bench push that moved a stamped source bakes small first.
