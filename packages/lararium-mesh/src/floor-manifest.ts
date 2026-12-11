@@ -168,10 +168,10 @@ export interface FloorBagCut {
 }
 
 /**
- * One index entry: the envelope's CID, the record's canonical fields less `text`, and `wires` where the body names a papalohe
- * wire (the reaction router opens such a record at boot, so its wires register with no render).
+ * One index entry: the envelope's CID, the record's canonical fields less `text`, and `boot` where the boot set needs the record
+ * for what its body says (`bodyOpensAtBoot`): the mount opens it whole beside the records its fields mark (`floorBootRequired`).
  */
-export interface FloorIndexEntry { readonly cid: string; readonly fields: Readonly<Record<string, unknown>>; readonly wires?: true }
+export interface FloorIndexEntry { readonly cid: string; readonly fields: Readonly<Record<string, unknown>>; readonly boot?: true }
 /** A bag's record index by title. */
 export type FloorIndex = Readonly<Record<string, FloorIndexEntry>>;
 
@@ -194,8 +194,8 @@ export function cutFloorBag(entries: Readonly<Record<string, LarTiddlerRecord>>)
       throw new FloorManifestRefusal("floor-bag-malformed", `Bag title differs from entry: ${title}`);
     }
     // THE INDEX CARRIES EVERY FIELD BUT THE BODY: titles, tags, types and plugin markers read with no envelope opened.
-    const { cid, fields, wires, envelope } = floorIndexEntryOf(entry);
-    records[title] = wires ? { cid, fields, wires } : { cid, fields };
+    const { cid, fields, boot, envelope } = floorIndexEntryOf(entry);
+    records[title] = boot ? { cid, fields, boot } : { cid, fields };
     envelopes.push({ cid, bytes: envelope });
   }
   const indexBytes = encoder.encode(canonText({ format: FLOOR_INDEX_FORMAT, records }));
@@ -223,16 +223,16 @@ export function readFloorIndex(bytes: Uint8Array, cid: string):
     if (!isPlainObject(records)) throw new Error("Index records must hold a map");
     const index: Record<string, FloorIndexEntry> = {};
     for (const [title, entry] of Object.entries(records)) {
-      const marked = isPlainObject(entry) && Object.hasOwn(entry, "wires");
+      const marked = isPlainObject(entry) && Object.hasOwn(entry, "boot");
       if (!isPlainObject(entry) || Object.keys(entry).length !== INDEX_ENTRY_KEYS.length + (marked ? 1 : 0) || INDEX_ENTRY_KEYS.some((k) => !Object.hasOwn(entry, k))) {
-        throw new Error(`Index entry ${title} holds other fields than cid, fields and the wire mark`);
+        throw new Error(`Index entry ${title} holds other fields than cid, fields and the boot mark`);
       }
-      if (marked && entry.wires !== true) throw new Error(`Index entry ${title} carries a wire mark other than true`);
+      if (marked && entry.boot !== true) throw new Error(`Index entry ${title} carries a boot mark other than true`);
       if (typeof entry.cid !== "string" || !HEX64.test(entry.cid)) throw new Error(`Index entry ${title} names no envelope CID`);
       if (!isPlainObject(entry.fields) || entry.fields.title !== title || Object.hasOwn(entry.fields, "text")) {
         throw new Error(`Index entry ${title} fields must name its title and carry no text`);
       }
-      index[title] = Object.freeze({ cid: entry.cid, fields: Object.freeze(entry.fields), ...(marked ? { wires: true as const } : {}) });
+      index[title] = Object.freeze({ cid: entry.cid, fields: Object.freeze(entry.fields), ...(marked ? { boot: true as const } : {}) });
     }
     return { index: Object.freeze(index) };
   } catch (error) {
@@ -373,10 +373,10 @@ export async function resolveFloorIndexed(manifestCid: string, resolveByCid: (ci
       if (!indexBytes) return { refusal: "floor-absent", reason: `Floor index ${slug} absent: ${indexCid}` };
       const index = readFloorIndex(indexBytes, indexCid);
       if ("refusal" in index) return { refusal: index.refusal, reason: `${slug}: ${index.reason}` };
-      // THE BOOT SET OPENS AT THE MOUNT (G2): a plugin, a module, a system record, a data tiddler, verified whole before TiddlyWiki starts.
+      // THE BOOT SET OPENS AT THE MOUNT (G2): a plugin, a module, a system record, a data tiddler, a `boot`-marked entry, verified whole before TiddlyWiki starts.
       const boot: Record<string, LarTiddlerRecord> = {};
       for (const [title, entry] of Object.entries(index.index)) {
-        if (!floorBootRequired(title, entry.fields)) continue;
+        if (!floorBootRequired(title, entry.fields, entry.boot)) continue;
         const bytes = await resolveByCid(entry.cid);
         if (!bytes) return { refusal: "floor-envelope-pending", reason: `${slug}: envelope ${entry.cid} (${title}) rests in no CAS this shore reaches` };
         try { boot[title] = openIndexedEnvelope(bytes, title, entry); }
