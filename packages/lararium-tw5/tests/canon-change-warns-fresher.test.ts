@@ -64,8 +64,8 @@ async function rig() {
   const seed = async (text: string, extra: Record<string, unknown> = {}) => {
     const args = { "source-uri": "file:///scratch/bags/probe", "to-bag": CANON, "change-id": `chg-${Math.random()}`, carriers: [{ uri: URI, text, diskHash: carrierHash(text), syncedHash: synced, ...(records ? { syncedRecordsHash: records } : {}), ext: ".mem" }], ...extra };
     const out = await table.get("INGEST")!(args, ctxOf(composite, "INGEST", args)) as Record<string, unknown>;
-    const row = (out["carriers"] as Array<Record<string, unknown>>)[0]!;
-    if (row["decision"] === "ingest" || row["decision"] === "noop") { synced = carrierHash(text); records = row["canonicalHash"] as string | undefined; }
+    const entry = (out["carriers"] as Array<Record<string, unknown>>)[0]!;
+    if (entry["decision"] === "ingest" || entry["decision"] === "noop") { synced = carrierHash(text); records = entry["canonicalHash"] as string | undefined; }
     return out;
   };
   const fresher = makeFresherCanonReactor({ composite });
@@ -145,10 +145,10 @@ describe("a seed's INGEST warns of fresher canon under a working copy, and write
     const out = await r.seed(carrier("the disk moved on"));
     const before = await snapshot(r, titles);
     const read = await r.ask();
-    const rows = read["fresher"] as Array<{ title: string; base: string; canonHash: string }>;
-    expect(read["count"]).toBe(rows.length);
-    expect(rows.map((x) => x.title).sort()).toEqual([...(out["fresherCanon"] as { titles: string[] }).titles].sort());
-    for (const row of rows) expect(row.canonHash).toBe(carrierHashOf((await r.canon.get(row.title))!.tiddler));
+    const entries = read["fresher"] as Array<{ title: string; base: string; canonHash: string }>;
+    expect(read["count"]).toBe(entries.length);
+    expect(entries.map((x) => x.title).sort()).toEqual([...(out["fresherCanon"] as { titles: string[] }).titles].sort());
+    for (const entry of entries) expect(entry.canonHash).toBe(carrierHashOf((await r.canon.get(entry.title))!.tiddler));
     expect(await snapshot(r, titles)).toEqual(before);
   });
 
@@ -180,11 +180,11 @@ describe("a seed's INGEST warns of fresher canon under a working copy, and write
     const read = await r.ask({ class: "base-unknown" });
     expect(read["ok"]).toBe(true);
     expect(read["class"]).toBe("base-unknown");
-    const rows = read["unknown"] as Array<{ title: string; base: string | null; canonHash: string | null; copyHash: string }>;
-    expect(rows.map((x) => x.title), "the copy that differs from canon with no base reads for review; nothing else does").toEqual([differs]);
-    expect(rows[0]!.base).toBeNull();
-    expect(rows[0]!.canonHash).toBe(carrierHashOf((await r.canon.get(differs))!.tiddler));
-    expect(rows[0]!.copyHash).toBe(carrierHashOf((await r.working.get(differs))!.tiddler));
+    const entries = read["unknown"] as Array<{ title: string; base: string | null; canonHash: string | null; copyHash: string }>;
+    expect(entries.map((x) => x.title), "the copy that differs from canon with no base reads for review; nothing else does").toEqual([differs]);
+    expect(entries[0]!.base).toBeNull();
+    expect(entries[0]!.canonHash).toBe(carrierHashOf((await r.canon.get(differs))!.tiddler));
+    expect(entries[0]!.copyHash).toBe(carrierHashOf((await r.working.get(differs))!.tiddler));
     expect(read["count"]).toBe(1);
     expect((await r.ask())["count"], "the fresher class still names none: no copy's canon moved past a base").toBe(0);
     expect(await snapshot(r, [differs, based])).toEqual(before);

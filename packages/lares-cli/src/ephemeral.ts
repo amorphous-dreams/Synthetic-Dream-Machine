@@ -6,7 +6,7 @@
  * at the two ingest gates (`lares sense capture` and its sub-agent transcripts),
  * in two grains:
  *
- *   (a) DERIVED — the session's own recorded cwd (its first-line `cwd`, the same row the wing
+ *   (a) DERIVED — the session's own recorded cwd (its first-line `cwd`, the same entry the wing
  *       law reads) sits under a recognized scratch root: the OS tmpdir / `/tmp` (Claude
  *       scratchpads + tmp sandboxes), or a root that carries the harness's scratch marker
  *       (`.lar-test-scratch`, which `tools/test-scratch-marker.mjs` writes at stage time). A house
@@ -36,7 +36,7 @@ export interface EphemeralVerdict {
 
 const LIVE: EphemeralVerdict = { ephemeral: false, reason: null };
 
-/** The session's own recorded cwd — the first `cwd` field in the transcript's early rows. */
+/** The session's own recorded cwd — the first `cwd` field in the transcript's early entries. */
 export function transcriptCwd(jsonl: string): string | null {
   try {
     const lines = readFileSync(jsonl, "utf8").split("\n");

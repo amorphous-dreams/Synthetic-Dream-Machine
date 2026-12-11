@@ -19,15 +19,15 @@ def fixture(tmp_path):
     ):
         path = root / relative
         path.parent.mkdir(parents=True, exist_ok=True)
-        row = {"timestamp": "2026-10-08T12:00:00Z", "type": "user",
+        record = {"timestamp": "2026-10-08T12:00:00Z", "type": "user",
                "uuid": f"turn-{role}", "sessionId": "session", "message": role}
         if agent:
-            row["agentId"] = agent
-        raw = (json.dumps(row) + "\n").encode()
+            record["agentId"] = agent
+        raw = (json.dumps(record) + "\n").encode()
         path.write_bytes(raw)
         entries.append({"role": role, "path": relative, "scope": "whole source",
                         "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
-                        "rows": 1, "rows_by_type": {"user": 1}})
+                        "records": 1, "entries_by_type": {"user": 1}})
     manifest = root / "manifest.json"
     manifest.write_text(json.dumps({
         "schema": "lararium.sensorium.fixture.claude-week.v1",
@@ -49,7 +49,7 @@ def test_fixture_replay_keeps_provenance_and_both_frontiers(tmp_path):
                for item in result["sources"])
     assert intake_status(trial / "state")["projection_pending"] == 0
     with sqlite3.connect(trial / "state/trial-intake-v2.sqlite3") as conn:
-        manifests = [json.loads(row[0]) for row in conn.execute("SELECT manifest_json FROM source_manifest")]
+        manifests = [json.loads(record[0]) for record in conn.execute("SELECT manifest_json FROM source_manifest")]
     assert all(item["provenance_kind"] == "repository-fixture" for item in manifests)
     assert all("native_locator" not in item and "native_root" not in item for item in manifests)
     with pytest.raises(ValueError, match="fresh"):
@@ -60,6 +60,6 @@ def test_fixture_tamper_refuses_before_creating_state(tmp_path):
     manifest = fixture(tmp_path)
     (manifest.parent / "sources/claude/session.jsonl").write_text("changed\n")
     trial = tmp_path / "trial"
-    with pytest.raises(ValueError, match="hash, length or row count"):
+    with pytest.raises(ValueError, match="hash, length or record count"):
         replay_fixture(manifest, trial, source_host="fixture-test")
     assert not trial.exists()

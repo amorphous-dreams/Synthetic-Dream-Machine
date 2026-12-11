@@ -16,7 +16,7 @@ uri-path  = "face.intent.reads"
 
 ! face.intent.reads ~ show ~ the intent pane
 
-`lares intent show [<id>]` reads the face's intent plane: each intent's status, winner, duplicates, void-after-act and outcome count, then the standing, stray answers and refusals, and each delegation. An id narrows the rows to one. `json=true` prints the fold as data.
+`lares intent show [<id>]` reads the face's intent plane: each intent's status, winner, duplicates, void-after-act and outcome count, then the standing, stray answers and refusals, and each delegation. An id narrows the entries to one. `json=true` prints the fold as data.
 
 <<~/ahu>>
 
@@ -35,7 +35,7 @@ uri-path  = "face.intent.reads"
 !! takes ~ target · face
 
 ```memetic-wikitext
-<<has entity=`arg` name=`target` params=`takes/id seat/1 as/<target> ~ one intent's id to narrow the rows to`>>
+<<has entity=`arg` name=`target` params=`takes/id seat/1 as/<target> ~ one intent's id to narrow the entries to`>>
 <<has entity=`arg` name=`face` params=`takes/index ~ the face whose intent plane this reads or writes, a whole persona index from 0`>>
 ```
 
@@ -100,6 +100,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;U7kTXRFt7ZTOaEpOfqpXEXa7-Bo7zD-_nhzy6ySqT6c`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;BrTQWiUYk_UIQJz9XeTF72rwUi49PPD3xmj0WSeFtxM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

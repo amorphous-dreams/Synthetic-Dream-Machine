@@ -225,7 +225,7 @@ describe("the consumers' registrations replay onto the new VM", () => {
 });
 
 describe("the restart loop leaves no leak", () => {
-  test("25 restarts in a row: one live VM, every old one shut down exactly once", async () => {
+  test("25 restarts in an entry: one live VM, every old one shut down exactly once", async () => {
     live = 0;
     const all: Fake[] = [];
     const make = () => { const vm = fakeVm(); all.push(vm); return vm; };

@@ -62,7 +62,7 @@ class ReverseIndex:
     kg_io, lifted here once. Chroma cannot where-filter inside a JSON metadata list,
     so the store keeps this O(1) side-map for the one lookup it needs.
 
-    One row per key (PK); ``put`` upserts (latest value wins), ``lookup`` returns the
+    One entry per key (PK); ``put`` upserts (latest value wins), ``lookup`` returns the
     value or None. ``palace_path`` must already exist (get_collection makes the dir).
 
     The table/column names are CODE-supplied constants composed into the SQL by the
@@ -89,10 +89,10 @@ class ReverseIndex:
         self._conn.commit()
 
     def lookup(self, key: str) -> "str | None":
-        row = self._conn.execute(
+        entry = self._conn.execute(
             f"SELECT {self._val} FROM {self._table} WHERE {self._key}=?", (key,)
         ).fetchone()
-        return row[0] if row else None
+        return entry[0] if entry else None
 
     def close(self) -> None:
         self._conn.close()
@@ -226,8 +226,8 @@ def read_stored_embeddings(collection, key_map: dict, *, where=None) -> list:
     with no stored vector has nothing to feed), and the `[float(x) for x in emb]`
     coercion (numpy → JSON-legal floats).
 
-    ``key_map`` is ``{output_field: metadata_key}`` — each row projects the named
-    metadata keys under the chosen output names. One row per block with a vector::
+    ``key_map`` is ``{output_field: metadata_key}`` — each entry projects the named
+    metadata keys under the chosen output names. One entry per block with a vector::
 
         {id, embedding:[...], **projected}
 
@@ -237,16 +237,16 @@ def read_stored_embeddings(collection, key_map: dict, *, where=None) -> list:
     ids = got["ids"]
     embs = got["embeddings"]
     metas = got["metadatas"]
-    rows = []
+    entries = []
     for i, emb, m in zip(ids, embs, metas):
         if emb is None:
             continue  # a block with no stored vector — nothing to feed a plane
         m = m or {}
-        row = {"id": i, "embedding": [float(x) for x in emb]}
+        entry = {"id": i, "embedding": [float(x) for x in emb]}
         for out_field, meta_key in key_map.items():
-            row[out_field] = m.get(meta_key)
-        rows.append(row)
-    return rows
+            entry[out_field] = m.get(meta_key)
+        entries.append(entry)
+    return entries
 
 
 # ---------------------------------------------------------------------------

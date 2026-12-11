@@ -23,7 +23,7 @@
  *
  * THE RENDER STANDS WHERE ITS SOURCE TAKES WRITES. A source renders in the island whose composite holds the bag it surfaced
  * from (`$origin-bag`) as a writable layer; a source this island only reads (the oracle floor every recipe stands on, a
- * read-only library) renders nowhere here, and a render standing from one leaves at arm. So a floor row marked rendered
+ * read-only library) renders nowhere here, and a render standing from one leaves at arm. So a floor tiddler marked rendered
  * derives its render in the wiki whose own live layer carries it, never one copy per wiki that reads the floor, and a cold
  * wiki's working layer holds no render it never wrote. A source copied up into a writable layer renders from then on; a source
  * whose writable copy leaves (the floor answers again) takes its render with it.

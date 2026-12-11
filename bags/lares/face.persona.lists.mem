@@ -43,7 +43,7 @@ uri-path  = "face.persona.lists"
 Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
-<<has entity=`gate` name=`seat-or-hand` params=`who/seat-or-hand ~ reads this vessel's sealed persona rows; it opens nothing`>>
+<<has entity=`gate` name=`seat-or-hand` params=`who/seat-or-hand ~ reads this vessel's sealed persona records; it opens nothing`>>
 ```
 
 <<~/ahu>>
@@ -96,6 +96,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ACz2G3zKTjVj--lZ7X29H-Kxq_kxW1Z9FMgSIoW5rPo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;JZGD_gU319M9uWxwnj6DU0CC8dCaee17Ow5gZvUR2Fg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

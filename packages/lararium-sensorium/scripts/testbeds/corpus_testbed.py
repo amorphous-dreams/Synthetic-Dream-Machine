@@ -64,7 +64,7 @@ def compose_testbed(root: str, *, wing: str, room: str = "corpus",
 
 
 def _content_count(store: cio.ContentStore) -> int:
-    """The content plane's row count, read back off the durable store (never the pass summary)."""
+    """The content plane's tiddler count, read back off the durable store (never the pass summary)."""
     return int(store.scan(0, 1).get("total", 0))
 
 
@@ -101,23 +101,23 @@ def witness(root: str, store: cio.ContentStore, pass_summary: dict) -> dict:
         "form": int(form_store._col.count()),            # noqa: SLF001
     }
 
-    # The sample: the first content row → its structure entry (by provenance) → its form row (by cid).
+    # The sample: the first content tiddler → its structure entry (by provenance) → its form tiddler (by cid).
     sample = None
     page = store.scan(0, 8).get("records", [])
-    for row in page:
-        cid = row["cid"]
+    for tiddler in page:
+        cid = tiddler["cid"]
         s_entry = _structure_entry_for(structure_store, cid)
         f_entry = form_store.get(cid)
         if s_entry is not None and f_entry is not None:
             # The form MEMBERSHIP itself, read off the durable dense vector (how many induced
-            # templates this record's stream carries) — the plane's populated-proof, not a stub row.
+            # templates this record's stream carries) — the plane's populated-proof, not a stub tiddler.
             got = form_store._col.get(ids=[cid], include=["embeddings", "metadatas"])  # noqa: SLF001
             embs = got.get("embeddings")
             vec = list(embs[0]) if embs is not None and len(embs) else []
             sample = {
                 "cid": cid,
-                "source_file": (row.get("metadata") or {}).get("source_file", ""),
-                "content_head": (row.get("document") or "")[:100].replace("\n", " "),
+                "source_file": (tiddler.get("metadata") or {}).get("source_file", ""),
+                "content_head": (tiddler.get("document") or "")[:100].replace("\n", " "),
                 "structure_hash": s_entry["hash"],
                 "structure_recurrence": s_entry["count"],
                 "form_dimension": (f_entry.get("metadata") or {}).get("dimension"),

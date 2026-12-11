@@ -75,7 +75,7 @@ The always-hot set (system-pinned) DERIVES from the lit set: a lit face's planes
 * ''active wiki'' — the PrimaryWiki the operator currently works in.
 * ''Session Wiki'' — UNBUILT: the proposed `lar_playspace` coordinator would stay pinned-wela and lead recipe order.
 
-''As built:'' a lit face holds each grain it needs warm (`BagStowage.holdLit`), and the hold ends at that face's close (`dropLit`, with the face's holds freed by `releaseAll`). At the worn face's light the vessel holds the catalog, the oracle, the lararium and lares corpora, the daemon bag and the face's identities, circles, sessions and intents planes under that face's holder (`open-node-vessel.ts`, `open-browser-vessel.ts`). A grain two lit faces hold stays warm until both close; the anon floor stands no face and holds none, so an unreferenced grain cools on idle like any other. A lit sibling's planes mount through the sibling-plane road and take no hold. No operator verb pins a bag: a wiki's bags derive from the islands that reference it, and a face's hold list (#/pin-senses) holds the wikis it names. Stale `bags/daemon/pin/*` rows an earlier vessel wrote stay inert.
+''As built:'' a lit face holds each grain it needs warm (`BagStowage.holdLit`), and the hold ends at that face's close (`dropLit`, with the face's holds freed by `releaseAll`). At the worn face's light the vessel holds the catalog, the oracle, the lararium and lares corpora, the daemon bag and the face's identities, circles, sessions and intents planes under that face's holder (`open-node-vessel.ts`, `open-browser-vessel.ts`). A grain two lit faces hold stays warm until both close; the anon floor stands no face and holds none, so an unreferenced grain cools on idle like any other. A lit sibling's planes mount through the sibling-plane road and take no hold. No operator verb pins a bag: a wiki's bags derive from the islands that reference it, and a face's hold list (#/pin-senses) holds the wikis it names. Stale `bags/daemon/pin/*` tiddlers an earlier vessel wrote stay inert.
 
 The `pinned` flag carries both: the collector marks a grain exempt while a wiki hold stands over it or a lit face holds it, and `residency` and `wiki status` read the exempt set as `pinned`.
 
@@ -112,7 +112,7 @@ One word carries five unlike acts. Only the select sense assumes one lit daemon:
 * ''A faceless herm stamps what it carries.'' It shows the newest release its leyline carries, stamped ''carried-unaccepted'', as of its last sync.
 * ''The home serves the accept alone.'' It claims nothing about where the system wiki lives; herm-caps Q5 stays the operator's (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/herm-caps#/open`>>).
 
-''As built'' (herm-wakes crest, 2026-12-09): `packages/lararium-mesh/src/floor-pin.ts` writes one accept tiddler per Nexus (`<daemon bag>/floor/accept/<Nexus AID>`, kind `floor-accept`, carrying `took`, the board heads the person read) into the place's daemon document, rewritten in place; a locked hearth reads it and writes none, a herm writes none. Each recipe mounts its own Nexus's accept (slug, realm, Nexus off the vessel's ledger, the home charter where none), and the herm alone shows its carried head stamped `carried-unaccepted` (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/w26-floor-lane#/the-vessel-pin`>>). Floor records rest as tiddlers, never rows in a side file (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/house-laws#/tiddlers-never-rows`>>).
+''As built'' (herm-wakes crest, 2026-12-09): `packages/lararium-mesh/src/floor-pin.ts` writes one accept tiddler per Nexus (`<daemon bag>/floor/accept/<Nexus AID>`, kind `floor-accept`, carrying `took`, the board heads the person read) into the place's daemon document, rewritten in place; a locked hearth reads it and writes none, a herm writes none. Each recipe mounts its own Nexus's accept (slug, realm, Nexus off the vessel's ledger, the home charter where none), and the herm alone shows its carried head stamped `carried-unaccepted` (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/w26-floor-lane#/the-vessel-pin`>>). Floor records rest as tiddlers, never lines in a side file (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/house-laws#/tiddlers-never-tables`>>).
 
 <<~/ahu>>
 
@@ -191,6 +191,6 @@ through #third-tier-gate, and only after the research that meme charges.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;4GrDFYlIE9PbtzT2Ldl5EggQOwODe5ya01sQHMmtKe0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;XF7wmMYsKbO2CTGI2HvV5YL6IcArOglHv4NyE-pbqLQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

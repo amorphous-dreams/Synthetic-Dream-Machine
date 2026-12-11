@@ -57,7 +57,7 @@ describe("layIslandComposition mounts the floor under a user wiki", () => {
     expect(floorRecords[title]?.tiddler.text).toBe("floor carrier");
   });
 
-  test("without floor rows, @floor cannot read the carrier", async () => {
+  test("without floor tiddlers, @floor cannot read the carrier", async () => {
     const composite = new CompositeStore();
     layIslandComposition({
       composite, recipe: { wikiSlug: "floor-control" },

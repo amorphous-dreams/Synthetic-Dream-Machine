@@ -69,14 +69,14 @@ export function settleIngest(
 }
 
 /**
- * R2 rename-survival — over a FULL scan's rows, recover the observation of a carrier
+ * R2 rename-survival — over a FULL scan's entries, recover the observation of a carrier
  * that MOVED (its uri changed) with byte-identical content. For each location-`new`
- * row, ask the Synced tree's content-index for the UNIQUE live carrier already
+ * entry, ask the Synced tree's content-index for the UNIQUE live carrier already
  * observing that exact content in this bag; when it names a DIFFERENT uri whose file
  * is GONE from disk (not present among this full walk's live carriers — a COPY leaves
- * the source live and never qualifies), the row is a RENAME, not a fresh landing.
+ * the source live and never qualifies), the entry is a RENAME, not a fresh landing.
  *
- * The renamed row keeps riding as an ADD (so the island's rename pairing re-links its
+ * The renamed entry keeps riding as an ADD (so the island's rename pairing re-links its
  * records change-id-preserving), and its gone source rides the wave as a
  * rename-deletion; the caller moves the Synced observation on confirm
  * (`applyConfirmedRenames`). A genuine EDIT never matches (its hash changed); two
@@ -88,33 +88,33 @@ export function settleIngest(
  * to read true, which a partial (watcher) wave cannot supply — so the watcher pairs
  * its own vanished set by content and never calls this.
  */
-export function resolveRenames(rows: ScanRow[], toBag: string, tree: SyncedTree): { rows: ScanRow[]; renameDeletions: PendingDeletion[] } {
-  const liveUris = new Set(rows.filter((r) => r.status !== "deleted").map((r) => r.uri));
+export function resolveRenames(entries: ScanRow[], toBag: string, tree: SyncedTree): { entries: ScanRow[]; renameDeletions: PendingDeletion[] } {
+  const liveUris = new Set(entries.filter((r) => r.status !== "deleted").map((r) => r.uri));
   const renameDeletions: PendingDeletion[] = [];
   const claimedSources = new Set<string>();   // one source re-homes at most once per wave
   // How many of the wave's carriers hold each content: a rename pairs one vanished source with ONE file.
-  // Every row that rides the wave counts (an arrival, and a standing carrier a hand edited into the same
+  // Every entry that rides the wave counts (an arrival, and a standing carrier a hand edited into the same
   // bytes), since the island reads them all and a pair it finds ambiguous re-links nothing.
   const arrivals = new Map<string, number>();
-  for (const r of rows) if ((r.status === "new" || r.status === "changed") && r.diskHash !== "") arrivals.set(r.diskHash, (arrivals.get(r.diskHash) ?? 0) + 1);
-  const out = rows.map((r) => {
+  for (const r of entries) if ((r.status === "new" || r.status === "changed") && r.diskHash !== "") arrivals.set(r.diskHash, (arrivals.get(r.diskHash) ?? 0) + 1);
+  const out = entries.map((r) => {
     if (r.status !== "new") return r;
     if ((arrivals.get(r.diskHash) ?? 0) !== 1) return r;
     const src = tree.renameSourceUri(toBag, r.diskHash);
     if (src === null || src === r.uri || liveUris.has(src) || claimedSources.has(src)) return r;
     // The source's base that observed this very content (a carrier holds one base per path).
     const srcHash = tree.bases(syncedTreeKey(toBag, src)).find((b) => digestsEqual(b.disk, r.diskHash))?.disk ?? null;
-    if (srcHash === null) return r;             // the index and the rows disagree — decline, never guess
+    if (srcHash === null) return r;             // the index and the entries disagree — decline, never guess
     claimedSources.add(src);
     // §2.2: `PendingDeletion` is the WIRE shape alone (`{uri, syncedHash}`) — no `file`. This whole-
-    // source scan has no on-disk path for the vanished `src` uri (only the row's OWN `file`, the
+    // source scan has no on-disk path for the vanished `src` uri (only the entry's OWN `file`, the
     // rename's NEW home, is ever touched), so it never had one to carry honestly; the watcher's
     // `ArmedDeletion` (which DOES require `file`, real, for its own causal rescan) is a type this
     // path never runs and never claims to satisfy.
     renameDeletions.push({ uri: src, syncedHash: srcHash });
     return { ...r, status: "renamed" as ScanStatus, renameFrom: src };
   });
-  return { rows: out, renameDeletions };
+  return { entries: out, renameDeletions };
 }
 
 /** Walk a source and scan it whole. Returns null when the source does not
@@ -130,9 +130,9 @@ export function scanSource(
   const files = listSourceFiles(source);
   if (files === null) return null;
   const scan = scanFiles(root, files, toBag, tree, fileToUri);
-  const { rows, renameDeletions } = resolveRenames(scan.rows, toBag, tree);
+  const { entries, renameDeletions } = resolveRenames(scan.rows, toBag, tree);
   return {
-    rows, skipped: scan.skipped, ...(renameDeletions.length > 0 ? { renameDeletions } : {}),
+    rows: entries, skipped: scan.skipped, ...(renameDeletions.length > 0 ? { renameDeletions } : {}),
     ...(scan.shadows !== undefined ? { shadows: scan.shadows } : {}),
     ...(scan.refusedShadows !== undefined ? { refusedShadows: scan.refusedShadows } : {}),
   };

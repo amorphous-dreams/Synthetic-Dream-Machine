@@ -23,7 +23,7 @@ import { mountCamera } from "./tw5-camera.js";
 import { registerActionReactors, makeTw5Deserializer } from "./action-handler.js";
 import { VerbTable, makeCallReactor, callHostNow, type VerbContext } from "./verb-dispatcher.js";
 import { callReaderOf, evaluatorOf, type EvaluatorWiki, type MacroCallParse } from "./modules/call.js";
-import { checkFilter, pageFilterAnswer, type FilterRow } from "./filter-page.js";
+import { checkFilter, pageFilterAnswer, type FilterEntry } from "./filter-page.js";
 import { filtersText, houseFilterWikiOf } from "./house-filters.js";
 
 export interface RecordPortOptions {
@@ -442,7 +442,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
       drop(msg.portId); return;
     }
     if (msg.kind === "filter") {
-      // ONE BOUNDED PAGE, never the whole array: the page law the daemon's `wiki-filter` verb answers (`filter-page.ts`) caps rows
+      // ONE BOUNDED PAGE, never the whole array: the page law the daemon's `wiki-filter` verb answers (`filter-page.ts`) caps entries
       // and bytes and names a cursor to continue; a filter the engine cannot parse refuses by name before it runs.
       try {
         const $tw = ctx.tw5.$tw;
@@ -453,7 +453,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         const house = houseFilterWikiOf(wiki as never as Parameters<typeof houseFilterWikiOf>[0], ($tw as unknown as { fakeDocument: { createElement(tag: string): unknown } }).fakeDocument, await filtersText(ctx.composite, wiki as never, async () => true)) as unknown as typeof wiki;
         const titles = house.filterTiddlers(filter).filter(title => visible(title, port));
         const names = msg.fields;
-        const rowOf = names === undefined ? undefined : (title: string): FilterRow => {
+        const entryOf = names === undefined ? undefined : (title: string): FilterEntry => {
           const held = (wiki.getTiddler(title) as { getFieldStrings?: () => Record<string, string> } | undefined)?.getFieldStrings?.() ?? {};
           const fields: Record<string, string> = {};
           for (const name of names) if (typeof held[name] === "string") fields[name] = held[name]!;
@@ -461,8 +461,8 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         };
         const page = pageFilterAnswer(titles, { ...(msg.after === undefined ? {} : { after: msg.after }),
           ...(msg.limit === undefined ? {} : { limit: msg.limit }), ...(msg.maxBytes === undefined ? {} : { maxBytes: msg.maxBytes }),
-          ...(rowOf ? { rowOf } : {}) });
-        answered({ ...(page.rows ? { rows: page.rows } : { titles: page.titles }), total: page.total, next: page.next, asOf: page.asOf });
+          ...(entryOf ? { entryOf } : {}) });
+        answered({ ...(page.entries ? { entries: page.entries } : { titles: page.titles }), total: page.total, next: page.next, asOf: page.asOf });
       } catch (error) { refused(isVerbRefusal(error) ? error.reason : "filter-unavailable"); }
     } else if (msg.kind === "load") {
       const titles = msg.titles ?? (msg.subject ? [msg.subject] : []);

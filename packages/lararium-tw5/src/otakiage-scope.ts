@@ -1,16 +1,16 @@
 /**
  * otakiage-scope — O-TAKIAGE BURNS BY A NAMED SCOPE (ruled 2026-12-03:
  * "o-takiage stands apart", a rite the house applies to many things, each run naming its scope). hum marks; o-takiage burns:
- * a scope names which ash-ready rows one run may take, and nothing outside it.
+ * a scope names which ash-ready entries one run may take, and nothing outside it.
  *
  *   crest:<develop sha>   the lanes that crest landed: the wave's `landed spirit/<lane>: FLOOR GATE LANDED <sha> on develop
  *                         (was <prev>)` verdicts, walked back from the crest's sha along each landing's was-chain, stopping
  *                         at `since=` (the crest raised before it, exclusive) or where no verdict names the sha
- *   lane:<slug>           one lane: its own traces (`isLaneTrace`, the close fold's own law) and every row its own hum marked
+ *   lane:<slug>           one lane: its own traces (`isLaneTrace`, the close fold's own law) and every entry its own hum marked
  *                         (the `folded` field names the lane's spirit record)
  *   family:<prefix>       every title under the prefix (an archive family, cast residue, a bench's traces)
  *
- * A LEAF, pure over the rows a caller hands it: the door (`lares spirit otakiage scope=…`) reads, burns and writes.
+ * A LEAF, pure over the entries a caller hands it: the door (`lares spirit otakiage scope=…`) reads, burns and writes.
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage
  */
@@ -21,7 +21,7 @@ export type OtakiageScope =
   | { readonly kind: "crest"; readonly sha: string; readonly since: string | null }
   | { readonly kind: "lane"; readonly lane: string }
   | { readonly kind: "family"; readonly prefix: string }
-  /** A spirit's own residue, the titles its per-pet rite named (the door hands them; no row filter reads them). */
+  /** A spirit's own residue, the titles its per-pet rite named (the door hands them; no entry filter reads them). */
   | { readonly kind: "pet"; readonly pet: string };
 
 /** One landed verdict as the wave wrote it: the lane (a sub-branch folds to its pet), the develop sha it landed at, the sha before. */
@@ -87,12 +87,12 @@ export function crestLanes(landings: readonly Landing[], sha: string, since: str
 /** The spirit records a hum names in `folded` (`<record>#/<slot>`), whatever root the record stands under. */
 const FOLDED = /^lar:\/\/\/ha\.ka\.ba\/(?:shrine\/spirit|kahua\/memory\/(?:familiar|spirit))\/([a-z0-9][a-z0-9-]*)(?:#|$)/;
 
-/** True where one lane's scope holds the row: its own trace (seats, touch, lane-head, invitation, talk, and the work record, which burns only once the final hum marked it), or a row its own hum marked. */
+/** True where one lane's scope holds the entry: its own trace (seats, touch, lane-head, invitation, talk, and the work record, which burns only once the final hum marked it), or an entry its own hum marked. */
 function laneHolds(lane: string, title: string, fields: Readonly<Record<string, unknown>>): boolean {
   return isLaneTrace(title, fields, lane) || FOLDED.exec(String(fields["folded"] ?? ""))?.[1] === lane;
 }
 
-/** True where the scope holds the row; `lanes` names the lanes a crest resolved (a lane scope names its own). */
+/** True where the scope holds the entry; `lanes` names the lanes a crest resolved (a lane scope names its own). */
 export function inScope(scope: OtakiageScope, lanes: readonly string[], title: string, fields: Readonly<Record<string, unknown>>): boolean {
   if (scope.kind === "pet") return false;
   if (scope.kind === "family") return title.startsWith(scope.prefix);

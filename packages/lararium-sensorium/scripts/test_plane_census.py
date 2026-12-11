@@ -40,16 +40,16 @@ def _run(argv):
 
 def test_census_counts_records_per_collection(tmp_path):
     palace = _mint_palace(tmp_path, "p1", ["a", "b", "c"])
-    rows = [json.loads(ln) for ln in _run(["--palace", palace]).splitlines()]
-    assert {(r["collection"], r["records"]) for r in rows} == {("mempalace_drawers", 3)}
+    entries = [json.loads(ln) for ln in _run(["--palace", palace]).splitlines()]
+    assert {(r["collection"], r["records"]) for r in entries} == {("mempalace_drawers", 3)}
 
 
 def test_census_reports_an_empty_collection_as_zero_not_absence(tmp_path):
-    # An empty plane must land a 0-row — absence-of-row and absence-of-records
+    # An empty plane must land a 0-entry — absence-of-entry and absence-of-records
     # generate identically, which is the blindness this organ audits.
     palace = _mint_palace(tmp_path, "p0", [])
-    rows = [json.loads(ln) for ln in _run(["--palace", palace]).splitlines()]
-    assert rows == [
+    entries = [json.loads(ln) for ln in _run(["--palace", palace]).splitlines()]
+    assert entries == [
         {"palace": palace, "collection": "mempalace_drawers", "records": 0}
     ]
 
@@ -67,8 +67,8 @@ def test_census_double_run_emits_identical_bytes(tmp_path):
 
 def test_census_root_walk_finds_nested_palaces(tmp_path):
     p1 = _mint_palace(tmp_path, "deep/nest/p1", ["a"])
-    rows = [json.loads(ln) for ln in _run(["--root", str(tmp_path)]).splitlines()]
-    assert [(r["palace"], r["records"]) for r in rows] == [(p1, 1)]
+    entries = [json.loads(ln) for ln in _run(["--root", str(tmp_path)]).splitlines()]
+    assert [(r["palace"], r["records"]) for r in entries] == [(p1, 1)]
 
 
 def test_census_refuses_loud_when_nothing_named():

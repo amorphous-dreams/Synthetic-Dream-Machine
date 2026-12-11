@@ -11,7 +11,7 @@ concentrates). Every statistic here reports its TIE PROFILE beside its scalar; a
 who sees `double_tied = 1227 / 1540` knows what the scalar cost.
 
 THE FOUR INSTRUMENTS:
-  · **Kendall tau-c** (Stuart's tau-c) — (C-D) scaled by min(rows, cols), so an arm with
+  · **Kendall tau-c** (Stuart's tau-c) — (C-D) scaled by min(tiddlers, cols), so an arm with
     few distinct values cannot cap the coefficient below its own reachable range. The
     right scalar when granularities differ.
   · **Somers' D_{Y|X}** — asymmetric: it discards pairs tied on the PREDICTOR X and asks

@@ -135,12 +135,12 @@ export async function plan(root, specFile) {
   const head = git(root, "rev-parse", "HEAD").trim();
   const tracked = new Set(git(root, "ls-files", "-z").split("\0").filter(Boolean));
   const listing = [...tracked].filter((p) => p.startsWith(`${specDir}/`)).map((p) => p.slice(specDir.length + 1));
-  const { floorOwesRows } = await import(pathToFileURL(join(root, FOLD)).href);
+  const { floorOwesEntries } = await import(pathToFileURL(join(root, FOLD)).href);
   const table = readFileSync(join(root, TABLE), "utf8").split("\n").slice(4).join("\n");
   const memo = new Map();
   const tendsOf = (paths) => {
     const key = paths.join("\n");
-    if (!memo.has(key)) memo.set(key, paths.length === 0 ? [] : floorOwesRows(`${table}\n${paths.map((p) => `TOUCH ${p}`).join("\n")}`, "seams"));
+    if (!memo.has(key)) memo.set(key, paths.length === 0 ? [] : floorOwesEntries(`${table}\n${paths.map((p) => `TOUCH ${p}`).join("\n")}`, "seams"));
     return memo.get(key);
   };
   const shards = walk(spec, listing).map((row) => {
@@ -186,8 +186,8 @@ export function land(root, p, run, present = (path) => existsSync(join(root, pat
     const listed = call(["get", `filter=${filter}`, `recipe=${FORGE_WIKI}`, `fields=${fields}`, "all=true", "json=true"]);
     if (!listed.ok) throw new Error(`forge-shards: the standing records stayed unread: ${listed.said.slice(0, 300)}`);
     const page = JSON.parse(listed.stdout).data;
-    if (!Array.isArray(page.rows) || page.next) throw new Error("forge-shards: the standing records came back partial; nothing landed");
-    return page.rows;
+    if (!Array.isArray(page.entries) || page.next) throw new Error("forge-shards: the standing records came back partial; nothing landed");
+    return page.entries;
   };
   const due = landingOf(p.shards, standing(`[prefix[${SHARDS}]]`, DERIVED.join(",")), present);
 

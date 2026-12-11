@@ -77,7 +77,7 @@ describe("a seat's own key on the custody seat", () => {
     // An upper-case spelling of the same key reaches the same row.
     expect(verifies(key, IMAGE, await signAsSeat(key.toUpperCase(), IMAGE))).toBe(true);
     // cold: a hot read of the row refuses; it opens per act alone
-    await expect(c.holder.readRecord("identity", file)).rejects.toThrow(/cold rows require openColdRecord/);
+    await expect(c.holder.readRecord("identity", file)).rejects.toThrow(/cold records require openColdRecord/);
     // A stored secret rests sealed too, and no byte of it reads in the clear.
     await storeSeatKey(0, SECRET);
     expect(readFileSync(at(seatKeyFile(KEY, 0))).includes(Buffer.from(SECRET))).toBe(false);
@@ -243,14 +243,14 @@ describe("a seat's own key on the custody seat", () => {
   test("S10 — the carrier table names the row: cold, a seed, of one face, in no bundle", async () => {
     const file = seatKeyFile(KEY, 4);
     const row = carrierTable().find((r) => r.home === "identity" && (r.faceRecord?.inner.test(file) ?? r.match.test(file)))!;
-    expect([row.row, row.custody, row.keyClass, row.bundle, row.bare]).toEqual(["seat-key", "face-cold", "seed", "stays", null]);
+    expect([row.record, row.custody, row.keyClass, row.bundle, row.bare]).toEqual(["seat-key", "face-cold", "seed", "stays", null]);
     // The table spells the file as the store does (the table cannot import the store: the store stands on the seat).
     expect(row.match.test(`faces/${"ab".repeat(16)}/${file}`)).toBe(true);
     expect(SEAT_KEY_FILE.test(file)).toBe(true);
     expect(row.face(row.match.exec(`faces/${"ab".repeat(16)}/${file}`)!)).toBe(4);
     expect(row.name(row.match.exec(`faces/${"ab".repeat(16)}/${file}`)!)).toBe(`seat-key-h4-${seatKeyName(KEY)}`);
-    expect(bundleCarriers().map((r) => r.row)).not.toContain("seat-key");
+    expect(bundleCarriers().map((r) => r.record)).not.toContain("seat-key");
     await storeSeatKey(4, SECRET);
-    expect(carrierCensus(c.homes).find((e) => e.file.endsWith(`/${file}`))).toMatchObject({ row: "seat-key", custody: "face-cold", keyClass: "seed", face: 4 });
+    expect(carrierCensus(c.homes).find((e) => e.file.endsWith(`/${file}`))).toMatchObject({ record: "seat-key", custody: "face-cold", keyClass: "seed", face: 4 });
   });
 });

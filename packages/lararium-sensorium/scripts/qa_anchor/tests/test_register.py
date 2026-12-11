@@ -100,9 +100,9 @@ def test_scan_artifacts_and_aggregate(tmp_path):
     (tmp_path / "b.json").write_text(
         json.dumps({"text": "Clearly it proves the point."}), encoding="utf-8"
     )
-    rows = reg.scan_artifacts(tmp_path)
-    assert len(rows) == 2
-    agg = reg.aggregate(rows)
+    entries = reg.scan_artifacts(tmp_path)
+    assert len(entries) == 2
+    agg = reg.aggregate(entries)
     assert agg["n"] == 2
     assert "med_hedge_per100" in agg and "med_booster_per100" in agg
 

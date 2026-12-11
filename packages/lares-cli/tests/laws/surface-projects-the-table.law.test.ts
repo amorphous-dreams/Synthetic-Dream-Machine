@@ -22,7 +22,7 @@ describe("the table projects onto surfaces it declares", () => {
   test("the CLI surface carries the whole command set — no human lost a verb to this", () => {
     // DERIVED, never a threshold. A magic minimum measures the table's SIZE, which is exactly what a
     // collapse is supposed to move — so it fires on the deliberate act and stays silent on the real
-    // failure, a row that quietly stops projecting. The property is TOTALITY: every declared command
+    // failure, an entry that quietly stops projecting. The property is TOTALITY: every declared command
     // reaches the human surface.
     const cli = projectCommands("cli").map((e) => e.name);
     expect([...cli].sort()).toEqual([...COMMAND_NAMES].sort());
@@ -48,7 +48,7 @@ describe("the table projects onto surfaces it declares", () => {
   });
 });
 
-test("the projection carries each row's own verb table, so a witness outside the CLI reads the doors from here", () => {
+test("the projection carries each entry's own verb table, so a witness outside the CLI reads the doors from here", () => {
   const byName = new Map(projectCommands("cli").map((e) => [e.name, e.verbs]));
   for (const c of COMMANDS) if (byName.has(c.name)) expect(byName.get(c.name), c.name).toBe(c.verbs);
   expect(byName.get("vessel")).toEqual(expect.arrayContaining(["request", "lay"]));

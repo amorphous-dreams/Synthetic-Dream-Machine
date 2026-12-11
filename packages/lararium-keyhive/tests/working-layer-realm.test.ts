@@ -7,16 +7,16 @@
  * K2 (red 3) a removed member's later writes refuse `working-layer-not-a-member`; a reader never writes.
  * K3 (red 1, the roster half) a face outside the realm holds no seat: no read, no write.
  * K4 (red 5) a daemon slug refuses before any Document mints.
- * K5 (red 7) no announce row for a private cabal: standing and landing write the ledger's working layer rows and nothing else.
+ * K5 (red 7) no announce entry for a private cabal: standing and landing write the ledger's working layer entries and nothing else.
  * K6 the first stand founds a private cabal of one, the founder's seat noted; a replay founds nothing new.
  * K7 (red 9) a face whose hive holds a seat in two realms for one slug refuses the landing; realms that seat it nowhere never count.
- * K8 (red 3) a row that stops naming a face revokes the seat the vessel noted for it; the address stands.
+ * K8 (red 3) an entry that stops naming a face revokes the seat the vessel noted for it; the address stands.
  * K9 (causal islands) two offline devices of one face stand the same wiki, then sync: one realm, one working layer, no tie.
  * K11 (one vessel, one working layer) the ledger binds a slug to one realm: the mount reads the face's seat in the realm's OWN key
  *     Document, so a face seated nowhere mounts no other face's working layer and founds none of its own for a bound slug; a
  *     seat reads its hand (`workingLayerWriterSeat`).
- * K10 (one owner) device A revokes a face while device B's ledger still holds that face's seat row: once B's hive ingests A's
- *     revoke, the roster's projection drops the row and B's wire guard refuses the face.
+ * K10 (one owner) device A revokes a face while device B's ledger still holds that face's seat entry: once B's hive ingests A's
+ *     revoke, the roster's projection drops the entry and B's wire guard refuses the face.
  */
 import { describe, test, expect } from "vitest";
 import { KeyhiveProvider, InMemoryEventStore } from "../src/index.js";
@@ -96,7 +96,7 @@ describe("K4 — the daemon wiki never shares", () => {
 });
 
 describe("K5/K6/K8 — stand, land, revoke: no announce, one founding", () => {
-  test("the first stand founds a cabal of one; the landing seats and revokes; the ledger takes working layer rows alone", async () => {
+  test("the first stand founds a cabal of one; the landing seats and revokes; the ledger takes working layer entries alone", async () => {
     const owner = await face(0x41), engineer = await face(0x42);
     const eng = await introduce(owner, engineer);
     const ledger = memDoc();
@@ -119,13 +119,13 @@ describe("K5/K6/K8 — stand, land, revoke: no announce, one founding", () => {
     await landWorkingLayer({ slug: "notes" }, [{ face: "joshua-fontany-engineer", agentHex: eng, access: "write" }], ports);
     expect(JSON.stringify(ledger.d)).toBe(before);
 
-    // K5: every ledger row sits under the realm's working layer rows; no announce row, no realm-bag registration stands.
+    // K5: every ledger entry sits under the realm's working layer entries; no announce entry, no realm-bag registration stands.
     const keys = Object.keys(ledger.d.tiddlers);
     expect(keys.every((k) => k.startsWith(`${EDGE_LEDGER_PREFIX}${first.realmId}/working`))).toBe(true);
     expect(keys.some((k) => k.startsWith(REALM_BAG_ANNOUNCE_PREFIX))).toBe(false);
     expect(tiddlerText(ledger.d.tiddlers[`${EDGE_LEDGER_PREFIX}${first.realmId}/working/notes`] as never)).toBe("notes");
 
-    // K8: a landing whose row stops naming the engineer revokes the seat it noted; the address stands.
+    // K8: a landing whose entry stops naming the engineer revokes the seat it noted; the address stands.
     const third = await landWorkingLayer({ slug: "notes" }, [], ports);
     expect(third.removed).toEqual(["joshua-fontany-engineer"]);
     expect(await workingLayerFaceHolds(owner, "notes", eng, "read")).toBe(false);
@@ -141,7 +141,7 @@ describe("K7 — a face seated in two realms for one wiki refuses", () => {
     expect(own.realmId).toBe(privateCabalRealmId("x", "notes"));
     // A second realm whose key Document this same hive founded: the hive now holds a seat in two realms for one slug.
     const rival = await foundWorkingLayer(owner, { slug: "notes", face: "y" });
-    // Two devices' ledgers merged two rows for the slug (a CRDT union): the hive now reads a seat in each.
+    // Two devices' ledgers merged two entries for the slug (a CRDT union): the hive now reads a seat in each.
     ledger.change((d) => { noteWorkingLayer(d, rival.realmId, "notes"); noteWorkingLayerKey(d, rival.realmId, "notes", rival.keyDoc); });
     await expect(landWorkingLayer({ slug: "notes" }, [], { provider: owner, ledger, ownerFace: "x" })).rejects.toThrow(/working-layer-two-realms/);
   });
@@ -156,7 +156,7 @@ describe("K9 — two offline devices of one face converge on one realm", () => {
     const b = await standWorkingLayer(deviceB, ledgerB, "notes", "joshua-fontany");
     expect(a.realmId).toBe(b.realmId);
     expect(a.keyDoc, "Keyhive mints each vessel's key Document fresh: no input derives its identity").not.toBe(b.keyDoc);
-    // SYNC: the rows merge (a CRDT map's union), and the slug reads one realm, never two.
+    // SYNC: the entries merge (a CRDT map's union), and the slug reads one realm, never two.
     const merged = { tiddlers: { ...ledgerA.d.tiddlers, ...ledgerB.d.tiddlers } } as LarDoc;
     expect(ledgerWorkingLayerRealms(merged, "notes")).toEqual([a.realmId]);
     expect(ledgerWorkingLayers(merged)).toEqual([{ slug: "notes", realmId: a.realmId, docUrl: realmWorkingLayerDocUrl(a.realmId, "notes") }]);
@@ -167,8 +167,8 @@ describe("K9 — two offline devices of one face converge on one realm", () => {
   });
 });
 
-describe("K10 — the seat rows project the roster: one owner", () => {
-  test("A revokes; B's stale row drops once B's hive ingests the revoke, and B's guard refuses the face", async () => {
+describe("K10 — the seat entries project the roster: one owner", () => {
+  test("A revokes; B's stale entry drops once B's hive ingests the revoke, and B's guard refuses the face", async () => {
     const deviceA = await face(0x81), deviceB = await face(0x82), engineer = await face(0x83);
     const ledgerA = memDoc();
     const stood = await standWorkingLayer(deviceA, ledgerA, "notes", "joshua-fontany");
@@ -191,15 +191,15 @@ describe("K10 — the seat rows project the roster: one owner", () => {
     const docId = [...workingLayerDocIds(ledgerB.d).keys()][0]!;
     expect(await guardB("peer-of-engineer", docId), "CONTROL: the seated face crosses").toBe(true);
 
-    // A REVOKES while B's ledger still holds the engineer's row.
+    // A REVOKES while B's ledger still holds the engineer's entry.
     await removeWorkingLayerFace(deviceA, stood.keyDoc, engOnA);
-    expect(workingLayerSeatHolds(ledgerB.d, stood.realmId, "joshua-fontany-engineer"), "B's row stands stale").toBe(true);
-    // B's hive hears the revoke; B's next roster read re-projects, and the row leaves with it.
+    expect(workingLayerSeatHolds(ledgerB.d, stood.realmId, "joshua-fontany-engineer"), "B's entry stands stale").toBe(true);
+    // B's hive hears the revoke; B's next roster read re-projects, and the entry leaves with it.
     await deviceB.ingestPeerEvents(await deviceA.eventsForPeer(bOnA));
     expect(await workingLayerFaceHolds(deviceB, "notes", engOnA, "read"), "B's replica of the roster drops the face").toBe(false);
     await projectWorkingLayerRoster(deviceB, ledgerB, stood.realmId, "notes");
     expect(await guardB("peer-of-engineer", docId), "B's guard refuses the revoked face").toBe(false);
-    // A row written outside the projection reads only until the next projection: the roster wins.
+    // An entry written outside the projection reads only until the next projection: the roster wins.
     ledgerB.change((d) => noteWorkingLayerSeat(d, stood.realmId, "notes", "joshua-fontany-engineer", engOnA));
     await projectWorkingLayerRoster(deviceB, ledgerB, stood.realmId, "notes");
     expect(await guardB("peer-of-engineer", docId)).toBe(false);
@@ -229,7 +229,7 @@ describe("K11 — one vessel binds a slug to one realm, and a seat in the realm'
     steward.recompose(); engineer.recompose();
     expect(await faceWorkingLayerRealm(steward.hive, ledger, "lares", "group-steward", false)).toBe(s);
     expect(await faceWorkingLayerRealm(engineer.hive, ledger, "lares", "group-engineer", true)).toBeNull();
-    expect([...workingLayerSeats(ledger.d, s!, "lares").keys()], "the engineer's ask drops no seat row of the steward's realm").toEqual(["group-steward"]);
+    expect([...workingLayerSeats(ledger.d, s!, "lares").keys()], "the engineer's ask drops no seat entry of the steward's realm").toEqual(["group-steward"]);
     // A slug no face of the vessel stood still founds under the face that stands it first.
     expect(await faceWorkingLayerRealm(engineer.hive, ledger, "garden", "group-engineer", true), "CONTROL: the first face to stand a wiki founds its cabal of one").toBe(privateCabalRealmId("group-engineer", "garden"));
   });

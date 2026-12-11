@@ -21,13 +21,13 @@ from lares_mcp import DaemonCoordinator, build_mcp
 SHORE_ACTS = {"shore": "lar:///carriage.disk.reads", "shore_flush": "lar:///carriage.disk.flushes"}
 
 
-def _list(rows_pending, nxt=None, count=None, **extra):
-    return {"ok": True, "op": "list", "pending": rows_pending, "pendingCount": len(rows_pending) if count is None else count,
+def _list(entries_pending, nxt=None, count=None, **extra):
+    return {"ok": True, "op": "list", "pending": entries_pending, "pendingCount": len(entries_pending) if count is None else count,
             "mark": "m1", "next": nxt, **extra}
 
 
 class _ShoreDaemon:
-    """A daemon socket: the wiki island lists two pending rows over two pages, the daemon island one pending row; a
+    """A daemon socket: the wiki island lists two pending entries over two pages, the daemon island one pending entry; a
     `shore-flush` custody frame answers `reading`."""
 
     def __init__(self, path: str) -> None:

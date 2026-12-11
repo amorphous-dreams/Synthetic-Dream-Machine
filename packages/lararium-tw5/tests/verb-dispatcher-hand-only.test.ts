@@ -35,7 +35,7 @@ async function settle(turns = 20): Promise<void> {
 async function outcomeOf(daemon: CompositeStore, requestId: string) {
   const rec = await daemon.getLive(OUTCOME_URI_PREFIX + requestId);
   if (!rec) return null;
-  // The row rests the verdict; the whole answer's results ride the store's answer ring.
+  // The entry rests the verdict; the whole answer's results ride the store's answer ring.
   const results = JSON.parse(String(answerRingOf(daemon).get(requestId)?.tiddler["results"] ?? "{}")) as Record<string, { ok: boolean; output?: unknown }>;
   return { fields: rec.tiddler, results };
 }
@@ -119,7 +119,7 @@ describe("hand-only verbs", () => {
     s.stop();
   });
 
-  test("RED (live e2e): a face row cleared by the session door (given) passes the hand-only gate, since the socket already refused a seat; CONTROL: the same verb PLACED from a channel ask refuses", async () => {
+  test("RED (live e2e): a face entry cleared by the session door (given) passes the hand-only gate, since the socket already refused a seat; CONTROL: the same verb PLACED from a channel ask refuses", async () => {
     const registry = new VerbTable();
     registry.handOnly(HAND_ONLY);
     const dispatcher = new VerbDispatcher({ daemon: makeDaemon(), answers: memoryAnswerStore(), registry, routeFn: async () => ({}), localOf: () => true, surfaceOf: () => false });
@@ -163,7 +163,7 @@ describe("the daemon island's hand-only table carries the swarm verbs", () => {
     s.stop();
   });
 
-  test("RED: the surface summons each swarm verb through, and a session-cleared face row passes while an uncleared one refuses; CONTROL: the promote codes still bind", async () => {
+  test("RED: the surface summons each swarm verb through, and a session-cleared face entry passes while an uncleared one refuses; CONTROL: the promote codes still bind", async () => {
     const s = await standIsland();
     for (const verb of SWARM) expect((await s.place(`${verb}-surface`, verb, "surface"))?.fields.status, verb).toBe("done");
     expect(s.routed).toEqual([...SWARM]);

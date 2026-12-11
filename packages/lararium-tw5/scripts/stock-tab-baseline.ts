@@ -16,7 +16,7 @@
  *   - `$tw.perf.measures`, the filter table, top five by total time.
  *
  * Usage:  pnpm --filter @lararium/tw5 measure:stock-tab [edits=100]
- * Prints one JSON row and exits 0. Writes only under a temp dir in `os.tmpdir()`, removed at exit.
+ * Prints one JSON entry and exits 0. Writes only under a temp dir in `os.tmpdir()`, removed at exit.
  */
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import os from "node:os";
@@ -197,7 +197,7 @@ try {
   const top5 = measures.sort(([, a], [, b]) => b.time - a.time).slice(0, 5)
     .map(([name, m]) => ({ name, invocations: m.invocations, totalMs: round(m.time), avgMs: round(m.time / m.invocations) }));
 
-  const row = {
+  const entry = {
     corpus: path.relative(REPO, CORPUS),
     carrierFiles: files,
     carrierTitles: byTitle.size,
@@ -221,7 +221,7 @@ try {
       : { supported: false },
     filters: { distinct: measures.length, invocations: measures.reduce((a, [, m]) => a + m.invocations, 0), totalMs: round(measures.reduce((a, [, m]) => a + m.time, 0)), top5 },
   };
-  console.log(JSON.stringify(row));
+  console.log(JSON.stringify(entry));
 } finally {
   rmSync(tmp, { recursive: true, force: true });
 }

@@ -89,7 +89,7 @@ def test_unknown_kind_returns_none():
 # ── the SIGIL grammar (read-side twin of lar-sigil) ──────────────────────────────────────
 
 
-def test_sigil_row_parses_each_sharktooth():
+def test_sigil_entry_parses_each_sharktooth():
     src = (
         "<<~ set lares=`aim` from=`a` to=`b`>>\n"
         "<<~ set lares=`steer` aperture=`11/measure` ooda-ha=`9/declare-attention`>>\n"

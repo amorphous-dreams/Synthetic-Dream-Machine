@@ -58,12 +58,12 @@ beforeEach(() => {
           const exclude = state.queryParameters["exclude"];
           stockSaw.push(exclude);
           const drop = (exclude ?? "text").split(",");
-          const rows = state.wiki.allTitles().map((t) => {
+          const entries = state.wiki.allTitles().map((t) => {
             const out: Record<string, unknown> = { ...state.wiki.getTiddler(t)!.fields, revision: 1 };
             for (const f of drop) delete out[f];
             return out;
           });
-          state.sendResponse(200, { "Content-Type": "application/json" }, JSON.stringify(rows), "utf8");
+          state.sendResponse(200, { "Content-Type": "application/json" }, JSON.stringify(entries), "utf8");
         },
       }),
     },
@@ -82,7 +82,7 @@ function fire(w: ReturnType<typeof wiki>, queryParameters: Record<string, string
   });
 }
 
-const byTitle = (rows: Record<string, unknown>[], t: string) => rows.find((r) => r["title"] === t)!;
+const byTitle = (entries: Record<string, unknown>[], t: string) => entries.find((r) => r["title"] === t)!;
 
 describe("★ the skinny answer carries a meme's SLOT CHILDREN fat ★", () => {
   test("the skin stands in front of stock's own path, above its priority", () => {
@@ -93,25 +93,25 @@ describe("★ the skinny answer carries a meme's SLOT CHILDREN fat ★", () => {
   });
 
   test("★ a slot child arrives FAT, so the group lands in ONE batch and no render sees a hollow root ★", async () => {
-    const rows = await fire(wiki());
-    expect(byTitle(rows, `${ROOT}#/p`)["text"]).toBe("! p");
+    const entries = await fire(wiki());
+    expect(byTitle(entries, `${ROOT}#/p`)["text"]).toBe("! p");
   });
 
   test("CONTROL · a plain tiddler still arrives SKINNY — the skinny sync keeps its reason for existing", async () => {
-    const rows = await fire(wiki());
-    expect(byTitle(rows, "lar:///t/plain")["text"]).toBeUndefined();
+    const entries = await fire(wiki());
+    expect(byTitle(entries, "lar:///t/plain")["text"]).toBeUndefined();
   });
 
   test("CONTROL · a meme ROOT still arrives SKINNY — only children fatten", async () => {
-    const rows = await fire(wiki());
-    expect(byTitle(rows, ROOT)["text"]).toBeUndefined();
+    const entries = await fire(wiki());
+    expect(byTitle(entries, ROOT)["text"]).toBeUndefined();
   });
 
   test("CONTROL · stock's own `filter`/`exclude` reading is never re-derived, and an EXPLICIT exclude is honoured", async () => {
-    const rows = await fire(wiki(), { exclude: "text,type" });
+    const entries = await fire(wiki(), { exclude: "text,type" });
     expect(stockSaw).toEqual(["text,type"]);
     // A caller who ASKED for no text gets no text, child or not.
-    expect(byTitle(rows, `${ROOT}#/p`)["text"]).toBeUndefined();
+    expect(byTitle(entries, `${ROOT}#/p`)["text"]).toBeUndefined();
   });
 
   test("CONTROL · the dial `no` hands back stock's answer untouched; `yes` and an absent dial both fatten", async () => {

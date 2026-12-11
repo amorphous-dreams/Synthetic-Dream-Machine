@@ -3,7 +3,7 @@
  *
  * The isomorphic sibling of daemon-persona-tiddlers' persona panel: a SMALL born-from-source surface on the
  * daemon story river that LISTS a circle's follows (the nym under the recogniser's OWN names — private
- * petname + last-seen glamour) and UNFOLLOWS one (a click carries the row's own nym). "Adding to a circle IS
+ * petname + last-seen glamour) and UNFOLLOWS one (a click carries the entry's own nym). "Adding to a circle IS
  * the follow"; this surface reads that private graph and lets a human drop an edge.
  *
  * SOVEREIGNTY SPLIT (same rule as the switcher/persona panels):
@@ -13,7 +13,7 @@
  *           temp slot syncs to no bag, cross-device or peer. The ONE federated surface stays the glamour a
  *           human deliberately publishes, never this panel.
  *
- * WHAT THIS PANEL ACCEPTS. The UNFOLLOW button carries the row's own nym, known at render time. FOLLOWING a
+ * WHAT THIS PANEL ACCEPTS. The UNFOLLOW button carries the entry's own nym, known at render time. FOLLOWING a
  * new nym takes more than a string — a nym AND a self-certifying card — so it rides the `lares circle` door
  * or another off-surface affordance. The projection carries typed text; a follow simply needs material a
  * text field cannot supply.
@@ -40,7 +40,7 @@ const VERB_PREFIX = "lar:///lararium.local.vm/verb/";
 //
 // Each member reads by POSITIONAL index: the follow-view rides $:/temp/lares/circles under `nym-<i>`,
 // `petname-<i>`, `glamour-<i>` (positional, so a long hex nym never becomes a field name). The unfollow
-// button carries the row's `nym-<i>` + the active `circle`.
+// button carries the entry's `nym-<i>` + the active `circle`.
 const SURFACE_BODY = `\\whitespace trim
 ! daemon · Following
 
@@ -50,7 +50,7 @@ const SURFACE_BODY = `\\whitespace trim
 <div class="lares-circle-list">
 <$list filter="[list[${CIRCLE_STATE_TITLE}]]" variable="i" emptyMessage="<p class='lares-empty' data-lares-empty='circles'>No follows in this circle yet — add one with the <code>lares circle</code> CLI.</p>">
 <$let nymField={{{ [[nym-]addsuffix<i>] }}} petField={{{ [[petname-]addsuffix<i>] }}} glamField={{{ [[glamour-]addsuffix<i>] }}} nym={{{ [[${CIRCLE_STATE_TITLE}]get<nymField>] }}} pet={{{ [[${CIRCLE_STATE_TITLE}]get<petField>] }}} glam={{{ [[${CIRCLE_STATE_TITLE}]get<glamField>] }}}>
-<div class="lares-circle-row" data-lares-follow=<<nym>>>
+<div class="lares-circle-entry" data-lares-follow=<<nym>>>
 <span class="lares-circle-petname"><$text text={{{ [<pet>!is[blank]] ~[[(unnamed)]] }}}/></span>
 <span class="lares-circle-glamour"><$list filter="[<glam>!is[blank]]" variable="_">~ &quot;<$text text=<<glam>>/>&quot;</$list></span>
 <$button class="lares-circle-unfollow" data-lares-unfollow=<<nym>>><$action-setfield $tiddler="${VERB_PREFIX}circle-remove" verb="circle-remove" ${LARES_DISPATCH_FIELD}="1" ${LARES_VERB_ARG_PREFIX}nym=<<nym>> ${LARES_VERB_ARG_PREFIX}circle={{${CIRCLE_STATE_TITLE}!!circle}}/>unfollow</$button>

@@ -47,7 +47,7 @@ describe("intent CLI face", () => {
 
 describe("intent CLI co-sign detail", () => {
   beforeEach(() => { seam.calls = []; seam.output = { id: "intent-1", rows: [] }; vi.spyOn(console, "error").mockImplementation(() => {}); });
-  test("RED: ask without --detail carries none; CONTROL: --detail reaches the ask row, and answer prints the act it approves", async () => {
+  test("RED: ask without --detail carries none; CONTROL: --detail reaches the ask entry, and answer prints the act it approves", async () => {
     const lines: string[] = [];
     vi.spyOn(console, "log").mockImplementation((line: unknown) => { lines.push(String(line)); });
     expect(await run("ask", "intent-1", "face=0")).toBe(0);
@@ -63,7 +63,7 @@ describe("intent CLI co-sign detail", () => {
 
 describe("intent relay CLI", () => {
   beforeEach(() => { seam.calls = []; seam.output = { enabled: false, path: null, pin: null }; vi.spyOn(console, "log").mockImplementation(() => {}); vi.spyOn(console, "error").mockImplementation(() => {}); });
-  test("RED: malformed face refuses before the door; CONTROL: enable, status and rotate select their named rows", async () => {
+  test("RED: malformed face refuses before the door; CONTROL: enable, status and rotate select their named entries", async () => {
     expect(await cmdIntentRelay(parseArgs(["intent-relay", "enable", "face=1.5"]))).toBe(1);
     expect(seam.calls).toEqual([]);
     expect(await cmdIntentRelay(parseArgs(["intent-relay", "enable", "face=1"]))).toBe(0);

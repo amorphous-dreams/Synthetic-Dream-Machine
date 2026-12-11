@@ -3,17 +3,17 @@
  *
  * ── WHO DOES WHAT ───────────────────────────────────────────────────────────────────────────────
  * The command draws the bundle key and binds its routes in its own process. This module runs on the vessel's
- * MAIN THREAD, against the holder a person unlocked: it reads the face's standing section off the sealed rows,
+ * MAIN THREAD, against the holder a person unlocked: it reads the face's standing section off the sealed records,
  * asks the daemon island for the memory section sealed to the pair the bundle key derives, and seals the whole
- * body under that key. Ciphertext leaves; no row's plaintext does.
+ * body under that key. Ciphertext leaves; no record's plaintext does.
  *
- * ── THE TABLE PICKS THE ROWS ────────────────────────────────────────────────────────────────────
- * The carrier table's `bundle` column names every row a bundle carries (`bundleCarriers`). The cut walks that column
- * and runs one extractor per row; a row the column names with no extractor here refuses the cut, and
- * `BUNDLE_EXTRACTOR_CARRIERS` lets a test hold the two sets equal. No hand picks a row.
+ * ── THE TABLE PICKS THE RECORDS ────────────────────────────────────────────────────────────────────
+ * The carrier table's `bundle` column names every record a bundle carries (`bundleCarriers`). The cut walks that column
+ * and runs one extractor per record; a record the column names with no extractor here refuses the cut, and
+ * `BUNDLE_EXTRACTOR_CARRIERS` lets a test hold the two sets equal. No hand picks a record.
  *
  * ── WHAT A CUT REFUSES ──────────────────────────────────────────────────────────────────────────
- * The cut reads its vessel's own edge shadow ONCE, at its entry, and refuses under it before any row opens
+ * The cut reads its vessel's own edge shadow ONCE, at its entry, and refuses under it before any record opens
  * (`own-edge-shadowed`). The island's holder takes that one reading inside the ask the vessel signs and reads none
  * of its own. The cut then refuses, by name: a face this vessel holds no root for (`face-not-held`); a face the
  * standing vessel does not wear, since its island counts keys for the mounted face alone (`face-not-worn`); a board
@@ -98,7 +98,7 @@ export const ROOT_AT_THE_PULAMA = "0".repeat(64);
 
 const hexOf = (bytes: Uint8Array): string => Buffer.from(bytes).toString("hex");
 
-/** One extractor per row the table's `bundle` column names: what of that row one face's bundle carries. */
+/** One extractor per record the table's `bundle` column names: what of that record one face's bundle carries. */
 const EXTRACTORS: Readonly<Record<string, Extractor>> = {
   // whole: the face's root, the seed its lineage signs with.
   // A cut hands the root off the vessel, so it opens under the face's ward alone (seat-harness#/the-ward).
@@ -135,7 +135,7 @@ const EXTRACTORS: Readonly<Record<string, Extractor>> = {
     const handle = (await (await makeNodePersonaDeclarationStore()).get(line.handleIndex))?.handle;
     if (typeof handle === "string" && handle.length > 0) parts.names.handle = handle;
   },
-  // whole: the records this face recognised, each under this face's own label; the book rests in the face's own row.
+  // whole: the records this face recognised, each under this face's own label; the book rests in the face's own record.
   "handle-book": async (line, parts) => {
     const mine = (await loadNodeHandleBook(line.handleIndex)).snapshot();
     parts.handleBook = { records: JSON.parse(JSON.stringify(mine.records)) as Record<string, unknown>[] };
@@ -158,7 +158,7 @@ const EXTRACTORS: Readonly<Record<string, Extractor>> = {
   },
 };
 
-/** The rows this module extracts, for the test that holds them equal to the table's column. */
+/** The records this module extracts, for the test that holds them equal to the table's column. */
 export const BUNDLE_EXTRACTOR_CARRIERS: readonly string[] = Object.freeze(Object.keys(EXTRACTORS));
 
 /** What a cut answers: the sealed body, what its memory section holds, and the face it carries. Nothing secret. */
@@ -198,7 +198,7 @@ export async function cutFaceBundle(args: { readonly face: number; readonly bund
  */
 export async function cutFaceBundleBody(args: { readonly face: number; readonly door: BackupDoor | null; readonly memoryTo: Uint8Array; readonly ward?: WardCredential; readonly rootAtThePulama?: boolean }): Promise<FaceBundleBodyCut> {
   const { face, door } = args;
-  // THE SHADOW, READ ONCE, AT THE ENTRY, and judged before any row opens: a vessel under its own shadow performs
+  // THE SHADOW, READ ONCE, AT THE ENTRY, and judged before any record opens: a vessel under its own shadow performs
   // no key act, whatever face the cut names. A raise this vessel counts while the cut runs binds its next act.
   const shadowed = door !== null && door.mountFace() !== null ? await door.ownEdgeShadowed() : false;
   if (shadowed) throw new BackupRefused("own-edge-shadowed", "this vessel reads a shadow over its own edge: a cut hands keys beyond the holder, and a vessel under its own shadow performs no key act");
@@ -214,9 +214,9 @@ export async function cutFaceBundleBody(args: { readonly face: number; readonly 
   if (door.cutMemory === null) throw new BackupRefused("memory-unavailable", "no daemon island stands in this vessel, so no content-key holder answers the memory section");
 
   const parts: Parts = { names: {}, ...(args.rootAtThePulama === true && args.ward === undefined ? { rootAtThePulama: true } : {}) };
-  for (const { row } of bundleCarriers()) {
-    const extract = EXTRACTORS[row];
-    if (!extract) throw new Error(`face-bundle-cut: the carrier table's bundle column names "${row}" and no extractor reads it; nothing was cut`);
+  for (const { record } of bundleCarriers()) {
+    const extract = EXTRACTORS[record];
+    if (!extract) throw new Error(`face-bundle-cut: the carrier table's bundle column names "${record}" and no extractor reads it; nothing was cut`);
     await extract(line, parts, args.ward);
   }
 

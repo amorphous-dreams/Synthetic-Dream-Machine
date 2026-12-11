@@ -44,7 +44,7 @@ stdout (banners/library noise → stderr, which the TS side drains and ignores):
 KAPAE (rewind = set-aside, never erase) — the structurepalace twin of the worldline KG kapae.
 Keyed by the USER turn's uuid (turn_key), which `put` threads into every provenance entry. A
 gone turn drops its provenance line and decrements `count`; an entry whose count falls to ≤0 is
-TOMBSTONED (`lar_tombstoned` stamped, the chroma row KEPT, excluded from recall) rather than
+TOMBSTONED (`lar_tombstoned` stamped, the chroma record KEPT, excluded from recall) rather than
 deleted (history preserved). Idempotent: a 2nd kapae for the same uuid finds the line already
 gone → a no-op. A small sqlite reverse-index (`turnkey_index.sqlite3`, beside the chroma store —
 mirrors kg_io's raw-sqlite-beside-chroma idiom) keeps the turn_key → structural_hash lookup O(1),
@@ -309,7 +309,7 @@ class StructurePalaceStore:
         self._col = get_collection(palace_path, create=True, _skip_identity_check=True)
         # The turn_key → structural_hash reverse-index, beside the chroma store (the shared
         # ReverseIndex cap — get_collection already made the palace dir, so the path is safe).
-        # One row per turn_key (PK); a turn re-put under a new structure overwrites it (the
+        # One record per turn_key (PK); a turn re-put under a new structure overwrites it (the
         # latest structure for that turn).
         self._index = ReverseIndex(palace_path, _TURNKEY_INDEX_DB, "turnkey_index", "turn_key", "structural_hash")
 
@@ -339,7 +339,7 @@ class StructurePalaceStore:
             "first_sighting": meta.get("first_sighting", ""),
             "last_sighting": meta.get("last_sighting", ""),
             "provenance": provenance,
-            # kapae set-aside marker (absent on a live entry); a tombstoned entry keeps its row
+            # kapae set-aside marker (absent on a live entry); a tombstoned entry keeps its record
             # but its structure no longer counts toward recurrence.
             **({"tombstoned": meta["lar_tombstoned"]} if meta.get("lar_tombstoned") else {}),
         }
@@ -468,7 +468,7 @@ class StructurePalaceStore:
 
     def _retract_turn_from(self, structural_hash: str, turn_key: str, set_aside_mark: str) -> dict:
         """Drop `turn_key`'s provenance line(s) from `structural_hash` and decrement its recurrence
-        `count`; tombstone-at-zero (`lar_tombstoned` stamped, the chroma row KEPT) rather than
+        `count`; tombstone-at-zero (`lar_tombstoned` stamped, the chroma record KEPT) rather than
         delete — history preserved, recall excludes it. Idempotent: a line already gone → a no-op
         (nothing re-decremented). SHARED by kapae (the gone-turn set-aside) and put (the edit-under-
         same-uuid stale-tally guard). Returns {closed, tombstoned, verbatim_shas}.
@@ -569,12 +569,12 @@ def _serve(palace_path: str) -> None:
 # vector per turn), so its readback is a 1:1 dump.
 # The structurepalace keys by STRUCTURAL HASH with a recurrence tally, and ONE structure may have
 # unfolded from MANY turns (its `lar_provenance` list of verbatim_shas). So this reader
-# EXPANDS each live entry across its provenance: one NDJSON row per (verbatim_sha) carrying
+# EXPANDS each live entry across its provenance: one NDJSON record per (verbatim_sha) carrying
 # that structure's vector. The orchestrator joins each content drawer's verbatim_sha against
 # this map (the 3rd quorum plane), exactly as it joins the form map. Tombstoned (kapae'd-to-
 # zero) entries are SKIPPED — set-aside structures feed no plane. Read-only — never a write.
 #
-# A missing/empty structurepalace yields no rows ⇒ the orchestrator degrades to content (+form),
+# A missing/empty structurepalace yields no records ⇒ the orchestrator degrades to content (+form),
 # the same graceful path the absent form collection takes.
 
 def _default_structurepalace_dir() -> str:
@@ -589,20 +589,20 @@ def _default_structurepalace_dir() -> str:
 
 
 def _structure_embeddings(palace_path: str, out) -> int:
-    """Dump the live structure vectors FLAT, one NDJSON row per (verbatim_sha):
+    """Dump the live structure vectors FLAT, one NDJSON record per (verbatim_sha):
       {id: <structural_hash>, embedding: [...], verbatim_sha: V}
     `id` carries the structure's hash (informational); the JOIN key is `verbatim_sha`. A
-    tombstoned structure is skipped. Returns the row count."""
+    tombstoned structure is skipped. Returns the record count."""
     try:
         col = get_collection(palace_path, _skip_identity_check=True)
-    except Exception as exc:  # noqa: BLE001 — no structurepalace yet ⇒ 0 rows (graceful degrade)
-        sys.stderr.write(f"structure-embeddings: no structurepalace ({type(exc).__name__}: {exc}) — 0 rows\n")
+    except Exception as exc:  # noqa: BLE001 — no structurepalace yet ⇒ 0 records (graceful degrade)
+        sys.stderr.write(f"structure-embeddings: no structurepalace ({type(exc).__name__}: {exc}) — 0 records\n")
         return 0
-    rows = read_stored_embeddings(
+    records = read_stored_embeddings(
         col, {"provenance": "lar_provenance", "tombstoned": "lar_tombstoned"}
     )
     written = 0
-    for r in rows:
+    for r in records:
         if r.get("tombstoned"):
             continue  # set-aside structure — feeds no plane
         try:
@@ -624,7 +624,7 @@ def _structure_embeddings(palace_path: str, out) -> int:
 def cmd_structure_embeddings(args) -> None:
     palace_path = args.palace or _default_structurepalace_dir()
     written = _structure_embeddings(palace_path, sys.stdout)
-    sys.stderr.write(f"read {written} structure-vector rows from the structurepalace at {palace_path}\n")
+    sys.stderr.write(f"read {written} structure-vector records from the structurepalace at {palace_path}\n")
 
 
 def main() -> None:

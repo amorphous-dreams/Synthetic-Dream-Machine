@@ -1,8 +1,8 @@
 /**
  * kahua-layer-seam — an island resolves `bags/kahua` from its manifest grant alone; the catalog never answers for it.
  *
- * SECURITY CLASS (authority input: the catalog row). Red: the grant's url mounts and the catalog goes unasked.
- * Controls: a catalog row naming a stage with no grant beside it mounts nothing; every other library bag still
+ * SECURITY CLASS (authority input: the catalog entry). Red: the grant's url mounts and the catalog goes unasked.
+ * Controls: a catalog entry naming a stage with no grant beside it mounts nothing; every other library bag still
  * resolves through the catalog.
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
@@ -24,7 +24,7 @@ describe("the kahua layer resolves from the grant alone", () => {
     expect(c.asked).toEqual([]);
   });
 
-  test("CONTROL: a catalog row naming a stage, with no grant, mounts nothing", async () => {
+  test("CONTROL: a catalog entry naming a stage, with no grant, mounts nothing", async () => {
     const c = catalogNaming("automerge:forged");
     expect(await librarySlotUrl(KAHUA_BAG, {}, c.lookup)).toBeNull();
     expect(await librarySlotUrl(KAHUA_BAG, { kahuaUrl: null }, c.lookup)).toBeNull();

@@ -7,7 +7,7 @@ const FCID = "ab".repeat(16);
 
 describe("the face atom carrier", () => {
   it("rests as a face-hot, local D row named by a group digest", () => {
-    const row = carrierTable().find((candidate) => candidate.row === "face-atom");
+    const row = carrierTable().find((candidate) => candidate.record === "face-atom");
     expect(row).toBeDefined();
     expect(row).toMatchObject({
       home: "identity", custody: "face-hot", keyClass: "device-minted",
@@ -27,7 +27,7 @@ describe("the face atom carrier", () => {
 
 describe("the face anchor carrier", () => {
   it("CONTROL: rests as a local D row named by the PersonaGroup digest", () => {
-    const row = carrierTable().find((candidate) => candidate.row === "face-anchor");
+    const row = carrierTable().find((candidate) => candidate.record === "face-anchor");
     const file = faceAnchorGroupFile("clear-persona-group");
     expect(file).toMatch(/^face-anchor-g[0-9a-f]{64}\.json$/);
     expect(file).not.toContain("clear-persona-group");

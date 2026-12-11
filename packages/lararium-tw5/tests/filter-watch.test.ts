@@ -73,11 +73,11 @@ describe.skipIf(wikiSkip)(`a watch stands as a tiddler the wiki's change event m
     const record = r.wiki.getTiddler(`${WATCH_PREFIX}${id}`);
     expect(record?.fields).toMatchObject({ filter: "[tag[memory]]", recipe: "default", face: "did:witness", digest: out["asOf"], count: "8" });
     expect(out["titles"]).toContain("Note 07");
-    expect(out["rows"]).toEqual([{ title: "Note 07", fields: { text: "a new note" } }]);
+    expect(out["entries"]).toEqual([{ title: "Note 07", fields: { text: "a new note" } }]);
     expect(String(out["has"])).toContain("band/changed");
   });
 
-  test("renders each entered row through the live template in the reader view", async () => {
+  test("renders each entered entry through the live template in the reader view", async () => {
     const r = await rig();
     r.wiki.addTiddler({ title: "Ear template", text: "<$text text={{!!stream}}/>: <$text text={{!!note}}/> / <$text text={{!!title}}/>" });
     const held = r.watch({ ...A, filter: "[tag[memory]]", render: "Ear template" }, ctxOf());
@@ -114,7 +114,7 @@ describe.skipIf(wikiSkip)(`a watch stands as a tiddler the wiki's change event m
     const out = await r.watch({ ...A, filter: "[tag[memory]]", fields: "text", id, asOf: first["asOf"] }, ctxOf());
     expect(out).toMatchObject({ band: "changed", id });
     expect(out["titles"]).toContain("Note 08");
-    expect(out["rows"]).toEqual([{ title: "Note 08", fields: { text: "landed between calls" } }]);
+    expect(out["entries"]).toEqual([{ title: "Note 08", fields: { text: "landed between calls" } }]);
   });
 
   test("RED: until ends the watch and drops its record", async () => {

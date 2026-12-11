@@ -60,13 +60,13 @@ describe("the gesture names what its records moved", () => {
   test("under the cap: each landed carrier with the render the island named; a noop and a refusal name none", async () => {
     const candidates = seed(4);
     const tree = new SyncedTree(join(root, "synced"));
-    // The noop row names a render too: the records never moved, so nothing waits on it.
+    // The noop entry names a render too: the records never moved, so nothing waits on it.
     const settled = await settleIngest(opts(candidates), tree, island((c) =>
       c.uri === uriOf(2) ? { decision: "noop", canonicalHash: islandRender(c) } : c.uri === uriOf(3) ? { decision: "refuse", warnings: ["torn"] } : { decision: "ingest", canonicalHash: islandRender(c) }));
     expect(settled.rendered).toEqual([0, 1].map((i) => ({ uri: uriOf(i), records: islandRender(candidates.find((c) => c.uri === uriOf(i))!) })));
   });
 
-  test("past the cap: each landed carrier no row named carries the render the pure door reads", async () => {
+  test("past the cap: each landed carrier no entry named carries the render the pure door reads", async () => {
     const candidates = seed(40);
     const tree = new SyncedTree(join(root, "synced"));
     const settled = await settleIngest(opts(candidates), tree, island(() => ({ decision: "ingest" })));
@@ -77,7 +77,7 @@ describe("the gesture names what its records moved", () => {
 });
 
 describe("the gesture names the heads that carried its records (G36)", () => {
-  test("under the cap: a row's own heads ride its rendered entry; a row that names none rides the wave's heads; a store with no history names none", async () => {
+  test("under the cap: an entry's own heads ride its rendered entry; an entry that names none rides the wave's heads; a store with no history names none", async () => {
     const candidates = seed(3);
     const tree = new SyncedTree(join(root, "synced"));
     const settled = await settleIngest(opts(candidates), tree, island((c) =>
@@ -88,7 +88,7 @@ describe("the gesture names the heads that carried its records (G36)", () => {
     expect(bare.rendered.every((r) => r.heads === undefined)).toBe(true);
   });
 
-  test("past the cap: a carrier no row named rides the wave's heads", async () => {
+  test("past the cap: a carrier no entry named rides the wave's heads", async () => {
     const candidates = seed(40);
     const tree = new SyncedTree(join(root, "synced"));
     const settled = await settleIngest(opts(candidates), tree, island(() => ({ decision: "ingest" }), { heads: [HEAD_W] }));

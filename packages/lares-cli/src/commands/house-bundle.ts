@@ -16,8 +16,8 @@
  *      unless `accept-omissions=true` names the export partial, and then each lands in the manifest's omissions;
  *   3. maps each face root (`faces/<pet name>`) to the face whose pet name makes it; a face that holds memory and no
  *      pet-name, two that share one, or a root no face carries (without accept-omissions=true), refuses;
- *   4. (ONE ROW SET FOR ONE DOCUMENT: a wiki's working layer travels once, from its one folder, a sourced wiki's beside its canon
- *      source included, with the vessel-private share rows that name its owner and its seats by pet-name in the sealed re-declare list;
+ *   4. (ONE ENTRY SET FOR ONE DOCUMENT: a wiki's working layer travels once, from its one folder, a sourced wiki's beside its canon
+ *      source included, with the vessel-private share entries that name its owner and its seats by pet-name in the sealed re-declare list;
  *      a face-private document, `personal` layers among them, travels for its one face.)
  *      copies face working and canon mirrors, granted draft recovery files, consented temp carriers, kahua stage carriers and the stage's standing heads; every
  *      other wiki's working, draft and consented temp files; house-minted bags (a user wiki's own canon among them); and
@@ -35,18 +35,18 @@
  *   2. replays the re-declare list as fresh acts (pet-name, Handle, seat and chair) where the vessel's face holds none;
  *   3. maps each bundle face's pet-name to the ONE face on this vessel that carries it, refusing by name where none or
  *      two do (never a silent merge into another face's memory);
- *   4. re-pours working rows into the new face's daemon wiki through the ingest gesture (unattended, so a diverged id
+ *   4. re-pours working entries into the new face's daemon wiki through the ingest gesture (unattended, so a diverged id
  *      stands off through the three-way gate and never overwrites), raising each kāpae a shadow speaks;
  *   5. re-lifts each kahua head under the new face's grant, keyed by title + body digest (a title already holding that
  *      digest reads landed, a title holding a body the bundle never carried stands off);
  *   6. lands draft and temp files back in the face's root (`faces/<pet name>/recovery/<slug>`, `temp/<slug>`) where none
- *      stands (a different file there stands off); re-pours the daemon canon into `bags/daemon-<F>`, each house-minted bag into its bag and each other wiki's working rows into its working layer
+ *      stands (a different file there stands off); re-pours the daemon canon into `bags/daemon-<F>`, each house-minted bag into its bag and each other wiki's working entries into its working layer
  *      through the same gesture, minting first (CREATE) any slug this vessel does not hold, named in the preview; a wiki
  *      another face owns, or whose working layer another face's realm binds, mints nothing under a face that holds no writer's
- *      seat there (that face reads it only through what a share row grants).
+ *      seat there (that face reads it only through what a share entry grants).
  *   A WORKING LAYER LANDS ONCE, where the daemon mount holds a writer's seat in it or stands the wiki first (its owner, where a share
- *   row names one); under any other face its rows wait by name. Each face's `personal` rows land at that face's own wear. The
- *   share rows the bundle carries write into `config/share.tid` where none stands for the slug, and the shares land again.
+ *   entry names one); under any other face its entries wait by name. Each face's `personal` entries land at that face's own wear. The
+ *   share entries the bundle carries write into `config/share.tid` where none stands for the slug, and the shares land again.
  *   A journal under `<root>/config/carry-journal/<bundle-id>.<faces>.ndjson` (the bundle and the target faces' relations) records
  *   each landed act: an interrupted import re-enters to the same end, a second import of the same bundle onto the same faces
  *   lands nothing, and the same bundle walked onto fresh faces after a re-founding imports afresh.
@@ -96,9 +96,9 @@ async function seatAct<T>(act: () => Promise<T>): Promise<T> {
   try { return await act(); } catch (e) { if (e instanceof KeepSeatRefused) throw new BundleRefused(e.code, e.detail); throw e; }
 }
 
-/** The bag a daemon-canon row names: the daemon's canon, with no face relation. The import lands each row in the canon bag of the
+/** The bag a daemon-canon entry names: the daemon's canon, with no face relation. The import lands each entry in the canon bag of the
  *  face its key maps to. */
-const FACE_CANON_ROW_BAG = wikiBagUri("daemon");
+const FACE_CANON_ENTRY_BAG = wikiBagUri("daemon");
 
 /** One document a keep left to another holder (`BundleManifest.elsewhere`). */
 type BundleElsewhere = NonNullable<BundleManifest["elsewhere"]>[number];
@@ -147,10 +147,10 @@ export function mountFaceOf(faces: readonly BundleVesselFace[]): BundleVesselFac
 export const FACE_LAYER_WAITS = /\bface-unresolved\b|\bdocument-unavailable\b/;
 
 /**
- * A WHOLE-WAVE REFUSAL, FOLDED INTO ROWS: where INGEST refuses a wave whole (the island answers one error for the act), each
+ * A WHOLE-WAVE REFUSAL, FOLDED INTO ENTRIES: where INGEST refuses a wave whole (the island answers one error for the act), each
  * candidate and each kapae shadow it carried reads refused under that one answer. The lay's lay door and the import's ingest
  * door both fold through here, so a wave the island refuses whole reads alike at both: a face-named wave refused with a
- * `FACE_LAYER_WAITS` answer waits by name, and any other refusal stands named row by row, never a bare throw.
+ * `FACE_LAYER_WAITS` answer waits by name, and any other refusal stands named entry by entry, never a bare throw.
  */
 export { foldWaveRefusal };
 
@@ -201,13 +201,13 @@ export interface BundleDoors {
   readonly heldSlugs: () => Promise<ReadonlySet<string>>;
   /** The USER wikis this vessel's catalog registers (`list-wikis`, kind `user`), by slug: each carries, a wiki with no page among them. Absent: none travels. */
   readonly userWikis?: () => Promise<readonly string[]>;
-  /** Mint a bag through the existing CREATE road. It stands the bag alone: no recipe row, so no wiki answers to the slug. */
+  /** Mint a bag through the existing CREATE road. It stands the bag alone: no recipe entry, so no wiki answers to the slug. */
   readonly mintBag: (bagUri: string) => Promise<void>;
-  /** Mint a WIKI through the wiki door (`init-wiki`: its canon, its draft and its recipe row), idempotent. Absent: `mintBag`. */
+  /** Mint a WIKI through the wiki door (`init-wiki`: its canon, its draft and its recipe entry), idempotent. Absent: `mintBag`. */
   readonly mintWiki?: (slug: string) => Promise<void>;
   /**
    * The override base (`meta.overrideBase`) each working copy of one layer names, by title: the export carries them
-   * beside the files, since a base never projects. Absent: rows carry none.
+   * beside the files, since a base never projects. Absent: entries carry none.
    */
   readonly overrideBases?: (workingBag: string) => Promise<Readonly<Record<string, string>>>;
   /** The `wikis` dir beside the canon source, where a sourced wiki's one workspace folder rests; null: none stands. */
@@ -221,17 +221,17 @@ export interface BundleDoors {
   readonly sourced?: (slug: string) => boolean;
   /** The daemon mount's seat on a wiki's working layer (`working-layer-seat`). Absent (a rig with no roster): the daemon mount writes every working layer. */
   readonly benchSeat?: (slug: string) => Promise<{ readonly writeSlot: "working" | "personal" | null; readonly bound: boolean }>;
-  /** The vessel-private share rows (`config/share.tid`), read and written whole. Absent: no rows travel and none land. */
-  readonly shareRows?: { read(): readonly ShareEntry[]; write(rows: readonly ShareEntry[]): void };
+  /** The vessel-private share entries (`config/share.tid`), read and written whole. Absent: no entries travel and none land. */
+  readonly shareRows?: { read(): readonly ShareEntry[]; write(entries: readonly ShareEntry[]): void };
   /** The route a restore opens the bundle's keep seat with (a passphrase, a paper sheet). Absent: the terminal asks
    *  (`liveKeepRoute`), and a root a harness staged with no terminal offers the published test route. */
   readonly keepRoute?: () => Promise<readonly Credential[]>;
   /**
-   * Write one share row into the standing vessel's control document (`share-set`), its owner by pet-name beside it. The vessel
-   * reconciles `config/share.tid` only at its boot and the landing (`share-apply`) reads the control document, so a row written
+   * Write one share entry into the standing vessel's control document (`share-set`), its owner by pet-name beside it. The vessel
+   * reconciles `config/share.tid` only at its boot and the landing (`share-apply`) reads the control document, so an entry written
    * to the file alone owes no grant until the next boot, when the owner's half may stand shut. Absent: the file alone.
    */
-  readonly shareSet?: (row: ShareEntry) => Promise<void>;
+  readonly shareSet?: (entry: ShareEntry) => Promise<void>;
   /** Land the shares again (`share-apply`); null where no vessel answers. */
   readonly landShares?: () => Promise<Record<string, unknown> | null>;
   readonly kahuaLift: (handleIndex: number, lift: { readonly title: string; readonly text: string; readonly fields: Readonly<Record<string, string>>; readonly taint: readonly string[]; readonly sources: BundleKahuaHead["sources"]; readonly parent: string | null }) => Promise<{ readonly cid: string }>;
@@ -349,10 +349,10 @@ export const LIVE_BUNDLE_DOORS: BundleDoors = {
   },
   shareRows: {
     read: () => { try { const text = LIVE_SHARE_DOORS.file.read(); return text === null ? [] : parseShareFile(text); } catch { return []; } },
-    write: (rows) => LIVE_SHARE_DOORS.file.write(serializeShareFile(rows)),
+    write: (entries) => LIVE_SHARE_DOORS.file.write(serializeShareFile(entries)),
   },
   landShares: async () => landShares(LIVE_SHARE_DOORS, await LIVE_SHARE_DOORS.faces()),
-  shareSet: async (row) => { await LIVE_SHARE_DOORS.verb("share-set", shareSetArgs(row)); },
+  shareSet: async (entry) => { await LIVE_SHARE_DOORS.verb("share-set", shareSetArgs(entry)); },
   overrideBases: async (workingBag) => {
     const out: Record<string, string> = {};
     let after: string | null = null;
@@ -366,7 +366,7 @@ export const LIVE_BUNDLE_DOORS: BundleDoors = {
     }
   },
   // A RE-LIFT STAGES FIRST, THROUGH PUT: the head lands in the new face's local canon (bags/daemon-<F>, unsigned) as any
-  // record lands there (a framed meme as its family), and the lift names the row's digest as its preview reads it back, as
+  // record lands there (a framed meme as its family), and the lift names the entry's digest as its preview reads it back, as
   // every lift does; the person's eyes rode the preview and its typed count upstream.
   kahuaLift: async (face, lift) => {
     const relation = (await storeVerb("kahua-read", { face, action: "list" })).output["relation"];
@@ -481,7 +481,7 @@ export async function houseExport(dest: string, opts: { readonly acceptOmissions
     if (carriers.length > 0) omissions.push({ kind: "unsettled-carriers", detail: "carriers the disk projector had not settled (`lares vessel census` names them on the house)", count: carriers.length });
     if (census.unanswered.length > 0) omissions.push({ kind: "census-unanswered", detail: "census lines that could not answer (`lares vessel census` names them on the house)", count: census.unanswered.length });
   }
-  // AN UNASKED ROW (an unnamed document's sync states alone, no content) never refuses the copy, yet it stays out of the
+  // AN UNASKED ENTRY (an unnamed document's sync states alone, no content) never refuses the copy, yet it stays out of the
   // bundle, so the manifest names it: kind and count alone, as every omission does.
   if ((census.unasked?.length ?? 0) > 0) omissions.push({ kind: "unasked-saves", detail: "unnamed documents holding sync states alone (peers' heads, no content) wait in memory for a name (`lares vessel census` names them on the house)", count: census.unasked!.length });
 
@@ -536,9 +536,9 @@ export async function houseExport(dest: string, opts: { readonly acceptOmissions
   const keyOf = new Map(named.map((f, i) => [f.handleIndex, `f${i}`] as const));
 
   // THE OVERRIDE BASES: a base rides the record's meta envelope and never projects, so the export reads it by title and
-  // carries it on the working row. Each face's daemon working rows read that FACE's bases sidecar (the vessel keeps it off the
+  // carries it on the working entry. Each face's daemon working entries read that FACE's bases sidecar (the vessel keeps it off the
   // working slots the owner table files under the face's group), never the face the daemon wears now; another wiki's working
-  // rows read the daemon's override-bases read.
+  // entries read the daemon's override-bases read.
   const basesOf = new Map<string, Readonly<Record<string, string>>>();
   const baseFor = async (workingBag: string): Promise<Readonly<Record<string, string>>> => {
     if (!doors.overrideBases) return {};
@@ -550,18 +550,18 @@ export async function houseExport(dest: string, opts: { readonly acceptOmissions
     basesOf.set(workingBag, read);
     return read;
   };
-  // A CARRIER'S FAMILY TRAVELS WHOLE: each fragment record of a working copy forked its own base, so the row carries the
+  // A CARRIER'S FAMILY TRAVELS WHOLE: each fragment record of a working copy forked its own base, so the entry carries the
   // root's and every fragment's (`carriedBasesOf`), and canon that moves a fragment under a still root still reads fresher.
-  const withBase = (row: Omit<BundleRow, "sha256" | "path">, bases: Readonly<Record<string, string>>): Omit<BundleRow, "sha256" | "path"> =>
-    row.title !== null ? { ...row, ...carriedBasesOf(row.title, bases) } : row;
+  const withBase = (entry: Omit<BundleRow, "sha256" | "path">, bases: Readonly<Record<string, string>>): Omit<BundleRow, "sha256" | "path"> =>
+    entry.title !== null ? { ...entry, ...carriedBasesOf(entry.title, bases) } : entry;
 
-  // THE COPY PLAN: source abs path -> bundle rel path, with the row each file makes.
-  const plan: Array<{ from: string; to: string; row: Omit<BundleRow, "sha256" | "path"> | null }> = [];
+  // THE COPY PLAN: source abs path -> bundle rel path, with the entry each file makes.
+  const plan: Array<{ from: string; to: string; entry: Omit<BundleRow, "sha256" | "path"> | null }> = [];
   const tempBytes: Record<string, number> = {};
   const consented = new Set(doors.tempConsented());
   let strays = 0, odd = 0;
   const repos: string[] = [];
-  const addTree = (srcDir: string, toDir: string, rowOf: (rel: string, abs: string) => Omit<BundleRow, "sha256" | "path"> | null, skipTop: readonly string[] = []): void => {
+  const addTree = (srcDir: string, toDir: string, entryOf: (rel: string, abs: string) => Omit<BundleRow, "sha256" | "path"> | null, skipTop: readonly string[] = []): void => {
     const listed = plainFiles(srcDir);
     odd += listed.odd.length;
     repos.push(...listed.repos.map((r) => `${toDir}/${r}`));
@@ -570,7 +570,7 @@ export async function houseExport(dest: string, opts: { readonly acceptOmissions
       if (isAtomicTemp(rel)) { strays++; continue; }
       if (houseIgnored(rel) !== null) continue;          // HOUSE_IGNORED: a workspace's `.git`, the shore's renders, orphan folders
       const abs = join(srcDir, ...rel.split("/"));
-      plan.push({ from: abs, to: `${toDir}/${rel}`, row: rowOf(rel, abs) });
+      plan.push({ from: abs, to: `${toDir}/${rel}`, entry: entryOf(rel, abs) });
     }
   };
   // EACH FACE ROOT (`faces/<pet name>/`), for its one face: the daemon working layer, its canon, its stage, its personal layers, and the
@@ -596,10 +596,10 @@ export async function houseExport(dest: string, opts: { readonly acceptOmissions
         tempBytes[bag] = (tempBytes[bag] ?? 0) + lstatSync(abs).size;
         return { face: fk, bag, layer: "temp", title: null, rowKey: null };
       });
-    } else if (existsSync(join(wiki, TEMP_LAYER_DIR))) omissions.push({ kind: "temp-unconsented", detail: `the daemon wiki's temp folder stands with no consent row (projection.temp.daemon); it stays behind` });
-    // THE CANON ROW BY FACE KEY: the face's own canon bag names its relation, so the row names the daemon's canon bag alone and the
+    } else if (existsSync(join(wiki, TEMP_LAYER_DIR))) omissions.push({ kind: "temp-unconsented", detail: `the daemon wiki's temp folder stands with no consent entry (projection.temp.daemon); it stays behind` });
+    // THE CANON ENTRY BY FACE KEY: the face's own canon bag names its relation, so the entry names the daemon's canon bag alone and the
     // import resolves the landing face's relation (`daemonFaceCanonBag` of the face it maps to).
-    addTree(join(root, FACE_PLANES.canon), `faces/${fk}/canon`, (_rel, abs) => ({ face: fk, bag: FACE_CANON_ROW_BAG, layer: "daemon-canon", title: carriedFileTitle(dirname(join(root, FACE_PLANES.canon)), abs), rowKey: null }));
+    addTree(join(root, FACE_PLANES.canon), `faces/${fk}/canon`, (_rel, abs) => ({ face: fk, bag: FACE_CANON_ENTRY_BAG, layer: "daemon-canon", title: carriedFileTitle(dirname(join(root, FACE_PLANES.canon)), abs), rowKey: null }));
     addTree(join(root, FACE_PLANES.stage), `faces/${fk}/kahua`, () => ({ face: fk, bag: KAHUA_BAG, layer: "kahua-carrier", title: null, rowKey: null }));
     const personalRoot = join(root, FACE_PLANES.personal);
     for (const slug of folders(personalRoot)) {
@@ -610,12 +610,12 @@ export async function houseExport(dest: string, opts: { readonly acceptOmissions
         if (isAtomicTemp(rel)) { strays++; continue; }
         if (houseIgnored(rel) !== null) continue;          // HOUSE_IGNORED: a view-state carrier (the story list, a fold state) never travels
         const abs = join(personalRoot, slug, ...rel.split("/"));
-        plan.push({ from: abs, to: `faces/${fk}/personal/${slug}/${rel}`, row: { face: fk, bag: wikiSlotUri(slug, "personal"), layer: "personal", title: carriedFileTitle(personalRoot, abs), rowKey: null } });
+        plan.push({ from: abs, to: `faces/${fk}/personal/${slug}/${rel}`, entry: { face: fk, bag: wikiSlotUri(slug, "personal"), layer: "personal", title: carriedFileTitle(personalRoot, abs), rowKey: null } });
       }
     }
     for (const slug of folders(join(root, FACE_PLANES.recovery))) addTree(join(root, FACE_PLANES.recovery, slug), `faces/${fk}/drafts/${slug}`, () => ({ face: fk, bag: wikiSlotUri(slug, "draft"), layer: "draft", title: null, rowKey: null }));
     for (const slug of folders(join(root, FACE_PLANES.temp))) {
-      if (!consented.has(slug)) { omissions.push({ kind: "temp-unconsented", detail: `the ${slug} wiki's temp folder of face ${fk} stands with no consent row (projection.temp.${slug}); it stays behind` }); continue; }
+      if (!consented.has(slug)) { omissions.push({ kind: "temp-unconsented", detail: `the ${slug} wiki's temp folder of face ${fk} stands with no consent entry (projection.temp.${slug}); it stays behind` }); continue; }
       addTree(join(root, FACE_PLANES.temp, slug), `faces/${fk}/temp/${slug}`, (_rel, abs) => {
         const bag = wikiSlotUri(slug, "temp");
         tempBytes[bag] = (tempBytes[bag] ?? 0) + lstatSync(abs).size;
@@ -629,7 +629,7 @@ export async function houseExport(dest: string, opts: { readonly acceptOmissions
     const wikiBases = await baseFor(wikiSlotUri(name, "working"));
     addTree(src, `wikis/${name}/working`, (_rel, abs) => withBase({ face: null, bag: wikiSlotUri(name, "working"), layer: "wiki-working", title: carriedFileTitle(base, abs), rowKey: null }, wikiBases), ["recovery", TEMP_LAYER_DIR]);
   }
-  // A SOURCED WIKI'S ONE WORKSPACE FOLDER rests beside its canon source: the same one row set, from that folder. A KEEP reads
+  // A SOURCED WIKI'S ONE WORKSPACE FOLDER rests beside its canon source: the same one entry set, from that folder. A KEEP reads
   // where the folder rests: inside the checkout git holds it, so the keep names it under `elsewhere` and carries none of it.
   const canonWikis = doors.canonWikis?.() ?? null;
   const elsewhere: BundleElsewhere[] = [];
@@ -658,7 +658,7 @@ export async function houseExport(dest: string, opts: { readonly acceptOmissions
   const woken = new Set(opts.woken ?? []);
   const cold = (doors.coldWikis ? await doors.coldWikis().catch(() => [] as readonly string[]) : []).filter((slug) => !woken.has(slug));
   if (cold.length > 0) omissions.push({ kind: "cold-wikis", detail: `${[...cold].sort().join(", ")} stand${cold.length === 1 ? "s" : ""} cold (no island mounts ${cold.length === 1 ? "it" : "them"} now): a page a face put into a cold wiki since its last wake rests in its layer and projected nowhere, so no such page travels. Wearing each face that wrote there, wake the wiki (\`lares wiki hold <slug>\`), then export again`, items: [...cold].sort(), count: cold.length });
-  // A WIKI THAT HOLDS NO PAGE carries by its catalog row alone; a sourced wiki rides git with its canon, and the daemon wiki is each face's own.
+  // A WIKI THAT HOLDS NO PAGE carries by its catalog entry alone; a sourced wiki rides git with its canon, and the daemon wiki is each face's own.
   let userWikis: string[] = [];
   if (doors.userWikis) {
     try { userWikis = [...(await doors.userWikis())].filter((slug) => slug !== "daemon" && doors.sourced?.(slug) !== true && !isPrivateProjectionSlug(slug)).sort(); }
@@ -677,7 +677,7 @@ export async function houseExport(dest: string, opts: { readonly acceptOmissions
   mkdirSync(staging, { recursive: true });
   try {
     const files: BundleFile[] = [];
-    const rows: BundleRow[] = [];
+    const entries: BundleRow[] = [];
     const counts = zeroCounts();
     const put = (rel: string, bytes: Buffer | string): BundleFile => {
       const abs = join(staging, ...rel.split("/"));
@@ -694,21 +694,21 @@ export async function houseExport(dest: string, opts: { readonly acceptOmissions
       copyFileSync(p.from, abs);
       const buf = readFileSync(abs);
       files.push({ path: p.to, sha256: sha256Hex(buf), bytes: buf.length });
-      if (p.row !== null && !p.to.endsWith(".meta")) { rows.push({ ...p.row, sha256: sha256Hex(buf), path: p.to }); counts[p.row.layer]++; }
+      if (p.entry !== null && !p.to.endsWith(".meta")) { entries.push({ ...p.entry, sha256: sha256Hex(buf), path: p.to }); counts[p.entry.layer]++; }
     }
     for (const f of named) {
       if (!f.kahua || f.kahua.length === 0) continue;
       const fk = keyOf.get(f.handleIndex)!;
       const heads = [...f.kahua].sort((a, b) => (a.title < b.title ? -1 : a.title > b.title ? 1 : a.cid < b.cid ? -1 : 1));
       const file = put(`faces/${fk}/${KAHUA_HEADS_FILE}`, `${JSON.stringify(heads, null, 2)}\n`);
-      for (const h of heads) { rows.push({ face: fk, bag: KAHUA_BAG, layer: "kahua-head", title: h.title, rowKey: h.cid, sha256: sha256Hex(h.text), path: file.path }); counts["kahua-head"]++; }
+      for (const h of heads) { entries.push({ face: fk, bag: KAHUA_BAG, layer: "kahua-head", title: h.title, rowKey: h.cid, sha256: sha256Hex(h.text), path: file.path }); counts["kahua-head"]++; }
     }
     const redeclare: BundleRedeclare = {
       schema: BUNDLE_SCHEMA,
       faces: named.map((f): BundleRedeclareFace => ({ face: keyOf.get(f.handleIndex)!, handleIndex: f.handleIndex, petname: f.petname!, handle: f.handle, seat: f.seat, chair: f.seat ? f.chair : null })),
-      // THE SHARE ROWS travel with the working layers they seat: owner and seats by pet-name, sealed with the faces they name.
-      ...((): { shares?: BundleShareEntry[] } => { const rows = doors.shareRows?.read() ?? []; return rows.length > 0 ? { shares: rows.map((r) => ({ ...r })) } : {}; })(),
-      // EVERY USER WIKI, by slug: a wiki stands before it holds a page, so one with no working layer row still re-stands at the import.
+      // THE SHARE ENTRIES travel with the working layers they seat: owner and seats by pet-name, sealed with the faces they name.
+      ...((): { shares?: BundleShareEntry[] } => { const entries = doors.shareRows?.read() ?? []; return entries.length > 0 ? { shares: entries.map((r) => ({ ...r })) } : {}; })(),
+      // EVERY USER WIKI, by slug: a wiki stands before it holds a page, so one with no working layer entry still re-stands at the import.
       ...(userWikis.length > 0 ? { wikis: userWikis } : {}),
     };
     // THE ROSTER RIDES SEALED to the keep pair's public half: a remote the bundle reaches crosses to another vessel, and the cut
@@ -720,8 +720,8 @@ export async function houseExport(dest: string, opts: { readonly acceptOmissions
     // THE CUT SIGNS ITS ROSTER: the bundle id and the sealed roster, under the seed the house keeps, so a restore refuses a roster
     // sealed to the published public half by anyone else.
     const bundleId = bundleIdOf(files);
-    const unsigned: BundleDiskManifest = { schema: BUNDLE_SCHEMA, bundleId, faces: bundleFaces, files, rows, counts, tempBytes, omissions, library: libraryListing(), ...(opts.houseOnly === true ? { elsewhere } : {}) };
-    // THE WHOLE MANIFEST SIGNED: every field it holds (its rows' override and family bases, its omissions) rides the signature.
+    const unsigned: BundleDiskManifest = { schema: BUNDLE_SCHEMA, bundleId, faces: bundleFaces, files, rows: entries, counts, tempBytes, omissions, library: libraryListing(), ...(opts.houseOnly === true ? { elsewhere } : {}) };
+    // THE WHOLE MANIFEST SIGNED: every field it holds (its entries' override and family bases, its omissions) rides the signature.
     const manifest: BundleDiskManifest = { ...unsigned, keepSignature: signCut(signingSeed, bundleId, sealedRoster, keepManifestDigest(JSON.parse(JSON.stringify(unsigned)) as Record<string, unknown>)) };
     writeFileSync(join(staging, MANIFEST_FILE), `${JSON.stringify(manifest, null, 2)}\n`, { flag: "wx" });
     // Every byte read back against the manifest, the seat read whole, and the roster read against the manifest, before the bundle
@@ -823,9 +823,9 @@ function openJournal(bundleId: string, targetRelations: readonly string[], write
 }
 
 /**
- * One class's outcome. EVERY BUNDLE ROW COUNTS SOMEWHERE: landed, already standing, standing off, refused, or `waiting`: a row
- * of a face that stands open and unworn (its daemon rows, its `personal` rows, its kahua heads), which lands at that face's
- * own wear. A waiting row names its face in the result and never reads as a refusal.
+ * One class's outcome. EVERY BUNDLE ENTRY COUNTS SOMEWHERE: landed, already standing, standing off, refused, or `waiting`: an entry
+ * of a face that stands open and unworn (its daemon entries, its `personal` entries, its kahua heads), which lands at that face's
+ * own wear. A waiting entry names its face in the result and never reads as a refusal.
  */
 export interface BundleTally { landed: number; already: number; stoodOff: string[]; refused: string[]; planned: number; waiting: number }
 const tally = (): BundleTally => ({ landed: 0, already: 0, stoodOff: [], refused: [], planned: 0, waiting: 0 });
@@ -837,24 +837,24 @@ export interface HouseImportResult {
   readonly faceMap: Readonly<Record<string, number>>;
   readonly redeclare: readonly string[];
   readonly tallies: Readonly<Record<"working" | "kapae" | "faceCanon" | "kahua" | "draft" | "temp" | "bag" | "wikiWorking" | "personal", BundleTally>>;
-  /** Each working layer (or the canon of a wiki another face owns) whose rows wait: `writer` (the daemon mount holds no writer's seat
-   *  there) or `owner` (a share row names another face as the wiki's owner, and no face stood it here yet). Nothing of it landed. */
+  /** Each working layer (or the canon of a wiki another face owns) whose entries wait: `writer` (the daemon mount holds no writer's seat
+   *  there) or `owner` (a share entry names another face as the wiki's owner, and no face stood it here yet). Nothing of it landed. */
   readonly benchWaiting: ReadonlyArray<{ readonly slug: string; readonly why: "writer" | "owner"; readonly owner?: string }>;
-  /** Each bundle face whose `personal` rows wait for that face's own wear; or, naming `wiki` and its `owner`, whose personal layer of a
+  /** Each bundle face whose `personal` entries wait for that face's own wear; or, naming `wiki` and its `owner`, whose personal layer of a
    *  wiki no face stood here yet waits for that owner's wear to mint it. */
   readonly personalWaiting: ReadonlyArray<{ readonly petname: string; readonly handleIndex: number; readonly wiki?: string; readonly owner?: string }>;
   /** Each bundle face whose kahua heads wait for that face's own wear (a lift signs under its own grant), with how many. */
   readonly kahuaWaiting: ReadonlyArray<{ readonly petname: string; readonly handleIndex: number; readonly heads: number }>;
-  /** Each bundle face whose daemon rows (working, face canon) the island opened no layer for under this wear: they land at its own. */
+  /** Each bundle face whose daemon entries (working, face canon) the island opened no layer for under this wear: they land at its own. */
   readonly daemonWaiting: ReadonlyArray<{ readonly petname: string; readonly handleIndex: number }>;
-  /** The share rows the bundle carried that this vessel's file held none of (written on apply), and the landing's answer. */
+  /** The share entries the bundle carried that this vessel's file held none of (written on apply), and the landing's answer. */
   readonly shares: { readonly written: readonly string[]; readonly landed: boolean; readonly unhanded?: string };
   /** The bags (and the wikis they open as) this import mints, or would mint in a preview, before it re-pours them. */
   readonly minted: readonly string[];
   readonly skipped: readonly string[];
   /** The bundle faces whose face here stands SHUT: nothing of theirs laid into any layer; unlock each and import again. */
   readonly waiting: ReadonlyArray<{ readonly petname: string; readonly handleIndex: number }>;
-  /** What the import names that it could not land whole (a share row resting in the config alone), each with its cure. */
+  /** What the import names that it could not land whole (a share entry resting in the config alone), each with its cure. */
   readonly warnings: readonly string[];
 }
 
@@ -895,40 +895,40 @@ export async function houseImport(src: string, opts: { readonly apply: boolean; 
   try {
   const { manifest, redeclare } = bundle;
   // THE CANON NEEDS NO LAY BEFORE AN IMPORT (floor-design §1): every wiki reads the house floor beneath its live layers, so the
-  // bundle's bag rows land as live edits over that floor whatever order the walk took.
+  // bundle's bag entries land as live edits over that floor whatever order the walk took.
   const warnings: string[] = [];
   const projections = larHouseRoot();
   let faces = await doors.faces();
 
   // RE-DECLARE FIRST: each bundle face finds the ONE face here that carries its pet-name, or names one by its index.
   const acts: string[] = [];
-  const planned: Array<{ row: BundleRedeclareFace; handleIndex: number; rename: boolean; handle: boolean; seat: boolean }> = [];
-  for (const row of redeclare.faces) {
-    const matches = faces.filter((f) => f.petname === row.petname);
-    if (matches.length > 1) throw new BundleRefused("carry-face-duplicate-petname", `faces ${matches.map((m) => `h${m.handleIndex}`).join(" and ")} on this vessel both carry the pet-name "${row.petname}"; the bundle's memory for it lands on one face alone, so rename one and import again`);
+  const planned: Array<{ entry: BundleRedeclareFace; handleIndex: number; rename: boolean; handle: boolean; seat: boolean }> = [];
+  for (const entry of redeclare.faces) {
+    const matches = faces.filter((f) => f.petname === entry.petname);
+    if (matches.length > 1) throw new BundleRefused("carry-face-duplicate-petname", `faces ${matches.map((m) => `h${m.handleIndex}`).join(" and ")} on this vessel both carry the pet-name "${entry.petname}"; the bundle's memory for it lands on one face alone, so rename one and import again`);
     let target = matches[0];
     let rename = false;
     if (target === undefined) {
-      const at = faces.find((f) => f.handleIndex === row.handleIndex);
-      if (at === undefined) throw new BundleRefused("carry-face-unmatched", `no face on this vessel carries the pet-name "${row.petname}", and none stands at h${row.handleIndex} to carry it: found it (\`lares persona new ${row.handleIndex} name='${row.petname}'\`) and import again`);
-      if (at.petname !== null) throw new BundleRefused("carry-face-unmatched", `no face on this vessel carries the pet-name "${row.petname}", and the face at h${row.handleIndex} carries "${at.petname}"; the bundle never merges one face's memory into another's: name the face that should carry "${row.petname}" and import again`);
+      const at = faces.find((f) => f.handleIndex === entry.handleIndex);
+      if (at === undefined) throw new BundleRefused("carry-face-unmatched", `no face on this vessel carries the pet-name "${entry.petname}", and none stands at h${entry.handleIndex} to carry it: found it (\`lares persona new ${entry.handleIndex} name='${entry.petname}'\`) and import again`);
+      if (at.petname !== null) throw new BundleRefused("carry-face-unmatched", `no face on this vessel carries the pet-name "${entry.petname}", and the face at h${entry.handleIndex} carries "${at.petname}"; the bundle never merges one face's memory into another's: name the face that should carry "${entry.petname}" and import again`);
       target = at;
       rename = true;
     }
-    if (row.handle !== null && target.handle !== null && target.handle !== row.handle) throw new BundleRefused("carry-redeclare-diverged", `the face "${row.petname}" declares the Handle "${target.handle}" here and "${row.handle}" in the bundle; the import never overwrites a declaration`);
-    if (row.seat && target.seat && row.chair !== null && target.chair !== null && target.chair !== row.chair) throw new BundleRefused("carry-redeclare-diverged", `the face "${row.petname}" stands for the chair "${target.chair}" here and "${row.chair}" in the bundle; the import never overwrites a declaration`);
-    planned.push({ row, handleIndex: target.handleIndex, rename, handle: row.handle !== null && target.handle === null, seat: row.seat && !target.seat });
+    if (entry.handle !== null && target.handle !== null && target.handle !== entry.handle) throw new BundleRefused("carry-redeclare-diverged", `the face "${entry.petname}" declares the Handle "${target.handle}" here and "${entry.handle}" in the bundle; the import never overwrites a declaration`);
+    if (entry.seat && target.seat && entry.chair !== null && target.chair !== null && target.chair !== entry.chair) throw new BundleRefused("carry-redeclare-diverged", `the face "${entry.petname}" stands for the chair "${target.chair}" here and "${entry.chair}" in the bundle; the import never overwrites a declaration`);
+    planned.push({ entry, handleIndex: target.handleIndex, rename, handle: entry.handle !== null && target.handle === null, seat: entry.seat && !target.seat });
   }
   for (const p of planned) {
-    if (p.rename) acts.push(`h${p.handleIndex}: pet-name "${p.row.petname}"`);
-    if (p.handle) acts.push(`h${p.handleIndex}: Handle "${p.row.handle}"`);
-    if (p.seat) acts.push(`h${p.handleIndex}: stands for the chair "${p.row.chair ?? defaultChairLabel(p.handleIndex)}"`);
+    if (p.rename) acts.push(`h${p.handleIndex}: pet-name "${p.entry.petname}"`);
+    if (p.handle) acts.push(`h${p.handleIndex}: Handle "${p.entry.handle}"`);
+    if (p.seat) acts.push(`h${p.handleIndex}: stands for the chair "${p.entry.chair ?? defaultChairLabel(p.handleIndex)}"`);
   }
   if (apply) {
     for (const p of planned) {
-      if (p.rename) await doors.rename(p.handleIndex, p.row.petname);
-      if (p.handle) await doors.declareHandle(p.handleIndex, p.row.handle!);
-      if (p.seat) await doors.standSeat(p.handleIndex, p.row.chair);
+      if (p.rename) await doors.rename(p.handleIndex, p.entry.petname);
+      if (p.handle) await doors.declareHandle(p.handleIndex, p.entry.handle!);
+      if (p.seat) await doors.standSeat(p.handleIndex, p.entry.chair);
     }
     if (planned.some((p) => p.rename || p.handle || p.seat)) faces = await doors.faces();
   }
@@ -937,7 +937,7 @@ export async function houseImport(src: string, opts: { readonly apply: boolean; 
   const faceMap: Record<string, number> = {};
   const target = new Map<string, BundleVesselFace>();
   for (const bf of manifest.faces) {
-    const p = planned.find((x) => x.row.face === bf.key)!;
+    const p = planned.find((x) => x.entry.face === bf.key)!;
     const face = faces.find((f) => f.handleIndex === p.handleIndex)!;
     // A face that reads no relation while ANOTHER face stands worn waits its turn (the lit-face gate below), never refuses.
     if (face.relation === null && mountFaceOf(faces) === null) {
@@ -958,9 +958,9 @@ export async function houseImport(src: string, opts: { readonly apply: boolean; 
   const faceRootOf = (bf: { readonly petname: string }): string => faceRoot(projections, bf.petname);
   // The journal opens once the faces it lands on stand named: the bundle and the target relations key it.
   const journal = openJournal(manifest.bundleId, [...target.values()].map((f) => f.relation).filter((r): r is string => r !== null), apply);
-  if (apply) for (const p of planned) journal.mark(`redeclare:${p.row.face}`, `h${p.handleIndex}`);
+  if (apply) for (const p of planned) journal.mark(`redeclare:${p.entry.face}`, `h${p.handleIndex}`);
 
-  // THE LIT SET, as the lay reads it: every bundle face whose face here stands OPEN lands its working and face-canon rows (and
+  // THE LIT SET, as the lay reads it: every bundle face whose face here stands OPEN lands its working and face-canon entries (and
   // its drafts and temp) in that face's own layer: the daemon mount's through the ordinary wave, each other open face's through a
   // wave naming it (the island lands it only where that face owns the document, never on the daemon mount). A bundle face whose
   // face here stands SHUT waits, named; nothing of its memory lands anywhere. Kahua heads lift each under its own face's grant.
@@ -973,8 +973,8 @@ export async function houseImport(src: string, opts: { readonly apply: boolean; 
   const waiting = manifest.faces.filter((bf) => unworn.has(bf.key)).map((bf) => ({ petname: bf.petname, handleIndex: target.get(bf.key)!.handleIndex }));
 
   const tallies = { working: tally(), kapae: tally(), faceCanon: tally(), kahua: tally(), draft: tally(), temp: tally(), bag: tally(), wikiWorking: tally(), personal: tally() };
-  // THE SHARE ROWS THE BUNDLE CARRIED (vessel-private; owner and seats by pet-name): a slug this vessel's file holds no row for
-  // takes the bundle's row, and a row that stands here stays as it stands. They gate the mint below and land again at the close.
+  // THE SHARE ENTRIES THE BUNDLE CARRIED (vessel-private; owner and seats by pet-name): a slug this vessel's file holds no entry for
+  // takes the bundle's entry, and an entry that stands here stays as it stands. They gate the mint below and land again at the close.
   const benchWaiting: Array<{ slug: string; why: "writer" | "owner"; owner?: string }> = [];
   const personalWaiting: Array<{ petname: string; handleIndex: number; wiki?: string; owner?: string }> = [];
   const kahuaWaiting: Array<{ petname: string; handleIndex: number; heads: number }> = [];
@@ -983,12 +983,12 @@ export async function houseImport(src: string, opts: { readonly apply: boolean; 
   const carriedShares = (redeclare.shares ?? []).filter((r) => !standingShares.some((x) => x.slug === r.slug));
   const allShares: ShareEntry[] = [...standingShares, ...carriedShares.map((r): ShareEntry => ({ ...r }))];
   if (apply && carriedShares.length > 0 && doors.shareRows) doors.shareRows.write(allShares);
-  // THE CARRIED ROWS REACH THE CONTROL DOCUMENT NOW, beside the file: this wear's landing reads them, so the owner's own wear
-  // owes each grant and carries each reader's catalog row to that reader's next wear, before its personal layer mounts the wiki.
+  // THE CARRIED ENTRIES REACH THE CONTROL DOCUMENT NOW, beside the file: this wear's landing reads them, so the owner's own wear
+  // owes each grant and carries each reader's catalog entry to that reader's next wear, before its personal layer mounts the wiki.
   if (apply && doors.shareSet !== undefined) {
     for (const r of carriedShares) {
       try { await doors.shareSet(r); }
-      catch (e) { warnings.push(`carry-share-unset: the share row of ${r.slug} rests in config/${SHARE_CONFIG_FILE} alone (${e instanceof Error ? e.message : String(e)}); the vessel's next boot reconciles it, and \`lares ${r.kind} share ${r.slug}\` lands it at its owner's wear`); }
+      catch (e) { warnings.push(`carry-share-unset: the share entry of ${r.slug} rests in config/${SHARE_CONFIG_FILE} alone (${e instanceof Error ? e.message : String(e)}); the vessel's next boot reconciles it, and \`lares ${r.kind} share ${r.slug}\` lands it at its owner's wear`); }
     }
   }
   const mountPet = mountFaceOf(faces)?.petname ?? null;
@@ -1012,13 +1012,13 @@ export async function houseImport(src: string, opts: { readonly apply: boolean; 
   const minted: string[] = [];
   const skipped: string[] = [];
 
-  // THE OVERRIDE BASE TRAVELS: a working row names the carrier identity of the canon record its copy forked from (and each
+  // THE OVERRIDE BASE TRAVELS: a working entry names the carrier identity of the canon record its copy forked from (and each
   // fragment's, `familyBases`), and its carrier carries them, so the island stamps each on the record it lands and canon's
   // fresher-than-the-copy warning still reads after the round trip.
   const baseByFile = new Map<string, Pick<ScanRow, "overrideBase" | "familyBases">>();
-  for (const row of manifest.rows) {
-    if (row.overrideBase === undefined && row.familyBases === undefined) continue;
-    baseByFile.set(join(bundle.root, ...row.path.split("/")), { ...(row.overrideBase !== undefined ? { overrideBase: row.overrideBase } : {}), ...(row.familyBases !== undefined ? { familyBases: row.familyBases } : {}) });
+  for (const entry of manifest.rows) {
+    if (entry.overrideBase === undefined && entry.familyBases === undefined) continue;
+    baseByFile.set(join(bundle.root, ...entry.path.split("/")), { ...(entry.overrideBase !== undefined ? { overrideBase: entry.overrideBase } : {}), ...(entry.familyBases !== undefined ? { familyBases: entry.familyBases } : {}) });
   }
 
   // An import restores each file into its mirror, then ingest reads it there so the placement ward sees the bag's own mirror.
@@ -1056,9 +1056,9 @@ export async function houseImport(src: string, opts: { readonly apply: boolean; 
       } else { held.set(uri, false); pending.push({ uri, to, bytes }); }
     }
     const readMeta = (path: string): Buffer | null => (existsSync(`${path}.meta`) ? readFileSync(`${path}.meta`) : null);
-    // The mirror holding every file of a row byte for byte holds its record: already landed (the lay laid it), never planned.
+    // The mirror holding every file of an entry byte for byte holds its record: already landed (the lay laid it), never planned.
     // A LAYER THIS IMPORT MINTS (a slug the vessel did not hold) holds nothing yet, so its mirror vouches for no record: every
-    // row rides to INGEST, and the mirror's own file still stands unwritten over.
+    // entry rides to INGEST, and the mirror's own file still stands unwritten over.
     const already = new Set<string>(freshLayer ? [] : [...held].filter(([uri, all]) => all && !differing.has(uri)).map(([uri]) => uri));
     for (const [uri, { from, to }] of differing) {
       if (freshLayer) break;
@@ -1082,7 +1082,7 @@ export async function houseImport(src: string, opts: { readonly apply: boolean; 
       mkdirSync(dirname(to), { recursive: true });
       atomicWriteFileSync(to, bytes, undefined, { mode: 0o600 });
     }
-    // A RESTORED FILE STAYS ONLY WHERE ITS RECORD LANDED: a file this wave restored for a row that waits, stood off, refused
+    // A RESTORED FILE STAYS ONLY WHERE ITS RECORD LANDED: a file this wave restored for an entry that waits, stood off, refused
     // or went unanswered leaves the mirror again, since a file standing there reads `already` at the next import and its
     // record never rides to INGEST.
     const unrestore = (kept: ReadonlySet<string>): void => { for (const { uri, to } of pending) if (!differing.has(uri) && !kept.has(uri)) rmSync(to, { force: true }); };
@@ -1192,7 +1192,7 @@ export async function houseImport(src: string, opts: { readonly apply: boolean; 
     if (unworn.has(owner)) continue;
     const root = faceRootOf(manifest.faces.find((b) => b.key === owner)!);
     const t = kind === "drafts" ? tallies.draft : tallies.temp;
-    if (kind === "temp" && !consented.has(slug)) { t.stoodOff.push(`${f.path} (no consent row names projection.temp.${slug} on this vessel)`); continue; }
+    if (kind === "temp" && !consented.has(slug)) { t.stoodOff.push(`${f.path} (no consent entry names projection.temp.${slug} on this vessel)`); continue; }
     const to = kind === "drafts" ? join(root, FACE_PLANES.recovery, slug, ...rest.split("/"))
       : slug === "daemon" ? join(root, FACE_PLANES.wiki, TEMP_LAYER_DIR, ...rest.split("/"))
       : join(root, FACE_PLANES.temp, slug, ...rest.split("/"));
@@ -1202,7 +1202,7 @@ export async function houseImport(src: string, opts: { readonly apply: boolean; 
   // EVERY OTHER WIKI AND HOUSE-MINTED BAG, by slug: a slug this vessel does not hold mints first, through CREATE.
   const slugsOf = (re: RegExp): string[] => [...new Set(manifest.files.map((f) => re.exec(f.path)?.[1]).filter((s): s is string => s !== undefined))].sort();
   const bagSlugs = slugsOf(/^bags\/([^/]+)\//);
-  // A wiki re-stands from its working layer rows or from the catalog row the re-declare list names (a wiki that holds no page).
+  // A wiki re-stands from its working layer entries or from the catalog entry the re-declare list names (a wiki that holds no page).
   const wikiSlugs = [...new Set([...slugsOf(/^wikis\/([^/]+)\/working\//), ...(redeclare.wikis ?? [])])].sort();
   /** The slugs this vessel did not hold before the import: their layers mint fresh, so no mirror file reads already landed there. */
   const freshSlugs = new Set<string>();
@@ -1215,13 +1215,13 @@ export async function houseImport(src: string, opts: { readonly apply: boolean; 
       if (doors.sourced?.(slug) === true) continue;
       // A wiki another face owns mints at that face's wear, and a wiki another face's realm already binds (this face holds no
       // writer's seat there) stands in the house already: nothing of either mints under this face, which reads such a wiki only
-      // through what a share row grants it (the landing carries the wiki's recipe row by reference).
+      // through what a share entry grants it (the landing carries the wiki's recipe entry by reference).
       const gate = await gateOf(slug);
       if (gate !== null) { waitBench(slug, gate); unminted.add(slug); continue; }
       freshSlugs.add(slug);
       minted.push(wikiBagUri(slug));
       if (!apply || journal.done.has(`mint:${slug}`)) continue;
-      // A WIKI mints through the wiki door, so its recipe row stands and `recipe=<slug>` answers; a plain bag through CREATE.
+      // A WIKI mints through the wiki door, so its recipe entry stands and `recipe=<slug>` answers; a plain bag through CREATE.
       const asWiki = doors.mintWiki !== undefined && (wikiSlugs.includes(slug) || allShares.some((r) => r.kind === "wiki" && r.slug === slug));
       try { await (asWiki ? doors.mintWiki!(slug) : doors.mintBag(wikiBagUri(slug))); journal.mark(`mint:${slug}`, "minted"); }
       catch (e) { tallies.bag.refused.push(`${wikiBagUri(slug)} (mint refused: ${e instanceof Error ? e.message : String(e)})`); }
@@ -1240,7 +1240,7 @@ export async function houseImport(src: string, opts: { readonly apply: boolean; 
     await wave(join(bundle.root, "bags", slug), join(bundle.root, "bags"), join(realmBase("bags", slug), slug), wikiBagUri(slug), files, `bag:${slug}`, tallies.bag, null, null, freshSlugs.has(slug));
   }
   // A WORKING LAYER LANDS ONCE, FOR ITS DOCUMENT: through the daemon mount's island where that face holds a writer's seat (or stands the
-  // wiki first), into its one folder (a sourced wiki's rests beside its canon source). Under any other face its rows wait by name.
+  // wiki first), into its one folder (a sourced wiki's rests beside its canon source). Under any other face its entries wait by name.
   const canonWikis = doors.canonWikis?.() ?? null;
   for (const slug of wikiSlugs) {
     if (unminted.has(slug)) continue;
@@ -1265,7 +1265,7 @@ export async function houseImport(src: string, opts: { readonly apply: boolean; 
     const slugs = [...new Set(personalFiles.map((p) => p.split("/")[3]!))].sort();
     for (const slug of slugs) {
       const files = personalFiles.filter((p) => p.startsWith(`faces/${bf.key}/personal/${slug}/`));
-      // A PERSONAL LAYER OF A WIKI NO FACE STOOD HERE WAITS FOR THE WIKI, as the lay's does: a share row names another face its owner,
+      // A PERSONAL LAYER OF A WIKI NO FACE STOOD HERE WAITS FOR THE WIKI, as the lay's does: a share entry names another face its owner,
       // and the wiki mints at that owner's wear; until then this face's personal layer mounts no wiki and lands nowhere.
       const stands = !unminted.has(slug) && (doors.sourced?.(slug) === true || (heldNow ??= await doors.heldSlugs()).has(slug)
         || (freshSlugs.has(slug) && (!apply || journal.done.has(`mint:${slug}`))));

@@ -272,7 +272,7 @@ describe("translatePaths — a host path in a forwarded argv reads as the vessel
   });
 });
 
-describe("shim help — the pūlama row names the LIT face verbs", () => {
+describe("shim help — the pūlama entry names the LIT face verbs", () => {
   it("pulama help names light, lock, a bare admit and unadmit; up names no unlock", () => {
     const pulama = (shimHelpLines("pulama") ?? []).join("\n");
     expect(pulama).toMatch(/light \[<N>…\] \[admit=true\]/);

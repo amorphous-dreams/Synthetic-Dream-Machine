@@ -90,7 +90,7 @@ export async function cmdWikiList(args: ParsedArgs): Promise<number> {
     kind?: string;
     composition?: string;
     defaultDiffers?: boolean;
-    /** `floor`: a system row with no document, its canon read through the floor snapshot (no Kahu reach on this face). */
+    /** `floor`: a system entry with no document, its canon read through the floor snapshot (no Kahu reach on this face). */
     canon?: string;
   }>;
   // `json=true` answers the daemon's reply verbatim; the prose view adds `composition` (a system wiki's
@@ -138,15 +138,15 @@ async function holdTheMint(slug: string, did: string): Promise<{ held: boolean; 
 }
 
 /**
- * WHAT AN INIT OVER A PARTIAL STOOD, in plain words (`status: completed`): the canon row it reused (the floor's, or the face's
- * own), the recipe row it wrote, the bags it registered, the working layer it founded. Null where it stood nothing of these.
+ * WHAT AN INIT OVER A PARTIAL STOOD, in plain words (`status: completed`): the canon entry it reused (the floor's, or the face's
+ * own), the recipe entry it wrote, the bags it registered, the working layer it founded. Null where it stood nothing of these.
  */
 export function initCompletedLine(result: Record<string, unknown>): string | null {
   if (result["status"] !== "completed") return null;
   const parts: string[] = [];
   if (result["canonReused"] === "floor") parts.push("canon reused from the floor");
   else if (result["canonReused"] === "own") parts.push("canon reused from this face's catalog");
-  if (result["recipeWritten"] === true) parts.push("recipe row written");
+  if (result["recipeWritten"] === true) parts.push("recipe entry written");
   const bags = Array.isArray(result["bagsRegistered"]) ? result["bagsRegistered"].map(String) : [];
   if (bags.length > 0) parts.push(`bags registered: ${bags.join(", ")}`);
   const bench = result["workingLayer"] as { realmId?: unknown; founded?: unknown } | undefined;
@@ -236,14 +236,14 @@ const LIVE_RETIRE_DOORS: RetireDoors = {
 
 /**
  * `lares wiki retire <slug>` — THE OWNER FACE'S UNMINT: the shell the worn face's `wiki init` laid over a slug (its catalog
- * rows, its working layer's ledger rows, its slot and Keyhive bindings) leaves, so the slug mints again cleanly under the face that
+ * entries, its working layer's ledger entries, its slot and Keyhive bindings) leaves, so the slug mints again cleanly under the face that
  * should hold it. The canon bag's document and its files stay.
  *
  * A HAND ACT: it rides a session of the worn face (or `face=N`) opened by the `cli` hand, so a seat session refuses at the
  * socket and the island refuses any ask no hand placed. `dry-run=true` reads what would leave and the record counts, writing
  * nothing; a shell holding records refuses `wiki-not-empty` unless `force=true count=<records>` names that very count.
  *
- * THE RECORD OF LEAVING STAYS: the shell's effect records (the house's residency rows) never leave with it. The vessel carries
+ * THE RECORD OF LEAVING STAYS: the shell's effect records (the house's residency entries) never leave with it. The vessel carries
  * them, verbatim, into one retirement record per slug in the face's daemon wiki working layer before it erases them, and the
  * answer names where they went; a carry that cannot land refuses `retire-carry-unlanded` with nothing erased.
  *
@@ -308,7 +308,7 @@ export async function cmdWikiRetire(args: ParsedArgs, realmDoors: RealmDoors = L
   if (dryRun) {
     emit(args, { ok: true, requestId: r.requestId, data: result, human: () => {
       console.log(`wiki: ${slug}  would retire (nothing written)`);
-      console.log(`  catalog entries:${list(result["catalogRows"]).join(", ") || "(none)"}`);
+      console.log(`  catalog entries:${list(result["catalogEntries"]).join(", ") || "(none)"}`);
       console.log(`  working layer: ${typeof result["realmId"] === "string" ? `realm ${result["realmId"].slice(0, 12)}…` : "(none stood)"}`);
       console.log(`  authored records: ${String(result["total"] ?? 0)} (${counted})`);
       const to = where(result["carryTo"]);
@@ -324,8 +324,8 @@ export async function cmdWikiRetire(args: ParsedArgs, realmDoors: RealmDoors = L
       const kept = (result["kept"] ?? {}) as { canonBag?: string; canonDoc?: string | null };
       console.log("");
       console.log(`wiki: ${slug}  status: ${result["status"]}${result["forced"] === true ? " (forced)" : ""}`);
-      console.log(`  catalog entries removed:${list(result["catalogRows"]).length}${list(result["catalogRows"]).map((t) => `\n    ${t}`).join("")}`);
-      console.log(`  ledger entries removed:${list(result["ledgerRows"]).length}${typeof result["realmId"] === "string" ? ` (realm ${result["realmId"].slice(0, 12)}…)` : ""}`);
+      console.log(`  catalog entries removed:${list(result["catalogEntries"]).length}${list(result["catalogEntries"]).map((t) => `\n    ${t}`).join("")}`);
+      console.log(`  ledger entries removed:${list(result["ledgerEntries"]).length}${typeof result["realmId"] === "string" ? ` (realm ${result["realmId"].slice(0, 12)}…)` : ""}`);
       console.log(`  slot bindings removed: ${list(result["slotBindings"]).length}`);
       console.log(`  keyhive bindings:      ${list(result["keyhiveBindings"]).length}${list(result["keyhiveBindings"]).map((t) => `\n    ${t}`).join("")}`);
       console.log(`  records destroyed:     ${result["forced"] === true ? counted : "none authored"}`);
@@ -334,7 +334,7 @@ export async function cmdWikiRetire(args: ParsedArgs, realmDoors: RealmDoors = L
       const left = list(result["leftBehind"]);
       if (left.length > 0) console.log(`  left behind:           ${left.length} effect record(s) landed after the carry and stay in the shell's documents${left.map((t) => `\n    ${t}`).join("")}`);
       console.log(`  kept:                  ${kept.canonBag ?? `bags/${slug}`} (its document and files untouched)`);
-      if (kept.canonDoc) console.log(`  canon doc kept:        ${kept.canonDoc} (a re-mint that finds a floor canon row reuses it; one that finds none mints a fresh one and leaves this one orphaned)`);
+      if (kept.canonDoc) console.log(`  canon doc kept:        ${kept.canonDoc} (a re-mint that finds a floor canon entry reuses it; one that finds none mints a fresh one and leaves this one orphaned)`);
       if (done.folder) console.log(`  folder set aside:      ${done.folder.to} (renamed, never deleted)`);
       if (done.label) console.log(`  realm label:           ${done.label.petName} keeps its pet name; its realm id reads unset until the next mint`);
       console.log(`  next: wear the face that should hold it, then \`lares wiki init ${slug}\``);

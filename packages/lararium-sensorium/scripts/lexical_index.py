@@ -72,20 +72,20 @@ class LexicalIndex:
     def search(self, query: str, get_content: Callable[[str], "str | None"], k: int = 10) -> "list[tuple[Span, str]]":
         """MATCH the lexical query → span rowids (BM25-ranked) → resolve each span's VERBATIM from content.
         The FTS holds no bytes; the exact words come from the one content source on read."""
-        rows = self._db.execute(
+        entries = self._db.execute(
             "SELECT s.cid, s.start, s.end, s.layer FROM chunks_fts f "
             "JOIN spans s ON s.rowid = f.rowid WHERE chunks_fts MATCH ? ORDER BY bm25(chunks_fts) LIMIT ?",
             (query, k),
         ).fetchall()
         out: "list[tuple[Span, str]]" = []
-        for cid, start, end, layer in rows:
+        for cid, start, end, layer in entries:
             span = Span(cid=cid, start=start, end=end, layer=layer)
             out.append((span, span.resolve(get_content)))
         return out
 
     def clear(self) -> None:
         """Drop the derived index — it rebuilds from content by re-indexing (the one-bit test). A DROP,
-        not a DELETE: a contentless FTS5 forbids row-delete, and a full drop IS the rebuild posture."""
+        not a DELETE: a contentless FTS5 forbids entry-delete, and a full drop IS the rebuild posture."""
         self._db.execute("DROP TABLE IF EXISTS chunks_fts")
         self._db.execute("DROP TABLE IF EXISTS spans")
         self._create()

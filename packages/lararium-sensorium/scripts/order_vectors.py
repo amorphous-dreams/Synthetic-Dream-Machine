@@ -13,18 +13,18 @@ def source_ordered_vectors(sensorium: str, *, require_one_source: bool = False):
         got = col.get(include=["embeddings", "metadatas"])
     except Exception as exc:  # noqa: BLE001 — a read adapter names its unavailable ground
         return [], [], f"bands-skipped: content readback ({type(exc).__name__})"
-    rows = []
+    entries = []
     for cid, embedding, meta in zip(got.get("ids", []), got.get("embeddings", []), got.get("metadatas", [])):
         if embedding is None:
             continue
         meta = meta or {}
-        rows.append((meta.get("source_file", ""), meta.get("chunk_index", 1 << 30), cid,
+        entries.append((meta.get("source_file", ""), meta.get("chunk_index", 1 << 30), cid,
                      np.asarray(embedding, dtype=float)))
-    if len(rows) < 2:
-        return [], [], f"bands-skipped: too few vectors ({len(rows)})"
-    sources = {row[0] for row in rows}
+    if len(entries) < 2:
+        return [], [], f"bands-skipped: too few vectors ({len(entries)})"
+    sources = {entry[0] for entry in entries}
     if require_one_source and len(sources) != 1:
         return [], [], ("bands-skipped: observed sequence spans "
                         f"{len(sources)} causal islands")
-    rows.sort(key=lambda row: (row[0], row[1] if row[1] is not None else 1 << 30, row[2]))
-    return [row[2] for row in rows], np.vstack([row[3] for row in rows]), f"source-order: {len(rows)} vectors"
+    entries.sort(key=lambda entry: (entry[0], entry[1] if entry[1] is not None else 1 << 30, entry[2]))
+    return [entry[2] for entry in entries], np.vstack([entry[3] for entry in entries]), f"source-order: {len(entries)} vectors"

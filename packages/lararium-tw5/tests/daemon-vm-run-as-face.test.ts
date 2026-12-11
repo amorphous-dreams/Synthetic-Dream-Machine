@@ -1,7 +1,7 @@
 /**
- * K20: main runs a face row as the session's face only once the keyholder island clears it. `runAsFace` asks the island
+ * K20: main runs a face entry as the session's face only once the keyholder island clears it. `runAsFace` asks the island
  * (`daemon:gate-verb-request`) and runs main's handler wearing the face only on a clearance; a refusal never runs the
- * row. A gate ends on the island's answer, refusal, fault or exit, by name; no clock answers for it (island.asks.wait).
+ * entry. A gate ends on the island's answer, refusal, fault or exit, by name; no clock answers for it (island.asks.wait).
  */
 import { createRequire } from "node:module";
 import { afterEach, expect, test } from "vitest";
@@ -67,7 +67,7 @@ function open(answer: (msg: { requestId: string; verb: string; requestedBy: stri
   return { core, ran, gates, exit, wake, say };
 }
 
-test("a refused gate never runs the row; CONTROL: a cleared gate runs it wearing the face, local, cleared for that presenter", async () => {
+test("a refused gate never runs the entry; CONTROL: a cleared gate runs it wearing the face, local, cleared for that presenter", async () => {
   const refused = open(() => "capability denied for routed verb \"face-row\"");
   await expect(refused.core.runAsFace({ verb: "face-row", args: { x: 1 }, worn: WORN })).rejects.toThrow(/capability denied/);
   expect(refused.ran).toEqual([]);
@@ -78,7 +78,7 @@ test("a refused gate never runs the row; CONTROL: a cleared gate runs it wearing
 });
 
 // THE EXIT EVENT (clock-sweep step 3): a worker that exits says so, and every gate waiting on it refuses at once by name.
-test("RED (clock-sweep): a worker that exits ends a waiting gate at once by name, and the row never runs", async () => {
+test("RED (clock-sweep): a worker that exits ends a waiting gate at once by name, and the entry never runs", async () => {
   const { core, ran, exit } = open(() => "silent");
   const gating = core.runAsFace({ verb: "face-row", args: {}, worn: WORN });
   await new Promise((resolve) => setTimeout(resolve, 10));

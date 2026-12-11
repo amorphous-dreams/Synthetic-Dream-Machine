@@ -71,7 +71,7 @@ describe("a folded sub-path refuses the flags it does not read", () => {
 });
 
 describe("★ each param binds by the kind its carrier states (kind/switch, or a value) ★", () => {
-  test("★ every cli carrier's arg row states its kind: kind/switch, a takes/ shape, or a seat; none rides inferred ★", () => {
+  test("★ every cli carrier's arg entry states its kind: kind/switch, a takes/ shape, or a seat; none rides inferred ★", () => {
     const afford = join(import.meta.dirname, "..", "..", "..", "bags", "lares");
     const unstated: string[] = [];
     for (const file of readdirSync(afford).filter((f) => f.endsWith(".mem") && f !== "README.mem")) {
@@ -80,6 +80,6 @@ describe("★ each param binds by the kind its carrier states (kind/switch, or a
         if (!/(^|\s)(kind\/switch|takes\/\S+|seat\/\d+)/.test(m[2]!)) unstated.push(`${file} ${m[1]}`);
       }
     }
-    expect(unstated, "state kind/switch or a takes/ shape on each row").toEqual([]);
+    expect(unstated, "state kind/switch or a takes/ shape on each entry").toEqual([]);
   });
 });

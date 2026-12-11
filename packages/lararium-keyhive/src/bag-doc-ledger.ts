@@ -14,16 +14,16 @@ export interface BagDocLedger {
 
 /**
  * What a durable registration did: each bag whose recorded Document this stand held no hand in, so a fresh Document took its
- * place (`remintBag`). Content sealed under the Document that left stays unreadable to this face. `commit` puts the rows a held
+ * place (`remintBag`). Content sealed under the Document that left stays unreadable to this face. `commit` puts the entries a held
  * registration kept back (an ordinary one put each as it registered, so its commit moves nothing).
  */
-/** `held` names each bag whose ledger row a `hold` registration keeps back until `commit`. */
+/** `held` names each bag whose ledger entry a `hold` registration keeps back until `commit`. */
 export interface DurableRegistration { readonly reminted: readonly string[]; readonly held?: readonly string[]; commit(): Promise<void> }
 
 /**
  * Register each bag on the provider, adopting the Document the ledger records where this stand holds a hand in it. `hold` (a
- * recard's stale pass) keeps every row back: the Documents it mints ride a card whose secret only the Archive after it holds, so
- * the caller commits the rows once that Archive rests, and a recard refused `archive-unrested` leaves the ledger as it stood.
+ * recard's stale pass) keeps every entry back: the Documents it mints ride a card whose secret only the Archive after it holds, so
+ * the caller commits the entries once that Archive rests, and a recard refused `archive-unrested` leaves the ledger as it stood.
  */
 export async function registerBagsDurably({ provider, bags, ledger, hold = false }: {
   provider: CapabilityProvider;

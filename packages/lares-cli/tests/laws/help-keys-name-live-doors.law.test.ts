@@ -4,7 +4,7 @@
  * Law: lar:///ha.ka.ba/lares/docs/pono/cli-test-laws#/the-laws
  */
 /**
- * THE TERMINAL'S HALF OF HELP: the shim verbs answer their own rows, an unspelled door refuses by name, and the top-level list
+ * THE TERMINAL'S HALF OF HELP: the shim verbs answer their own entries, an unspelled door refuses by name, and the top-level list
  * marks the signing verbs. Whether every carrier's door names a live command, and every command a carrier spells, rides the contact
  * walk's `help` door against the live house (lar:///engine.house.answers): the house tests its own composition.
  */
@@ -24,7 +24,7 @@ async function said(argv: string[]): Promise<{ code: number; out: string; err: s
 }
 
 describe("the per-command help, rendered by the wiki", () => {
-  test("every verb the host shim answers holds a help row: `lares help <shim verb>` reads it, never `unknown command`", async () => {
+  test("every verb the host shim answers holds a help entry: `lares help <shim verb>` reads it, never `unknown command`", async () => {
     expect([...SHIM_VERBS].sort()).toEqual(["build", "down", "found", "logs", "pulama", "rebuild", "reset", "up"]);
     // `found` stands in the CLI table too: its help reads its carrier through the wiki, as every command's does.
     expect(COMMANDS.some((c) => c.name === "found")).toBe(true);
@@ -42,9 +42,9 @@ describe("the per-command help, rendered by the wiki", () => {
     expect(r.err).toMatch(/unknown command "upp"/);
   });
 
-  test("the top-level ✍ mark says which of kahua's sub-verbs hold a key: the hand-only rows the store door names, no others", async () => {
+  test("the top-level ✍ mark says which of kahua's sub-verbs hold a key: the hand-only entries the store door names, no others", async () => {
     const kahua = COMMANDS.find((c) => c.name === "kahua")!;
-    expect([...(kahua.signsOnly ?? [])].sort()).toEqual([...KAHUA_OPERATOR_VERBS].map((row) => row.replace(/^kahua-/, "")).sort());
+    expect([...(kahua.signsOnly ?? [])].sort()).toEqual([...KAHUA_OPERATOR_VERBS].map((entry) => entry.replace(/^kahua-/, "")).sort());
     const r = await said(["help"]);
     // The door's line lists kahua's verbs (its verb table), so each signing verb wears its mark in place, and no other verb does.
     const line = r.out.split("\n").find((l) => /^\s+✍ kahua\s/.test(l));

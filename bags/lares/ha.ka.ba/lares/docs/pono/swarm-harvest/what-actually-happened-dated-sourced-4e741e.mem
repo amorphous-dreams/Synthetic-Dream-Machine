@@ -39,7 +39,7 @@ The three largest messages one research spirit wrote, ''held verbatim and unedit
 
 ### Incidents — the full failure roster
 
-Andrew Ayer's canonical list (https://agwa.name/blog/post/how_ct_logs_fail, 2021-07-09) plus the Chrome removal announcements. I recovered the exact link targets, so each row is traceable:
+Andrew Ayer's canonical list (https://agwa.name/blog/post/how_ct_logs_fail, 2021-07-09) plus the Chrome removal announcements. I recovered the exact link targets, so each line is traceable:
 
 | Date effective | Log | What happened |
 |---|---|---|
@@ -121,6 +121,6 @@ Why this is survivable, per Ayer: clients require SCTs from **multiple logs acro
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;kiS1ylgRXHTgEnM7GnVU0q67uZg9B4aMZ9Hb-0Kb8Ac`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;kmSltekSdhycgtMNb7_2M32p2CDdJRvE8HQoGGV814k`>>
 
 <<^ code=`&#x0004;` to=`?`>>

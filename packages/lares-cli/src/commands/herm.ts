@@ -5,11 +5,11 @@
  * This is a stand-up verb, NOT a fork of the boot: it spawns the SAME `main.js` the `lares vessel stand` path runs,
  * routed to `openNodeHerm` via `--recipe herm`, with the carriage relay standing when a relay port rides the
  * config (`--relay-port` / `LAR_HERM_RELAY_PORT`). Pi-deployable: a gate seed + a relay port + the http
- * FLOW-map read-face port. The relay gate rests in its own random, durable identity-home row.
+ * FLOW-map read-face port. The relay gate rests in its own random, durable identity-home entry.
  * `lares herm relay-rotate` replaces it and prints the pin hearths must adopt after restart.
  *
  * On a live stand it prints the crossroads' dial URL(s) + gate pubkey (echoed from the node's own attestation,
- * the single source of truth for the durable relay row) so the operator can hand a hearth what to dial.
+ * the single source of truth for the durable relay entry) so the operator can hand a hearth what to dial.
  */
 
 import { engineHeldByHost } from "../port-control.js";
@@ -98,7 +98,7 @@ export async function cmdHerm(args: ParsedArgs): Promise<number> {
           : `starting detached (pid ${child.pid ?? "?"}); boot ended before vessel-ready — see ${log}`;
 
     // Echo the node's OWN carriage crossroads lines (dial URLs + gate key) — the node computes the gate key from the
-    // durable row (single source of truth), so the printed pin matches the relay without a
+    // durable entry (single source of truth), so the printed pin matches the relay without a
     // second derivation here. The node logs the carriage lines AFTER it attests vessel-ready, so the read waits on the log's
     // own next milestone (`phase → daemon-ea`, logged after the banner), a fatal line or the child's exit, never a settle span.
     if (live) {

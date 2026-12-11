@@ -16,7 +16,7 @@ uri-path  = "realm.offer.signs"
 
 ! realm.offer.signs ~ offer memes toward a house-canon bag
 
-`uris` names the memes and `bag` the house-canon bag; `nexus` names the Nexus whose offer table takes the signed row. An offer grants nothing and moves no canon byte: the promotion stays a hand act at a terminal.
+`uris` names the memes and `bag` the house-canon bag; `nexus` names the Nexus whose offer table takes the signed entry. An offer grants nothing and moves no canon byte: the promotion stays a hand act at a terminal.
 
 The address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address="lar:///realm.offer.signs", args={…})`).
 
@@ -29,7 +29,7 @@ The address stands ''candidate'' until the operator reads the landing's list. Th
 ```memetic-wikitext
 <<has entity=`arg` name=`uris` params=`takes/json needs/required seat/1 as/<lar:uri…> ~ the memes offered`>>
 <<has entity=`arg` name=`bag` params=`takes/word needs/required ~ one bag`>>
-<<has entity=`arg` name=`nexus` params=`takes/word ~ the Nexus whose offer table takes the row`>>
+<<has entity=`arg` name=`nexus` params=`takes/word ~ the Nexus whose offer table takes the entry`>>
 ```
 
 <<~/ahu>>
@@ -81,6 +81,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;B7mL-S9o27q4m8QYePVSNE22meSdVfqquKmCEkPHE_g`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;a9Zsk_ZOtB7iaWT2GCevsZcoMkBDKFXdoEGbfuFeIRw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

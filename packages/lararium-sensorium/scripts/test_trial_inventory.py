@@ -15,14 +15,14 @@ def test_bounded_inventory_preserves_source_and_reports_unknowns(tmp_path):
     root = tmp_path / "native"
     root.mkdir()
     transcript = root / "session.jsonl"
-    rows = [
+    entries = [
         {"timestamp": "2026-10-06T23:59:59-07:00", "type": "user"},
         {"timestamp": "2026-10-07T00:00:00-07:00", "type": "user", "uuid": "a"},
         {"timestamp": "2026-10-13T23:59:59-07:00", "type": "assistant", "uuid": "b"},
         {"timestamp": "2026-10-14T00:00:00-07:00", "type": "assistant"},
         {"type": "summary"},
     ]
-    original = b"".join(json.dumps(row).encode() + b"\n" for row in rows) + b"{broken\n"
+    original = b"".join(json.dumps(entry).encode() + b"\n" for entry in entries) + b"{broken\n"
     transcript.write_bytes(original)
     before = transcript.stat().st_mtime_ns
     result = inventory_claude(
@@ -30,10 +30,10 @@ def test_bounded_inventory_preserves_source_and_reports_unknowns(tmp_path):
         datetime.fromisoformat("2026-10-07T00:00:00-07:00"),
         datetime.fromisoformat("2026-10-14T00:00:00-07:00"),
     )
-    assert result["counts"]["rows_selected"] == 2
-    assert result["counts"]["rows_without_event_time"] == 1
+    assert result["counts"]["entries_selected"] == 2
+    assert result["counts"]["entries_without_event_time"] == 1
     assert result["counts"]["invalid_json"] == 1
-    assert [row["uuid"] for row in result["files"][0]["selected"]] == ["a", "b"]
+    assert [entry["uuid"] for entry in result["files"][0]["selected"]] == ["a", "b"]
     assert transcript.read_bytes() == original
     assert transcript.stat().st_mtime_ns == before
 

@@ -17,7 +17,7 @@
  *   H4 — a floor whose key stays shut stands no herm working layer, and a mint refuses by name with its cure
  *   H5 — THE HERM'S WIKI PERSISTS (F4): a herm derives no floor key (`floor-unkeyed`) and still stands the herm wiki's
  *        working layer, the composition's writable top; it rests clear in the vessel replica (the one clear class sprites
- *        write); every other floor row still refuses `floor-unkeyed`
+ *        write); every other floor entry still refuses `floor-unkeyed`
  */
 import { describe, test, expect } from "vitest";
 import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
@@ -86,8 +86,8 @@ describe("★ the herm's realm stands its working layer at the place, as the dae
     const out = await h.faced.bindings(h.fingerprint, h.trace, HERM);
     expect(out.workingUrl, "the herm stands its working layer under a face no realm seats").toMatch(/^automerge:/);
     expect(out.writeSlot, "the herm's saves land in its working layer, never a face's personal layer").toBeUndefined();
-    const row = await h.daemon.get(floorSlotTitle(HERM, "working"));
-    expect(tiddlerText(row), "the place's floor registry names the herm's working document").toBe(out.workingUrl);
+    const entry = await h.daemon.get(floorSlotTitle(HERM, "working"));
+    expect(tiddlerText(entry), "the place's floor registry names the herm's working document").toBe(out.workingUrl);
     expect(h.order, "named to the vessel's sealed map as the vessel's own, before its first byte")
       .toContain(`floor:${HERM}:working:${out.workingUrl!.replace(/^automerge:/, "")}`);
     expect(await h.faced.writeSlot(HERM)).toBe("working");
@@ -113,7 +113,7 @@ describe("★ the herm's realm stands its working layer at the place, as the dae
     const at = await h.faceless.bindings(h.fingerprint, h.trace, HERM);
     const lifted = await h.faced.liftFloor();
     expect(lifted.moved).not.toContain(floorSlotTitle(HERM, "working"));
-    expect(tiddlerText(await h.daemon.get(floorSlotTitle(HERM, "working"))), "the floor row stays").toBe(at.workingUrl);
+    expect(tiddlerText(await h.daemon.get(floorSlotTitle(HERM, "working"))), "the floor entry stays").toBe(at.workingUrl);
     expect((await h.faced.bindings(h.fingerprint, h.trace, HERM)).workingUrl).toBe(at.workingUrl);
     expect(ledgerWorkingLayers(h.ledger.doc())).toEqual([]);
     await h.done();
@@ -129,12 +129,12 @@ describe("★ the herm's realm stands its working layer at the place, as the dae
     await h.done();
   });
 
-  test("RED H5 — a herm (floor-unkeyed) stands the herm wiki's working layer and writes it; every other floor row still refuses", async () => {
+  test("RED H5 — a herm (floor-unkeyed) stands the herm wiki's working layer and writes it; every other floor entry still refuses", async () => {
     const h = await house({ floorKey: FLOOR_UNKEYED });
     const at = await h.faceless.bindings(h.fingerprint, h.trace, HERM);
     expect(at.workingUrl, "the herm composition's writable top stands").not.toBeNull();
     expect(await h.faceless.writeSlot(HERM)).toBe("working");
-    expect(tiddlerText(await h.daemon.get(floorSlotTitle(HERM, "working"))), "the row names the clear document").toBe(at.workingUrl);
+    expect(tiddlerText(await h.daemon.get(floorSlotTitle(HERM, "working"))), "the entry names the clear document").toBe(at.workingUrl);
     // a second stand reads the same document: it persists, never re-minted
     expect((await h.faceless.bindings(h.fingerprint, h.trace, HERM)).workingUrl).toBe(at.workingUrl);
     // CONTROL: every other wiki's floor slot still refuses on a herm

@@ -663,7 +663,7 @@ export function readCarrierAnswer(carriers: unknown): CarrierAnswer {
 }
 
 /** A wave under this many carriers answers with every row whole. It never exceeds the outcome's audit cap
- *  (`AUDIT_ARRAY_CAP`, `@lararium/tw5` `verb-vm.ts`); `tests/ingest-settles-every-row.test.ts` welds the two. */
+ *  (`AUDIT_ARRAY_CAP`, `@lararium/tw5` `verb-vm.ts`); `tests/ingest-settles-every-entry.test.ts` welds the two. */
 export const INGEST_PAGE = 32;
 
 /** One refused or conflicting carrier, as a person reads it: where, what the island decided, and why. */

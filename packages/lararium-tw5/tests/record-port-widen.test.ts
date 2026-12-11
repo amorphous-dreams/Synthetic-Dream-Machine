@@ -10,7 +10,7 @@ async function standing(width: "skinny" | "full") {
   return r;
 }
 
-describe("a port:widen row widens an open port in place", () => {
+describe("a port:widen entry widens an open port in place", () => {
   test("skinny to full posts a fresh snapshot on the same portId with the omitted body; no reset, no gone", async () => {
     const r = await standing("skinny");
     expect(ofType(r.messages, "port:snapshot")[0]?.records[0]?.omitted).toContain("text");

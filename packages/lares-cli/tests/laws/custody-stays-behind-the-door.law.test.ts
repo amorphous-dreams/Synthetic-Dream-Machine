@@ -4,7 +4,7 @@
  * Inputs: every module under `packages/lares-cli/src` (the live source tree, walked whole), read through
  * an AST against doors derived from the carrier table and the custody modules (no list kept here); for
  * disclosure, a locked listing per output mode. Seeds: the five planted roads a custody write takes
- * (flat-row file, seat door, computed fs name, holder method, writer function) and the private-label
+ * (flat-entry file, seat door, computed fs name, holder method, writer function) and the private-label
  * listing the locked-list bug left. Control: each planted source reads red, a clean source reads clean,
  * and an unlocked listing shows the label the locked one withholds.
  * FOUNDS A VESSEL (hearth, scratch LAR_ROOT) in the disclosure block alone.
@@ -137,7 +137,7 @@ function interfaceMethods(path: string, name: string): string[] {
 
 // ── derived from the custody modules ──────────────────────────────────────────────────────────────
 
-/** The `CustodyHolder` methods that change a row at rest. */
+/** The `CustodyHolder` methods that change an entry at rest. */
 const HOLDER_WRITES = interfaceMethods(join(NODE_SRC, "custody-holder.ts"), "CustodyHolder").filter((m) => /^(write|update|remove)/.test(m));
 /** The custody seat's exported functions that call one. */
 const SEAT_DOORS = exportedReaching(parseFile(join(NODE_SRC, "custody-seat.ts")), new Set(HOLDER_WRITES));
@@ -148,8 +148,8 @@ const WRITE_DOORS: ReadonlySet<string> = new Set([...HOLDER_WRITES, ...SEAT_DOOR
 
 // ── derived from the carrier table ────────────────────────────────────────────────────────────────
 
-// The holder's own label row (face-owner) is written by the holder alone, and no command can name it.
-const SEALED_ROWS = carrierTable().filter((r) => (r.custody === "hot" || r.custody === "cold" || r.custody === "face-hot" || r.custody === "face-cold") && !r.writer.startsWith("custody-holder"));
+// The holder's own label entry (face-owner) is written by the holder alone, and no command can name it.
+const SEALED_RECORDS = carrierTable().filter((r) => (r.custody === "hot" || r.custody === "cold" || r.custody === "face-hot" || r.custody === "face-cold") && !r.writer.startsWith("custody-holder"));
 
 /** The literal runs a matcher's source spells, with every regex construct read as a break. */
 function literalsOf(source: string): string[] {
@@ -175,29 +175,29 @@ function literalsOf(source: string): string[] {
   return out;
 }
 
-/** How a source names one row: its subtree as a whole path segment, or the literal its file name's matcher spells. */
-type RowName = { readonly segment: string } | { readonly literal: string };
-function rowName(row: (typeof SEALED_ROWS)[number]): RowName | null {
-  // A face row rests at faces/<fcid>/<file>: the file's own matcher names it, never the shared `faces` directory.
-  if (row.under !== "" && row.faceRecord === undefined) return { segment: row.under };
+/** How a source names one entry: its subtree as a whole path segment, or the literal its file name's matcher spells. */
+type EntryName = { readonly segment: string } | { readonly literal: string };
+function entryName(entry: (typeof SEALED_RECORDS)[number]): EntryName | null {
+  // A face entry rests at faces/<fcid>/<file>: the file's own matcher names it, never the shared `faces` directory.
+  if (entry.under !== "" && entry.faceRecord === undefined) return { segment: entry.under };
   // The longest literal the matcher spells names the file; a short run (`h`, `json`) names nothing by itself.
-  const longest = literalsOf(row.faceRecord ? row.faceRecord.inner.source.replace(/^\^\(\?:/, "").replace(/\)\$$/, "") : row.match.source).sort((a, b) => b.length - a.length)[0] ?? "";
-  return longest.replace(/[.\-_]/g, "").length >= (row.faceRecord ? 4 : 6) ? { literal: longest } : null;
+  const longest = literalsOf(entry.faceRecord ? entry.faceRecord.inner.source.replace(/^\^\(\?:/, "").replace(/\)\$$/, "") : entry.match.source).sort((a, b) => b.length - a.length)[0] ?? "";
+  return longest.replace(/[.\-_]/g, "").length >= (entry.faceRecord ? 4 : 6) ? { literal: longest } : null;
 }
-/** Whether one spelled string names the row: the subtree as a path segment of it, or the file's literal inside it. */
-function names(name: RowName, spelled: string): boolean {
+/** Whether one spelled string names the entry: the subtree as a path segment of it, or the file's literal inside it. */
+function names(name: EntryName, spelled: string): boolean {
   return "segment" in name ? spelled.split(/[\\/]/).includes(name.segment) : spelled.includes(name.literal);
 }
-const spell = (name: RowName): string => ("segment" in name ? name.segment : name.literal);
+const spell = (name: EntryName): string => ("segment" in name ? name.segment : name.literal);
 
-/** The node module a row's `writer` column names: its first word, when a module of that name stands. */
-function writerModule(row: (typeof SEALED_ROWS)[number]): string | null {
-  const word = /^[a-z0-9-]+/.exec(row.writer)?.[0] ?? "";
+/** The node module an entry's `writer` column names: its first word, when a module of that name stands. */
+function writerModule(entry: (typeof SEALED_RECORDS)[number]): string | null {
+  const word = /^[a-z0-9-]+/.exec(entry.writer)?.[0] ?? "";
   const path = join(NODE_SRC, `${word}.ts`);
   try { return statSync(path).isFile() ? path : null; } catch { return null; }
 }
 
-const WRITER_MODULES = [...new Set(SEALED_ROWS.map(writerModule).filter((p): p is string => p !== null))].sort();
+const WRITER_MODULES = [...new Set(SEALED_RECORDS.map(writerModule).filter((p): p is string => p !== null))].sort();
 const WRITER_FUNCTIONS = new Map(WRITER_MODULES.map((path) => [path, exportedReaching(parseFile(path), WRITE_DOORS)] as const));
 const EVERY_WRITER_FUNCTION: ReadonlySet<string> = new Set([...WRITER_FUNCTIONS.values()].flat());
 
@@ -208,11 +208,11 @@ const FS_WRITES: ReadonlySet<string> = new Set([
   "writeFile", "appendFile", "rm", "rename", "unlink", "copyFile", "truncate", "atomicWriteFileSync",
 ]);
 
-/** The rows a source names in code beside a file-system write of its own. */
-function rowsWrittenBeside(program: AstNode, rows: readonly (typeof SEALED_ROWS)[number][]): string[] {
+/** The entries a source names in code beside a file-system write of its own. */
+function entriesWrittenBeside(program: AstNode, entries: readonly (typeof SEALED_RECORDS)[number][]): string[] {
   if (![...FS_WRITES].some((w) => calledNames(program).has(w))) return [];
   const spelled = spelledStrings(program);
-  return rows.filter((row) => { const name = rowName(row); return name !== null && spelled.some((str) => names(name, str)); }).map((row) => row.row);
+  return entries.filter((entry) => { const name = entryName(entry); return name !== null && spelled.some((str) => names(name, str)); }).map((entry) => entry.record);
 }
 
 /** Why one command source breaks the law; empty when it holds. */
@@ -223,7 +223,7 @@ function violations(text: string): string[] {
   const out: string[] = [];
   for (const door of WRITE_DOORS) if (calls.has(door)) out.push(`C1 calls the write door ${door}`);
   for (const fn of EVERY_WRITER_FUNCTION) if (named.has(fn)) out.push(`C2 names the writer function ${fn}`);
-  for (const row of rowsWrittenBeside(program, SEALED_ROWS)) out.push(`C3 names the row ${row} beside a file-system write`);
+  for (const entry of entriesWrittenBeside(program, SEALED_RECORDS)) out.push(`C3 names the entry ${entry} beside a file-system write`);
   return out;
 }
 
@@ -235,37 +235,37 @@ describe("L12 · custody writes stay behind the sealed door", () => {
     expect(files.length).toBeGreaterThan(50);
   });
 
-  test("K1 — the instrument sees: every sealed row yields a name, every writer module a writer function, and the doors hold the seat's own", () => {
-    expect(SEALED_ROWS.length).toBeGreaterThan(20);
-    expect(SEALED_ROWS.filter((r) => rowName(r) === null).map((r) => r.row)).toEqual([]);
+  test("K1 — the instrument sees: every sealed record yields a name, every writer module a writer function, and the doors hold the seat's own", () => {
+    expect(SEALED_RECORDS.length).toBeGreaterThan(20);
+    expect(SEALED_RECORDS.filter((r) => entryName(r) === null).map((r) => r.record)).toEqual([]);
     expect(HOLDER_WRITES.length).toBeGreaterThanOrEqual(3);
     expect(SEAT_DOORS.length).toBeGreaterThanOrEqual(HOLDER_WRITES.length);
     for (const door of SEAT_DOORS) expect(door).toMatch(/CustodyRecord$/);
     expect(SEALED_WRITER_DOORS.length).toBeGreaterThanOrEqual(3);
     expect(WRITER_MODULES.length).toBeGreaterThan(8);
     expect([...WRITER_FUNCTIONS].filter(([, fns]) => fns.length === 0).map(([path]) => relative(NODE_SRC, path))).toEqual([]);
-    // The seat's own module never reads as a row's writer: a writer module seals through it.
+    // The seat's own module never reads as an entry's writer: a writer module seals through it.
     expect(WRITER_MODULES.map((p) => relative(NODE_SRC, p))).not.toContain("custody-seat.ts");
   });
 
-  test.each(files.map((f) => [relative(CLI_SRC, f), f] as const))("%s writes no custody row outside the door", (_rel, path) => {
+  test.each(files.map((f) => [relative(CLI_SRC, f), f] as const))("%s writes no custody record outside the door", (_rel, path) => {
     expect(violations(readFileSync(path, "utf8"))).toEqual([]);
   });
 
-  describe("CONTROL: a planted source that writes a row reads red, by each road", () => {
-    const flat = SEALED_ROWS.find((r) => r.row === "enroll-pending")!;
+  describe("CONTROL: a planted source that writes an entry reads red, by each road", () => {
+    const flat = SEALED_RECORDS.find((r) => r.record === "enroll-pending")!;
     const seatDoor = SEAT_DOORS[0]!;
     const writerFn = [...EVERY_WRITER_FUNCTION][0]!;
     const planted: Array<[string, string, RegExp]> = [
-      ["a flat row's file beside a fs write",
-        `import { writeFileSync } from "node:fs";\nimport { join } from "node:path";\nexport function f(home: string): void { writeFileSync(join(home, "${spell(rowName(flat)!)}"), "[]"); }\n`,
-        /^C3 names the row enroll-pending/],
+      ["a flat entry's file beside a fs write",
+        `import { writeFileSync } from "node:fs";\nimport { join } from "node:path";\nexport function f(home: string): void { writeFileSync(join(home, "${spell(entryName(flat)!)}"), "[]"); }\n`,
+        /^C3 names the entry enroll-pending/],
       ["a seat door call",
         `import { ${seatDoor} } from "@lararium/node";\nexport async function f(): Promise<void> { await (${seatDoor} as (...a: unknown[]) => Promise<unknown>)("identity", "x", new Uint8Array()); }\n`,
         new RegExp(`^C1 calls the write door ${seatDoor}$`)],
       ["a computed fs name",
-        `import * as fs from "node:fs";\nimport { join } from "node:path";\nexport function f(home: string): void { fs["writeFileSync"](join(home, "${spell(rowName(flat)!)}"), "[]"); }\n`,
-        /^C3 names the row enroll-pending/],
+        `import * as fs from "node:fs";\nimport { join } from "node:path";\nexport function f(home: string): void { fs["writeFileSync"](join(home, "${spell(entryName(flat)!)}"), "[]"); }\n`,
+        /^C3 names the entry enroll-pending/],
       ["a holder method call",
         `export async function f(holder: { ${HOLDER_WRITES[0]}: (...a: unknown[]) => Promise<void> }): Promise<void> { await holder.${HOLDER_WRITES[0]}("identity", "x", new Uint8Array()); }\n`,
         new RegExp(`^C1 calls the write door ${HOLDER_WRITES[0]}$`)],
@@ -277,8 +277,8 @@ describe("L12 · custody writes stay behind the sealed door", () => {
       const found = violations(source);
       expect(found.some((v) => reads.test(v)), `${what}: ${found.join(" · ")}`).toBe(true);
     });
-    test("a source that names a row in a comment and asks through acts reads clean", () => {
-      const clean = `// the crossing rests in ${spell(rowName(flat)!)}, behind the custody door\nimport { writeFileSync } from "node:fs";\nimport { sealedAct } from "../sealed-act-door.js";\nexport async function f(out: string): Promise<void> { writeFileSync(out, JSON.stringify(await sealedAct("crossing.state"))); }\n`;
+    test("a source that names an entry in a comment and asks through acts reads clean", () => {
+      const clean = `// the crossing rests in ${spell(entryName(flat)!)}, behind the custody door\nimport { writeFileSync } from "node:fs";\nimport { sealedAct } from "../sealed-act-door.js";\nexport async function f(out: string): Promise<void> { writeFileSync(out, JSON.stringify(await sealedAct("crossing.state"))); }\n`;
       expect(violations(clean)).toEqual([]);
     });
     test("a planted file on disk reads red through the same walk", () => {
@@ -292,15 +292,15 @@ describe("L12 · custody writes stay behind the sealed door", () => {
     });
   });
 
-  test("K3 — a row whose writer column names no node module stands unwritten by every package's source", () => {
-    const unwritten = SEALED_ROWS.filter((r) => writerModule(r) === null);
+  test("K3 — an entry whose writer column names no node module stands unwritten by every package's source", () => {
+    const unwritten = SEALED_RECORDS.filter((r) => writerModule(r) === null);
     const sources = readdirSync(PACKAGES).map((pkg) => join(PACKAGES, pkg, "src")).filter((dir) => { try { return statSync(dir).isDirectory(); } catch { return false; } }).flatMap(sourceFiles);
     expect(sources.length).toBeGreaterThan(300);
     const found: string[] = [];
     for (const path of sources) {
       const text = readFileSync(path, "utf8");
-      if (!unwritten.some((r) => { const name = rowName(r); return name !== null && text.includes(spell(name)); })) continue;
-      for (const row of rowsWrittenBeside(parse(text), unwritten)) found.push(`${relative(PACKAGES, path)}: names the row ${row} beside a file-system write`);
+      if (!unwritten.some((r) => { const name = entryName(r); return name !== null && text.includes(spell(name)); })) continue;
+      for (const entry of entriesWrittenBeside(parse(text), unwritten)) found.push(`${relative(PACKAGES, path)}: names the entry ${entry} beside a file-system write`);
     }
     expect(found).toEqual([]);
   });

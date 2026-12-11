@@ -34,14 +34,14 @@ type StorageKey = string[];
 type Chunk = { key: StorageKey; data: Uint8Array | undefined };
 
 class DiskStore implements StorageAdapterInterface {
-  readonly rows = new Map<string, { key: StorageKey; data: Uint8Array }>();
-  async load(key: StorageKey) { return this.rows.get(key.join("\u0000"))?.data; }
-  async save(key: StorageKey, data: Uint8Array) { this.rows.set(key.join("\u0000"), { key: [...key], data: Uint8Array.from(data) }); }
-  async remove(key: StorageKey) { this.rows.delete(key.join("\u0000")); }
-  async loadRange(prefix: StorageKey): Promise<Chunk[]> { return [...this.rows.values()].filter((r) => prefix.every((p, i) => r.key[i] === p)); }
-  async removeRange(prefix: StorageKey) { for (const [name, r] of [...this.rows]) if (prefix.every((p, i) => r.key[i] === p)) this.rows.delete(name); }
+  readonly entries = new Map<string, { key: StorageKey; data: Uint8Array }>();
+  async load(key: StorageKey) { return this.entries.get(key.join("\u0000"))?.data; }
+  async save(key: StorageKey, data: Uint8Array) { this.entries.set(key.join("\u0000"), { key: [...key], data: Uint8Array.from(data) }); }
+  async remove(key: StorageKey) { this.entries.delete(key.join("\u0000")); }
+  async loadRange(prefix: StorageKey): Promise<Chunk[]> { return [...this.entries.values()].filter((r) => prefix.every((p, i) => r.key[i] === p)); }
+  async removeRange(prefix: StorageKey) { for (const [name, r] of [...this.entries]) if (prefix.every((p, i) => r.key[i] === p)) this.entries.delete(name); }
   /** The bytes a process killed this instant keeps. */
-  killedNow(): DiskStore { const kept = new DiskStore(); for (const [name, r] of this.rows) kept.rows.set(name, { key: [...r.key], data: Uint8Array.from(r.data) }); return kept; }
+  killedNow(): DiskStore { const kept = new DiskStore(); for (const [name, r] of this.entries) kept.entries.set(name, { key: [...r.key], data: Uint8Array.from(r.data) }); return kept; }
 }
 
 const FACE = "persona-group-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";

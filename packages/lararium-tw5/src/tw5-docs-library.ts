@@ -67,10 +67,10 @@ export function tw5LibraryBag(slug: string): string {
 type Pack = Readonly<Record<string, LarTiddlerRecord>>;
 const packed = new Map<string, Promise<Pack>>();
 
-function rowsOf(json: string): Pack {
-  const rows: Record<string, LarTiddlerRecord> = Object.create(null) as Record<string, LarTiddlerRecord>;
-  for (const fields of JSON.parse(json) as Array<Record<string, string> & { title: string }>) rows[fields.title] = { tiddler: fields };
-  return Object.freeze(rows);
+function entriesOf(json: string): Pack {
+  const entries: Record<string, LarTiddlerRecord> = Object.create(null) as Record<string, LarTiddlerRecord>;
+  for (const fields of JSON.parse(json) as Array<Record<string, string> & { title: string }>) entries[fields.title] = { tiddler: fields };
+  return Object.freeze(entries);
 }
 
 /** A library's records by title, loaded once on the first ask: `bag` names the library (the tw5.com edition by default). */
@@ -78,7 +78,7 @@ export function tw5DocsRecords(bag: string = TW5_DOCS_BAG): Promise<Pack> {
   let pack = packed.get(bag);
   if (pack === undefined) {
     pack = import("./tw5-docs.generated.js")
-      .then((generated) => rowsOf(bag === TW5_DEV_BAG ? generated.TW5_DEV_PACK : generated.TW5_DOCS_PACK))
+      .then((generated) => entriesOf(bag === TW5_DEV_BAG ? generated.TW5_DEV_PACK : generated.TW5_DOCS_PACK))
       .catch((error: unknown) => { packed.delete(bag); throw error; });
     packed.set(bag, pack);
   }

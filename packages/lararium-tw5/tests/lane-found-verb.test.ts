@@ -27,8 +27,8 @@ async function standing() {
   return { repo, store };
 }
 
-describe('the founding ground over a bag store sets the row into the shrine', () => {
-  it('lands the course and the shrine family as one change, the row standing in the work slot', async () => {
+describe('the founding ground over a bag store sets the entry into the shrine', () => {
+  it('lands the course and the shrine family as one change, the entry standing in the work slot', async () => {
     const { repo, store } = await standing();
     const a = await foundLane(storeGroundOf(store as unknown as FoundingStore, WORKING_BAG, origin), { slug: 'alpha', lead: 'A.' });
     expect(a).toMatchObject({ decision: 'founded', work: workSlotOf('alpha'), created: true });

@@ -14,7 +14,7 @@ export interface SpiritRow { readonly title: string; readonly fields: Readonly<R
 export const LINEAGE_FIELDS = ["title", "landed", "parent", "depth", "instance", "record-base"] as const;
 /** Rows a filter answers with fields: each title beside the fields it asked. */
 export function rowsOf(out: Record<string, unknown>): SpiritRow[] {
-  const rows = Array.isArray(out["rows"]) ? (out["rows"] as Array<{ title?: string; fields?: Record<string, string> }>) : [];
+  const rows = Array.isArray(out["entries"]) ? (out["entries"] as Array<{ title?: string; fields?: Record<string, string> }>) : [];
   return rows.map((r) => ({ title: String(r.title ?? r.fields?.["title"] ?? ""), fields: r.fields ?? {} }));
 }
 /** The titles a filter answers. */
@@ -61,7 +61,7 @@ export const attentionTitles = (body: string): string[] =>
   [...new Set([...body.matchAll(/lar:\/\/\/[^\s`'")\]<>·,]+/g)].map((m) => m[0].replace(/[.;:]+$/, "")))].slice(0, ATTENTION_TITLES);
 /** The attention unfold: each title beside the description a filter read answered. */
 export function attentionLines(titles: readonly string[], listed: Record<string, unknown>): string {
-  const rows = Array.isArray(listed["rows"]) ? (listed["rows"] as Array<{ title?: string; fields?: Record<string, string> }>) : [];
+  const rows = Array.isArray(listed["entries"]) ? (listed["entries"] as Array<{ title?: string; fields?: Record<string, string> }>) : [];
   const described = new Map(rows.map((r) => [String(r.title ?? r.fields?.["title"] ?? ""), String(r.fields?.["description"] ?? "")]));
   return [`The titles #/attention names:`, ...titles.map((t) => `${t}${described.get(t) ? ` — ${described.get(t)!.slice(0, 160)}` : described.has(t) ? "" : " (unread here)"}`)].join("\n");
 }

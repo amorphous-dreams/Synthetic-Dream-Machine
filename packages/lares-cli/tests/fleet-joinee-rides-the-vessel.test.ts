@@ -1,6 +1,6 @@
 /**
  * THE JOINEE'S ACTS RIDE ITS OWN VESSEL. `lares fleet join request|land|abandon` mint and land the joining face's keys under the
- * vessel key, and no command opens that key in its own process: each act rides the store door's row into the standing, unlocked
+ * vessel key, and no command opens that key in its own process: each act rides the store door's entry into the standing, unlocked
  * vessel, a vessel that does not stand refuses `vessel-absent` before anything is asked, and a locked one refuses by its name.
  * A request whose face custody needs a route asks it only when the vessel names `face-route-absent`, parks it over the custody
  * door, and runs once more under that ref.
@@ -71,7 +71,7 @@ describe("the joinee's fleet acts ride its own vessel", () => {
     vi.spyOn(process.stdout, "write").mockImplementation(() => true);
   });
 
-  test("request, land and abandon each ride their store door row, and no runner runs in this process", async () => {
+  test("request, land and abandon each ride their store door entry, and no runner runs in this process", async () => {
     expect(await run("request", "offer.json")).toBe(0);
     expect(await run("land", "answer.json")).toBe(0);
     expect(await run("abandon")).toBe(0);

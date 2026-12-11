@@ -163,7 +163,7 @@ describe("lares meme promote — the crossing moves residency, and the address h
       const charter = heldCharter({ keys: [chair], threshold: 1, successors: { keys: [await chairKey(0, 1)], threshold: 1 } });
       writeNexusDoc(larSealHome(), charter.doc());
       const approvalFile = join(root, "approval.json");
-      expect(COMMANDS.find((row) => row.name === "nexus")).toBeDefined();
+      expect(COMMANDS.find((entry) => entry.name === "nexus")).toBeDefined();
       expect(await dispatch(["nexus", "approve", "open", join(root, SUBJECT_REL), "purpose=canon promotion", "surface=crossroads", "class=high-impact", `out=${approvalFile}`])).toBe(0);
       const approval = JSON.parse(readFileSync(approvalFile, "utf8"));
       const crossroads = "lar:///ha.ka.ba/bags/crossroads";

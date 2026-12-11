@@ -32,7 +32,7 @@ uri-path  = "ha.ka.ba/lararium/mesh/epoch-binding-surfaces"
 ''The engine CID binds to an epoch, and four more surfaces do too'' (operator, 2026-08-08). Five surfaces
 bind, they bind to ''different things'', and only one of them moves when a runtime dependency does.
 
-''This meme measures rather than reasons.'' Every row below reads off the code or a build artifact, because
+''This meme measures rather than reasons.'' Every line below reads off the code or a build artifact, because
 a wrong answer here reads identically to a right one until a founding breaks.
 
 <<~/ahu>>
@@ -251,6 +251,6 @@ count as acts, never upgrades''.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;kuzbHiG4mm4xxPu1CvM5MiJpacK60LuefsdUcSa1QRw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;SvojFCjqVy4r9DUM3BC6UIQq0Bxd19RCUAQfEDysabk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -10,7 +10,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { EXIT, Ledger, exitOf, read, tend, undo, type External, type Item, type Row } from "../src/reality-tunnel/engine.js";
+import { EXIT, Ledger, exitOf, read, tend, undo, type External, type Item, type Entry } from "../src/reality-tunnel/engine.js";
 import { windowsProfile } from "../src/reality-tunnel/homes.js";
 import { radiusLock } from "../src/reality-tunnel/lock.js";
 import { briefLine, cmdTunnelDoor, externalLines, indexReader, itemsFor, liftedLines } from "../src/commands/tunnel-door.js";
@@ -91,7 +91,7 @@ describe("pointer lines and prose", () => {
 describe("the memory pointer heads its files", () => {
   const PTR = "**Memory lives in the Lararium.** points at the stages.";
   const IMP = "@.claude/noosphere-boot";
-  it("a head-import row names the pointer first and the import second; a lower copy moves up, and a second pass moves no byte", () => {
+  it("a head-import entry names the pointer first and the import second; a lower copy moves up, and a second pass moves no byte", () => {
     const t = headLine(IMP, IMP + "\n", PTR);
     expect(t(null)).toBe(`${PTR}\n\n${IMP}\n`);
     const got = t(`${IMP}\n\n## Mine\n${PTR}\n- rule\n`)!;
@@ -107,7 +107,7 @@ describe("the memory pointer heads its files", () => {
     expect(t(got)).toBe(got);
     expect(t(`${mine}${PTR}\n`)).toBe(`${PTR}\n\n${mine.replace(/\n$/, "")}\n`);
   });
-  it("the home row seats MEMORY.md under the project slug of the main clone, and reads absent where the project holds no memory folder", async () => {
+  it("the home entry seats MEMORY.md under the project slug of the main clone, and reads absent where the project holds no memory folder", async () => {
     const root = clone();
     const native = mkdtempSync(join(dir, "home-"));
     mkdirSync(join(native, ".claude"), { recursive: true });
@@ -126,9 +126,9 @@ describe("the memory pointer heads its files", () => {
   });
 });
 
-describe("a seedless file keeps the one line its row names", () => {
+describe("a seedless file keeps the one line its entry names", () => {
   const LINE = "- hand back with `lares spirit hum <pet> file=-`";
-  it("an absent file takes the render, or the line alone where the row renders none", () => {
+  it("an absent file takes the render, or the line alone where the entry renders none", () => {
     expect(seedless("## Surface\n\n" + LINE + "\n", LINE)(null)).toBe("## Surface\n\n" + LINE + "\n");
     expect(seedless("## Surface\n", LINE)(null)).toBe("## Surface\n" + LINE + "\n");
     expect(seedless(undefined, LINE)(null)).toBe(LINE + "\n");
@@ -143,7 +143,7 @@ describe("a seedless file keeps the one line its row names", () => {
     const quoted = "note: " + LINE + " (quoted)\n";
     expect(seedless(undefined, LINE)(quoted)).toBe(quoted + LINE + "\n");
   });
-  it("a pointer lifts and the line lands in one pass; a row naming no line reads as before", () => {
+  it("a pointer lifts and the line lands in one pass; an entry naming no line reads as before", () => {
     expect(seedless(undefined, LINE)("-> [noosphere-boot.mem](x)\n")).toBe(LINE + "\n");
     expect(seedless(undefined, LINE)("## Mine\n-> [noosphere-boot.mem](x)\n")).toBe("## Mine\n" + LINE + "\n");
     expect(seedless()("## Mine\n")).toBe("## Mine\n");
@@ -152,21 +152,21 @@ describe("a seedless file keeps the one line its row names", () => {
 });
 
 describe("every fire reads the one return door (lar:///ha.ka.ba/lares/cli/reality-tunnel#/the-return-door)", () => {
-  const row = (id: string) => [...declared(REPO).repo, ...declared(REPO).home].find((s) => s.id === id)!;
+  const entry = (id: string) => [...declared(REPO).repo, ...declared(REPO).home].find((s) => s.id === id)!;
   const DOOR = "lares spirit hum <pet> file=-";
 
   it("the carrier names the return line where Copilot and Codex read, and the hook that runs it for Claude", async () => {
     // The hooks ship as plain .mjs a harness runs unbuilt; the weld loads the module itself.
     const core = (await import(new URL("../.claude-plugin/hooks/lares-spirit-core.mjs", import.meta.url).href)) as { FILING: { verb: string } };
     expect(DOOR).toContain(`lares spirit ${core.FILING.verb} `);
-    expect(row("copilot.github-seedless")).toMatchObject({ host: "copilot", kind: "seedless", file: ".github/copilot-instructions.md" });
-    expect(row("codex.home-seedless")).toMatchObject({ host: "codex", kind: "seedless", file: ".codex/AGENTS.md" });
-    for (const id of ["copilot.github-seedless", "codex.home-seedless"]) expect(String(row(id)["line"])).toContain(DOOR);
-    expect(String(row("copilot.github-seedless")["render"]).split("\n")).toContain(row("copilot.github-seedless")["line"]);
-    expect(row("claude.handback-hook")).toMatchObject({ event: "PostToolUse", matcher: "SubagentHandback" });
-    expect(String(row("claude.handback-hook").what)).toContain("lares spirit hum <pet> file=-");
+    expect(entry("copilot.github-seedless")).toMatchObject({ host: "copilot", kind: "seedless", file: ".github/copilot-instructions.md" });
+    expect(entry("codex.home-seedless")).toMatchObject({ host: "codex", kind: "seedless", file: ".codex/AGENTS.md" });
+    for (const id of ["copilot.github-seedless", "codex.home-seedless"]) expect(String(entry(id)["line"])).toContain(DOOR);
+    expect(String(entry("copilot.github-seedless")["render"]).split("\n")).toContain(entry("copilot.github-seedless")["line"]);
+    expect(entry("claude.handback-hook")).toMatchObject({ event: "PostToolUse", matcher: "SubagentHandback" });
+    expect(String(entry("claude.handback-hook").what)).toContain("lares spirit hum <pet> file=-");
     // AGENTS.md stays seedless and thin: Copilot's own file carries the line, and Codex never reads AGENTS.md inside the clone.
-    expect(row("agents.seedless")["line"]).toBeUndefined();
+    expect(entry("agents.seedless")["line"]).toBeUndefined();
   });
 
   it("the checkout: a bare clone's tend writes Copilot's file holding the line; a file a hand wrote gains it and keeps its own lines", async () => {
@@ -174,11 +174,11 @@ describe("every fire reads the one return door (lar:///ha.ka.ba/lares/cli/realit
     const l = ledger();
     await tend(repoItems(root), l);
     const at = join(root, ".github/copilot-instructions.md");
-    expect(readFileSync(at, "utf8").split("\n")).toContain(row("copilot.github-seedless")["line"]);
+    expect(readFileSync(at, "utf8").split("\n")).toContain(entry("copilot.github-seedless")["line"]);
     writeFileSync(at, "## Copilot\n\n- my own rule\n");
     expect(read(repoItems(root), l).find((x) => x.id === "copilot.github-seedless")!.state).toBe("drift");
     await tend(repoItems(root), l);
-    expect(readFileSync(at, "utf8")).toBe(`## Copilot\n\n- my own rule\n${String(row("copilot.github-seedless")["line"])}\n`);
+    expect(readFileSync(at, "utf8")).toBe(`## Copilot\n\n- my own rule\n${String(entry("copilot.github-seedless")["line"])}\n`);
     expect((await tend(repoItems(root), l)).wrote).toEqual([]);
   });
 
@@ -192,7 +192,7 @@ describe("every fire reads the one return door (lar:///ha.ka.ba/lares/cli/realit
     const items = () => homeItems({ repo: root, homes: { native, windows: null }, mcp: MCP, claudeCli: false });
     expect(read(items(), l).find((x) => x.id === "codex.home-seedless")!.state).toBe("drift");
     await tend(items(), l);
-    expect(readFileSync(join(native, ".codex/AGENTS.md"), "utf8")).toBe(`my own Codex notes\n${String(row("codex.home-seedless")["line"])}\n`);
+    expect(readFileSync(join(native, ".codex/AGENTS.md"), "utf8")).toBe(`my own Codex notes\n${String(entry("codex.home-seedless")["line"])}\n`);
     expect(read(items(), l).find((x) => x.id === "codex.home-seedless")!.state).toBe("aligned");
     await tend(homeItems({ repo: root, homes: { native: bare, windows: null }, mcp: MCP, claudeCli: false }), ledger());
     expect(existsSync(join(bare, ".codex"))).toBe(false);
@@ -211,7 +211,7 @@ describe("the engine", () => {
     const r2 = await tend([it1], l);
     expect(r2.wrote).toEqual([]);
     expect(r2.generation).toBeNull();
-    expect(exitOf(r2.rows)).toBe(EXIT.aligned);
+    expect(exitOf(r2.entries)).toBe(EXIT.aligned);
   });
 
   it("items on one file compose, and the file writes once", async () => {
@@ -223,9 +223,9 @@ describe("the engine", () => {
   });
 
   it("read writes nothing and names drift with exit 1", () => {
-    const rows = read([file("absent.json", { transform: jsonFloor("n", 5) })], ledger());
-    expect(rows[0]!.state).toBe("drift");
-    expect(exitOf(rows)).toBe(EXIT.drift);
+    const entries = read([file("absent.json", { transform: jsonFloor("n", 5) })], ledger());
+    expect(entries[0]!.state).toBe("drift");
+    expect(exitOf(entries)).toBe(EXIT.drift);
     expect(existsSync(join(dir, "absent.json"))).toBe(false);
   });
 
@@ -236,7 +236,7 @@ describe("the engine", () => {
     const r = await tend([it1], l);
     expect(r.refused.length).toBe(1);
     expect(readFileSync(join(dir, "bad.json"), "utf8")).toBe("{not json");
-    expect(exitOf(r.rows)).toBe(EXIT.foreign);
+    expect(exitOf(r.entries)).toBe(EXIT.foreign);
   });
 
   it("a hand edit after the house wrote reads as touched", async () => {
@@ -244,9 +244,9 @@ describe("the engine", () => {
     const it1 = file("t.json", { transform: jsonFloor("n", 5) });
     await tend([it1], l);
     writeFileSync(join(dir, "t.json"), '{"n": 9, "mine": true}\n');
-    const row = read([it1], l)[0]!;
-    expect(row.touched).toBe(true);
-    expect(row.state).toBe("aligned");
+    const entry = read([it1], l)[0]!;
+    expect(entry.touched).toBe(true);
+    expect(entry.state).toBe("aligned");
   });
 
   it("undo restores a generation's prior bytes and records the restore", async () => {
@@ -305,10 +305,10 @@ describe("the repo radius", () => {
   });
 
   it("the live tree's checkout holds its reality tunnel, read without a write", () => {
-    const rows = read(repoItems(REPO), new Ledger(join(dir, "never-written")));
+    const entries = read(repoItems(REPO), new Ledger(join(dir, "never-written")));
     // The clone's git config rests outside the tree, and a lane's runner never tends the operator's clone; the scratch
-    // clones below prove the driver's rows.
-    expect(rows.filter((r) => r.state !== "aligned" && r.host !== "git")).toEqual([]);
+    // clones below prove the driver's entries.
+    expect(entries.filter((r) => r.state !== "aligned" && r.host !== "git")).toEqual([]);
     expect(existsSync(join(dir, "never-written"))).toBe(false);
   });
 });
@@ -320,13 +320,13 @@ describe("the repo radius seats the seal merge driver in the clone's shared git 
     try { return execFileSync("git", ["-C", root, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); }
     catch { return null; }
   };
-  const sealRow = (r: { id: string }): boolean => r.id.startsWith("git.merge-driver");
-  const sealRow2 = (id: string): boolean => id.startsWith("git.merge-driver");
+  const sealEntry = (r: { id: string }): boolean => r.id.startsWith("git.merge-driver");
+  const sealEntry2 = (id: string): boolean => id.startsWith("git.merge-driver");
   const configBytes = (root: string): string => readFileSync(join(root, ".git", "config"), "utf8");
 
   it("the carrier declares both driver keys as repo items", () => {
-    const rows = declared(REPO).repo.filter((s) => s.kind === "git-config" && String(s["key"]).startsWith("merge.mem-seal."));
-    expect(rows.map((s) => [s["key"], s["value"]])).toEqual([["merge.mem-seal.name", NAME], ["merge.mem-seal.driver", DRIVER]]);
+    const entries = declared(REPO).repo.filter((s) => s.kind === "git-config" && String(s["key"]).startsWith("merge.mem-seal."));
+    expect(entries.map((s) => [s["key"], s["value"]])).toEqual([["merge.mem-seal.name", NAME], ["merge.mem-seal.driver", DRIVER]]);
   });
 
   it("seats the generated merge driver through repo tend", async () => {
@@ -339,11 +339,11 @@ describe("the repo radius seats the seal merge driver in the clone's shared git 
   it("a scratch clone reads drift unset; tend sets both keys; a second tend changes nothing", async () => {
     const root = clone();
     const l = ledger();
-    const before = read(repoItems(root), l).filter((r) => r.host === "git" && sealRow(r));
+    const before = read(repoItems(root), l).filter((r) => r.host === "git" && sealEntry(r));
     expect(before.map((r) => r.state)).toEqual(["drift", "drift"]);
     expect(before.every((r) => /unset/.test(r.detail))).toBe(true);
     const r1 = await tend(repoItems(root), l);
-    expect(r1.set.filter(sealRow2).sort()).toEqual(["git.merge-driver", "git.merge-driver-name"]);
+    expect(r1.set.filter(sealEntry2).sort()).toEqual(["git.merge-driver", "git.merge-driver-name"]);
     expect(git(root, "config", "--local", "--get", "merge.mem-seal.driver")).toBe(DRIVER);
     expect(git(root, "config", "--local", "--get", "merge.mem-seal.name")).toBe(NAME);
     const bytes = configBytes(root);
@@ -352,7 +352,7 @@ describe("the repo radius seats the seal merge driver in the clone's shared git 
     expect(r2.set).toEqual([]);
     expect(r2.generation).toBeNull();
     expect(configBytes(root)).toBe(bytes);
-    const after = r2.rows.filter((r) => r.host === "git" && sealRow(r));
+    const after = r2.entries.filter((r) => r.host === "git" && sealEntry(r));
     expect(after.map((r) => [r.state, r.touched])).toEqual([["aligned", false], ["aligned", false]]);
   });
 
@@ -372,9 +372,9 @@ describe("the repo radius seats the seal merge driver in the clone's shared git 
   it("a value set by another hand reads drift naming it, and tend sets the tunnel's", async () => {
     const root = clone();
     execFileSync("git", ["-C", root, "config", "merge.mem-seal.driver", "node elsewhere.mjs"]);
-    const row = read(repoItems(root), ledger()).find((r) => r.id === "git.merge-driver")!;
-    expect(row.state).toBe("drift");
-    expect(row.detail).toContain("node elsewhere.mjs");
+    const entry = read(repoItems(root), ledger()).find((r) => r.id === "git.merge-driver")!;
+    expect(entry.state).toBe("drift");
+    expect(entry.detail).toContain("node elsewhere.mjs");
     await tend(repoItems(root), ledger());
     expect(git(root, "config", "--local", "--get", "merge.mem-seal.driver")).toBe(DRIVER);
   });
@@ -393,8 +393,8 @@ describe("the repo radius seats the seal merge driver in the clone's shared git 
     const root = clone();
     const show = (rel: string): string | null => { try { return execFileSync("git", ["-C", root, "show", `:${rel}`], { encoding: "utf8" }); } catch { return null; } };
     execFileSync("git", ["-C", root, "add", "-A"]);
-    const rows = read(repoItems(root, declared(root, show), show, { staged: true }), ledger(), indexReader(root)).filter((r) => r.host === "git" && sealRow(r));
-    expect(rows.map((r) => r.state)).toEqual(["absent", "absent"]);
+    const entries = read(repoItems(root, declared(root, show), show, { staged: true }), ledger(), indexReader(root)).filter((r) => r.host === "git" && sealEntry(r));
+    expect(entries.map((r) => r.state)).toEqual(["absent", "absent"]);
   });
 
   it("a tree outside any git repository reads the driver absent", () => {
@@ -403,8 +403,8 @@ describe("the repo radius seats the seal merge driver in the clone's shared git 
       mkdirSync(join(root, dirname(rel)), { recursive: true });
       writeFileSync(join(root, rel), readFileSync(join(REPO, rel), "utf8"));
     }
-    const rows = read(repoItems(root), ledger()).filter((r) => r.host === "git" && sealRow(r));
-    expect(rows.map((r) => r.state)).toEqual(["absent", "absent"]);
+    const entries = read(repoItems(root), ledger()).filter((r) => r.host === "git" && sealEntry(r));
+    expect(entries.map((r) => r.state)).toEqual(["absent", "absent"]);
   });
 
   it("tend's report names what it set and what it found already set, in plain words", async () => {
@@ -579,8 +579,8 @@ describe("the home radius", () => {
       const root = clone();
       const h = homes();
       writeFileSync(join(h.native, ".claude/settings.json"), JSON.stringify({ statusLine: { type: "command", command: "sh -c 'echo tools/mana-statusline.mjs'" } }));
-      const rows = read(homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }), ledger());
-      expect(rows.find((r) => r.id === id)!.state).toBe("foreign");
+      const entries = read(homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }), ledger());
+      expect(entries.find((r) => r.id === id)!.state).toBe("foreign");
     });
   });
 
@@ -628,8 +628,8 @@ describe("the home radius", () => {
   it("a malformed familiar name seats nothing and names the cure", () => {
     const root = clone();
     const h = homes();
-    const rows = read(homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false, familiar: "Bad Name" }), ledger());
-    expect(rows.find((r) => r.id === "claude.om-hook")!.detail).toContain("reads as no pet name");
+    const entries = read(homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false, familiar: "Bad Name" }), ledger());
+    expect(entries.find((r) => r.id === "claude.om-hook")!.detail).toContain("reads as no pet name");
   });
 
   it("a tend seats the keep hook on SessionEnd, so each session's end runs `lares rite keep if-due=true` (cross-and-keep, K11)", async () => {
@@ -644,17 +644,17 @@ describe("the home radius", () => {
     const hooks = JSON.parse(readFileSync(join(h.native, ".claude/settings.json"), "utf8")).hooks as Record<string, Array<{ hooks: unknown[] }>>;
     expect(hooks["SessionEnd"]).toEqual([mine, { hooks: [{ type: "command", command: "node", args: [`${root}/packages/lares-cli/.claude-plugin/hooks/lares-keep-hook.mjs`], timeout: 10 }] }, { hooks: [{ type: "command", command: "node", args: [`${root}/packages/lares-cli/.claude-plugin/hooks/lares-hum-hook.mjs`], timeout: 10 }] }]);
     expect((await tend(homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }), l)).wrote).toEqual([]);
-    // The row stands in the carrier, and the script it names stands in the house's hooks folder and runs the due keep.
-    const row = declared(REPO).home.find((s) => s.id === "claude.keep-hook");
-    expect(row).toMatchObject({ host: "claude", kind: "claude-hook", file: ".claude/settings.json", event: "SessionEnd", runner: "node" });
-    expect(readFileSync(join(REPO, String(row!["script"])), "utf8")).toContain('"rite", "keep", "if-due=true"');
+    // The entry stands in the carrier, and the script it names stands in the house's hooks folder and runs the due keep.
+    const entry = declared(REPO).home.find((s) => s.id === "claude.keep-hook");
+    expect(entry).toMatchObject({ host: "claude", kind: "claude-hook", file: ".claude/settings.json", event: "SessionEnd", runner: "node" });
+    expect(readFileSync(join(REPO, String(entry!["script"])), "utf8")).toContain('"rite", "keep", "if-due=true"');
   });
 
-  // ── THE HOUSE OWNS ITS HOOKS FOLDER: a hook file names no script there that no row declares for it ──────────────
+  // ── THE HOUSE OWNS ITS HOOKS FOLDER: a hook file names no script there that no entry declares for it ──────────────
   const HOOKS = "packages/lares-cli/.claude-plugin/hooks";
   const STRAY = "lares-stray-hook.sh";
   /**
-   * A scratch home whose three hook files name scripts under the house's hooks folder that no row declares, each beside
+   * A scratch home whose three hook files name scripts under the house's hooks folder that no entry declares, each beside
    * another hand's command; `lares-unlisted-hook.sh` stands in for any script at all, one no carrier names.
    */
   function plantStrays(native: string, root: string): void {
@@ -676,18 +676,18 @@ describe("the home radius", () => {
   }
   const OWNED = ["claude.hooks-owned", "codex.hooks-owned", "copilot.hooks-owned"];
 
-  it("a hook file that names a house hook script no row declares reads as drift by script, and the wake's line names the cure", () => {
+  it("a hook file that names a house hook script no entry declares reads as drift by script, and the wake's line names the cure", () => {
     const root = clone();
     const h = homes();
     plantStrays(h.native, root);
-    const rows = read(homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }), ledger());
-    const owned = OWNED.map((id) => rows.find((r) => r.id === id)!);
+    const entries = read(homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }), ledger());
+    const owned = OWNED.map((id) => entries.find((r) => r.id === id)!);
     expect(owned.map((r) => r?.state)).toEqual(["drift", "drift", "drift"]);
     expect(owned[0]!.lifts).toEqual([STRAY, "lares-unlisted-hook.sh", "lares-wake-hook.sh"]);
-    expect(owned[0]!.detail).toBe(`names house hook script(s) no row declares (${STRAY}, lares-unlisted-hook.sh, lares-wake-hook.sh); tend lifts each`);
+    expect(owned[0]!.detail).toBe(`names house hook script(s) no entry declares (${STRAY}, lares-unlisted-hook.sh, lares-wake-hook.sh); tend lifts each`);
     expect(owned[1]!.lifts).toEqual([STRAY]);
     expect(owned[2]!.lifts).toEqual([STRAY]);
-    expect(briefLine(rows)).toMatch(/; 3 item\(s\) name a house hook script no row declares: claude\.hooks-owned, codex\.hooks-owned, copilot\.hooks-owned \(lares home tend lifts each\)$/);
+    expect(briefLine(entries)).toMatch(/; 3 item\(s\) name a house hook script no entry declares: claude\.hooks-owned, codex\.hooks-owned, copilot\.hooks-owned \(lares home tend lifts each\)$/);
   });
 
   it("a tend lifts every such command under any event, keeps each other hand's command, and a second tend writes nothing", async () => {
@@ -710,34 +710,34 @@ describe("the home radius", () => {
     // CONTROL: a command of another hand that names no script under the house's folder never moves, its matcher with it.
     expect(settings.hooks.Notification).toEqual([{ matcher: "idle", hooks: [{ type: "command", command: "bash /opt/mine/hooks/lares-notes.sh" }] }]);
     expect(settings.model).toBe("m");
-    // The rows' own hooks stand: the wake at SessionStart, where the undeclared one stood.
+    // The entries' own hooks stand: the wake at SessionStart, where the undeclared one stood.
     expect(JSON.stringify(settings.hooks.SessionStart)).toContain(`${root}/${HOOKS}/lares-wake-hook.mjs`);
     const toml = readFileSync(join(h.native, ".codex/config.toml"), "utf8");
     expect(toml).not.toContain(STRAY);
     expect(toml).toContain('command = "my-own-stop"');
     const copilot = JSON.parse(readFileSync(join(h.native, ".copilot/hooks/lares.json"), "utf8"));
     expect(copilot.hooks.sessionEnd).toEqual([{ type: "command", bash: "my-own-end" }]);
-    expect(liftedLines(before, r.rows)).toEqual([
+    expect(liftedLines(before, r.entries)).toEqual([
       `  lifted ${STRAY}, lares-unlisted-hook.sh, lares-wake-hook.sh from ${join(h.native, ".claude/settings.json")} (claude.hooks-owned)`,
       `  lifted ${STRAY} from ${join(h.native, ".codex/config.toml")} (codex.hooks-owned)`,
       `  lifted ${STRAY} from ${join(h.native, ".copilot/hooks/lares.json")} (copilot.hooks-owned)`,
     ]);
     const after = read(items(), l);
     expect(OWNED.map((id) => after.find((x) => x.id === id)!.state)).toEqual(["aligned", "aligned", "aligned"]);
-    expect(briefLine(after)).not.toContain("no row declares");
+    expect(briefLine(after)).not.toContain("no entry declares");
     const second = await tend(items(), l);
     expect(second.wrote).toEqual([]);
-    expect(liftedLines(after, second.rows)).toEqual([]);
+    expect(liftedLines(after, second.entries)).toEqual([]);
   });
 
-  it("a fresh home takes nothing from the rule: its rows read aligned, and no hook file it lacked appears", async () => {
+  it("a fresh home takes nothing from the rule: its entries read aligned, and no hook file it lacked appears", async () => {
     const root = clone();
     const h = homes();
     const l = ledger();
     const first = read(homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }), l);
     expect(OWNED.map((id) => first.find((x) => x.id === id)!.state)).toEqual(["aligned", "aligned", "aligned"]);
     await tend(homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }), l);
-    // A fresh home needs no Copilot hook file when no hook row remains.
+    // A fresh home needs no Copilot hook file when no hook entry remains.
     expect(existsSync(join(h.native, ".copilot/hooks/lares.json"))).toBe(false);
     expect(readFileSync(join(h.native, ".codex/config.toml"), "utf8")).not.toMatch(/hooks\.(?!PreToolUse)/);
   });
@@ -747,12 +747,12 @@ describe("the home radius", () => {
     const h = homes();
     const mixed = `[[hooks.Stop]]\n\n[[hooks.Stop.hooks]]\ntype = "command"\ncommand = "${root}/${HOOKS}/${STRAY}"\n\n[[hooks.Stop.hooks]]\ntype = "command"\ncommand = "mine.sh"\n`;
     writeFileSync(join(h.native, ".codex/config.toml"), mixed);
-    const row = read(homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }), ledger()).find((r) => r.id === "codex.hooks-owned")!;
-    expect(row.state).toBe("foreign");
-    expect(row.detail).toMatch(/shares a house hook script no row declares/);
+    const entry = read(homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }), ledger()).find((r) => r.id === "codex.hooks-owned")!;
+    expect(entry.state).toBe("foreign");
+    expect(entry.detail).toMatch(/shares a house hook script no entry declares/);
   });
 
-  it("the live carrier names the house's hooks folder, and every script a home row names stands in the tree under it", () => {
+  it("the live carrier names the house's hooks folder, and every script a home entry names stands in the tree under it", () => {
     const d = declared(REPO);
     const missing = d.home.filter((s) => typeof (s["script"] ?? s["target"]) === "string" && !existsSync(join(REPO, String(s["script"] ?? s["target"]))));
     expect(missing.map((s) => s.id)).toEqual([]);
@@ -761,7 +761,7 @@ describe("the home radius", () => {
     expect(d.home.filter((s) => /-hooks-owned$/.test(s.kind)).map((s) => s.id)).toEqual(OWNED);
   });
 
-  it("every script in the house's hooks folder stands declared by a home row, or loaded by one a row declares", () => {
+  it("every script in the house's hooks folder stands declared by a home entry, or loaded by one an entry declares", () => {
     const d = declared(REPO);
     const held = d.home.filter((s) => typeof s["script"] === "string").map((s) => String(s["script"]).split("/").at(-1)!);
     const loaded = (name: string): boolean => held.some((h) => readFileSync(join(REPO, d.hooks, h), "utf8").includes(name));
@@ -772,8 +772,8 @@ describe("the home radius", () => {
   it("a host whose home stands absent reads absent; a seat whose MCP pieces stand absent reads unreachable", () => {
     const root = clone();
     const native = mkdtempSync(join(dir, "bare-"));
-    const rows = read(homeItems({ repo: root, homes: { native, windows: null }, mcp: null, claudeCli: false }), ledger());
-    expect(rows.find((r) => r.id === "codex.mcp-seat")!.state).toBe("absent");
+    const entries = read(homeItems({ repo: root, homes: { native, windows: null }, mcp: null, claudeCli: false }), ledger());
+    expect(entries.find((r) => r.id === "codex.mcp-seat")!.state).toBe("absent");
     mkdirSync(join(native, ".copilot"));
     const again = read(homeItems({ repo: root, homes: { native, windows: null }, mcp: null, claudeCli: false }), ledger());
     expect(again.find((r) => r.id === "copilot.mcp-seat")!.state).toBe("unreachable");
@@ -785,8 +785,8 @@ describe("the home radius", () => {
     const h = homes();
     mkdirSync(join(h.native, ".claude/rules"), { recursive: true });
     writeFileSync(join(h.native, ".claude/rules/lares-seed-seat.md"), "the operator's own words\n");
-    const rows = read(homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }), ledger());
-    expect(rows.find((r) => r.id === "claude.seed-rule")!.state).toBe("foreign");
+    const entries = read(homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }), ledger());
+    expect(entries.find((r) => r.id === "claude.seed-rule")!.state).toBe("foreign");
   });
 });
 
@@ -812,7 +812,7 @@ describe("json-includes keeps every member of a list at a dotted key path, and e
     expect(f(full)).toBe(full);
   });
 
-  it("a top-level key reads as a path of one, as the repo's exclude row names it", () => {
+  it("a top-level key reads as a path of one, as the repo's exclude entry names it", () => {
     const f = jsonIncludes(["claudeMdExcludes"], ["**/a.md"]);
     expect(JSON.parse(f('{"claudeMdExcludes": ["b"]}')!)).toEqual({ claudeMdExcludes: ["b", "**/a.md"] });
   });
@@ -827,7 +827,7 @@ describe("json-includes keeps every member of a list at a dotted key path, and e
     for (const cur of [null, "{}", '{"permissions": {}}', '{"permissions": {"allow": []}}']) expect(foreign(cur), String(cur)).toBeNull();
   });
 
-  it("the home rows keep Claude's doors open and the host acts the house's gates never see shut, in every home, the Windows profile included", async () => {
+  it("the home entries keep Claude's doors open and the host acts the house's gates never see shut, in every home, the Windows profile included", async () => {
     const root = clone();
     const native = mkdtempSync(join(dir, "home-"));
     const windows = mkdtempSync(join(dir, "win-"));
@@ -933,34 +933,34 @@ describe("the brief line", () => {
 });
 
 describe("the brief line's count", () => {
-  const row = (id: string, state: Row["state"], touched = false): Row => ({ id, state, touched, path: `/h/${id}`, detail: "", radius: "home" } as unknown as Row);
+  const entry = (id: string, state: Entry["state"], touched = false): Entry => ({ id, state, touched, path: `/h/${id}`, detail: "", radius: "home" } as unknown as Entry);
 
-  it("counts drift alone as off the tunnel; a row touched since the house wrote it and still aligned reads apart", () => {
-    const line = briefLine([row("a", "aligned", true), row("b", "aligned", true), row("c", "aligned")]);
+  it("counts drift alone as off the tunnel; an entry touched since the house wrote it and still aligned reads apart", () => {
+    const line = briefLine([entry("a", "aligned", true), entry("b", "aligned", true), entry("c", "aligned")]);
     expect(line).not.toMatch(/off the tunnel/);
     expect(line).toBe("reality tunnel: every item holds (2 aligned item(s) rewritten by another hand since the house wrote them: a, b)");
-    // CONTROL: real drift counts, and a touched row that drifted counts once, as drift.
-    expect(briefLine([row("a", "drift", true), row("b", "foreign"), row("c", "unreachable"), row("d", "aligned", true), row("e", "aligned")]))
+    // CONTROL: real drift counts, and a touched entry that drifted counts once, as drift.
+    expect(briefLine([entry("a", "drift", true), entry("b", "foreign"), entry("c", "unreachable"), entry("d", "aligned", true), entry("e", "aligned")]))
       .toBe("reality tunnel: 3 item(s) off the tunnel — a, b, c (lares home read); 1 aligned item(s) rewritten by another hand since the house wrote them: d");
-    expect(briefLine([row("e", "aligned")])).toBe("reality tunnel: every item holds");
+    expect(briefLine([entry("e", "aligned")])).toBe("reality tunnel: every item holds");
   });
 
   it("names the read of the radius that printed it: lares repo read for the checkout, lares home read for the home", () => {
-    const off = [row("git.merge-driver", "drift"), row("c", "aligned")];
+    const off = [entry("git.merge-driver", "drift"), entry("c", "aligned")];
     expect(briefLine(off, "repo")).toBe("reality tunnel: 1 item(s) off the tunnel — git.merge-driver (lares repo read)");
     // CONTROL: the home radius, named or left to its default, keeps its own read.
     expect(briefLine(off, "home")).toBe("reality tunnel: 1 item(s) off the tunnel — git.merge-driver (lares home read)");
     expect(briefLine(off)).toBe("reality tunnel: 1 item(s) off the tunnel — git.merge-driver (lares home read)");
   });
 
-  it("names a row the house once wrote whose host now stands absent here: apart from drift, never dropped from the line", () => {
-    const line = briefLine([row("gone", "absent", true), row("c", "aligned")]);
+  it("names an entry the house once wrote whose host now stands absent here: apart from drift, never dropped from the line", () => {
+    const line = briefLine([entry("gone", "absent", true), entry("c", "aligned")]);
     expect(line).toBe("reality tunnel: every item holds (1 item(s) the house once wrote, changed since, on a host now absent here: gone)");
-    // Beside real drift and a rewritten aligned row, each reads in its own clause and the off count holds drift alone.
-    expect(briefLine([row("a", "drift"), row("d", "aligned", true), row("gone", "absent", true)]))
+    // Beside real drift and a rewritten aligned entry, each reads in its own clause and the off count holds drift alone.
+    expect(briefLine([entry("a", "drift"), entry("d", "aligned", true), entry("gone", "absent", true)]))
       .toBe("reality tunnel: 1 item(s) off the tunnel — a (lares home read); 1 aligned item(s) rewritten by another hand since the house wrote them: d; 1 item(s) the house once wrote, changed since, on a host now absent here: gone");
     // CONTROL: an absent host the house never wrote (or left as it wrote it) draws no word.
-    expect(briefLine([row("never", "absent"), row("c", "aligned")])).toBe("reality tunnel: every item holds");
+    expect(briefLine([entry("never", "absent"), entry("c", "aligned")])).toBe("reality tunnel: every item holds");
   });
 });
 
@@ -1044,8 +1044,8 @@ describe("the cold reader's findings, each a red first", () => {
     await tend(repoItems(root), l);
     execFileSync("git", ["-C", root, "add", ".claude/agents"]);
     const show = (rel: string): string | null => { try { return execFileSync("git", ["-C", root, "show", `:${rel}`], { encoding: "utf8" }); } catch { return null; } };
-    const rows = read(repoItems(root, declared(root, show), show), l, indexReader(root));
-    const scouts = rows.filter((r) => /scout/.test(r.id));
+    const entries = read(repoItems(root, declared(root, show), show), l, indexReader(root));
+    const scouts = entries.filter((r) => /scout/.test(r.id));
     expect(scouts.map((r) => r.id).sort()).toEqual(["claude.scout-explore", "claude.scout-plan"]);
     expect(scouts.every((r) => r.state === "drift")).toBe(true);
   });
@@ -1213,7 +1213,7 @@ describe("the staged gate asks for a build only when a commit stages the seat", 
       `fs.writeFileSync(${JSON.stringify(argvAt)}, JSON.stringify(argv));`,
       `const named = argv.find((a) => a.startsWith("root="));`,
       `const root = named === undefined ? ${JSON.stringify(elsewhere)} : named.slice(5);`,
-      `process.stdout.write(JSON.stringify({ ok: false, data: { radius: "repo", root, rows: [{ state: "drift", id: "claude.import", detail: "d" }], exit: 1 } }) + "\\n");`,
+      `process.stdout.write(JSON.stringify({ ok: false, data: { radius: "repo", root, entries: [{ state: "drift", id: "claude.import", detail: "d" }], exit: 1 } }) + "\\n");`,
       `process.exit(1);`,
     ].join("\n"));
     const r = gate(["CLAUDE.md"], cli);
@@ -1248,9 +1248,9 @@ describe("the repo door keeps the checkout --root names", () => {
     vi.spyOn(process.stdout, "write").mockImplementation((chunk: unknown) => { out.push(String(chunk)); return true; });
     try { await cmdTunnelDoor("repo", parseArgs(["repo", "read", "staged=true", `root=${root}`, "json=true"])); }
     finally { vi.restoreAllMocks(); }
-    const answer = JSON.parse(out.join("")) as { data: { root: string; rows: Row[] } };
+    const answer = JSON.parse(out.join("")) as { data: { root: string; entries: Entry[] } };
     expect(answer.data.root).toBe(resolve(root));
-    for (const r of answer.data.rows) expect(r.path.startsWith(root)).toBe(true);
+    for (const r of answer.data.entries) expect(r.path.startsWith(root)).toBe(true);
   });
 
   it("CONTROL: no --root keeps the checkout the CLI lives in", () => {

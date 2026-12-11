@@ -171,7 +171,7 @@ describe.skipIf(wikiSkip)(`ingest and LOAD: the title law through the residency 
   }
 
   for (const [storeName, storeOf] of STORES) {
-    test(`INGEST names the refusal in that carrier's row over ${storeName}, and its sibling lands`, async () => {
+    test(`INGEST names the refusal in that carrier's entry over ${storeName}, and its sibling lands`, async () => {
       const r = rig(storeOf);
       const good = "a lawful note\n";
       const args = {
@@ -181,12 +181,12 @@ describe.skipIf(wikiSkip)(`ingest and LOAD: the title law through the residency 
           { uri: GOOD, file: "/scratch/good.md", text: good, diskHash: carrierHash(good), syncedHash: null, ext: ".md" },
         ],
       };
-      const rows = (await r.table.get("INGEST")!(args, actionCtx(r.composite, "INGEST", args)) as Record<string, unknown>)["carriers"] as Array<Record<string, unknown>>;
-      const refused = rows.find((row) => row["uri"] === FILE_URI)!;
+      const entries = (await r.table.get("INGEST")!(args, actionCtx(r.composite, "INGEST", args)) as Record<string, unknown>)["carriers"] as Array<Record<string, unknown>>;
+      const refused = entries.find((entry) => entry["uri"] === FILE_URI)!;
       expect(refused["decision"]).toBe("refuse");
       expect(refused["code"]).toBe(CODE);
       expect((refused["warnings"] as string[])[0]).toContain(BAD_URI);
-      expect(rows.find((row) => row["uri"] === GOOD)!["decision"]).toBe("ingest");
+      expect(entries.find((entry) => entry["uri"] === GOOD)!["decision"]).toBe("ingest");
       expect(await r.carriersIn()).toEqual([GOOD]);
     });
 
@@ -211,7 +211,7 @@ describe.skipIf(wikiSkip)(`ingest and LOAD: the title law through the residency 
     const args = {
       "source-uri": "file:///scratch", "to-bag": BAG, "change-id": "chg-title",
       carriers: [
-        // A skinny handle lands before any parse: the row must refuse it first.
+        // A skinny handle lands before any parse: the entry must refuse it first.
         { uri: BAD_URI, textCid: "ab".repeat(32), skinny: true, size: 9, diskHash: "sha256:" + "ab".repeat(32), syncedHash: null, ext: ".png" },
         // A carrier the delete gate would pair as a rename target, under a second session-form address.
         { uri: "lar://mara:operator@crossroads/t.title.banned/two", text: lawful, diskHash: carrierHash(lawful), syncedHash: null, ext: ".md" },
@@ -222,13 +222,13 @@ describe.skipIf(wikiSkip)(`ingest and LOAD: the title law through the residency 
     // A live source for the rename the gate would pair.
     await r.store.put({ tiddler: { title: "lar:///ha.ka.ba/t/title/gone", type: "text/x-markdown", text: lawful } }, { kind: "lares-verb", requestId: "seed" });
     const result = await r.table.get("INGEST")!(args, actionCtx(r.composite, "INGEST", args)) as Record<string, unknown>;
-    const rows = result["carriers"] as Array<Record<string, unknown>>;
+    const entries = result["carriers"] as Array<Record<string, unknown>>;
     for (const uri of [BAD_URI, "lar://mara:operator@crossroads/t.title.banned/two"]) {
-      const row = rows.find((x) => x["uri"] === uri)!;
-      expect(row["decision"], uri).toBe("refuse");
-      expect(row["code"], uri).toBe(CODE);
+      const entry = entries.find((x) => x["uri"] === uri)!;
+      expect(entry["decision"], uri).toBe("refuse");
+      expect(entry["code"], uri).toBe(CODE);
     }
-    expect(rows.find((x) => x["uri"] === GOOD)!["decision"]).toBe("ingest");
+    expect(entries.find((x) => x["uri"] === GOOD)!["decision"]).toBe("ingest");
     expect((result["deletions"] as { renames: unknown[] }).renames).toEqual([]);
     expect((await r.carriersIn()).some((t) => t.includes("@"))).toBe(false);
   });
@@ -264,8 +264,8 @@ describe.skipIf(wikiSkip)(`ingest and LOAD: the title law through the residency 
     const r = rig(STORES[0]![1]);
     const text = `${CAPTURE_BODY}\n`;
     const args = { "source-uri": "file:///scratch", "to-bag": BAG, "change-id": "chg-title", carriers: [{ uri: GOOD, text, diskHash: carrierHash(text), syncedHash: null, ext: ".md" }] };
-    const rows = (await r.table.get("INGEST")!(args, actionCtx(r.composite, "INGEST", args)) as Record<string, unknown>)["carriers"] as Array<Record<string, unknown>>;
-    expect(rows[0]!["decision"]).toBe("ingest");
+    const entries = (await r.table.get("INGEST")!(args, actionCtx(r.composite, "INGEST", args)) as Record<string, unknown>)["carriers"] as Array<Record<string, unknown>>;
+    expect(entries[0]!["decision"]).toBe("ingest");
     expect((await r.store.get(GOOD))?.tiddler["text"]).toBe(text);
   });
 });

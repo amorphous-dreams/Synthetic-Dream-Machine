@@ -41,16 +41,16 @@ from holder_caps import (
 
 _LOCK_PREFIX = "content_serve"
 
-# The kapae mute-leg rides two metadata slots. `lar_turn_key` binds a content row to a
-# worldline turn (the kapae cascade resolves cids by it); `lar_kapae` marks a row MUTED so recall
+# The kapae mute-leg rides two metadata slots. `lar_turn_key` binds a content entry to a
+# worldline turn (the kapae cascade resolves cids by it); `lar_kapae` marks an entry MUTED so recall
 # excludes it — a metadata FLAG the block (document+embedding) never sees, so mute stays move-not-
-# delete: the row persists, only the flag flips. A row without the slot reads live (unset = live).
+# delete: the entry persists, only the flag flips. An entry without the slot reads live (unset = live).
 TURN_KEY_META = "lar_turn_key"
 KAPAE_META = "lar_kapae"
 _MUTED_VALUES = {"1", "true", "yes"}
 
-# The recall over-fetch ceiling factor: the muted-exclusion widen never fetches more than k·C rows, so a
-# kapae'd hot-region bails with fewer-than-k live rows instead of scanning the whole collection (C5 scale).
+# The recall over-fetch ceiling factor: the muted-exclusion widen never fetches more than k·C entries, so a
+# kapae'd hot-region bails with fewer-than-k live entries instead of scanning the whole collection (C5 scale).
 _POOL_CEILING_FACTOR = 32
 
 # The $in batch size — a scoped turn-key pull chunks its `where $in` so a wide braid never overflows
@@ -60,7 +60,7 @@ _IN_CHUNK = 500
 
 
 def _is_muted(metadata: "dict | None") -> bool:
-    """A row reads muted when its `lar_kapae` slot carries a truthy mark. Absent/"0"/"" = live —
+    """An entry reads muted when its `lar_kapae` slot carries a truthy mark. Absent/"0"/"" = live —
     so the vast un-kapae'd corpus (no slot) never filters, and un-mute (flag -> "0") restores."""
     return str((metadata or {}).get(KAPAE_META, "")).strip().lower() in _MUTED_VALUES
 
@@ -134,7 +134,7 @@ class ContentStore:
         distinct stamped models internally rides the write-side record floor (put's `expected_model`
         rejects the second model at land) — this open-time peek never re-scans for that."""
         # SCAN pages until a STAMPED drawer surfaces — sampling only metas[0] would read an UNSTAMPED
-        # first row as no-history and skip a model stamped deeper in. The first stamped drawer names
+        # first entry as no-history and skip a model stamped deeper in. The first stamped drawer names
         # the palace's embedder to compare against the pin; an all-unstamped palace holds no history to
         # disagree with.
         held = self._first_stamped_model()
@@ -179,7 +179,7 @@ class ContentStore:
 
     def _get_raw_with_vector(self, cid: str) -> "dict | None":
         """Like `_get_raw` but ALSO pulls the stored embedding — the append-only vector-drift compare needs
-        the durable vector, not just its text/metadata. None when the cid holds no row."""
+        the durable vector, not just its text/metadata. None when the cid holds no entry."""
         got = self._col.get(ids=[cid], include=["documents", "embeddings"])
         ids = got.get("ids") or []
         if not ids:
@@ -196,7 +196,7 @@ class ContentStore:
         return {"cid": raw["cid"], "document": raw["document"] or "", "metadata": raw["metadata"]}
 
     def get_with_vector(self, cid: str) -> "dict | None":
-        """Read back the whole durable row for a projection receipt or restart witness."""
+        """Read back the whole durable entry for a projection receipt or restart witness."""
         got = self._col.get(ids=[cid], include=["documents", "metadatas", "embeddings"])
         ids = got.get("ids") or []
         if not ids:
@@ -333,10 +333,10 @@ class ContentStore:
 
     def search(self, embedding: list, k: int = 8, where: "dict | None" = None,
                include_muted: bool = False) -> dict:
-        """Nearest-neighbor recall that EXCLUDES kapae-muted rows by default (the recall-exclusion
-        leg). We drop muted rows in PYTHON, never via a chroma `where`: chroma's `$ne` on the mute
-        slot would SKIP every un-kapae'd row that lacks the slot (the absent-key trap), silently
-        emptying recall. So we over-fetch in an EXPANDING window until k live rows stand or the
+        """Nearest-neighbor recall that EXCLUDES kapae-muted entries by default (the recall-exclusion
+        leg). We drop muted entries in PYTHON, never via a chroma `where`: chroma's `$ne` on the mute
+        slot would SKIP every un-kapae'd entry that lacks the slot (the absent-key trap), silently
+        emptying recall. So we over-fetch in an EXPANDING window until k live entries stand or the
         collection drains — correct even when many near neighbors ride muted. `include_muted`
         opts the raw index back (audit/debug)."""
         try:
@@ -347,7 +347,7 @@ class ContentStore:
             return {"matches": [], "scanned": 0, "matched": 0}
         # The over-fetch POOL CEILING: a kapae'd hot-region (the cascade mutes contiguous near-neighbors)
         # would otherwise double the pool to the WHOLE collection — turning recall into a full-collection
-        # ANN scan. Cap the widen at k·C; past it, bail with the live rows found (fewer than k), never a
+        # ANN scan. Cap the widen at k·C; past it, bail with the live entries found (fewer than k), never a
         # full scan. A small collection (n ≤ ceiling) keeps the exact old behavior.
         ceiling = min(n, max(k, 1) * _POOL_CEILING_FACTOR)
         pool = min(max(k, 1), n)
@@ -365,14 +365,14 @@ class ContentStore:
             for i in range(len(ids)):
                 meta = metas[i] or {}
                 if not include_muted and _is_muted(meta):
-                    continue                    # a kapae-muted row never recalls
+                    continue                    # a kapae-muted entry never recalls
                 matches.append({
                     "cid": ids[i],
                     "distance": dists[i] if i < len(dists) else None,
                     "document": docs[i] if i < len(docs) else "",
                     "metadata": meta,
                 })
-            # Enough live rows, the pool hit the ceiling (bail — never a full-collection scan), or nothing
+            # Enough live entries, the pool hit the ceiling (bail — never a full-collection scan), or nothing
             # to exclude — done. `scanned`/`matched` feed the CLI recall stale-daemon guard (it refuses a
             # filtered read that lacks a numeric scanned) — so the routed CLI reads like a native read.
             if len(matches) >= k or pool >= ceiling or include_muted:
@@ -418,7 +418,7 @@ class ContentStore:
         return out
 
     def mute(self, cid: str, tick=None) -> dict:
-        """MUTE one row for kapae — flip the `lar_kapae` flag via patch_metadata (chroma-native
+        """MUTE one entry for kapae — flip the `lar_kapae` flag via patch_metadata (chroma-native
         col.update: the document AND the embedding survive, no re-embed, no vector clobber). The
         block never changes, so this rides the IMMUTABLE-GROUND (append-only) Memory sensorium too —
         a mute is metadata, not an edit. `tick` (a caller LOGICAL mark) stamps when, never a host
@@ -429,8 +429,8 @@ class ContentStore:
         return self.patch_metadata(cid, patch)
 
     def unmute(self, cid: str, tick=None) -> dict:
-        """UN-MUTE one row — flip `lar_kapae` back to "0" (never a key removal: move-not-delete at
-        the content plane too; the row and its mute-history stay, the flag flips). Restores recall."""
+        """UN-MUTE one entry — flip `lar_kapae` back to "0" (never a key removal: move-not-delete at
+        the content plane too; the entry and its mute-history stay, the flag flips). Restores recall."""
         patch = {KAPAE_META: "0"}
         if tick is not None:
             patch["lar_unkapae_tick"] = tick

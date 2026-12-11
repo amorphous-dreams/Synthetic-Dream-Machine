@@ -16,7 +16,7 @@ uri-path  = "engine.home.reads"
 
 ! engine.home.reads ~ the the operator's homes tunnel read: every item's state, nothing written
 
-`lares home read` reads every operator home the device carries (seats, hooks, the seed rule) against its declaration and the ledger of what the house last wrote, and writes nothing. Each row names its state (aligned, drift, foreign, unreachable, absent), its id, its path and whether a hand touched it since the house wrote it; the exit class carries the worst state. `brief=true` prints the one line the wake hook reads, with or without a terminal. The home door keeps no checkout and reads no index: `root=` and `staged=true` refuse with exit 2 and name the repo door.
+`lares home read` reads every operator home the device carries (seats, hooks, the seed rule) against its declaration and the ledger of what the house last wrote, and writes nothing. Each entry names its state (aligned, drift, foreign, unreachable, absent), its id, its path and whether a hand touched it since the house wrote it; the exit class carries the worst state. `brief=true` prints the one line the wake hook reads, with or without a terminal. The home door keeps no checkout and reads no index: `root=` and `staged=true` refuse with exit 2 and name the repo door.
 
 <<~/ahu>>
 
@@ -106,6 +106,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;yXq6j68m-MQnZb_8Nh4shNSMe7bCivS6QZVr9koEvzs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;CVuqECXYNJQp6G2uES_ZToevtjhUqD980t0ZNHBylfA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

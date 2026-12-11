@@ -150,13 +150,13 @@ def cohomology_obstruction(assignment: dict, *, stalk_metric=None,
 
     edge_index = {",".join(map(str, e["planes"])): idx for idx, e in enumerate(nerve["edges"])}
 
-    # d0 : C0(R^V) -> C1(R^E), one row per edge (i<j): -1 at i, +1 at j.
+    # d0 : C0(R^V) -> C1(R^E), one entry per edge (i<j): -1 at i, +1 at j.
     d0 = np.zeros((E, V), dtype=float)
     for r, e in enumerate(nerve["edges"]):
         d0[r, e["planes"][0]] = -1.0
         d0[r, e["planes"][1]] = 1.0
 
-    # d1 : C1(R^E) -> C2(R^T), one row per triangle (i<j<k): +[j,k] -[i,k] +[i,j].
+    # d1 : C1(R^E) -> C2(R^T), one entry per triangle (i<j<k): +[j,k] -[i,k] +[i,j].
     d1 = np.zeros((T, E), dtype=float)
     for r, t in enumerate(nerve["triangles"]):
         i, j, k = t["planes"]

@@ -487,7 +487,7 @@ describe("a mark added to FRAME_MARKS reaches every scan — the probe walk", ()
   // remaining scan — `action-handler`'s SOH wall — sits behind an async catalog handler no unit
   // fixture reaches. What a source walk CAN see is the smell itself: a multi-code alternation of
   // frame entities spelled into a pattern. The bootstrap scanner passes it standing, because its
-  // hand-written rows carry ONE code each by the ruling that keeps it independent (scanner.ts).
+  // hand-written entries carry ONE code each by the ruling that keeps it independent (scanner.ts).
   test("★ no module spells a MULTI-CODE alternation of frame entities ★", () => {
     const srcRoot = fileURLToPath(new URL("../src", import.meta.url));
     // The frame package's `marks.ts` IS the declaration; the generated plugin tiddler is a build

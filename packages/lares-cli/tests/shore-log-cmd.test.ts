@@ -63,16 +63,16 @@ describe("the query", () => {
     expect(shoreLogQuery(parsed(["log"], { kind: "faces/skips" }, { held: true }))).toEqual({ kind: "faces/skips", held: true, boot: null });
   });
   test("--held keeps the unacknowledged and the recurred, newest change first", () => {
-    const rows = [{ ...unsealed, ack: 2 }, { ...skips, ack: null }];
-    expect(selectShoreLog(rows, { kind: null, held: true, boot: null }).map((r) => r.kind)).toEqual(["faces/skips"]);
+    const entries = [{ ...unsealed, ack: 2 }, { ...skips, ack: null }];
+    expect(selectShoreLog(entries, { kind: null, held: true, boot: null }).map((r) => r.kind)).toEqual(["faces/skips"]);
     expect(selectShoreLog([{ ...unsealed, ack: 1 }], { kind: null, held: true, boot: null })).toHaveLength(1);
-    expect(selectShoreLog(rows, { kind: null, held: false, boot: null }).map((r) => r.lastSeq)).toEqual([3, 2]);
+    expect(selectShoreLog(entries, { kind: null, held: false, boot: null }).map((r) => r.lastSeq)).toEqual([3, 2]);
   });
 });
 
 describe("through the door", () => {
-  test("the door's rows read back as records, the counts by kind first", async () => {
-    door.answer = { ok: true, requestId: "r", output: { rows: [{ title: "t1", fields: shoreLogFields(unsealed) }, { title: "t2", fields: { ...shoreLogFields(skips), ack: "3" } }] } };
+  test("the door's entries read back as records, the counts by kind first", async () => {
+    door.answer = { ok: true, requestId: "r", output: { entries: [{ title: "t1", fields: shoreLogFields(unsealed) }, { title: "t2", fields: { ...shoreLogFields(skips), ack: "3" } }] } };
     expect(await cmdShoreLog(parsed(["log"], {}, { held: true, json: false }))).toBe(0);
     expect(out.join("\n")).toMatch(/sealed-rest\/save-unsealed 3xYqAbCdEfGh ×2/);
     expect(out.join("\n")).not.toMatch(/faces\/skips/);
@@ -91,7 +91,7 @@ describe("the flat fallback", () => {
     expect(text).toMatch(/no vessel answers \(.*\); reading the flat fallback: .*shore-ash\/2026-11\.jsonl, .*vessel-live\.log/);
     expect(text).toMatch(/save-unsealed 3xYqAbCdEfGh ×2 .* held/);
     expect(text).toMatch(/faces\/skips ×1 .*boot b0 held/);
-    expect(readFlatShoreLog(join(house, "run")).rows.every((r) => r.ack === null)).toBe(true);
+    expect(readFlatShoreLog(join(house, "run")).entries.every((r) => r.ack === null)).toBe(true);
   });
   test("a door refusal (the face shut) falls back too; with no flat log it exits 3", async () => {
     door.answer = { ok: false, requestId: "r", message: "face-not-open: face h1 stands shut", named: "face-not-open" };

@@ -138,8 +138,8 @@ export function makeWikiBehavior(opts: WikiBehaviorOptions = {}): IslandBehavior
       // reboot-pending notice; the island writes it into its OWN temp (volatile,
       // self-clearing on reboot). The daemon never reaches into this composite directly.
       registry.register("system-alert", (args) => placeSystemAlert(ctx.composite, ctx.recipe.wikiSlug, args));
-      // THE ISLAND FOLLOWS ITS FLOOR ROW (floor-design §4, §14 Q2): the house's floor moved, so the vessel rewrote this recipe's
-      // row in the floor document and the island mounts that floor live; a floor that moved its code carries the reboot alert
+      // THE ISLAND FOLLOWS ITS FLOOR TIDDLER (floor-design §4, §14 Q2): the house's floor moved, so the vessel rewrote this recipe's
+      // entry in the floor document and the island mounts that floor live; a floor that moved its code carries the reboot alert
       // into this wiki's OWN temp instead, and mounts at the next boot.
       const unfollow = ctx.floorFollow?.((floor, why) => {
         void placeSystemAlert(ctx.composite, ctx.recipe.wikiSlug, { message: `The floor moved to ${floor.slice(0, 12)}…; ${why}.`, cause: "floor-swap", kind: "reboot-pending" }).catch(() => {});

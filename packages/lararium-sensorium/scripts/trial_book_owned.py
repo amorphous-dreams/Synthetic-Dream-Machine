@@ -2,7 +2,7 @@
 """Read a book's verified literary body into owned Content and Shape/Idiom.
 
 The book ledger remains separate from the Claude ledger. Both derived planes
-select the exact same `book-text` occurrences; carrier-envelope rows remain
+select the exact same `book-text` occurrences; carrier-envelope entries remain
 in typed custody and outside this reading.
 """
 
@@ -59,12 +59,12 @@ def _ground(conn: sqlite3.Connection, observation_id: int) -> tuple[dict, list[t
         boundaries[key] = Path(value).resolve()
     raw = _verified_stored(conn, source, revision)
     _verify_landed(conn, observation_id, json.loads(typed_json), raw)
-    rows = conn.execute(
+    entries = conn.execute(
         "SELECT t.cid,t.text,t.metadata_json FROM projection_block b "
         "JOIN typed_content t ON t.cid=b.cid WHERE b.observation_id=? ORDER BY b.block_index",
         (observation_id,),
     ).fetchall()
-    selected = [(cid, text, json.loads(meta)) for cid, text, meta in rows
+    selected = [(cid, text, json.loads(meta)) for cid, text, meta in entries
                 if json.loads(meta).get("lar_book_region") == "book-text"]
     if not selected:
         raise ValueError("book observation has no literary body occurrences")
@@ -124,7 +124,7 @@ def project_book_content(state_root: Path | str, sensorium_root: Path | str,
         _, model_basis = content._basis(model_state, lock_path, effective, providers)
         view_key = _sha(_canonical({"root": str(sensorium), "basis": model_basis,
                                     "version": CONTENT_VIEW_VERSION, "selection": SELECTION}).encode())
-        rows = [(cid, text, _content_metadata(cid, text, meta, ground, model_basis))
+        entries = [(cid, text, _content_metadata(cid, text, meta, ground, model_basis))
                 for cid, text, meta in selected]
         conn.execute("BEGIN IMMEDIATE")
         prior = conn.execute(
@@ -151,13 +151,13 @@ def project_book_content(state_root: Path | str, sensorium_root: Path | str,
                     or receipt.get("view_key") != view_key
                     or receipt.get("sensorium_root") != str(sensorium)
                     or receipt.get("model_basis_sha256") != model_basis
-                    or content._readback(store, rows) != receipt["semantic_sha256"]):
+                    or content._readback(store, entries) != receipt["semantic_sha256"]):
                 raise ValueError("landed book Content disagrees with typed ground or receipt")
             return receipt
 
         inferred: dict[str, list[float]] = {}
-        for start in range(0, len(rows), content._BATCH):
-            batch = rows[start:start + content._BATCH]
+        for start in range(0, len(entries), content._BATCH):
+            batch = entries[start:start + content._BATCH]
             vectors = [[float(x) for x in vec] for vec in embedder(input=[r[1] for r in batch])]
             if len(vectors) != len(batch) or any(len(vec) != 384 for vec in vectors):
                 raise ValueError("pinned MiniLM returned the wrong count or vector width")
@@ -171,12 +171,12 @@ def project_book_content(state_root: Path | str, sensorium_root: Path | str,
             if new:
                 result = store.put_many(new)
                 if result["failed"] or len(result["landed"]) != len(new):
-                    raise ValueError(f"owned book Content batch refused rows: {result['failed']}")
+                    raise ValueError(f"owned book Content batch refused entries: {result['failed']}")
             content._readback(store, batch, inferred)
             if start == 0:
                 cut("after_first_batch")
-        semantic_sha = content._readback(store, rows, inferred)
-        cut("after_rows")
+        semantic_sha = content._readback(store, entries, inferred)
+        cut("after_entries")
         conn.execute("BEGIN IMMEDIATE")
         held = conn.execute("SELECT status,receipt_json FROM semantic_projection "
                             "WHERE observation_id=? AND view_key=?",
@@ -223,17 +223,17 @@ def project_book_li(state_root: Path | str, observation_ids: list[int], *,
         ground = []
         selected = []
         for observation_id in observation_ids:
-            witness, rows, _boundaries = _ground(conn, observation_id)
+            witness, entries, _boundaries = _ground(conn, observation_id)
             ground.append(witness)
-            selected.extend(rows)
+            selected.extend(entries)
         if len({cid for cid, _, _ in selected}) != len(selected):
             raise ValueError("declared book corpus repeats an occurrence")
         if len(selected) > 20_000:
             raise ValueError("declared book corpus exceeds the 20,000-tree ceiling")
-        corpus_rows = [(cid, _sha(text.encode()), meta.get("lar_kind", "memetic-wikitext"))
+        corpus_entries = [(cid, _sha(text.encode()), meta.get("lar_kind", "memetic-wikitext"))
                        for cid, text, meta in selected]
         corpus_sha = _sha(_canonical({"observations": observation_ids, "selection": SELECTION,
-                                      "ground": ground, "rows": corpus_rows}).encode())
+                                      "ground": ground, "entries": corpus_entries}).encode())
         identity = li._runtime_identity()
         identity["book_bridge_sha256"] = li._file_sha(Path(__file__).resolve())
         parser_identity = _sha(_canonical({"view_version": LI_VIEW_VERSION,

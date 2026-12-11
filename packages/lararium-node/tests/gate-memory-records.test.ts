@@ -188,7 +188,7 @@ describe("a gate's memory behind the custody seat", () => {
 
   test("M6 — the carrier table names the face row and its face census lists it once it stands", async () => {
     const c = await vessel("gm-m6");
-    const row = carrierTable().find((r) => r.row === "gate-memory")!;
+    const row = carrierTable().find((r) => r.record === "gate-memory")!;
     expect(row).toMatchObject({ home: "identity", custody: "face-hot", keyClass: null, writer: "gate-memory-records" });
     const m = row.match.exec(`faces/${"ab".repeat(16)}/${gateMemoryRecordFile(0, NAME)}`)!;
     expect(m).not.toBeNull();

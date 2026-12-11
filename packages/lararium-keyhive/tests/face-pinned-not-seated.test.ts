@@ -65,7 +65,7 @@ describe("a face pinned is not a face seated", () => {
     });
     expect(r.minted).toBe(true);
     expect(delegated, "no delegation to an agent the veil cannot name").toEqual([]);
-    const fields = ((put.find((row) => (row as { tiddler?: Record<string, unknown> }).tiddler?.kind === "draft-binding") as { tiddler?: Record<string, unknown> } | undefined)?.tiddler);
+    const fields = ((put.find((entry) => (entry as { tiddler?: Record<string, unknown> }).tiddler?.kind === "draft-binding") as { tiddler?: Record<string, unknown> } | undefined)?.tiddler);
     expect(fields?.["face-reach"], "the record names the posture").toBe("vessel-only");
     await joinee.dispose();
   });
@@ -117,7 +117,7 @@ describe("a face pinned is not a face seated", () => {
 
   test("a face reuse refuses a binding without its Keyhive document identity by name", async () => {
     const joinee = await vessel(16);
-    // The face's own row: its title carries the face's group.
+    // The face's own entry: its title carries the face's group.
     const key = "lar:///ha.ka.ba/bags/daemon/working-bindings/" + "cd".repeat(16) + "/" + "e".repeat(64);
     const error = await resolveOrMintBinding({
       kind: "working-binding", prefix: "lar:///ha.ka.ba/bags/daemon/working-bindings", fingerprint: "e".repeat(64),
@@ -146,8 +146,8 @@ describe("a face pinned is not a face seated", () => {
     const daemonStore = {
       get: async (title: string) => records.get(title),
       put: async (record: unknown) => {
-        const row = record as Record<string, unknown>;
-        records.set(String((row.tiddler as Record<string, unknown>).title), row);
+        const entry = record as Record<string, unknown>;
+        records.set(String((entry.tiddler as Record<string, unknown>).title), entry);
       },
     } as never;
     const input = {

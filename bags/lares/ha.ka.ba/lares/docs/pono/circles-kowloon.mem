@@ -103,7 +103,7 @@ Enforced at handler level (`ActivityParser/handlers/Add/index.js`): rejects if `
 > as an ''edge-closure'' — the reciprocal-edge fan over signed, typed, `lar:`-named
 > member edges, //evaluated// as a query — never a central `CirclesDoc` object a single
 > node owns as a roster
-> (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/group-as-closure`>>). So the mapping rows
+> (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/group-as-closure`>>). So the mapping lines
 > below that read a circle as one owner-held doc trace Kowloon's prior art
 > faithfully; for //our// design read
 > `CirclesDoc`/`actorId`-ownership as the closure each member's own edge composes, and
@@ -189,6 +189,6 @@ The question //how far up does the inversion scale?// has a mechanical answer he
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;KYzQ6G2OmUhvZxU-s6yJpLuNRVS3xhf5SQelA8vUUDs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;YypAPZp496Yf5sitG8BJ3bXaf3kPk0qSEI_5AzOOz64`>>
 
 <<^ code=`&#x0004;` to=`?`>>

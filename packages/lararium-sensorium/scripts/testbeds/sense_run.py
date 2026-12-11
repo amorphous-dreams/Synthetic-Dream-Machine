@@ -63,13 +63,13 @@ def run(mod, bed: str) -> dict:
     _toks, arms = arm_cuts(lines)
     tols = tolerances_for(truth)                 # one canonical ladder, scaled by the truth's derived grain
     wpl = truth["n_total"] / max(1, truth["key_lines"])
-    rows = {}
+    entries = {}
     for arm, cuts in arms.items():
         curve = [score(cuts, truth, t) for t in tols]
         best = max(curve, key=lambda r: r["lift"])
-        rows[arm] = {"best": best, "hinge": hinge_test(cuts, truth, tols[len(tols) // 2])}
+        entries[arm] = {"best": best, "hinge": hinge_test(cuts, truth, tols[len(tols) // 2])}
     return {"bed": bed, "n_words": truth["n_total"], "n_boundaries": len(truth["boundaries"]),
-            "words_per_line": round(wpl, 2), "tolerances_words": tols, "arms": rows}
+            "words_per_line": round(wpl, 2), "tolerances_words": tols, "arms": entries}
 
 
 def render(rep: dict) -> None:

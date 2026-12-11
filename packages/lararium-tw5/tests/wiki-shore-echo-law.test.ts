@@ -1,5 +1,5 @@
 /**
- * THE WIKI SHORE'S ECHO LAW, VERIFIED (road row G10): every leaked change routes as a save.
+ * THE WIKI SHORE'S ECHO LAW, VERIFIED (road entry G10): every leaked change routes as a save.
  *
  * A change the wiki raises either echoes what the shore landed (foam: the title equals the landed value) or
  * leaks past it (a hand: the title differs, or the title left). Foam routes nothing; every leaked change

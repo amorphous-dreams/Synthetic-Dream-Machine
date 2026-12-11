@@ -152,7 +152,7 @@ const SEAL_USAGE: readonly string[] = [
   "          [threshold=<k>]  the quorum rule for the new roster (default: majority)",
   "  show    read the kahu quorum's seats + chain head + quorum verdict + the carried set",
   "  cold rehearse  type back one or more chairs' cards: each reads against the digests the head",
-  "          committed and names the chair it would roll. Nothing moves: no key, row or charter.",
+  "          committed and names the chair it would roll. Nothing moves: no key, entry or charter.",
   "  import <file>          land a charter at the primary path — only where none stands, or the same one",
   "  import carry=<file>  land a PARTNER's charter beside yours, under its Nexus AID; a re-import for",
   "                         that AID lands only when its seal lineage extends the held head",
@@ -411,7 +411,7 @@ async function sealSeat(args: ParsedArgs): Promise<number> {
   }
 
   // THE ARMING HOLDS THE REST OF THE LAW, behind the door and before any key mints: a seat never builds on a
-  // charter this vessel did not found (a seated key no row here holds refuses by fingerprint), a chair never
+  // charter this vessel did not found (a seated key no entry here holds refuses by fingerprint), a chair never
   // holds a persona root or a dialing leaf as its key, and a roster nobody stands for refuses. The roster forms
   // from what STOOD, never from a list this build shipped; the threshold comes from the operator's `threshold=`,
   // else the charter's own, else a MAJORITY of the chairs.
@@ -507,8 +507,8 @@ function handIndex(args: ParsedArgs): number {
 }
 
 /**
- * THE RITE'S ROWS REST SEALED, AND ITS HANDS SIGN BEHIND THE DOOR. Each step sends one act frame and prints what
- * the door answered. The command holds no row and no record: the node side reads the charter that stands and the
+ * THE RITE'S ENTRIES REST SEALED, AND ITS HANDS SIGN BEHIND THE DOOR. Each step sends one act frame and prints what
+ * the door answered. The command holds no entry and no record: the node side reads the charter that stands and the
  * crossing that stands open, and a hand names itself by index and never by an image to sign.
  */
 async function sealGrow(args: ParsedArgs): Promise<number> {
@@ -565,7 +565,7 @@ async function sealGrow(args: ParsedArgs): Promise<number> {
 //
 // One mis-copied card freezes a chair at its next roll, and the roll itself spends the cards it reads. The rehearsal
 // reads a card back the way a roll would, against the digests the head committed, and moves nothing: it asks the
-// custody door for no act beyond the stand-in reading, writes no row and no charter, and every seed zero-fills
+// custody door for no act beyond the stand-in reading, writes no entry and no charter, and every seed zero-fills
 // before it answers. It needs no unlocked vessel on a terminal: a card's digest reads off public bytes alone.
 
 const COLD_USAGE: readonly string[] = [
@@ -573,7 +573,7 @@ const COLD_USAGE: readonly string[] = [
   "",
   "  rehearse  type back one or more chairs' cold-key cards (a blank line skips a chair). Each card",
   "            reads against the digests the head committed and names the chair it would roll.",
-  "            Nothing moves: no key, row or charter changes.",
+  "            Nothing moves: no key, entry or charter changes.",
 ];
 
 async function sealCold(args: ParsedArgs): Promise<number> {
@@ -693,11 +693,11 @@ async function sealRotate(args: ParsedArgs): Promise<number> {
     // whose head never lands names an epoch no lineage holds. A closing head that roots no roster (an inert
     // charter) counted no act, so it has nothing to carry and writes no anchor.
     // THE ANCHOR'S SIGNERS HOLD NO SEAT UNTIL THE CHARTER MOVES, so the anchor's door reads the seats the roll
-    // opens off its own argument (`opened`), and finds their keys among this vessel's rows.
+    // opens off its own argument (`opened`), and finds their keys among this vessel's entries.
     const closing = foundingRoster(doc);
     const opened: KahuQuorumSeats = { keys: seatedKeys, threshold, sealEpochCid };
-    // THE ROLL ANCHORS BY AUTHORITY: the carriage anchor is the place's act (a place row) and gates the roll; the realm
-    // edge anchors are the acting face's act (a face row, on a session of that face) and never gate it.
+    // THE ROLL ANCHORS BY AUTHORITY: the carriage anchor is the place's act (a place entry) and gates the roll; the realm
+    // edge anchors are the acting face's act (a face entry, on a session of that face) and never gate it.
     let anchored: NexusRollAnchorResult | null = null;
     if (closing.sealEpochCid.length > 0) {
       try {
@@ -719,7 +719,7 @@ async function sealRotate(args: ParsedArgs): Promise<number> {
     const left = await retireAfterCharter(spent);
     const armed = headArmed(result.epoch);
     // THE REALM EDGE ANCHORS FOLLOW THE CHARTER, and never abort a roll that stands: no face open answers
-    // `no-face-open`; a face whose session or row refuses here (it locked after the preflight) leaves the edge
+    // `no-face-open`; a face whose session or entry refuses here (it locked after the preflight) leaves the edge
     // anchors OWED by that refusal's name, and `lares nexus seal anchor edge=true face=N` lands them.
     type EdgeAnchor = { readonly outcome: "no-face-open" } | { readonly outcome: "anchored"; readonly face: number; readonly anchors: unknown }
       | { readonly outcome: "owed"; readonly face: number; readonly reason: string };
@@ -915,7 +915,7 @@ async function sealShow(args: ParsedArgs): Promise<number> {
   const quorum = foundingQuorumSeated(doc);
   const head = sealLineageHead(doc);
   const chainDepth = doc?.sealLineage?.length ?? 0;
-  // A chair counts as this vault's own where this vessel holds its seat key: a reading of row names.
+  // A chair counts as this vault's own where this vessel holds its seat key: a reading of entry names.
   const heldKeys = await heldSeats(seatedKahuKeys(doc));
   const foreign = doc ? foreignSeats(doc.kahu, heldKeys).foreign.length : 0;
   const seatedInDoc = doc?.kahu.filter((k) => typeof k.verifyingKey === "string" && k.verifyingKey.length > 0).length ?? 0;

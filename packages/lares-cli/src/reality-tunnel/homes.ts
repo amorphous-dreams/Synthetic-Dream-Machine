@@ -3,7 +3,7 @@
  *
  * One device carries one operator. Under WSL that operator holds two homes, the Linux home and the
  * Windows profile, and a harness may store memory in either; a guard that keeps one leaves the other
- * to its host's defaults. So the home radius resolves both, and each row names the home it read.
+ * to its host's defaults. So the home radius resolves both, and each entry names the home it read.
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -58,6 +58,6 @@ export function resolveHomes(opts: { home?: string; windows?: string | null; env
   return { native, windows: process.platform === "linux" && onWsl(env) ? windowsProfile(native, { persist: opts.persist === true }) : null };
 }
 
-/** Every home in the set, each with the name a row prints. */
+/** Every home in the set, each with the name an entry prints. */
 export const homesOf = (h: Homes): Array<{ name: string; dir: string }> =>
   [{ name: "home", dir: h.native }, ...(h.windows ? [{ name: "windows", dir: h.windows }] : [])];

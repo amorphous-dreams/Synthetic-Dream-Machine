@@ -20,7 +20,7 @@
  * "The face the call wears" names the SESSION's own face on a session (never the mount), and the mount on the one-shot line,
  * which presents the worn face alone. The rule binds every hand, the operator's included: a target names a visit, never a wear.
  *
- * F7'S STANDING RULING HOLDS: on one machine, for the dogfood, authority rides BY DESIGNATION. The seat kind is a designation
+ * F7'S STANDING RULING HOLDS: on one machine, for the catfood, authority rides BY DESIGNATION. The seat kind is a designation
  * the seat's own client writes, not a proof: a process that writes the operator's line instead reads as the operator's hand.
  * It keeps an honest seat inside its lane; it does not stand against a hostile process on the same machine.
  *

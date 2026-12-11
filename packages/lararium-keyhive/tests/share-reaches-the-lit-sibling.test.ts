@@ -19,12 +19,12 @@ const island = readFileSync(new URL("../src/operator-daemon-behavior.ts", import
 
 describe("the share landing reaches a lit sibling", () => {
   test("W1 RED (static): a lit sibling names no catalog half, the landing carries, and the wear lifts", () => {
-    const verb = island.slice(island.indexOf('registry.register("share-apply"'), island.indexOf("working layer: async (row, owner, members)"));
+    const verb = island.slice(island.indexOf('registry.register("share-apply"'), island.indexOf("working layer: async (entry, owner, members)"));
     expect(verb, "a sibling's half never rides a document find").toMatch(/litByIndex\.set\(entry\.handleIndex, \{ group: entry\.personaGroupId, catalogUrl: null \}\)/);
     expect(verb).not.toMatch(/faceCatalogDocUrl/);
     expect(verb).toMatch(/carry: shareCarryOver\(state\)/);
     const stand = island.slice(island.indexOf("THE WEAR LIFTS WHAT CARRIED"), island.indexOf('registry.register("share-apply"'));
-    expect(stand, "the worn face's stand lifts the carried rows into its own half").toMatch(/liftCarriedShares\(\{ group,/);
+    expect(stand, "the worn face's stand lifts the carried entries into its own half").toMatch(/liftCarriedShares\(\{ group,/);
   });
 
   test("W2 RED (static): the sibling's light hands the worn hive the sibling's cap events for it", () => {

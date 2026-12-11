@@ -77,7 +77,7 @@ async function rig(boundary?: ManualBoundary, yieldHost?: () => Promise<void>) {
   adaptor.start();
   const save = vi.spyOn(adaptor, "saveTiddler");
   const unbridge = bridgeWikiToAdaptor(engine, adaptor);
-  await turns(); // settle the manual pointer setup: the shore stood its rows over the pointers at start, so they read as foam
+  await turns(); // settle the manual pointer setup: the shore stood its entries over the pointers at start, so they read as foam
   /** Resolves once the shore has heard every title since `mark` (`arrivals.length` taken before the write). The store's own event ends the wait. */
   const hearSince = (mark: number, titles: readonly string[]): Promise<void> => new Promise<void>((resolve) => {
     const check = (): void => { const seen = new Set(arrivals.slice(mark)); if (titles.every((title) => seen.has(title))) { hearers.delete(check); resolve(); } };

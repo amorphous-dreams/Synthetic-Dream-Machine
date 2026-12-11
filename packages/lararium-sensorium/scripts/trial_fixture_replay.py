@@ -34,8 +34,8 @@ def _fixture_sources(manifest_path: Path) -> tuple[str, dict, list[tuple[dict, b
             raise ValueError("fixture source leaves its manifest root")
         raw = source.read_bytes()
         if (len(raw) != entry["bytes"] or hashlib.sha256(raw).hexdigest() != entry["sha256"]
-                or len(raw.splitlines()) != entry["rows"]):
-            raise ValueError("fixture source hash, length or row count changed")
+                or len(raw.splitlines()) != entry["records"]):
+            raise ValueError("fixture source hash, length or record count changed")
         roles.add(role)
         sources.append((entry, raw))
     if roles != {"main", "subagent"}:
@@ -65,8 +65,8 @@ def replay_fixture(manifest_path: Path, trial_root: Path, *, source_host: str) -
         freeze = {"schema": "lararium.sensorium.trial-freeze.claude-fixture.v1",
                   "fixture_id": fixture_id, "fixture_source": entry["path"],
                   "window": manifest["window"], "scope": entry["scope"],
-                  "rows_by_type": entry["rows_by_type"],
-                  "rows_without_event_time": 0, "invalid_json": 0,
+                  "entries_by_type": entry["entries_by_type"],
+                  "entries_without_event_time": 0, "invalid_json": 0,
                   "evidence": entry["path"], "evidence_bytes": entry["bytes"],
                   "evidence_sha256": entry["sha256"]}
         receipt_path = trial_root / "handoff" / entry["role"] / "freeze-receipt.json"

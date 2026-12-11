@@ -163,7 +163,7 @@ describe("a removed device opens nothing sealed after its removal", () => {
     expect(await opens(b!, after.body.ref)).toBe("sealed after c left");
 
     // The removed device receives EVERYTHING a carrier or a careless member lane could hand it: every lockbox,
-    // record, manifest, row and sealed value, and every public Keyhive operation the vessel ever emitted.
+    // record, manifest, entry and sealed value, and every public Keyhive operation the vessel ever emitted.
     await c!.provider.ingestPeerEvents(await everything(f!)).catch(() => undefined);
     await carry(f!, c!);
     expect((await new SealedStore(c!.rest).lockboxes()).length).toBe(2);        // it holds both lockboxes

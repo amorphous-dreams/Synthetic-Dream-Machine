@@ -260,7 +260,7 @@ The dialer pins the gate bundle before it dials. Every signature uses its own do
 
 |! Who stands cut off |! What it costs |! What ends it |
 | a gate that learned nothing newer, facing the withdrawn vessel | that gate accepts the withdrawn vessel under the admitted face | the first honest vessel of that face to dial the gate; nothing else in this proof |
-| a withdrawn vessel that shows an older frontier | nothing at a gate that holds the denial: the denial names its key whatever frontier it claims. At a gate that never learned, the row above | the same |
+| a withdrawn vessel that shows an older frontier | nothing at a gate that holds the denial: the denial names its key whatever frontier it claims. At a gate that never learned, the line above | the same |
 | a relay or a herm that withholds | nothing: the history rides inside the encrypted exchange between a presenter and the gate | |
 | a gate that withholds the events it owes a presenter | that vessel stays behind until another gate or a sibling hands them over | any second gate, or the sibling channel |
 | a vessel long silent | one more round: it reads `unconfirmed` until it folds the later events | the gate's own answer |
@@ -282,7 +282,7 @@ The dialer pins the gate bundle before it dials. Every signature uses its own do
 
 !!! What a session's key signs
 
-''A session's certificate names its hand's profile, and the profile bounds the key.'' A session key signs under three purposes, each with its own domain: the dial's signed finish, an ordinary act, and an act that changes who holds authority. A person's tab and a person's CLI run sign all three. The disk watcher and a spirit's seat sign the first two, and no verifier reads an authority act under their key (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/session-contract#/the-hands`>>). The watcher's row reads as the house's own: the ruling names the seat.
+''A session's certificate names its hand's profile, and the profile bounds the key.'' A session key signs under three purposes, each with its own domain: the dial's signed finish, an ordinary act, and an act that changes who holds authority. A person's tab and a person's CLI run sign all three. The disk watcher and a spirit's seat sign the first two, and no verifier reads an authority act under their key (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/session-contract#/the-hands`>>). The watcher's line reads as the house's own: the ruling names the seat.
 
 ''A session opens before its certificate'' (operator ruling, approved as presented). The vessel's own chain verifies first: the face key, its certificate, this vessel's face-scoped key, with no learned denial. The face supplier joins THAT to the admit and the private grant, and the owner opens the session wearing the face. Only then does the signer mint the session's key and its certificate under the vessel's face-scoped key. The owner answers no caller between the two acts: one door opens the session and mints its signer, and a mint that fails closes the session it opened before any message routes to it. No session ever stands live with a face and no signer.
 
@@ -394,6 +394,6 @@ The design names that unavailability and does not cure it. A recovery authority 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;vQpdLk6KvbGcKKCgzOFxBAfii4Ab2zHmnKWLWZlLPiw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;MA1EFqoWMGcB0jorGaem6QuomnQFWu8KXK8WI95pgMg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

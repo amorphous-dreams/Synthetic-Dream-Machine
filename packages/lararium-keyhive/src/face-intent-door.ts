@@ -148,7 +148,7 @@ export function receiptFields(result: unknown): Record<string, unknown> {
 }
 
 export type FaceIntentAdmissionPorts = Pick<FaceIntentDoorPorts, "group" | "plane" | "personaRecords" | "kelChain" | "anchor" | "standing" | "acquisition" | "holdsCapability" | "verbs" | "heldFrontiers"> & {
-  /** The relay ring's durable row, read asynchronously before the commit turn: a face switched off refuses `face-off`. */
+  /** The relay ring's durable entry, read asynchronously before the commit turn: a face switched off refuses `face-off`. */
   readonly relayAdmits?: () => boolean | Promise<boolean>;
   /**
    * The ring's synchronous mirror, read IN the commit turn: a PROCESS-LOCAL veto. It reads a switch this process threw in the
@@ -214,7 +214,7 @@ export async function admitAgentEntry(ports: FaceIntentAdmissionPorts, raw: unkn
         if (!decision.ok) return { status: "refused", refusal: decision.refusal };
         const receipt = await signIntentAdmission({ group: ports.group, entry: decision.cid, delegation: decision.delegation, heads: localIntentHeads(records) }, relay);
         if (!readIntentAdmission(receipt, { group: ports.group }).ok) return { status: "refused", refusal: "fault" };
-        // Every async acquisition runs first: the async-sourced answers under their witnesses, then the ring's durable row.
+        // Every async acquisition runs first: the async-sourced answers under their witnesses, then the ring's durable entry.
         await acquireAuthority(ports);
         if (ports.relayAdmits && (await ports.relayAdmits()) !== true) return { status: "refused", refusal: "face-off" };
         // THE COMMIT TURN: from here to the append nothing awaits. Every authority input reads live (the chain, the roster, the

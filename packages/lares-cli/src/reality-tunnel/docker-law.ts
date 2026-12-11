@@ -8,7 +8,7 @@
  * ONE LAW, ONE GRAMMAR. Spirit streams hold parity: a Codex body may wear the same familiar pet-name as a Claude body, so no body
  * carries a fence the other lacks. Each rule names an argv prefix and a decision; Claude renders it as `Bash(<prefix>:*)` and
  * Codex as a `prefix_rule`, each from this list alone. Both bodies match a prefix word by word and read the strictest decision
- * (a forbid beats an allow). A gap a prefix leaves (a flag spelling no row names, a stop spelled inside a compound shell script,
+ * (a forbid beats an allow). A gap a prefix leaves (a flag spelling no entry names, a stop spelled inside a compound shell script,
  * a bare compose stop's carve-out) stands identically unruled in both bodies.
  *
  *   ALLOW  docker ps, logs, inspect, stats (reads stay broad: they harm nothing, and the house rules hospitality over permission

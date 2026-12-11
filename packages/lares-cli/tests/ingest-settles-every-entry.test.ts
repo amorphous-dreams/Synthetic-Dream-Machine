@@ -1,11 +1,11 @@
 /**
- * ingest-settles-every-row — an ingest past the outcome's audit cap still names every refused carrier and
+ * ingest-settles-every-entry — an ingest past the outcome's audit cap still names every refused carrier and
  * pins every base.
  *
- * A durable outcome keeps every per-carrier row only under its audit cap; past it the outcome holds a
- * count, a tally, a hash, a sample, and every `refuse` and `conflict` row up to the cap
+ * A durable outcome keeps every per-carrier record only under its audit cap; past it the outcome holds a
+ * count, a tally, a hash, a sample, and every `refuse` and `conflict` entry up to the cap
  * (`boundOutcomeOutput`, `@lararium/tw5`). The CLI reads that same outcome. A refusal a person cannot find
- * stays unfixable, so the settling gesture asks again, in waves under the cap, for every carrier whose row
+ * stays unfixable, so the settling gesture asks again, in waves under the cap, for every carrier whose entry
  * the first answer left behind and that a person or the base still needs.
  *
  * The island here stands as a function over the wave's carriers; THE BOUND IS THE WRITER'S OWN, loaded
@@ -44,7 +44,7 @@ const framed = (i: number): string =>
 
 /** `n` carriers: a framed meme each, but every `plainEvery`-th one a frameless note the pure door cannot read. */
 function seed(n: number, plainEvery = 0): { tree: SyncedTree; candidates: ScanRow[] } {
-  root = mkdtempSync(join(tmpdir(), "settles-every-row-"));
+  root = mkdtempSync(join(tmpdir(), "settles-every-entry-"));
   const dir = join(root, "bags", "@x", "ha.ka.ba", "lares", "api");
   mkdirSync(dir, { recursive: true });
   for (let i = 0; i < n; i++) {
@@ -52,8 +52,8 @@ function seed(n: number, plainEvery = 0): { tree: SyncedTree; candidates: ScanRo
     writeFileSync(join(dir, `note-${String(i).padStart(3, "0")}.mem`), plain ? `a frameless note ${i}\n` : framed(i));
   }
   const tree = new SyncedTree(join(root, "synced.json"));
-  const { rows } = scanFiles(root, listCarriers(join(root, "bags", "@x"))!, BAG, tree, bagsFileToUri);
-  return { tree, candidates: candidatesOf(rows) };
+  const { rows: entries } = scanFiles(root, listCarriers(join(root, "bags", "@x"))!, BAG, tree, bagsFileToUri);
+  return { tree, candidates: candidatesOf(entries) };
 }
 
 /** The render the island's records hold for a carrier, as the fake island answers it. */
@@ -73,21 +73,21 @@ function island(decide: (c: ScanRow, wave: number) => Record<string, unknown>) {
 const opts = (candidates: ScanRow[]): SubmitIngestOpts => ({ source: "file:///scratch", toBag: BAG, candidates, did: "did:test" });
 /**
  * ONE WAVE PAST THE AUDIT CAP. The settle crests its first pass under the per-document wave budget (`ingest-wave-pages`
- * proves that); these vectors prove what ONE wave's answer reads past the outcome's row cap, so they lend the settle a
+ * proves that); these vectors prove what ONE wave's answer reads past the outcome's entry cap, so they lend the settle a
  * budget wide enough to keep every carrier in the one wave they name.
  */
 const ONE_WAVE = { limits: { count: 100_000, bytes: 2 ** 40, ops: 2 ** 40 } } as const;
 const refusal = (c: ScanRow) => ({ decision: "refuse", grade: "error", warnings: [`${c.uri}: torn frame refused`] });
 const landed = (c: ScanRow) => ({ decision: "ingest", grade: "clean", landed: 1, canonicalHash: islandRender(c) });
 
-describe("the weld: a page rides under the outcome's row cap", () => {
-  test("INGEST_PAGE never exceeds AUDIT_ARRAY_CAP, and a full page answers with every row whole", () => {
+describe("the weld: a page rides under the outcome's entry cap", () => {
+  test("INGEST_PAGE never exceeds AUDIT_ARRAY_CAP, and a full page answers with every entry whole", () => {
     expect(INGEST_PAGE).toBeGreaterThan(0);
     expect(INGEST_PAGE).toBeLessThanOrEqual(AUDIT_ARRAY_CAP);
-    const rows = Array.from({ length: INGEST_PAGE }, (_, i) => ({ uri: uriOf(i), decision: "refuse" }));
-    expect(Array.isArray(boundOutcomeOutput({ carriers: rows })["carriers"])).toBe(true);
-    // CONTROL: one row past the cap rides as a summary.
-    expect(Array.isArray(boundOutcomeOutput({ carriers: [...rows, ...Array.from({ length: AUDIT_ARRAY_CAP - INGEST_PAGE + 1 }, () => ({ uri: "x", decision: "ingest" }))] })["carriers"])).toBe(false);
+    const entries = Array.from({ length: INGEST_PAGE }, (_, i) => ({ uri: uriOf(i), decision: "refuse" }));
+    expect(Array.isArray(boundOutcomeOutput({ carriers: entries })["carriers"])).toBe(true);
+    // CONTROL: one entry past the cap rides as a summary.
+    expect(Array.isArray(boundOutcomeOutput({ carriers: [...entries, ...Array.from({ length: AUDIT_ARRAY_CAP - INGEST_PAGE + 1 }, () => ({ uri: "x", decision: "ingest" }))] })["carriers"])).toBe(false);
   });
 });
 
@@ -148,13 +148,13 @@ describe("past the wave budget the first pass pages, and every page settles whol
   });
 });
 
-describe("every refused carrier gets named, however many rows the wave holds", () => {
+describe("every refused carrier gets named, however many entries the wave holds", () => {
   test("a few refusals past the cap: the first answer names each with its refusal", async () => {
     const { tree, candidates } = seed(40);
     const bad = new Set([candidates[3]!.uri, candidates[17]!.uri, candidates[39]!.uri]);
     const isl = island((c) => (bad.has(c.uri) ? refusal(c) : landed(c)));
     const s = await settleIngest(opts(candidates), tree, isl.submit, ONE_WAVE);
-    // The setup took: the first answer crossed the cap and holds no row array.
+    // The setup took: the first answer crossed the cap and holds no entry array.
     expect(readCarrierAnswer(boundOutcomeOutput({ carriers: candidates.map((c) => ({ uri: c.uri, decision: "ingest" })) })["carriers"]).bounded).not.toBeNull();
     expect(s.refused.map((r) => r.uri).sort()).toEqual([...bad].sort());
     for (const r of s.refused) {
@@ -196,7 +196,7 @@ describe("every refused carrier gets named, however many rows the wave holds", (
     expect(tree.base(syncedTreeKey(BAG, candidates[5]!.uri))).toBeNull();
   });
 
-  test("CONTROL: under the cap one wave names every row, landed ones too", async () => {
+  test("CONTROL: under the cap one wave names every entry, landed ones too", async () => {
     const { tree, candidates } = seed(8);
     const isl = island((c) => (c.uri === candidates[2]!.uri ? refusal(c) : landed(c)));
     const s = await settleIngest(opts(candidates), tree, isl.submit, ONE_WAVE);
@@ -274,8 +274,8 @@ describe("past the cap every landed carrier still pins both sides of its base", 
     const dir = join(root, "bags", "@x", "ha.ka.ba", "lares", "api");
     writeFileSync(join(dir, "note-900.md"), framed(900));
     writeFileSync(join(dir, "note-900.md.meta"), `title: ${uriOf(900)}\ntype: text/markdown\n`);
-    const { rows } = scanFiles(root, listCarriers(join(root, "bags", "@x"))!, BAG, tree, bagsFileToUri);
-    const candidates = candidatesOf(rows);
+    const { rows: entries } = scanFiles(root, listCarriers(join(root, "bags", "@x"))!, BAG, tree, bagsFileToUri);
+    const candidates = candidatesOf(entries);
     expect(candidates.length).toBe(memes.length + 1);
     const beside = candidates.find((c) => c.uri === uriOf(900))!;
     expect(beside.meta).toBeDefined();
@@ -287,7 +287,7 @@ describe("past the cap every landed carrier still pins both sides of its base", 
     expect(tree.base(syncedTreeKey(BAG, uriOf(900)))).toEqual({ path: beside.file, disk: beside.diskHash, records: islandRender(beside) });
   });
 
-  test("a carrier the island re-homed from a vanished source rides the deletion summary: asked once, through the base door, never as a landed row", async () => {
+  test("a carrier the island re-homed from a vanished source rides the deletion summary: asked once, through the base door, never as a landed entry", async () => {
     const { tree, candidates } = seed(40);
     const moved = candidates[11]!;
     const waves: SubmitIngestOpts[] = [];
@@ -300,22 +300,22 @@ describe("past the cap every landed carrier still pins both sides of its base", 
     };
     const s = await settleIngest({ ...opts(candidates), deletions: [{ uri: "lar:///ha.ka.ba/lares/api/gone", syncedHash: moved.diskHash }] }, tree, submit, ONE_WAVE);
     expect(waves.length).toBe(1);
-    // The 39 landed rows pin through their rows; the re-homed carrier asks once more, through the base door, as the rename's
-    // own ask (`renameBaseAsksOf`: the island confirmed the pair, so its base stands at the new path). Its `rename-target` row
-    // is no landed row and the unnamed-carrier ask skips it, so no carrier asks twice: 39 landed + 1 re-homed.
+    // The 39 landed entries pin through their entries; the re-homed carrier asks once more, through the base door, as the rename's
+    // own ask (`renameBaseAsksOf`: the island confirmed the pair, so its base stands at the new path). Its `rename-target` entry
+    // is no landed entry and the unnamed-carrier ask skips it, so no carrier asks twice: 39 landed + 1 re-homed.
     expect(s.recorded).toBe(40);
     expect(tree.base(syncedTreeKey(BAG, moved.uri))).toMatchObject({ path: moved.file, disk: moved.diskHash });
     expect(s.deletions?.["renames"]).toHaveLength(1);
   });
 
-  test("a tally that proves less than every unnamed carrier landed sends them all again: each row decides", async () => {
+  test("a tally that proves less than every unnamed carrier landed sends them all again: each entry decides", async () => {
     const { tree, candidates } = seed(40);
-    // The island answers one carrier short on the first wave (a row this reader cannot place).
+    // The island answers one carrier short on the first wave (an entry this reader cannot place).
     const waves: SubmitIngestOpts[] = [];
     const submit = async (o: SubmitIngestOpts): Promise<SubmitResult> => {
       const wave = waves.push(o);
-      const rows = o.candidates.map((c) => ({ uri: c.uri, ...landed(c) }));
-      const carriers = wave === 1 ? [...rows.slice(1), { uri: "lar:///elsewhere", decision: "tombstone" }] : rows;
+      const entries = o.candidates.map((c) => ({ uri: c.uri, ...landed(c) }));
+      const carriers = wave === 1 ? [...entries.slice(1), { uri: "lar:///elsewhere", decision: "tombstone" }] : entries;
       return { status: "done", requestId: `req-${wave}`, results: { [VERB_RESULT_KEY]: { ok: true, output: boundOutcomeOutput({ carriers }) } } } as SubmitResult;
     };
     const s = await settleIngest(opts(candidates), tree, submit, ONE_WAVE);
@@ -433,9 +433,9 @@ describe("a watcher reads what it still owes at its stop, by address", () => {
     expect(standsClean(standing)).toBe(true);
   });
 
-  test("a done answer that names no row for a carrier leaves that carrier owed, and the run fails", async () => {
+  test("a done answer that names no entry for a carrier leaves that carrier owed, and the run fails", async () => {
     const { tree, candidates } = seed(6);
-    // The island answers `done` and omits the rows (no `carriers` field at all).
+    // The island answers `done` and omits the entries (no `carriers` field at all).
     const hollow = async (): Promise<SubmitResult> => ({ status: "done", requestId: "r", results: { [VERB_RESULT_KEY]: { ok: true, output: {} } } }) as SubmitResult;
     const s = await settleIngest(opts(candidates), tree, hollow, ONE_WAVE);
     expect(s.unanswered.sort()).toEqual(candidates.map((c) => c.uri).sort());

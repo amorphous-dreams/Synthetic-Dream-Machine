@@ -62,12 +62,12 @@ class EntityGraph:
         """Entity co-occurrence edges — pairs sharing blocks, with a count. A self-join over the shared cid,
         the pair ordered `a < b` so each edge counts once. This is the hallway the nakama draws, here over
         the sensorium's own cids rather than a duplicated drawer store."""
-        rows = self._db.execute(
+        entries = self._db.execute(
             "SELECT a.entity, b.entity, COUNT(*) c FROM entities a JOIN entities b "
             "ON a.cid = b.cid AND a.entity < b.entity GROUP BY a.entity, b.entity HAVING c >= ? ORDER BY c DESC",
             (min_count,),
         ).fetchall()
-        return [{"entity_a": a, "entity_b": b, "count": c} for a, b, c in rows]
+        return [{"entity_a": a, "entity_b": b, "count": c} for a, b, c in entries]
 
     def clear(self) -> None:
         """Drop the derived edges — they rebuild from content by re-indexing (the one-bit test)."""

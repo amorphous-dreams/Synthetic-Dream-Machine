@@ -19,7 +19,7 @@ edit mempalace/.
                           spawn->retirement pair) — skips, so a re-run re-adds nothing.
   invalidate PATCHFILE <- NDJSON {subject,predicate,object,ended?} ; one kg.invalidate
                           each — closes a triple's valid_to by S/P/O (the retirement close).
-                          SINK-idempotent: close-of-already-closed no-ops (only a row
+                          SINK-idempotent: close-of-already-closed no-ops (only an entry
                           with an OPEN valid_to closes; the count reports real closes).
   kapae --turn-key K --ended T   (--ended = a logical close-mark; required, clock-purity)
                        <- close valid_to on EVERY still-open triple keyed to turn K
@@ -119,7 +119,7 @@ def cmd_serve(args):
 
 def _canon_spo(subject, predicate, obj):
     # Mirror KnowledgeGraph's storage canonicalization (_entity_id + predicate
-    # normalization) so our idempotence probes address the SAME stored rows.
+    # normalization) so our idempotence probes address the SAME stored entries.
     def entity_id(name):
         return name.lower().replace(" ", "_").replace("'", "")
 
@@ -139,7 +139,7 @@ def cmd_add(args):
             # SINK-side idempotence — the SPAWN law (add_triple dedups an identical
             # still-open triple) extended over the whole lifecycle: the same S/P/O with
             # the SAME interval start already stands, open OR closed (a re-observed
-            # spawn->retirement pair), so a re-run mints no duplicate row. `IS ?` compares
+            # spawn->retirement pair), so a re-run mints no duplicate entry. `IS ?` compares
             # NULL-safe (a dateless edge dedups too).
             existing = conn.execute(
                 "SELECT 1 FROM triples WHERE subject=? AND predicate=? AND object=? AND valid_from IS ?",
@@ -178,11 +178,11 @@ def cmd_invalidate(args):
             # SINK-side idempotence (mirrors kapae's `valid_to IS NULL` law): only an OPEN
             # interval closes; close-of-already-closed no-ops — never a valid_to re-churn,
             # and the count reports REAL closes only.
-            open_row = conn.execute(
+            open_entry = conn.execute(
                 "SELECT 1 FROM triples WHERE subject=? AND predicate=? AND object=? AND valid_to IS NULL",
                 (sub_id, pred, obj_id),
             ).fetchone()
-            if not open_row:
+            if not open_entry:
                 already_closed += 1
                 continue
             kg.invalidate(r["subject"], r["predicate"], r["object"], ended=r.get("ended"))
@@ -194,7 +194,7 @@ def cmd_invalidate(args):
 
 def cmd_kapae(args):
     # Rewind a turn = close (never drop) every edge that turn minted. We filter by the
-    # turn-DAG key in source_drawer_id and set valid_to on the still-open rows only —
+    # turn-DAG key in source_drawer_id and set valid_to on the still-open entries only —
     # append-only, idempotent (a re-run closes nothing new). A direct UPDATE on the KG's
     # own sqlite file (WAL: concurrent with the daemon's handle); the public invalidate()
     # filters only by S/P/O, so it cannot retract a whole turn — this can.

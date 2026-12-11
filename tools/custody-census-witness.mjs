@@ -111,13 +111,13 @@ async function main() {
     // ── CONTROL: the clean reading, and proof that it reads rows of both kinds ────────────────────────────────
     const clean = census(root);
     step("CONTROL: the stopped vessel reads no fault and no private file outside the table", breaches(clean).length === 0, breaches(clean).join("; "));
-    const sealed = clean.rows.filter((r) => r.reading === "sealed");
-    const byLaw = clean.rows.filter((r) => r.bare !== null);
-    step("the reading holds rows under the vessel key and rows outside it by law", sealed.length >= 8 && byLaw.length >= 4 && sealed.length + byLaw.length === clean.rows.length,
-      `${sealed.length} sealed, ${byLaw.length} by law, ${clean.rows.length} rows`);
+    const sealed = clean.entries.filter((r) => r.reading === "sealed");
+    const byLaw = clean.entries.filter((r) => r.bare !== null);
+    step("the reading holds rows under the vessel key and rows outside it by law", sealed.length >= 8 && byLaw.length >= 4 && sealed.length + byLaw.length === clean.entries.length,
+      `${sealed.length} sealed, ${byLaw.length} by law, ${clean.entries.length} rows`);
     step("each bare row names its law: the vessel key, its log, the slot tree, the serving tree",
-      ["vessel-key", "vessel-kel", "s-slots", "sk-slots"].every((row) => byLaw.some((r) => r.row === row && r.reading === "bare")),
-      byLaw.map((r) => r.row).join(", "));
+      ["vessel-key", "vessel-kel", "s-slots", "sk-slots"].every((row) => byLaw.some((r) => r.record === row && r.reading === "bare")),
+      byLaw.map((r) => r.record).join(", "));
 
     // ── RED: an owner-only file no row names ──────────────────────────────────────────────────────────────────
     const sideKey = join(identity, "side-key.json");
@@ -168,7 +168,7 @@ async function main() {
     routes = await routesOfTestCustody(root);
     step("the removed route opens nothing and the staying route opens", routes.first === "opens" && routes.second === "no-slot-opens" && routes.slots.length === 1, JSON.stringify(routes));
     const after = census(root);
-    step("every row rests sealed under the new vessel key, and nothing stands outside the table", breaches(after).length === 0 && after.rows.length === clean.rows.length, breaches(after).join("; "));
+    step("every row rests sealed under the new vessel key, and nothing stands outside the table", breaches(after).length === 0 && after.entries.length === clean.entries.length, breaches(after).join("; "));
     vessel = await stand(root);
     const again = await unlockTestCustody(root);
     step("the rotated vessel stands again and unlocks under the route that stayed", again?.reading === "opens" && again?.held === true && again?.standing === unlocked?.standing, JSON.stringify(again));

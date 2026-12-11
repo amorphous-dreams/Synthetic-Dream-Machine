@@ -1,7 +1,7 @@
 /**
  * sealed-records — a command's readers and writers over the vessel's sealed records, each one an act on the custody door.
  *
- * A command never opens a sealed row by a node function of its own: it asks `sealedAct` (`sealed-act-door`), which
+ * A command never opens a sealed record by a node function of its own: it asks `sealedAct` (`sealed-act-door`), which
  * runs the act inside the standing vessel when one answers and in this process otherwise. This module spells the
  * acts a command needs as the shapes commands already hold: the roster, the two own-persona stores, the
  * handle-book, and the seal rite's own acts: the arming of a head, a seat's hand on a roll, and the retirement of a
@@ -21,7 +21,7 @@ export interface PersonaRoots {
   readonly orphans: readonly number[];
 }
 
-/** Read the roster. It opens no root row and never mints. */
+/** Read the roster. It opens no root entry and never mints. */
 export function readPersonaRoots(): Promise<PersonaRoots> {
   return sealedAct<PersonaRoots>("persona.roots");
 }
@@ -64,7 +64,7 @@ export async function faceRootKey(face: number): Promise<string | undefined> {
 
 /**
  * The face whose recognition book a command reads and writes: `face`, refused by name where this vessel holds no root for it.
- * Each face keeps its own recognition book in its own row.
+ * Each face keeps its own recognition book in its own entry.
  */
 export async function bookFace(face: number): Promise<number> {
   if (!(await readPersonaRoots()).roots.some((r) => r.handleIndex === face)) {
@@ -114,7 +114,7 @@ export function inceptHand(verifyingKey: string): SealHand {
   };
 }
 
-/** Which of `keys` this vessel holds a seat key for, lower-case. A reading of row names: it opens nothing. */
+/** Which of `keys` this vessel holds a seat key for, lower-case. A reading of entry names: it opens nothing. */
 export async function heldSeats(keys: readonly string[]): Promise<string[]> {
   if (keys.length === 0) return [];
   return (await sealedAct<{ held: string[] }>("seat.held", { keys: keys.map((k) => k.toLowerCase()) })).held;

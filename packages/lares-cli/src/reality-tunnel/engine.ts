@@ -46,7 +46,7 @@ export interface Item {
   readonly absent?: string | null;
   /** The host stands but a piece the item needs does not: the item cannot act, and the exit reads 4. */
   readonly unreachable?: string | null;
-  /** The house hook scripts the current bytes name that no row declares: the names this item's transform lifts. */
+  /** The house hook scripts the current bytes name that no entry declares: the names this item's transform lifts. */
   readonly lifts?: (current: string | null) => string[];
 }
 
@@ -61,7 +61,7 @@ export interface External {
 
 export type State = "aligned" | "drift" | "foreign" | "unreachable" | "absent";
 
-export interface Row {
+export interface Entry {
   readonly id: string;
   readonly host: string;
   readonly path: string;
@@ -178,8 +178,8 @@ function byPath(items: readonly Item[]): Map<string, Item[]> {
   return m;
 }
 
-export function read(items: readonly Item[], ledger: Ledger, reader: Reader = diskReader): Row[] {
-  const rows: Row[] = [];
+export function read(items: readonly Item[], ledger: Ledger, reader: Reader = diskReader): Entry[] {
+  const entries: Entry[] = [];
   for (const [path, group] of byPath(items)) {
     const live = reader.live(path);
     const touchedAt = (() => {
@@ -190,13 +190,13 @@ export function read(items: readonly Item[], ledger: Ledger, reader: Reader = di
       // An external item's bytes rest in its host's store, never at its path: it reads touched by that store's snapshot.
       const last = it.external ? ledger.lastSet(it.id) : undefined;
       const touched = it.external ? last !== undefined && last !== sha(it.external.snapshot()) : touchedAt;
-      rows.push(rowOf(it, live, touched));
+      entries.push(entryOf(it, live, touched));
     }
   }
-  return rows;
+  return entries;
 }
 
-function rowOf(it: Item, live: Live, touched: boolean): Row {
+function entryOf(it: Item, live: Live, touched: boolean): Entry {
   const base = { id: it.id, host: it.host, path: it.path, what: it.what, touched };
   if (it.absent) return { ...base, state: "absent", detail: it.absent };
   if (it.unreachable) return { ...base, state: "unreachable", detail: it.unreachable };
@@ -219,7 +219,7 @@ function rowOf(it: Item, live: Live, touched: boolean): Row {
   if (why) return { ...base, state: "foreign", detail: why };
   const want = it.transform ? it.transform(cur) : cur;
   const lifts = it.lifts?.(cur) ?? [];
-  if (lifts.length > 0) return { ...base, state: "drift", lifts, detail: `names house hook script(s) no row declares (${lifts.join(", ")}); tend lifts each` };
+  if (lifts.length > 0) return { ...base, state: "drift", lifts, detail: `names house hook script(s) no entry declares (${lifts.join(", ")}); tend lifts each` };
   if (want === cur) return { ...base, state: "aligned", detail: cur === null ? "absent, as intended" : "holds" };
   return { ...base, state: "drift", detail: cur === null ? "absent; tend writes it" : want === null ? "present; tend lifts it" : "differs; tend rewrites it" };
 }
@@ -236,11 +236,11 @@ function writeKeepingMode(path: string, bytes: string, mode: number | undefined)
 // ── Tend ────────────────────────────────────────────────────────────────────────────────────────
 
 export interface TendResult {
-  readonly rows: Row[];
+  readonly entries: Entry[];
   readonly wrote: string[];
   /** The external items whose host store this tend changed, by id. */
   readonly set: string[];
-  readonly refused: Row[];
+  readonly refused: Entry[];
   /** External items whose host refused or failed the change: the exit reads 4. */
   readonly failed: Array<{ id: string; detail: string }>;
   readonly generation: Generation | null;
@@ -313,8 +313,8 @@ export async function tend(
     try { if (entries.length) generation = ledger.record("tend", entries); }
     finally { await radius?.release(); }
   }
-  const rows = read(items, ledger, reader);
-  return { rows, wrote, set, refused: rows.filter((r) => refusedPaths.has(r.path) && r.state === "foreign"), failed, generation };
+  const standing = read(items, ledger, reader);
+  return { entries: standing, wrote, set, refused: standing.filter((r) => refusedPaths.has(r.path) && r.state === "foreign"), failed, generation };
 }
 
 // ── Undo ────────────────────────────────────────────────────────────────────────────────────────
@@ -379,9 +379,9 @@ function undoUnder(
 
 export const EXIT = { aligned: 0, drift: 1, usage: 2, foreign: 3, unreachable: 4 } as const;
 
-export function exitOf(rows: readonly Row[]): number {
-  if (rows.some((r) => r.state === "foreign")) return EXIT.foreign;
-  if (rows.some((r) => r.state === "unreachable")) return EXIT.unreachable;
-  if (rows.some((r) => r.state === "drift")) return EXIT.drift;
+export function exitOf(entries: readonly Entry[]): number {
+  if (entries.some((r) => r.state === "foreign")) return EXIT.foreign;
+  if (entries.some((r) => r.state === "unreachable")) return EXIT.unreachable;
+  if (entries.some((r) => r.state === "drift")) return EXIT.drift;
   return EXIT.aligned;
 }

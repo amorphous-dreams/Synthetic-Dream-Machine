@@ -1,14 +1,14 @@
 /**
- * share-cmd — `lares bag share` / `lares wiki share`: one row per slug over face pet-names, written through to
+ * share-cmd — `lares bag share` / `lares wiki share`: one entry per slug over face pet-names, written through to
  * config/share.tid, set in the control document and landed by the operator's hand; `--list` reads the one resolver.
  *
- *   SH1 — a row writes to the file (hN and --face resolve to pet-names), then share-set and share-apply ride in that order
- *   SH2 — no vessel standing: the file alone takes the row, and the line says the next boot reconciles it
- *   SH3 — `--list` prints each row's resolved readers and writers, and names a pet-name no face carries
- *   SH3b — `--list json=true` prints each row as written (`*`, an unheld pet-name, workspace, owner, note kept) beside the resolver
+ *   SH1 — an entry writes to the file (hN and --face resolve to pet-names), then share-set and share-apply ride in that order
+ *   SH2 — no vessel standing: the file alone takes the entry, and the line says the next boot reconciles it
+ *   SH3 — `--list` prints each entry's resolved readers and writers, and names a pet-name no face carries
+ *   SH3b — `--list json=true` prints each entry as written (`*`, an unheld pet-name, workspace, owner, note kept) beside the resolver
  *   SH4 — a filter operator refuses by name and writes nothing
- *   SH6 — a row of the other kind standing for the slug refuses `share-kind-standing`, writes nothing and rides no verb;
- *         `--remove` unshares the row (file and control document), and the other kind then shares
+ *   SH6 — an entry of the other kind standing for the slug refuses `share-kind-standing`, writes nothing and rides no verb;
+ *         `--remove` unshares the entry (file and control document), and the other kind then shares
  *   SH14 — a share that founds the working layer writes the realm id back to its realm label; `realm list` reads it (weld)
  *   SH15 — a realm label write that fails names itself on stderr and never aborts the share or its owner write-back
  */
@@ -78,11 +78,11 @@ describe("the share door keeps the file with the door", () => {
 });
 
 describe("the share door", () => {
-  test("SH1 — a row writes through, then share-set and share-apply ride", async () => {
+  test("SH1 — an entry writes through, then share-set and share-apply ride", async () => {
     const f = fake();
     expect(await cmdShare("bag", f.doors)(args(["notes"], { read: "h1", write: "joshua-fontany", face: "2", note: "for the walk" }))).toBe(0);
-    const [row] = parseShareFile(f.file()!);
-    expect(row).toEqual({ slug: "notes", kind: "bag", read: "joshua-fontany-engineer [[the referee]]", write: "joshua-fontany", note: "for the walk" });
+    const [entry] = parseShareFile(f.file()!);
+    expect(entry).toEqual({ slug: "notes", kind: "bag", read: "joshua-fontany-engineer [[the referee]]", write: "joshua-fontany", note: "for the walk" });
     expect(f.verbs.map((v) => v.name)).toEqual(["share-set", "share-apply"]);
     expect(f.verbs[1]!.args["faces"]).toEqual(FACES.map((x) => ({ handleIndex: x.handleIndex, petname: x.petname })));
     expect(f.out.join("\n")).toMatch(/landed: 1 grant\(s\); 1 wait for a shut face/);
@@ -96,7 +96,7 @@ describe("the share door", () => {
     expect(f.verbs[1]!.args["household"]).toEqual(["benches", "kahu"]);
   });
 
-  test("SH2 — no vessel: the file alone takes the row", async () => {
+  test("SH2 — no vessel: the file alone takes the entry", async () => {
     const f = fake({ vessel: false });
     expect(await cmdShare("wiki", f.doors)(args(["garden"], { read: "*" }))).toBe(0);
     expect(parseShareFile(f.file()!)[0]).toMatchObject({ slug: "garden", kind: "wiki", read: "*" });
@@ -114,20 +114,20 @@ describe("the share door", () => {
     expect(g.verbs).toEqual([]);
   });
 
-  test("SH3b — --list json=true keeps each row's own policy beside the resolver's answer", async () => {
-    const rows = [
+  test("SH3b — --list json=true keeps each entry's own policy beside the resolver's answer", async () => {
+    const entries = [
       { slug: "garden", kind: "wiki" as const, read: "*", write: "[[the referee]] nobody-here", workspace: "garden-bench", owner: "joshua-fontany", note: "for the walk" },
       { slug: "notes", kind: "bag" as const, read: "joshua-fontany-engineer", write: "" },
     ];
-    const f = fake({ file: serializeShareFile(rows) });
+    const f = fake({ file: serializeShareFile(entries) });
     expect(await cmdShare("bag", f.doors)(args([], {}, { list: true, json: true }))).toBe(0);
     expect(f.out).toHaveLength(1);
     const printed = JSON.parse(f.out[0]!) as ReturnType<typeof shareListJson>;
-    const garden = printed.rows.find((r) => r.slug === "garden")!;
+    const garden = printed.entries.find((r) => r.slug === "garden")!;
     expect(garden).toMatchObject({ kind: "wiki", read: "*", write: "[[the referee]] nobody-here", workspace: "garden-bench", owner: "joshua-fontany", note: "for the walk" });
     expect(garden.resolved.waiting).toContain("nobody-here");
     expect(garden.resolved.write).toEqual([2]);
-    expect(printed.rows.find((r) => r.slug === "notes")).toMatchObject({ read: "joshua-fontany-engineer", resolved: { read: [1] } });
+    expect(printed.entries.find((r) => r.slug === "notes")).toMatchObject({ read: "joshua-fontany-engineer", resolved: { read: [1] } });
     expect(f.verbs).toEqual([]);
   });
 
@@ -138,22 +138,22 @@ describe("the share door", () => {
     expect(() => petnamesOf("h9", FACES)).toThrow(/h9 names no face/);
   });
 
-  test("SH6 — a row of the other kind refuses and writes nothing; --remove unshares it, then the other kind shares", async () => {
+  test("SH6 — an entry of the other kind refuses and writes nothing; --remove unshares it, then the other kind shares", async () => {
     const standing = serializeShareFile([{ slug: "cold-shelf", kind: "wiki", read: "the referee", write: "", owner: "joshua-fontany" }]);
     const f = fake({ file: standing });
     expect(await cmdShare("bag", f.doors)(args(["cold-shelf"], { read: "h1 h2" }))).toBe(2);
     expect(f.err.join("\n")).toMatch(/share-kind-standing: "cold-shelf" stands shared as a wiki row.*unshare it first \(`lares wiki share cold-shelf remove=true`\)/);
-    expect(f.file(), "the wiki row stands whole").toBe(standing);
+    expect(f.file(), "the wiki tiddler stands whole").toBe(standing);
     expect(f.verbs).toEqual([]);
     expect(await cmdShare("wiki", f.doors)(args(["cold-shelf"], {}, { remove: true }))).toBe(0);
     expect(parseShareFile(f.file()!)).toEqual([]);
-    expect(f.verbs.map((v) => v.name), "the landed grants revoke first, with the row still standing; then the row leaves").toEqual(["share-apply", "share-set"]);
+    expect(f.verbs.map((v) => v.name), "the landed grants revoke first, with the entry still standing; then the entry leaves").toEqual(["share-apply", "share-set"]);
     expect(f.verbs[0]!.args["unshare"]).toEqual(["cold-shelf"]);
     expect(f.verbs[1]).toEqual({ name: "share-set", args: { slug: "cold-shelf", remove: true } });
     f.verbs.length = 0;
     expect(await cmdShare("bag", f.doors)(args(["cold-shelf"], { read: "h1 h2" }))).toBe(0);
     expect(parseShareFile(f.file()!)).toEqual([{ slug: "cold-shelf", kind: "bag", read: "joshua-fontany-engineer [[the referee]]", write: "" }]);
-    // --remove names the kind the row carries: the other kind's door refuses, and a slug no row holds reads as such.
+    // --remove names the kind the entry carries: the other kind's door refuses, and a slug no entry holds reads as such.
     const g = fake({ file: standing });
     expect(await cmdShare("bag", g.doors)(args(["cold-shelf"], {}, { remove: true }))).toBe(2);
     expect(g.file()).toBe(standing);
@@ -161,20 +161,20 @@ describe("the share door", () => {
     expect(g.verbs).toEqual([]);
   });
 
-  test("SH9 — a remove that cannot revoke a landed grant refuses to say unshared: the row stays in the file and the control document, and the line names what still reads", async () => {
+  test("SH9 — a remove that cannot revoke a landed grant refuses to say unshared: the entry stays in the file and the control document, and the line names what still reads", async () => {
     const standing = serializeShareFile([{ slug: "notes", kind: "bag", read: "the referee", write: "" }]);
     const f = fake({ file: standing, applied: { ok: true, revoked: 0, standing: ["notes"] } });
     expect(await cmdShare("bag", f.doors)(args(["notes"], {}, { remove: true }))).toBe(1);
-    expect(f.file(), "the row stands whole").toBe(standing);
+    expect(f.file(), "the entry stands whole").toBe(standing);
     expect(f.verbs.map((v) => v.name), "no share-set remove rides").toEqual(["share-apply"]);
-    expect(f.err.join("\n")).toMatch(/notes stays shared\. A grant its row landed still reads/);
+    expect(f.err.join("\n")).toMatch(/notes stays shared\. A grant its entry landed still reads/);
     expect(f.out.join("\n")).not.toMatch(/unshared/);
   });
 
   test("SH10 — a remove that revoked says how many grants it took back", async () => {
     const f = fake({ file: serializeShareFile([{ slug: "notes", kind: "bag", read: "the referee", write: "" }]), applied: { ok: true, revoked: 1, standing: [] } });
     expect(await cmdShare("bag", f.doors)(args(["notes"], {}, { remove: true }))).toBe(0);
-    expect(f.out.join("\n")).toMatch(/revoked: 1 grant\(s\) the row had landed/);
+    expect(f.out.join("\n")).toMatch(/revoked: 1 grant\(s\) the entry had landed/);
     expect(parseShareFile(f.file()!)).toEqual([]);
   });
 
@@ -185,7 +185,7 @@ describe("the share door", () => {
     expect(f.out.join("\n")).toMatch(/h0 owns elyncia-referee; run `lares wear 0`, then this share/);
   });
 
-  test("SH5 — the row keeps its owner in the control document as in the file", async () => {
+  test("SH5 — the entry keeps its owner in the control document as in the file", async () => {
     const prior = fake({ file: serializeShareFile([{ slug: "notes", kind: "wiki", read: "", write: "", owner: "joshua-fontany" }]) });
     const seeded = parseShareFile(prior.file()!);
     expect(seeded[0]?.owner, "the fixture's file names the owner").toBe("joshua-fontany");
@@ -244,7 +244,7 @@ describe("the share door", () => {
     expect(unhandedLine(null)).toBe(null);
   });
 
-  // THE REFEREE WALK (road/referee-walk-frictions #2, #3): a re-share changes only the parts it names, and the echo reads the row.
+  // THE REFEREE WALK (road/referee-walk-frictions #2, #3): a re-share changes only the parts it names, and the echo reads the entry.
   test("SH11 (red) — a re-share naming --write alone leaves the readers, the note and the workspace standing; the same line again changes nothing", async () => {
     const standing = serializeShareFile([{ slug: "elyncia-referee", kind: "wiki", read: "joshua-fontany", write: "", workspace: "referee-bench", owner: "joshua-fontany", note: "for the walk" }]);
     const f = fake({ file: standing });
@@ -253,7 +253,7 @@ describe("the share door", () => {
     expect(f.out[0]).not.toMatch(/\(none named\)/);
     const once = f.file();
     expect(await cmdShare("wiki", f.doors)(args(["elyncia-referee"], { write: "h2" }))).toBe(0);
-    expect(f.file(), "the same line twice writes the same row").toBe(once);
+    expect(f.file(), "the same line twice writes the same entry").toBe(once);
     expect(f.out.join("\n")).toMatch(/unchanged/);
   });
 
@@ -264,7 +264,7 @@ describe("the share door", () => {
     expect(await cmdShare("bag", f.doors)(args(["notes"], { "read-remove": "joshua-fontany", "write-remove": "h0" }))).toBe(0);
     expect(parseShareFile(f.file()!)[0]).toMatchObject({ read: "[[the referee]]", write: "" });
     expect(f.out.join("\n")).toMatch(/reads for the referee \(h2\), writes for \(none named\)/);
-    // A removal over no standing row refuses: there is nothing to take a name out of.
+    // A removal over no standing entry refuses: there is nothing to take a name out of.
     const g = fake();
     expect(await cmdShare("bag", g.doors)(args(["notes"], { "read-remove": "h2" }))).toBe(2);
     expect(g.file()).toBeNull();
@@ -287,11 +287,11 @@ describe("the share door", () => {
     expect(h.verbs[1]!.args["retract"]).toBeUndefined();
   });
 
-  test("SH15 (red, #428 F2) — a grant the landing cannot take back keeps the row as it stood: the door refuses, names who still reads, and the same line retries", async () => {
+  test("SH15 (red, #428 F2) — a grant the landing cannot take back keeps the entry as it stood: the door refuses, names who still reads, and the same line retries", async () => {
     const standing = serializeShareFile([{ slug: "notes", kind: "bag", read: "joshua-fontany-engineer [[the referee]]", write: "" }]);
     const f = fake({ file: standing, applied: { granted: 0, retracted: 0, stillGranted: [{ slug: "notes", grantee: 1 }] } });
     expect(await cmdShare("bag", f.doors)(args(["notes"], { "read-remove": "h1" }))).toBe(1);
-    expect(f.file(), "the row stands as it stood").toBe(standing);
+    expect(f.file(), "the entry stands as it stood").toBe(standing);
     expect(f.verbs.map((v) => v.name)).toEqual(["share-set", "share-apply", "share-set", "share-apply"]);
     expect(f.verbs[2]!.args).toMatchObject({ slug: "notes", read: "joshua-fontany-engineer [[the referee]]" });
     expect(f.err.join("\n")).toMatch(/joshua-fontany-engineer \(h1\) still reads notes/);
@@ -299,7 +299,7 @@ describe("the share door", () => {
     expect(f.out.join("\n")).not.toMatch(/reads for the referee \(h2\), writes/);
   });
 
-  test("SH13 (red) — the echo prints the resolved row: a name given twice (by pet-name and by --face) reads once", async () => {
+  test("SH13 (red) — the echo prints the resolved entry: a name given twice (by pet-name and by --face) reads once", async () => {
     const f = fake();
     expect(await cmdShare("wiki", f.doors)(args(["elyncia-referee"], { read: "joshua-fontany", face: "0" }))).toBe(0);
     expect(parseShareFile(f.file()!)[0]).toMatchObject({ read: "joshua-fontany" });

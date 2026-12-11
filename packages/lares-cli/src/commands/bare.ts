@@ -1,6 +1,6 @@
 /**
  * The bare `lares` — THE HOUSE SPEAKS (the keyword head). Bare `lares` reads `lares mu=00 aperture=beat`, the CLI spelling of the canon carrier
- * lar:///lares.lararium.status (`bags/lares/lares.lararium.status.mem`, whose cells and default rows name
+ * lar:///lares.lararium.status (`bags/lares/lares.lararium.status.mem`, whose cells and default lines name
  * every view below as testimony; the code here walks them, as every host door's code decides what it walks).
  *
  *   THE STATUS LINE, shared by every caller: the revision the checkout stands at against develop's head (N behind) · lit or
@@ -186,18 +186,18 @@ export interface PinLayers {
 }
 
 /**
- * ONE CALL READS THE HOUSE AND FACE LAYERS: a filter over both lists' `#/pins` slots, each row carrying its text (a house
+ * ONE CALL READS THE HOUSE AND FACE LAYERS: a filter over both lists' `#/pins` slots, each entry carrying its text (a house
  * that stands wedged costs one call's wait, never two); a named mandate costs one more.
  */
 export async function readPins(readers: HouseReaders, face: string | null, mandate: string | null): Promise<PinLayers> {
   const where: Record<string, string> = face === null ? { recipe: "default" } : { recipe: "default", face };
   const page = await readers.call("get", { filter: `[[${HOUSE_PINS}#/pins]] [[${FACE_PINS}#/pins]]`, ...where, aperture: "arc" });
-  const rows = (page?.["rows"] as Array<{ title?: unknown; fields?: Record<string, unknown> }> | undefined) ?? [];
-  const rowText = (title: string): string | undefined => {
-    const text = rows.find((r) => r.title === `${title}#/pins`)?.fields?.["text"];
+  const entries = (page?.["entries"] as Array<{ title?: unknown; fields?: Record<string, unknown> }> | undefined) ?? [];
+  const entryText = (title: string): string | undefined => {
+    const text = entries.find((r) => r.title === `${title}#/pins`)?.fields?.["text"];
     return typeof text === "string" ? text : undefined;
   };
-  const layers: Array<{ layer: string; pins: readonly string[] }> = [{ layer: "house", pins: pinsOf(rowText(HOUSE_PINS)) }, { layer: "face", pins: pinsOf(rowText(FACE_PINS)) }];
+  const layers: Array<{ layer: string; pins: readonly string[] }> = [{ layer: "house", pins: pinsOf(entryText(HOUSE_PINS)) }, { layer: "face", pins: pinsOf(entryText(FACE_PINS)) }];
   const named = mandate ?? readers.env["LARES_MANDATE"] ?? null;
   if (named !== null && named !== "") {
     const record = await readers.call("get", { title: named, ...where });

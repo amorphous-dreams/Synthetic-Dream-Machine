@@ -97,8 +97,8 @@ describe("no house answers: the founding record reads at boot, never as a fault"
     expect(none.offer).toBeNull();
     expect(none.recordUnread).toBeUndefined();
     expect(floorSeedLines(none)).toContain("  founding record: reads at boot (no house answers here)");
-    const unread = await floorSeedRead({ genesisDir: dir, record: async () => ({ unread: "the fold refused a blob row" }) });
-    expect(unread.seed).toBe(`seed ${cid}: the founding record unread here (the fold refused a blob row)`);
+    const unread = await floorSeedRead({ genesisDir: dir, record: async () => ({ unread: "the fold refused a blob entry" }) });
+    expect(unread.seed).toBe(`seed ${cid}: the founding record unread here (the fold refused a blob entry)`);
   });
 });
 

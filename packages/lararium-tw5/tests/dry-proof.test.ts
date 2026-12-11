@@ -18,7 +18,7 @@ import { placeMeme } from '../src/place-meme.js';
 
 const Repo = createRequire(import.meta.resolve('@lararium/mesh'))('@automerge/automerge-repo').Repo as new (o: { network: [] }) => { create<T>(d: T): unknown; shutdown(): Promise<void> };
 const origin: ChangeOrigin = { kind: 'lares-verb', requestId: 'dry-proof-test' };
-// The founding sets its row into the Spirit's shrine (work-folds-into-the-shrine), so the shrine stands before it founds.
+// The founding sets its entry into the Spirit's shrine (work-folds-into-the-shrine), so the shrine stands before it founds.
 const SHRINE = spiritOf('alpha');
 const shrineText = stampCarrier(normalizeMemeSource(`<<!DOCTYPE type=\`memetic-wikitext+tiddlywiki\` spec=\`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext\`>>\n\n<<^ code=\`&#x0001;\` from=\`?\` to=\`${SHRINE}\`>>\n<<^ code=\`&#x0002;\`>>\n\n\`\`\`toml meta\ntitle     = "${SHRINE}"\ntype      = "text/memetic-wikitext+tiddlywiki"\nuri-path  = "ha.ka.ba/shrine/spirit/alpha"\n\`\`\`\n\n<<~ ahu slot=\`#/orders\`>>\n\nCarry the lane.\n\n<<~/ahu>>\n\n<<^ code=\`&#x0003;\` bcc=\`ni:///sha-256;AAAA\`>>\n\n<<^ code=\`&#x0004;\` to=\`?\`>>\n`).text);
 

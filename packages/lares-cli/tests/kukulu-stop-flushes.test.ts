@@ -23,7 +23,7 @@ function fakes(reading: StandReading) {
     stage: async () => ({ code: 0, reading }),
     raise: async () => { timeline.push("RAISE"); return 0; },
     tty: () => false,
-    row: async () => ABSENT,
+    entry: async () => ABSENT,
     say: (line) => { timeline.push(line); },
   };
   return { ports, timeline };

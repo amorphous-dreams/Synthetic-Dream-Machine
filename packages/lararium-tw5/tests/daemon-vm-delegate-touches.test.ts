@@ -49,11 +49,11 @@ function open() {
   cleanups.push(() => { for (const p of ports) p.close(); });
   cleanups.push(() => repo.shutdown().then(() => {}));
   const registry = new VerbTable();
-  // A PLACE ROW THAT WRITES ON MAIN (rite-begin, floor-accept, persona-new and kin run here): it changes a document after an await.
-  const placeDoc = repo.create<{ rows?: number }>();
-  registry.register("probe-write", async () => { await new Promise((r) => setTimeout(r, 1)); placeDoc.change((d) => { d.rows = (d.rows ?? 0) + 1; }); return { worn: "wrote" }; });
+  // A PLACE ENTRY THAT WRITES ON MAIN (rite-begin, floor-accept, persona-new and kin run here): it changes a document after an await.
+  const placeDoc = repo.create<{ entries?: number }>();
+  registry.register("probe-write", async () => { await new Promise((r) => setTimeout(r, 1)); placeDoc.change((d) => { d.entries = (d.entries ?? 0) + 1; }); return { worn: "wrote" }; });
   registry.register("probe-read", async () => ({ worn: "read" }));
-  // A HELD PLACE ROW (the floor settle door): it holds until its ask's signal aborts, and answers how it ended.
+  // A HELD PLACE ENTRY (the floor settle door): it holds until its ask's signal aborts, and answers how it ended.
   registry.register("probe-hold", (_args, ctx) => new Promise((resolve) => {
     if (!ctx.signal) { resolve({ ended: "no-signal" }); return; }
     ctx.signal.addEventListener("abort", () => resolve({ ended: "withdrawn" }), { once: true });
@@ -73,7 +73,7 @@ function open() {
   return { core, delegate, placeDoc, say, crossed };
 }
 
-test("RED: a delegated place-row one-shot carries main's own changes back on its verb-result; a read carries an empty report", async () => {
+test("RED: a delegated place-entry one-shot carries main's own changes back on its verb-result; a read carries an empty report", async () => {
   const store = new AsyncLocalStorage<string>();
   seatCallScope({ run: (id, fn) => store.run(id, fn), current: () => store.getStore(), exit: (fn) => store.exit(fn) });
   try {
@@ -85,7 +85,7 @@ test("RED: a delegated place-row one-shot carries main's own changes back on its
   } finally { seatCallScope(null); }
 });
 
-test("RED: withdrawing a held ask aborts the delegated run main still holds, so a closed port ends a held place row", async () => {
+test("RED: withdrawing a held ask aborts the delegated run main still holds, so a closed port ends a held place entry", async () => {
   const { core, delegate } = open();
   const held = delegate("h-1", "0xabc", "probe-hold");
   await new Promise((r) => setTimeout(r, 5));

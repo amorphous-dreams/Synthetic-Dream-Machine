@@ -15,8 +15,8 @@ const D = "d".repeat(64), E = "e".repeat(64);
 const VERB_PREFIX = "lar:///lararium.local.vm/verb/";
 const SNAPSHOT = { wikis: [
   { wiki: "daemon", shadowed: [E], waiting: [{ title: "rites/field-notes", digest: D, revision: "r", classes: ["module-type", "startup-action"], origin: { seat: "s", device: "d", session: "s-1" } }],
-    rows: [{ wiki: "daemon", digest: E, title: "rites/old", revision: "r", state: "orphaned", classes: ["module-type"], shadowed: true }] },
-  { wiki: "garden", shadowed: [], rows: [], waiting: [] },
+    entries: [{ wiki: "daemon", digest: E, title: "rites/old", revision: "r", state: "orphaned", classes: ["module-type"], shadowed: true }] },
+  { wiki: "garden", shadowed: [], entries: [], waiting: [] },
   { wiki: "broken", error: "wiki unreadable" },
 ] };
 

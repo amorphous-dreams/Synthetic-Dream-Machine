@@ -3,7 +3,7 @@
 
 The book ledger deliberately stands apart from the Claude trial ledger: a book
 has a work, edition, and digital witness, with no session, agent, or event-time
-window. Its typed row columns and occurrence addresses form an explicit future
+window. Its typed entry columns and occurrence addresses form an explicit future
 import seam; this trial does not claim an owned Content or li projection.
 """
 
@@ -263,7 +263,7 @@ def _verify_catalog_anchor(descriptor: dict) -> None:
         if len(cells) >= 3 and cells[0] == filename:
             matches.append(cells)
     if len(matches) != 1:
-        raise ValueError("book witness needs exactly one catalog anchor row")
+        raise ValueError("book witness needs exactly one catalog anchor entry")
     try:
         indexed_bytes = int(matches[0][1])
     except ValueError as exc:
@@ -338,11 +338,11 @@ def _load_frozen(receipt_path: Path) -> tuple[dict, bytes, dict]:
 
 
 def _verified_stored(conn: sqlite3.Connection, source_key: str, digest: str) -> bytes:
-    row = conn.execute("SELECT length,evidence FROM revision WHERE source_key=? AND sha256=?",
+    entry = conn.execute("SELECT length,evidence FROM revision WHERE source_key=? AND sha256=?",
                        (source_key, digest)).fetchone()
-    if row is None or row[0] != len(row[1]) or _sha(row[1]) != digest:
+    if entry is None or entry[0] != len(entry[1]) or _sha(entry[1]) != digest:
         raise ValueError("stored book evidence disagrees with revision")
-    return row[1]
+    return entry[1]
 
 
 def intake_book(state_root: Path | str, freeze_receipt: Path | str, intent_id: str,
@@ -459,7 +459,7 @@ def _typed_blocks(raw: bytes, source_key: str, revision: str) -> list[tuple[str,
         raise ValueError("book line split did not cover exact bytes")
     if any(len(line) > MAX_LINE_BYTES for line in lines):
         raise ValueError("book physical line exceeds 4096-byte parser ceiling")
-    # Decode the complete witness strictly before any typed row can land.
+    # Decode the complete witness strictly before any typed entry can land.
     raw.decode("utf-8")
     body_lines = _book_text_lines(lines)
     starts = []
@@ -511,19 +511,19 @@ def _typed_blocks(raw: bytes, source_key: str, revision: str) -> list[tuple[str,
     return out
 
 
-def _content_digest(rows: list[tuple[str, str, str]]) -> str:
-    return _sha(_canonical({"blocks": rows}).encode())
+def _content_digest(entries: list[tuple[str, str, str]]) -> str:
+    return _sha(_canonical({"blocks": entries}).encode())
 
 
 def _verify_landed(conn: sqlite3.Connection, observation_id: int, receipt: dict,
                    raw: bytes) -> None:
-    rows = conn.execute(
+    entries = conn.execute(
         "SELECT t.cid,t.text,t.metadata_json FROM projection_block b "
         "JOIN typed_content t ON t.cid=b.cid WHERE b.observation_id=? ORDER BY b.block_index",
         (observation_id,),
     ).fetchall()
     cursor = 0
-    for _cid, text, meta_json in rows:
+    for _cid, text, meta_json in entries:
         meta = json.loads(meta_json)
         start, length = meta["lar_source_byte_start"], meta["lar_source_byte_length"]
         if (start != cursor or length < 1 or start + length > len(raw)
@@ -531,20 +531,20 @@ def _verify_landed(conn: sqlite3.Connection, observation_id: int, receipt: dict,
                 or _sha(raw[start:start + length]) != meta["lar_source_span_sha256"]):
             raise ValueError("stored typed book span disagrees with raw evidence")
         cursor += length
-    if (len(rows) != receipt["typed_blocks"] or _content_digest(rows) != receipt["content_sha256"]
+    if (len(entries) != receipt["typed_blocks"] or _content_digest(entries) != receipt["content_sha256"]
             or cursor != receipt["covered_bytes"] or cursor != len(raw)):
-        raise ValueError("stored typed book rows disagree with projection receipt")
+        raise ValueError("stored typed book entries disagree with projection receipt")
 
 
 def _advance_frontier(conn: sqlite3.Connection, source_key: str) -> int:
-    rows = conn.execute(
+    entries = conn.execute(
         "SELECT o.frontier,o.observation_id,p.status,p.parser_version FROM observation o "
         "JOIN projection_intent p USING(observation_id) WHERE o.source_key=? ORDER BY o.frontier",
         (source_key,),
     ).fetchall()
     reached = 0
     last = None
-    for frontier, obs, status, parser in rows:
+    for frontier, obs, status, parser in entries:
         if frontier != reached + 1 or status != "landed" or parser != PARSER_VERSION:
             break
         reached, last = frontier, obs
@@ -568,14 +568,14 @@ def project_book(state_root: Path | str, observation_id: int,
     cut = cut_hook or (lambda _stage: None)
     try:
         conn.execute("BEGIN IMMEDIATE")
-        row = conn.execute(
+        entry = conn.execute(
             "SELECT o.source_key,o.revision_sha256,o.frontier,p.parser_version,p.status "
             "FROM observation o JOIN projection_intent p USING(observation_id) "
             "WHERE o.observation_id=?", (observation_id,),
         ).fetchone()
-        if row is None:
+        if entry is None:
             raise ValueError("book observation has no projection intent")
-        source_key, revision, source_frontier, parser, status = row
+        source_key, revision, source_frontier, parser, status = entry
         if parser != PARSER_VERSION:
             raise ValueError("book projection uses a different parser version")
         raw = _verified_stored(conn, source_key, revision)
@@ -643,7 +643,7 @@ def project_book(state_root: Path | str, observation_id: int,
 
 
 def read_book_occurrences(state_root: Path | str, observation_id: int) -> list[dict]:
-    """Return verified typed rows in the shared occurrence-row shape for future import."""
+    """Return verified typed entries in the shared occurrence-entry shape for future import."""
     db = Path(state_root).resolve() / DB_NAME
     conn = sqlite3.connect(f"file:{quote(str(db.resolve()))}?mode=ro", uri=True)
     try:
@@ -659,7 +659,7 @@ def read_book_occurrences(state_root: Path | str, observation_id: int) -> list[d
             raise ValueError("book observation disappeared")
         _verify_landed(conn, observation_id, json.loads(saved[0]),
                        _verified_stored(conn, *source_revision))
-        rows = conn.execute(
+        entries = conn.execute(
             "SELECT t.cid,t.source_key,t.revision_sha256,t.parser_version,t.block_index,"
             "t.text,t.metadata_json FROM projection_block b JOIN typed_content t ON t.cid=b.cid "
             "WHERE b.observation_id=? ORDER BY b.block_index", (observation_id,),
@@ -667,7 +667,7 @@ def read_book_occurrences(state_root: Path | str, observation_id: int) -> list[d
         return [{"cid": cid, "source_key": source, "revision_sha256": revision,
                  "parser_version": parser, "block_index": index, "text": text,
                  "metadata": json.loads(meta)}
-                for cid, source, revision, parser, index, text, meta in rows]
+                for cid, source, revision, parser, index, text, meta in entries]
     finally:
         conn.close()
 

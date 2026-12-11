@@ -18,7 +18,7 @@ function fakes(over: { raise?: number } = {}) {
     stage: async () => ({ code: 0, reading: READING }),
     raise: async () => over.raise ?? 0,
     tty: () => true,
-    row: async () => ABSENT,
+    entry: async () => ABSENT,
     say: (line) => { said.push(line); },
   };
   return { ports, said };

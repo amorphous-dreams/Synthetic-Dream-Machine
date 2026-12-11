@@ -38,8 +38,8 @@ export function makeDaemonCircleStore(requestedBy: string, opts: RunVerbOptions 
     },
     async circles() {
       const out  = await call("circle-list", {});
-      const rows = Array.isArray(out["circles"]) ? (out["circles"] as Array<{ circle: string }>) : [];
-      return rows.map((r) => r.circle).sort();
+      const entries = Array.isArray(out["circles"]) ? (out["circles"] as Array<{ circle: string }>) : [];
+      return entries.map((r) => r.circle).sort();
     },
   };
 }

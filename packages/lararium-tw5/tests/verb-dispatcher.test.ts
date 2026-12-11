@@ -42,8 +42,8 @@ async function settle(turns = 20): Promise<void> {
   for (let i = 0; i < turns; i++) await new Promise((r) => setTimeout(r, 0));
 }
 
-/** One outcome as the island left it: the verdict row's fields, and the results the whole answer carries in the ring
- *  (`{}` once the body left, or for a row that rests no body). */
+/** One outcome as the island left it: the verdict record's fields, and the results the whole answer carries in the ring
+ *  (`{}` once the body left, or for an entry that rests no body). */
 async function outcomeOf(control: CompositeStore, requestId: string) {
   const rec = await control.getLive(OUTCOME_URI_PREFIX + requestId);
   if (!rec) return null;
@@ -376,7 +376,7 @@ describe("VerbDispatcher — effect dedup (D1)", () => {
     dispatcher.stop();
   });
 
-  test("RED (ledger diet, step 2) — a dedup hit decides against the effect row alone: with the prior outcome row evicted and the body gone from the ring, it answers effect-of + the body's hash, handler not run", async () => {
+  test("RED (ledger diet, step 2) — a dedup hit decides against the effect record alone: with the prior outcome entry evicted and the body gone from the ring, it answers effect-of + the body's hash, handler not run", async () => {
     const { daemon: daemonComposite, control } = makeStores();
     let runCount = 0;
     const registry = new VerbTable();
@@ -396,13 +396,13 @@ describe("VerbDispatcher — effect dedup (D1)", () => {
     expect(runCount).toBe(1);
     const first = await outcomeOf(control, "req-evict-1");
     expect(first?.fields.status).toBe("done");
-    expect(first?.fields["results"], "the durable row rests no body").toBeUndefined();
-    const effectRow = await control.getLive(EFFECT_URI_PREFIX + "eff-evict");
-    expect(effectRow?.tiddler["request-id"]).toBe("req-evict-1");
-    expect(effectRow?.tiddler["input-digest"]).toBe(first?.fields["input-digest"]);
-    expect(effectRow?.tiddler["result-sha256"]).toBe(first?.fields["result-sha256"]);
+    expect(first?.fields["results"], "the durable entry rests no body").toBeUndefined();
+    const effectRecord = await control.getLive(EFFECT_URI_PREFIX + "eff-evict");
+    expect(effectRecord?.tiddler["request-id"]).toBe("req-evict-1");
+    expect(effectRecord?.tiddler["input-digest"]).toBe(first?.fields["input-digest"]);
+    expect(effectRecord?.tiddler["result-sha256"]).toBe(first?.fields["result-sha256"]);
 
-    // The ring evicts the prior outcome row, and a restart empties the answer ring: the effect row stands alone.
+    // The ring evicts the prior outcome entry, and a restart empties the answer ring: the effect record stands alone.
     await control.tombstone(OUTCOME_URI_PREFIX + "req-evict-1", { kind: "lares-verb", requestId: "req-evict-1" });
     answerRingOf(control).clear();
 
@@ -416,7 +416,7 @@ describe("VerbDispatcher — effect dedup (D1)", () => {
     const second = await control.getLive(OUTCOME_URI_PREFIX + "req-evict-2");
     expect(second?.tiddler.status).toBe("done");
     expect(second?.tiddler["effect-of"]).toBe("req-evict-1");
-    expect(second?.tiddler["result-sha256"]).toBe(effectRow?.tiddler["result-sha256"]);
+    expect(second?.tiddler["result-sha256"]).toBe(effectRecord?.tiddler["result-sha256"]);
     expect(second?.tiddler["results"]).toBeUndefined();
     const answer = answerRingOf(control).get("req-evict-2")?.tiddler as Record<string, unknown>;
     expect(answer["effect-of"]).toBe("req-evict-1");
@@ -435,7 +435,7 @@ describe("VerbDispatcher — effect dedup (D1)", () => {
     dispatcher.stop();
   });
 
-  test("E1 — an effect row that names no digest of its own names no claim to compare: the attempt runs fresh and indexes itself", async () => {
+  test("E1 — an effect record that names no digest of its own names no claim to compare: the attempt runs fresh and indexes itself", async () => {
     const { daemon: daemonComposite, control } = makeStores();
     let runCount = 0;
     const registry = new VerbTable();
@@ -447,7 +447,7 @@ describe("VerbDispatcher — effect dedup (D1)", () => {
     const dispatcher = new VerbDispatcher({daemon: daemonComposite, answers: control, registry });
     dispatcher.start();
 
-    // An effect row that names the key and a prior request id and no digest: no claim stands to compare against.
+    // An effect record that names the key and a prior request id and no digest: no claim stands to compare against.
     await control.put({ tiddler: { title: `${EFFECT_URI_PREFIX}eff-old`, "effect-key": "eff-old", "request-id": "req-old-1" }, meta: { authority: "lares-dispatcher" } } as never, { kind: "lares-verb", requestId: "plant" } as never);
 
     dispatcher.placeVerb({
@@ -456,15 +456,15 @@ describe("VerbDispatcher — effect dedup (D1)", () => {
     });
     await settle();
 
-    expect(runCount).toBe(1); // the handler ran: a digest-less row dedups nothing
+    expect(runCount).toBe(1); // the handler ran: a digest-less entry dedups nothing
     const second = await outcomeOf(control, "req-old-2");
     expect(second?.fields.status).toBe("done");
     expect(second?.fields["effect-of"]).toBeUndefined();
     expect(second?.fields.refusal).toBeUndefined();
-    // The fresh done outcome indexes itself, with the digest the old row lacked.
-    const row = await control.getLive(EFFECT_URI_PREFIX + "eff-old");
-    expect(row?.tiddler["request-id"]).toBe("req-old-2");
-    expect(typeof row?.tiddler["input-digest"]).toBe("string");
+    // The fresh done outcome indexes itself, with the digest the old entry lacked.
+    const entry = await control.getLive(EFFECT_URI_PREFIX + "eff-old");
+    expect(entry?.tiddler["request-id"]).toBe("req-old-2");
+    expect(typeof entry?.tiddler["input-digest"]).toBe("string");
 
     dispatcher.stop();
   });

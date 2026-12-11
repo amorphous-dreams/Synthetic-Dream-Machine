@@ -36,8 +36,8 @@ second kilo five
 
 ## Kalakaua and Liliuokalani's Genealogy
 
-genealogy row one
-genealogy row two
+genealogy entry one
+genealogy entry two
 """
     return _ENVELOPE_HEAD + body + _ENVELOPE_TAIL
 

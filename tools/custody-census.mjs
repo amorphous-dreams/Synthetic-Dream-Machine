@@ -22,8 +22,8 @@ export function custodyReading(root, env = {}) {
   if (r.status !== 0) throw new Error(`lares vault status exited ${r.status}: ${r.stdout}${r.stderr}`);
   const answer = JSON.parse(r.stdout.trim().split("\n").pop());
   const custody = answer?.data?.custody;
-  if (!custody || !Array.isArray(custody.rows) || !Array.isArray(custody.outside)) {
-    throw new Error(`lares vault status answered no custody reading with rows and an outside list: ${r.stdout.slice(0, 400)}`);
+  if (!custody || !Array.isArray(custody.entries) || !Array.isArray(custody.outside)) {
+    throw new Error(`lares vault status answered no custody reading with entries and an outside list: ${r.stdout.slice(0, 400)}`);
   }
   return custody;
 }
@@ -31,7 +31,7 @@ export function custodyReading(root, env = {}) {
 /** What a custody reading holds against the law: one line per breach, none when it stands clean. */
 export function custodyBreaches(custody) {
   const out = [];
-  for (const r of custody.rows) {
+  for (const r of custody.entries) {
     // A face row rests under its own face custody key: sealed like an S key row, and it names no bare law.
     const underS = r.custody === "serving" || r.custody === "hot" || r.custody === "cold" || r.custody === "face-hot" || r.custody === "face-cold" || r.custody === "ward-cold";
     // An outbox parcel rests under the outbox key the vessel key wraps: under a key, yet framed by its own seal.

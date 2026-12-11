@@ -29,7 +29,7 @@ The survey reads `dir=` (default the bags dir); with no `dir=`, a bag with no ca
 ```memetic-wikitext
 <<has entity=`example` name=`survey` params=`~ every bag, its declared tier and home`>>
 <<has entity=`example` name=`one-bag` params=`bag/lares ~ one bag's declaration and its resolution here`>>
-<<has entity=`example` name=`a-page` params=`limit/10 after/<cursor> ~ ten rows behind a cursor an answer named`>>
+<<has entity=`example` name=`a-page` params=`limit/10 after/<cursor> ~ ten entries behind a cursor an answer named`>>
 ```
 
 <<~/ahu>>
@@ -41,7 +41,7 @@ The survey reads `dir=` (default the bags dir); with no `dir=`, a bag with no ca
 ```memetic-wikitext
 <<has entity=`arg` name=`bag` params=`takes/slug seat/1 as/<bag> ~ one bag; absent, the whole survey`>>
 <<has entity=`arg` name=`dir` params=`takes/dir ~ where the bags are looked for; default the bags dir`>>
-<<has entity=`arg` name=`limit` params=`takes/count ~ rows per page of the survey`>>
+<<has entity=`arg` name=`limit` params=`takes/count ~ entries per page of the survey`>>
 <<has entity=`arg` name=`after` params=`takes/cursor ~ the page behind a cursor an answer named`>>
 ```
 
@@ -105,6 +105,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;zvM2RG5Q5h1TtQuNYjWfYEnzm8vhk15VvgWiX94ba2s`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;dUJL0z8jgMwp3qqmjyUCGQ-7cg-B-AGZR8MZSczl0hk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

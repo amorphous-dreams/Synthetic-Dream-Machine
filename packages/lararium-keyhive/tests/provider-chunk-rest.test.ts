@@ -19,7 +19,7 @@ describe("durable chunk rest follows the archive", () => {
     const rest = memoryProviderChunkRest(), writer = await stand(0x81, rest), bag = "lar:///provider/chunk-rest";
     const { docId } = await writer.registerBag(bag), plaintext = bytes("tracked chunk"), ciphertext = await writer.encryptContent(bag, plaintext), archive = await writer.exportArchive();
     const restored = new KeyhiveProvider(); await restored.init({ seed: new Uint8Array(32).fill(0x81), eventStore: new InMemoryEventStore(), archiveBytes: archive, chunkRest: rest }); restored.adoptBag(bag, docId);
-    const rows = await restored.reSealBag(bag); expect(rows).toHaveLength(1); expect(await restored.decryptContent(bag, rows[0]!.ciphertext)).toEqual(plaintext);
+    const entries = await restored.reSealBag(bag); expect(entries).toHaveLength(1); expect(await restored.decryptContent(bag, entries[0]!.ciphertext)).toEqual(plaintext);
     expect(await restored.decryptContent(bag, ciphertext)).toEqual(plaintext);
   });
   test("without the port an archive restore has no tracked chunks", async () => {
@@ -38,8 +38,8 @@ describe("remint separates chunk shelves", () => {
 
 describe("the rest port receives no bag locator", () => {
   test("all rest calls use opaque shelves and shelves have 64 lowercase hex characters", async () => {
-    const args: unknown[] = [], shelves: string[] = [], rows = new Map<string, { refHex: string; ciphertext: Uint8Array }[]>();
-    const rest = { put: async (s: string, ref: string, ct: Uint8Array) => { args.push(s, ref, ct); shelves.push(s); rows.set(s, [...(rows.get(s) ?? []), { refHex: ref, ciphertext: ct }]); }, list: async (s: string) => { args.push(s); shelves.push(s); return rows.get(s) ?? []; }, drop: async (s: string) => { args.push(s); shelves.push(s); rows.delete(s); } };
+    const args: unknown[] = [], shelves: string[] = [], entries = new Map<string, { refHex: string; ciphertext: Uint8Array }[]>();
+    const rest = { put: async (s: string, ref: string, ct: Uint8Array) => { args.push(s, ref, ct); shelves.push(s); entries.set(s, [...(entries.get(s) ?? []), { refHex: ref, ciphertext: ct }]); }, list: async (s: string) => { args.push(s); shelves.push(s); return entries.get(s) ?? []; }, drop: async (s: string) => { args.push(s); shelves.push(s); entries.delete(s); } };
     const p = await stand(0x84, rest), bag = "lar:///provider/private-long-url-fragment"; await p.registerBag(bag); await p.encryptContent(bag, bytes("c")); await p.reSealBag(bag); await p.remintBag(bag);
     expect(shelves.every(s => /^[0-9a-f]{64}$/.test(s))).toBe(true);
     expect(JSON.stringify(args).includes(bag)).toBe(false);

@@ -1,7 +1,7 @@
 ---
 lang: "en"
 source: "lar:///ha.ka.ba/lares/api/pono/tiddlywiki-wikitext"
-source-check: "ni:///sha-256;y-YLeq74oqcfsZnocOtMWAgea52NgvBsbGrvzb06fmE"
+source-check: "ni:///sha-256;XfnxTysF7WkVWCpScl53LD0IX9--2Vz3HoTxnh4xNSo"
 title: "lar:///ha.ka.ba/lares/api/pono/submissions/tiddlywiki-wikitext"
 tongue: "x-lares>en"
 variant: "GFM"
@@ -172,7 +172,7 @@ and the configuration tiddlers filter by these strings.
 | --- | --- |
 | `heading` | `!` to `!!!!!!` opening a line. |
 | `list` | `*` `#` `;` `:` `>` runs — unordered, ordered, definition, quote lists; nesting by repetition. |
-| `table` | ` | `-delimited rows with alignment, header/footer/caption markers. |
+| `table` | ` | `-delimited lines with alignment, header/footer/caption markers. |
 | `quoteblock` | `<<<` fenced block quotation. |
 | `codeblock` | a three-backtick fenced verbatim block with optional language. |
 | `typedblock` | `$$$type … $$$` — a block parsed under another content type. |

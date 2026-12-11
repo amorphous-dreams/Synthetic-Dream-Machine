@@ -116,8 +116,8 @@ def test_read_stored_embeddings_projects_per_key_map():
         embeddings=[[1, 2], [3, 4]],
         metadatas=[{"src": "x", "n": 5}, {"src": "y", "n": 9}],
     )
-    rows = sc.read_stored_embeddings(col, {"source_file": "src", "chunk_index": "n"})
-    assert rows == [
+    entries = sc.read_stored_embeddings(col, {"source_file": "src", "chunk_index": "n"})
+    assert entries == [
         {"id": "a", "embedding": [1.0, 2.0], "source_file": "x", "chunk_index": 5},
         {"id": "b", "embedding": [3.0, 4.0], "source_file": "y", "chunk_index": 9},
     ]
@@ -131,11 +131,11 @@ def test_read_stored_embeddings_skips_none_embeddings_and_coerces_floats():
         embeddings=[[1, 2], None, [7, 8]],  # b has no stored vector → dropped
         metadatas=[{"k": "1"}, {"k": "2"}, None],  # c's None metadata → projects None
     )
-    rows = sc.read_stored_embeddings(col, {"key": "k"})
-    assert [r["id"] for r in rows] == ["a", "c"]  # b skipped
-    assert rows[0]["embedding"] == [1.0, 2.0]
-    assert all(isinstance(x, float) for r in rows for x in r["embedding"])  # float-coerced
-    assert rows[1]["key"] is None  # a missing metadata key projects None (caller defaults)
+    entries = sc.read_stored_embeddings(col, {"key": "k"})
+    assert [r["id"] for r in entries] == ["a", "c"]  # b skipped
+    assert entries[0]["embedding"] == [1.0, 2.0]
+    assert all(isinstance(x, float) for r in entries for x in r["embedding"])  # float-coerced
+    assert entries[1]["key"] is None  # a missing metadata key projects None (caller defaults)
 
 
 def test_read_stored_embeddings_passes_where_through():

@@ -442,7 +442,7 @@ describe("meme-list — roots by default, the slot tree on request", () => {
 });
 
 /**
- * EVERY ROOT ANSWERS. A verb's outcome carries at most `AUDIT_ARRAY_CAP` rows of an array and turns a
+ * EVERY ROOT ANSWERS. A verb's outcome carries at most `AUDIT_ARRAY_CAP` entries of an array and turns a
  * longer one into a count and a sample, so a listing that named a large seat's roots in one array reached
  * its reader as no roots at all. The listing pages at that cap: each answer rides whole through the
  * outcome's bound, and `next` names the cursor of the page behind it.
@@ -540,7 +540,7 @@ describe("meme-list — a named recipe lists the roots its stack resolves", () =
   const land = (store: MemoryTiddlerStore, bag: string, uri: string, slots: readonly string[]) =>
     placeMeme({ uri, text: memeAt(uri, slots) }, storeMemeSink(store, bag, o));
 
-  test("★ canon's roots list through the recipe, each row naming the bag that answered ★", async () => {
+  test("★ canon's roots list through the recipe, each entry naming the bag that answered ★", async () => {
     const r = rig();
     const { canon, work } = stacked(r);
     await land(canon, bagUri("garden"), A, ["a"]);

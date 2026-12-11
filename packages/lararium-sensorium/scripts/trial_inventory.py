@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Inventory a bounded Claude Code trial without copying or changing native history.
 
-This records row locations and hashes, not transcript content. A later custody step
-must re-read and verify each selected row before it can create frozen trial evidence.
+This records entry locations and hashes, not transcript content. A later custody step
+must re-read and verify each selected entry before it can create frozen trial evidence.
 File modification times never decide event-time eligibility.
 """
 
@@ -27,15 +27,15 @@ def event_time(value: object) -> datetime | None:
 
 
 def inventory_claude(root: Path, start: datetime, end: datetime) -> dict:
-    """Read JSONL bytes once; retain only bounded row coordinates and metadata."""
+    """Read JSONL bytes once; retain only bounded entry coordinates and metadata."""
     if start.utcoffset() is None or end.utcoffset() is None or start >= end:
         raise ValueError("start and end must carry time zones and start must precede end")
     if not root.is_dir():
         raise ValueError(f"source root does not exist: {root}")
 
     files = []
-    counts = {"files_seen": 0, "files_selected": 0, "rows_seen": 0,
-              "rows_selected": 0, "rows_without_event_time": 0, "invalid_json": 0}
+    counts = {"files_seen": 0, "files_selected": 0, "entries_seen": 0,
+              "entries_selected": 0, "entries_without_event_time": 0, "invalid_json": 0}
     for directory, subdirs, names in os.walk(root, followlinks=False):
         subdirs[:] = sorted(d for d in subdirs if not (Path(directory) / d).is_symlink())
         for name in sorted(names):
@@ -52,39 +52,39 @@ def inventory_claude(root: Path, start: datetime, end: datetime) -> dict:
                     raw = source.readline()
                     if not raw:
                         break
-                    counts["rows_seen"] += 1
+                    counts["entries_seen"] += 1
                     try:
-                        row = json.loads(raw)
+                        entry = json.loads(raw)
                     except (UnicodeDecodeError, json.JSONDecodeError):
                         invalid += 1
                         counts["invalid_json"] += 1
                         continue
-                    when = event_time(row.get("timestamp")) if isinstance(row, dict) else None
+                    when = event_time(entry.get("timestamp")) if isinstance(entry, dict) else None
                     if when is None:
                         uncertain += 1
-                        counts["rows_without_event_time"] += 1
+                        counts["entries_without_event_time"] += 1
                         continue
                     if start <= when < end:
                         selected.append({
                             "offset": offset, "length": len(raw),
                             "sha256": hashlib.sha256(raw).hexdigest(),
                             "event_time": when.isoformat(),
-                            "type": row.get("type"), "uuid": row.get("uuid"),
-                            "session_id": row.get("sessionId"), "producer_version": row.get("version"),
+                            "type": entry.get("type"), "uuid": entry.get("uuid"),
+                            "session_id": entry.get("sessionId"), "producer_version": entry.get("version"),
                         })
-                        counts["rows_selected"] += 1
+                        counts["entries_selected"] += 1
             if selected or uncertain or invalid:
                 stat = path.stat()
                 files.append({"path": str(path), "size": stat.st_size,
                               "mtime_ns": stat.st_mtime_ns, "selected": selected,
-                              "rows_without_event_time": uncertain, "invalid_json": invalid})
+                              "entries_without_event_time": uncertain, "invalid_json": invalid})
                 counts["files_selected"] += bool(selected)
     return {
         "schema": "lararium.sensorium.trial-inventory.claude.v1",
         "basis": "outer JSONL timestamp; file mtime only reports source revision",
         "window": {"start_inclusive": start.isoformat(), "end_exclusive": end.isoformat()},
         "source_root": str(root), "source_policy": "read-only; no native deletion or edit",
-        "ephemeral_policy": "unassessed", "coverage": "candidate rows only; custody and parser proof pending",
+        "ephemeral_policy": "unassessed", "coverage": "candidate entries only; custody and parser proof pending",
         "counts": counts, "files": files,
     }
 

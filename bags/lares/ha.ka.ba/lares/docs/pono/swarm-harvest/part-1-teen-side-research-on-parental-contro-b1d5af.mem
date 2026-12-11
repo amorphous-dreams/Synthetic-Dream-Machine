@@ -160,7 +160,7 @@ I grepped the full extracted text of the paper. **The string "abuse" appears ZER
 
 **MEASURED:**
 - **Meta-analysis of 95 papers.** **10 unifying contextual risk factors** in 3 groups: three **societal factors** (legal/political, marginalization, social norms), three **relationship factors** (access to other at-risk users; **relationship with the attacker**; **reliance on a third party**), four **personal circumstances** (prominence; access to a sensitive resource; underserved accessibility needs; resource/time constrained).
-- Table I population rows include, separately: **Children** (10 cited papers), **Teens** (7), **Foster teens** (1), and **LGBTQ+ people** (6), **LGBTQ+ people × With HIV** (2). **NOT REACHED:** the black-circle grid itself — the ● glyphs do not survive `pdftotext`, including with `-layout`. So I cannot state which factors are marked for "Children"/"Teens" from the table.
+- Table I population lines include, separately: **Children** (10 cited papers), **Teens** (7), **Foster teens** (1), and **LGBTQ+ people** (6), **LGBTQ+ people × With HIV** (2). **NOT REACHED:** the black-circle grid itself — the ● glyphs do not survive `pdftotext`, including with `-layout`. So I cannot state which factors are marked for "Children"/"Teens" from the table.
 
 **Where it puts children-under-parental-authority — this is the key finding for your question, and it is a *split*:**
 
@@ -346,6 +346,6 @@ Two tooling notes for whoever picks this up: **OpenAlex hit its free daily budge
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;qoWvpm0M2ubf3YBcoxHjUmcnhNqVaw0P0Fm7wpxKcqE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;qhgy6mdzRzI9iOEXzgS4zzMwIALTnQ6Hgng-0l2rcGU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

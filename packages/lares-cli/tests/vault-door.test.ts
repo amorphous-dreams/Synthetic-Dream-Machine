@@ -133,7 +133,7 @@ describe("vault door — one face's own tree", () => {
     return fcid;
   }
 
-  it("★ status prints a face as one counted line with digests, never its rows by name ★", async () => {
+  it("★ status prints a face as one counted line with digests, never its entries by name ★", async () => {
     await foundOneFace();
     out.length = 0;
     expect(await cmdVault(parseArgs(["vault", "status", "json=false"]))).toBe(0);
@@ -164,12 +164,12 @@ describe("vault door — one face's own tree", () => {
 });
 
 describe("vault door — status, unlock, bind, unbind", () => {
-  it("status prints the custody tree, the rows and the relation class", async () => {
+  it("status prints the custody tree, the entries and the relation class", async () => {
     expect(await run("status")).toBe(0);
     const j = JSON.parse(out.join("").trim().split("\n").pop()!);
     expect(j.data.custody.tree.reading).toBe("readable");
     expect(j.data.custody.tree.slots).toHaveLength(1);
-    expect(j.data.custody.rows.some((r: { row: string; reading: string }) => r.row === "gate-root" && r.reading === "sealed")).toBe(true);
+    expect(j.data.custody.entries.some((r: { record: string; reading: string }) => r.record === "gate-root" && r.reading === "sealed")).toBe(true);
     expect(JSON.stringify(j)).not.toContain(PW);
   });
 
@@ -219,7 +219,7 @@ describe("vault door — status, unlock, bind, unbind", () => {
     // `rotate=<a word>` refuses at the dispatcher by the carrier's stated kind (fold-flags-refuse-by-name), before this door runs.
   }, 60_000);
 
-  it("★ status --verbose gives ONE reading of each standing file: a floor row beside its law, a bare hot row as a fault, a private file outside the table by name ★", async () => {
+  it("★ status --verbose gives ONE reading of each standing file: a floor tiddler beside its law, a bare hot entry as a fault, a private file outside the table by name ★", async () => {
     const homes = vesselCustodyHomes();
     writeFileSync(join(homes.identity, ".vessel-key.json"), "{}", { mode: 0o600 });
     writeFileSync(join(homes.identity, ".persona-enroll-pending.json"), "{}", { mode: 0o600 });
@@ -241,7 +241,7 @@ describe("vault door — status, unlock, bind, unbind", () => {
     const j = JSON.parse(out.join("").trim().split("\n").pop()!);
     expect(Object.keys(j.data).sort()).toEqual(["custody", "door"]);
     expect(j.data.custody.outside.map((o: { file: string }) => o.file)).toEqual(["side-key.json"]);
-    expect(j.data.custody.rows.filter((r: { fault: boolean }) => r.fault).map((r: { row: string }) => r.row)).toEqual(["enroll-pending"]);
+    expect(j.data.custody.entries.filter((r: { fault: boolean }) => r.fault).map((r: { record: string }) => r.record)).toEqual(["enroll-pending"]);
   });
 
   it("★ CONTROL: a clean custody home reads no fault and nothing outside the table ★", async () => {
@@ -251,7 +251,7 @@ describe("vault door — status, unlock, bind, unbind", () => {
     expect(text).toMatch(/outside the table\s+nothing/);
   });
 
-  it("★ an unbind that rotates asks the rotation's census FIRST: a sealed file no row names refuses by name and both slots stay bound ★", async () => {
+  it("★ an unbind that rotates asks the rotation's census FIRST: a sealed file no entry names refuses by name and both slots stay bound ★", async () => {
     answers.push("p", PW, "n", PW2);
     await run("bind", "passphrase=true");
     const two = await slots();
@@ -329,7 +329,7 @@ describe("vault door — restore reads the bundle's route on a terminal", () => 
     expect(out.join("")).toMatch(/CredentialTtyRefusal/);
   });
 
-  it("restore of a file that reads as no bundle refuses `bundle-malformed`, and moves no row", async () => {
+  it("restore of a file that reads as no bundle refuses `bundle-malformed`, and moves no entry", async () => {
     const bent = join(root, "bent.bundle");
     writeFileSync(bent, "no bundle here");
     const before = tree(root);
@@ -359,7 +359,7 @@ describe("vault status answers a pipe in prose (quiet-pipe)", () => {
   function piped(): void { Object.defineProperty(process.stdout, "isTTY", { value: false, configurable: true }); }
   afterEach(() => { delete (process.stdout as { isTTY?: boolean }).isTTY; });
 
-  it("★ a piped `vault status` prints the short summary a terminal reads: no JSON, no sealed row by name ★", async () => {
+  it("★ a piped `vault status` prints the short summary a terminal reads: no JSON, no sealed record by name ★", async () => {
     piped();
     expect(await cmdVault(parseArgs(["vault", "status"]))).toBe(0);
     const lines = out.join("\n").split("\n").filter((l) => l.trim() !== "");
@@ -367,7 +367,7 @@ describe("vault status answers a pipe in prose (quiet-pipe)", () => {
     expect(lines.join("\n")).toMatch(/slot tree\s+1 slot\(s\)/);
     expect(lines.join("\n")).toMatch(/carriers\s+\d+ standing: \d+ sealed under the vessel key, \d+ outside it by law, 0 at fault/);
     expect(lines.join("\n")).toMatch(/outside the table\s+nothing/);
-    expect(lines.join("\n")).not.toContain("gate-root.bin");                       // a sealed row rests in the count, never by name
+    expect(lines.join("\n")).not.toContain("gate-root.bin");                       // a sealed record rests in the count, never by name
     expect(lines.length, lines.join("\n")).toBeLessThanOrEqual(12);
   });
 
@@ -391,7 +391,7 @@ describe("vault status answers a pipe in prose (quiet-pipe)", () => {
     expect(await cmdVault(parseArgs(["vault", "status", "json=true"]))).toBe(0);
     const j = JSON.parse(out.join("").trim().split("\n").pop()!);
     expect(j.ok).toBe(true);
-    expect(j.data.custody.rows.some((r: { row: string }) => r.row === "gate-root")).toBe(true);
+    expect(j.data.custody.entries.some((r: { record: string }) => r.record === "gate-root")).toBe(true);
   });
 
   it("★ a piped `vault bind` answers in prose: its refusal names itself on stderr and stdout carries no JSON; `json=true` keeps the envelope ★", async () => {

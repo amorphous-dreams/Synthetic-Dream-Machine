@@ -191,7 +191,7 @@ def test_mixture_moves_between_the_endpoints():
 def _toy_planes():
     """Two synthetic records shaped like _read_planes output: a PATTERN REGISTRY on the red
     side (the structure plane keys on structural hashes and lies over records through
-    `lar_provenance`), plus record-base content rows and form memberships. The black side
+    `lar_provenance`), plus record-base content entries and form memberships. The black side
     derives its own per-record trees off the same documents."""
     recs = []
     registry = PatternRegistry()

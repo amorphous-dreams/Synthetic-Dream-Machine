@@ -26,7 +26,7 @@ async function incepted(keys: readonly string[], threshold: number, next?: { dig
 
 
 // The room each test and hook takes, stated where the file loads: a founding derives a key and every seat seals a
-// row, so a case here runs for seconds. A timeout stated inside a hook reaches no case the runner already collected.
+// entry, so a case here runs for seconds. A timeout stated inside a hook reaches no case the runner already collected.
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const args = (positional: string[], options: Record<string, string> = {}): ParsedArgs => ({ command: "nexus", positional, options, flags: { json: true } });
@@ -46,7 +46,7 @@ describe("seal rotate refusal codes", () => {
   });
   afterEach(() => { vi.restoreAllMocks(); if (prior === undefined) delete process.env["LAR_ROOT"]; else process.env["LAR_ROOT"] = prior; rmSync(root, { recursive: true, force: true }); });
   // The seat reads the persona roster under the vessel key, so each test stands on a founded custody.
-  // A founding derives a key from its route and every seat seals a row, so a test here takes seconds under a
+  // A founding derives a key from its route and every seat seals an entry, so a test here takes seconds under a
   // loaded suite: the room below belongs to that work, and no assertion reads a clock.
   let custody: ScratchCustody;
   beforeEach(async () => { vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 }); custody = await seatScratchCustody(); });
@@ -75,7 +75,7 @@ describe("seal rotate refusal codes", () => {
     const rehearsedUnarmed = await run(args(["seal", "cold", "rehearse"]));
     expect(rehearsedUnarmed.out.error.code).toBe("rotation-unarmed"); expect(readFileSync(path).equals(unarmedBefore)).toBe(true);
 
-    // A head that commits a set this vessel holds no row of: nothing reveals it.
+    // A head that commits a set this vessel holds no entry of: nothing reveals it.
     const stranger = await incepted(seated, 2, { digests: ["a1".repeat(32), "b2".repeat(32), "c3".repeat(32)], threshold: 2 });
     writeNexusDoc(larSealHome(), { ...doc, sealEpochCid: stranger.epochCid, sealLineage: [stranger] });
     const strangerBefore = readFileSync(path);

@@ -79,7 +79,7 @@ composition name the same vow in two registers — keep what //moves//, never fr
 
 !! The instances — where the house acts as a functor
 
-Each row names a functor the architecture already runs. Read `C → D` as //source ↦ target//; the
+Each line names a functor the architecture already runs. Read `C → D` as //source ↦ target//; the
 "preserves" column names the arrow-honoring that makes recall, collapse, or addressing work.
 
 <<~ has entity=`Instance` name=`Form-Encoder` params=`map/Move → Vec objects/jurus (move-forms) ↦ form-vectors morphisms/permainan (move-transitions) ↦ vector-trajectories preserves/composition ~ THIS is why move-similarity ⟺ vector-similarity; recall works BECAUSE the functor preserves structure`>>
@@ -168,7 +168,7 @@ true ([[system-pattern-integrities|lar:///ha.ka.ba/lares/api/pono/system-pattern
 !! The ʻŌlelo names — //mālama pili// at the core, the others around it
 
 The house holds one ''core'' name for the functor and two ''secondary'' carries, each true for a
-different angle. The dictionary glosses ride below as ''reference rows'' (a pattern integrity — wave,
+different angle. The dictionary glosses ride below as ''reference lines'' (a pattern integrity — wave,
 not water; no live essence-claim, the ward stays clean), grounded in Pukui-Elbert.
 
 <<~ has entity=`Olelo` name=`Malama-Pili` params=`rank/CORE term/mālama pili gloss/mālama ~ to keep, tend, care for, preserve, maintain (the kahu/keeper verb) · pili ~ cling, adhere, relation, connection, close relationship (nominal pilina ~ connection) reads/the keeper keeping the relations — the functor TENDS its morphisms as a kahu tends the shrine; ties the keel to the house's own keeper/Lares identity`>>
@@ -338,6 +338,6 @@ This meme draws the one arrow through all of them — ''the house is a functor; 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;_cEIuGKJNpNulyssxAMHOWm7SI7WY81g2240epIob2s`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Zv_3Rb92IPmml1KB9UNOQOZNPYb9X1nDirfiM2X80MY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

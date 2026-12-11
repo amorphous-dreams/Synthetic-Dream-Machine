@@ -50,10 +50,10 @@ The split moved `island-protocol.ts` (1,757 lines, 124 exports, no classes, no m
 
 !! Heleuma registration
 
-`packages/lararium-tw5/scripts/sync-heleuma.ts` walks every mesh anchor whose `source-file` is set (`nodeSourceAnchors`), so these fifteen carriers join its window check and its `source-sha256` check with no registration edit. `build:heleuma:commit` restamps drift. The seam row `island-vessel-boot` in `packages/lararium-tw5/tiddlers-lararium/floor-seams.tid` carries `island-protocol/*` beside `island-protocol*`.
+`packages/lararium-tw5/scripts/sync-heleuma.ts` walks every mesh anchor whose `source-file` is set (`nodeSourceAnchors`), so these fifteen carriers join its window check and its `source-sha256` check with no registration edit. `build:heleuma:commit` restamps drift. The seam entry `island-vessel-boot` in `packages/lararium-tw5/tiddlers-lararium/floor-seams.tid` carries `island-protocol/*` beside `island-protocol*`.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;gZ4ciy2_UXRLtp2OPI006cYzZdL7wOZ9PoqJGtTeYxk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;H6haqb-AZ2l9FTvu7qyNVgq-rHLxbLBMfdrVF7-08KA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

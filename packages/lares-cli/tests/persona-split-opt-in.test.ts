@@ -12,7 +12,7 @@ import type { ParsedArgs } from "../src/parse-args.js";
 import { makeNodePersonaDeclarationStore } from "@lararium/node";
 
 // The room each test and hook takes, stated where the file loads: a founding derives a key and every seat seals a
-// row, so a case here runs for seconds. A timeout stated inside a hook reaches no case the runner already collected.
+// entry, so a case here runs for seconds. A timeout stated inside a hook reaches no case the runner already collected.
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const saved: Record<string, string | undefined> = {};

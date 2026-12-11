@@ -38,10 +38,10 @@ function seed(name: string, body: string): { src: string; bagDir: string; tree: 
   // first scan → the carrier is new; record the landed observation as the projector would
   const scan = scanSource(root, src, TO_BAG, tree)!;
   const stem = name.replace(/\.[^.]+$/, "");
-  const row = scan.rows.find((r) => r.uri === uriOf(stem))!;
-  expect(row.status).toBe("new");
-  tree.set(syncedTreeKey(TO_BAG, uriOf(stem)), row.file, row.diskHash);
-  return { src, bagDir, tree, landedHash: row.diskHash };
+  const entry = scan.rows.find((r) => r.uri === uriOf(stem))!;
+  expect(entry.status).toBe("new");
+  tree.set(syncedTreeKey(TO_BAG, uriOf(stem)), entry.file, entry.diskHash);
+  return { src, bagDir, tree, landedHash: entry.diskHash };
 }
 
 describe("rename-survival — the observation moves with the carrier (R2)", () => {
@@ -55,9 +55,9 @@ describe("rename-survival — the observation moves with the carrier (R2)", () =
 
     // scan → RENAME recognized, never a fresh "new"
     const scan2 = scanSource(root, src, TO_BAG, tree)!;
-    const row2 = scan2.rows.find((r) => r.uri === uriOf("new"))!;
-    expect(row2.status).toBe("renamed");
-    expect(row2.renameFrom).toBe(uriOf("old"));
+    const entry2 = scan2.rows.find((r) => r.uri === uriOf("new"))!;
+    expect(entry2.status).toBe("renamed");
+    expect(entry2.renameFrom).toBe(uriOf("old"));
     // the gone source rides the wave as a rename-deletion (so the island re-links records)
     expect(scan2.renameDeletions).toEqual([{ uri: uriOf("old"), syncedHash: landedHash }]);
     // and it rides as a candidate (an ADD) — the island returns `rename-target`, never a re-land
@@ -71,8 +71,8 @@ describe("rename-survival — the observation moves with the carrier (R2)", () =
 
     // NEXT scan → the moved carrier reads UNCHANGED (echo-noop); nothing to submit
     const scan3 = scanSource(root, src, TO_BAG, tree)!;
-    const row3 = scan3.rows.find((r) => r.uri === uriOf("new"))!;
-    expect(row3.status).toBe("unchanged");
+    const entry3 = scan3.rows.find((r) => r.uri === uriOf("new"))!;
+    expect(entry3.status).toBe("unchanged");
     expect(scan3.renameDeletions).toBeUndefined();
     expect(candidatesOf(scan3.rows)).toEqual([]);
     // the stale source observation is gone; the new one carries the (identical) hash
@@ -131,9 +131,9 @@ describe("rename-survival — the observation moves with the carrier (R2)", () =
     const { src, bagDir, tree } = seed("note.md", "# v1\n\nfirst body\n");
     writeFileSync(join(bagDir, "note.md"), "# v2\n\nedited body\n");   // same location, new content
     const scan = scanSource(root, src, TO_BAG, tree)!;
-    const row = scan.rows.find((r) => r.uri === uriOf("note"))!;
-    expect(row.status).toBe("changed");
-    expect(row.renameFrom).toBeUndefined();
+    const entry = scan.rows.find((r) => r.uri === uriOf("note"))!;
+    expect(entry.status).toBe("changed");
+    expect(entry.renameFrom).toBeUndefined();
     expect(scan.renameDeletions).toBeUndefined();
     expect(candidatesOf(scan.rows).map((c) => c.uri)).toContain(uriOf("note"));
   });

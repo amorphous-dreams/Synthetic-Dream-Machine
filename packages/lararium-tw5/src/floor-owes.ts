@@ -7,7 +7,7 @@
  * ONCE. A ticket that names files guards the files a spirit remembered; a ticket that names seams guards what the diff moves.
  *
  * ── THE SEAM TABLE (one data record, shipped with the house skin, overridable in the working layer) ─────────────────────
- *   PKG <letter> <dir>                       a package letter for MOVES rows (`n packages/lararium-node`)
+ *   PKG <letter> <dir>                       a package letter for MOVES entries (`n packages/lararium-node`)
  *   SEAM <name> [trunk] [root] [whole=<dir>] a seam; `trunk` owes the whole node e2e set, `root` the whole root e2e set,
  *                                            `whole=<dir>` that package's whole suite
  *   MOVES <seam> <letter> <stem-glob>…       source under `<dir>/src/`, by basename stem (a glob holding `/` reads the path
@@ -16,7 +16,7 @@
  *   GUARDS <seam> e2e <name>…                `tests/e2e/<name>.test.ts`
  *   GUARDS <seam> node-e2e <name>…           `packages/lararium-node/tests/e2e/<name>.test.ts`
  *   GUARDS <seam> tool <name>…               `tools/<name>.test.mjs`
- *   GUARDS <seam> path <path-or-glob>…       a test file by path; a glob rides out as a GLOB row the host expands
+ *   GUARDS <seam> path <path-or-glob>…       a test file by path; a glob rides out as a GLOB entry the host expands
  *   GUARDS <seam> witness <name>…            `tools/<name>.sh`, as the set `witness:<name>`
  *   BOTH <seam> <seam> <set>                 both seams hit owes the set
  *   VESSEL <path>…                           tool tests that stand real vessels (the vessel tier, beside every `e2e/` file)
@@ -32,7 +32,7 @@
  *   SECS <test> <n>                          a test file's measured seconds
  *   UNREAD <what…>                           a fact the host could not read
  * A path rides percent-encoded wherever it holds whitespace or `%`. A `#` line and a blank line fold to nothing; any other
- * line the grammar does not read THROWS, since a dropped GUARDS row would owe less in silence.
+ * line the grammar does not read THROWS, since a dropped GUARDS entry would owe less in silence.
  *
  * ── THE RULE ─────────────────────────────────────────────────────────────────────────────────────────────────────────
  *   R1 direct edge   every EDGE test rides; a touched test file owes itself
@@ -40,19 +40,19 @@
  *   R3 whole sets    a trunk seam owes `e2e-node`; `whole=<dir>` owes `pkg:<dir>`; a hub (fan-in at or past HUB) and a
  *                    CONFIG path owe `pkg:<their package>` and `e2e-node` (outside every package: `all`); WIDE seams hit owe
  *                    `pkg:<dir>` for every touched package
- *   R4 refusal       a touched path in no seam, no CONFIG row and no FREE row, and no test file, REFUSES the ticket by name
+ *   R4 refusal       a touched path in no seam, no CONFIG entry and no FREE entry, and no test file, REFUSES the ticket by name
  *   unread           an UNREAD fact other than `weights` owes `all` and `e2e-node`: an unreadable fact owes more, never less
- * No clock enters the fold; rows answer sorted, so one diff answers one owed set.
+ * No clock enters the fold; entries answer sorted, so one diff answers one owed set.
  *
- * Views: `runs` (the default: the header `OWES facts=<n> table=<sha256> …`, then REFUSE, SET, GLOB and FILE rows) · `refuse` ·
+ * Views: `runs` (the default: the header `OWES facts=<n> table=<sha256> …`, then REFUSE, SET, GLOB and FILE entries) · `refuse` ·
  * `files` · `sets` · `seams`. A view the grammar does not name THROWS: an empty answer for a typo would read as nothing owed.
  *
- * THE TABLE NAMES ITSELF BY ITS BYTES: the header's `table=` carries the SHA-256 of the table rows this fold read (every
+ * THE TABLE NAMES ITSELF BY ITS BYTES: the header's `table=` carries the SHA-256 of the table lines this fold read (every
  * non-blank line outside the facts grammar, trimmed, newline-joined). The host holds a door's answer to the digest of
  * develop's own table, so a wiki standing on another table never answers a narrow ticket.
  *
  * TWO CALLERS, ONE FOLD. A wiki page and the host's ask through the filter door run the operator. Where the doors stand
- * dark `tools/floor-owes.mjs` loads THIS file's source out of develop's git objects and calls `floorOwesRows` in a child
+ * dark `tools/floor-owes.mjs` loads THIS file's source out of develop's git objects and calls `floorOwesEntries` in a child
  * node: it relies on that export name and on this file importing nothing, so the stripped source loads on its own.
  */
 
@@ -96,7 +96,7 @@ export interface OwesFacts {
   unread: string[];
   /** Unique fact lines read: the host holds the header's `facts=` to the count it sent. */
   count: number;
-  /** SHA-256 of the table rows read, as `tableDigestOf` canonicalises them. */
+  /** SHA-256 of the table lines read, as `tableDigestOf` canonicalises them. */
   table: string;
 }
 export interface OwedFile { path: string; tier: OwedTier; why: string[] }
@@ -191,8 +191,8 @@ const FACT_VERBS = new Set(["TOUCH", "GONE", "EDGE", "SECS", "UNREAD"]);
 
 /** The digest a table names itself by: SHA-256 over every non-blank line outside the facts grammar, trimmed, newline-joined. */
 export function tableDigestOf(text: string): string {
-  const rows = String(text).split("\n").map((l) => l.trim()).filter((l) => l !== "" && !FACT_VERBS.has(l.split(/\s+/)[0] ?? ""));
-  return sha256Hex(rows.join("\n"));
+  const entries = String(text).split("\n").map((l) => l.trim()).filter((l) => l !== "" && !FACT_VERBS.has(l.split(/\s+/)[0] ?? ""));
+  return sha256Hex(entries.join("\n"));
 }
 
 /** Read the joined records: the seam table and the facts. Throws on any line neither grammar reads. */
@@ -203,7 +203,7 @@ export function readOwes(text: string): { table: SeamTable; facts: OwesFacts } {
   const seenFacts = new Set<string>();
   const seam = (name: string | undefined, verb: string, line: number): Seam => {
     const held = name === undefined ? undefined : table.seams.get(name);
-    if (!held) throw new Error(`floor-owes: line ${line} ${verb} names the seam "${name ?? ""}", which no SEAM row above it declares`);
+    if (!held) throw new Error(`floor-owes: line ${line} ${verb} names the seam "${name ?? ""}", which no SEAM entry above it declares`);
     return held;
   };
   String(text).split("\n").forEach((raw, index) => {
@@ -284,14 +284,14 @@ export function readOwes(text: string): { table: SeamTable; facts: OwesFacts } {
       }
       case "SECS": need(2); if (fact()) facts.secs.set(decodePath(rest[0]!), count(rest[1], verb, at)); return;
       case "UNREAD": need(1); if (fact()) facts.unread.push(rest.join(" ")); return;
-      default: throw new Error(`floor-owes: line ${at} carries no row the grammar reads: "${line.slice(0, 80)}"`);
+      default: throw new Error(`floor-owes: line ${at} carries no entry the grammar reads: "${line.slice(0, 80)}"`);
     }
   });
   facts.touched.sort();
   return { table, facts };
 }
 
-/** The seams whose MOVES rows name a path, in table order. */
+/** The seams whose MOVES entries name a path, in table order. */
 export function seamsOfPath(table: SeamTable, path: string): string[] {
   const hit: string[] = [];
   for (const s of table.seams.values()) {
@@ -321,7 +321,7 @@ export function tierOfTest(table: SeamTable, facts: OwesFacts, path: string): Ow
   return secs !== undefined && secs < table.swift ? "swift" : "heavy";
 }
 
-/** A path the table places: a seam, a CONFIG row, a FREE row, or a test file. */
+/** A path the table places: a seam, a CONFIG entry, a FREE entry, or a test file. */
 function placed(table: SeamTable, path: string, seams: readonly string[]): boolean {
   return seams.length > 0 || isTestPath(path) || any(table.config, path) || any(table.free, path);
 }
@@ -381,9 +381,9 @@ export function owedOf(table: SeamTable, facts: OwesFacts): Owed {
 }
 
 /** The refusal a path in no seam draws (R4). */
-export const refusalOf = (path: string): string => `floor-owes: ${path} stands in no seam; add a MOVES row to the seam table, then ask again`;
+export const refusalOf = (path: string): string => `floor-owes: ${path} stands in no seam; add a MOVES entry to the seam table, then ask again`;
 
-/** The reasons a row carries: every seam, set and self reason, then the first three edges and a count of the rest. */
+/** The reasons an entry carries: every seam, set and self reason, then the first three edges and a count of the rest. */
 function whyWord(why: readonly string[]): string {
   const edges = why.filter((w) => w.startsWith("edge:"));
   const lead = why.filter((w) => !w.startsWith("edge:"));
@@ -392,7 +392,7 @@ function whyWord(why: readonly string[]): string {
 
 
 /** One view of the fold over the joined records, as the filter operator answers it. */
-export function floorOwesRows(text: string, view = "runs"): string[] {
+export function floorOwesEntries(text: string, view = "runs"): string[] {
   const { table, facts } = readOwes(text);
   const v = view.trim() || "runs";
 

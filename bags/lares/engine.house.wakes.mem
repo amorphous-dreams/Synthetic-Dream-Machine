@@ -16,7 +16,7 @@ uri-path  = "engine.house.wakes"
 
 ! engine.house.wakes ~ hoala ~ hoʻāla, the host shim walks it
 
-hoʻāla stands and wakes containers, so the host shim walks it (`tools/lares-container.sh rite hoala`): run `lares rite hoala` on the host with LAR_ROOT unset, and the shim answers it. No CLI row plans it; reached by the CLI inside a house, the door refuses `usage` and names the shim.
+hoʻāla stands and wakes containers, so the host shim walks it (`tools/lares-container.sh rite hoala`): run `lares rite hoala` on the host with LAR_ROOT unset, and the shim answers it. No CLI plan entry names it; reached by the CLI inside a house, the door refuses `usage` and names the shim.
 
 <<~/ahu>>
 
@@ -53,7 +53,7 @@ Testimony: the door checks; this slot grants nothing.
 !! refuses ~ usage
 
 ```memetic-wikitext
-<<has entity=`refusal` name=`usage` params=`~ the CLI plans no single row for hoala; the host shim answers it`>>
+<<has entity=`refusal` name=`usage` params=`~ the CLI plans no single entry for hoala; the host shim answers it`>>
 ```
 
 <<~/ahu>>
@@ -93,6 +93,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;2J89nEOmwEVBdvwT-CWsw46xNFbfqsmezDSwLHUIVL8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;AZAQVYQnpeHHtQuZku9UkBfOvtxgZp88sl3vW4vpr0g`>>
 
 <<^ code=`&#x0004;` to=`?`>>

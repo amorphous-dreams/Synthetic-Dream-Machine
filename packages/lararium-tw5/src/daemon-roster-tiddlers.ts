@@ -34,9 +34,9 @@ const ROSTER_PAGECTRL = "$:/lares/ui/PageControls/sensorium-roster";
 const VERB_PREFIX = "lar:///lararium.local.vm/verb/";
 
 /**
- * The roster surface: a refresh button (summons the `roster` verb), then a per-sensorium row rendered from
- * the live state list. Each row carries its lifecycle, the reconcile button, and a note naming the terminal
- * command for the hand verbs. The row variable `sensName` names the target.
+ * The roster surface: a refresh button (summons the `roster` verb), then a per-sensorium entry rendered from
+ * the live state list. Each entry carries its lifecycle, the reconcile button, and a note naming the terminal
+ * command for the hand verbs. The entry variable `sensName` names the target.
  */
 const ROSTER_BODY = `\\whitespace trim
 ! daemon · Sensorium Roster
@@ -51,7 +51,7 @@ refresh
 <div class="lares-roster-list">
 <$list filter="[list[${ROSTER_STATE_TITLE}]]" variable="sensName" emptyMessage="<p class='lares-empty' data-lares-empty='roster'>No roster yet — press refresh.</p>">
 <$let lifecycle={{{ [<sensName>getindex:lifecycle{${ROSTER_STATE_TITLE}}else[?]] }}}>
-<div class="lares-roster-row" data-lares-sensorium=<<sensName>>>
+<div class="lares-roster-entry" data-lares-sensorium=<<sensName>>>
 <span class="lares-roster-name"><$text text=<<sensName>>/></span> <span class="lares-roster-state" data-lares-lifecycle=<<lifecycle>>><$text text=<<lifecycle>>/></span>
 
 <$button class="lares-life-btn lares-life-reconcile" data-lares-verb="reconcile" data-lares-sensorium=<<sensName>>>

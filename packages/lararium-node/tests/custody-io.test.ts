@@ -270,7 +270,7 @@ describe("FsCustodyIo — the port over the real filesystem", () => {
   });
 });
 
-/** Found a scratch vessel through the production port: a tree over a fresh S key, plus public seal rows. */
+/** Found a scratch vessel through the production port: a tree over a fresh S key, plus public seal records. */
 async function found(io: CustodyIo): Promise<{ treeKey: TreeKey; treePath: string; sealed: SealedCarrier[] }> {
   const treeKey = mintTreeKey();
   const treePath = sSlotsPath(homes.identity);
@@ -287,7 +287,7 @@ async function found(io: CustodyIo): Promise<{ treeKey: TreeKey; treePath: strin
 }
 
 describe("PROOF 1 — rotate, reopen, compare, rename on actual carrier files", { timeout: 60_000 }, () => {
-  test("CONTROL: a rotation re-seals every S key carrier and leaves public seal rows readable with no key", async () => {
+  test("CONTROL: a rotation re-seals every S key carrier and leaves public seal records readable with no key", async () => {
     const io = new FsCustodyIo(homes);
     const f = await found(io);
     const before = new Map(await Promise.all(f.sealed.map(async (c) => [c.path, Buffer.from((await io.read(c.path))!).toString("hex")] as const)));
@@ -306,9 +306,9 @@ describe("PROOF 1 — rotate, reopen, compare, rename on actual carrier files", 
       expect(Buffer.from((await io.read(c.path))!).toString("hex"), c.name).not.toBe(before.get(c.path));   // the bytes MOVED
       expect(readSCarrier((await io.read(c.path))!)).toBe("sealed");
     }
-    for (const row of plain) {
-      expect(readFileSync(row.path).equals(row.bytes)).toBe(true);
-      expect(readSCarrier((await io.read(row.path))!)).toBe("bare");
+    for (const record of plain) {
+      expect(readFileSync(record.path).equals(record.bytes)).toBe(true);
+      expect(readSCarrier((await io.read(record.path))!)).toBe("bare");
     }
     for (const p of await io.list()) expect(p.endsWith(SEALING_SUFFIX) || p.endsWith(ROTATING_SUFFIX) || p.endsWith(".io-tmp"), p).toBe(false);   // rename left no sidecar
     expect(existsSync(io.claimPath())).toBe(false);
@@ -324,7 +324,7 @@ describe("PROOF 1 — rotate, reopen, compare, rename on actual carrier files", 
 });
 
 describe("PROOF 3 — an occupied store refuses before any write", () => {
-  test("a standing cleartext pending-enrollment row and no slot tree: the founding refuses as an occupied store, and every byte stands", async () => {
+  test("a standing cleartext pending-enrollment record and no slot tree: the founding refuses as an occupied store, and every byte stands", async () => {
     const io = new FsCustodyIo(homes);
     writeFileSync(join(homes.identity, ".persona-enroll-pending.json"), "{\"cleartext\":true}");
     writeFileSync(join(homes.identity, "gate-root.bin"), "bare-root");
@@ -348,7 +348,7 @@ describe("PROOF 3 — an occupied store refuses before any write", () => {
     expect(existsSync(sSlotsPath(homes.identity))).toBe(true);
   });
 
-  test("a S-sealed stray in a storage subtree no row names refuses the founding through list(); MUTATION: a port whose list() is empty lets it through", async () => {
+  test("a S-sealed stray in a storage subtree no record names refuses the founding through list(); MUTATION: a port whose list() is empty lets it through", async () => {
     const io = new FsCustodyIo(homes);
     const treeKey0 = mintTreeKey();
     const t0 = join(root, "other-tree.bin");
@@ -375,10 +375,10 @@ describe("PROOF 3 — an occupied store refuses before any write", () => {
 });
 
 describe("the relation refusal — no rotation regenerates it", () => {
-  test("a write over a relation row the S key cannot open says only the other party re-issues it; a non-relation carrier says nothing of the kind", async () => {
+  test("a write over a relation record the S key cannot open says only the other party re-issues it; a non-relation carrier says nothing of the kind", async () => {
     const io = new FsCustodyIo(homes);
     const f = await found(io);
-    const [pending, walk] = f.sealed as [SealedCarrier, SealedCarrier, SealedCarrier];   // a relation row, and a device-minted one that is no relation
+    const [pending, walk] = f.sealed as [SealedCarrier, SealedCarrier, SealedCarrier];   // a relation record, and a device-minted one that is no relation
     // Replace both with bytes sealed under a DIFFERENT treeKey (same carrier name, so only the key differs).
     const altRoot = join(root, "alt");
     const altIo = new FsCustodyIo({ identity: join(altRoot, "i"), storage: join(altRoot, "s"), seal: join(altRoot, "n") });

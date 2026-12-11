@@ -50,7 +50,7 @@ Harvest-Clerk: Lares (Tasked Spirit). The table reads `origin/feature/green-jell
 
 ''REACHED ~ two readings.'' Borda adds each item's zero-based positions and advances the lowest sum; a tied sum follows first-ranking order. Kemeny searches the permutations for the order with least total Kendall-tau pair disagreement. Seed that search with Borda, keep the first equal-cost order, and the returned disagreement never exceeds Borda's. Exhaustive search reaches at most eight items; a larger set calls for another method or a refusal, never an unbounded silent search.
 
-''INFERRED ~ the ladder boundary.'' Aperture, action ladder, scope, rating, and stage each name a distinct vocabulary. Their five rows do not themselves rank one shared set of candidates. A caller must first name the common candidates and obtain a strict order over those candidates from each lens it intends to fold. Without that mapping, preserve the separate readings and decline to announce a consensus.
+''INFERRED ~ the ladder boundary.'' Aperture, action ladder, scope, rating, and stage each name a distinct vocabulary. Their five scales do not themselves rank one shared set of candidates. A caller must first name the common candidates and obtain a strict order over those candidates from each lens it intends to fold. Without that mapping, preserve the separate readings and decline to announce a consensus.
 
 ''INFERRED ~ the authority boundary.'' A consensus order compresses disagreement among the supplied readings; it grants no federation rank, gate authority, or world verdict. Keep the input orders and Kendall cost beside the result so another reader can inspect what the fold moved.
 
@@ -69,6 +69,6 @@ Sources: `in/july-spirits-harvest.md`. Persona: Harvest-Clerk. Date: 2026-10-18.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;i7VZV495IME6b7wri3ZGgAOvmxoBWl9N6AhVAqTB3xs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;1gNmsaTnqO57vxERlRCp1PeeV-uTCK2ZdUn79g5Cp-A`>>
 
 <<^ code=`&#x0004;` to=`?`>>

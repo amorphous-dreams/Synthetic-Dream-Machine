@@ -37,8 +37,8 @@ describe("parseEtime", () => {
 
 describe("parseProcTable", () => {
   it("parses pid/ppid/etime/args tolerant of variable whitespace", () => {
-    const rows = parseProcTable(PS_FIXTURE);
-    const daemon = rows.find((r) => r.pid === 400);
+    const entries = parseProcTable(PS_FIXTURE);
+    const daemon = entries.find((r) => r.pid === 400);
     expect(daemon).toBeDefined();
     expect(daemon?.ppid).toBe(1);
     expect(daemon?.etimeSec).toBe(41);

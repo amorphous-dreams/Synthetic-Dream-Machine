@@ -28,13 +28,13 @@ A carrier's phased arrival through a transmission medium.
 
 !! Etymology
 
-//Pae// (Hawaiian) — to land, to come ashore; a row or tier; to drift carried by current.
+//Pae// (Hawaiian) — to land, to come ashore; a cluster or tier; to drift carried by current.
 
 Primary: a canoe //pae// — it arrives after traversal. The carrier arrives at each phase boundary
 the same way: crossing water, touching shore. SOH makes first landfall. EOT makes final departure.
 STX and ETX serve as intermediate landings between stretches of open water.
 
-Secondary: a row of things arranged in sequence — a tier, a rank. The four phases SOH→STX→ETX→EOT
+Secondary: a line of things arranged in sequence — a tier, a rank. The four phases SOH→STX→ETX→EOT
 form a ranked sequence; each tier unlocks the next. Streaming consumers MUST process them in order.
 
 Tertiary: to drift or ride the current — the stream CARRIES the carrier. Each `<<~\x0N>>` constitutes the
@@ -109,7 +109,7 @@ set, because three scarred readings say a merged scan re-introduces the bugs the
 
 !! Pae ʻĀina
 
-//Pae ʻāina// — archipelago, literally "row of lands." The carrier's four phases form an archipelago:
+//Pae ʻāina// — archipelago, literally "cluster of lands." The carrier's four phases form an archipelago:
 related, sequential, each its own shore. The carrier skips no shore. The navigator knows them all.
 
 SOH arrives standing (//pae kū//) — the carrier declares itself upright.
@@ -123,6 +123,6 @@ EOT pushes off — the carrier releases the channel and the current takes it.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;hwxqjqMOKQTNJJkeeG2CbQ2XXwUrRGO1AZC1TCKASsQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;sZiOMhMyZA5WqbiI80Q9kH9GTSelMdpbN-OhTgjbOvE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

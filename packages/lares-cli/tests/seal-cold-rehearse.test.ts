@@ -6,7 +6,7 @@
  * staged root its answer carries each code), and the rehearsal takes the codes back.
  *
  *   R1  A CARD THE HEAD COMMITTED NAMES ITS CHAIR, AND NOTHING MOVES. Every printed card answers one distinct
- *       position and the chair the seat named for it; the charter bytes and the seat rows stay as they stood. One
+ *       position and the chair the seat named for it; the charter bytes and the seat entries stay as they stood. One
  *       card alone answers, and the rest read as not rehearsed.
  *   R2  RED: A CARD THE HEAD NEVER COMMITTED REFUSES BY NAME, AND THE REFUSAL CARRIES NO BYTE OF IT. A mis-copied
  *       card refuses as unreadable; one card typed twice refuses as a repeat.    control: R1
@@ -40,7 +40,7 @@ import { standForKahuSeat } from "@lararium/mesh/persona-declare";
 import { seatScratchCustody, type ScratchCustody } from "./support/scratch-custody.js";
 import { sealRite, type SealRite } from "./seal-rite-fixture.js";
 
-// A founding derives a key and every seat seals a row, so a case here runs for seconds. No assertion reads a clock.
+// A founding derives a key and every seat seals an entry, so a case here runs for seconds. No assertion reads a clock.
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const rehearse = (options: Record<string, string> = {}): ParsedArgs =>
@@ -84,13 +84,13 @@ describe("lares nexus seal cold rehearse", () => {
     expect(codes).toHaveLength(3);
     const path = nexusCharterDocPath(larSealHome());
     const before = readFileSync(path);
-    const rows = listSeatKeys();
-    // Every row file's BYTES, not only its name: a rehearsal reseals nothing.
+    const entries = listSeatKeys();
+    // Every entry file's BYTES, not only its name: a rehearsal reseals nothing.
     const identity = custody.homes.identity;
-    const rowBytes = (): string[] => listFaceFiles(identity, readFaceIndexSync(identity)).filter(([, n]) => n.startsWith("seat-key-")).sort()
+    const entryBytes = (): string[] => listFaceFiles(identity, readFaceIndexSync(identity)).filter(([, n]) => n.startsWith("seat-key-")).sort()
       .map(([fcid, n]) => `${n}:${readFileSync(join(faceDir(identity, fcid), n)).toString("hex")}`);
-    const rowsBefore = rowBytes();
-    expect(rowsBefore).toHaveLength(3);
+    const entriesBefore = entryBytes();
+    expect(entriesBefore).toHaveLength(3);
     const doc = readNexusDoc(larSealHome())!;
     const chairOf = new Map(doc.kahu.map((k) => [k.verifyingKey!.toLowerCase(), k.chairLabel]));
     const sorted = seatedKahuKeys(doc);
@@ -111,8 +111,8 @@ describe("lares nexus seal cold rehearse", () => {
     expect(one.out.data.unrehearsed).toHaveLength(2);
 
     expect(readFileSync(path).equals(before)).toBe(true);
-    expect(listSeatKeys()).toEqual(rows);
-    expect(rowBytes()).toEqual(rowsBefore);
+    expect(listSeatKeys()).toEqual(entries);
+    expect(entryBytes()).toEqual(entriesBefore);
   });
 
   test("R2 — RED: a card the head never committed refuses by name and carries no byte of it; a mis-copied card reads unreadable", async () => {

@@ -1,38 +1,38 @@
 /**
- * custody-seat — THE SEAT a vessel's custody holder sits in, and the row door every sealed carrier's own module
+ * custody-seat — THE SEAT a vessel's custody holder sits in, and the record door every sealed carrier's own module
  * reads and writes through.
  *
  * ── ONE HOLDER PER IDENTITY HOME ────────────────────────────────────────────────────────────────
  * A standing vessel seats the holder its custody door unlocks and locks. A command that acts with no vessel
  * standing seats its own holder for its own act. A carrier's module (`identity-anchors` and its siblings) never
- * builds a holder and never takes a key: it names a row by home and file and asks this seat.
+ * builds a holder and never takes a key: it names a record by home and file and asks this seat.
  *
- * A seat belongs to the identity home its holder spans, and a row resolves to the seat of the home the vessel's
- * own resolvers name at that moment (`larIdentityDir`), the same resolver the row's path comes from. So a process
+ * A seat belongs to the identity home its holder spans, and a record resolves to the seat of the home the vessel's
+ * own resolvers name at that moment (`larIdentityDir`), the same resolver the record's path comes from. So a process
  * that holds one home for its life holds one seat, and one that walks several roots in turn reaches each root's own
  * holder and never another's key.
  *
- * ── THE SEAT OPENS ONCE, WHEN A ROW FIRST NEEDS IT ──────────────────────────────────────────────
- * A seat may carry an OPENER: the act that gathers a human route and unlocks the holder. It runs at the first row
- * that needs the key and never again for that seat, so a command that touches no sealed row asks nobody anything.
- * A standing vessel seats no opener: its key arrives on the custody door alone, and a row asked for at the floor
+ * ── THE SEAT OPENS ONCE, WHEN A RECORD FIRST NEEDS IT ──────────────────────────────────────────────
+ * A seat may carry an OPENER: the act that gathers a human route and unlocks the holder. It runs at the first record
+ * that needs the key and never again for that seat, so a command that touches no sealed record asks nobody anything.
+ * A standing vessel seats no opener: its key arrives on the custody door alone, and a record asked for at the floor
  * refuses `CustodyLocked`.
  *
- * ── A ROW READS WHOLE OR REFUSES ────────────────────────────────────────────────────────────────
- *   `readCustodyRecord`   the row's plaintext; `null` when nothing stands at its path, and for that reading alone.
- *                      Locked refuses `CustodyLocked`. A row that stands and does not open (torn, bare,
+ * ── A RECORD READS WHOLE OR REFUSES ────────────────────────────────────────────────────────────────
+ *   `readCustodyRecord`   the record's plaintext; `null` when nothing stands at its path, and for that reading alone.
+ *                      Locked refuses `CustodyLocked`. A record that stands and does not open (torn, bare,
  *                      malformed, another key's) refuses `CustodyRecordUnavailable` naming what stands.
  *   `writeCustodyRecord`  the one sealed writer, under the key the seat holds.
- *   `updateCustodyRecord` a read, a decision and a write under ONE custody holder, for a row whose next bytes depend
- *                      on its standing ones. The decision receives the row's plaintext (`null` when nothing stands)
- *                      and every other reading refuses before it runs, so it decides over the row itself or not at all.
- *   `removeCustodyRecord` a removal under ONE custody holder, of a row the seat's key opens; any other standing row
+ *   `updateCustodyRecord` a read, a decision and a write under ONE custody holder, for a record whose next bytes depend
+ *                      on its standing ones. The decision receives the record's plaintext (`null` when nothing stands)
+ *                      and every other reading refuses before it runs, so it decides over the record itself or not at all.
+ *   `removeCustodyRecord` a removal under ONE custody holder, of a record the seat's key opens; any other standing record
  *                      refuses and stays.
- *   `openColdCustodyRecord` / `updateColdCustodyRecord`  the same two doors for a COLD row: its plaintext lives for one
+ *   `openColdCustodyRecord` / `updateColdCustodyRecord`  the same two doors for a COLD record: its plaintext lives for one
  *                      act and zero-fills when the act settles.
- *   `exclusiveCustody` one act under the custody claim while the key stands open, for a FLOOR row whose mint must
- *                      land once (the vessel key and its inception). It opens no row.
- * No reader folds a refusal to empty, so no caller mints over a row it could not read.
+ *   `exclusiveCustody` one act under the custody claim while the key stands open, for a FLOOR record whose mint must
+ *                      land once (the vessel key and its inception). It opens no record.
+ * No reader folds a refusal to empty, so no caller mints over a record it could not read.
  *
  * Node-main only: a worker never imports this module.
  */
@@ -56,7 +56,7 @@ const seats = new Map<string, Seat>();
 let whenNeeded: { readonly make: () => CustodyHolder; readonly open: CustodyOpener | null } | null = null;
 
 /**
- * Seat `holder` for the identity home it spans; `open` runs once, at the first row that needs the key. `null`
+ * Seat `holder` for the identity home it spans; `open` runs once, at the first record that needs the key. `null`
  * clears every seat and the when-needed maker.
  */
 export function seatCustody(holder: CustodyHolder | null, open: CustodyOpener | null = null): void {
@@ -100,8 +100,8 @@ export function watchCustodyOpened(listener: () => void): () => void {
 }
 
 /**
- * Name the holder this process builds only when a row first needs one: `make` runs then, so it reads the homes as
- * they stand at that moment (a command names its root after it starts). `open` runs once, at that same first row.
+ * Name the holder this process builds only when a record first needs one: `make` runs then, so it reads the homes as
+ * they stand at that moment (a command names its root after it starts). `open` runs once, at that same first record.
  */
 export function seatCustodyWhenNeeded(make: () => CustodyHolder, open: CustodyOpener | null = null): void {
   whenNeeded = { make, open };
@@ -146,7 +146,7 @@ export async function openedCustody(): Promise<CustodyHolder> {
   return seat.holder;
 }
 
-/** One sealed row's plaintext, or `null` when nothing stands there. Every other reading refuses by name. */
+/** One sealed record's plaintext, or `null` when nothing stands there. Every other reading refuses by name. */
 export async function readCustodyRecord(home: CustodyHome, file: string): Promise<Uint8Array | null> {
   const r = await (await openedCustody()).readRecord(home, file);
   if (r.reading === "opens") return r.plaintext;
@@ -155,13 +155,13 @@ export async function readCustodyRecord(home: CustodyHome, file: string): Promis
   throw new CustodyRecordUnavailable(home, file, r.why);
 }
 
-/** Seal `plaintext` as one row, through the one sealed writer, under the key the seat holds. */
+/** Seal `plaintext` as one record, through the one sealed writer, under the key the seat holds. */
 export async function writeCustodyRecord(home: CustodyHome, file: string, plaintext: Uint8Array): Promise<void> {
   await (await openedCustody()).writeRecord(home, file, plaintext);
 }
 
 /**
- * Read one sealed row, decide, and write it, as one custody holder. `decide` receives the row's plaintext, or `null`
+ * Read one sealed record, decide, and write it, as one custody holder. `decide` receives the record's plaintext, or `null`
  * when nothing stands there, and answers its next plaintext (`null` writes nothing) beside the caller's answer.
  */
 export async function updateCustodyRecord<T>(
@@ -176,21 +176,21 @@ export async function updateCustodyRecord<T>(
 }
 
 /**
- * Remove one sealed row, as one custody holder; answers whether a row stood. Locked refuses `CustodyLocked`; a row
+ * Remove one sealed record, as one custody holder; answers whether a record stood. Locked refuses `CustodyLocked`; a record
  * that stands and does not open under the seat's key refuses `CustodyRecordUnavailable` and stays, so a removal never
  * destroys bytes this vessel's key did not seal. `when`, where given, reads the standing plaintext under the same
- * hold: a row it declines stays, and the removal answers false.
+ * hold: a record it declines stays, and the removal answers false.
  */
 export async function removeCustodyRecord(home: CustodyHome, file: string, when?: (plaintext: Uint8Array) => boolean): Promise<boolean> {
   return (await openedCustody()).removeRecord(home, file, when);
 }
 
-/** Move a row pair under one holder claim; both rows keep standing if the destination holds other bytes. */
+/** Move a record pair under one holder claim; both records keep standing if the destination holds other bytes. */
 export async function moveCustodyRecord(home: CustodyHome, source: string, destination: string, expected: Uint8Array): Promise<void> {
   return (await openedCustody()).moveRecord(home, source, destination, expected);
 }
 
-/** Hold the founding custody claim across a row scan and every retirement it decides. */
+/** Hold the founding custody claim across a record scan and every retirement it decides. */
 export async function withCustodyRecords<T>(act: (records: {
   read(home: CustodyHome, file: string): Promise<Uint8Array | null>;
   remove(home: CustodyHome, file: string, when?: (bytes: Uint8Array) => boolean): Promise<boolean>;
@@ -199,18 +199,18 @@ export async function withCustodyRecords<T>(act: (records: {
 }
 
 /**
- * Remove one COLD row, as one custody holder; answers whether a row stood. Locked refuses `CustodyLocked`; a row
+ * Remove one COLD record, as one custody holder; answers whether a record stood. Locked refuses `CustodyLocked`; a record
  * that stands and does not open under the seat's key refuses `CustodyRecordUnavailable` and stays. `when`, where
- * given, reads the standing plaintext under the same hold: a row it declines stays, and the removal answers false.
+ * given, reads the standing plaintext under the same hold: a record it declines stays, and the removal answers false.
  */
 export async function removeColdCustodyRecord(home: CustodyHome, file: string, when?: (plaintext: Uint8Array) => boolean): Promise<boolean> {
   return (await openedCustody()).removeColdRecord(home, file, when);
 }
 
 /**
- * Open one COLD row for one act. `act` receives the row's plaintext, which zero-fills when the act settles, so the
- * act copies out what it keeps. A row with nothing at its path refuses `CustodyRecordUnavailable` reading `absent`,
- * as every reading but a whole one does: a cold row holds a secret some act already counted on.
+ * Open one COLD record for one act. `act` receives the record's plaintext, which zero-fills when the act settles, so the
+ * act copies out what it keeps. A record with nothing at its path refuses `CustodyRecordUnavailable` reading `absent`,
+ * as every reading but a whole one does: a cold record holds a secret some act already counted on.
  */
 export async function openColdCustodyRecord<T>(
   home: CustodyHome, file: string, act: (plaintext: Uint8Array) => Promise<T> | T,
@@ -219,9 +219,9 @@ export async function openColdCustodyRecord<T>(
 }
 
 /**
- * Read one COLD row, decide, and write it, as one custody holder. `decide` receives the row's plaintext, or `null`
+ * Read one COLD record, decide, and write it, as one custody holder. `decide` receives the record's plaintext, or `null`
  * when nothing stands there, and answers its next plaintext (`null` writes nothing) beside the caller's answer.
- * The plaintext handed in zero-fills once `decide` returns. A row that stands and does not open refuses by name
+ * The plaintext handed in zero-fills once `decide` returns. A record that stands and does not open refuses by name
  * before `decide` runs, so a mint never lands over a secret it could not read.
  */
 export async function updateColdCustodyRecord<T>(
@@ -237,8 +237,8 @@ export async function updateColdCustodyRecord<T>(
 
 /**
  * Run `act` as ONE custody holder, while this home's holder holds its key: no sealed write in any process lands
- * while it runs. For a floor row whose mint must land once (the vessel key and its inception). Locked refuses
- * `CustodyLocked` before `act` runs, and `act` touches no sealed row.
+ * while it runs. For a floor record whose mint must land once (the vessel key and its inception). Locked refuses
+ * `CustodyLocked` before `act` runs, and `act` touches no sealed record.
  */
 export async function exclusiveCustody<T>(act: () => Promise<T>): Promise<T> {
   return (await openedCustody()).exclusive(act);
@@ -311,7 +311,7 @@ export async function bindFaceAskCustody(fcid: string, askDigest: string): Promi
 /**
  * Whether this vessel serves the face of `group` (its raw PersonaGroup id): under a pūlama, a face its lit set names; on a vessel
  * holding its own custody, any face its index names. A reader that walks faces off a list wider than the served set (the
- * bootstrap's planes) asks this before it reads that face's rows, so no row outside the lit set is ever asked.
+ * bootstrap's planes) asks this before it reads that face's records, so no record outside the lit set is ever asked.
  */
 export async function servesFaceOfGroup(group: string): Promise<boolean> {
   const holder = standingCustody();
@@ -330,8 +330,8 @@ export async function unlockedFaceOrdinals(): Promise<number[]> {
 
 
 /**
- * The face files on disk under the faces this home's seated holder names OPEN, sorted: a reader that walks face rows off the
- * directory asks only rows this seat serves. A face resting locked stays out, and so does a face outside a pūlama session's lei.
+ * The face files on disk under the faces this home's seated holder names OPEN, sorted: a reader that walks face records off the
+ * directory asks only records this seat serves. A face resting locked stays out, and so does a face outside a pūlama session's lei.
  */
 export async function openFaceFileNames(): Promise<string[]> {
   const open = new Set((await openedCustody()).unlockedFaces());
@@ -343,7 +343,7 @@ export async function openFaceFileNames(): Promise<string[]> {
 
 /**
  * Run ONE WARD ACT on this home's seated holder: the face's ward key opens fresh from `ward`'s route, `act` runs over that face's
- * warded rows, and the key zeroes. A missing token refuses `ward-needs-fresh-unlock` before the holder is asked anything.
+ * warded records, and the key zeroes. A missing token refuses `ward-needs-fresh-unlock` before the holder is asked anything.
  */
 export async function withWardKeyCustody<T>(face: FaceRef, ward: WardCredential | undefined, act: (seat: WardSeat) => Promise<T>, what?: string): Promise<T> {
   // No token rode the act: the process's seated gatherer (a person at this terminal) asks for this act, or the act refuses.
@@ -353,11 +353,11 @@ export async function withWardKeyCustody<T>(face: FaceRef, ward: WardCredential 
 
 /**
  * The face's ward key on this device, its public half (the `wardKey` an admission into the face carries): the face stands unlocked
- * and no ward opens. A face whose ward holds no key row refuses `ward-key-absent` by name.
+ * and no ward opens. A face whose ward holds no key record refuses `ward-key-absent` by name.
  */
 export async function faceWardKeyCustody(face: FaceRef): Promise<string> {
   const key = await (await openedCustody()).wardPublicKey(face);
-  if (key === null) throw new WardRefused("ward-key-absent", "this face's ward holds no key row; restore the face (`lares vault restore`)");
+  if (key === null) throw new WardRefused("ward-key-absent", "this face's ward holds no key record; restore the face (`lares vault restore`)");
   return key;
 }
 

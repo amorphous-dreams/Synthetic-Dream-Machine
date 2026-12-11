@@ -263,7 +263,7 @@ export class KeyhiveProvider implements CapabilityProvider {
       try {
         const variant = e.variant;
         const bytes   = e.toBytes();
-        // A row is named by its own bytes: keyhive fires this handler again for every event a restored
+        // An entry is named by its own bytes: keyhive fires this handler again for every event a restored
         // Archive and a replay carry, so any other name lands the same event once more at every boot.
         const hash    = sha256HexBytesSync(bytes);
         // CIV-3 — stamp the island (target Document): DELEGATED / REVOKED self-attribute off their
@@ -296,8 +296,8 @@ export class KeyhiveProvider implements CapabilityProvider {
       // A READABLE ARCHIVE OF ANOTHER IDENTITY REFUSES THE STAND. An Individual's identifier IS its signer's
       // verifying key, so an archive that restores any other identity belongs to another seed. Restoring it would
       // split the provider (`whoami` reads the archive's key while the contact card presents the seed's signer),
-      // and standing fresh in its place would let the next export land an empty identity over the kept row. The
-      // row and the seed disagree: the fault names itself, the provider holds nothing, and whoever founds a face
+      // and standing fresh in its place would let the next export land an empty identity over the kept entry. The
+      // entry and the seed disagree: the fault names itself, the provider holds nothing, and whoever founds a face
       // anew writes that face's own archive in the act that founds it.
       if (bytesToHex(this.kh.whoami.toBytes()) !== seedIdentity) {
         const restored = bytesToHex(this.kh.whoami.toBytes()).slice(0, 20);
@@ -569,9 +569,9 @@ export class KeyhiveProvider implements CapabilityProvider {
     if ((!chunks || chunks.size === 0) && this.chunkRest) {
       const docId = this.bagToDocId.get(bagUrl);
       if (docId) {
-        const rows = await this.chunkRest.list(await this.chunkShelf(bagUrl, docId));
-        if (rows.length) {
-          chunks = new Map(rows.map(({ refHex, ciphertext }) => [refHex, Uint8Array.from(ciphertext)]));
+        const entries = await this.chunkRest.list(await this.chunkShelf(bagUrl, docId));
+        if (entries.length) {
+          chunks = new Map(entries.map(({ refHex, ciphertext }) => [refHex, Uint8Array.from(ciphertext)]));
           this.bagChunks.set(bagUrl, chunks);
         }
       }

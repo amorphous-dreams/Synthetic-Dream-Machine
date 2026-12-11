@@ -102,11 +102,11 @@ describe.skipIf(wikiSkip)(`a founding ingests the new-era tree idempotently${ski
   test("RED: the second founding over the same tree lands nothing, reads identical records, and adds no heads", async () => {
     const r = rig();
     const first = await pour(r, TREE, "found-1");
-    expect(first.map((row) => row["decision"])).toEqual(["ingest", "ingest", "ingest"]);
+    expect(first.map((entry) => entry["decision"])).toEqual(["ingest", "ingest", "ingest"]);
     const records = await recordsOf(r.store);
     const heads = [...r.store.headsNow()!];
     const second = await pour(r, TREE, "found-2");
-    expect(second.map((row) => row["decision"]), JSON.stringify(second)).toEqual(["noop", "noop", "noop"]);
+    expect(second.map((entry) => entry["decision"]), JSON.stringify(second)).toEqual(["noop", "noop", "noop"]);
     expect(await recordsOf(r.store)).toEqual(records);
     expect([...r.store.headsNow()!], "the second founding wrote no change").toEqual(heads);
   });
@@ -124,15 +124,15 @@ describe.skipIf(wikiSkip)(`a founding ingests the new-era tree idempotently${ski
     await pour(r, TREE, "found-a");
     const heads = [...r.store.headsNow()!];
     const restamped = TREE.map((c) => c.uri === T("stamped") ? { ...c, text: c.text.replace("modified: 20261202000000000", "modified: 20261209000000000") } : c);
-    const rows = await pour(r, restamped, "found-b");
-    expect(rows.find((row) => row["uri"] === T("stamped"))).toMatchObject({ decision: "noop", reason: "same-but-stamps" });
+    const entries = await pour(r, restamped, "found-b");
+    expect(entries.find((entry) => entry["uri"] === T("stamped"))).toMatchObject({ decision: "noop", reason: "same-but-stamps" });
     expect([...r.store.headsNow()!]).toEqual(heads);
   });
 
   test("RED: a file equal to the floor's record writes no live entry; the floor answers beneath", async () => {
     const r = rig([{ title: T("plain"), tags: ["alpha", "beta"], text: "no stamps on disk\n", modified: "20250101000000000" }]);
-    const rows = await pour(r, TREE, "found-floor");
-    expect(rows.find((row) => row["uri"] === T("plain"))).toMatchObject({ decision: "noop", reason: "floor-equal" });
+    const entries = await pour(r, TREE, "found-floor");
+    expect(entries.find((entry) => entry["uri"] === T("plain"))).toMatchObject({ decision: "noop", reason: "floor-equal" });
     expect(await r.store.get(T("plain")), "no live entry in the bag").toBeNull();
     expect((await r.composite.getLive(T("plain")))?.tiddler["text"]).toBe("no stamps on disk\n");
   });
@@ -140,12 +140,12 @@ describe.skipIf(wikiSkip)(`a founding ingests the new-era tree idempotently${ski
   test("RED (.mem): the second founding over the same memes lands nothing and adds no heads; the first minted no stamp", async () => {
     const r = rig();
     const first = await pour(r, MEMES, "mem-1");
-    expect(first.map((row) => row["decision"]), JSON.stringify(first)).toEqual(["ingest", "ingest"]);
+    expect(first.map((entry) => entry["decision"]), JSON.stringify(first)).toEqual(["ingest", "ingest"]);
     const records = await recordsOf(r.store);
     for (const field of ["created", "modified", "creator", "modifier"]) expect(records[M("bare")]).not.toHaveProperty(field);
     const heads = [...r.store.headsNow()!];
     const second = await pour(r, MEMES, "mem-2");
-    expect(second.map((row) => row["decision"]), JSON.stringify(second)).toEqual(["noop", "noop"]);
+    expect(second.map((entry) => entry["decision"]), JSON.stringify(second)).toEqual(["noop", "noop"]);
     expect([...r.store.headsNow()!], "the second founding wrote no change").toEqual(heads);
   });
 
@@ -154,9 +154,9 @@ describe.skipIf(wikiSkip)(`a founding ingests the new-era tree idempotently${ski
     await pour(r, MEMES, "mem-a");
     const heads = [...r.store.headsNow()!];
     const restamped = MEMES.map((c) => c.uri === M("stamped") ? { ...c, text: c.text.replace("20261202000000000", "20261209000000000") } : c);
-    const rows = await pour(r, restamped, "mem-b");
+    const entries = await pour(r, restamped, "mem-b");
     // The memetic render carries no stamp, so the gate itself reads the two as one render.
-    expect(rows.find((row) => row["uri"] === M("stamped")), JSON.stringify(rows)).toMatchObject({ decision: "noop" });
+    expect(entries.find((entry) => entry["uri"] === M("stamped")), JSON.stringify(entries)).toMatchObject({ decision: "noop" });
     expect([...r.store.headsNow()!]).toEqual(heads);
   });
 
@@ -166,16 +166,16 @@ describe.skipIf(wikiSkip)(`a founding ingests the new-era tree idempotently${ski
     const floor = Object.values(await recordsOf(scratch.store));
     expect(floor.length, "the meme lands a root and its slot").toBe(2);
     const r = rig(floor);
-    const rows = await pour(r, [MEMES[0]!], "mem-floor");
-    expect(rows[0], JSON.stringify(rows)).toMatchObject({ decision: "noop", reason: "floor-equal" });
+    const entries = await pour(r, [MEMES[0]!], "mem-floor");
+    expect(entries[0], JSON.stringify(entries)).toMatchObject({ decision: "noop", reason: "floor-equal" });
     expect(await r.store.listVisible(), "no live entry in the bag").toEqual([]);
   });
 
   test("CONTROL (.mem): a real change lands", async () => {
     const r = rig();
     await pour(r, MEMES, "mem-c1");
-    const rows = await pour(r, MEMES.map((c) => c.uri === M("bare") ? { ...c, text: c.text.replace("no stamps in this meme", "edited by hand") } : c), "mem-c2");
-    expect(rows.find((row) => row["uri"] === M("bare"))!["decision"]).not.toBe("noop");
+    const entries = await pour(r, MEMES.map((c) => c.uri === M("bare") ? { ...c, text: c.text.replace("no stamps in this meme", "edited by hand") } : c), "mem-c2");
+    expect(entries.find((entry) => entry["uri"] === M("bare"))!["decision"]).not.toBe("noop");
   });
 
   test("RED (pack): the second founding over the same pack lands nothing, rewrites no aside map, and adds no heads", async () => {
@@ -193,25 +193,25 @@ describe.skipIf(wikiSkip)(`a founding ingests the new-era tree idempotently${ski
     const r = rig();
     await pour(r, [pack(MEMBERS)], "pack-a");
     const heads = [...r.store.headsNow()!];
-    const rows = await pour(r, [pack(MEMBERS.map((m) => m.title === P("two") ? { ...m, modified: "20261209000000000" } : m))], "pack-b");
-    const members = rows[0]!["members"] as Array<Record<string, unknown>>;
-    expect(members.find((m) => m["title"] === P("two")), JSON.stringify(rows)).toMatchObject({ decision: "noop", reason: "same-but-stamps" });
+    const entries = await pour(r, [pack(MEMBERS.map((m) => m.title === P("two") ? { ...m, modified: "20261209000000000" } : m))], "pack-b");
+    const members = entries[0]!["members"] as Array<Record<string, unknown>>;
+    expect(members.find((m) => m["title"] === P("two")), JSON.stringify(entries)).toMatchObject({ decision: "noop", reason: "same-but-stamps" });
     expect([...r.store.headsNow()!]).toEqual(heads);
   });
 
   test("RED (pack): members equal to the floor's records write no live entry", async () => {
     const r = rig(MEMBERS.map((m) => ({ ...m, tags: m.tags !== undefined ? [m.tags] : undefined, modified: "20250101000000000" })).map((m) => Object.fromEntries(Object.entries(m).filter(([, v]) => v !== undefined))));
-    const rows = await pour(r, [pack(MEMBERS)], "pack-floor");
-    const members = rows[0]!["members"] as Array<Record<string, unknown>>;
-    expect(members.map((m) => m["reason"]), JSON.stringify(rows)).toEqual(["floor-equal", "floor-equal"]);
+    const entries = await pour(r, [pack(MEMBERS)], "pack-floor");
+    const members = entries[0]!["members"] as Array<Record<string, unknown>>;
+    expect(members.map((m) => m["reason"]), JSON.stringify(entries)).toEqual(["floor-equal", "floor-equal"]);
     expect(await r.store.listVisible(), "no live entry in the bag").toEqual([]);
   });
 
   test("CONTROL (pack): a member's real change lands", async () => {
     const r = rig();
     await pour(r, [pack(MEMBERS)], "pack-c1");
-    const rows = await pour(r, [pack(MEMBERS.map((m) => m.title === P("one") ? { ...m, text: "edited by hand" } : m))], "pack-c2");
-    expect(rows[0]!["landed"]).toBe(1);
+    const entries = await pour(r, [pack(MEMBERS.map((m) => m.title === P("one") ? { ...m, text: "edited by hand" } : m))], "pack-c2");
+    expect(entries[0]!["landed"]).toBe(1);
     expect((await r.store.get(P("one")))?.tiddler["text"]).toBe("edited by hand");
   });
 
@@ -219,9 +219,9 @@ describe.skipIf(wikiSkip)(`a founding ingests the new-era tree idempotently${ski
     const r = rig([{ title: T("plain"), tags: ["alpha", "beta"], text: "no stamps on disk" }]);
     await pour(r, TREE, "found-c1");
     const changed = TREE.map((c) => c.uri === T("stamped") ? { ...c, text: c.text.replace("stamped on disk", "edited by hand") } : c);
-    const rows = await pour(r, changed, "found-c2");
-    expect(rows.find((row) => row["uri"] === T("stamped"))!["decision"]).not.toBe("noop");
-    expect(rows.find((row) => row["uri"] === T("typed"))).toMatchObject({ decision: "noop" });
+    const entries = await pour(r, changed, "found-c2");
+    expect(entries.find((entry) => entry["uri"] === T("stamped"))!["decision"]).not.toBe("noop");
+    expect(entries.find((entry) => entry["uri"] === T("typed"))).toMatchObject({ decision: "noop" });
     expect(await r.store.get(T("typed")), "a file the floor never held stands in the bag").not.toBeNull();
   });
 });

@@ -1,23 +1,23 @@
 /**
- * affordance-rows — the pure reading an affordance carrier's slots take before any skin renders them.
+ * affordance-lines — the pure reading an affordance carrier's slots take before any skin renders them.
  *
  * An affordance carrier (lar:///ha.ka.ba/lares/api/pono/affordance) answers its bare address (`lar:///library.oracle.speaks`)
  * from the title the bag stack seats it at (the bare root, where canon rests it; `carrierOf` in
  * `affordance-read` decides) and keeps a closed slot set, in loop order: `#/head · #/shows · #/takes · #/gate · #/refuses · #/answers · #/skins · #/edges`.
- * Each slot leads with a digest line (`!! takes ~ recipe · asking · fresh`) and carries its rows as `has` lines with key/value
- * params, the `~` tail holding the row's one line:
+ * Each slot leads with a digest line (`!! takes ~ recipe · asking · fresh`) and carries its lines as `has` lines with key/value
+ * params, the `~` tail holding the line's one line:
  *
  *   <<has entity=`arg` name=`asking` params=`takes/words needs/seat ~ the query, named before the throw`>>
  *
- * This module reads those rows and derives what every skin spells by RULE (Loom #/slots): cli `kebab-case=value`, mcp `snake_case`,
- * tw5 a widget attribute, console an object key. A skin row names only the exceptions (`maps/asking:query`). An example and a
- * cure ride as NEUTRAL CALLS (an address and bound args) and each skin renders its own runnable line from one row.
+ * This module reads those lines and derives what every skin spells by RULE (Loom #/slots): cli `kebab-case=value`, mcp `snake_case`,
+ * tw5 a widget attribute, console an object key. A skin line names only the exceptions (`maps/asking:query`). An example and a
+ * cure ride as NEUTRAL CALLS (an address and bound args) and each skin renders its own runnable line from one line.
  *
  * WHERE THE RENDER RUNS. The skin templates in the house skin (`tiddlers-lararium/afford-skin-*.tid`) compose the lines; the
- * `afford` filter operator hands them these rows, and each reader (the terminal's help, the seat's tool words) asks its wiki to
+ * `afford` filter operator hands them these lines, and each reader (the terminal's help, the seat's tool words) asks its wiki to
  * render them over the live stack. This module holds no words of any affordance: it reads carriers.
  *
- * A CARRIER DESCRIBES; IT NEVER GRANTS (DAM law 1). Nothing here feeds an admission check: the `gate` rows read as testimony.
+ * A CARRIER DESCRIBES; IT NEVER GRANTS (DAM law 1). Nothing here feeds an admission check: the `gate` lines read as testimony.
  *
  * Meme: lar:///ha.ka.ba/lares/api/pono/affordance
  */
@@ -41,8 +41,8 @@ export type AffordDepth = (typeof AFFORD_DEPTHS)[number];
 export const AFFORD_SLOTS = ["#/head", "#/shows", "#/takes", "#/gate", "#/refuses", "#/answers", "#/loop", "#/skins", "#/edges"] as const;
 export type AffordSlot = (typeof AFFORD_SLOTS)[number];
 
-/** One `has` row: its entity, its name, its key/value params, its bare tokens, and the `~` line. */
-export interface HasRow {
+/** One `has` line: its entity, its name, its key/value params, its bare tokens, and the `~` line. */
+export interface HasLine {
   readonly entity: string;
   readonly name: string;
   readonly params: Readonly<Record<string, string>>;
@@ -57,7 +57,7 @@ export interface NeutralCall {
   readonly args: ReadonlyArray<readonly [string, string | true]>;
 }
 
-const HAS_ROW = /<<~?\s*has\s+entity=`([^`]*)`\s+name=`([^`]*)`(?:\s+params=`([^`]*)`)?\s*>>/g;
+const HAS_LINE = /<<~?\s*has\s+entity=`([^`]*)`\s+name=`([^`]*)`(?:\s+params=`([^`]*)`)?\s*>>/g;
 const KAHEA_REF = /<<~\s*kahea\s+ahu\s+slot=`([^`]+)`\s+to=`([^`]+)`\s*>>/g;
 const KAHEA_URI = /<<~\s*kahea\s+uri=`([^`]+)`\s*>>/g;
 
@@ -85,7 +85,7 @@ export function tokenize(text: string): string[] {
   return out;
 }
 
-/** Read one row's params: `key/value` tokens, bare tokens, and the line after ` ~ ` (or a leading `~ `). */
+/** Read one line's params: `key/value` tokens, bare tokens, and the line after ` ~ ` (or a leading `~ `). */
 export function parseParams(text: string): { params: Record<string, string>; bare: string[]; role: string } {
   const cut = text.startsWith("~ ") ? 0 : text.indexOf(" ~ ");
   const head = cut === -1 ? text : text.slice(0, cut);
@@ -100,15 +100,15 @@ export function parseParams(text: string): { params: Record<string, string>; bar
   return { params, bare, role };
 }
 
-/** Every `has` row a slot's text carries, in authored order; `entity` narrows to one kind. */
-export function parseHasRows(text: string, entity?: string): HasRow[] {
-  const rows: HasRow[] = [];
-  for (const m of text.matchAll(HAS_ROW)) {
+/** Every `has` line a slot's text carries, in authored order; `entity` narrows to one kind. */
+export function parseHasLines(text: string, entity?: string): HasLine[] {
+  const lines: HasLine[] = [];
+  for (const m of text.matchAll(HAS_LINE)) {
     if (entity !== undefined && m[1] !== entity) continue;
     const { params, bare, role } = parseParams(m[3] ?? "");
-    rows.push({ entity: m[1]!, name: m[2]!, params, bare, role });
+    lines.push({ entity: m[1]!, name: m[2]!, params, bare, role });
   }
-  return rows;
+  return lines;
 }
 
 /** The shared-slot references a slot calls by `kahea` (``<<~ kahea uri=`…affordance#/takes/container`>>``, or the
@@ -134,7 +134,7 @@ export function digestOf(text: string): string {
   return line ? line.replace(/^!+\s*/, "").trim() : "";
 }
 
-/** A slot's prose: every line that is no heading, no row and no sigil, paragraphs folded to one line each. */
+/** A slot's prose: every line that is no heading, no line and no sigil, paragraphs folded to one line each. */
 export function proseOf(text: string): string[] {
   // A head's `! <address> ~ <tagline>` heading reads its tagline as the first paragraph; a digest line (`!!`) reads as none.
   const head = /^!\s+[^~\n]*~\s*(.+)$/m.exec(text.split("\n").find((l) => /^!\s/.test(l)) ?? "");
@@ -161,8 +161,8 @@ export function bodyOf(text: string): string[] {
 const kebab = (name: string): string => name.replace(/([a-z0-9])([A-Z])/g, "$1-$2").replace(/_/g, "-").toLowerCase();
 const snake = (name: string): string => kebab(name).replace(/-/g, "_");
 
-/** The `maps/a:b,c:d` exceptions a skin row names, as a lookup from the neutral name to the skin's own. */
-export function skinMaps(skin: HasRow | undefined): Map<string, string> {
+/** The `maps/a:b,c:d` exceptions a skin line names, as a lookup from the neutral name to the skin's own. */
+export function skinMaps(skin: HasLine | undefined): Map<string, string> {
   const out = new Map<string, string>();
   for (const pair of (skin?.params["maps"] ?? "").split(",")) {
     const [from, to] = pair.split(":");
@@ -171,19 +171,19 @@ export function skinMaps(skin: HasRow | undefined): Map<string, string> {
   return out;
 }
 
-/** The args a skin row says its door does not take (`omits/fresh,seed`: a seat's tool holds no hand-only switch). */
-export function skinOmits(skin: HasRow | undefined): Set<string> {
+/** The args a skin line says its door does not take (`omits/fresh,seed`: a seat's tool holds no hand-only switch). */
+export function skinOmits(skin: HasLine | undefined): Set<string> {
   return new Set((skin?.params["omits"] ?? "").split(",").map((s) => s.trim()).filter(Boolean));
 }
 
 /** An argument's spelling on one surface: the skin's exception where it names one, the rule otherwise. */
 /**
- * A CLI SKIN ROW READING `grammar/call` speaks the call shape (comms-ux-enacts landing 8): its params ride `name=value`, a switch
- * `name=true`, and no position. Every other cli row speaks the same params beside the positional words its seats lead with.
+ * A CLI SKIN LINE READING `grammar/call` speaks the call shape (comms-ux-enacts landing 8): its params ride `name=value`, a switch
+ * `name=true`, and no position. Every other cli line speaks the same params beside the positional words its seats lead with.
  */
-export const callGrammar = (skin?: HasRow): boolean => skin?.params["grammar"] === "call";
+export const callGrammar = (skin?: HasLine): boolean => skin?.params["grammar"] === "call";
 
-export function spellArg(surface: AffordSurface, name: string, skin?: HasRow): string {
+export function spellArg(surface: AffordSurface, name: string, skin?: HasLine): string {
   const own = skinMaps(skin).get(name) ?? name;
   switch (surface) {
     case "cli": return kebab(own);
@@ -193,9 +193,9 @@ export function spellArg(surface: AffordSurface, name: string, skin?: HasRow): s
   }
 }
 
-/** The skin row for one surface among the rows of `#/skins` and its nested slots; absent, the carrier holds no such skin. */
-export function skinRow(rows: readonly HasRow[], surface: AffordSurface): HasRow | undefined {
-  return rows.find((r) => r.entity === "skin" && r.name === surface);
+/** The skin line for one surface among the lines of `#/skins` and its nested slots; absent, the carrier holds no such skin. */
+export function skinLine(lines: readonly HasLine[], surface: AffordSurface): HasLine | undefined {
+  return lines.find((r) => r.entity === "skin" && r.name === surface);
 }
 
 /** Read a neutral call off a cure or example value: `library.oracle.speaks asking/<words>` (the address leads; args follow). */
@@ -213,11 +213,11 @@ export function neutralCallOf(value: string, fallbackAddress: string): NeutralCa
   return { address: address === null ? fallbackAddress : `lar:///${address}`, args };
 }
 
-/** An example row as a neutral call: its params are the bound args (the `then/` param names the next read, never an arg). */
-export function exampleCall(row: HasRow, address: string): NeutralCall {
+/** An example line as a neutral call: its params are the bound args (the `then/` param names the next read, never an arg). */
+export function exampleCall(line: HasLine, address: string): NeutralCall {
   const args: Array<readonly [string, string | true]> = [];
-  for (const [k, v] of Object.entries(row.params)) if (k !== "then") args.push([k, v === "true" ? true : v]);
-  for (const b of row.bare) args.push([b, true]);
+  for (const [k, v] of Object.entries(line.params)) if (k !== "then") args.push([k, v === "true" ? true : v]);
+  for (const b of line.bare) args.push([b, true]);
   return { address, args };
 }
 
@@ -235,25 +235,25 @@ const shellQuote = (v: string): string => {
 
 /**
  * A positional arg's seat on the cli: the door reads its word by place, never by flag (`lares law pin <uri>`, `lares ddate
- * [+FORMAT] [day month year]`). An arg row names it with `seat/N` (N from 1); `as/<spelling>` names how the cli writes it
+ * [+FORMAT] [day month year]`). An arg line names it with `seat/N` (N from 1); `as/<spelling>` names how the cli writes it
  * in a usage spine and `lead/<prefix>` the characters its word carries glued to it (`+` before a ddate format). Other
  * surfaces spell the arg by name as ever.
  */
 export interface Seat { readonly seat: number; readonly as: string; readonly lead: string }
 
-/** The seat an arg row names, or null where it rides a flag. */
-export function seatOf(row: HasRow): Seat | null {
-  const n = Number(row.params["seat"]);
-  return row.entity === "arg" && Number.isInteger(n) && n > 0 ? { seat: n, as: row.params["as"] ?? `<${row.name}>`, lead: row.params["lead"] ?? "" } : null;
+/** The seat an arg line names, or null where it rides a flag. */
+export function seatOf(line: HasLine): Seat | null {
+  const n = Number(line.params["seat"]);
+  return line.entity === "arg" && Number.isInteger(n) && n > 0 ? { seat: n, as: line.params["as"] ?? `<${line.name}>`, lead: line.params["lead"] ?? "" } : null;
 }
 
-/** True where an arg row states `kind/switch` (it takes `true` or `false` alone); every other arg takes a value. */
-export const switchOf = (row: HasRow): boolean => row.entity === "arg" && row.params["kind"] === "switch";
+/** True where an arg line states `kind/switch` (it takes `true` or `false` alone); every other arg takes a value. */
+export const switchOf = (line: HasLine): boolean => line.entity === "arg" && line.params["kind"] === "switch";
 
-/** The seats of every positional arg among a slot's rows, by neutral name. */
-export function seatsOf(rows: readonly HasRow[]): Map<string, Seat> {
+/** The seats of every positional arg among a slot's lines, by neutral name. */
+export function seatsOf(lines: readonly HasLine[]): Map<string, Seat> {
   const out = new Map<string, Seat>();
-  for (const row of rows) { const s = seatOf(row); if (s !== null) out.set(row.name, s); }
+  for (const line of lines) { const s = seatOf(line); if (s !== null) out.set(line.name, s); }
   return out;
 }
 
@@ -319,7 +319,7 @@ export const SIGIL_RESERVED_KEYS: readonly string[] = Object.freeze(["act", "emo
 const TITLED_ACTS: ReadonlySet<string> = new Set(["get", "put", "delete", "rename"]);
 
 /** One neutral call rendered runnable on one surface, given that surface's spelling (`lares oracle cast`, `oracle_cast`, …). */
-export function renderCall(surface: RenderSurface, spells: string, call: NeutralCall, skin?: HasRow, seats?: ReadonlyMap<string, Seat>, declared?: ReadonlySet<string>): string {
+export function renderCall(surface: RenderSurface, spells: string, call: NeutralCall, skin?: HasLine, seats?: ReadonlyMap<string, Seat>, declared?: ReadonlySet<string>): string {
   switch (surface) {
     case "sigil": {
       // A CALL HOLDS A CALL (course/sigil-calls-nest): where an arg shares a key the sigil spends (`SIGIL_RESERVED_KEYS`), or
@@ -369,37 +369,37 @@ export function renderCall(surface: RenderSurface, spells: string, call: Neutral
 }
 
 /** The members a `needs/<kind>:a,b,c` param names, or null where the arg names no such group. */
-const groupOf = (row: HasRow, kind: "one-of" | "all-of"): string[] | null => {
-  const needs = row.params["needs"] ?? "";
+const groupOf = (line: HasLine, kind: "one-of" | "all-of"): string[] | null => {
+  const needs = line.params["needs"] ?? "";
   return needs.startsWith(`${kind}:`) ? needs.slice(kind.length + 1).split(",").map((s) => s.trim()).filter(Boolean) : null;
 };
 /** One side of a `needs/one-of:a,b` choice: exactly one member rides. */
-const oneOf = (row: HasRow): string[] | null => groupOf(row, "one-of");
+const oneOf = (line: HasLine): string[] | null => groupOf(line, "one-of");
 /** One member of a `needs/all-of:a,b,c` group: the members ride together or not at all (ddate's day, month and year). */
-const allOf = (row: HasRow): string[] | null => groupOf(row, "all-of");
+const allOf = (line: HasLine): string[] | null => groupOf(line, "all-of");
 
 /**
  * The usage spine on one surface, derived from `#/takes` (the cli spine reads `usage: <spells> …`; positionals lead it).
  * `needs/required` or `needs/always` stands bare; `needs/one-of:a,b` reads `(a | b)`; `needs/all-of:a,b,c` reads one
  * bracket `[a b c]` (the members ride together or not at all); any other arg rides `[a]`.
  */
-export function usageOf(surface: AffordSurface, spells: string, takes: readonly HasRow[], skin?: HasRow): string {
+export function usageOf(surface: AffordSurface, spells: string, takes: readonly HasLine[], skin?: HasLine): string {
   const parts: string[] = [];
   const grouped = new Set<string>();
   const called = surface === "cli" && callGrammar(skin);
   const seated = surface === "cli" && !called ? takes.filter((r) => seatOf(r) !== null).sort((a, b) => seatOf(a)!.seat - seatOf(b)!.seat) : [];
   const ordered = [...seated, ...takes.filter((r) => !seated.includes(r))];
-  for (const row of ordered) {
-    if (row.entity !== "arg" || grouped.has(row.name)) continue;
-    const spell = (r: HasRow): string => {
+  for (const line of ordered) {
+    if (line.entity !== "arg" || grouped.has(line.name)) continue;
+    const spell = (r: HasLine): string => {
       const own = surface === "cli" && !called ? seatOf(r) : null;
       if (own !== null) return own.as;
       const flag = spellArg(surface, r.name, skin);
-      // THE ROW STATES ITS KIND: a switch spells `<true>` on the cli and stands bare elsewhere; a value spells its `takes/` shape.
+      // THE LINE STATES ITS KIND: a switch spells `<true>` on the cli and stands bare elsewhere; a value spells its `takes/` shape.
       if (switchOf(r)) return surface === "cli" ? `${flag}=<true>` : flag;
       return `${flag}=<${r.params["takes"] ?? "value"}>`;
     };
-    const choice = oneOf(row);
+    const choice = oneOf(line);
     if (choice !== null) {
       const members = takes.filter((r) => r.entity === "arg" && choice.includes(r.name));
       for (const m of members) grouped.add(m.name);
@@ -407,14 +407,14 @@ export function usageOf(surface: AffordSurface, spells: string, takes: readonly 
       continue;
     }
     // A group that rides together or not at all reads as ONE optional bracket, its members in spine order (seat order on the cli).
-    const together = allOf(row);
+    const together = allOf(line);
     if (together !== null) {
       const members = ordered.filter((r) => r.entity === "arg" && together.includes(r.name));
       for (const m of members) grouped.add(m.name);
       parts.push(`[${members.map(spell).join(surface === "cli" ? " " : ", ")}]`);
       continue;
     }
-    parts.push(row.params["needs"] === "required" || row.params["needs"] === "always" ? spell(row) : `[${spell(row)}]`);
+    parts.push(line.params["needs"] === "required" || line.params["needs"] === "always" ? spell(line) : `[${spell(line)}]`);
   }
   return surface === "cli" ? `usage: ${[spells, ...parts].join(" ")}` : `${spells}(${parts.join(", ")})`;
 }

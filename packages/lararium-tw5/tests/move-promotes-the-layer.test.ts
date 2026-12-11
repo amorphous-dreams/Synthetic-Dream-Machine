@@ -80,7 +80,7 @@ describe("a title-less MOVE promotes the whole working layer", () => {
     const r = await rig();
     const preview = await r.run({ "dry-run": true }) as { dryRun: boolean; wouldLand: string[] };
     expect(preview.dryRun).toBe(true);
-    // The projection names every title and the two residency ledger rows (one per bag) the act would write.
+    // The projection names every title and the two residency ledger entries (one per bag) the act would write.
     expect([...preview.wouldLand].filter((t) => !/\/ledger\/residency\//.test(t)).sort()).toEqual([...FAMILIES].sort());
     expect(await r.holds(canonBag)).toEqual([]);
     expect(await r.holds(workingBag)).toEqual(FAMILIES);

@@ -2,16 +2,16 @@
  * kahua — the operator's door onto one face's kahua stage: propose, lift and withdraw by hand, read. The stage's
  * pin comes from the face's founding act alone, and every boot adopts it; no act here pins one.
  *
- * Each act rides the store door's matching face row (`kahua-propose`, `kahua-lift`, `kahua-withdraw`, `kahua-read`),
- * through the standing vessel's session when one stands, and prints the row's answer as JSON. MEMORY CLIMBS IN TWO
- * CROSSINGS (kahua-memory-stage#/the-recipe): the wiki's own put lands a row in the face's local canon `bags/daemon-<F>`
- * (local, unsigned; a framed meme as its family), and `lift` carries one staged row, reassembled whole, to the fleet.
+ * Each act rides the store door's matching face entry (`kahua-propose`, `kahua-lift`, `kahua-withdraw`, `kahua-read`),
+ * through the standing vessel's session when one stands, and prints the entry's answer as JSON. MEMORY CLIMBS IN TWO
+ * CROSSINGS (kahua-memory-stage#/the-recipe): the wiki's own put lands an entry in the face's local canon `bags/daemon-<F>`
+ * (local, unsigned; a framed meme as its family), and `lift` carries one staged entry, reassembled whole, to the fleet.
  *
- * LIFT WITH EYES. A lift reads the staged row back first (`kahua-read` `staged`) and prints its preview (title, digest,
+ * LIFT WITH EYES. A lift reads the staged entry back first (`kahua-read` `staged`) and prints its preview (title, digest,
  * fields, body); it lifts only on that digest typed back at a terminal, or `digest=<hex>` naming the digest the preview
- * printed. A bare `yes=true` names no digest and lifts nothing. The door re-reads the row and refuses `kahua-lift-unstaged` or
- * `kahua-lift-digest-moved`, so the signed lift carries exactly the row the person read. A lift names its taint list
- * (`taint=none` when every input came from inside the face); the row reads the lōkahi cap off the vessel's island and
+ * printed. A bare `yes=true` names no digest and lifts nothing. The door re-reads the entry and refuses `kahua-lift-unstaged` or
+ * `kahua-lift-digest-moved`, so the signed lift carries exactly the entry the person read. A lift names its taint list
+ * (`taint=none` when every input came from inside the face); the entry reads the lōkahi cap off the vessel's island and
  * the operator's grant out of sealed custody, and refuses by name. After a root rotation the earlier items read in
  * history alone until the operator's hand `carry`s them (named cids, or `all=true`): one root-signed act at the current
  * epoch. An AI seat proposes and stages (`propose`, `put`, or the MCP's `kahua_propose`); its session never runs a
@@ -35,7 +35,7 @@ import { storeVerb, StoreDoorRefusal } from "../store-door.js";
 /** Every verb the kahua door answers (`list` answers only to name its move to `get`). */
 export const KAHUA_VERBS = ["propose", "lift", "withdraw", "carry", "get"] as const;
 const ACTS: ReadonlySet<string> = new Set([...KAHUA_VERBS, "list", "stage"]);
-/** Where a row reaches the face's local canon now: the wiki's own put, never a kahua act. */
+/** Where an entry reaches the face's local canon now: the wiki's own put, never a kahua act. */
 const STAGE_BY_PUT = "stage through put: `lares put title=<T> recipe=default bag=daemon-<F> because=canon-copy-up text=…` (`lares kahua lift <T>` previews the relation)";
 
 function faceOf(args: ParsedArgs): { face?: number } {
@@ -56,7 +56,7 @@ function liftArgs(args: ParsedArgs, title: string): Record<string, unknown> {
   const taint = args.options["taint"];
   if (taint === undefined) throw new Error("kahua-act-refused: taint: name taint= (`none` when every input came from inside the face)");
   if (args.options["text"] !== undefined || args.options["file"] !== undefined || args.options["fields"] !== undefined) {
-    throw new Error(`kahua-lift-unstaged: a lift carries a staged row's own body and fields; ${STAGE_BY_PUT}`);
+    throw new Error(`kahua-lift-unstaged: a lift carries a staged entry's own body and fields; ${STAGE_BY_PUT}`);
   }
   const parent = args.options["parent"];
   const sources = json(args.options["sources"], "sources");
@@ -86,28 +86,28 @@ export function kahuaLanding(raw: string, named: number | undefined): { readonly
   return { signed: r["record"], face };
 }
 
-/** The staged row's preview as `kahua-read` `staged` answers it. */
+/** The staged entry's preview as `kahua-read` `staged` answers it. */
 export interface KahuaStagedPreview {
   readonly title: string; readonly digest: string; readonly relation: string; readonly text: string;
   readonly fields: Readonly<Record<string, string>>; readonly heads: ReadonlyArray<{ readonly cid: string; readonly carries: boolean }>;
 }
 
-/** The preview lines a person reads before a lift: what the row carries, and whether a head already carries it. */
+/** The preview lines a person reads before a lift: what the entry carries, and whether a head already carries it. */
 export function kahuaPreviewLines(p: KahuaStagedPreview): string[] {
   const body = p.text.length > 600 ? `${p.text.slice(0, 600)}… (${p.text.length} chars)` : p.text;
   return [
     `lift preview — ${p.title}`,
     `  from    bags/daemon-${p.relation}`,
-    `  row digest  ${p.digest}`,
+    `  entry digest  ${p.digest}`,
     ...Object.entries(p.fields).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => `  field   ${k}: ${v}`),
-    `  heads   ${p.heads.length === 0 ? "none (a first lift)" : p.heads.map((h) => `${h.cid.slice(0, 12)}${h.carries ? " (carries this row: the lift lands nothing)" : " (differs)"}`).join(", ")}`,
+    `  heads   ${p.heads.length === 0 ? "none (a first lift)" : p.heads.map((h) => `${h.cid.slice(0, 12)}${h.carries ? " (carries this entry: the lift lands nothing)" : " (differs)"}`).join(", ")}`,
     "  body:",
     ...body.split("\n").map((l) => `    ${l}`),
   ];
 }
 
 /** What `digest=` spares on a lift, and what it never spares. */
-export const LIFT_WARD_NOTE = "a lift always asks the face's passphrase at a terminal; `digest=` names the preview's row digest in place of typing it back, and spares nothing else";
+export const LIFT_WARD_NOTE = "a lift always asks the face's passphrase at a terminal; `digest=` names the preview's entry digest in place of typing it back, and spares nothing else";
 
 /**
  * THE CONFIRM: the digest a lift names. `digest=` must name the preview's digest; else a terminal asks for the digest's
@@ -115,10 +115,10 @@ export const LIFT_WARD_NOTE = "a lift always asks the face's passphrase at a ter
  */
 export async function confirmedDigest(preview: KahuaStagedPreview, named: string | undefined, ask: ((prompt: string) => Promise<string>) | null): Promise<string> {
   if (named !== undefined) {
-    if (named !== preview.digest) throw new Error(`kahua-lift-digest-moved: the staged row reads digest ${preview.digest}, not the ${named} named; read its preview again`);
+    if (named !== preview.digest) throw new Error(`kahua-lift-digest-moved: the staged entry reads digest ${preview.digest}, not the ${named} named; read its preview again`);
     return named;
   }
-  if (ask === null) throw new Error("kahua-lift-unconfirmed: a lift needs eyes: read the preview and name digest=<hex> (the row digest as it printed), or type it back at a terminal (a bare yes=true lifts nothing). digest= spares the typed-back digest alone: a lift always asks the face's passphrase at a terminal");
+  if (ask === null) throw new Error("kahua-lift-unconfirmed: a lift needs eyes: read the preview and name digest=<hex> (the entry digest as it printed), or type it back at a terminal (a bare yes=true lifts nothing). digest= spares the typed-back digest alone: a lift always asks the face's passphrase at a terminal");
   const typed = (await ask(`type the first 8 hex of the digest (${preview.digest.slice(0, 8)}…) to lift "${preview.title}", anything else lifts nothing: `)).trim().toLowerCase();
   if (typed.length < 8 || !preview.digest.startsWith(typed)) throw new Error("kahua-lift-unconfirmed: the typed digest did not match; nothing lifted");
   return preview.digest;
@@ -158,11 +158,11 @@ export async function cmdKahua(args: ParsedArgs, ask: ((prompt: string) => Promi
       case "stage": throw new Error(`kahua stage moved: ${STAGE_BY_PUT}`);
       case "lift": {
         const lift = liftArgs(args, need("a title"));
-        // LIFT WITH EYES: the preview first, then the digest the person confirms; the door re-reads the row at the act.
+        // LIFT WITH EYES: the preview first, then the digest the person confirms; the door re-reads the entry at the act.
         const { output } = await storeVerb("kahua-read", { ...face, action: "staged", title: lift["title"] });
         const preview = output as unknown as KahuaStagedPreview;
         for (const line of kahuaPreviewLines(preview)) console.error(line);
-        // A LAND names the digest the terms read: the door lands the signed record only over the body its row builds now, byte for byte.
+        // A LAND names the digest the terms read: the door lands the signed record only over the body its entry builds now, byte for byte.
         const digest = hand && "signed" in hand ? (args.options["digest"] ?? preview.digest) : await confirmedDigest(preview, args.options["digest"], ask);
         door = "kahua-lift"; payload = { ...lift, digest };
         break;

@@ -286,8 +286,8 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
   }
   const h8 = birthHashOf({ stream, prev, re, to, about, note });
   const title = entryTitleOf(stream, h8, slugOf(textArg(args, "slug") ?? note));
-  // THE WRITER STAMPS ITS ROW: `created` and `modified` annotate when the entry landed (a later rite, o-takiage's burn day,
-  // reads its day off the row), and decide nothing: the title rides the birth fields alone, and order rides `prev`.
+  // THE WRITER STAMPS ITS ENTRY: `created` and `modified` annotate when the entry landed (a later rite, o-takiage's burn day,
+  // reads its day off the entry), and decide nothing: the title rides the birth fields alone, and order rides `prev`.
   const stamp = stringifyDate(new Date());
   const fields: Record<string, string> = { stream, note, created: stamp, modified: stamp };
   if (prev !== null) fields["prev"] = prev;

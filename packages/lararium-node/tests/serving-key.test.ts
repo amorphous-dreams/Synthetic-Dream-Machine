@@ -56,8 +56,8 @@ describe("the serving key at the founding", () => {
     expect(existsSync(skTree(homes))).toBe(true);
     expect([...carriers.CUSTODY_CLASSES]).toEqual(["floor", "floor-plain", "serving", "hot", "cold", "outbox", "face-hot", "face-cold", "ward-cold"]);
     const census = carriers.carrierCensus(homes);
-    expect(census.find((e) => e.row === "s-slots")?.custody).toBe("floor");        // CONTROL
-    const row = census.find((e) => e.row === "sk-slots");
+    expect(census.find((e) => e.record === "s-slots")?.custody).toBe("floor");        // CONTROL
+    const row = census.find((e) => e.record === "sk-slots");
     expect(row?.custody).toBe("floor");
     expect(row?.bare).toMatch(/serving tree/);
     expect(carriers.outsideTheTable(homes)).toEqual([]);
@@ -125,9 +125,9 @@ describe("status", () => {
   test("S7 — status reads the serving tree bare by law and faults nothing", async () => {
     await session.foundCustody({ io, homes, slots: [slotOf(PW)] });
     const status = await session.custodyStatus({ io, homes });
-    const row = status.rows.find((r) => r.row === "sk-slots");
+    const row = status.entries.find((r) => r.record === "sk-slots");
     expect(row).toMatchObject({ custody: "floor", reading: "bare", fault: false });
-    expect(status.rows.find((r) => r.row === "s-slots")).toMatchObject({ reading: "bare", fault: false });
+    expect(status.entries.find((r) => r.record === "s-slots")).toMatchObject({ reading: "bare", fault: false });
     expect(status.outside).toEqual([]);
   });
 });

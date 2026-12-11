@@ -400,7 +400,7 @@ uri-path  = "ha.ka.ba/lararium/mesh/dreamnet-prior-art"
 
 !! 2. Layer Mapping: Prior Art → DreamNet
 
-> ''Frame note (post-split residue).'' This 2026-05-28 mapping reads the prior art onto the then-current ''single five-layer stack''. The architecture later ''split that stack into two orthogonal axes'' — INFRA (FLOW · carriage, relay-floor → lararium → nexusGroup → DreamNet) ⊥ WHO (read · membership, vessel-key → personaGroup → cabalGroup), crossing at the vessel. The component rows below still hold one-for-one; only the //ladder// they sit in dissolved into a 2D coordinate. §4 #divergences carries the correction; the live model stands at <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/dreamnet-architecture#/two-axis-topology`>>.
+> ''Frame note (post-split residue).'' This 2026-05-28 mapping reads the prior art onto the then-current ''single five-layer stack''. The architecture later ''split that stack into two orthogonal axes'' — INFRA (FLOW · carriage, relay-floor → lararium → nexusGroup → DreamNet) ⊥ WHO (read · membership, vessel-key → personaGroup → cabalGroup), crossing at the vessel. The component lines below still hold one-for-one; only the //ladder// they sit in dissolved into a 2D coordinate. §4 #divergences carries the correction; the live model stands at <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/dreamnet-architecture#/two-axis-topology`>>.
 
 !!! Layer 1: device-vessel
 
@@ -664,6 +664,6 @@ The UCAN spec explicitly flags the confinement problem: certificate capabilities
 
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/content-resolution`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;N_1dXJE178CtTr5fXWzTaPGpTFGk_OiB2G0EqnbVpNQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ytJ39U63FjHvoXCKsL7vtmmsD8aNfkBl6ZUrDaKB5_o`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -25,7 +25,7 @@ function fakes(over: { reading?: Partial<StandReading>; tty?: boolean; keeper?: 
     ...(over.leiSpend === undefined ? {} : { keeperLeiSpend: async (rev: string, branch: string) => { calls.push(`keeper-lei-spend ${rev} ${branch}`); return over.leiSpend as boolean; } }),
     ...(over.admitByLei === undefined ? {} : { admitByLei: async () => { calls.push("admit-by-lei"); return over.admitByLei as boolean; } }),
     tty: () => over.tty ?? false,
-    row: async (verb, args) => {
+    entry: async (verb, args) => {
       calls.push(`${verb} ${JSON.stringify(args)}`);
       if (verb === "rite-begin") return over.begin ?? { ok: true, output: { rite: "kukulu", faces: [{ face: "h0", ordinal: 0, tessera: TESSERA }], waits: [] } };
       if (verb === "rite-offer") return { ok: true, output: { lei: 1, faces: ["h0"], waits: [] } };

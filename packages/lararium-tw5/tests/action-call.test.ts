@@ -160,7 +160,7 @@ describe.skipIf(wikiSkip)(`$tw.lares.call evaluates the sigil's TiddlyWiki value
     e.wiki.addTiddler({ title: "Room 4", text: "the fourth room" });
     e.wiki.addTiddler({ title: "$:/test/calls-nest/face", tags: "$:/tags/Macro", text: "\\procedure watchdoor() engine.filter.watches\n" });
     const call = (e.$tw as unknown as { lares: { call: Face } }).lares.call;
-    // The plan may bind or refuse on its own terms (the carrier rows this rig seats); what it never does is refuse the sigil.
+    // The plan may bind or refuse on its own terms (the carrier records this rig seats); what it never does is refuse the sigil.
     const outcome = (sigil: string): Promise<string> => call(sigil).then((a) => JSON.stringify(a), (f: unknown) => String((f as Error).message));
     expect(await outcome("<<~ lares get={{{ [[Room 4]] }}}>>")).not.toMatch(/sigil-malformed|no evaluator/);
     expect(await outcome("<<~ lares act=<<watchdoor>> >>")).not.toMatch(/sigil-malformed|no evaluator/);

@@ -7,7 +7,7 @@
  *   W2  THE WELD: the node's founding (`commands/init.ts`) and the browser's boot (`open-browser-vessel.ts`) both stand the
  *       place through `foundThePlace` and land a face through `foundTheFace`, in that order, and neither host calls the
  *       fused `runFoundingCeremony`. A host that founds a face by another path reads red here.
- *   W3  a face-0 landing over a floor that wrote nothing runs the Lift and finds nothing: no row moves, nothing re-files.
+ *   W3  a face-0 landing over a floor that wrote nothing runs the Lift and finds nothing: no entry moves, nothing re-files.
  */
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";

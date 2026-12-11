@@ -98,7 +98,7 @@ describe("the ingest gate reads a two-sided base", () => {
 });
 
 // ---------------------------------------------------------------------------
-// The INGEST reactor: the wire carries the records side, and each row answers the render it left
+// The INGEST reactor: the wire carries the records side, and each entry answers the render it left
 // ---------------------------------------------------------------------------
 
 const allowCap = async (_a: CapabilityAccess, _b: string): Promise<CapabilityVerifyResult> => ({ ok: true });
@@ -129,13 +129,13 @@ describe("INGEST carries the base's two sides", () => {
   const D = framed("the first prose");
   const E = framed("the prose a hand edited on disk");
 
-  test("an ingest row answers the hash of the render the records hold; a noop row answers it too", async () => {
+  test("an ingest entry answers the hash of the render the records hold; a noop entry answers it too", async () => {
     const composite = bagOf();
     const first = await ingest(composite, { uri: URI, text: D, diskHash: carrierHash(D), syncedHash: null, ext: ".mem" });
     expect(first["decision"]).toBe("ingest");
     expect(typeof first["canonicalHash"]).toBe("string");
     expect(first["canonicalHash"]).not.toBe(carrierHash(D));
-    // The same bytes under a stale base: the records already say this, and the row names their render.
+    // The same bytes under a stale base: the records already say this, and the entry names their render.
     const again = await ingest(composite, { uri: URI, text: D, diskHash: carrierHash(D), syncedHash: carrierHash("an older file"), ext: ".mem" });
     expect(again["decision"]).toBe("noop");
     expect(again["canonicalHash"]).toBe(first["canonicalHash"]);

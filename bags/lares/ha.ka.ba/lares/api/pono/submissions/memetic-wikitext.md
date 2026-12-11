@@ -6,7 +6,7 @@ docname: "draft-fontany-memetic-wikitext-00"
 ipr: "trust200902"
 lang: "en"
 source: "lar:///ha.ka.ba/lares/api/pono/memetic-wikitext"
-source-check: "ni:///sha-256;NKjFf0L0m3MDPpE4xzAxjYK7mQafEAuXJh3dy3IARTY"
+source-check: "ni:///sha-256;Vn4rE5OXGOYKnP-EKMzFKwpyLAVCOrZz8aW_eJttAls"
 title: "lar:///ha.ka.ba/lares/api/pono/memetic-wikitext"
 tongue: "x-lares>en"
 variant: "kramdown-rfc2629"
@@ -138,7 +138,7 @@ The `<<` `>>` pair forms the outer delimiter family for every active sigil. The 
 
 ### Every sigil IS a TiddlyWiki5 macro call
 
-The superset relation runs deeper than coexistence: **each row above parses as a TW5 macro call under
+The superset relation runs deeper than coexistence: **each line above parses as a TW5 macro call under
 TW5's own `parseMacroInvocationAsTransclusion`**, with the third character standing as the macro NAME.
 TW5's macro-name token reads `/([^\s>"'=:]+)/` — any run without whitespace, `>`, quote, `=` or colon —
 so `~`, `^`, `!DOCTYPE` and `<` all name macros the host already admits. Nothing here extends the host

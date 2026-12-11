@@ -27,8 +27,8 @@ const CLI = join(repoRoot, "packages", "lares-cli", "src");
 
 /** Every verb the `sense` door's brief names: its verb table, which the top-level list reads. */
 function claimedVerbs(): Set<string> {
-  const row = COMMANDS.find((c) => c.name === "sense")!;
-  return new Set((flattenVerbs("sense", row.verbs!).find((t) => t.door === "sense")?.verbs ?? []).filter((v) => v !== "help"));
+  const entry = COMMANDS.find((c) => c.name === "sense")!;
+  return new Set((flattenVerbs("sense", entry.verbs!).find((t) => t.door === "sense")?.verbs ?? []).filter((v) => v !== "help"));
 }
 
 /** Every verb the dispatcher actually routes — the LIFECYCLE table plus the lens-parameterised reads. */

@@ -75,7 +75,7 @@ module-type: library
  *   fenced blocks                               sealed: a fence of N backticks closes only on ≥ N,
  *                                             so teaching examples pass through byte-identical
  *   tables                                      markdown tables; `!` header cells shed the mark and
- *                                             the separator row follows the first row
+ *                                             the separator entry follows the first entry
  *
  * Every door shares this one mouth: the in-VM face (`$tw.lares.meme.project(uri, "md")`), the
  * daemon's `meme-project` verb and `lares meme project to=md` all call {@link projectSubmission}.
@@ -481,7 +481,7 @@ function inline(s: string, profile: WeaveProfile): string {
   return restore(emphasize(maskLine(s, mask)), spans, NUL);
 }
 
-/** One TW5 table row → its trimmed cells; null when the line is no row. */
+/** One TW5 table line → its trimmed cells; null when the line is no entry. */
 function tableCells(line: string): string[] | null {
   if (!/^\s*\|.*\|\s*$/.test(line)) return null;
   const inner = line.trim().slice(1, -1);
@@ -863,7 +863,7 @@ export function transposeMarkdown(
   let inMetaFence = false;
   let uri: string | undefined;
   const check = bccOf(text) ?? undefined;
-  let tableRow = 0;         // rows emitted in the current table run
+  let tableLine = 0;         // entries emitted in the current table run
   let sigilBuf: string[] | null = null;  // a line-spanning sigil, gathered whole
   let proseBuf: string[] | null = null;  // a contiguous default/ordered run, flushed as one string
   let hanaBuf: string[] | null = null;   // a `<<~ hana key>>` span, gathered byte-verbatim
@@ -1007,14 +1007,14 @@ export function transposeMarkdown(
     const cells = tableCells(line);
     if (cells) {
       flushProse();
-      tableRow += 1;
+      tableLine += 1;
       const header = cells.some((c) => c.startsWith("!"));
       const shed = cells.map((c) => inline(c.replace(/^!/, ""), profile));
       out.push(`| ${shed.join(" | ")} |`);
-      if (tableRow === 1 || (header && tableRow === 1)) out.push(`|${shed.map(() => "---").join("|")}|`);
+      if (tableLine === 1 || (header && tableLine === 1)) out.push(`|${shed.map(() => "---").join("|")}|`);
       continue;
     }
-    tableRow = 0;
+    tableLine = 0;
 
     // ── ordered runs, headings, bullets, emphasis (buffered — see flushProse) ──
     const ordered = /^(\s*)#\s+(.*)$/.exec(line);

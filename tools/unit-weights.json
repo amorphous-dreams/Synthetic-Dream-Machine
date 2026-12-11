@@ -860,7 +860,7 @@
   "tests/ingest-core-ext.test.ts": 0,
   "tests/ingest-declaration-guard.test.ts": 0,
   "tests/ingest-settle-word.test.ts": 0.2,
-  "tests/ingest-settles-every-row.test.ts": 1.5,
+  "tests/ingest-settles-every-entry.test.ts": 1.5,
   "tests/ingest-split-roots.test.ts": 0,
   "tests/ingest-wait-reads-receipt.test.ts": 0.8,
   "tests/intent-face-flag.test.ts": 0,

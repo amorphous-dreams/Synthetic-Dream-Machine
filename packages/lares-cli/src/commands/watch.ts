@@ -131,14 +131,14 @@ export async function cmdWatch(args: ParsedArgs): Promise<number> {
     for (const v of vanished.values()) files.add(v.file);
 
     const tree = openSyncedTree();     // fresh read — the projection moves under us
-    const { rows, skipped } = scanFiles(root, [...files], toBag, tree, fileToUriForSource(root, source, { bags: larBagsDir(), wikis: larWikisDir(), ...projectionsDirs() }, tree));
-    const candidates = candidatesOf(rows);
+    const { rows: entries, skipped } = scanFiles(root, [...files], toBag, tree, fileToUriForSource(root, source, { bags: larBagsDir(), wikis: larWikisDir(), ...projectionsDirs() }, tree));
+    const candidates = candidatesOf(entries);
 
     // A vanished address whose path scans present again has RETURNED (a checkout that re-creates the
     // file, an editor's write-rename save): it leaves the set, and the shore hears it came back.
     const moved: string[] = [];
-    for (const r of rows) if (r.status !== "deleted" && vanished.delete(r.uri)) moved.push(r.uri);
-    for (const d of deletionsOf(rows)) {
+    for (const r of entries) if (r.status !== "deleted" && vanished.delete(r.uri)) moved.push(r.uri);
+    for (const d of deletionsOf(entries)) {
       if (!vanished.has(d.uri)) { vanished.set(d.uri, { syncedHash: d.syncedHash, file: d.file }); moved.push(d.uri); }
     }
 
@@ -156,14 +156,14 @@ export async function cmdWatch(args: ParsedArgs): Promise<number> {
 
     if (candidates.length === 0 && ride.length === 0) {
       if (nowGone.length > 0) console.log(`  ${nowGone.length} carrier(s) vanished from disk · nothing tombstones (${vanished.size} stand vanished in all)`);
-      else if (rows.length > 0) console.log(`  ${rows.length} touched · 0 changed (all match the Synced tree)`);
+      else if (entries.length > 0) console.log(`  ${entries.length} touched · 0 changed (all match the Synced tree)`);
       await tellShore();
       return;
     }
     const n = ++waveNo;
 
     if (!apply) {
-      console.log(`  wave ${n} (preview): ${candidates.length} change(s), ${ride.length} rename(s) of ${rows.length} touched`);
+      console.log(`  wave ${n} (preview): ${candidates.length} change(s), ${ride.length} rename(s) of ${entries.length} touched`);
       for (const r of candidates) console.log(`    ${r.status.toUpperCase().padEnd(8)} ${r.uri}`);
       for (const d of ride)       console.log(`    RENAME-FROM ${d.uri}`);
       for (const uri of nowGone)  console.log(`    VANISHED ${uri}`);
@@ -172,7 +172,7 @@ export async function cmdWatch(args: ParsedArgs): Promise<number> {
     }
 
     try {
-      // The settling gesture reads every row the wave needs, asking again under the outcome's row cap
+      // The settling gesture reads every entry the wave needs, asking again under the outcome's entry cap
       // where a flood crossed it, and pins what landed.
       const settled = await settleIngest({ source, toBag, candidates, did, deletions: ride, unattended: true }, tree);
       standing = standingAfterWave(standing, settled);

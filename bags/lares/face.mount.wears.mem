@@ -20,7 +20,7 @@ uri-path  = "face.mount.wears"
 
 A wear that turns the face flushes every shore first, inside the vessel, while the face it leaves still stands mounted, and its answer names one line per island. Where the flush leaves a record unwritten, a person at a terminal answers whether to turn anyway; an agent carries `yes=true`. A wear that lands replays the share landing and names what moved and what still waits on a shut face. A pipe reads one sentence of prose; `json=true` reads the envelope.
 
-`pour=true` waits for the worn face's pour: every wiki leaf under its root and under each realm it holds runs its catch-up through INGEST, and the answer reads that pour's own outcome. A pour that did not land whole (a leaf failed, stood unheld or refused a carrier) answers `pour-torn` with each leaf's reason, never success off a watch that armed; every face of the one human seats in every household realm by default, so a realm leaf the cap kept out of the first pour pours again once the wear lands the household seats; a realm leaf a share row narrows away from this face reads apart and fails nothing.
+`pour=true` waits for the worn face's pour: every wiki leaf under its root and under each realm it holds runs its catch-up through INGEST, and the answer reads that pour's own outcome. A pour that did not land whole (a leaf failed, stood unheld or refused a carrier) answers `pour-torn` with each leaf's reason, never success off a watch that armed; every face of the one human seats in every household realm by default, so a realm leaf the cap kept out of the first pour pours again once the wear lands the household seats; a realm leaf a share entry narrows away from this face reads apart and fails nothing.
 
 <<~/ahu>>
 
@@ -114,6 +114,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;QpN2za0Nx_n9B7oRtGk2tblm0zkTZY3hwTJ2LoqM0KY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;PBbbhmEaQxiy2NvBxNTY9khg37QGrlGAfvo2jqxt1zY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

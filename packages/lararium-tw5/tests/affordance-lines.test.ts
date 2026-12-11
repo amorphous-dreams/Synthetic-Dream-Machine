@@ -1,12 +1,12 @@
 /**
- * affordance-rows — the pure reading of an affordance carrier's rows, and the spellings every skin derives by rule
+ * affordance-lines — the pure reading of an affordance carrier's lines, and the spellings every skin derives by rule
  * (lar:///ha.ka.ba/memory/plan/cap-memes-loom #/slots). RED-FIRST: written by smith#1, run by the familiar.
  */
 import { beforeAll, describe, expect, test } from "vitest";
 import {
-  addressMatcher, addressOfTitle, bodyOf, digestOf, edgesOf, exampleCall, kaheaTitles, neutralCallOf, parseHasRows, parseParams, proseOf, renderCall,
-  seatsOf, sigilQuote, spellArg, tokenize, usageOf, unfoldRead, type HasRow, type NeutralCall,
-} from "../src/affordance-rows.js";
+  addressMatcher, addressOfTitle, bodyOf, digestOf, edgesOf, exampleCall, kaheaTitles, neutralCallOf, parseHasLines, parseParams, proseOf, renderCall,
+  seatsOf, sigilQuote, spellArg, tokenize, usageOf, unfoldRead, type HasLine, type NeutralCall,
+} from "../src/affordance-lines.js";
 import { affordView, carrierOf, carrierRootsIn, carrierViewOfText, routeOfCall, routesOf } from "../src/affordance-read.js";
 import { callOfSigil, evaluatorOf, type CallEvaluator, type EvaluatorWiki, type MacroCallParse } from "../src/modules/call.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
@@ -20,12 +20,12 @@ const TAKES = [
   "<<has entity=`arg` name=`fresh` params=`kind/switch gate/hand ~ a new throw for the same words`>>",
 ].join("\n");
 
-describe("the row reader", () => {
-  test("RED 1: a has row reads entity, name, key/value params, bare tokens and the ~ line; the sigil form reads alike", () => {
-    const rows = parseHasRows(TAKES);
-    expect(rows.map((r) => r.name)).toEqual(["recipe", "bag", "asking", "fresh"]);
-    expect(rows[2]).toEqual({ entity: "arg", name: "asking", params: { takes: "words", needs: "seat" }, bare: [], role: "the question, named before the throw" });
-    expect(parseHasRows(TAKES, "band")).toEqual([]);
+describe("the line reader", () => {
+  test("RED 1: a has line reads entity, name, key/value params, bare tokens and the ~ line; the sigil form reads alike", () => {
+    const lines = parseHasLines(TAKES);
+    expect(lines.map((r) => r.name)).toEqual(["recipe", "bag", "asking", "fresh"]);
+    expect(lines[2]).toEqual({ entity: "arg", name: "asking", params: { takes: "words", needs: "seat" }, bare: [], role: "the question, named before the throw" });
+    expect(parseHasLines(TAKES, "band")).toEqual([]);
   });
 
   test("RED 2: [[…]] brackets a value with spaces; a token with no slash reads bare", () => {
@@ -47,9 +47,9 @@ describe("the row reader", () => {
 });
 
 describe("the skins derive spellings by rule", () => {
-  const skin = (maps: string): HasRow => ({ entity: "skin", name: "mcp", params: { spells: "oracle_cast", maps }, bare: [], role: "" });
+  const skin = (maps: string): HasLine => ({ entity: "skin", name: "mcp", params: { spells: "oracle_cast", maps }, bare: [], role: "" });
 
-  test("RED 4: cli kebab-case, mcp snake_case, tw5 attribute, console key; a skin row names only its exceptions", () => {
+  test("RED 4: cli kebab-case, mcp snake_case, tw5 attribute, console key; a skin line names only its exceptions", () => {
     expect(spellArg("cli", "dry_run")).toBe("dry-run");
     expect(spellArg("mcp", "dry-run")).toBe("dry_run");
     expect(spellArg("tw5", "dryRun")).toBe("dry-run");
@@ -66,28 +66,28 @@ describe("the skins derive spellings by rule", () => {
     expect(renderCall("console", "", call)).toBe(`$tw.lares.call("library.oracle.speaks", {"recipe": "default", "asking": "<words>"})`);
     // A carrier that skins a console spelling (a verb word) renders the call by that word.
     expect(renderCall("console", "get", { address: "lar:///engine.record.reads", args: [["title", "Room 4"]] })).toBe(`$tw.lares.call("get", {"title": "Room 4"})`);
-    const example = parseHasRows("<<has entity=`example` name=`e` params=`recipe/default asking/[[which road first?]] fresh then/oracle.read.casts ~ x`>>")[0]!;
+    const example = parseHasLines("<<has entity=`example` name=`e` params=`recipe/default asking/[[which road first?]] fresh then/oracle.read.casts ~ x`>>")[0]!;
     expect(renderCall("cli", "lares oracle cast", exampleCall(example, "lar:///library.oracle.speaks"))).toBe("lares oracle cast recipe=default asking='which road first?' fresh=true");
   });
 
   test("RED 6: the usage spine groups a one-of choice and brackets every optional arg", () => {
-    const rows = parseHasRows(TAKES);
-    expect(usageOf("cli", "lares oracle cast", rows)).toBe("usage: lares oracle cast (recipe=<slug> | bag=<slug>) [asking=<words>] [fresh=<true>]");
-    expect(usageOf("mcp", "oracle_cast", rows)).toBe("oracle_cast((recipe=<slug> | bag=<slug>), [asking=<words>], [fresh])");
+    const lines = parseHasLines(TAKES);
+    expect(usageOf("cli", "lares oracle cast", lines)).toBe("usage: lares oracle cast (recipe=<slug> | bag=<slug>) [asking=<words>] [fresh=<true>]");
+    expect(usageOf("mcp", "oracle_cast", lines)).toBe("oracle_cast((recipe=<slug> | bag=<slug>), [asking=<words>], [fresh])");
   });
 
-  test("RED: a cli skin row reading grammar/call speaks the call shape: name=value, a flag name=true, a spaced value shell-quoted, no position; its usage reads name=<kind>", () => {
-    const called = (spells: string): HasRow => ({ entity: "skin", name: "cli", params: { spells, grammar: "call" }, bare: [], role: "" });
+  test("RED: a cli skin line reading grammar/call speaks the call shape: name=value, a flag name=true, a spaced value shell-quoted, no position; its usage reads name=<kind>", () => {
+    const called = (spells: string): HasLine => ({ entity: "skin", name: "cli", params: { spells, grammar: "call" }, bare: [], role: "" });
     expect(spellArg("cli", "max_bytes", called("[[lares get]]"))).toBe("max-bytes");
     expect(renderCall("cli", "lares get", { address: "lar:///engine.record.reads", args: [["title", "x"], ["aperture", "measure"]] }, called("[[lares get]]"))).toBe("lares get title=x aperture=measure");
     expect(renderCall("cli", "lares put", { address: "lar:///engine.record.puts", args: [["title", "Room 4"], ["create", true]] }, called("[[lares put]]"))).toBe("lares put title='Room 4' create=true");
-    expect(usageOf("cli", "lares oracle cast", parseHasRows(TAKES), called("[[lares oracle cast]]"))).toBe("usage: lares oracle cast (recipe=<slug> | bag=<slug>) [asking=<words>] [fresh=<true>]");
-    // A seat/N row rides by name under the call shape: no position.
-    const seated = parseHasRows("<<has entity=`arg` name=`title` params=`takes/title seat/1 as/<title> ~ the record`>>");
+    expect(usageOf("cli", "lares oracle cast", parseHasLines(TAKES), called("[[lares oracle cast]]"))).toBe("usage: lares oracle cast (recipe=<slug> | bag=<slug>) [asking=<words>] [fresh=<true>]");
+    // A seat/N line rides by name under the call shape: no position.
+    const seated = parseHasLines("<<has entity=`arg` name=`title` params=`takes/title seat/1 as/<title> ~ the record`>>");
     expect(usageOf("cli", "lares get", seated, called("[[lares get]]"))).toBe("usage: lares get [title=<title>]");
     expect(renderCall("cli", "lares get", { address: "lar:///engine.record.reads", args: [["title", "x"]] }, called("[[lares get]]"), seatsOf(seated))).toBe("lares get title=x");
-    // CONTROL: a cli row with no grammar/call speaks the same params by name (seats aside), a switch as `<true>`.
-    expect(usageOf("cli", "lares oracle cast", parseHasRows(TAKES))).toBe("usage: lares oracle cast (recipe=<slug> | bag=<slug>) [asking=<words>] [fresh=<true>]");
+    // CONTROL: a cli line with no grammar/call speaks the same params by name (seats aside), a switch as `<true>`.
+    expect(usageOf("cli", "lares oracle cast", parseHasLines(TAKES))).toBe("usage: lares oracle cast (recipe=<slug> | bag=<slug>) [asking=<words>] [fresh=<true>]");
   });
 
   test("RED 7: the unfold read speaks the read door's own words on each surface", () => {
@@ -114,7 +114,7 @@ describe("addresses and wildcards (DAM law 2)", () => {
     const textOf = (t: string): string | undefined => records[t];
     expect(affordView(textOf, "lar:///library.oracle.speaks", "spells", "cli", "")).toEqual(["lares oracle cast"]);
     expect(affordView(textOf, "lar:///library.oracle.speaks", "spells", "mcp", "")).toEqual([]);
-    expect(JSON.parse(affordView(textOf, "lar:///library.oracle.speaks", "rows", "cli", "#/takes")[2]!)).toMatchObject({ name: "asking", spell: "asking", value: "words" });
+    expect(JSON.parse(affordView(textOf, "lar:///library.oracle.speaks", "lines", "cli", "#/takes")[2]!)).toMatchObject({ name: "asking", spell: "asking", value: "words" });
     expect(affordView(textOf, "lar:///library.oracle.speaks", "prose", "mcp", "#/head")).toEqual(["cast the coins", "A line sums three coins."]);
     expect(affordView(textOf, "lar:///library.oracle.speaks", "body", "mcp", "#/head")).toEqual(["A line sums three coins."]);
     expect(() => affordView(textOf, "lar:///library.oracle.speaks", "nope", "cli", "")).toThrow(/afford-view-unknown/);
@@ -144,21 +144,21 @@ describe("a positional arg (`seat/N`)", () => {
     "<<has entity=`arg` name=`year` params=`takes/number seat/4 as/<year> needs/all-of:day,month,year ~ the year`>>",
     "<<has entity=`arg` name=`json` params=`kind/switch ~ the envelope`>>",
   ].join("\n");
-  const rows = parseHasRows(DATE);
+  const lines = parseHasLines(DATE);
 
   test("RED 1: the cli rides it bare in its seat, the lead glued on; the code surfaces ride it by name, a whole number bare", () => {
-    const call = exampleCall(parseHasRows("<<has entity=`example` name=`x` params=`json day/5 format/[[%X]] month/1 ~ a day`>>")[0]!, "lar:///oracle.calendar.dates");
-    expect(renderCall("cli", "lares ddate", call, undefined, seatsOf(rows))).toBe("lares ddate '+%X' 5 1 json=true");
+    const call = exampleCall(parseHasLines("<<has entity=`example` name=`x` params=`json day/5 format/[[%X]] month/1 ~ a day`>>")[0]!, "lar:///oracle.calendar.dates");
+    expect(renderCall("cli", "lares ddate", call, undefined, seatsOf(lines))).toBe("lares ddate '+%X' 5 1 json=true");
     expect(renderCall("mcp", "ddate", call)).toBe(`ddate(day=5, format="%X", month=1, json=True)`);
   });
 
   test("RED 2: the cli usage spine leads with the positionals in seat order, then the flags", () => {
-    expect(usageOf("cli", "lares ddate", rows)).toBe("usage: lares ddate [+FORMAT] [<day> <month> <year>] [json=<true>]");
-    expect(usageOf("mcp", "ddate", rows)).toBe("ddate([format=<words>], [day=<number>, month=<number>, year=<number>], [json])");
+    expect(usageOf("cli", "lares ddate", lines)).toBe("usage: lares ddate [+FORMAT] [<day> <month> <year>] [json=<true>]");
+    expect(usageOf("mcp", "ddate", lines)).toBe("ddate([format=<words>], [day=<number>, month=<number>, year=<number>], [json])");
   });
 
   test("RED 3: `needs/all-of:` groups args that ride together or not at all, one bracket for the group, in seat order", () => {
-    const shuffled = parseHasRows([
+    const shuffled = parseHasLines([
       "<<has entity=`arg` name=`year` params=`takes/number seat/4 as/<year> needs/all-of:day,month,year ~ the year`>>",
       "<<has entity=`arg` name=`day` params=`takes/number seat/2 as/<day> needs/all-of:day,month,year ~ the day`>>",
       "<<has entity=`arg` name=`month` params=`takes/number seat/3 as/<month> needs/all-of:day,month,year ~ the month`>>",
@@ -226,7 +226,7 @@ describe("routes read the live stack (`routesOf`)", () => {
     expect(r.twice).toEqual([]);
   });
 
-  test("RED 2: a `skin` row moves a route: the carrier's own spelling answers, and the spelling it replaced routes no more", () => {
+  test("RED 2: a `skin` line moves a route: the carrier's own spelling answers, and the spelling it replaced routes no more", () => {
     const r = routed(skinned(BARE, "lares lantern lit", "lantern_lit"));
     expect(r.routes.cli).toEqual({ "lantern lit": BARE });
     expect(r.routes.mcp).toEqual({ lantern_lit: BARE });
@@ -261,7 +261,7 @@ describe("routes read the live stack (`routesOf`)", () => {
   });
 });
 
-describe("one verb word, two addresses: a `by/` skin row chooses (comms-ux-enacts fork 2, landing 4)", () => {
+describe("one verb word, two addresses: a `by/` skin line chooses (comms-ux-enacts fork 2, landing 4)", () => {
   const READS = "lar:///engine.record.reads";
   const PAGES = "lar:///engine.filter.pages";
   const records: Record<string, string> = {
@@ -294,14 +294,14 @@ describe("one verb word, two addresses: a `by/` skin row chooses (comms-ux-enact
     expect(routeOfCall(r, "get", { title: "a", filter: "b" })).toMatchObject({ address: null });
   });
 
-  test("RED: a call naming no choice takes the one row reading `default/true`; two such rows leave the word ambiguous", () => {
+  test("RED: a call naming no choice takes the one line reading `default/true`; two such lines leave the word ambiguous", () => {
     expect(routeOfCall(r, "get", {})).toEqual({ address: "lar:///engine.record.reads" });
     expect(routeOfCall(r, "get", { meme: true })).toEqual({ address: "lar:///engine.record.reads" });
     const twice = routesOf((t) => ({ ...records, [`${PAGES}#/skins/console`]: "<<has entity=`skin` name=`console` params=`spells/get by/filter default/true`>>" })[t], Object.keys(records));
     expect(routeOfCall(twice, "get", {})).toMatchObject({ address: null, choices: expect.arrayContaining([expect.objectContaining({ by: "filter", default: true }), expect.objectContaining({ by: "title", default: true })]) });
-    // CONTROL: a named choice still wins over the default rows.
+    // CONTROL: a named choice still wins over the default lines.
     expect(routeOfCall(twice, "get", { filter: "[tag[x]]" })).toEqual({ address: "lar:///engine.filter.pages" });
-    // With no default row at all, a call naming neither stays ambiguous.
+    // With no default line at all, a call naming neither stays ambiguous.
     const none = routesOf((t) => ({ ...records, [`${READS}#/skins/console`]: "<<has entity=`skin` name=`console` params=`spells/get by/title`>>", [`${READS}#/skins/cli`]: "<<has entity=`skin` name=`cli` params=`spells/[[lares get]] by/title grammar/call`>>" })[t], Object.keys(records));
     expect(routeOfCall(none, "get", {})).toMatchObject({ address: null });
   });

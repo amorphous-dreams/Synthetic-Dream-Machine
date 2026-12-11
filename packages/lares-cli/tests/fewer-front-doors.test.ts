@@ -1,7 +1,7 @@
 /**
  * fewer-front-doors — the UX collapse's second fold.
  *
- * The operator's front door holds no row for these spellings; the door that owns each island answers instead (`watch` stands as
+ * The operator's front door holds no entry for these spellings; the door that owns each island answers instead (`watch` stands as
  * a call verb, a filter subscription):
  *
  *   receipt · cancel   -> vessel request <id> [cancel=true]
@@ -41,7 +41,7 @@ describe("fewer front doors", () => {
   // THE COUNT PINS THE FRONT DOOR, so a new top-level verb lands as a named choice, never a drift. 44 after the fold; 45 with
   // `spirit` (a spirit's record by its pet name: om · ah · hum · hoʻoili · residue · otakiage). Its acts ride the `tiddler`
   // door's daemon verbs beneath, yet it carries a lifecycle that door never reads (the card's lease and epoch, slot budgets,
-  // the ash ledger), and `sense`/`sensorium` read captured conversation, not a spirit's card; so it stands its own row. 48 with the
+  // the ash ledger), and `sense`/`sensorium` read captured conversation, not a spirit's card; so it stands its own entry. 48 with the
   // call shape (comms-ux-enacts landing 8): `tiddler` burned and the four call verbs `get` · `put` · `delete` · `rename` stand. 47 when
   // landing 9 folds the `act` door into the one call; 48 with `msg` (landing 14): one entry lands in its stream; 49 with `watch`
   // (landing 16): a call verb whose line holds its calls in a loop, one has line per change. 50 with `floor`, which seats
@@ -58,10 +58,10 @@ describe("fewer front doors", () => {
   });
 
   test("★ the signing seats stay: vessel and persona sign, and ingest keeps its own seat ★", () => {
-    const row = (n: string) => COMMANDS.find((c) => c.name === n)!;
-    expect(row("vessel").signs).toBe(true);
-    expect(row("persona").signs).toBe(true);
-    expect(row("ingest").signs).not.toBe(true);
+    const entry = (n: string) => COMMANDS.find((c) => c.name === n)!;
+    expect(entry("vessel").signs).toBe(true);
+    expect(entry("persona").signs).toBe(true);
+    expect(entry("ingest").signs).not.toBe(true);
   });
 
 

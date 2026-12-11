@@ -72,7 +72,7 @@ git config --global user.email '<your email>'
 gh auth login                                   # or add an SSH key from ~/.ssh to your GitHub account
 ```
 
-''Preflight:'' `tools/wsl2/witness.sh` reads the host (WSL2, systemd, memory profile, ext4, cgroup v2, the docker compose plugin) and writes nothing; every row reads `ok` before step 3. `node --version` reads 24 or later, `pnpm --version` answers, `docker run --rm hello-world` runs without `sudo` (open a new terminal after joining the `docker` group).
+''Preflight:'' `tools/wsl2/witness.sh` reads the host (WSL2, systemd, memory profile, ext4, cgroup v2, the docker compose plugin) and writes nothing; every line reads `ok` before step 3. `node --version` reads 24 or later, `pnpm --version` answers, `docker run --rm hello-world` runs without `sudo` (open a new terminal after joining the `docker` group).
 
 <<~/ahu>>
 
@@ -268,6 +268,6 @@ In the session, `/mcp` lists `lares` connected, and the session opens on the boo
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;F7C9OjQax9fN_7_jaxt8Upy49-YAbJi9tHBImBKgY8E`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;IMOBMfhLzKI89u3XXWjooxUc8KBR8GNGB_Or2V78m00`>>
 
 <<^ code=`&#x0004;` to=`?`>>

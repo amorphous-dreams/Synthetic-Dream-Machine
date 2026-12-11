@@ -58,10 +58,10 @@ async function stand(register: (registry: VerbTable) => void) {
     if (chore !== undefined) book.add({ requestId, action: verb, args, requestedBy: "me", origin: "channel", asker: "seat", chore } as never);
     dispatcher.placeVerb({ verb, args, requestedBy: "me", requestId });
     await settle();
-    // The row rests the verdict and the chore mark; the whole answer's results ride the store's answer ring.
-    const row = await control.getLive(OUTCOME_URI_PREFIX + requestId);
+    // The entry rests the verdict and the chore mark; the whole answer's results ride the store's answer ring.
+    const entry = await control.getLive(OUTCOME_URI_PREFIX + requestId);
     const results = answerRingOf(control).get(requestId)?.tiddler["results"];
-    return row && results !== undefined ? { ...row, tiddler: { ...row.tiddler, results } } as typeof row : row;
+    return entry && results !== undefined ? { ...entry, tiddler: { ...entry.tiddler, results } } as typeof entry : entry;
   };
   return { place, stop: () => dispatcher.stop() };
 }

@@ -44,12 +44,12 @@ def freeze_linked(inventory_path: Path, main_path: Path, child_path: Path, trial
     main = freeze_one(inventory_path, main_path, trial_root / "main")
     child = freeze_one(inventory_path, child_path, trial_root / "subagent")
 
-    child_rows = [json.loads(line) for line in Path(child["evidence"]).read_bytes().splitlines()]
-    session_ids = {row.get("sessionId") for row in child_rows if row.get("sessionId")}
-    agent_ids = {row.get("agentId") for row in child_rows if row.get("agentId")}
+    child_entries = [json.loads(line) for line in Path(child["evidence"]).read_bytes().splitlines()]
+    session_ids = {entry.get("sessionId") for entry in child_entries if entry.get("sessionId")}
+    agent_ids = {entry.get("agentId") for entry in child_entries if entry.get("agentId")}
     if session_ids != {main_path.stem} or agent_ids != {agent_id}:
         raise ValueError("frozen sub-agent IDs do not match native parent path and filename")
-    reference_rows = sum(agent_id.encode() in line for line in Path(main["evidence"]).read_bytes().splitlines())
+    reference_entries = sum(agent_id.encode() in line for line in Path(main["evidence"]).read_bytes().splitlines())
     receipt = {
         "schema": "lararium.sensorium.trial-linked-freeze.claude.v1",
         "window": inventory["window"],
@@ -57,10 +57,10 @@ def freeze_linked(inventory_path: Path, main_path: Path, child_path: Path, trial
         "subagent_receipt": str(trial_root / "subagent" / "freeze-receipt.json"),
         "main_evidence_sha256": main["evidence_sha256"],
         "subagent_evidence_sha256": child["evidence_sha256"],
-        "main_rows": sum(main["rows_by_type"].values()),
-        "subagent_rows": sum(child["rows_by_type"].values()),
+        "main_entries": sum(main["entries_by_type"].values()),
+        "subagent_entries": sum(child["entries_by_type"].values()),
         "native_link": "child file nests under the main session; child sessionId and agentId match",
-        "selected_parent_rows_referencing_agent_id": reference_rows,
+        "selected_parent_entries_referencing_agent_id": reference_entries,
         "causal_edge": "unproven; a string reference does not certify delegation",
         "status": "frozen evidence; transactional intake and projection unproven",
     }
@@ -84,9 +84,9 @@ def main() -> None:
         receipt = freeze_linked(args.inventory, args.main, args.subagent, args.trial_root)
     except (OSError, KeyError, TypeError, ValueError) as exc:
         parser.error(str(exc))
-    print(json.dumps({"trial_root": str(args.trial_root), "main_rows": receipt["main_rows"],
-                      "subagent_rows": receipt["subagent_rows"],
-                      "parent_reference_rows": receipt["selected_parent_rows_referencing_agent_id"]}))
+    print(json.dumps({"trial_root": str(args.trial_root), "main_entries": receipt["main_entries"],
+                      "subagent_entries": receipt["subagent_entries"],
+                      "parent_reference_entries": receipt["selected_parent_entries_referencing_agent_id"]}))
 
 
 if __name__ == "__main__":

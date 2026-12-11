@@ -63,7 +63,7 @@ export function helpCoherence(spellings: readonly string[], table: DoorTable): s
   return red;
 }
 
-/** The door table this CLI dispatches, read off its own command rows. */
+/** The door table this CLI dispatches, read off its own command entries. */
 async function liveDoorTable(): Promise<DoorTable> {
   const [{ COMMANDS }, { CALL_VERBS }, { SHIM_VERBS }, { flattenVerbs }] = await Promise.all([
     import("../bin/lares.js"), import("../parse-args.js"), import("../host-bridge.js"), import("../verb-table.js"),

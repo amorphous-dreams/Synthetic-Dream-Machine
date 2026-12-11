@@ -1,7 +1,7 @@
 /**
- * store-door-session.test — every row that acts as a face rides a session of that face on a running vessel, as one act
- * whose answer returns on that socket alone (`session:act`, K20); a row of the place rides the maintenance frame; with no
- * vessel standing every row runs here (session-contract#/the-hands).
+ * store-door-session.test — every entry that acts as a face rides a session of that face on a running vessel, as one act
+ * whose answer returns on that socket alone (`session:act`, K20); an entry of the place rides the maintenance frame; with no
+ * vessel standing every entry runs here (session-contract#/the-hands).
  */
 import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 // This suite stands as the person at the terminal: its root acts carry no ward route, and the suite's person answers (seat-harness#/the-ward).
@@ -17,7 +17,7 @@ vi.mock("../src/session-connector.js", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../src/session-connector.js")>();
   return { ...actual, openLocalSession: vi.fn() };
 });
-// A ward row takes its route over the standing vessel's custody door and gets a one-use ticket back (ward-door#wardTicketFor).
+// A ward record takes its route over the standing vessel's custody door and gets a one-use ticket back (ward-door#wardTicketFor).
 vi.mock("../src/custody-door.js", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../src/custody-door.js")>();
   return { ...actual, sendCustodyFrame: vi.fn(async (frame: { op: string }) => (frame.op === "ward" ? { ref: "ward-ticket-1" } : null)) };
@@ -61,14 +61,14 @@ beforeEach(() => {
         return { requestId: opts?.requestId ?? "minted-here", answer: answerOf(act) };
       },
       receipt: async (requestId: string) => { receiptsRead.push(requestId); return { requestId, status: "done" }; },
-      call: async () => { throw new Error("a face row never rides session:call"); },
+      call: async () => { throw new Error("a face entry never rides session:call"); },
       close: async () => { closed += 1; },
     } as never;
   });
 });
 
-describe("store rows on a running vessel", () => {
-  it("RED: a face row rides a session of the face it names, and no maintenance frame carries it", async () => {
+describe("store entries on a running vessel", () => {
+  it("RED: a face entry rides a session of the face it names, and no maintenance frame carries it", async () => {
     const r = await storeVerb("handle-publish", { glamour: "g", handleIndex: 2 });
     expect(r).toEqual({ output: { via: "session" }, via: "daemon" });
     expect(opened).toEqual(["h2"]);
@@ -79,14 +79,14 @@ describe("store rows on a running vessel", () => {
     expect(invokeLocal).not.toHaveBeenCalled();
   });
 
-  it("a face row naming no face rides the session of the one face the vessel resolves", async () => {
+  it("a face entry naming no face rides the session of the one face the vessel resolves", async () => {
     vi.mocked(sealedAct).mockResolvedValue({ face: 1 } as never);
     await storeVerb("cabal-face", { realm: "r" });
     expect(sealedAct).toHaveBeenCalledWith("face.resolve", {});
     expect(opened).toEqual(["h1"]);
   });
 
-  it("RED: a rite row that gathers every lit face (the kūkulu's begin and offer) rides the WORN face's session where it names none; CONTROL: a named face rides its own", async () => {
+  it("RED: a rite entry that gathers every lit face (the kūkulu's begin and offer) rides the WORN face's session where it names none; CONTROL: a named face rides its own", async () => {
     vi.mocked(sealedAct).mockResolvedValue({ face: 2 } as never);
     await storeVerb("rite-begin", { rite: "kukulu", branch: "main", head: "h" });
     await storeVerb("rite-offer", { branch: "main", head: "h", image: "sha256:x" });
@@ -98,7 +98,7 @@ describe("store rows on a running vessel", () => {
     expect(opened.at(-1)).toBe("h0");
   });
 
-  it("a face row the vessel could not run throws with its words and the act's own reason", async () => {
+  it("a face entry the vessel could not run throws with its words and the act's own reason", async () => {
     answerOf = () => ({ status: "error", errorMessage: "capability denied for routed verb \"cabal-face\"" });
     const denied = await storeVerb("cabal-face", { realm: "r", face: 0 }).catch((e: unknown) => e);
     expect(storeFailure(denied, "cabal-refused").message).toMatch(/capability denied/);
@@ -122,7 +122,7 @@ describe("store rows on a running vessel", () => {
     expect(failure.message).toContain("lares vault recard face=2");
   });
 
-  it("CONTROL: a row of the place rides the maintenance frame, and with no vessel standing every row runs here", async () => {
+  it("CONTROL: an entry of the place rides the maintenance frame, and with no vessel standing every entry runs here", async () => {
     expect(await storeVerb("persona-new", { handleIndex: 3 })).toEqual({ output: { via: "frame" }, via: "daemon" });
     expect(opened).toEqual([]);
     vi.mocked(udsAlive).mockResolvedValue(false);
@@ -132,7 +132,7 @@ describe("store rows on a running vessel", () => {
   });
 });
 
-describe("a face row's act rides a request id the door owns (K20)", () => {
+describe("a face entry's act rides a request id the door owns (K20)", () => {
   it("RED: each act carries one id the door minted, and two acts never share one", async () => {
     await storeVerb("cabal-face", { realm: "r", face: 0 });
     await storeVerb("cabal-face", { realm: "r", face: 0 });

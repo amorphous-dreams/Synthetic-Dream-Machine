@@ -10,15 +10,15 @@ export type ArchiveFloorCarrier = "veil";
  * The shore-injected writers. Absent → that carrier simply never persists.
  *
  * ── WHY THE BROWSER SHORE INJECTS NEITHER ─────────────────────────────────────────────────────────
- * The browser shore keeps a face's veil archive in its own custody row at founding or admit.
- * It injects no per-boot writer until that row has a custody door.
+ * The browser shore keeps a face's veil archive in its own custody entry at founding or admit.
+ * It injects no per-boot writer until that entry has a custody door.
  */
 export interface ArchiveFloorWriters {
-  /** Rest one face's Archive in that face's own row, named by its PersonaGroup. */
+  /** Rest one face's Archive in that face's own entry, named by its PersonaGroup. */
   readonly persistVeilArchive?: (bytes: Uint8Array, face: string) => void | Promise<void>;
   /**
    * Whether `persistVeilArchive` can route this face's Archive at all. Absent: every face routes (the writer's own gate
-   * decides). False: nothing exports, so no card mints for an Archive no row would keep (`exportArchiveAfterTheCard` mints
+   * decides). False: nothing exports, so no card mints for an Archive no entry would keep (`exportArchiveAfterTheCard` mints
    * the stand's card, and a card no kept Archive holds burns a prekey).
    */
   readonly routesVeilArchive?: (face: string) => boolean;
@@ -51,8 +51,8 @@ export interface ArchiveFloorInput {
   readonly archiveOpens: unknown;
   readonly writers: ArchiveFloorWriters;
   /**
-   * The PersonaGroup of the hive whose Archive this floor exports: the row the bytes rest in. Absent or blank, nothing exports
-   * and the floor refuses `face-not-named`, so no write ever lands in a row the vessel chose for itself.
+   * The PersonaGroup of the hive whose Archive this floor exports: the entry the bytes rest in. Absent or blank, nothing exports
+   * and the floor refuses `face-not-named`, so no write ever lands in an entry the vessel chose for itself.
    */
   readonly face: string | null | undefined;
   /** Materialise the veil keyhive's archive bytes. NOT called on a barred boot. */
@@ -78,11 +78,11 @@ export async function persistArchiveFloor(input: ArchiveFloorInput): Promise<Arc
   // EACH ARCHIVE NAMES ITS FACE. A floor that names none exports nothing (no prekey secret reaches the heap) and refuses by name.
   const face = typeof input.face === "string" && input.face.trim() !== "" ? input.face : null;
   if (face === null) {
-    if (input.writers.persistVeilArchive && input.exportVeilArchive) refusals.push({ carrier: "veil", message: "face-not-named: the archive floor names no face, so no row takes its bytes" });
+    if (input.writers.persistVeilArchive && input.exportVeilArchive) refusals.push({ carrier: "veil", message: "face-not-named: the archive floor names no face, so no entry takes its bytes" });
     return { wrote, barred: false, refusals };
   }
 
-  // A FACE THE WRITER CANNOT ROUTE EXPORTS NOTHING: the export mints the stand's card, and a card no row keeps burns a prekey.
+  // A FACE THE WRITER CANNOT ROUTE EXPORTS NOTHING: the export mints the stand's card, and a card no entry keeps burns a prekey.
   if (input.writers.persistVeilArchive && input.writers.routesVeilArchive && !input.writers.routesVeilArchive(face)) {
     return { wrote, barred: false, refusals, unrouted: true };
   }

@@ -89,7 +89,7 @@ The offering record stands immutable and content-addressed; no scalar currentnes
 
 !! The field — what the outside built, and which half of it we may take
 
-Every row carries a quote, a link and an as-of date. The discipline: ''weight the falsifiable engineering and security rhymes; treat the governance story as vocabulary, never evidence.''
+Every line carries a quote, a link and an as-of date. The discipline: ''weight the falsifiable engineering and security rhymes; treat the governance story as vocabulary, never evidence.''
 
 !!! ① The transparency-log family — presentation ⊥ condemnation, already solved outside
 
@@ -101,7 +101,7 @@ Every row carries a quote, a link and an as-of date. The discipline: ''weight th
 
 !!! ② The attestation family — and npm's own honest ceiling
 
-''npm provenance'' (https://docs.npmjs.com/generating-provenance-statements/, accessed 2026-09-13) writes the sentence this carrier most wants the house to keep (quote license): //"When a package in the npm registry has established provenance, it does not guarantee the package has no malicious code."// Provenance instead supplies //"a verifiable link to the package's source code and build instructions, which developers can then audit."// ''An offering's ceiling reads lower still'': it links a region cid to a signing key and to no source at all (#/security, the takeover row).
+''npm provenance'' (https://docs.npmjs.com/generating-provenance-statements/, accessed 2026-09-13) writes the sentence this carrier most wants the house to keep (quote license): //"When a package in the npm registry has established provenance, it does not guarantee the package has no malicious code."// Provenance instead supplies //"a verifiable link to the package's source code and build instructions, which developers can then audit."// ''An offering's ceiling reads lower still'': it links a region cid to a signing key and to no source at all (#/security, the takeover line).
 
 ''SLSA v1.0'' (https://slsa.dev/spec/v1.0/levels, accessed 2026-09-13) prices forgery rather than forbidding it — Build L1: //"Package has provenance showing how it was built. Can be used to prevent mistakes but is trivial to bypass or forge."// L3: //"Forging the provenance or evading verification requires exploiting a vulnerability that is beyond the capabilities of most adversaries."// ''The house stands at L1-shaped ground and SHOULD say so'': the offering shows WHAT the collection folds to, never HOW it got built.
 
@@ -156,7 +156,7 @@ And the house's own prior scout already measured the ceiling: ''no live system s
 ''The Kula supplies the true shape, and that shape runs as CIRCULATION rather than transfer.'' Malinowski (//Argonauts of the Western Pacific//, 1922, quote license): //"It seems almost incredible at first, but it is the fact, nevertheless, that no one ever keeps any of the Kula valuables for any length of time."// Mauss's own paraphrase (p.28): //"The recipients of one day become the givers on the next."// ''The `carry` cap enacts exactly that'' — a Herm re-sharing a collection it never authored, and a taker who re-folds a collection becoming the next offeror (#/the-caps).
 
 <<~ has entity=`Failure` name=`Obligates` params=`the gift that BINDS ~ potlatch: Mauss, p.8 (quote license) — 'the principle of rivalry and hostility that prevails in all these practices … the purely sumptuary destruction of wealth that has been accumulated in order to outdo the rival chief'. A gift whose ACCEPTANCE creates a debt. THE HOUSE'S ANSWER: a taker does nothing by being announced at — an offering reaches no disk until the receiver's own ratchet fires (#/apply MUST NOT ②③)`>>
-<<~ has entity=`Failure` name=`Captures` params=`the gift that TAKES ~ Virgil, Aeneid II (~49), quote license: 'Equō nē crēdite, Teucrī! Quidquid id est, timeō Danaōs et dōna ferentēs' — 'Do not trust the horse, Trojans! Whatever it is, I fear the Danaans, even when bringing gifts.' THE HOUSE'S ANSWER: partial — recompute proves the COMPOSITION and never the CONTENT (#/security, the takeover row). The horse recomputes perfectly.`>>
+<<~ has entity=`Failure` name=`Captures` params=`the gift that TAKES ~ Virgil, Aeneid II (~49), quote license: 'Equō nē crēdite, Teucrī! Quidquid id est, timeō Danaōs et dōna ferentēs' — 'Do not trust the horse, Trojans! Whatever it is, I fear the Danaans, even when bringing gifts.' THE HOUSE'S ANSWER: partial — recompute proves the COMPOSITION and never the CONTENT (#/security, the takeover line). The horse recomputes perfectly.`>>
 
 !!! ★ THE CROSS-DOMAIN ECHO, AND IT LANDS IN OUR OWN FIELD ★
 
@@ -230,7 +230,7 @@ The operator's charge already granted the overlap: //"not kahu, tho many may hol
 
 !! The security table — every attack, the house's answer, and the gaps
 
-Read the ''Gap'' column first. Four rows answer structurally, two answer partially, and ''three stand open''.
+Read the ''Gap'' column first. Four lines answer structurally, two answer partially, and ''three stand open''.
 
 | Attack | What it does here | The house's answer | Gap |
 |---|---|---|---|
@@ -244,14 +244,14 @@ Read the ''Gap'' column first. Four rows answer structurally, two answer partial
 | ''MAINTAINER TAKEOVER'' (xz 2024 · Shai-Hulud 2025) | the offeror's real key signs a real offering of poisoned blobs | ''NONE at the artifact layer, and that layer can hold none.'' Recompute passes, signature passes, provenance would pass — npm's own docs say so (#/the-field ②). What stands instead: the causal antigen can return `held`, `withdrawn`, `unsettled`, `unavailable`, or no verdict for a receiver that consults it; rejected candidates remain audit evidence. No production receiver consults it yet. | ⚠ ''OPEN in enforcement.'' |
 | ''HANDLE-SQUAT'' | a stranger's Handle wears a glamour a taker trusts | ''ANSWERED by refusing to solve it centrally.'' The glamour asserts nothing about its owner-set; a reader reads the chain (`heraldry.mem` #/the-mantle). No verified-publisher tier, by law | the reader must actually keep petnames; the house ships no petname UX for offerors |
 
-!!! ★ THE ROW THAT CARRIES THE DESIGN ★
+!!! ★ THE LINE THAT CARRIES THE DESIGN ★
 
-''The takeover row carries the argument for the split, the only argument that survives contact.'' Every other control — signature, recompute, provenance, reproducibility — assumes the signing hand stays the offeror's. xz and Shai-Hulud mark the class where it does not, and ''both shipped through registries with strictly more machinery than this house has''.
+''The takeover line carries the argument for the split, the only argument that survives contact.'' Every other control — signature, recompute, provenance, reproducibility — assumes the signing hand stays the offeror's. xz and Shai-Hulud mark the class where it does not, and ''both shipped through registries with strictly more machinery than this house has''.
 
 Against that class exactly two things help. ''First'': a human decides, per hearth, per act — which a future bounded `kahuli grammar from=<offering CID>` reader may report, subject to the grammar-ratchet contract still held by the operator. ''Second'': a quorum can set a region aside after the fact — the causal antigen's work, ready for a receiver-local consult but not wired to any receiver yet. ''Everything else in the stack amounts to hygiene.''
 
-<<~moves name=`apply=true` params=`MUST-NOT-INSTALL on/the-takeover-row ~ a push-install converts one stolen key into every follower's disk`>>
-<<~moves name=`the-antigen` params=`OWES-A-CALLER on/the-takeover-row ~ causally folded, tested, and consulted by no production receiver yet`>>
+<<~moves name=`apply=true` params=`MUST-NOT-INSTALL on/the-takeover-line ~ a push-install converts one stolen key into every follower's disk`>>
+<<~moves name=`the-antigen` params=`OWES-A-CALLER on/the-takeover-line ~ causally folded, tested, and consulted by no production receiver yet`>>
 
 !!! And one honest note on what an offering does NOT carry
 
@@ -432,7 +432,7 @@ One board per Nexus (`canonOfferDocUrl`). Appending a self-certifying entry gran
 
 !!! The release wiring
 
-`lares nexus release <manifest-file> cut=true` cuts the floor the next release names from the house's checkout, through the one assembly build and boot share (`cutGenesisFloor`), so release, build and boot cut one manifest CID from one checkout; a house whose canon source stands off the checkout refuses `floor-cut-refused`. The cut weighs the prior floor (the chain head's manifest, else this vessel's pinned floor), refuses `floor-engine-unoffered` where the prior's engine differs from genesis, stages every member in this hearth's CAS before it writes the manifest the seats then approve, and names per moved slug each title added, changed and removed with the hand its floor row names (`floorCutDiff`); an unmoved checkout answers the prior's own CID. No live canon document feeds a release.
+`lares nexus release <manifest-file> cut=true` cuts the floor the next release names from the house's checkout, through the one assembly build and boot share (`cutGenesisFloor`), so release, build and boot cut one manifest CID from one checkout; a house whose canon source stands off the checkout refuses `floor-cut-refused`. The cut weighs the prior floor (the chain head's manifest, else this vessel's pinned floor), refuses `floor-engine-unoffered` where the prior's engine differs from genesis, stages every member in this hearth's CAS before it writes the manifest the seats then approve, and names per moved slug each title added, changed and removed with the hand its floor mount names (`floorCutDiff`); an unmoved checkout answers the prior's own CID. No live canon document feeds a release.
 
 !!! The surfaces — one door, both hosts
 
@@ -512,6 +512,6 @@ One board per Nexus (`canonOfferDocUrl`). Appending a self-certifying entry gran
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;R2Zl52H9DwKhWim8kDH4LTg4hpYuEdoSp_eJcWEuRSA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;acXVea3JmhKnSDK0o1PjrDkooz9YfSxShV63gK1K_KY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

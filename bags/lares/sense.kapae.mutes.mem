@@ -16,7 +16,7 @@ uri-path  = "sense.kapae.mutes"
 
 ! sense.kapae.mutes ~ a worldline branch sets aside, move-not-delete
 
-Mutes a worldline branch (a fork-path-dead-end) and cascades the mute across a sensorium: the branch's turn-keys and every store's entries for them stop answering a recall. `sensorium` names the sensorium; absent, memory. Reversible, move-not-delete throughout: `sense.kapae.restores` brings the entries back, and the rows never leave.
+Mutes a worldline branch (a fork-path-dead-end) and cascades the mute across a sensorium: the branch's turn-keys and every store's entries for them stop answering a recall. `sensorium` names the sensorium; absent, memory. Reversible, move-not-delete throughout: `sense.kapae.restores` brings the entries back, and the entries never leave.
 
 The answer is {branch, muted_entries, resolved}; a branch no turn names answers `resolved: false` with nothing muted, never a phantom mute. The word names five doors in the house: this is the seat's branch mute, beside a wiki's promotion brake (`realm.kapae.raises`), a nexus quorum ban and a relation's marker. The terminal's `lares sense worldline kapae <branch>` names the same act and refuses honestly where its handle reads read-only; it joins this address as a cli skin when the sense door flips.
 
@@ -92,6 +92,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;zsO7WLTosbs9u_08GQ3hnwWmHxpPcbXdiAuvnWwCEAs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;QI_vgsImgdrcHlDMdZY9Sc5IXoxnXGtinSmlzZ8El40`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -173,7 +173,7 @@ export function gatherFacts({ root = ROOT, base = DEVELOP, head = "HEAD", git = 
   return { lines, touched, head: headSha };
 }
 
-const RUNNER = 'try { const { floorOwesRows } = await import(process.argv[1]); process.stdin.setEncoding("utf8"); let b = ""; for await (const c of process.stdin) b += c; const { text, view } = JSON.parse(b); process.stdout.write(JSON.stringify(floorOwesRows(text, view))); } catch (e) { process.stderr.write("\\n" + String(e && e.message ? e.message : e)); process.exitCode = 1; }';
+const RUNNER = 'try { const { floorOwesEntries } = await import(process.argv[1]); process.stdin.setEncoding("utf8"); let b = ""; for await (const c of process.stdin) b += c; const { text, view } = JSON.parse(b); process.stdout.write(JSON.stringify(floorOwesEntries(text, view))); } catch (e) { process.stderr.write("\\n" + String(e && e.message ? e.message : e)); process.exitCode = 1; }';
 
 /** The fold over `text`, in a child node: `source` (the pure core's TypeScript, importing nothing) lands in a private temp dir and loads from there. */
 export function runFold(source, text, view = "runs") {

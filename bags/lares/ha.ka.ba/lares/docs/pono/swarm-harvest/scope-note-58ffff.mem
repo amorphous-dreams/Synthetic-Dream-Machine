@@ -93,7 +93,7 @@ Results, verbatim:
 
 > "Our results (table 1) reveal that estimates of expected human group sizes vary depending on method and variable choice (Bayesian approximations between 69.2 and 108.6 and GLE approximations between 16.4 and 42.0). Note that these estimates (as was true for Dunbar's original estimated group size) are averages, not estimates of upper bounds. If an upper constraint from this type of statistical reasoning was to be determined, a better approach would be to specify the upper boundary of the 95% confidence interval. As is shown in table 1, however, 95% confidence intervals yield enormous variation in their estimates, 3.8–520.0 and 2.1–336.3, respectively, and thus indicate upper limits far exceeding 150 in almost all cases."
 
-Table 1 rows recovered: `group size ~ neocortex + rest of brain (n = 71)` → **69.2 [3.8, 292.0]**; `group size ~ neocortex/rest of brain (n = 71)` → **108.6 [4.6, 520.0]**.
+Table 1 lines recovered: `group size ~ neocortex + rest of brain (n = 71)` → **69.2 [3.8, 292.0]**; `group size ~ neocortex/rest of brain (n = 71)` → **108.6 [4.6, 520.0]**.
 
 Discussion, verbatim:
 
@@ -362,6 +362,6 @@ Every "Dunbar ceiling online" number in this brief traces back through a small n
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ozCgWZgKL0V-8-uuL4DkYgU_7wY3mAnAKZ2PYSi-Odg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;3VS_UhGZ6utDXN2n0ot_GCE74zzAacHfSQpNOHyD-i8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

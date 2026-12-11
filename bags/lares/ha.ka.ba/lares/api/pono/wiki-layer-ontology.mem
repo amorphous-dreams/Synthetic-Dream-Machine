@@ -75,7 +75,7 @@ content-addressed shelf, or a plugin.
 
 ''A plugin CONSTITUTES a bag'' — packed or unpacked. Packed, it rides as one tiddler holding JSON-data-of-other-
 tiddlers, the shape TW5 has always used; unpacked, its tiddlers stand as ordinary members. Either way it
-answers the same cap, which explains why the Rosetta row reads //plugin ↔ image layer ↔ lower bag//.
+answers the same cap, which explains why the Rosetta line reads //plugin ↔ image layer ↔ lower bag//.
 
 ''And a plugin rides in other bags.'' A packed plugin inside `lares` stands as a bag held inside a bag — the
 same cap applies recursively, so one of the tiddlers a bag enumerates may itself answer the cap. Healthy prior art
@@ -277,6 +277,6 @@ Every boundary a lararium holds reads as a ''causal-island shore'' (`causal-isla
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;R2ZWEv5To_5lgCJ0UGkmq05LDsDxVERnqKiEcC1WPwI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;HhVTxrxf_yctNSJ3fBpgIWBZCWJNtMzqSoZcMJI9x5k`>>
 
 <<^ code=`&#x0004;` to=`?`>>

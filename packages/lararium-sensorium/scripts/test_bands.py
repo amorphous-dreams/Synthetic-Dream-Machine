@@ -201,10 +201,10 @@ def test_run_stack_emits_five_band_cells():
     out = bs.run_stack(E, spine_signal=coh.mean(axis=1), n_boot=30)
     assert out["n"] == 90
     assert len(out["cells"]) == 90
-    row = out["cells"][45]
-    assert set(row["cells"]) == set(bs.FFZ_ADDRESS_ORDER)
-    assert row["lar_ffz"].startswith("corpus/")
-    assert row["repro_grade"] in ("reproduced", "fragile")
+    entry = out["cells"][45]
+    assert set(entry["cells"]) == set(bs.FFZ_ADDRESS_ORDER)
+    assert entry["lar_ffz"].startswith("corpus/")
+    assert entry["repro_grade"] in ("reproduced", "fragile")
     # the finest band (Pulse) is the chunk index itself
     assert out["cells"][45]["cells"]["Pulse"] == 45
     assert out["spine"]["levels"] >= 1
@@ -245,7 +245,7 @@ def test_couple_streams_directional_lead_lag():
         return
     assert out["engine"] == "RTransferEntropy-calc_ete"
     ete = out["ete"]
-    # A→B (row 0, col 1) ≫ B→A (row 1, col 0): the lead direction dominates.
+    # A→B (entry 0, col 1) ≫ B→A (entry 1, col 0): the lead direction dominates.
     assert ete[0][1] > ete[1][0], f"A must lead B, got ete={ete}"
     assert out["lead_lag"][0][1] > 0 and out["lead_lag"][1][0] < 0
     # the significant edge list carries A→B (p ≤ alpha), not the reverse.
@@ -290,13 +290,13 @@ def test_cli_decompose_stdin():
     assert r.returncode == 0, r.stderr
     summary = json.loads(r.stdout.strip().splitlines()[-1])
     assert summary["spine"]["levels"] >= 1
-    assert summary["cells"] >= 1  # decompose reports the CELL COUNT, not the rows
+    assert summary["cells"] >= 1  # decompose reports the CELL COUNT, not the entries
 
 
 def test_cli_analyze_signal_emits_cells():
     """`analyze --signal` (chroma-bypass) emits NDJSON lar_ffz cells + a final summary."""
     E = _blocks()
-    lines = "\n".join(json.dumps(row.tolist()) for row in E)
+    lines = "\n".join(json.dumps(entry.tolist()) for entry in E)
     r = _run_cli(["analyze", "--signal", "-", "--boot", "10"], stdin=lines)
     assert r.returncode == 0, r.stderr
     out_lines = [ln for ln in r.stdout.strip().splitlines() if ln.strip()]
@@ -311,7 +311,7 @@ def test_cli_couple_stdin():
     """`couple --signal -` runs the transfer-entropy plane over an NDJSON N-signal matrix and
     emits one JSON verdict. R present ⇒ the A→B edge leads; R absent ⇒ a graceful skip note."""
     M = _lead_lag_fixture(n=400)
-    lines = "\n".join(json.dumps(row.tolist()) for row in M)
+    lines = "\n".join(json.dumps(entry.tolist()) for entry in M)
     r = _run_cli(["couple", "--signal", "-", "--nboot", "40", "--shuffles", "40",
                   "--names", "A,B"], stdin=lines)
     assert r.returncode == 0, r.stderr

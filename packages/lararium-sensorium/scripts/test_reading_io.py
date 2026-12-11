@@ -18,10 +18,10 @@ class _Store:
     """A stand-in for PersistenceStore.put — the real store stays dumb, so this can be too."""
 
     def __init__(self):
-        self.rows = {}
+        self.entries = {}
 
     def put(self, claim_cid, kind, assertion, signer, frontier, pubinfo, document=""):
-        self.rows[claim_cid] = {
+        self.entries[claim_cid] = {
             "kind": kind,
             "assertion": assertion,
             "signer": signer,
@@ -46,18 +46,18 @@ def test_a_reading_lands_with_its_declaration():
     store = _Store()
     out = _record(store, {"ete": [[None, 0.24], [0.0, None]], "engine": "calc_ete"})
 
-    row = store.rows[out["claim_cid"]]
-    assert row["pubinfo"]["sensorium"] == "memory"
-    assert row["pubinfo"]["plane"] == "content"
-    assert row["pubinfo"]["grain"] == "drawer"
-    assert row["pubinfo"]["engine"] == "RTransferEntropy-calc_ete"
-    assert row["pubinfo"]["width"] == len(row["assertion"])
+    entry = store.entries[out["claim_cid"]]
+    assert entry["pubinfo"]["sensorium"] == "memory"
+    assert entry["pubinfo"]["plane"] == "content"
+    assert entry["pubinfo"]["grain"] == "drawer"
+    assert entry["pubinfo"]["engine"] == "RTransferEntropy-calc_ete"
+    assert entry["pubinfo"]["width"] == len(entry["assertion"])
 
 
 def test_the_numbers_become_the_assertion_and_the_strings_do_not():
     """The store indexes by assertion, so a reading's own figures place it; its labels ride pubinfo."""
     v = flatten_reading({"engine": "calc_ete", "ete": [[None, 0.24], [0.0, None]], "n": 2})
-    # keys sort engine, ete, n: the engine STRING drops out, the matrix folds in row order with each
+    # keys sort engine, ete, n: the engine STRING drops out, the matrix folds in entry order with each
     # empty diagonal cell held as 0.0 so the width survives, then n.
     assert v == [0.0, 0.24, 0.0, 0.0, 2.0]
 
@@ -74,17 +74,17 @@ def test_the_same_reading_over_the_same_ground_lands_once():
     payload = {"ete": [[None, 0.24], [0.0, None]]}
     a, b = _record(store, payload), _record(store, payload)
     assert a["claim_cid"] == b["claim_cid"]
-    assert len(store.rows) == 1
+    assert len(store.entries) == 1
 
 
 def test_a_reading_over_a_different_pour_lands_beside_it_not_on_it():
     """The frontier carries causal position, so the same figure re-read later stays a SECOND claim —
-    which is the whole point: a series needs both rows to survive."""
+    which is the whole point: a series needs both entries to survive."""
     store = _Store()
     payload = {"ete": [[None, 0.24], [0.0, None]]}
     _record(store, payload, frontier="pour-1")
     _record(store, payload, frontier="pour-2")
-    assert len(store.rows) == 2
+    assert len(store.entries) == 2
 
 
 def test_canonical_json_sorts_keys_and_refuses_non_finite():
@@ -114,4 +114,4 @@ def test_the_document_slot_carries_the_reading_verbatim():
     store = _Store()
     payload = {"ete": [[None, 0.24]], "engine": "calc_ete"}
     out = _record(store, payload)
-    assert json.loads(store.rows[out["claim_cid"]]["document"])["engine"] == "calc_ete"
+    assert json.loads(store.entries[out["claim_cid"]]["document"])["engine"] == "calc_ete"

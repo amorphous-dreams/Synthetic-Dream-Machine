@@ -48,15 +48,15 @@ def _records(content_dir: str) -> list[dict]:
     from content_io import ContentStore
 
     store = ContentStore(content_dir)
-    rows: list[dict] = []
+    entries: list[dict] = []
     offset = 0
     while True:
         page = store.scan(offset=offset, limit=256)
-        rows.extend(page.get("records") or [])
+        entries.extend(page.get("records") or [])
         if page.get("next") is None:
             break
         offset = page["next"]
-    return rows
+    return entries
 
 
 def _root_for(source_file: str) -> str:
@@ -84,8 +84,8 @@ def backfill(sensorium: str) -> dict:
                 "note": "no admitted static ordering declared"}
 
     groups: dict[str, list[tuple[int, str, str]]] = {}
-    for row in _records(paths.content):
-        meta = row.get("metadata") or {}
+    for entry in _records(paths.content):
+        meta = entry.get("metadata") or {}
         source_file = meta.get("source_file")
         turn_key = meta.get("lar_turn_key")
         if not isinstance(source_file, str) or not isinstance(turn_key, str):
@@ -97,14 +97,14 @@ def backfill(sensorium: str) -> dict:
             chunk = int(meta.get("chunk_index", 0))
         except (TypeError, ValueError):
             raise SystemExit(f"corpus_worldline: invalid chunk_index for {source_file!r}")
-        groups.setdefault(source_file, []).append((chunk, turn_key, str(row.get("cid") or "")))
+        groups.setdefault(source_file, []).append((chunk, turn_key, str(entry.get("cid") or "")))
 
     store = WorldlineStore(paths.worldline)
     edges = records = containment_edges = 0
     try:
-        for source_file, rows in sorted(groups.items()):
-            rows.sort(key=lambda row: (row[0], row[2]))
-            chunks = [row[0] for row in rows]
+        for source_file, entries in sorted(groups.items()):
+            entries.sort(key=lambda entry: (entry[0], entry[2]))
+            chunks = [entry[0] for entry in entries]
             if len(chunks) != len(set(chunks)):
                 raise SystemExit(
                     f"corpus_worldline: {source_file!r} carries duplicate chunk_index values; "
@@ -112,7 +112,7 @@ def backfill(sensorium: str) -> dict:
                 )
             root = _root_for(source_file)
             prev = root
-            for tick, (_chunk, turn_key, _cid) in enumerate(rows, start=1):
+            for tick, (_chunk, turn_key, _cid) in enumerate(entries, start=1):
                 result = store.linear(prev, turn_key, tick, basis="declared:in-file")
                 edges += int(bool(result.get("added")))
                 records += 1

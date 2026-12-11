@@ -34,7 +34,7 @@
  *
  * The listing names EVERY root its seat holds. `bag=` lists that one bag's records; `recipe=<slug>` lists the
  * roots the wiki's whole stack resolves, as `lares get title=… recipe=<slug>` reads them (a tombstone in the working layer
- * shadows canon, so a carrier the wiki removed lists nowhere), each row naming the bag that answered.
+ * shadows canon, so a carrier the wiki removed lists nowhere), each entry naming the bag that answered.
  *
  * Slugs ride bare (`sdm`, `lares`). Exit classes: a conflict exits `conflict`; an island refusal `verb-error`;
  * a missing or doubled container exits `no-container` (2);
@@ -995,7 +995,7 @@ export function offerPlan(args: ParsedArgs): { readonly verb: "offer-make" | "of
   return { verb: "offer-make", args: { bag, titles } };
 }
 
-type OfferRow = { cid: string; bag: string; offerer: string; carried: boolean; fresher: boolean; records: Array<{ title: string; freshness: string }> };
+type OfferEntry = { cid: string; bag: string; offerer: string; carried: boolean; fresher: boolean; records: Array<{ title: string; freshness: string }> };
 
 /** A daemon offer verb refused: the code, the message and the named refusal its answer carried. */
 class OfferVerbRefused extends Error {
@@ -1037,7 +1037,7 @@ async function memeOffer(args: ParsedArgs): Promise<number> {
         return;
       }
       if (plan.verb === "offer-list") {
-        const offers = (out["offers"] as OfferRow[]) ?? [];
+        const offers = (out["offers"] as OfferEntry[]) ?? [];
         if (offers.length === 0) console.log("offer show: no open offer on this Nexus's table");
         for (const o of offers) {
           console.log(`${o.cid}  ${o.bag}  offerer ${short(o.offerer)}${o.carried ? "  (carried)" : ""}${o.fresher ? "  ⚠ canon is fresher" : ""}`);
@@ -1048,7 +1048,7 @@ async function memeOffer(args: ParsedArgs): Promise<number> {
       if (plan.verb === "offer-show") {
         console.log(`offer ${out["cid"]} → ${out["bag"]}${out["carried"] ? " (carried)" : ""}`);
         for (const d of (out["diffs"] as Array<{ title: string; fields: Array<{ field: string; canon: string | null; offered: string | null }> }>) ?? []) {
-          const rec = ((out["records"] as OfferRow["records"]) ?? []).find((r) => r.title === d.title);
+          const rec = ((out["records"] as OfferEntry["records"]) ?? []).find((r) => r.title === d.title);
           console.log(`  ${d.title}  ${rec?.freshness === "canon-is-fresher" ? "⚠ canon is fresher" : rec?.freshness ?? ""}`);
           for (const f of d.fields) console.log(`    ${f.field}: ${f.canon === null ? "(absent)" : JSON.stringify(f.canon.slice(0, 80))} → ${f.offered === null ? "(absent)" : JSON.stringify(f.offered.slice(0, 80))}`);
         }

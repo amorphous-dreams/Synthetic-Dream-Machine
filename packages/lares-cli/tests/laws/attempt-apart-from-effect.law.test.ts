@@ -3,7 +3,7 @@
  * fresh request id while the effect key stays stable for the same effect, so a retried act never
  * doubles its effect and two different effects never share a key. The per-verb table names the
  * fields that count toward an effect; the live verb tables (ACTION_VERBS, isTransferVerb, isBagVerb)
- * check that every action verb owns a row. `runVerb` stands mocked at the options boundary, so no
+ * check that every action verb owns an entry. `runVerb` stands mocked at the options boundary, so no
  * daemon, socket, or clock takes part; the `--change-id` nonce rides in as a field like any other.
  *
  * Law: lar:///ha.ka.ba/lares/docs/pono/cli-test-laws#/the-laws
@@ -87,7 +87,7 @@ const retryHolds = (a: { requestId: string; effectKey: string }, b: { requestId:
   a.requestId !== b.requestId && a.effectKey === b.effectKey && a.requestId !== a.effectKey && a.effectKey.length > 0;
 
 describe("L7 · live tables name the verbs this law tabulates", () => {
-  plain("every action verb the act door serves owns a row, and a row names a live verb", () => {
+  plain("every action verb the act door serves owns an entry, and an entry names a live verb", () => {
     const served = ACTION_VERBS.filter((v) => !NOT_THIS_DOOR.has(v));
     expect([...served].sort()).toEqual([...verbs].sort());
     for (const v of verbs) expect(isTransferVerb(v) || isBagVerb(v) || v === "CREATE" || v === "LOAD").toBe(true);

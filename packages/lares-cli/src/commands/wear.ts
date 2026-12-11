@@ -7,7 +7,7 @@
  * wears N; a bare `wear` dials alone and lets the vessel mount its own face. A vessel holding no key and no pūlama refuses
  * `custody-locked`: no route opens a vessel here.
  *
- * A wear that lands replays the share landing (`share-apply`): a grant's rows carried for the face now worn
+ * A wear that lands replays the share landing (`share-apply`): a grant's entries carried for the face now worn
  * lift into its own catalog half, the face already worn among them (its mount stood before the grant landed), and the wear
  * names what moved and what still waits on a shut face.
  *
@@ -186,7 +186,7 @@ export async function wearOpenFace(args: ParsedArgs, face: number, verb: string)
     return refuse(reason, typeof a["errorMessage"] === "string" ? a["errorMessage"] : `the wear refused (${reason})`, a);
   }
   if (typeof a["switchRefused"] === "string") return refuse("wear-refused", wearLine(a), a);
-  // A WEAR REPLAYS THE SHARE LANDING (sealed-store#/the-share-config): the rows a grant carried for the face
+  // A WEAR REPLAYS THE SHARE LANDING (sealed-store#/the-share-config): the entries a grant carried for the face
   // now worn lift into its own catalog half, and a grant that waited on a face this vessel now holds lit lands. A wear onto
   // the face already worn remounts nothing, so this replay alone reaches a grant landed since that face's mount. A replay over
   // a landed share moves nothing.

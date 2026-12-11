@@ -133,7 +133,7 @@ export interface SpiritEdges {
 
 /**
  * A session's spirit feed: the run the spawns fork from, each placed spirit's edges, and the agent ids of
- * spirits whose transcript stands but whose launch row the main transcript lacks (no edges ride for them).
+ * spirits whose transcript stands but whose launch entry the main transcript lacks (no edges ride for them).
  */
 export interface SpiritFeed {
   readonly run: string;
@@ -668,7 +668,7 @@ export function worldlineVerbCap(): CapModule {
           for (const handle of [a, b]) {
             const agent = feed?.unplaced.find((id) => handle === `${feed.run}.${id}`);
             if (agent) {
-              throw new Error(`worldline-compare: ${handle} stands unplaced — its spirit transcript exists, but the main transcript holds no launch row for agent ${agent}, so the feed carries no edges for it (compare a placed spirit, or capture the session that launched it)`);
+              throw new Error(`worldline-compare: ${handle} stands unplaced — its spirit transcript exists, but the main transcript holds no launch entry for agent ${agent}, so the feed carries no edges for it (compare a placed spirit, or capture the session that launched it)`);
             }
           }
           const opens = (feed?.spirits ?? []).flatMap((s) => [s.spawn, ...s.handbacks, ...s.messages]);

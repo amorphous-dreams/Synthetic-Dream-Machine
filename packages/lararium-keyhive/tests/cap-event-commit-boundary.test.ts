@@ -18,9 +18,9 @@ import type { EventRecord, EventStore } from "../src/event-store.js";
 const seedOf = (n: number): Uint8Array => new Uint8Array(32).fill(n);
 const b64 = (s: string): Uint8Array => new Uint8Array(Buffer.from(s, "base64"));
 
-function recordingStore(): EventStore & { rows: EventRecord[] } {
-  const rows: EventRecord[] = [];
-  return { rows, put: async (rec) => { rows.push(rec); }, list: async () => rows };
+function recordingStore(): EventStore & { entries: EventRecord[] } {
+  const entries: EventRecord[] = [];
+  return { entries, put: async (rec) => { entries.push(rec); }, list: async () => entries };
 }
 
 /** A founder standing a face, the crossing it packs for a joinee, and the joinee stood to take it. */
@@ -41,7 +41,7 @@ async function crossing() {
   const kh = new KeyhiveProvider();
   await kh.init({ seed: laptopSeed, eventStore: store });
   await kh.receiveContactCard(new TextEncoder().encode(out.grant.founderCard));
-  const before = store.rows.length;
+  const before = store.entries.length;
   return { kh, store, before, group: pg.groupId, events: out.grant.capEvents.map(b64), dispose: async () => { await kh.dispose(); await phone.dispose(); } };
 }
 
@@ -51,7 +51,7 @@ describe("absorbCapEvents asks the reading's guard at the boundary", () => {
     try {
       await expect(absorbCapEvents(c.kh, c.store, c.events, { admit: () => false })).rejects.toThrow(/overtaken/);
       expect(await c.kh.knowsAgent(c.group), "Keyhive took no membership").toBe(false);
-      expect(c.store.rows.length, "no crossing row persisted").toBe(c.before);
+      expect(c.store.entries.length, "no crossing entry persisted").toBe(c.before);
     } finally { await c.dispose(); }
   });
 

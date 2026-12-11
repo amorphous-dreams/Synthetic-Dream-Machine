@@ -37,7 +37,7 @@ re-resolving the target on every render pass, kept fresh by subscription. `aka` 
 pole: it PINS the target, and rendering follows the target's own kind — a citation for a reference
 meme, a frozen image for a content meme. Neither mirrors the other: `kahea` carries
 `propagation:push-forward` against `aka`'s `propagation:none`, and each names its own sigil, its own
-family-contract row, its own English weave name (`transclude` for `kahea`, `pin` for `aka`).
+family-contract line, its own English weave name (`transclude` for `kahea`, `pin` for `aka`).
 
 <<~/ahu>>
 
@@ -153,6 +153,6 @@ canonical-roles = []   # held — transclusion role vocab deferred with the pono
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;5IxF7z5MZiciQtx67IihCUCzCR5LmQne2UHhlIfwJ4I`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;J5eH7rc5_5oIYiVnBeKVnp3uRASitq2Wxa1n2NpSaII`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -72,7 +72,7 @@ describe("the face proof's custody rows and signing doors", () => {
     const moved = Uint8Array.from(IMAGE); moved[0]! ^= 1;
     expect(verifies(scope.faceKey, moved, signature)).toBe(false);
     // cold: a hot read of the row refuses; it opens per act alone
-    await expect(c.holder.readRecord("identity", file)).rejects.toThrow(/cold rows require openColdRecord/);
+    await expect(c.holder.readRecord("identity", file)).rejects.toThrow(/cold records require openColdRecord/);
   });
 
   test("K2 — the vessel face key rests sealed and hot; the door signs under the key it holds and no other", async () => {
@@ -162,10 +162,10 @@ describe("the face proof's custody rows and signing doors", () => {
     await storeFaceProofKey(scope, FACE_SECRET, 0);
     await storeVesselFaceKey(0, scope, VESSEL_SECRET);
     const face = findFace(readFaceIndexSync(c.homes.identity), { ordinal: 0 })!;
-    for (const [file, row, keyClass] of [[files[0]!, "face-proof-key", "seed"], [files[1]!, "vessel-face-key", "device-minted"]] as const) {
+    for (const [file, record, keyClass] of [[files[0]!, "face-proof-key", "seed"], [files[1]!, "vessel-face-key", "device-minted"]] as const) {
       await expect(writeFaceCarrier({
         io: c.io, key: mintFck(), treePath: faceTreePath(c.homes.identity, face.fcid),
-        carrier: faceCarrierFor(c.homes, face.fcid, file, { row, keyClass }), plaintext: secretOf(200),
+        carrier: faceCarrierFor(c.homes, face.fcid, file, { record, keyClass }), plaintext: secretOf(200),
       })).rejects.toThrow(TreeKeyRefusal);
     }
     files.forEach((f, i) => {
@@ -186,9 +186,9 @@ describe("the face proof's custody rows and signing doors", () => {
     const rowOf = (file: string) => carrierTable().find((r) => r.home === "identity" && r.match.test(`faces/${"ab".repeat(16)}/${file}`));
     const face = rowOf(faceProofKeyFile(4, scope.nexus))!;
     const vessel = rowOf(vesselFaceKeyFile(4, scope))!;
-    expect([face.row, face.custody, face.keyClass]).toEqual(["face-proof-key", "face-cold", "seed"]);
+    expect([face.record, face.custody, face.keyClass]).toEqual(["face-proof-key", "face-cold", "seed"]);
     expect(face.face(face.match.exec(`faces/${"ab".repeat(16)}/${faceProofKeyFile(4, scope.nexus)}`)!)).toBe(4);
-    expect([vessel.row, vessel.custody, vessel.keyClass]).toEqual(["vessel-face-key", "face-hot", "device-minted"]);
+    expect([vessel.record, vessel.custody, vessel.keyClass]).toEqual(["vessel-face-key", "face-hot", "device-minted"]);
     expect(vessel.face(vessel.match.exec(`faces/${"ab".repeat(16)}/${vesselFaceKeyFile(4, scope)}`)!)).toBe(4);
     expect(FACE_PROOF_CUSTODY_RECORDS.map((r) => [r.row, r.custody])).toEqual([["face-proof-key", "cold"], ["vessel-face-key", "hot"]]);
   });

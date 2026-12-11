@@ -3,9 +3,9 @@ type: text/plain
 caption: Floor seams
 
 # THE SEAM TABLE the `floor-owes` filter folds (research/corpus-seams). Grammar: packages/lararium-tw5/src/floor-owes.ts.
-# A lane's touched paths map to seams by MOVES rows; each seam hit owes its GUARDS. A path no row places REFUSES the ticket,
-# so the map grows by refusal, never by memory. Override a row by editing this record in the working layer.
-# MOVES rows come from a static read of the tree; GUARDS rows name what no import shows and stand as leads until a red
+# A lane's touched paths map to seams by MOVES entries; each seam hit owes its GUARDS. A path no entry places REFUSES the ticket,
+# so the map grows by refusal, never by memory. Override an entry by editing this record in the working layer.
+# MOVES entries come from a static read of the tree; GUARDS entries name what no import shows and stand as leads until a red
 # proves or moves them.
 
 HUB 40
@@ -39,8 +39,8 @@ MOVES projector-base-pin n disk-projector* disk-projector/* disk-capture* heads-
 MOVES projector-base-pin m projection-* mirror-paths* pinned-doc* override-base*
 MOVES projector-base-pin t tw5-projection* landed-ledger* wave-landing* override-bases*
 MOVES projector-base-pin c seed-mirrors* commands/refresh*
-GUARDS projector-base-pin e2e carrier-roundtrip corpus-feed nonmeme-parity minted-canon-projection meme-orphan-walk promotion-publish-diff wikis-ingest-back ingest-quiescence dogfood-memory-restand
-GUARDS projector-base-pin path packages/lares-cli/tests/ingest-settles-every-row.test.ts packages/lares-cli/tests/shore-*.test.ts
+GUARDS projector-base-pin e2e carrier-roundtrip corpus-feed nonmeme-parity minted-canon-projection meme-orphan-walk promotion-publish-diff wikis-ingest-back ingest-quiescence catfood-memory-restand
+GUARDS projector-base-pin path packages/lares-cli/tests/ingest-settles-every-entry.test.ts packages/lares-cli/tests/shore-*.test.ts
 
 SEAM ingest-gate
 MOVES ingest-gate n ingest-scan* guest-import*
@@ -49,7 +49,7 @@ MOVES ingest-gate c ingest-core* commands/ingest* commands/import* seal-import*
 MOVES ingest-gate m ingest-wave-budget*
 MOVES ingest-gate k ingest-tolerant*
 GUARDS ingest-gate e2e ingest-quiescence wikis-ingest-back watcher-cut-c corpus-feed carrier-roundtrip smoke load-tw5-filetypes
-GUARDS ingest-gate path packages/lares-cli/tests/ingest-settles-every-row.test.ts
+GUARDS ingest-gate path packages/lares-cli/tests/ingest-settles-every-entry.test.ts
 
 SEAM disk-shore
 MOVES disk-shore n shore-verb*
@@ -126,7 +126,7 @@ SEAM cli-door-table whole=packages/lares-cli
 MOVES cli-door-table c commands/house-answers* verb-table* verb-call* jalan* verb-result* parse-args* command-help* problems* store-door* render* target-option* face-option* reality-tunnel/**
 MOVES cli-door-table path packages/lares-cli/bin/**
 MOVES cli-door-table n store-door-registry* store-door-verbs* routing-arg*
-MOVES cli-door-table t dials* affordance-read* affordance-rows* filters/afford* modules/afford-face*
+MOVES cli-door-table t dials* affordance-read* affordance-lines* filters/afford* modules/afford-face*
 GUARDS cli-door-table e2e tiddler-door realm-select mcp-seat-binds-the-hearth
 GUARDS cli-door-table witness law-mutants-witness
 GUARDS cli-door-table path packages/lares-cli/tests/house-answers.test.ts
@@ -200,7 +200,7 @@ SEAM recovery-keep-backup
 MOVES recovery-keep-backup m recovery-* slip39* shamir-gf256* cold-key-card* keep-seat* custodian-card*
 MOVES recovery-keep-backup n recovery-* recard-arms* face-bundle-cut* face-bundle-restore*
 MOVES recovery-keep-backup c keep-* rite-keep* rite-keep-host* rite-kukulu* cold-card-readback* commands/rite*
-GUARDS recovery-keep-backup e2e leaf-sibling-sync dogfood-memory-restand
+GUARDS recovery-keep-backup e2e leaf-sibling-sync catfood-memory-restand
 GUARDS recovery-keep-backup tool house-keep keep-cold vault-backup-door vault-restore-door
 
 SEAM ward-cosign
@@ -231,7 +231,7 @@ MOVES swarm-spirit-floor-queue c commands/spirit* commands/lei* spirit-words* fl
 GUARDS swarm-spirit-floor-queue path packages/lararium-tw5/tests/floor-owes.test.ts packages/lararium-tw5/tests/floor-core.test.ts packages/lararium-tw5/tests/floor-ledger.test.ts packages/lararium-tw5/tests/flowstate-dials.test.ts packages/lararium-tw5/tests/flowstate-gauges.test.ts packages/lararium-tw5/tests/floor-judge-grant.test.ts packages/lares-cli/tests/floor-gate.test.ts
 
 SEAM memory-stage
-MOVES memory-stage t memory-aftermath* memory-profile* memory-kinds* memory-pins* memory-witness* filters/memory-stage* lane-course-row* memory-burn-gate* native-navigator* memory-close-fold*
+MOVES memory-stage t memory-aftermath* memory-profile* memory-kinds* memory-pins* memory-witness* filters/memory-stage* lane-course-entry* memory-burn-gate* native-navigator* memory-close-fold*
 MOVES memory-stage n memory-ash*
 MOVES memory-stage m stage-roots*
 MOVES memory-stage c commands/memory
@@ -272,7 +272,7 @@ MOVES floor-ci-tools path tools/** .github/** .githooks/** scripts/** deploy/** 
 MOVES floor-ci-tools path .claude/** .codex/** .mcp.json .gitattributes .playwright/** .vscode/**
 MOVES floor-ci-tools path packages/lares-cli/.claude-plugin/** packages/*/probes/** packages/lararium-mesh/scripts/** packages/lararium-node/scripts/** packages/lararium-node/debug-arrows.mts
 
-# ── seated by basename: source the seam rows above left unplaced; each row a lead, moved by the first red that proves it wrong ──
+# ── seated by basename: source the seam entries above left unplaced; each entry a lead, moved by the first red that proves it wrong ──
 MOVES sensorium-capture-recall m sensorium-* capture-* capture/** worldline* *coupling* mesh-couple* mesh-palace* cmi-significance* te-hodge* rank-te* bures-metric* change-point* spectral-keel* subspace-track* temporal-rigidity* numerics* null-harness* synthetic-drift* signed-innovation* independence-reading* clock-recovery* ffz-* crystallization* partition-monitor* persistence-keel* rank-consensus* stream-adapter* text-stream-adapter* who-sensory-shore* memory-section* iris* aperture-selector* arl-dial* commit-dial* conviction-dial* wave-crest* nalu/** reaction-graph* mu-void* purple-minter*
 MOVES sensorium-capture-recall n sensorium* capture/** embed-cap* graph-cap* kg-cap* search-cap* memetic-wikitext-sensorium* lares-query*
 MOVES sensorium-capture-recall t filters/wikisense* modules/wiki-sense-indexer* wiki-sense-* wiki-sensorium-cap* memetic-wikitext-sensorium* worldline-read-vm* wiki-coherence-projection* wiki-corpus-reader* form-layer/** tw5-docs-library*

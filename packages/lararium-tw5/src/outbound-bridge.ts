@@ -7,7 +7,7 @@
  *      save, a rename or a cancel; the adaptor takes the draft, its target and a rename's source, consumes
  *      registers the act's writes through the shore's one drain, and starts it inside this handler, in the
  *      turn of the dispatch. The titles it took are skipped below.
- *   2. Every other title is a hand or foam. A change equal to the title's row (the value the last wave landed,
+ *   2. Every other title is a hand or foam. A change equal to the title's entry (the value the last wave landed,
  *      or the wiki's value when the shore started) is foam, and a foam notification for a title that already
  *      holds a hand (marked, or sent and not yet landed) is never skipped: the title re-marks, so the flush
  *      reads the title's state at flush even when that state has returned to the landed value. Any other
@@ -38,9 +38,9 @@ export function bridgeWikiToAdaptor(tw5: TW5Engine, adaptor: IslandAdaptor): () 
       if (reactions.get(title) === task) reactions.delete(title);
     });
   };
-  // NO HOLD, NO CHECKPOINT GATE. The shore stands one row per synced title when it starts (`IslandAdaptor.start`, TW5's
+  // NO HOLD, NO CHECKPOINT GATE. The shore stands one entry per synced title when it starts (`IslandAdaptor.start`, TW5's
   // `Syncer.readTiddlerInfo`), so a boot write TW5 tells after the bridge stands (a status title, the story, a startup action's
-  // creation) and every mount wave that lands read as foam here; only a title that moved past its row is a hand.
+  // creation) and every mount wave that lands read as foam here; only a title that moved past its entry is a hand.
   const onChange = (changes: WikiChanges): void => {
     const dispatch = changes ?? {};
     const consumed = adaptor.handleChangeDispatch(dispatch);

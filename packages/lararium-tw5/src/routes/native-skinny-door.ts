@@ -78,13 +78,13 @@ function isSlotChild(fields: TiddlerFields | undefined): boolean {
  * objects passes through untouched — stock answers an error as stock does.
  */
 export function fattenChildren(body: string, read: (title: string) => TiddlerFields | undefined): string {
-  let rows: unknown;
-  try { rows = JSON.parse(body); } catch { return body; }
-  if (!Array.isArray(rows)) return body;
+  let entries: unknown;
+  try { entries = JSON.parse(body); } catch { return body; }
+  if (!Array.isArray(entries)) return body;
   let moved = false;
-  for (const row of rows) {
-    if (!row || typeof row !== "object" || Array.isArray(row)) continue;
-    const entry = row as Record<string, unknown>;
+  for (const item of entries) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const entry = item as Record<string, unknown>;
     if (typeof entry["title"] !== "string" || entry["text"] !== undefined) continue;
     const fields = read(entry["title"]);
     if (!isSlotChild(fields)) continue;
@@ -93,7 +93,7 @@ export function fattenChildren(body: string, read: (title: string) => TiddlerFie
     entry["text"] = text;
     moved = true;
   }
-  return moved ? JSON.stringify(rows) : body;
+  return moved ? JSON.stringify(entries) : body;
 }
 
 export function handler(request: unknown, response: unknown, state: SkinnyState): void {

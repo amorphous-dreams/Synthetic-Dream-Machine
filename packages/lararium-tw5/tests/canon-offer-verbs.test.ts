@@ -24,16 +24,16 @@ import { seatedCharter } from "../../lararium-mesh/tests/charter-fixture.js";
 import { makeOfferMakeReactor, makeOfferListReactor, makeOfferShowReactor, type CanonOfferVerbOptions } from "../src/canon-offer-verbs.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import { strangerHand } from "../../lararium-mesh/tests/kahu-reach-fixture.js";
-import { pagePlaneRows } from "../src/read-gradient.js";
+import { pagePlaneEntries } from "../src/read-gradient.js";
 
-test("plane rows bound empty and many answers with a checked continuation", () => {
-  expect(pagePlaneRows([])).toEqual({ rows: [], count: 0, next: null });
-  const rows = Array.from({ length: 33 }, (_, i) => ({ cid: String(i) }));
-  const first = pagePlaneRows(rows);
-  expect(first).toMatchObject({ count: 33, rows: rows.slice(0, 32) });
+test("plane entries bound empty and many answers with a checked continuation", () => {
+  expect(pagePlaneEntries([])).toEqual({ entries: [], count: 0, next: null });
+  const entries = Array.from({ length: 33 }, (_, i) => ({ cid: String(i) }));
+  const first = pagePlaneEntries(entries);
+  expect(first).toMatchObject({ count: 33, entries: entries.slice(0, 32) });
   expect(first.next).toBeTruthy();
-  expect(pagePlaneRows(rows, first.next)).toMatchObject({ rows: rows.slice(32), count: 33, next: null });
-  expect(() => pagePlaneRows(rows.slice(1), first.next)).toThrow(/plane-cursor-stale/);
+  expect(pagePlaneEntries(entries, first.next)).toMatchObject({ entries: entries.slice(32), count: 33, next: null });
+  expect(() => pagePlaneEntries(entries.slice(1), first.next)).toThrow(/plane-cursor-stale/);
 });
 
 const LARES = bagUri("lares");

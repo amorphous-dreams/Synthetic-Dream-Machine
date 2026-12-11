@@ -260,7 +260,7 @@ The operator asked (2026-08-16, quote license): //"Does this read 'no global now
 
 !! Pattern-integrity rhymes the house already carries
 
-Each row names what the house built, how it rhymes with the lease, and where it BREAKS against it.
+Each line names what the house built, how it rhymes with the lease, and where it BREAKS against it.
 
 | the rhyme | what it does | rhymes with the lease | breaks against it |
 |---|---|---|---|
@@ -270,7 +270,7 @@ Each row names what the house built, how it rhymes with the lease, and where it 
 | ''the realm registration `expiry`'' (`realm-bag.ts:114-142`, `:348-352`) | a lease in ROLLS; past it the WRITE side lapses and ''the read side never moves'' | the PIN-shaped `expiry` the charge asks about: an `expiry` field that survives by changing its UNIT, not by leaving | nowhere. And it fails OPEN — a reader naming no pace //"cannot judge, so it never narrows"// — the opposite polarity to the pointer's `nowMs >= expiry` fail-closed-on-a-local-clock |
 | ''the wiki shore's landed ledger'' (`outbound-bridge.mem` `#/the-shore-law`, `#/back-parity`; `landed-ledger.ts`) | an inbound apply MUST NOT re-save; the shore compares what a title holds against the value the last wave landed there, and a hand leaves with the bag and heads it built on | the same instinct the lease runs on: a ''recorded fact'' beats an ambient mode. The foam test reads no flag, no count and no clock, and the base a hand carries names a causal frontier (the bag's heads) that the store alone advances | the ledger orders nothing: it answers //does this title hold what landed//, never //which came later//, so it stands beside the lease and takes no verdict from it. It lives in memory, one per shore, and a stopped shore clears it |
 
-''The shape the rows share.'' The first four put a ''monotone quantity someone else drives'' under the verdict, and each either counts in a logical unit or NAMES the wall reading as a floor; the fifth reads content and a causal frontier, and asks no clock. The oracle pointer sits alone among them in gating a verdict on an un-named local clock.
+''The shape the lines share.'' The first four put a ''monotone quantity someone else drives'' under the verdict, and each either counts in a logical unit or NAMES the wall reading as a floor; the fifth reads content and a causal frontier, and asks no clock. The oracle pointer sits alone among them in gating a verdict on an un-named local clock.
 
 <<~/ahu>>
 
@@ -346,6 +346,6 @@ All in `packages/lararium-mesh/tests/oracle-substrate.test.ts`, added by `e2da72
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;SkuZiP9GcnGpHrCCwAvfuWGE8FRkauAAWfmYJEVnWqs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;tvBvdKURhG5bdMSC1Ar6dQOAB_BFUo6ZrSV00TxDiMM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -13,7 +13,7 @@
  *     glamour and NO announce) and adopts the wiki's working slot (`wikis/<slug>/working`) onto it: that vessel's roster and
  *     its readers of the layer stay ONE list. The vessel's ledger names the Document (`noteWorkingLayerKey`).
  *   · STAND (`standWorkingLayer`): a wiki's first stand under a face notes the derived realm and founds this vessel's key
- *     Document; every later stand finds both. A replay, reboot or retry lands nothing new: every row names its content.
+ *     Document; every later stand finds both. A replay, reboot or retry lands nothing new: every entry names its content.
  *   · ONE WORKING LAYER ON A VESSEL, AND THE SEAT DECIDES THE MOUNT (`seatedWorkingLayers`, `faceWorkingLayerRealm`): one vessel's
  *     ledger serves every face it holds and binds a slug to ONE realm, the cabal of the first face that stood the wiki. A
  *     face mounts the realm whose OWN key Document seats that face's hive (read on that Document, never on whichever
@@ -22,11 +22,11 @@
  *   · THE SEAT READS ITS HAND (`workingLayerWriterSeat`): `admin` writes the working layer, `read` reads it and writes `personal`.
  *   · ADMIT / REMOVE: a member face takes a Keyhive delegation on the key Document (`admin` writer, `read` reader); a removal
  *     rides Keyhive's convergent revoke. No lease, no epoch, no counter. A hard cut forks the realm.
- *   · THE ROSTER'S PROJECTION (`projectWorkingLayerRoster`): the ledger's seat rows mirror what the key Document answers on this
+ *   · THE ROSTER'S PROJECTION (`projectWorkingLayerRoster`): the ledger's seat entries mirror what the key Document answers on this
  *     replica, written by this function alone. Keyhive owns membership; a thread with no hive (the wire guard) reads the
- *     mirror and withholds where a row stands absent.
- *   · LAND (`landWorkingLayer`): the share door's one call per `kind: "wiki"` row: stand, seat each named face, revoke each face
- *     the roster seats that the row stopped naming, then project the roster.
+ *     mirror and withholds where an entry stands absent.
+ *   · LAND (`landWorkingLayer`): the share door's one call per `kind: "wiki"` entry: stand, seat each named face, revoke each face
+ *     the roster seats that the entry stopped naming, then project the roster.
  *
  * SCOPE: one vessel, one human's faces (2a). A face of ANOTHER operator (2b) joins once the realm's member consult answers for
  * a peer across operators (cabal-realm#/many-realms OWED: the root map nothing fills); `admitWorkingLayerFace` already takes any
@@ -207,7 +207,7 @@ export function workingLayerOwnership(ledger: LarDoc | undefined | null, slug: s
 }
 
 /**
- * RETIRE a face's working layer of `slug` (`lares wiki retire`, the owner face's hand): the ledger's rows binding the slug to the
+ * RETIRE a face's working layer of `slug` (`lares wiki retire`, the owner face's hand): the ledger's entries binding the slug to the
  * face's OWN cabal (the binding, its key Documents, its seats) leave, so a later stand by any face founds afresh and none meets
  * `working-layer-slug-bound` (the face's hive forgets the working slot's Document through `wikiShellPorts`' `forget`). A slug the ledger binds under another face's
  * realm refuses `working-layer-slug-bound` and drops nothing: only the owner retires its working layer. The key Document's capability
@@ -261,12 +261,12 @@ export async function workingLayerWriterSeat(provider: KeyhiveProvider, ledger: 
 }
 
 /**
- * PROJECT THE ROSTER: for each candidate face (its PersonaGroup → the agent this hive knows it by), the seat row stands where
+ * PROJECT THE ROSTER: for each candidate face (its PersonaGroup → the agent this hive knows it by), the seat entry stands where
  * the realm's key Document seats the agent on this replica, and leaves where it does not. Keyhive answers; the ledger mirrors
  * it. The reading asks the key Document the ledger names that seats this hive, else (a replica that adopted the key and
- * noted no row of it) the Document the hive maps the slot to. Rows whose face no candidate names read again through the
+ * noted no entry of it) the Document the hive maps the slot to. Entries whose face no candidate names read again through the
  * agent they carry. Returns the faces the projection holds. On the owner's replica (`notesRemovals`) a seat the ledger held that
- * the Document holds nowhere now leaves ONE removal row beside its dropped seat row (the rest seals for the roster).
+ * the Document holds nowhere now leaves ONE removal entry beside its dropped seat entry (the rest seals for the roster).
  */
 export async function projectWorkingLayerRoster(
   provider: KeyhiveProvider, ledger: LedgerDoc, realmId: string, slug: string, candidates: ReadonlyMap<string, string> = new Map(),
@@ -286,7 +286,7 @@ export async function projectWorkingLayerRoster(
     const seated = rosterDoc !== null && await provider.seatedInDoc(agentHex, rosterDoc);
     if (seated) { held.push(face); ledger.change((d) => noteWorkingLayerSeat(d, realmId, slug, face, agentHex)); }
     else if (opts.notesRemovals === true && noted.has(face)) {
-      // A SEAT THE LEDGER HELD LEFT: its row drops, and ONE removal row names the act the working layer's content-key roll answers
+      // A SEAT THE LEDGER HELD LEFT: its entry drops, and ONE removal entry names the act the working layer's content-key roll answers
       // (the rest seals for the roster), so a revoke always rotates the working layer's key.
       const was = noted.get(face)!;
       ledger.change((d) => { dropWorkingLayerSeat(d, realmId, slug, face); noteWorkingLayerRemoval(d, realmId, slug, face, was); });
@@ -299,7 +299,7 @@ export async function projectWorkingLayerRoster(
 /** One member face as the land reads it: its PersonaGroup, its Keyhive agent id on the owner's provider, and its access. */
 export interface WorkingLayerMember { readonly face: string; readonly agentHex: string; readonly access: "read" | "write" }
 
-/** The ports one `kind: "wiki"` row's landing reaches. */
+/** The ports one `kind: "wiki"` entry's landing reaches. */
 export interface LandWorkingLayerPorts {
   /** The owner face's provider: it stands the realm and seats each member. */
   readonly provider: KeyhiveProvider;
@@ -324,7 +324,7 @@ export interface LandedWorkingLayer {
   readonly founded: boolean; readonly members: number;
   /** How many members this landing seated that the roster did not already hold: a replay seats none. */
   readonly seated: number;
-  /** The faces a row stopped naming, whose seats this landing revoked. */
+  /** The faces an entry stopped naming, whose seats this landing revoked. */
   readonly removed: readonly string[];
   /**
    * Each member the roster already seated whose hand-over refused this landing, by face, with the refusal and its cure as the
@@ -334,36 +334,36 @@ export interface LandedWorkingLayer {
 }
 
 /**
- * LAND one wiki row: stand the wiki's realm, seat each member face, revoke each face the roster seats that the row now leaves
+ * LAND one wiki entry: stand the wiki's realm, seat each member face, revoke each face the roster seats that the entry now leaves
  * unnamed (Keyhive's convergent revoke), then project the roster into the ledger. A replay lands nothing new.
  */
 export async function landWorkingLayer(
-  row: { readonly slug: string; readonly workspace?: string },
+  entry: { readonly slug: string; readonly workspace?: string },
   members: readonly WorkingLayerMember[],
   ports: LandWorkingLayerPorts,
 ): Promise<LandedWorkingLayer> {
-  requireWorkingLayerShareable({ slug: row.slug, ...(ports.checkoutSourced !== undefined ? { checkoutSourced: ports.checkoutSourced } : {}), ...(row.workspace !== undefined ? { workspace: row.workspace } : {}) });
-  const { realmId, founded, keyDoc } = await standWorkingLayer(ports.provider, ports.ledger, row.slug, ports.ownerFace);
+  requireWorkingLayerShareable({ slug: entry.slug, ...(ports.checkoutSourced !== undefined ? { checkoutSourced: ports.checkoutSourced } : {}), ...(entry.workspace !== undefined ? { workspace: entry.workspace } : {}) });
+  const { realmId, founded, keyDoc } = await standWorkingLayer(ports.provider, ports.ledger, entry.slug, ports.ownerFace);
   const named = new Set(members.map((m) => m.face));
   const fresh: WorkingLayerMember[] = [];
-  for (const m of members) if (!(await workingLayerFaceHolds(ports.provider, row.slug, m.agentHex, m.access))) fresh.push(m);
+  for (const m of members) if (!(await workingLayerFaceHolds(ports.provider, entry.slug, m.agentHex, m.access))) fresh.push(m);
   // A FACE SEATED NOW READS THE PAST ONLY FROM A HOLDER OF THE KEY (u3): with none lit to hand it over, no seat moves.
   // A re-land reads the holder too: a seat a refused hand-over left lockbox-less takes its box at the next landing.
   const keyholder = ports.keyholder && members.length > 0 ? await ports.keyholder() : null;
   if (keyholder !== null && "cure" in keyholder && fresh.length > 0) {
-    throw new WorkingLayerRefusal("seat-needs-keyholder", `the working layer of "${row.slug}" already rests sealed, and no holder of its key stands lit to hand the new seat its lockbox; ${keyholder.cure}`);
+    throw new WorkingLayerRefusal("seat-needs-keyholder", `the working layer of "${entry.slug}" already rests sealed, and no holder of its key stands lit to hand the new seat its lockbox; ${keyholder.cure}`);
   }
   const removed: string[] = [];
-  for (const [face, agentHex] of workingLayerSeats(ports.ledger.doc(), realmId, row.slug)) {
+  for (const [face, agentHex] of workingLayerSeats(ports.ledger.doc(), realmId, entry.slug)) {
     if (face === ports.ownerFace || named.has(face)) continue;
     await removeWorkingLayerFace(ports.provider, keyDoc, agentHex);
     removed.push(face);
   }
   let seated = 0;
   const unhanded: { face: string; cause: string }[] = [];
-  for (const m of fresh) { await admitWorkingLayerFace(ports.provider, row.slug, m.agentHex, m.access); seated++; }
+  for (const m of fresh) { await admitWorkingLayerFace(ports.provider, entry.slug, m.agentHex, m.access); seated++; }
   const candidates = new Map<string, string>([[ports.ownerFace, await ports.provider.whoami()], ...members.map((m) => [m.face, m.agentHex] as [string, string])]);
-  await projectWorkingLayerRoster(ports.provider, ports.ledger, realmId, row.slug, candidates, { notesRemovals: true });
+  await projectWorkingLayerRoster(ports.provider, ports.ledger, realmId, entry.slug, candidates, { notesRemovals: true });
   // THE HAND-OVER: each face seated now takes the head's one chained box (its history declared shareable at the founding).
   if (keyholder !== null && !("cure" in keyholder)) {
     const freshHexes = new Set(fresh.map((m) => m.agentHex));
@@ -374,7 +374,7 @@ export async function landWorkingLayer(
       try { await keyholder.handOver(m.agentHex); } catch (err) { unhanded.push({ face: m.face, cause: err instanceof Error ? err.message : String(err) }); }
     }
   }
-  return { slug: row.slug, realmId, docUrl: realmWorkingLayerDocUrl(realmId, row.slug), founded, members: members.length, seated, removed: removed.sort(), unhanded };
+  return { slug: entry.slug, realmId, docUrl: realmWorkingLayerDocUrl(realmId, entry.slug), founded, members: members.length, seated, removed: removed.sort(), unhanded };
 }
 
 /**

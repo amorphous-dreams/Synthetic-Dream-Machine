@@ -1,7 +1,7 @@
 /**
  * EVERY TW5 TYPE RIDES AS A TIDDLER · A POINTER TIDDLER NAMES BYTES BY THEIR HASH.
  *
- * Two rows of lar:///ha.ka.ba/memory/course/all-tiddlers-meme-verb-retires, read through the tiddler door on the same
+ * Two entries of lar:///ha.ka.ba/memory/course/all-tiddlers-meme-verb-retires, read through the tiddler door on the same
  * booted engine and layered store the door's own suite stands (`bootTestWiki`, a `CompositeStore` of memory layers).
  *
  *   · ANY TW5 TYPE RIDES (step 5). One witness per content type TiddlyWiki registers a reading for: the record lands through
@@ -49,7 +49,7 @@ const b64 = (bytes: Uint8Array): string => Buffer.from(bytes).toString("base64")
 const BLOB = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0xff, 0x00, 0xfe, 0x01]);
 
 describe.skipIf(wikiSkip)(`every TW5 type rides as a tiddler through the door${skipNote}`, () => {
-  // One row per content type the engine registers a reading for. `text` rides as the engine holds it: words for a utf8
+  // One entry per content type the engine registers a reading for. `text` rides as the engine holds it: words for a utf8
   // type, base64 for a type the registry marks `base64`.
   const UTF8: ReadonlyArray<readonly [type: string, text: string]> = [
     ["text/vnd.tiddlywiki", "''bold'' words"],
@@ -104,7 +104,7 @@ describe.skipIf(wikiSkip)(`every TW5 type rides as a tiddler through the door${s
     expect((await r.render({ ...A, title: "Table" }, ctx()))["text"]).toContain("alpha");
   });
 
-  // One row per deserializer the engine ships: the source text, and a tiddler it yields.
+  // One entry per deserializer the engine ships: the source text, and a tiddler it yields.
   const DESERIALIZED: ReadonlyArray<readonly [type: string, source: string, title: string, text: string]> = [
     ["application/x-tiddler", "title: From Tid\ntype: text/plain\n\nbody of the tid", "From Tid", "body of the tid"],
     ["application/json", "[{\"title\":\"From Json\",\"type\":\"text/plain\",\"text\":\"body of the json\"}]", "From Json", "body of the json"],

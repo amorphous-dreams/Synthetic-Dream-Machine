@@ -1,7 +1,7 @@
 /**
  * surface-rig — the `lares surface` suites' one scratch house: a scratch LAR_ROOT (the shared fixture), its projections
  * and config homes, the doors the command reads (a named face, an in-memory or scratch Synced tree, a recorded launch),
- * a git runner under an empty global config, and a captured console. A workspace a share row names rests at
+ * a git runner under an empty global config, and a captured console. A workspace a share entry names rests at
  * `<scratch root>/workspaces/<name>`, as the house binds it.
  */
 import { mkdirSync, writeFileSync, chmodSync, mkdtempSync, rmSync, statSync } from "node:fs";

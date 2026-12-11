@@ -12,7 +12,7 @@ import { dialTitle } from "../src/flowstate-dials.js";
 
 const sha = "a".repeat(40);
 const MAP = [
-  "! The held-out map", "!! Waits a crest", "* not a row", "!! Held off, nearby",
+  "! The held-out map", "!! Waits a crest", "* not an entry", "!! Held off, nearby",
   "# [[lar:///ha.ka.ba/memory/forge/weave]] -> burns a thing",
   "# [[lar:///ha.ka.ba/memory/forge/herm-eyes]]",
   "# [[lar:///ha.ka.ba/memory/forge/kukulu-seed]]",
@@ -39,7 +39,7 @@ export function house() {
 const proposals = (h: ReturnType<typeof house>, kind: string) => [...h.store.keys()].filter((t) => t.startsWith(`${PROPOSAL}${kind}/`));
 
 describe("herm-eyes move 1: a free circle proposes the next Spirit", () => {
-  test("fewer seated Spirits than the reach dial proposes the first map row that stands unseated", () => {
+  test("fewer seated Spirits than the reach dial proposes the first map entry that stands unseated", () => {
     const h = house(); h.seat("weave");
     hermPass(h.wiki);
     expect(proposals(h, "summon")).toEqual([`${PROPOSAL}summon/herm-eyes`]);
@@ -123,9 +123,9 @@ describe("herm-eyes move 3: a beat marked question proposes an answer read from 
   });
 });
 
-describe("herm-eyes move 4: one gauge row per Spirit per cycle", () => {
+describe("herm-eyes move 4: one gauge entry per Spirit per cycle", () => {
   const beat = (h: ReturnType<typeof house>, pet: string, k: number) => h.rec(`${STREAMS}${pet}-${String(k).padStart(8, "0")}-b`, { stream: pet, note: `beat ${k}` });
-  test("each Spirit's row counts its beats, commits and closes, and reads the cycle as the closes the house holds", () => {
+  test("each Spirit's entry counts its beats, commits and closes, and reads the cycle as the closes the house holds", () => {
     const h = house(); beat(h, "ferry", 1); beat(h, "ferry", 2); beat(h, "weave", 3);
     h.seat("ferry", "revoked", 1); h.seat("ferry", "live", 2); h.seat("weave", "revoked"); h.head("ferry");
     hermPass(h.wiki);
@@ -157,7 +157,7 @@ describe.skipIf(wikiSkip)(`herm-eyes in a booted wiki${skipNote}`, () => {
     expect(e.wiki.tiddlerExists(`${PROPOSAL}summon/herm-eyes`)).toBe(true);
     expect(e.wiki.filterTiddlers("[list[$:/StoryList]]")).toContain(`${PROPOSAL}summon/herm-eyes`);
   });
-  test("a question beat and a stall land as proposals and a gauge row stands for each Spirit, in the booted wiki", async () => {
+  test("a question beat and a stall land as proposals and a gauge entry stands for each Spirit, in the booted wiki", async () => {
     const e = await bootTestWiki({ tiddlers: [{ title: HELD_OUT_MAP, text: MAP }, { title: "lar:///ha.ka.ba/memory/forge/ferry", text: "The bridge stands on the far bank." }] });
     standHerm(e.wiki as unknown as HermTw5Wiki, () => true);
     e.wiki.addTiddler({ title: `${STREAMS}ferry-aaaa1111-q`, stream: "ferry", mode: "question", note: "where does the bridge stand?" });
@@ -167,7 +167,7 @@ describe.skipIf(wikiSkip)(`herm-eyes in a booted wiki${skipNote}`, () => {
     expect(e.wiki.tiddlerExists(`${PROPOSAL}resummon/ghost`)).toBe(true);
     expect(e.wiki.getTiddler(gaugeTitle("ferry"))?.fields["beats"]).toBe("1");
   });
-  test("a wiki that judges no floor hears nothing: no gauge row and no proposal lands in a face's wiki by fallback", async () => {
+  test("a wiki that judges no floor hears nothing: no gauge entry and no proposal lands in a face's wiki by fallback", async () => {
     const e = await bootTestWiki({ tiddlers: [{ title: HELD_OUT_MAP, text: MAP }] });
     standHerm(e.wiki as unknown as HermTw5Wiki, () => false);
     e.wiki.addTiddler({ title: `${SEAT}weave/1`, status: "live" });

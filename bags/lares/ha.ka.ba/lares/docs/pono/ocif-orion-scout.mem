@@ -385,7 +385,7 @@ Output, complete:
 | + `image/png` resource | 1 | 1 |
 | + **dangling** resource ref (`resource:"nope"`, no `resources` array) | **0** | **0** |
 
-`*` **That last row is the control that identifies the mechanism.** A dangling reference and an unsupported MIME type produce the *same* result, which tells us the drop is not keyed on MIME type at all — it is keyed on **"this node references a resource that yielded no tldraw asset."**
+`*` **That last line is the control that identifies the mechanism.** A dangling reference and an unsupported MIME type produce the *same* result, which tells us the drop is not keyed on MIME type at all — it is keyed on **"this node references a resource that yielded no tldraw asset."**
 
 ### 3e. The code path
 
@@ -1078,6 +1078,6 @@ The format itself is sufficient. §Extension Mechanism grants a URI-identified p
 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/dreamdom`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;yVRB-O0DClxhd379JSfSXl_h-33vBM6AgOsIKCEDzaI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;V36hyoC0cl8yUoS8O6tZi5DZG2UfH67BUb1NMj_PxYQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

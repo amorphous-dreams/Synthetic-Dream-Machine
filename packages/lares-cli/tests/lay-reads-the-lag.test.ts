@@ -51,7 +51,7 @@ describe("the vessel half: `vessel lay lag=true`", () => {
     };
   }
 
-  it("RED (owner gate): worn face \"me\", sourced notes unbound, a share row naming another owner: the lag never offers its working layer", async () => {
+  it("RED (owner gate): worn face \"me\", sourced notes unbound, a share entry naming another owner: the lag never offers its working layer", async () => {
     const { readHouseLag } = await import("../src/commands/lay.js");
     corpus(true);
     const base = await doors({ writeSlot: null, bound: false });
