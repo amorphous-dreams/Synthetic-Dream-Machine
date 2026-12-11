@@ -162,3 +162,26 @@ test("disconnection offers an explicit reconnect act and disposal removes it", (
   paint({ status: "connected", peer: { gatePubKey: "gate-1" } }); expect(button.hidden).toBe(true);
   off(); expect(parent.querySelector("button")).toBeNull();
 });
+
+test("RED: a dial that hangs stands endable: while the crossing reads connecting the person may end it and dial again (lar:///waits.end-by-a-hand/dial)", () => {
+  const parent = document.createElement("div");
+  let ended = 0;
+  let paint = (_s: BrowserConnectionSnapshot) => {};
+  const state = { getSnapshot: () => ({ status: "connecting", gatePubKey: "gate-1" } as const), subscribe: (l: typeof paint) => { paint = l; return () => {}; } };
+  const off = mountLiveStatus(parent, state, undefined, () => { ended++; });
+  const button = parent.querySelector("button")!;
+  expect(button.hidden, "a pending dial shows the person's end").toBe(false);
+  expect(button.dataset["liveRetry"]).toBe("end-dial");
+  expect(button.textContent).toBe("End this dial and dial again");
+  button.click(); expect(ended).toBe(1);
+  paint({ status: "disconnected", gatePubKey: "gate-1" });
+  expect([button.hidden, button.dataset["liveRetry"], button.textContent]).toEqual([false, "reconnect", "Reconnect"]);
+  // CONTROL: a crossing that stands, or one refused by name, shows no end; with no reconnect door none shows at all.
+  paint({ status: "connected", peer: { gatePubKey: "gate-1" } }); expect(button.hidden).toBe(true);
+  paint({ status: "refused", gatePubKey: "gate-1", reason: "refused:x" }); expect(button.hidden).toBe(true);
+  off();
+  const none = document.createElement("div");
+  const offNone = mountLiveStatus(none, state);
+  expect(none.querySelector("button")!.hidden).toBe(true);
+  offNone();
+});
