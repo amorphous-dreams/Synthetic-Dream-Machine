@@ -18,6 +18,8 @@
  *
  * `vessel end teardown` stands only while a teardown waits on a step that has not settled (a Repo whose IndexedDB open another
  * connection blocks): `vessel read` names that step and its blocker, and the line ends it by the person's word, never a clock.
+ * `vessel end island` stands only while the daemon island waits on its wake, an ask or its teardown: `vessel read` names those
+ * waits, and the line disposes the island by the person's word, never a clock.
  *
  * WHAT A SESSION THAT HAS NOT UNLOCKED READS. Custody AT REST reaches it: how the place and each face rest (`reading`), the
  * roster, the seed's resting state. All of that rests in the clear in this browser's own store, so the door discloses nothing
@@ -55,6 +57,8 @@ export interface VesselConsoleCtx {
   readonly relayUrl: () => string | null;
   /** The step a teardown waits on, with its blocker and the person's end for it; null while no teardown waits. */
   readonly teardown?: () => { readonly what: string; readonly waitsOn: string | null; readonly end: () => void } | null;
+  /** The daemon island the boot opened: what it stands waiting on, and its hard stop; null before one opens. */
+  readonly island?: () => { waits(): string | null; dispose(why?: string): void } | null;
   /** The seed's resting state for a face (null: this browser itself), named and never its bytes. */
   readonly seedRest: (face: string | null) => Promise<{ readonly seedRest: string; readonly seedWrapClass?: string }>;
   /** The origin the page reads its hearth's porch at. */
@@ -94,6 +98,16 @@ export function vesselConsoleLines(ctx: VesselConsoleCtx): ConsoleVerbLine[] {
     summary: `end the teardown's wait on ${wait.what}${wait.waitsOn ? ` (${wait.waitsOn})` : ""}: the store stays locked and the boot refuses by name; reload the page to stand again`,
     run: async () => { wait.end(); return { ended: wait.what, blocker: wait.waitsOn }; },
   }] : [];
+  // AN ISLAND WEDGED ALIVE answers no wake, ask or teardown, and no event says never (sol-deep B-H4/H5). While the daemon
+  // island waits on anything, its end stands as a line: the person disposes it from this host, outside the wedged worker; every
+  // wait ends by name, a standing teardown answers unacked, and an answer the island sends later lands nowhere.
+  const island = ctx.island?.() ?? null;
+  const islandWaits = island?.waits() ?? null;
+  if (island && islandWaits) endLines.push({
+    path: ["vessel", "end", "island"],
+    summary: `end the daemon island, which waits on ${islandWaits}: every wait ends by name, owed writes rest unsaved (never flushed); reload the page to stand again`,
+    run: async () => { island.dispose("a person ended the daemon island's waits"); return { ended: "daemon island", waited: islandWaits }; },
+  });
   return [
     ...endLines,
     {
@@ -127,6 +141,7 @@ export function vesselConsoleLines(ctx: VesselConsoleCtx): ConsoleVerbLine[] {
           floorPin,
           asks: ctx.asks(),
           teardown: teardownReading(ctx),
+          island: ctx.island?.()?.waits() ?? null,
           custody: { place: custody, face: faceCustody, ...("unread" in seed ? { seed } : seed), ...(admitted ? { held: house.census() } : {}) },
           vessel: lit && worn ? { did: didFromVerifyingKey(lit.identity.verifyingKey), verifyingKey: lit.identity.verifyingKey, activeWikiId: lit.activeWikiId, ...(lit.wikiAwaitsFace ? { wikiAwaits: lit.wikiAwaitsFace.message } : {}) } : null,
           withheld: admitted ? [] : ["faces.worn", "custody.place.unlocked", "custody.face.unlocked", "custody.held"],

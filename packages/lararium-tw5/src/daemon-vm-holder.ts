@@ -52,6 +52,15 @@ export function holdDaemonVm<P = void>(o: {
   let followUp: Promise<{ restarts: number }> | undefined;
   let disposed = false;     // a disposed facade restarts no more, and a restart that sees it never re-opens
   let innerClosed = false;  // the current inner island already got its shutdown
+  /** The islands whose shutdown handshake still stands: a dispose ends each of them, unacked. */
+  const handshaking = new Set<DaemonVmCore>();
+  const shutInner = (vm: DaemonVmCore): Promise<{ acked: boolean }> => {
+    handshaking.add(vm);
+    let down: Promise<{ acked: boolean }>;
+    try { down = Promise.resolve(vm.shutdown()); } catch (err) { down = Promise.reject(err); }
+    void down.finally(() => handshaking.delete(vm)).catch(() => undefined);
+    return down;
+  };
   let replaying = false;   // true while a re-opened island takes its registrations
   let restarting: Promise<{ restarts: number }> | undefined;
   let shutdown: Promise<{ acked: boolean }> | undefined;
@@ -95,13 +104,17 @@ export function holdDaemonVm<P = void>(o: {
         state = "down";
         innerClosed = true;
         shuttingDown = true;
-        try { shutdown = Promise.resolve(inner.shutdown()); }
+        try { shutdown = shutInner(inner); }
         catch (err) { shutdown = Promise.reject(err); }
         // The island acked (or its exit ended it) and left: its leg reads daemon-down from here.
         void shutdown.finally(() => { shuttingDown = false; }).catch(() => undefined);
         return shutdown;
       };
-      if (key === "dispose") return () => {
+      // THE WAITS READ THE CURRENT ISLAND IN EVERY STATE: a person reads what it waits on during a restart too, and ends it by
+      // `dispose`. A listener rides the island standing when it subscribed; a re-opened island starts with its own.
+      if (key === "waits") return () => (disposed ? null : inner.waits());
+      if (key === "onWaits") return (fn: (waits: string | null) => void) => inner.onWaits(fn);
+      if (key === "dispose") return (why?: string) => {
         // Disposal always wins: it ends a restart in flight (the restart reads `disposed` at each step and opens nothing more).
         if (disposed) return;
         disposed = true;
@@ -111,7 +124,9 @@ export function holdDaemonVm<P = void>(o: {
         for (const settle of [...pendingAsks]) {
           try { settle(); } catch (err) { console.error("[daemon] ask abandon failed", err); }
         }
-        if (!innerClosed) { innerClosed = true; inner.dispose(); }
+        // The inner dispose also runs where a shutdown's handshake still stands (direct or a restart's): a wedged island
+        // never acks, so the person's dispose ends that handshake there, unacked. A settled handshake needs no second stop.
+        if (!innerClosed || handshaking.has(inner)) { innerClosed = true; inner.dispose(why); }
       };
       const value = Reflect.get(inner, key);
       if (typeof key !== "string" || typeof value !== "function") return value;
@@ -172,7 +187,7 @@ export function holdDaemonVm<P = void>(o: {
     state = "restarting";
     settleAll();
     innerClosed = true;
-    const closing = (async () => { await inner.shutdown(); })();
+    const closing = (async () => { await shutInner(inner); })();
     stopping = closing;
     closing.catch(() => undefined);
     return closing;
@@ -258,7 +273,7 @@ export function holdDaemonVm<P = void>(o: {
         let next: DaemonVmCore | undefined;
         try {
           settleAll();
-          if (wasReady) { innerClosed = true; await inner.shutdown(); }
+          if (wasReady) { innerClosed = true; await shutInner(inner); }
           // An emergency that landed after prepare passed, while the standing island shut down, re-prepares before the replacement boots: stale inputs never boot.
           // The LAST check (`upgraded`, `disposed`), `reopenStarted` and the reopen call share ONE continuation: the loop re-checks after every await and nothing is awaited between the final check and the call.
           for (;;) {

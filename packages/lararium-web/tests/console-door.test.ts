@@ -178,3 +178,21 @@ test("RED: a teardown that waits stands its end as a line while it waits, and th
   const refused = await table.run(["vessel", "end", "teardown"]).catch((e: unknown) => e);
   expect((refused as ConsoleRefused).refusal).toBe("verb-not-held");
 }, 60_000);   // the lines' module loads the browser vessel's whole graph on its first import
+
+test("RED: a daemon island that waits stands its end as a line, and the line disposes it by the person's word (lar:///waits.end-by-a-hand/island)", async () => {
+  const { vesselConsoleLines } = await import("../src/workers/console-lines.js");
+  const disposed: Array<string | undefined> = [];
+  let waits: string | null = "the island's wake (its ea)";
+  const island = { waits: () => waits, dispose: (why?: string) => { disposed.push(why); waits = null; } };
+  const ctx = {
+    idbName: () => null, house: async () => null, session: () => null, lit: () => null, wearsLit: () => false, asks: () => [],
+    relayUrl: () => null, seedRest: async () => ({ seedRest: "open" }), readFace: "", island: () => island,
+  };
+  const table = standConsoleVerbs(() => vesselConsoleLines(ctx));
+  expect((await table.help()).entries.find((e) => e.verb === "vessel end island")?.summary).toContain("the island's wake");
+  expect(await table.run(["vessel", "end", "island"])).toEqual({ ended: "daemon island", waited: "the island's wake (its ea)" });
+  expect(disposed).toEqual(["a person ended the daemon island's waits"]);
+  // CONTROL: an island that waits on nothing stands no line.
+  const refused = await table.run(["vessel", "end", "island"]).catch((e: unknown) => e);
+  expect((refused as ConsoleRefused).refusal).toBe("verb-not-held");
+}, 60_000);

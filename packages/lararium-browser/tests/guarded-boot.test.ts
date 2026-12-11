@@ -68,6 +68,24 @@ describe("a boot that throws after it stood things", () => {
     expect(waits.at(-1), "the named wait clears once the teardown ends").toBeNull();
   });
 
+  test("RED: the person's end reaches a wedged step's own stop (the daemon island's dispose), and the step still reads as one that would not come down (lar:///waits.end-by-a-hand/island)", async () => {
+    const log: string[] = [];
+    let standing: TeardownWait | null = null;
+    const held: BootHold = { ...hold(log), onWait: (wait) => { standing = wait; } };
+    const refused = guardedBoot(held, async () => {
+      // An island wedged alive never acks its teardown; its dispose stops the worker from outside.
+      held.stood.push({ what: "daemon worker", down: () => new Promise<never>(() => {}), waitsOn: () => "the island's teardown ack", end: () => { log.push("island disposed"); } });
+      throw new Error("the original fault");
+    }).catch((e: unknown) => e);
+    for (let i = 0; i < 50 && standing === null; i++) await Promise.resolve();
+    expect(standing!.waitsOn).toBe("the island's teardown ack");
+    expect(log, "nothing stops the island before the person's word").toEqual([]);
+    standing!.end();
+    const err = await refused;
+    expect((err as BootTeardownRefusal).failed).toEqual(["daemon worker"]);
+    expect(log).toEqual(["island disposed"]);
+  });
+
   test("a boot that stands and returns keeps everything, lock included", async () => {
     const log: string[] = [];
     const held = hold(log);

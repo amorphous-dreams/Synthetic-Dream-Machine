@@ -410,6 +410,12 @@ export interface BrowserVesselOptions extends LarariumVesselOptions {
    * step that never settles holds the page until the blocker lets go.
    */
   onTeardownWait?: (wait: TeardownWait | null) => void;
+  /**
+   * THE DAEMON ISLAND'S WAITS A PERSON MAY END (sol-deep B-H4/H5): the island the boot stands, handed up once it opens, so the
+   * page's console reads what it waits on (its wake, asks, teardown) and ends them all by `dispose`. A wedged-alive island
+   * gives no event, so no clock and no code ends these; absent, only the page's close does.
+   */
+  onDaemonIsland?: (island: { waits(): string | null; dispose(why?: string): void }) => void;
   portPolicy?: PortPolicy;
   onPortMessage?: (binding: string, islandKey: string, msg: PortIslandToVesselMsg) => void;
   idbName?:        string;
@@ -2349,7 +2355,11 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       standDaemonIsland();
       // THE ISLAND TEARS DOWN ON ITS OWN ANSWER (L29 mirror): its settlement round runs before the floor stands down (the floor,
       // pushed earlier, comes down after it). The step ends on the island's ack, its fault or its exit.
-      held.stood.push({ what: "daemon worker", down: () => daemonIslandDown(daemon) });
+      // A WEDGED ISLAND NEVER ACKS (sol-deep B-H3): the step names what the island stands waiting on, and the person's end
+      // disposes the worker (control from outside the blocked execution), so the handshake answers unacked, never flushed.
+      held.stood.push({ what: "daemon worker", down: () => daemonIslandDown(daemon), waitsOn: () => daemon.waits(),
+        end: () => daemon.dispose("a person ended the daemon island's teardown; its owed writes rest unsaved") });
+      opts.onDaemonIsland?.(daemon);
       // THE FLUSH PRECEDES THE ISLAND'S GOING (P2-3): the stand-down runs backward, so this step, pushed after the daemon
       // worker's, locks and flushes while the island still answers the document store's door.
       held.stood.push({ what: "the lift's flush", down: async () => { await flushLift?.(); } });

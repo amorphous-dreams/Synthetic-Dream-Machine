@@ -20,6 +20,9 @@ export interface StoodThing {
   readonly what: string;
   readonly down: () => unknown;
   readonly waitsOn?: () => string | null;
+  /** What the person's end does to the thing itself, beyond ending the wait (a worker wedged alive gets terminated, so it stops
+   *  holding what it holds); the step still reads as one that would not come down. */
+  readonly end?: () => void;
 }
 
 /** The teardown step that stands waiting: its name, its blocker where it reads one, and the person's end for it. */
@@ -56,7 +59,7 @@ export async function takeDownBoot(held: BootHold): Promise<string[]> {
   const failed: string[] = [];
   for (const thing of [...held.stood].reverse()) {
     let end = (): void => {};
-    const ended = new Promise<never>((_, reject) => { end = () => reject(new Error(`a person ended ${thing.what}'s teardown while it waited`)); });
+    const ended = new Promise<never>((_, reject) => { end = () => { try { thing.end?.(); } finally { reject(new Error(`a person ended ${thing.what}'s teardown while it waited`)); } }; });
     ended.catch(() => { /* read by the race below */ });
     held.onWait?.({ what: thing.what, waitsOn: thing.waitsOn?.() ?? null, end });
     try { await Promise.race([Promise.resolve().then(() => thing.down()), ended]); } catch { failed.push(thing.what); }
