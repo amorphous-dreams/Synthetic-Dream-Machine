@@ -5,7 +5,7 @@ published: true
 ---
 # When Time Fades 3rd Party License
 
-The third party license by Luka Rejec for the When Time Fades (WTF) engine and its worlds (Ultraviolet Grasslands, Our Golden Age, the Vastlands Guidebook). It carries forward the Synthetic Dream Machine 3rd Party License (kept as history at [`sdm/Synthetic_Dream_Machine/Synthetic-Dream-Machine-3rd-Party-License.md`](../sdm/Synthetic_Dream_Machine/Synthetic-Dream-Machine-3rd-Party-License.md)) under the engine's new name. Text as Luka Rejec published it, reflowed from the page's columns.
+The third party license by Luka Rejec for the When Time Fades (WTF) engine and its worlds (Ultraviolet Grasslands, Our Golden Age, the Vastlands Guidebook). It carries forward Luka's earlier Synthetic Dream Machine 3rd Party License under the engine's new name; "Synthetic Dream Machine" now names Amorphous Dreams Cabal's project by his grant, whose own entry stands at [`sdm/Synthetic_Dream_Machine/Synthetic-Dream-Machine-3rd-Party-License.md`](../sdm/Synthetic_Dream_Machine/Synthetic-Dream-Machine-3rd-Party-License.md). Text as Luka Rejec published it, reflowed from the page's columns.
 
 ## L. 3RD PARTY LICENSE
 

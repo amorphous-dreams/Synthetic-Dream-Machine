@@ -40,7 +40,7 @@ Make it weird, wonderful, and wild.
 
 **"Elyncia Platform"** — the publishing and community platform operated by the Licensor at [elyncia.app](https://elyncia.app).
 
-**"WTF 3rd Party License"** — the When Time Fades Third Party License by Luka Rejec (formerly the Synthetic Dream Machine Third Party License), which governs use of the WTF rules ecosystem (Ultraviolet Grasslands, Vastlands Guidebook, Our Golden Age). Available in `wtf/When-Time-Fades-3rd-Party-License.md` in this repository; the prior SDM text stays as history in `sdm/Synthetic_Dream_Machine/Synthetic-Dream-Machine-3rd-Party-License.md`.
+**"WTF 3rd Party License"** — the When Time Fades Third Party License by Luka Rejec (formerly the Synthetic Dream Machine Third Party License), which governs use of the WTF rules ecosystem (Ultraviolet Grasslands, Vastlands Guidebook, Our Golden Age). Available in `wtf/When-Time-Fades-3rd-Party-License.md` in this repository. The Licensor's own outward entry for building on Synthetic Dream Machine stands at `sdm/Synthetic_Dream_Machine/Synthetic-Dream-Machine-3rd-Party-License.md`.
 
 **"Commercial Entity"** — any corporation, limited liability company, partnership, joint venture, trust, or other for-profit legal entity; any nonprofit that operates a revenue-generating commercial line of business in connection with which the Licensed Material would be used; and any individual acting in their capacity as employee, contractor, or authorized agent of such an entity. A sole proprietor operating a revenue-generating business is a Commercial Entity for purposes of this license.
 
@@ -189,7 +189,7 @@ You may not use the Licensed Material for commercial purposes without a separate
 
 Fan Works that incorporate adapted Open Content must be released under one of the following:
 
-- This license (FTLS Fan Content & Remix License v1.0 or later)
+- This license (FTLS Fan Content & Remix License)
 - [Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
 ### vii.d No Product Identity Use

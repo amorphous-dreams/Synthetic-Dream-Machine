@@ -1,5 +1,7 @@
 # SDM — Synthetic Dream Machine Source Materials
 
+> Synthetic Dream Machine names Amorphous Dreams Cabal's project by Luka Rejec's grant; the books below wear his engine's name, When Time Fades. Building on SDM? Start at [`Synthetic_Dream_Machine/Synthetic-Dream-Machine-3rd-Party-License.md`](Synthetic_Dream_Machine/Synthetic-Dream-Machine-3rd-Party-License.md).
+
 This folder contains Luka Rejec's canonical Synthetic Dream Machine publications. These files serve as the primary reference, tone, and rules authority for the SDM supplement in this repository.
 
 ## Contents
