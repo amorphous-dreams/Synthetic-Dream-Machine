@@ -32,7 +32,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { freePort, unlockStaged } from "../harness/instance.js";
-import { seedTestCustody } from "../harness/test-door.js";
+import { markTestScratch } from "../harness/test-door.js";
 
 const REPO = new URL("../..", import.meta.url).pathname;
 const CLI  = join(REPO, "packages/lares-cli/dist/src/bin/lares.js");
@@ -71,7 +71,7 @@ describe.skipIf(!existsSync(CLI))("a face lit leaves the vessel bootable", () =>
     // would pass by having nothing to disagree with.
     // A test builds nothing: every gated vessel door rides `skip-build=true`, so the run measures the dist that
     // stands and never rewrites it beneath a concurrent run.
-    seedTestCustody(root, "ignore");   // the harness names the founding route
+    markTestScratch(root, "ignore");   // the founding seals its own custody at birth through the harness route
     lares(["found", "skip-build=true"]);
     expect(daemonUrlFromBootstrap()).toMatch(/^automerge:/);
   });

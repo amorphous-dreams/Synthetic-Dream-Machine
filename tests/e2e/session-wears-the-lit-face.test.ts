@@ -95,10 +95,10 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
 
   beforeAll(async () => {
     const root = mkdtempSync(join(stageDir(), "lares-two-face-walk-"));
+    // BOTH FACES FOUND IN THE ONE FOUNDING ACT (`faces=`): a host house opens no vessel key in a client process, so a face
+    // founded after the founding meets the key unopened; the sibling founds beside the worn face, under the founding's route.
     walk = await openStaged({ root, tag: "two-face-walk", found: async (cli, staged) => {
-      await foundStagedHearth(cli, staged, "worn-face");
-      const second = await cli(["persona", "new", "1", "name=sibling-face", "json=true"]);
-      if (second.code !== 0) throw new Error(`the second face failed (${second.code})\n${second.stdout.slice(-400)}\n${second.stderr.slice(-800)}`);
+      await foundStagedHearth(cli, staged, "worn-face", ["sibling-face"]);
     } });
     if (!(await awaitRendezvous(walk))) throw new Error(`the staged daemon bound no rendezvous:\n${walk.bootLog().slice(-800)}`);
     scratch = join(walk.root, "walk");

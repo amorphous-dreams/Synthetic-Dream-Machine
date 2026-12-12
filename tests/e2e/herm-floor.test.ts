@@ -28,7 +28,7 @@ import { join } from "node:path";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { rendezvousPath } from "../../packages/lararium-mesh/src/rendezvous-path.js";
 import { freePort, openStaged, stageDir, unlockStaged, type LarInstance } from "../harness/instance.js";
-import { markTestScratch } from "../harness/test-door.js";
+import { markTestScratch, unlockTestCustody } from "../harness/test-door.js";
 import { nameSeatSkip, seatLaunched } from "../harness/seat-launch.js";
 
 /**
@@ -361,9 +361,16 @@ describe("the herm — the floor of the lararium cap stack", () => {
     // verb on this floor names the lift. (A face's own names answer no verb at all: they ride the custody door.) Answering
     // "circles-<tag> unresolved: the flow registry names no such plane" is true and useless: it reads
     // as a broken registry to the one human who could fix it by lighting a face.
+    // THE KEY OPENS FIRST. The herm's founding sealed its custody at birth, and a locked vessel answers every act beyond the
+    // floor `vessel-locked` before any face question reads (a LOCKED HEARTH FAILS CLOSED). Opened, its custody names no
+    // secret home, since that home mints with the face, so the act meets the place's own answer: `place-faceless`.
+    unlockStaged(root);
     const c = await askVerb("circle-list", { circle: "following" });
     expect(c, `\`circle-list\` on the floor refused in registry-fault language:\n${c.slice(0, 400)}\n${standLogTail(root)}`)
       .toMatch(/light a face|unknown verb|no face|waking floor/i);
+    // The floor R5 measures stands locked again: the lock drops the key, as every restart does.
+    const relocked = unlockTestCustody(root, "lock");
+    expect(relocked.code, `the herm's key never dropped again: ${JSON.stringify(relocked.answer)} ${relocked.stderr.slice(-400)}`).toBe(0);
   }, R4_BUDGET_MS);
 
   test.skipIf(seatLaunched)("R5 — a herm LIFTS into a lararium: the Stable founding act over the place, re-wake, the hearth verbs stand", async () => {
