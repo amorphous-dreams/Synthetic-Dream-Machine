@@ -36,6 +36,7 @@ import { bulbBlobRoute } from "./bulb-routes.js";
 import { ARRIVAL_FORMAT, ARRIVAL_WELL_KNOWN_ROUTE, type ArrivalDescriptor } from "./pronaos-adapter.js";
 import { genesisCasManifestFromSeed, materializeGenesisDoc } from "@lararium/mesh/genesis-doc";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
+import { FLOOR_INDEX_MIME, floorIndexEnvelopeCids } from "@lararium/mesh/floor-manifest";
 import { materializeGenesisIsland, validateGenesisBytes } from "@lararium/mesh/genesis-intake";
 import { buildCeremonyTiddlers, didKeyFromVerifyingKey } from "@lararium/mesh/cold-boot-ceremony";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
@@ -98,16 +99,29 @@ export async function pullArrival(transport: BulbPullTransport): Promise<BulbArt
   const seedBytes = contentAddressed(await transport.getBytes(seedRoute.path), seedRoute.seedCid, "seed");
   const seed = parseGenesisSeed(seedBytes);
   if (!seed) throw arrivalRefusal("seed bytes are not a genesis seed");
-  const inventory = genesisCasManifestFromSeed(seed).blobs.map((blob) => blob.cid);
+  const blobs = genesisCasManifestFromSeed(seed).blobs;
+  const inventory = blobs.map((blob) => blob.cid);
   const members = descriptor.routes.flatMap((route) => route.kind === "genesis-member" ? [route] : []);
   const named = new Set(members.map((route) => route.cid));
-  if (named.size !== members.length || named.size !== inventory.length || inventory.some((cid) => !named.has(cid))) {
+  if (named.size !== members.length || inventory.some((cid) => !named.has(cid))) {
     throw arrivalRefusal("members differ from the seed-derived inventory");
   }
   const casEntries: { cid: string; bytes: Uint8Array }[] = [];
   for (const cid of inventory) {
     const route = members.find((member) => member.cid === cid)!;
     casEntries.push({ cid, bytes: contentAddressed(await transport.getBytes(route.path), cid, "member") });
+  }
+  // THE FLOOR'S ENVELOPES ride as members beside the seed's own blobs (the Pronaos serves each envelope a genesis record index
+  // names, pronaos-projection): the verified index bytes name them, so the members still equal ONE derived set exactly, the
+  // seed's inventory and its indexes' envelopes, and nothing else. The kindle fetches the seed's blobs alone.
+  const derived = new Set(inventory);
+  for (const blob of blobs) {
+    if (blob.mimeType !== FLOOR_INDEX_MIME) continue;
+    const bytes = casEntries.find((entry) => entry.cid === blob.cid)!.bytes;
+    for (const envelope of floorIndexEnvelopeCids(bytes, blob.cid)) derived.add(envelope);
+  }
+  if (named.size !== derived.size || [...named].some((cid) => !derived.has(cid))) {
+    throw arrivalRefusal("members differ from the seed-derived inventory");
   }
   return { seedBytes, casEntries };
 }
