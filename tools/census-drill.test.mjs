@@ -25,13 +25,14 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { census, compareCensus, CENSUS_SCHEMA, MAY_DIFFER, RECEIPT_SCHEMA, receiptLines } from "./census-drill.mjs";
 import { unlockTestCustody } from "./unlock-test-custody.mjs";
 import { daemonStood } from "./daemon-stood.mjs";
+import { HARNESS_SEAT_MARKS } from "../packages/lares-cli/dist/src/local-connector.js";
 
 // THE DRILL'S HOUSES STAND ON THE OPERATOR'S HAND. A harness shell (Claude Code's `CLAUDECODE=1`, Codex's sandbox marks) hands
 // its mark to every process this test spawns, and a marked `lares` line acts as the AI seat (`harnessSeatMarked`): its
 // `persona new 1` then names a face outside the lit set (the lit set holds lit faces alone, h0 at that hour) and refuses
 // `face-dark`. The test plays the operator founding faces, so its children read as CI does: the marks clear here
-// (the list `HARNESS_SEAT_MARKS` names in packages/lares-cli/src/local-connector.ts).
-for (const mark of ["CLAUDECODE", "CODEX_SANDBOX", "CODEX_SANDBOX_NETWORK_DISABLED"]) delete process.env[mark];
+// (the one list `HARNESS_SEAT_MARKS` in packages/lares-cli/src/local-connector.ts names them; the drill reads it, never a copy).
+for (const mark of HARNESS_SEAT_MARKS) delete process.env[mark];
 // NO PŪLAMA KEEPS A DRILL HOUSE: no socket rides the env, and a drill's scratch root holds no pūlama records.
 process.env.LAR_PULAMA_SOCKET = "";
 
@@ -49,8 +50,8 @@ const reading = (over = {}) => ({
   faces: [{ petname: "steward", handleIndex: 0, mounted: true, relation: "11111111-1111-4111-8111-111111111111" }],
   face: {
     steward: {
-      memes: { "default lar:///ha.ka.ba/kahua/memory/state/heron": "sha256:aa", "default lar:///ha.ka.ba/kahua/memory/reference/pond": "sha256:bb" },
-      index: { "lar:///ha.ka.ba/kahua/memory/state/heron": "the heron" },
+      memes: { "default lar:///ha.ka.ba/memory/state/heron": "sha256:aa", "default lar:///ha.ka.ba/memory/reference/pond": "sha256:bb" },
+      index: { "lar:///ha.ka.ba/memory/state/heron": "the heron" },
       plain: { "default plain note": "sha256-cc" },
       kahua: {},
       kapae: {},
@@ -84,7 +85,7 @@ test("P1 a missing, a changed and an extra entry each read red under their class
   const old = reading();
   const fresh = reading({
     steward: {
-      memes: { "default lar:///ha.ka.ba/kahua/memory/state/heron": "sha256:a2", "default lar:///ha.ka.ba/kahua/memory/feedback/kite": "sha256:dd" },
+      memes: { "default lar:///ha.ka.ba/memory/state/heron": "sha256:a2", "default lar:///ha.ka.ba/memory/feedback/kite": "sha256:dd" },
     },
     house: { shares: {}, wikis: { notes: "user" } },
   });
@@ -92,9 +93,9 @@ test("P1 a missing, a changed and an extra entry each read red under their class
   assert.equal(r.verdict, "red");
   const said = r.differences.map((d) => `${d.scope} ${d.class} ${d.kind} ${d.key}`).sort();
   assert.deepEqual(said, [
-    "face:steward memes changed default lar:///ha.ka.ba/kahua/memory/state/heron",
-    "face:steward memes extra default lar:///ha.ka.ba/kahua/memory/feedback/kite",
-    "face:steward memes missing default lar:///ha.ka.ba/kahua/memory/reference/pond",
+    "face:steward memes changed default lar:///ha.ka.ba/memory/state/heron",
+    "face:steward memes extra default lar:///ha.ka.ba/memory/feedback/kite",
+    "face:steward memes missing default lar:///ha.ka.ba/memory/reference/pond",
     "house shares missing wiki notes",
     "house wikis missing quiet",
   ]);
@@ -147,7 +148,7 @@ test("P1 RED: the census reads the face entry the vessel answers `mounted`, and 
       "if (s.startsWith('persona list')) out({ ok: true, data: { personas: [{ petname: 'steward', handleIndex: 0 }] } });",
       "else if (s.startsWith('kahua get')) out({ [process.env.FAKE_FACE_WORD]: true, relation: 'rel-1', items: [] });",
       "else if (s.startsWith('wiki status')) out({ ok: true, data: { catalog: { wikis: [] } } });",
-      "else if (s.startsWith('get meme=true')) out({ ok: true, data: { roots: [{ uri: 'lar:///ha.ka.ba/kahua/memory/state/heron', canonicalHash: 'sha256:aa' }] } });",
+      "else if (s.startsWith('get meme=true')) out({ ok: true, data: { roots: [{ uri: 'lar:///ha.ka.ba/memory/state/heron', canonicalHash: 'sha256:aa' }] } });",
       "else if (s.startsWith('get filter=')) out({ ok: true, data: { entries: [] } });",
       "else { console.error('unread door: ' + s); process.exit(9); }",
     ].join("\n"));
@@ -155,7 +156,7 @@ test("P1 RED: the census reads the face entry the vessel answers `mounted`, and 
     process.env.FAKE_FACE_WORD = "mounted";
     const r = await census({ root, lares: `${process.execPath} ${fake}`, label: "mounted" });
     assert.deepEqual(Object.keys(r.face), ["steward"], JSON.stringify(r.faces));
-    assert.deepEqual(Object.keys(r.face.steward.memes), ["default lar:///ha.ka.ba/kahua/memory/state/heron"]);
+    assert.deepEqual(Object.keys(r.face.steward.memes), ["default lar:///ha.ka.ba/memory/state/heron"]);
     process.env.FAKE_FACE_WORD = "lit";
     const none = await census({ root, lares: `${process.execPath} ${fake}`, label: "no mount" });
     assert.deepEqual(Object.keys(none.face), [], `an entry that names no mount reads no face classes: ${JSON.stringify(none.faces)}`);
@@ -164,7 +165,7 @@ test("P1 RED: the census reads the face entry the vessel answers `mounted`, and 
 });
 
 test("P1 a new-base reading takes the new house's own founding entries out of extra, and only those", () => {
-  const genesisEntry = "default lar:///ha.ka.ba/kahua/memory/state/founding";
+  const genesisEntry = "default lar:///ha.ka.ba/memory/state/founding";
   const base = reading({ steward: { memes: { [genesisEntry]: "sha256:ff" }, index: {}, plain: {} }, house: { shares: {} } });
   const fresh = reading({ steward: { memes: { ...reading().face.steward.memes, [genesisEntry]: "sha256:ff", "default lar:///ha.ka.ba/x/stray": "sha256:ee" } } });
   const r = compareCensus([reading()], [fresh], [base]);
@@ -307,9 +308,9 @@ const memeText = (uri, body, meta = "") => {
   const path = uri.slice("lar:///".length);
   return `<<^ code=\`&#x0001;\` from=\`?\` to=\`${uri}\`>>\n<<^ code=\`&#x0002;\`>>\n\n\`\`\`toml meta\nuri-path = "${path}"\n${meta}\`\`\`\n\n! ${path.split("/").pop()}\n\n${body}\n\n<<^ code=\`&#x0003;\`>>\n\n<<^ code=\`&#x0004;\` to=\`?\`>>\n`;
 };
-const HERON = "lar:///ha.ka.ba/kahua/memory/state/heron";
-const POND = "lar:///ha.ka.ba/kahua/memory/reference/pond";
-const KITE = "lar:///ha.ka.ba/kahua/memory/feedback/kite";
+const HERON = "lar:///ha.ka.ba/memory/state/heron";
+const POND = "lar:///ha.ka.ba/memory/reference/pond";
+const KITE = "lar:///ha.ka.ba/memory/feedback/kite";
 const PLAIN = "lar:///ha.ka.ba/notes/plain-record";
 const PAGE = "lar:///ha.ka.ba/notes/shared-page";
 const FREE = "plain note";
