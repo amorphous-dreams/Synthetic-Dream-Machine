@@ -62,6 +62,14 @@ export function bootFacePlanes(
   };
 }
 
+/**
+ * Whether any face's plane entry stands in this bootstrap: the same sentinel the boot reads, off the one enumerator, so a
+ * caller that asks only "does a face stand here" (the CLI's floor cure, the lift) reads no plane entry of its own.
+ */
+export function bootFaceStands(bootstrapTiddlers: Readonly<Record<string, { text?: string }>>): boolean {
+  return readPersonaPlanes(Object.entries(bootstrapTiddlers).map(([title, t]) => ({ title, text: t?.text ?? null }))).length > 0;
+}
+
 /** The daemon doc url this vessel names: its bootstrap's, and no other source. */
 export function bootDaemonUrl(bootstrapTiddlers: Readonly<Record<string, { text?: string }>>): string | null {
   return bootstrapTiddlers[DAEMON_BAG_ID]?.text ?? null;

@@ -18,8 +18,7 @@
  * Meme: lar:///ha.ka.ba/lares/cli/vessel-door
  */
 
-import { readSocialBootstrap } from "@lararium/node/door";
-import { readPersonaPlanes } from "@lararium/mesh/persona-planes";
+import { bootFaceStands, readSocialBootstrap } from "@lararium/node/door";
 
 /**
  * Whether a PersonaGroup stands in the bootstrap on disk — the same sentinel the daemon reads at boot.
@@ -30,8 +29,7 @@ import { readPersonaPlanes } from "@lararium/mesh/persona-planes";
  */
 export function faceStandsOnDisk(bootstrap: string): boolean {
   try {
-    const tiddlers = readSocialBootstrap(bootstrap);
-    return readPersonaPlanes(Object.entries(tiddlers).map(([title, t]) => ({ title, text: t?.text ?? null }))).length > 0;
+    return bootFaceStands(readSocialBootstrap(bootstrap));
   } catch { return false; }
 }
 
