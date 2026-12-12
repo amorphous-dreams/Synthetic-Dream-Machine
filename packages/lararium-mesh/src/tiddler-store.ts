@@ -210,6 +210,12 @@ export interface LarTiddlerChange {
    * no write of its own. Absent on every write's own envelope and on every remote or sync merge.
    */
   readonly redelivery?: true;
+  /**
+   * On the envelope a layer's join fans (`CompositeStore.addLayer`): the joining layer's visible delta, a record that reaches the
+   * wiki because its layer joined after boot. A shore that defines and runs code reads it (`runJoinedCode`). Absent on every write
+   * and every merge.
+   */
+  readonly joined?: true;
 }
 
 /** The conditional hard-remove a promotion's retract rides (`LarTiddlerStore.remove`). */

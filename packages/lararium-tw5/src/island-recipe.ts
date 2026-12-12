@@ -45,7 +45,8 @@ import { IslandAdaptor, type ShoreCustody, type ShoreReceipt, type TitlesRested 
 import { kahuaLayerStore } from "./kahua-layer.js";
 import { MemoryTiddlerStore } from "./memory-store.js";
 import type { TW5Engine } from "./tw5-vm.js";
-import { type IslandSeed } from "./island-seed.js";
+import { bootDefinesCode, type IslandSeed } from "./island-seed.js";
+import { runJoinedCode, type JoinedCodeTw } from "./joined-code.js";
 
 /**
  * One slot's binding: a CRDT handle the recipe wraps in its own store, or a store already standing over that slot's document
@@ -229,7 +230,7 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
  * shore's queue, and the seed checkpoint arms. `seed`, where the engine booted over wave zero, carries what the boot store
  * took; the changes the composition told during the boot (`IslandSeed.release`) land afresh.
  */
-export function mountIslandShore(tw5: TW5Engine, laid: LaidComposition, seed: Pick<IslandSeed, "release" | "titles" | "stands" | "waves" | "layerHeads" | "held">): {
+export function mountIslandShore(tw5: TW5Engine, laid: LaidComposition, seed: Pick<IslandSeed, "release" | "titles" | "stands" | "waves" | "layerHeads" | "held"> & { readonly warded?: boolean }): {
   adaptor: IslandAdaptor;
   stores: Array<{ slot: SlotUri; store: LarTiddlerStore }>;
 } {
@@ -314,6 +315,26 @@ export function mountIslandShore(tw5: TW5Engine, laid: LaidComposition, seed: Pi
   });
   seedCheckpoints.set(tw5, checkpoint);
   seatShore(tw5, adaptor);
+
+  // A LAYER THAT JOINS AFTER BOOT RUNS ITS CODE AS IT JOINS (`runJoinedCode`): a join's code records, once the shore lands them
+  // past the seed checkpoint, define and run through TW5's own late road. The herm (`seed.warded`) runs none: its code waits on
+  // a hand's promotion and boots in the promoted set.
+  if (seed.warded !== true) {
+    const joined = new Set<string>();
+    let owed = false;
+    composite.subscribe((change) => {
+      if (!change.joined || !change.record || !bootDefinesCode(change.record)) return;
+      joined.add(change.title);
+      if (owed) return;
+      owed = true;
+      void checkpoint.then(() => adaptor.landingIdle()).then(() => {
+        owed = false;
+        const titles = [...joined];
+        joined.clear();
+        runJoinedCode(tw5.$tw as unknown as JoinedCodeTw, titles);
+      }).catch((error: unknown) => console.warn(`[joined-code] ${slug}: ${error instanceof Error ? error.message : String(error)}`));
+    });
+  }
 
   return { adaptor, stores };
 }

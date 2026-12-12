@@ -74,6 +74,8 @@ export interface IslandSeed {
    * record the composition told during the boot joins it at `release`.
    */
   readonly held: ReadonlySet<string>;
+  /** Whether the ward reads this wiki (the herm alone): a warded wiki runs no code a layer brings after boot (`runJoinedCode`). */
+  readonly warded: boolean;
   /** Stop hearing the composition and answer the last change heard per title since the read began. Idempotent. */
   release(): LarTiddlerChange[];
 }
@@ -87,7 +89,7 @@ function stampFieldsOf(title: string, shadow: KahuaShadow): { title: string } & 
  * A record a boot defines or runs as code: its own module, a plugin bundle whose modules TW5 unpacks and defines, or a StartupAction
  * TW5 runs at boot. A list field rides as a title list (`stringifyList`), so `promoteClass` reads a spaced tag whole.
  */
-function bootDefinesCode(record: LarTiddlerRecord): boolean {
+export function bootDefinesCode(record: LarTiddlerRecord): boolean {
   const fields = Object.fromEntries(Object.entries(record.tiddler).filter(([, v]) => v !== undefined).map(([k, v]) => [k, Array.isArray(v) ? stringifyList(v) : String(v)]));
   return promoteClass({ title: String(record.tiddler.title ?? ""), text: "", fields }).some((c) => c === "module-type" || c === "plugin" || c === "startup-action");
 }
@@ -147,6 +149,7 @@ export async function readIslandSeed(composite: CompositeStore, bootPreloads: re
     waves,
     layerHeads,
     held,
+    warded: wiki.warded === true,
     release() {
       if (!released) { released = true; off(); }
       for (const change of heard.values()) if (change.record && holds(change.record)) held.add(change.title);

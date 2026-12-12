@@ -227,7 +227,7 @@ export class CompositeStore implements LarTiddlerStore {
     const moved: LarTiddlerChange[] = [];
     for (const [i, top] of tops.entries()) {
       if (!top || top.layer !== layer) continue;
-      moved.push({ title: titles[i]!, record: top.record, origin, bag: layer.bagId, ...(top.heads !== undefined ? { heads: top.heads } : {}) });
+      moved.push({ title: titles[i]!, record: top.record, origin, bag: layer.bagId, ...(top.heads !== undefined ? { heads: top.heads } : {}), joined: true });
     }
     for (const change of moved) this._fanOut(change);
   }

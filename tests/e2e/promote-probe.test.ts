@@ -6,8 +6,8 @@
  *
  *   P1  code in the herm stands as inert data: a marked `startup` module and a `$:/tags/StartupAction` item land in the herm's
  *       canon; the hearth restarts TWICE and NEITHER runs (no `[probe] ran`, no `probe/action-seen`).
- *   CONTROL (daemon-native)  the same pair written into the face's daemon canon runs natively at boot, with no promotion. RED today:
- *       the daemon island composes its face layers after its engine boots, so neither defines nor runs (kahua-memory-stage#/promote).
+ *   CONTROL (daemon-native)  the same pair written into the face's daemon canon runs natively, with no promotion: the daemon island
+ *       joins its face layers after its engine boots, and a joined layer's code defines and runs as it joins (`runJoinedCode`).
  *   P2  the rites wait: `lares trust list wiki=herm` shows both with origin, digest and code class; a seat session's commit refuses
  *       `promote-needs-hand`, its prepare lands on the board.
  *   P3  the hand commits: after `lares trust commit` for each and one restart the module ran once and the action ran.
