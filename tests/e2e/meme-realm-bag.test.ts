@@ -68,6 +68,7 @@ const NODE_MAIN = join(REPO_ROOT, "packages/lararium-node/dist/src/main.js");
 
 const PATH = "t.witness.ford/ledger";
 const URI  = `lar:///${PATH}`;
+const SHORE = "ford-shore";   // each vessel's own wiki whose recipe stacks the ford
 const LARES_BAG = "lar:///ha.ka.ba/bags/ford";   // the user bag the relation keeps (system canon rests in the Kahu realm, never a relation's)
 const said = (r: { stdout: string; stderr: string }): string => `${r.stdout}\n${r.stderr}`;
 
@@ -284,10 +285,13 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
   test("② A mints the ford bag and puts the ledger into it — the steward's own write", async () => {
     const mint = await A!.cli(["lar:///carriage.bag.creates", `bag=${LARES_BAG}`, "yes=true", "json=true"]);
     expect(mint.json?.["ok"], said(mint)).toBe(true);
+    // ONE SHORE (7e3bb452b1, affordance#/takes/container): a bag reads as one layer of a recipe's stack, so the ford joins
+    // the daemon wiki's recipe before any `bag=ford` read.
+    await stackFord(A!);
     const file = join(A!.root, "ford-stage-ledger.mem");
     writeFileSync(file, meme());
     await seedUserBag(A!, file, LARES_BAG);
-    const got = await A!.cli(["get", `title=${URI}`, "bag=ford", "mu=!0", "json=true"]);
+    const got = await A!.cli(["get", `title=${URI}`, "bag=ford", `recipe=${SHORE}`, "meme=true", "mu=!0", "json=true"]);
     expect(got.json?.["ok"], said(got)).toBe(true);
   });
 
@@ -306,12 +310,14 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     // refusal of the bag, it is a disconnection. So the measure waits for B's own word that A's gate opened a crossing.
     const dialed = await awaitLog(B!, /\[lar-leaf\] verdict OK — crossing open, syncing/, 90_000);
     expect(dialed, `B never dialed A's gate:\n${B!.bootLog().split("\n").filter((l) => /nexus-join|lar-leaf|lar-gate/.test(l)).slice(-8).join("\n")}`).toBe(true);
-    const r = await B!.cli(["get", `title=${URI}`, "bag=ford", `realm=${realmA}`, "mu=!0", "json=true"]);
+    await stackFord(B!);
+    await stackFord(C!);
+    const r = await B!.cli(["get", `title=${URI}`, "bag=ford", `recipe=${SHORE}`, "meme=true", "mu=!0", "json=true"]);
     beforeB = said(r).trim();
     console.error(`meme-realm-bag MEASURE B before registration: ${beforeB.slice(0, 200)}`);
     expect(r.json?.["ok"]).toBe(false);
     // Named by A's realm, the read walks that realm alone: before any registration nothing reaches the bag there.
-    expect(beforeB).toMatch(/not-found|nothing reaches it by access in realm/);
+    expect(beforeB).toMatch(/not-found|neither mounts nor reaches by access/);
   }, 60_000);
 
   test("⑤ A registers her bag on the realm's shared CRDT — steward-signed, read at CONTRACT", async () => {
@@ -334,18 +340,28 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
 
   test("⑥ CONTROL: @crossroads carries that the bag exists and who keeps it — never its content", async () => {
     // The crossroads plane holds no record of the ledger's meme: the count never rides the herm.
-    const r = await A!.cli(["get", `title=${URI}`, "bag=crossroads", "mu=!0", "json=true"]);
+    const r = await A!.cli(["get", `title=${URI}`, "bag=crossroads", "meme=true", "mu=!0", "json=true"]);
     expect(r.json?.["ok"], said(r)).toBe(false);
     expect(said(r)).toContain("not-found");
   }, 60_000);
 
+  /** The ford joins the stack of `who`'s own SHORE wiki (`lares wiki init` + `lares wiki add-bag`, engine.recipe.adds; the daemon
+   *  wiki's recipe takes no add-bag): every container names a recipe, and
+   *  a bag rides as one layer of it (affordance#/takes/container); a realm member's book reads as that layer on the realm's grant. */
+  const stackFord = async (who: LarInstance): Promise<void> => {
+    const shore = await who.cli(["wiki", "init", SHORE, "json=true"]);
+    expect(shore.json?.["ok"], said(shore)).toBe(true);
+    const add = await who.cli(["wiki", "add-bag", SHORE, LARES_BAG, "json=true"]);
+    expect(add.json?.["ok"], said(add)).toBe(true);
+  };
+
   /** Poll B's `get bag=ford mu=!0` until it answers ok, bounded — the docs cross by WS-sync, never faked. */
   const pollB = async (ms: number) => {
-    let r = await B!.cli(["get", `title=${URI}`, "bag=ford", `realm=${realmA}`, "mu=!0", "json=true"]);
+    let r = await B!.cli(["get", `title=${URI}`, "bag=ford", `recipe=${SHORE}`, "meme=true", "mu=!0", "json=true"]);
     const until = Date.now() + ms;
     while (r.json?.["ok"] !== true && Date.now() < until) {
       await new Promise((res) => setTimeout(res, 3_000));
-      r = await B!.cli(["get", `title=${URI}`, "bag=ford", `realm=${realmA}`, "mu=!0", "json=true"]);
+      r = await B!.cli(["get", `title=${URI}`, "bag=ford", `recipe=${SHORE}`, "meme=true", "mu=!0", "json=true"]);
     }
     return r;
   };
@@ -444,7 +460,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
       dial.disconnect();
       await cRepo.shutdown();
     }
-    const r = await C!.cli(["get", `title=${URI}`, "bag=ford", `realm=${realmA}`, "mu=!0", "json=true"]);
+    const r = await C!.cli(["get", `title=${URI}`, "bag=ford", `recipe=${SHORE}`, "meme=true", "mu=!0", "json=true"]);
     console.error(`meme-realm-bag MEASURE C: ${said(r).trim().slice(0, 200)}`);
     expect(r.json?.["ok"]).toBe(false);
     // Byte-identical past the per-call requestId — the error object itself.
@@ -457,7 +473,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
   test("⑧ CONTROL: a member at the read tier cannot `put bag=ford` — the stewards alone write", async () => {
     const file = join(rootB, "b-edit.mem");
     writeFileSync(file, meme());
-    const r = await B!.cli(["put", `title=${URI}`, "bag=ford", `realm=${realmA}`, `file=${file}`, "json=true"]);
+    const r = await B!.cli(["put", `title=${URI}`, "bag=ford", `recipe=${SHORE}`, "because=realm-book", `file=${file}`, "json=true"]);
     expect(r.json?.["ok"], said(r)).toBe(false);
     expect(said(r)).toMatch(/no writable layer|cannot write|refus|holds no steward's write in realm/i);
     refusalB = said(r);
@@ -506,7 +522,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
   test("⑩ CONTROL: while the ask waits, B's put still draws the SAME refusal and A's registration stands", async (ctx) => {
     if (!named) ctx.skip();
     const file = join(rootB, "b-edit.mem");
-    const r = await B!.cli(["put", `title=${URI}`, "bag=ford", `realm=${realmA}`, `file=${file}`, "json=true"]);
+    const r = await B!.cli(["put", `title=${URI}`, "bag=ford", `recipe=${SHORE}`, "because=realm-book", `file=${file}`, "json=true"]);
     expect(r.json?.["ok"], said(r)).toBe(false);
     expect(errorOf(said(r))).toBe(errorOf(refusalB));
     // The ask rests under its own key: A's counted registration keeps standing, kept by A alone.
@@ -536,8 +552,8 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     const file = join(rootB, "b-slot.mem");
     writeFileSync(file, memeWithSlot());
     while (Date.now() < until) {
-      const base = String((((await B!.cli(["get", `title=${URI}`, "bag=ford", `realm=${realmA}`, "mu=!0", "json=true"])).json?.["data"] as Record<string, unknown> | undefined)?.["meme"] as Record<string, unknown> | undefined)?.["canonicalHash"] ?? "");
-      put = await B!.cli(["put", `title=${URI}`, "bag=ford", `realm=${realmA}`, `base=${base}`, `file=${file}`, "json=true"]);
+      const base = String((((await B!.cli(["get", `title=${URI}`, "bag=ford", `recipe=${SHORE}`, "meme=true", "mu=!0", "json=true"])).json?.["data"] as Record<string, unknown> | undefined)?.["meme"] as Record<string, unknown> | undefined)?.["canonicalHash"] ?? "");
+      put = await B!.cli(["put", `title=${URI}`, "bag=ford", `recipe=${SHORE}`, "because=realm-book", `base=${base}`, `file=${file}`, "json=true"]);
       if (put.json?.["ok"] === true) break;
       await new Promise((res) => setTimeout(res, 4_000));
     }
@@ -558,13 +574,13 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     const until = Date.now() + 90_000;
     let text = "";
     while (Date.now() < until) {
-      const r = await A!.cli(["get", `title=${URI}`, "bag=ford", "mu=!0", "json=true"]);
+      const r = await A!.cli(["get", `title=${URI}`, "bag=ford", `recipe=${SHORE}`, "meme=true", "mu=!0", "json=true"]);
       text = String((((r.json?.["data"] as Record<string, unknown> | undefined)?.["meme"]) as Record<string, unknown> | undefined)?.["text"] ?? "");
       if (text.includes("#/b")) break;
       await new Promise((res) => setTimeout(res, 3_000));
     }
     // B holds her own write whatever A reads — the placement landed, the lane did not open.
-    const bGet = await B!.cli(["get", `title=${URI}`, "bag=ford", `realm=${realmA}`, "mu=!0", "json=true"]);
+    const bGet = await B!.cli(["get", `title=${URI}`, "bag=ford", `recipe=${SHORE}`, "meme=true", "mu=!0", "json=true"]);
     expect(String((((bGet.json?.["data"] as Record<string, unknown> | undefined)?.["meme"]) as Record<string, unknown> | undefined)?.["text"] ?? ""), said(bGet)).toContain("#/b");
     expect(text, `A never read B's slot`).toContain("#/b");
   }, 150_000);
@@ -573,15 +589,15 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     if (!bPut) ctx.skip();
     const file = join(rootC, "c-edit.mem");
     writeFileSync(file, meme());
-    const c = await C!.cli(["put", `title=${URI}`, "bag=ford", `realm=${realmA}`, `file=${file}`, "json=true"]);
+    const c = await C!.cli(["put", `title=${URI}`, "bag=ford", `recipe=${SHORE}`, "because=realm-book", `file=${file}`, "json=true"]);
     expect(c.json?.["ok"], said(c)).toBe(false);
 
     const stale = join(rootB, "b-stale.mem");
     writeFileSync(stale, memeWithSlot("/stale"));
-    const r = await B!.cli(["put", `title=${URI}`, "bag=ford", `realm=${realmA}`, `base=${"0".repeat(64)}`, `file=${stale}`, "json=true"]);
+    const r = await B!.cli(["put", `title=${URI}`, "bag=ford", `recipe=${SHORE}`, "because=realm-book", `base=${"0".repeat(64)}`, `file=${stale}`, "json=true"]);
     const decision = String(((r.json?.["data"] ?? {}) as Record<string, unknown>)["decision"] ?? said(r));
     expect(decision, said(r)).toMatch(/conflict/i);
-    const after = await A!.cli(["get", `title=${URI}`, "bag=ford", "mu=!0", "json=true"]);
+    const after = await A!.cli(["get", `title=${URI}`, "bag=ford", `recipe=${SHORE}`, "meme=true", "mu=!0", "json=true"]);
     expect(String((((after.json?.["data"] as Record<string, unknown> | undefined)?.["meme"]) as Record<string, unknown> | undefined)?.["text"] ?? "")).not.toContain("#/stale");
   }, 150_000);
   // ⑭ THE KAHU CANON CROSSES ONLY TO KAHU HANDS (road P26; stable-founding-road #/rulings 2026-10-16 and 2026-10-18: the
@@ -611,15 +627,15 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     writeFileSync(join(dir, "ledger.mem"), kahuMeme());
     const ing = await A!.cli(["ingest", `source=${dir}`, "to=lar:///ha.ka.ba/bags/lares", "apply=true", "yes=true", "json=true"]);
     expect(ing.json?.["ok"], said(ing)).toBe(true);
-    const own = await A!.cli(["get", `title=${KAHU_URI}`, "bag=lares", "mu=!0", "json=true"]);
+    const own = await A!.cli(["get", `title=${KAHU_URI}`, "bag=lares", "meme=true", "mu=!0", "json=true"]);
     expect(own.json?.["ok"], `A's own canon reads its record: ${said(own)}`).toBe(true);
 
     const ford = await pollB(60_000);
     expect(ford.json?.["ok"], `CONTROL — B still reads A's ford through the realm: ${said(ford)}`).toBe(true);
-    let r = await B!.cli(["get", `title=${KAHU_URI}`, "bag=lares", `realm=${realmA}`, "mu=!0", "json=true"]);
+    let r = await B!.cli(["get", `title=${KAHU_URI}`, "bag=lares", "meme=true", "mu=!0", "json=true"]);
     for (const until = Date.now() + 30_000; r.json?.["ok"] !== true && Date.now() < until; ) {
       await new Promise((res) => setTimeout(res, 3_000));
-      r = await B!.cli(["get", `title=${KAHU_URI}`, "bag=lares", `realm=${realmA}`, "mu=!0", "json=true"]);
+      r = await B!.cli(["get", `title=${KAHU_URI}`, "bag=lares", "meme=true", "mu=!0", "json=true"]);
     }
     console.error(`meme-realm-bag ⑭ MEASURE B: get bag=lares mu=!0 →${said(r).trim().slice(0, 300)}`);
     expect(r.json?.["ok"], said(r)).not.toBe(true);
@@ -630,7 +646,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     const file = join(B!.root, "kahu-walk-put.mem");
     writeFileSync(file, kahuMeme());
     for (const bag of ["lares", "lararium"]) {
-      const put = await B!.cli(["put", `title=${KAHU_URI}`, `bag=${bag}`, `realm=${realmA}`, `file=${file}`, "json=true"]);
+      const put = await B!.cli(["put", `title=${KAHU_URI}`, `bag=${bag}`, `file=${file}`, "json=true"]);
       console.error(`meme-realm-bag ⑭ MEASURE B: put bag=${bag} →${said(put).trim().slice(0, 200)}`);
       expect(put.json?.["ok"], `B writes no ${bag}: ${said(put)}`).not.toBe(true);
     }
@@ -718,7 +734,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     const reg = await B.cli(["nexus", "realm-bag", ALIAS, "face=0", `realm=${realmA}`, "json=true"]);
     console.error(`meme-realm-bag ⑮b MEASURE B realm-bag ${ALIAS} → ${said(reg).trim().slice(0, 300)}`);
     for (let i = 0; i < 3; i++) {
-      const ask = await B.cli(["get", `title=${URI}`, `bag=${ALIAS}`, `realm=${realmA}`, "mu=!0", "json=true"]);
+      const ask = await B.cli(["get", `title=${URI}`, `bag=${ALIAS}`, `recipe=${SHORE}`, "meme=true", "mu=!0", "json=true"]);
       console.error(`meme-realm-bag ⑮b MEASURE B get mu=!0 bag=${ALIAS} →${said(ask).trim().slice(0, 200)}`);
       await new Promise((r) => setTimeout(r, 5_000));
     }
@@ -783,13 +799,13 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
 
     // (ii) A WRITES A MARKER AND READS IT BACK. The put walks the realm first; the get walks the
     // composite first. A read that misses A's OWN write names the read door, not the wire.
-    const before = await A!.cli(["get", `title=${URI}`, "bag=ford", "mu=!0", "json=true"]);
+    const before = await A!.cli(["get", `title=${URI}`, "bag=ford", `recipe=${SHORE}`, "meme=true", "mu=!0", "json=true"]);
     const beforeText = String((((before.json?.["data"] as Record<string, unknown> | undefined)?.["meme"]) as Record<string, unknown> | undefined)?.["text"] ?? "");
     const baseA = String((((before.json?.["data"] as Record<string, unknown> | undefined)?.["meme"]) as Record<string, unknown> | undefined)?.["canonicalHash"] ?? "");
     const markerFile = join(A!.root, "a-marker.mem");
     writeFileSync(markerFile, memeWithSlot("/a-marker"));
-    const aPut = await A!.cli(["put", `title=${URI}`, "bag=ford", `base=${baseA}`, `file=${markerFile}`, "json=true"]);
-    const after = await A!.cli(["get", `title=${URI}`, "bag=ford", "mu=!0", "json=true"]);
+    const aPut = await A!.cli(["put", `title=${URI}`, "bag=ford", `recipe=${SHORE}`, "because=realm-book", `base=${baseA}`, `file=${markerFile}`, "json=true"]);
+    const after = await A!.cli(["get", `title=${URI}`, "bag=ford", `recipe=${SHORE}`, "meme=true", "mu=!0", "json=true"]);
     const afterText = String((((after.json?.["data"] as Record<string, unknown> | undefined)?.["meme"]) as Record<string, unknown> | undefined)?.["text"] ?? "");
     const readsOwnWrite = afterText.includes("#/a-marker");
     lines.push(`(ii) A's get carried B's slot before the marker: ${beforeText.includes("#/b")}`);
@@ -827,7 +843,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     // (iv) B'S SIDE OF THE SAME BOOK. A replica that never received the change and a WRITE that never
     // landed on this book read identically from A alone, so B answers for its own copy: what B's read
     // door says, and what B's own storage holds under the very same doc id.
-    const bGet = await B!.cli(["get", `title=${URI}`, "bag=ford", `realm=${realmA}`, "mu=!0", "json=true"]);
+    const bGet = await B!.cli(["get", `title=${URI}`, "bag=ford", `recipe=${SHORE}`, "meme=true", "mu=!0", "json=true"]);
     const bText = String((((bGet.json?.["data"] as Record<string, unknown> | undefined)?.["meme"]) as Record<string, unknown> | undefined)?.["text"] ?? "");
     lines.push(`(iv) B's read door carries her own #/b: ${bText.includes("#/b")} · carries A's marker: ${bText.includes("#/a-marker")}`);
     await B!.stopDaemonOnly();
