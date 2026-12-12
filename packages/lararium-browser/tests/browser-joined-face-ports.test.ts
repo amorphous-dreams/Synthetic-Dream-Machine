@@ -6,6 +6,9 @@
  *   P2  a face joined on a charter island reads its chain off THAT island's board; CONTROL: the same face read as founded
  *       here (no overlay island) finds no chain on the vessel's own island and stays out, by name.
  *   P3  an overlay whose custody tree left this browser holds no ordinal: the log names it skipped, and no entry carries it.
+ *   P4  AN UNADMITTED IMAGE LIGHTS NO SIBLING (faces-plan B4, K5): the keeper holds both faces unlocked, yet a vessel door whose
+ *       bundle the keeper never admitted gets no session, so the sibling's atom reads nothing and no entry carries it. CONTROL:
+ *       the admitted bundle's door, over the same keeper, proves the sibling.
  *
  * The vessel's custody runs for real over IndexedDB; the persona-KEL boards rest in an in-memory repo.
  */
@@ -23,6 +26,10 @@ import { browserFaceAtom, mintBrowserFaceAddressSecret } from "../src/browser-fa
 import { keepBrowserFaceAnchor } from "../src/browser-face-anchor.js";
 import { readFaceIndexEntries, faceGroupDigest } from "../src/browser-face-custody.js";
 import { browserJoinedFacePorts, faceIslandOf, type BrowserFaceOverlayPins } from "../src/browser-joined-face-ports.js";
+import { readyWorker } from "./fixtures/ready-worker.js";
+import { dialBrowserKeeper } from "../src/browser-keeper-client.js";
+import { lockBrowserCustody, unlockBrowserCustody } from "../src/browser-custody.js";
+import { overwriteEveryFaceCustody, unlockFaceCustody } from "../src/browser-face-custody.js";
 
 const OWN = "a1".repeat(32);
 const VESSEL_KEY = "b2".repeat(32);
@@ -104,4 +111,48 @@ describe("the browser's joined-face ports", () => {
     expect(entries.map((e) => e.personaGroupId)).toEqual(["group-b"]);
     expect(logs).toContain("joined face group-gone skipped: its custody tree left this browser");
   });
+
+  test("P4: an unadmitted image lights no sibling, though the keeper holds its face open; CONTROL: the admitted image proves it", async () => {
+    const { idbName, repo } = await vessel("group-a", "group-b");
+    const overlays = { "group-a": await seatFace(idbName, repo, "group-a", OWN, 1), "group-b": await seatFace(idbName, repo, "group-b", OWN, 2) };
+    const mounted = await ordinalOf(idbName, "group-a");
+    // EVERY KEY LEAVES THIS THREAD: the keeper worker holds them from here on.
+    overwriteEveryFaceCustody(idbName);
+    lockBrowserCustody(idbName);
+    const keeper = await readyWorker(new URL("./fixtures/keeper.worker.ts", import.meta.url));
+    const ROUTE = { kind: "passphrase", passphrase: "browser fixture custody slot" } as const;
+    const IMAGE = "a".repeat(64), OTHER = "b".repeat(64), FLOOR = "f".repeat(64);
+    const dial = (image: string) => {
+      const { port1, port2 } = new MessageChannel();
+      keeper.postMessage({ t: "vessel", image, floor: FLOOR }, [port2]);
+      return dialBrowserKeeper({ idbName, port: port1 });
+    };
+    const sibling = async (): Promise<string[] | string> => {
+      const logs: string[] = [];
+      const ports = await browserJoinedFacePorts({ idbName, repo, overlays, mounted, ownIsland: OWN, vesselVerifyingKey: VESSEL_KEY, current: () => true, log: (l) => logs.push(l) });
+      return joinedFaceAuth(ports).then((es) => es.map((e) => e.personaGroupId), (e: unknown) => `refused: ${(e as { reading?: string }).reading ?? String(e)}`);
+    };
+    try {
+      // THE FOUNDING ADMITS IMAGE, and its door opens the place and both faces at the keeper.
+      const founding = dial(IMAGE);
+      await unlockBrowserCustody(idbName, [ROUTE]);
+      for (const g of ["group-a", "group-b"]) expect(await unlockFaceCustody(idbName, g, [ROUTE])).toMatchObject({ reading: "opens" });
+      expect(await sibling(), "CONTROL: the admitted image proves the sibling").toEqual(["group-b"]);
+      founding.dispose();
+
+      // ANOTHER BUNDLE: the keeper still holds both faces open, and its door gets no session, so the sibling proves nothing.
+      const unadmitted = dial(OTHER);
+      await unadmitted.opened;
+      const read = await sibling();
+      expect(read, "an unadmitted image lights no sibling").not.toEqual(["group-b"]);
+      expect(Array.isArray(read) ? read : [], "no entry carries the sibling").not.toContain("group-b");
+      expect(await unadmitted.session(), "the unadmitted door holds no session").toBeNull();
+      unadmitted.dispose();
+
+      // CONTROL, AFTER: the admitted image's door over the same keeper proves it again.
+      const again = dial(IMAGE);
+      expect(await sibling()).toEqual(["group-b"]);
+      again.dispose();
+    } finally { keeper.terminate(); }
+  }, 120_000);
 });
