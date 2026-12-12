@@ -16,7 +16,7 @@ uri-path  = "realm.offer.reads"
 
 ! realm.offer.reads ~ what waits, and what the wiki already carries
 
-Every wiki wears promotion capability; its edge holds (face, wiki, digest). The AI prepares and flags; the hand commits and raises. The wiki rides `wiki=` (absent: the daemon wiki), the face `face=N`, and every answer prints as JSON.
+Every wiki wears promotion capability; its edge holds (face, wiki, digest). The AI prepares and flags; the hand commits and raises. The wiki rides `wiki=` (absent: the herm wiki), the face `face=N`, and every answer prints as JSON.
 
 `trust list` reads the wiki's promotions: the items waiting for a decision and the entries already carried. It writes nothing.
 
@@ -24,10 +24,10 @@ Every wiki wears promotion capability; its edge holds (face, wiki, digest). The 
 
 <<~ ahu slot=`#/shows`>>
 
-!! shows ~ the-daemon-wiki · one-wiki
+!! shows ~ the-herm-wiki · one-wiki
 
 ```memetic-wikitext
-<<has entity=`example` name=`the-daemon-wiki` params=`~ list the daemon wiki's promotions`>>
+<<has entity=`example` name=`the-herm-wiki` params=`~ list the herm wiki's promotions`>>
 <<has entity=`example` name=`one-wiki` params=`wiki/garden ~ list one wiki's promotions`>>
 ```
 
@@ -38,7 +38,7 @@ Every wiki wears promotion capability; its edge holds (face, wiki, digest). The 
 !! takes ~ wiki · face
 
 ```memetic-wikitext
-<<has entity=`arg` name=`wiki` params=`takes/wiki-name ~ the wiki the promotion belongs to; absent, the daemon wiki`>>
+<<has entity=`arg` name=`wiki` params=`takes/wiki-name ~ the wiki the promotion belongs to; absent, the herm wiki`>>
 <<has entity=`arg` name=`face` params=`takes/handle-index ~ which face's promotion plane this call reads or acts on, by persona index (a whole number from 0)`>>
 ```
 
@@ -101,6 +101,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;EBYGbZALqfUCnB0WHKFJL-mL1i3pea-21zjDNVBONJk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;D1ke0Bw_tY3GXi4eqEz7wBPy9mE6l_t_c5tp4M2vDCs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

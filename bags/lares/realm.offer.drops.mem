@@ -16,7 +16,7 @@ uri-path  = "realm.offer.drops"
 
 ! realm.offer.drops ~ the hand takes a promoted item back out
 
-Every wiki wears promotion capability; its edge holds (face, wiki, digest). The AI prepares and flags; the hand commits and raises. The wiki rides `wiki=` (absent: the daemon wiki), the face `face=N`, and every answer prints as JSON.
+Every wiki wears promotion capability; its edge holds (face, wiki, digest). The AI prepares and flags; the hand commits and raises. The wiki rides `wiki=` (absent: the herm wiki), the face `face=N`, and every answer prints as JSON.
 
 `trust drop <digest>` unpromotes the item the digest names. A person runs it at a real terminal.
 
@@ -38,7 +38,7 @@ Every wiki wears promotion capability; its edge holds (face, wiki, digest). The 
 
 ```memetic-wikitext
 <<has entity=`arg` name=`digest` params=`takes/hex64 needs/required seat/1 as/<digest> ~ the promotion's digest, 64 lowercase hex`>>
-<<has entity=`arg` name=`wiki` params=`takes/wiki-name ~ the wiki the promotion belongs to; absent, the daemon wiki`>>
+<<has entity=`arg` name=`wiki` params=`takes/wiki-name ~ the wiki the promotion belongs to; absent, the herm wiki`>>
 <<has entity=`arg` name=`face` params=`takes/handle-index ~ which face's promotion plane this call reads or acts on, by persona index (a whole number from 0)`>>
 ```
 
@@ -102,6 +102,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;JTBuh12Xsvf0QxPPrVRqZlqUINiJpZOBQx515Zv_pWg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;h-p-QN2B0bEyxMsqdOaNwo6zK1MSbhL--lWSxgbgjcc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

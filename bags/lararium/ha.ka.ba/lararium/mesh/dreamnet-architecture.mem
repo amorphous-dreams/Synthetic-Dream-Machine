@@ -293,10 +293,10 @@ A human holds plural faces (PersonaGroups), and each face is a relation with its
 
 !!! The ward binds the hearth's own fire
 
-Users keep full caps over their own wikis. The daemon wiki and the kahua stage carry the ward, StartupActions included. A ward act needs a hand no script can make: the face's ward key stays sealed while custody stands unlocked, a fresh passphrase opens it for one act, the act signs once, and the key zeroes. ''Never a passkey or WebAuthn'', since that binds the house to web2.5 registries. The ward reads class-blind, so a browser-only user fleet wears it the same as a node operator.
+Users keep full caps over their own wikis, and so do each daemon-face wiki (its fleet-sync layer included) and the forge. The herm wiki alone carries the startup guard, StartupActions included (operator, 2026-12-11: the herm stands the house's entry point). A ward act needs a hand no script can make: the face's ward key stays sealed while custody stands unlocked, a fresh passphrase opens it for one act, the act signs once, and the key zeroes. ''Never a passkey or WebAuthn'', since that binds the house to web2.5 registries. The ward reads class-blind, so a browser-only user fleet wears it the same as a node operator.
 
 Bound acts:
-* promote-commit and kāpae-lower in the daemon and kahua wikis;
+* promote-commit in the herm wiki, and kāpae-lower;
 * the swarm's house cap, lane shares and push lei;
 * every act that changes who belongs to a face, or what it trusts: admit, fleet-join, recovery contact, publication, the founder certificate;
 * the kahua lift.
@@ -732,6 +732,6 @@ The carriage-client fetch item stays OWED (measured 2026-10-22). The vessel-side
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;GQVT4--DZeSu50gYSFXUo0vySFFKhd0RW9mTc2QiYWA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Li8HUnj_rfy8mVTCemvpS2iMMCDijp1pHGz_ag5zo8I`>>
 
 <<^ code=`&#x0004;` to=`?`>>
