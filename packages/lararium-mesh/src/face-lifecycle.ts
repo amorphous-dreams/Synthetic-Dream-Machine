@@ -313,7 +313,7 @@ export function faceLives(effects: FaceLifeEffects, options: { readonly nonce: s
     return [...(relight ? relight.map((w) => () => w("refused")) : []), ...(quiet ? [] : [darkNow(ordinal)])];
   };
 
-  const refusal = (ordinal: number): string => `face-not-open: face h${ordinal} closed before this visit's answer left; nothing is delivered`;
+  const refusal = (ordinal: number): string => `face-not-open: face h${ordinal} closed before this visit's answer left; the visit delivers nothing`;
 
   const handle = (ordinal: number, actor: Actor, m: Message): Array<() => void> => {
     const life = actor.life;
@@ -488,7 +488,7 @@ export function faceLives(effects: FaceLifeEffects, options: { readonly nonce: s
         if (m.visit.answered) return [];
         m.visit.answered = true;
         if (life.kind === "lit" && life.opening === m.opening && life.visits.delete(m.visit.id)) return [m.write];
-        return [() => m.refuse(`face-not-open: face h${ordinal} shut, or shut and lit again, before this visit's answer left; nothing is delivered`)];
+        return [() => m.refuse(`face-not-open: face h${ordinal} shut, or shut and lit again, before this visit's answer left; the visit delivers nothing`)];
       }
       case "drop-visit": {
         m.visit.answered = true;

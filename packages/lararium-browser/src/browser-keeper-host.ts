@@ -222,11 +222,11 @@ export function standBrowserKeeper(opts: { readonly readRoute?: RouteReader } = 
       const standing = await readCustodyStanding(idbName);
       if (standing.reading === "held") {
         const proof = await proveCustodyRoute(idbName, [credential]);
-        if (proof.reading !== "opens") throw new PulamaRefused(proof.reading, proof.reading === "no-slot-opens" ? "that passphrase opens no custody this browser holds; the act did not run" : "no custody tree here reads, so no passphrase can be judged");
+        if (proof.reading !== "opens") throw new PulamaRefused(proof.reading, proof.reading === "no-slot-opens" ? "that passphrase opens no custody this browser holds; the act did not run" : "no custody tree here reads, so nothing here judges a passphrase");
       } else if (standing.reading === "bare") {
         // THE ANON FLOOR holds no password yet: the person's typed words confirm the act by naming it, over the same island path.
         if (credential.kind !== "passphrase" || credential.passphrase !== held.painted.act) throw new PulamaRefused("hand-words-differ", "this browser binds no passphrase yet: type the act's own words, as the window shows them, to confirm it");
-      } else throw new PulamaRefused("unverifiable", "sealed records stand with no slot tree beside them, so no passphrase can be judged");
+      } else throw new PulamaRefused("unverifiable", "sealed records stand with no slot tree beside them, so nothing here judges a passphrase");
       const pass = ticketOf();
       passes.set(pass, { store: idbName, door, act: held.painted.act, digest: held.painted.digest });
       return { pass, act: held.painted.act, digest: held.painted.digest };

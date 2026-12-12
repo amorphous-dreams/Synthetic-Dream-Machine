@@ -543,7 +543,7 @@ export function serveKeeper(a: {
         // THE BODY NAMES THIS FACE'S OWN ROOT, with the placeholder where the seed stands: anything else seals nothing.
         const body = readFaceBundleBody(base64ToBytes(args["body"] as string));
         if (body === null || body.root.verifyingKey !== grant.verifyingKey || body.rosterLine.handleIndex !== found.ordinal || !/^0{64}$/.test(body.root.signingKey)) {
-          throw new PulamaRefused("backup-body-foreign", `the body this vessel cut does not name face h${found.ordinal}'s own root; nothing was sealed, and the grant stands`);
+          throw new PulamaRefused("backup-body-foreign", `the body this vessel cut does not name face h${found.ordinal}'s own root; this act sealed nothing, and the grant stands`);
         }
         const whole = faceBundleBodyBytes({ ...body, root: { signingKey: hex(grant.seed), verifyingKey: body.root.verifyingKey } });
         try {
