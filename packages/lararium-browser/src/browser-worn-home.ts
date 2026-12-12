@@ -8,7 +8,7 @@
  * keeper reads it once as it opens a store and serves it in every session's standing where its memory holds no wear
  * (`serveKeeper`'s `wornHome`); each `face.worn` a vessel's wear door sends writes it.
  *
- * The digest guards the ordinal: a record whose digest no longer matches the face index at its ordinal (a face removed, the
+ * The digest guards the ordinal: a record whose digest misses the face index at its ordinal (a face removed, the
  * index re-founded) names no face, and the vessel wears its own first face.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/the-worn-house#/the-pulama
  */
