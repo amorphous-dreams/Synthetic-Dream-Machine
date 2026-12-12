@@ -895,8 +895,10 @@ run_relation() {
   if $COMPOSE exec -T lararium-a $LARES nexus seal show json=true 2>&1 | grep -q '"phase":{"phase":"seed"'; then ok
   else bad "the contract moved the phase"; fi
 
+  # The admit lands on A's board as B's carriage syncs; each line either vessel prints asks the board again.
   step "A's members board folds B IN"
-  if $COMPOSE exec -T lararium-a $LARES nexus members list=true 2>&1 | grep -qi "$NYM"; then ok
+  b_on_board() { $COMPOSE exec -T lararium-a $LARES nexus members list=true 2>&1 | grep -qi "$NYM"; }
+  if held_until lararium-a lararium-b -- b_on_board; then ok
   else bad "B never landed on the board"; fi
   clear_all
 }
