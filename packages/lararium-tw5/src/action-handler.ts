@@ -1426,7 +1426,9 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
     }
   };
 
-  for (const sent of action.carriers) {
+  const carrierResults = await Promise.all(action.carriers.map(async (item) => {
+    const results: Array<Record<string, unknown>> = [];
+    for (const sent of [item]) {
     // NO RECORD, NO BASE (face-pools A5): a base the gesture read off the pool's HEAD vouches only for a record the house
     // still holds. Where the records hold nothing under the carrier, it drops, and the carrier weighs as one that holds no
     // base: the file lands as an arrival, and no echo of HEAD pins a base for a record that stands nowhere.
@@ -1853,7 +1855,10 @@ async function executeIngest(action: IngestAction, access: BagAccess, opts: Acti
     // A PACK never reaches this shared tail — it reconciles per-member and records BOTH
     // aside maps above, then `continue`s. Only memetic + single-native carriers land here.
     results.push({ ...receipt, landed: freshTitles.size, tombstoned, ...(await landedHeads(access, action.toBag)) });
-  }
+    }
+    return results;
+  }));
+  results.push(...carrierResults.flat());
 
   // ── apply the re-links ───────────────────────────────────────────────────
   // A rename re-homes the vanished carrier's whole group to the new URI, PRESERVING each record's

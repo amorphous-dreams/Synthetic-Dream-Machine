@@ -49,3 +49,38 @@ test("a hung carrier lets another family land before it settles", async () => {
   expect((await hung).decision).toBe("ingest");
   expect(records.has(HUNG)).toBe(true);
 });
+
+test("another carrier in the same wave lands while a body waits", async () => {
+  const { createHash } = await import("node:crypto");
+  const bytes = new TextEncoder().encode(meme(HUNG));
+  const cid = createHash("sha256").update(bytes).digest("hex");
+  let release!: () => void;
+  let entered!: () => void;
+  let landed!: () => void;
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  const inResolver = new Promise<void>((resolve) => { entered = resolve; });
+  const freeLanded = new Promise<void>((resolve) => { landed = resolve; });
+  const composite = new CompositeStore();
+  const store = new MemoryTiddlerStore();
+  store.subscribe((change) => { if (change.title === FREE && change.record) landed(); });
+  composite.addLayer({ bagId: BAG, store, writable: true, defaultWritable: true });
+  const invocation = { requestId: "same-wave", title: "ingest", action: "INGEST", args: {}, targets: [], batchMode: "best-effort", status: "pending", requestedBy: "test", requestedAt: "2026-10-25" } as unknown as Verb;
+  const ctx = { daemon: composite, invocation, cap: async () => ({ ok: true }) } as unknown as VerbContext;
+  const wave = makeActionReactorFor("INGEST", { composite, resolveByCid: async () => { entered(); await held; return bytes; } })(
+    { "source-uri": "file:///staged/wave.mem", "to-bag": BAG, "change-id": "chg-wave", carriers: [
+      { uri: HUNG, textCid: cid, diskHash: "sha256:01", syncedHash: null },
+      { uri: FREE, text: meme(FREE), diskHash: "sha256:02", syncedHash: null },
+    ] }, ctx,
+  );
+  try {
+    await inResolver;
+    await freeLanded;
+    expect(await store.get(FREE)).toBeTruthy();
+    expect(await store.get(HUNG)).toBeNull();
+  } finally {
+    release();
+  }
+  expect((await wave as Record<string, unknown>)["carriers"]).toMatchObject([
+    { uri: HUNG, decision: "ingest" }, { uri: FREE, decision: "ingest" },
+  ]);
+});
