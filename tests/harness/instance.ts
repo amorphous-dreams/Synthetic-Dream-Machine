@@ -616,6 +616,18 @@ export function vesselStorageDir(instance: LarInstance): string {
   return join(instance.root, "hearth", "vessel");
 }
 
+/**
+ * A Repo over a vessel's store dir, or a copy of one, that reads it as the vessel rests it. The store splits by fate
+ * (`custody/`, `replica/`; `storeLayout`), so a bare `NodeFSStorageAdapter` over the dir finds no document at all: it reads
+ * a flat shard layout no fate store holds, and every `find` answers unavailable (meme-realm-bag ⑮b: `copyLiveStore: no
+ * coherent copy`, every attempt alike). This Repo loads custody → replica → transit, as `fateStorage` does, and writes a
+ * document by its fate. `rest()` shuts it down and closes its adapter, so the dir may leave once it resolves.
+ */
+export async function vesselStoreRepo(dir: string): Promise<import("../../packages/lararium-node/tests/resting-repo.js").RestingRepo> {
+  const { restingRepo } = await import("../../packages/lararium-node/tests/resting-repo.js");
+  return restingRepo(dir);
+}
+
 /** Read a `key: automerge:...` line from the staged boot log (e.g. "lararium", "catalog"). */
 export function bootDocUrl(instance: LarInstance, key: string): string | null {
   const m = instance.bootLog().match(new RegExp(`${key}:\\s+(automerge:[A-Za-z0-9]+)`));

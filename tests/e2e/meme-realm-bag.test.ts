@@ -52,11 +52,10 @@ import { describe, test, expect, beforeAll, afterAll } from "vitest";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Repo, type AutomergeUrl } from "@automerge/automerge-repo";
-import { NodeFSStorageAdapter } from "@automerge/automerge-repo-storage-nodefs";
 import { edgeLedgerDocUrl, storedLarRecord, type GateBundlePin, type LarDoc } from "../../packages/lararium-mesh/src/index.js";
 import { LarWSClientAdapter, hearthPinIndex, DAEMON_BAG_ID, strangerFace } from "../../packages/lararium-node/probes/crossing-synthetic-world.js";
 import {
-  openStaged, freePort, stageDir, awaitRendezvous, ownGateKey, bootDocUrl, vesselStorageDir, foundStagedHearth, growStagedQuorum, STAGED_KAHU_FACES, faceDeviceEdge,
+  openStaged, freePort, stageDir, awaitRendezvous, ownGateKey, bootDocUrl, vesselStorageDir, vesselStoreRepo, foundStagedHearth, growStagedQuorum, STAGED_KAHU_FACES, faceDeviceEdge,
   type LarInstance, type CliResult,
 } from "../harness/instance.js";
 import { seedUserBag } from "../harness/promote.js";
@@ -144,7 +143,8 @@ const errorOf = (text: string): string =>
  * that holds no whole document. A copy that finished proves nothing about its content, and the absence check below reads
  * "(unavailable)" as absence, so an incoherent copy would pass it vacuously. Each attempt therefore copies onto a clean target and
  * then proves the copy by opening it and reading `mustHold`, a document the vessel certainly keeps, as a non-empty document. Only a
- * copy that answers that known positive returns; six attempts that do not throw.
+ * copy that answers that known positive returns; six attempts that do not throw. The copy opens as the vessel rests it, by
+ * fate (`vesselStoreRepo`): a bare NodeFS adapter over a fate store reads no document, and every attempt read alike.
  */
 async function copyLiveStore(from: string, to: string, mustHold: string): Promise<void> {
   let last = "no attempt ran";
@@ -156,7 +156,7 @@ async function copyLiveStore(from: string, to: string, mustHold: string): Promis
       last = `attempt ${attempt}: a file left the store mid-copy`;
       continue;
     }
-    const probe = new Repo({ storage: new NodeFSStorageAdapter(to) });
+    const probe = await vesselStoreRepo(to);
     try {
       const held = await Promise.race([
         probe.find<LarDoc>(mustHold as AutomergeUrl).then((h) => JSON.stringify(h.doc() ?? {}), () => ""),
@@ -164,7 +164,7 @@ async function copyLiveStore(from: string, to: string, mustHold: string): Promis
       ]);
       if (held.length > 2) return;
       last = `attempt ${attempt}: the copy holds no readable ${mustHold}`;
-    } finally { await probe.shutdown().catch(() => undefined); }
+    } finally { await probe.rest().catch(() => undefined); }
   }
   throw new Error(`copyLiveStore: no coherent copy of ${from} in six attempts (${last})`);
 }
@@ -697,7 +697,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     expect(daemonUrl, "A's boot names her daemon document").toBeTruthy();
     const copyA = mkdtempSync(join(stageDir(), "lares-ledger-copyA-"));
     await copyLiveStore(vesselStorageDir(A!), copyA, daemonUrl!);
-    const repoCopy = new Repo({ storage: new NodeFSStorageAdapter(copyA) });
+    const repoCopy = await vesselStoreRepo(copyA);
     let atomKeyA = "";
     let ownLedgerA = "";
     try {
@@ -709,7 +709,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
           new Promise<string>((res) => setTimeout(() => res("(unavailable)"), 10_000)),
         ]);
       }
-    } finally { await repoCopy.shutdown().catch(() => {}); rmSync(copyA, { recursive: true, force: true }); }
+    } finally { await repoCopy.rest().catch(() => {}); rmSync(copyA, { recursive: true, force: true }); }
     expect(atomKeyA, "A's device edge names her atom key").toMatch(/^[0-9a-f]{64}$/);
     expect(ownLedgerA.includes("dreamnet/edge-ledger/"), `CONTROL — A's own store holds entries of her ledger: ${ownLedgerA.slice(0, 200)}`).toBe(true);
     const ledgerUrlA = edgeLedgerDocUrl(atomKeyA);
@@ -720,12 +720,12 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     expect(catalogUrlB, "B's boot names her catalog").toBeTruthy();
     const portB = B!.port;
     await B!.stopDaemonOnly();
-    const repoB = new Repo({ storage: new NodeFSStorageAdapter(vesselStorageDir(B!)) });
+    const repoB = await vesselStoreRepo(vesselStorageDir(B!));
     try {
       const catalog = await repoB.find<LarDoc>(catalogUrlB as AutomergeUrl);
       catalog.change((d) => { d.tiddlers[ALIAS] = storedLarRecord(ALIAS, { text: ledgerUrlA }, "alias"); });
       await repoB.flush();
-    } finally { await repoB.shutdown().catch(() => {}); }
+    } finally { await repoB.rest().catch(() => {}); }
     B = await openStaged({ tag: "B", root: rootB, port: portB, found: async () => {}, daemonEnv: { LAR_WIRE_LOG: "1" } });
     expect(await awaitRendezvous(B), `B stands again:\n${B.bootLog().slice(-800)}`).toBe(true);
     const back = await pollB(90_000);
@@ -748,7 +748,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     // B's own store, read from a COPY (her daemon keeps running for the steps after): no entry of A's ledger stands there.
     const copyB = mkdtempSync(join(stageDir(), "lares-ledger-copyB-"));
     await copyLiveStore(vesselStorageDir(B), copyB, catalogUrlB!);
-    const repoCopyB = new Repo({ storage: new NodeFSStorageAdapter(copyB) });
+    const repoCopyB = await vesselStoreRepo(copyB);
     try {
       const body = await Promise.race([
         repoCopyB.find<LarDoc>(ledgerUrlA as AutomergeUrl).then((h) => JSON.stringify(h.doc() ?? {}), () => "(unavailable)"),
@@ -756,7 +756,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
       ]);
       console.error(`meme-realm-bag ⑮b MEASURE B's store for A's ledger: ${body.slice(0, 160)}`);
       expect(body.includes("dreamnet/edge-ledger/"), `B's store holds A's edge ledger: ${body.slice(0, 200)}`).toBe(false);
-    } finally { await repoCopyB.shutdown().catch(() => {}); rmSync(copyB, { recursive: true, force: true }); }
+    } finally { await repoCopyB.rest().catch(() => {}); rmSync(copyB, { recursive: true, force: true }); }
   }, 360_000);
 
   // ── ⑬ THE MEASURE: WHERE THE RETURN LANE STOPS ──────────────────────────────────────────────────
@@ -821,7 +821,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     let aRealmTitles: string[] = [];
     let bRealmTitles: string[] = [];
     try {
-      const repo = new Repo({ storage: new NodeFSStorageAdapter(vesselStorageDir(A!)) });
+      const repo = await vesselStoreRepo(vesselStorageDir(A!));
       if (catalogUrl) {
         const isle = await repo.find(catalogUrl as never);
         pointer = String((isle.doc() as { tiddlers?: Record<string, { tiddler?: { text?: string } }> })?.tiddlers?.[LARES_BAG]?.tiddler?.text ?? "");
@@ -850,7 +850,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     let bReplicaHasB = "unmeasured";
     let bReplicaHasMarker = "unmeasured";
     try {
-      const repoB = new Repo({ storage: new NodeFSStorageAdapter(vesselStorageDir(B!)) });
+      const repoB = await vesselStoreRepo(vesselStorageDir(B!));
       if (realmDoc) {
         const rdB = await repoB.find(realmDoc as never);
         bRealmTitles = Object.keys((rdB.doc() as { tiddlers?: Record<string, unknown> })?.tiddlers ?? {});
@@ -884,7 +884,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
   test.skipIf(seatLaunched)("⑭b B's own store holds neither of A's live Kahu documents, nor her daemon document or catalog (⑮)", async () => {
     expect(kahuDocs.lares && kahuDocs.lararium, "⑭ named both documents").toBeTruthy();
     try { await B!.stopDaemonOnly(); } catch { /* ⑬ already stopped it */ }
-    const repoB = new Repo({ storage: new NodeFSStorageAdapter(vesselStorageDir(B!)) });
+    const repoB = await vesselStoreRepo(vesselStorageDir(B!));
     try {
       for (const [bag, url] of [...Object.entries(kahuDocs), ...Object.entries(privateDocsA).filter(([, u]) => u !== "")]) {
         const body = await Promise.race([
@@ -894,6 +894,6 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
         console.error(`meme-realm-bag ⑭b MEASURE B's store for ${bag} (${url}): ${body.slice(0, 160)}`);
         expect(body.includes("p26.kahu.walk") || body.includes("tiddlers\":{\"lar:"), `B's store holds A's ${bag}: ${body.slice(0, 200)}`).toBe(false);
       }
-    } finally { await repoB.shutdown().catch(() => {}); }
+    } finally { await repoB.rest().catch(() => {}); }
   }, 60_000);
 });
