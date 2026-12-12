@@ -15,6 +15,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync
 import { join } from "node:path";
 import { targetInstance, awaitRendezvous, vesselStorageDir, openStaged, foundStagedHearth, stageDir, type CliResult, type LarInstance } from "../harness/instance.js";
 import { invokeLocal } from "../../packages/lares-cli/src/local-connector.js";
+import { faceLabelsDir } from "../../packages/lararium-node/src/face-labels.js";
 
 const URI = "lar:///ha.ka.ba/t/session/absent";
 const TEST_DOOR = join(new URL("../..", import.meta.url).pathname, "tools/unlock-test-custody.mjs");
@@ -164,9 +165,9 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
   test("W1b RED: face 1's write reaches plaintext under its own face root while face 0 stands worn, and never the worn root", async () => {
     const projections = walk.root;
     const faces = join(projections, "faces");
-    /** Each face's root by handle index, read off the face labels (`face-labels/<relation>.json`, beside `faces/`). */
+    /** Each face's root by handle index, read off the face labels (`config/face-labels/<relation>.json`, `faceLabelsDir`). */
     const rootOf = (handleIndex: number): string => {
-      const dir = join(projections, "face-labels");
+      const dir = faceLabelsDir(projections);
       for (const name of readdirSync(dir)) {
         if (!name.endsWith(".json") || name.endsWith(".bases.json")) continue;
         const label = JSON.parse(readFileSync(join(dir, name), "utf8")) as { petname?: unknown; handleIndex?: unknown };
