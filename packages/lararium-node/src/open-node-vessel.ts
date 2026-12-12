@@ -4112,6 +4112,9 @@ async function prepareNodeBootOn(
         certify: async (nexus, w) => {
           const out = await certifyFounderAt({ sealHome, nexus, personaGroup: personaGroupId, ward: w });
           console.log(`[nexus-join] founder certificate at ${nexus.slice(0, 18)}…: ${"state" in out ? out.state : `${out.refusal}${out.detail ? ` (${out.detail})` : ""}`}`);
+          // A certificate issued gives the carriage a presentation its last pull lacked; the take's refold already woke the
+          // floor followers before this await settled, so the issue wakes them again (held-out nexus: no pull after it).
+          if ("state" in out && out.state === "issued") floorGatesMoved();
         },
       }, ward, nexusAid) });
     }

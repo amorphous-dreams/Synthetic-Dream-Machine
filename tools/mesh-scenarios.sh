@@ -405,9 +405,13 @@ contract_ab() {
 # carry bundle onto its own replica (`nexus carry-take`). A running place refolds on the take and its floor gate stands
 # at once (`flow-read-face` follows the gate set at every refold). $1 = the herm joining; A's charter travels to it first.
 await_a_boot() {
-  # The boot line's own arrival ends the wait; so does the container leaving before it serves.
-  if ! follow_until lararium-a '[boot] serving…'; then
-    bad "lararium-a refused: the container left before its boot line"
+  # THE DOOR'S LINE, NEVER THE SERVING LINE. `[boot] serving…` prints before the staged unlock, and the chairs seat and the
+  # seed charter rolls in the background before `[boot] staged custody unlock: door rc 0` (tools/lararium-container-boot.sh):
+  # a charter exported between the two names the genesis epoch, and A's quorum then refuses the carrier seal minted over it
+  # (held-out run 48955093224, herm-source). `stood` reads the door's line after the latest serving line; the container
+  # leaving first ends the wait.
+  if ! held_until lararium-a -- stood lararium-a; then
+    bad "lararium-a refused: the container left before its door's line"
     $COMPOSE logs --tail 20 --no-color lararium-a 2>&1 | tail -4 | sed 's/^/      /'
     return 1
   fi
