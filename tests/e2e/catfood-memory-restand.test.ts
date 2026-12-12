@@ -13,7 +13,7 @@ import { expectEntry } from "../harness/journal-expect.js";
 
 const TIDDLER = { stagePath: "catfood-memory-entry-76f4a2ff", text: "The memory crosses a re-stand by its stage path." };
 // An independent spelling of the house derivation (`stageMemeTitle`), so a drift in either reads red here.
-const titleFor = (stagePath: string): string => `lar:///ha.ka.ba/kahua/memory/${stagePath}`;
+const titleFor = (stagePath: string): string => `lar:///ha.ka.ba/memory/${stagePath}`;
 /** One meta field by name, whatever column the canonical render aligns its `=` at. */
 const field = (text: string, name: string): string | undefined =>
   new RegExp(`^${name}\\s*=\\s*"([^"]*)"$`, "m").exec(text)?.[1];
