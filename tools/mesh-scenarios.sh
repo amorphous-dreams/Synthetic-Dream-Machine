@@ -1677,7 +1677,7 @@ run_seal() {
   else bad "no lararium answering"; dump_boot_failure lararium-a; clear_all; return; fi
 
   # ★ THE READING. Anchors and roster carry the face-custody seal. The veil archive rests in the island's
-  # own sealed shelf under its atom-derived seal, beside its public card; it no longer lives in identity/faces.
+  # own sealed shelf under its atom-derived seal, beside its public card, never in identity/faces.
   step "★ the anchors, the roster line and the veil archive lead with their face's seal ★"
   local RECORD HEAD BARE="" VEIL_RECORDS
   VEIL_RECORDS=$($COMPOSE exec -T lararium-a sh -c 'ls -1 /state/hearth/vessel/sealed/own/ 2>/dev/null' 2>/dev/null | tr -d '\r' | grep -E '^veil\.[0-9a-f]{32}$' || true)
@@ -1933,6 +1933,10 @@ run_wikis() {
   clear_all
 }
 
+barrier_projected() {
+  [ -n "$($COMPOSE exec -T lararium-a sh -c "find /state -path '*t.noop.barrier*' -name '*.mem' 2>/dev/null | head -1" 2>/dev/null | tr -d '\r\n')" ]
+}
+
 # ── ⑤ BOTH HANDS MOVE ONE CARRIER: THE FILE GOES TO CAPTURE ─────────────────────────────────────
 # `ingest-gate.ts` decides the disk→records leg; `projection-gate.ts` asks the records→disk leg one
 # question before a write: did a hand move the file since the projector last wrote it or last saw it
@@ -1946,10 +1950,6 @@ run_wikis() {
 #
 # THE GREPPABLE HANDLES: `[capture] <uri>` · `parallel draft(s) beside the records: Draft of '<uri>' by disk`.
 # COVERS: private/seed/unfed
-barrier_projected() {
-  [ -n "$($COMPOSE exec -T lararium-a sh -c "find /state -path '*t.noop.barrier*' -name '*.mem' 2>/dev/null | head -1" 2>/dev/null | tr -d '\r\n')" ]
-}
-
 run_conflict() {
   say "CAPTURE — both hands move one carrier, and the disk hand's words reach the house as a draft before any render writes"
   clear_all
