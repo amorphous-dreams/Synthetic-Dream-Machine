@@ -35,7 +35,7 @@ The operators read the wiki's own records, recompose through the deserializer's 
 
 !! Callers
 
-The `<<spirit-unfold pet aperture face>>` macro (`lar:///ha.ka.ba/lararium/tw5/macros/spirit-unfold`) hands the engine one text node whose value `spirit-fold` answers, so the carrier rides out byte for byte. `lares spirit om <pet>` and `lares spirit hum <pet>` send the wiki's `wiki-render` verb that one macro call, by `--aperture`; `lares wiki render --recipe default --form text --text '<<spirit-unfold pet:"<pet>" aperture:"pulse">>'` reads the same fold; a browser tab calls the macro or either operator in any tiddler. The operators load over the grammar skin's deserializer, meme-ast and frame libraries, and never the other way.
+The `<<spirit-unfold pet aperture face>>` macro (`lar:///ha.ka.ba/lararium/tw5/macros/spirit-unfold`) hands the engine one text node whose value `spirit-fold` answers, so the carrier rides out byte for byte. `lares spirit om <pet>` and `lares spirit hum <pet>` send the wiki's `wiki-render` verb that one macro call, by `aperture=`; `lares wiki render recipe=default form=text text='<<spirit-unfold pet:"<pet>" aperture:"pulse">>'` reads the same fold; a browser tab calls the macro or either operator in any tiddler. The operators load over the grammar skin's deserializer, meme-ast and frame libraries, and never the other way.
 
 <<~/ahu>>
 
@@ -67,6 +67,6 @@ The operators read through the wiki they run in, so a reader's view decides what
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;eFAGnIFavYnFZbW5O78hxQoevvAEQMsIWyb_iAgdt3E`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Ml0Ky7qNjJbTqPexy5oz4Ebeb9xAQjvJ-WkGIwSUKv4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

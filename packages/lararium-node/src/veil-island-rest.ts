@@ -5,7 +5,7 @@
  * vessel's storage root, `sealed/`), sealed under the key the face's atom seed derives, beside the card the island last
  * minted. The island reads and writes it at every light; no manifest carries it and no port moves it.
  *
- * WHERE THE VESSEL STILL TOUCHES IT. The founding and the admit ceremonies (`lares init`, `lares fleet join land`) run in
+ * WHERE THE VESSEL STILL TOUCHES IT. The founding and the admit ceremonies (`lares found`, `lares fleet join land`) run in
  * this process: a founding mints the face's Archive here and lands it sealed at the island's rest; an admit opens the
  * joinee's Archive from that rest so the founder's card keeps its prekeys, and lands the Archive after the admit back
  * sealed. Each ceremony rests the face's first card beside the Archive it lands (the Archive taken after that card's
