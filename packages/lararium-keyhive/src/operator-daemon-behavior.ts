@@ -309,7 +309,7 @@ export function kelWalkNote(walk: { readonly unreadable?: string; readonly fork?
 const lightAFace = (verb: string): VerbReactor => async () => {
   throw new VerbRefusal("waking-floor",
     `[daemon] ${verb}: this vessel stands at the WAKING FLOOR and holds no face — ` +
-    "light one with `lares persona new 0 name='<label>'`, then stand the vessel again.",
+    "stop the vessel and lift the place with `lares found hearth=true name='<label>'`, then stand the vessel again.",
   );
 };
 
@@ -1026,7 +1026,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   // bag delegates to, and the stem of the face's plane names.
   const faceGroup = (): string => {
     const id = daemonAuth.personaGroupId;
-    if (!id) throw new Error("[daemon] this vessel stands at the waking floor and holds no face — light one with `lares persona new 0 name='<label>'` before any persona-scoped act.");
+    if (!id) throw new Error("[daemon] this vessel stands at the waking floor and holds no face — stop the vessel and lift the place with `lares found hearth=true name='<label>'` before any persona-scoped act.");
     return id;
   };
 
@@ -1814,7 +1814,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             if (!ownEdge) {
               throw new Error(
                 "[daemon] face-join: this vessel carries no device edge of its own, so it can name no root to " +
-                "verify a joinee against — light a face with `lares persona new 0 name='<label>'`.",
+                "verify a joinee against — stop the vessel and lift the place with `lares found hearth=true name='<label>'`.",
               );
             }
             const summons = args["summons"] as FaceJoinSummons | undefined;

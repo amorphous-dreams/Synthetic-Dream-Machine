@@ -382,6 +382,12 @@ export async function routeForPersonaNew(index: number, standing: VesselStanding
   if (index === 0 && faceStands()) return undefined;
   // THE VESSEL NEVER SEES A NEW FACE'S ROUTE: a face that stands no custody yet founds at the pūlama, from the person's route on
   // their own terminal (`found face=N`, which the shim's `persona new N` walks first), and this verb then names and pours it.
+  // Persona zero founds WITH the hearth, never after it: a place with no face 0 holds no seed charter for a face to bind, and the
+  // Stable founding act lifts it (lar:///ha.ka.ba/lararium/mesh/founding-runbook: "a face on a place with no seed charter
+  // refuses by name and names the act").
+  if (index === 0 && !listFaceOrdinals().includes(0)) {
+    throw new UsageError("no seed charter stands here, so face h0 has no hearth to bind to; it founds with the hearth: stop the vessel, then `lares found hearth=true name='<label>'` lifts this place; nothing was founded");
+  }
   if (!listFaceOrdinals().includes(index)) {
     throw new UsageError(`face h${index} founds at the pūlama, never through the vessel: \`tools/lares-container.sh persona new ${index} name=<pet>\` founds it there on your terminal (your route once), lights and admits it, then names and pours it here; nothing was founded`);
   }

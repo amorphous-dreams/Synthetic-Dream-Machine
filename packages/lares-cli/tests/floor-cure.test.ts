@@ -20,7 +20,7 @@ import { describe, it, expect } from "vitest";
 import { floorCure } from "../src/floor-cure.js";
 
 const FLOOR = "[daemon] this vessel stands at the waking floor and holds no face — "
-            + "light one with `lares persona new 0 name='<label>'` before any persona-scoped act.";
+            + "stop the vessel and lift the place with `lares found hearth=true name='<label>'` before any persona-scoped act.";
 
 describe("floor-cure — the refusal keeps its reading, the cure follows the disk", () => {
   it("★ a face on disk turns the cure into the LIFT, not another mint ★", () => {

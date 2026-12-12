@@ -47,7 +47,7 @@ export class VesselUnavailable extends Error {
 }
 
 const LOCKED_WHY = "the vessel's key stays shut, so no act that needs it runs until `lares wear` reopens it (it re-dials the pūlama, which reopens it; no route asked where a pūlama stands)";
-const FACELESS_WHY = "this place holds no face, and a vessel's acts stand with the face; light one with `lares persona new 0`";
+const FACELESS_WHY = "this place holds no face, and a vessel's acts stand with the face; stop the vessel, then `lares found hearth=true name='<label>'` lifts the place and founds persona zero at the pūlama";
 
 /** The refusal a locked vessel answers. */
 export function vesselLockedRefusal(why: string = LOCKED_WHY): VesselUnavailable {

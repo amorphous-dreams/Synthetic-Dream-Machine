@@ -10,7 +10,7 @@ import { setFoundingRoute, setFoundingHand, setFoundingResumeRoute } from "../..
 
 export const TEST_PASSPHRASE = "test-founding-passphrase";
 setFoundingRoute(async () => [{ t: 1, pins: [{ kind: "passphrase", passphrase: TEST_PASSPHRASE }] }]);
-// A stopped founding resumes in the vessel's image by the same route (a case that stands there sets LARES_VESSEL_IMAGE).
+// A standing tree (a place's lift, a stopped founding's resume, a late face) opens by the same route.
 setFoundingResumeRoute(async () => [{ kind: "passphrase", passphrase: TEST_PASSPHRASE }]);
 
 // A new face asks its own route as well; the suites answer it with the same test passphrase.

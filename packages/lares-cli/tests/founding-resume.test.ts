@@ -1,8 +1,9 @@
 /**
- * THE RESUME FORK (yin-collapse#14). A founding that stopped after custody sealed (a bare `found` before `hearth=true`, or a
- * hearth founding stopped at its card read-back) leaves a sealed tree a fresh process must open to finish. Only the vessel's
- * own image opens it (the founding one-shot, `LARES_VESSEL_IMAGE`), by the operator's route; a LAR_ROOT host house refuses
- * by name and names `reset`. `force=true` over a standing tree opens nothing, in either seat.
+ * THE LIFT AND THE RESUME (yin-collapse#14, trued to lar:///ha.ka.ba/lararium/mesh/founding-runbook: "a place that stands
+ * already lifts the same way"). A tree that stands already (a bare `found`'s place, a hearth founding stopped at its card
+ * read-back, a founded hearth a later `face=N` grows) opens by the operator's route wherever the founding runs, host LAR_ROOT
+ * or the vessel's image alike. A route that opens nothing refuses by name and moves not a byte. `force=true` over a standing
+ * tree opens nothing, in either seat.
  */
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { createHash } from "node:crypto";
@@ -10,8 +11,8 @@ import { cpSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { closeScratch, openScratch, type Scratch } from "../../lararium-node/tests/support/scratch-fixture.js";
 import { larIdentityDir, seatCustody, seatReadBackStandIn } from "@lararium/node";
-import { dispatch } from "../src/bin/lares.js";
-import { cmdFound } from "../src/commands/found.js";
+import { cmdFound, setFoundingResumeRoute } from "../src/commands/found.js";
+import { TEST_PASSPHRASE } from "./support/found-route.js";
 import { VESSEL_IMAGE_ENV } from "../src/surface-env.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 
@@ -56,41 +57,34 @@ function freshProcess(inImage: boolean): void {
   if (inImage) process.env[VESSEL_IMAGE_ENV] = "1"; else delete process.env[VESSEL_IMAGE_ENV];
 }
 
-test("a host house refuses to resume a stopped founding by name, and names reset", async () => {
+test("a host house lifts a bare founding's standing place to a hearth in a fresh process", async () => {
   freshProcess(false);
   expect(await outcome(found({}))).toBe("exit 0");
   freshProcess(false);
-  expect(await outcome(found({ name: "keeper" }, { hearth: true }))).toBe("exit 1");
-  expect(errors.join("\n")).toMatch(/FoundingResumeRefused/);
-  expect(errors.join("\n")).toMatch(/reset/);
+  expect(await outcome(found({ name: "keeper" }, { hearth: true }))).toBe("exit 0");
 });
 
-test("the dispatcher names the resume refusal on one line, exit 1, no stack, and the identity home moves not a byte", async () => {
+test("a route that opens nothing refuses by name, on one line, exit 1, no stack, and the identity home moves not a byte", async () => {
   freshProcess(false);
   expect(await outcome(found({}))).toBe("exit 0");
   freshProcess(false);
   const before = digest(larIdentityDir());
-  expect(await dispatch(["found", "hearth=true", "name=keeper", "json=true"])).toBe(1);
+  setFoundingResumeRoute(async () => [{ kind: "passphrase", passphrase: "not-the-founding-route" }]);
+  try {
+    expect(await outcome(found({ name: "keeper" }, { hearth: true }))).toBe("exit 1");
+  } finally {
+    setFoundingResumeRoute(async () => [{ kind: "passphrase", passphrase: TEST_PASSPHRASE }]);
+  }
   expect(errors.filter((l) => l.includes("FoundingResumeRefused")), errors.join("\n")).toHaveLength(1);
-  expect(errors.join("\n")).toMatch(/reset/);
   expect(errors.join("\n")).not.toMatch(/^\s+at /m);
-  expect(digest(larIdentityDir()), "the refused founding minted nothing in the identity home").toEqual(before);
+  expect(digest(larIdentityDir()), "the refused lift minted nothing in the identity home").toEqual(before);
 });
 
-test("a face after the founding on a host house refuses as its own act: it names the face's roads, never reset, and moves not a byte", async () => {
+test("a face after the founding founds on a host house by the founding's route", async () => {
   freshProcess(false);
   expect(await outcome(found({ name: "keeper" }, { hearth: true }))).toBe("exit 0");
   freshProcess(false);
-  errors = [];
-  const before = digest(larIdentityDir());
-  expect(await outcome(found({ face: "1", name: "second-face" }))).toBe("exit 1");
-  const said = errors.join("\n");
-  expect(said).toMatch(/FoundingResumeRefused: face h1 founds after the founding only inside the vessel's own image/);
-  expect(said, "a late face stopped no founding").not.toMatch(/a founding stopped/);
-  expect(said, "a late face never reads as a hearth to clear").not.toMatch(/reset/);
-  expect(said).toMatch(/faces=<pet>/);
-  expect(said).toMatch(/persona new 1 name=<pet>/);
-  expect(digest(larIdentityDir()), "the refused face minted nothing in the identity home").toEqual(before);
+  expect(await outcome(found({ face: "1", name: "second-face" }))).toBe("exit 0");
 });
 
 test("a host house re-runs a finished bare founding idempotently: no sealed record, no key asked", async () => {
@@ -100,7 +94,7 @@ test("a host house re-runs a finished bare founding idempotently: no sealed reco
   expect(await outcome(found({}))).toBe("exit 0");
 });
 
-test("the vessel's image finishes a bare founding's hearth in a fresh process", async () => {
+test("the vessel's image lifts a bare founding's place the same way", async () => {
   freshProcess(true);
   expect(await outcome(found({}))).toBe("exit 0");
   freshProcess(true);

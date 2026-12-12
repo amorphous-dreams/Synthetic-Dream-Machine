@@ -383,11 +383,13 @@ describe("the herm — the floor of the lararium cap stack", () => {
     const locked = run(["persona", "new", "0", "name=the lift"]);
     expect(locked.code, `a locked floor lit a face:\n${locked.said}`).not.toBe(0);
     expect(locked.said).toMatch(/lares wear/);
-    // A PLACE HOLDS NO HEARTH, SO NO FACE LIGHTS ON IT EVEN OPENED: a face binds its hearth's seed charter.
+    // A PLACE HOLDS NO HEARTH, SO NO FACE LIGHTS ON IT EVEN OPENED: a face binds its hearth's seed charter, and the refusal
+    // names the act that lifts it (founding-runbook: "a face on a place with no seed charter refuses by name and names the act").
     unlockStaged(root);
     const unseeded = run(["persona", "new", "0", "name=the lift"]);
     expect(unseeded.code, `an opened place with no seed charter lit a face:\n${unseeded.said}`).not.toBe(0);
     expect(unseeded.said).toMatch(/no seed charter stands here/);
+    expect(unseeded.said).toMatch(/found hearth=true/);
     // The lift: the Stable founding act over the standing place, with no vessel holding the store.
     await stopVessel();
     const lit = run(["found", "hearth=true", "name=the lift", "skip-build=true"]);

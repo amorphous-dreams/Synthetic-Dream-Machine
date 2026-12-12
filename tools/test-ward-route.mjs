@@ -33,9 +33,8 @@ if (cli && !storageOverride && root && existsSync(join(root, ".lar-test-scratch"
 
 /**
  * Seat the published test route as the founding's own two seams, on the CLI's found module (the binary imports the same file, so
- * it finds them seated): the route a founding binds at birth, so a staged root needs no custody seeded before its founding (a
- * LAR_ROOT host house refuses to finish a founding over a sealed tree, by ruling), and the route a stopped founding resumes by
- * inside the vessel's image (`LARES_VESSEL_IMAGE`), where a seeded tree stands and no terminal answers.
+ * it finds them seated): the route a founding binds at birth, so a staged root needs no custody seeded before its founding, and
+ * the route a standing tree opens by (a place's lift, a stopped founding's resume, a late face), where no terminal answers.
  */
 export function seatFoundingRoutes(found) {
   found.setFoundingRoute(async () => [{ t: 1, pins: [{ kind: "passphrase", passphrase: "test-founding-passphrase" }] }]);

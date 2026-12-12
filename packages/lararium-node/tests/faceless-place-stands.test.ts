@@ -2,7 +2,7 @@
  * faceless-place-stands — the WAKING FLOOR is a place that boots.
  *
  * A founding splits in two: `found` stands a PLACE that carries and serves the public shelf, and
- * `persona new 0` lights the first FACE on it. Between those two acts a vessel stands FACELESS, and the
+ * `found hearth=true` lifts it to a hearth with its first FACE. Between those two acts a vessel stands FACELESS, and the
  * runbook's own rite walks that window every time a human founds by hand.
  *
  * These vectors say what must hold there, and they name a shape no other suite reaches: every test in this
@@ -81,7 +81,7 @@ describe("a faceless place stands", () => {
 
     for (const v of ["circle-add", "circle-remove", "circle-list"]) {
       expect(seen, `${v} must stand so its refusal can speak`).toContain(v);
-      await expect(registry.get(v)!({}, {} as never)).rejects.toThrow(/waking floor|persona new 0/i);
+      await expect(registry.get(v)!({}, {} as never)).rejects.toThrow(/waking floor|found hearth=true/i);
     }
   });
 

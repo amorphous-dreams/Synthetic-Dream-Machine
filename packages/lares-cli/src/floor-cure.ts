@@ -19,6 +19,7 @@
  */
 
 import { readSocialBootstrap } from "@lararium/node/door";
+import { readPersonaPlanes } from "@lararium/mesh/persona-planes";
 
 /**
  * Whether a PersonaGroup stands in the bootstrap on disk — the same sentinel the daemon reads at boot.
@@ -30,7 +31,7 @@ import { readSocialBootstrap } from "@lararium/node/door";
 export function faceStandsOnDisk(bootstrap: string): boolean {
   try {
     const tiddlers = readSocialBootstrap(bootstrap);
-    return Object.entries(tiddlers).some(([k, v]) => k.includes("persona-group/doc-id") && Boolean(v?.text));
+    return readPersonaPlanes(Object.entries(tiddlers).map(([title, t]) => ({ title, text: t?.text ?? null }))).length > 0;
   } catch { return false; }
 }
 
