@@ -135,6 +135,9 @@ export interface DaemonVmCoreOptions {
   repo:            Repo;
   /** Daemon doc handle, already resolved by the platform wrapper. */
   daemonHandle:     DocHandle<LarDoc>;
+  /** THE VESSEL'S ANSWER STORE (`answerStore`), held by the vessel across every island it opens: a re-opened island answers into
+   *  the store the vessel's readers (its socket seat, each ask) already subscribed to. Absent: this VM holds one of its own. */
+  answers?:         CompositeStore;
   /** The persona plane's direct handle for proof readers; verbs never access it through the composite. */
   /** ABSENT on a PLACE that never grew a face — the VM tends the daemon bag alone. */
   personaHandle?:   DocHandle<LarDoc>;
@@ -415,7 +418,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
   // THE VESSEL'S ANSWER STORE: the island's own answer store hands each verdict record and effect record across
   // (`daemon:floor-answer`), and its ring each whole body; both rest nowhere.
   const grants: IslandGrants = { ...opts.grants, answers: true };
-  const answers = answerStore();
+  const answers = opts.answers ?? answerStore();
 
   // ── Vessel composite (cap-event writes) ─────────────────────────────────────
   const composite  = new CompositeStore();

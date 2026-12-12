@@ -24,6 +24,7 @@ import { repoHeadsRestAt, restedOnSave } from "./heads-rest.js";
 import { WardRefused } from "@lararium/mesh/ward-slots";
 import { wornAtOf } from "@lararium/mesh/sealed-doc-store";
 import { bootWait } from "@lararium/mesh/boot-wait";
+import { answerStore } from "@lararium/mesh/answer-home";
 import {
   composeSealedRest,
   heldFateLine,
@@ -4614,6 +4615,9 @@ async function prepareNodeBootOn(
     // alone in practice — but it is the floor PROVEN through the selector, not assumed past it.
     publicationHandle ??= await bootWait("publication-board", "the publication board's document", materializeSharedLarDoc(repo, publicationDocUrl(nexusPubkey), "board:publication"));
     const offerings = publicationHandle;
+    // THE VESSEL'S ANSWER STORE outlives each island: the socket seat and every ask subscribe to it once, so an in-place re-open
+    // (a kapae raise, a promote verb) answers into the store they already read.
+    const daemonAnswers = answerStore();
     daemonHolder = await bootWait("daemon-island", "the daemon island's open: each joined face's custody read, the plugin resolve and the worker's start", standDaemonIsland({
       readJoinedFaces,
       resolvePlugins: async () => resolveNodeIslandPluginCids({
@@ -4629,6 +4633,7 @@ async function prepareNodeBootOn(
       }),
       open: async ({ pluginCids, joinedFaces }) => openDaemonVm({
         repo,
+        answers: daemonAnswers,
         // The daemon recipe's floor at the home charter: its accept, the herm's carried head, or genesis (`vesselFloorCid`).
         // The vessel's fixed-title state opens here as before (its entries file the device documents), and no floor reads it.
         ...(await readStateDoc().then(() => ({}), () => ({}))),

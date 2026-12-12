@@ -35,6 +35,7 @@ import { nodeNewSyncChannel, nodeSpawnDaemonWorker } from "./worker-handle.js";
 import type { IslandCasData } from "./node-cas.js";
 import { PLANE_LABELS } from "@lararium/mesh/plane-labels";
 import { vesselStandingOf } from "@lararium/mesh/answer-home";
+import type { CompositeStore } from "@lararium/mesh/composite-store";
 import { daemonFaceCanonBag } from "@lararium/mesh/wiki-recipe";
 import { type CapabilityRecord } from "@lararium/mesh/capability-record";
 
@@ -42,6 +43,8 @@ const DEFAULT_ADMIN_WORKER_URL = new URL("./node-daemon-island.js", import.meta.
 
 export interface DaemonVmOptions {
   repo:              Repo;
+  /** The vessel's answer store, held across every re-open (`DaemonVmCoreOptions.answers`). */
+  answers?:          CompositeStore;
   /** The PersonaGroup a session's ordinal maps to (`DaemonVmCoreOptions.wornGroupOf`). */
   wornGroupOf?:      (ordinal: number) => string | null;
   /** A manifest face the island's open refused, by its atom key and the island's reason (`DaemonVmCoreOptions.onFaceRefused`). */
@@ -192,6 +195,7 @@ export async function openDaemonVm(opts: DaemonVmOptions): Promise<DaemonVmCore>
   // the lifecycle and the whole result surface (DaemonVmCore) live once in the core.
   return openDaemonVmCore(host, {
     repo, daemonHandle, standing, recipe, grants, coreHash,
+    ...(opts.answers ? { answers: opts.answers } : {}),
     ...(personaHandle ? { personaHandle } : {}),
     ...(personaBagId  ? { personaBagId }  : {}),
     ...(pluginCids?.length ? { pluginCids } : {}),
