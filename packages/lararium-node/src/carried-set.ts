@@ -44,6 +44,7 @@ import { heldNexusLeaves } from "./nexus-leaf.js";
 import { listPersonaRoots } from "./node-vessel-identity.js";
 import { heldSeatKey } from "./seat-key-store.js";
 import { admitBundleHolds, readKeptAdmitBundle } from "./admit-bundle.js";
+import { listAnchoredPersonas, loadIdentityAnchors } from "./identity-anchors.js";
 
 /** A refusal the CLI renders as a clean message. Nothing was written when one is thrown. */
 export class CarriedCharterError extends Error {}
@@ -329,10 +330,19 @@ export async function carriedSet(sealHome: string): Promise<ReadonlySet<string>>
 export async function contractedInto(sealHome: string, aid: string): Promise<boolean> {
   const reading = (await carriedReadings(sealHome)).find((entry) => entry.aid === aid);
   if (reading?.seated) return true;
-  if (!reading?.consented) return false;
   const consent = readConsent(sealHome, aid);
   const bundle = readKeptAdmitBundle(sealHome, aid);
   const home = charterHomeFor(sealHome, aid);
-  return !!(consent && bundle && home && bundle.admit.nym.toLowerCase() === consent.nym &&
-    await admitBundleHolds(bundle, readNexusDoc(home)));
+  if (!bundle || !home || !(await admitBundleHolds(bundle, readNexusDoc(home)))) return false;
+  if (reading?.consented && consent && bundle.admit.nym.toLowerCase() === consent.nym) return true;
+  if (!bundle.opening) return false;
+  // A fleet joinee holds the same human's face, not its root or a new consent. Reuse the dial's complete
+  // joined-face proof, including the held key and the admit, rather than treating an imported admit as a join.
+  const { composeFaceTarget } = await import("./dial-presentation.js");
+  for (const face of await listAnchoredPersonas()) {
+    const personaGroup = (await loadIdentityAnchors(face))?.personaGroupId;
+    const target = await composeFaceTarget({ sealHome, pin: bundle.opening.carriage.gatePin, personaGroup });
+    if ("target" in target) return true;
+  }
+  return false;
 }

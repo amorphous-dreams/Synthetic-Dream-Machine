@@ -44,6 +44,7 @@ import { type FaceScope } from "@lararium/mesh/face-proof-subjects";
 import { SessionTable, sessionBinding } from "../../lararium-mesh/src/session-contract.js";
 import { heldCharter } from "../../lararium-mesh/tests/charter-fixture.js";
 import { admitBundlePathFor } from "../src/admit-bundle.js";
+import { contractedInto } from "../src/carried-set.js";
 import { composeDialPresentation } from "../src/dial-presentation.js";
 import { storeFaceProofKey } from "../src/face-key-custody.js";
 import { faceDeviceBook } from "../src/face-device-book.js";
@@ -210,6 +211,15 @@ async function until(check: () => boolean, ms: number, what: string): Promise<vo
 }
 
 describe("an own-fleet joinee composes its dial", () => {
+  test("a joined face stands its realm without a new consent; an admit alone does not", async () => {
+    const j = await standJoinee();
+    expect(await contractedInto(j.sealHome, j.aid)).toBe(true);
+  });
+
+  test("an imported admit without a fleet join does not stand the realm", async () => {
+    const j = await standJoinee({ joined: false });
+    expect(await contractedInto(j.sealHome, j.aid)).toBe(false);
+  });
   test("J1 RED (witness): the joinee dials its hearth through compose, the production mount and the gate, and syncs", async () => {
     const j = await standJoinee();
     // The vessel's own defaults: anchors name the worn face, the roster names no root, so the joinee branch reads.
