@@ -3950,7 +3950,9 @@ async function prepareNodeBootOn(
         // THE CARRIED CHARTERS: a hearth stands on its own seed charter, so another operator's Nexus it contracted
         // into reaches it as a carried charter, and that Nexus's realm stands as a plane of its own, under ITS AID.
         carried:          () => [...readCarriedCharters(sealHome).values()],
-        contracted:       (aid) => contractedInto(sealHome, aid),
+        // A LOCKED VESSEL READS NO CONTRACT: the roster of faces rests sealed, so a contract it cannot read stands no
+        // realm yet; the custody's open re-reads the plane (below), never a timer.
+        contracted:       (aid) => contractedInto(sealHome, aid).catch((e: unknown) => { if (e instanceof CustodyLocked) return false; throw e; }),
         // EACH PLANE'S LANES SCOPE TO ITS OWN NEXUS: the Nexus lane to a leaf that Nexus admitted, the return lane
         // to the hearth this vessel dialed (its pin's charter scope; none on a self-founded vessel).
         leafAidOf:        (peerId) => nexusMembershipHolder?.leafAidOf(peerId) ?? null,
@@ -3966,6 +3968,8 @@ async function prepareNodeBootOn(
       });
       selfSlotFedGate = realmPlane.gate;
       await realmPlane.refresh(readNexusDoc(sealHome));
+      const stopRealmOnOpen = watchCustodyOpened(() => { void realmPlane?.refresh(readNexusDoc(sealHome)).catch((e: unknown) => console.warn(`[realm] the plane did not re-read when the custody opened: ${e instanceof Error ? e.message : String(e)}`)); });
+      stood.push({ what: "the realm plane's custody open watch", down: () => { stopRealmOnOpen(); } });
     }
 
     // ── The CLIENT dial-out fires here (config read above): present the ContactCard + the self device edge ──
