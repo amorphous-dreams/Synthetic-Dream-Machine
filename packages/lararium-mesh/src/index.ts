@@ -359,10 +359,12 @@ export {
 } from "./walk-client.js";
 export type { WalkRecord, WalkStore, WalkLeaf, WalkTransport, WalkFault, CarryReceipt, HostingDocHandle } from "./walk-client.js";
 export {
-  carryDocument, fetchDocument, openCarried, watchCarryNotice, walkCarriageBagId, walkCarryDocumentKey,
+  carryDocument, fetchDocument, fetchAnswer, openCarried, watchCarryNotice, walkCarriageBagId, walkCarryDocumentKey,
   HOSTING_CARRY_SESSION_KIND, HOSTING_CARRIED_SESSION_KIND, HOSTING_FETCH_SESSION_KIND, HOSTING_FETCHED_SESSION_KIND, HOSTING_NOTICE_SESSION_KIND,
 } from "./walk-carry.js";
 export type { CarryOutcome } from "./walk-carry.js";
+export { askIslandVerb, IslandVerbRefused, IslandAskAbandoned } from "./island-verb-ask.js";
+export type { IslandAsk, PlaceIslandVerb } from "./island-verb-ask.js";
 export { LarWSClientAdapter } from "./lar-ws-client-adapter.js";
 export type { LarWSClientOptions, LarLeafSession, FacePresentation } from "./lar-ws-client-adapter.js";
 export * from "./cap-compose.js";
