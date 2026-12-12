@@ -44,12 +44,13 @@ let hearth: LarInstance | null = null;
 const said = (r: CliResult): string => `rc ${r.code}; stdout: ${r.stdout.slice(-700)}; stderr: ${r.stderr.slice(-700)}`;
 const answer = (r: CliResult): Record<string, any> => JSON.parse(r.stdout.trim().split("\n").pop() ?? "{}") as Record<string, any>;
 /**
- * A lift names a STAGED tiddler: the wiki's own put stages the body in the face's local canon (`bags/daemon-0`; the kahua stage
- * verb burned into the put), a lift naming no digest prints the preview and refuses unconfirmed, and the lift then binds the
- * digest that preview printed.
+ * A lift names a STAGED tiddler: the wiki's own put stages the body in the face's local canon (`bags/daemon-<F>`, F the relation
+ * `kahua get` names; the kahua stage verb burned into the put), a lift naming no digest prints the preview and refuses
+ * unconfirmed, and the lift then binds the digest that preview printed.
  */
 const stageThenLift = async (title: string, body: string, fields: string, extra: readonly string[] = []): Promise<CliResult> => {
-  const staged = await hearth!.cli(["put", `title=${title}`, "recipe=default", "bag=daemon-0", "because=canon-copy-up", `text=${body}`, `fields=${fields}`, "json=true"]);
+  const relation = String(answer(await hearth!.cli(["kahua", "get"]))["relation"] ?? "");
+  const staged = await hearth!.cli(["put", `title=${title}`, "recipe=default", `bag=daemon-${relation}`, "because=canon-copy-up", `text=${body}`, `fields=${fields}`, "json=true"]);
   if (staged.code !== 0) return staged;
   const preview = await hearth!.cli(["kahua", "lift", title, "taint=none", `sources=${SOURCES}`, ...extra]);
   const digest = /entry digest\s+([0-9a-f]{64})/.exec(preview.stderr)?.[1];
