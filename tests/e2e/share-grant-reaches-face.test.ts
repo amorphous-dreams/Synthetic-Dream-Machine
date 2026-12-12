@@ -55,7 +55,7 @@ describe.skipIf(gaps.length > 0)("★ a landed grant reaches its face: a house c
     cpSync(join(REPO_ROOT, "bags", SLUG), join(root, "bags", SLUG), { recursive: true });
     // THE FACES FOUND IN THE ONE FOUNDING ACT (no client opens the vessel key): `persona new` then names and pours each on the
     // standing vessel.
-    lar = await openStaged({ root, tag: "grant-reaches", found: (cli, staged) => foundStagedHearth(cli, staged, "steward", ["engineer", "referee"]) });
+    lar = await openStaged({ root, tag: "grant-reaches", found: async (cli, staged) => { await foundStagedHearth(cli, staged, "steward", ["engineer", "referee"]); } });
     if (!(await awaitRendezvous(lar))) throw new Error(`the staged daemon reached live but bound no rendezvous:\n${lar.bootLog().slice(-800)}`);
     for (const [n, name] of [[1, "engineer"], [2, "referee"]] as const) {
       const p = await lar.cli(["persona", "new", String(n), `name=${name}`, "json=true"]);
