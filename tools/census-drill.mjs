@@ -38,6 +38,8 @@
 //   node tools/census-drill.mjs compare --old <census.json>... --new <census.json>... [--base <census.json>...] [--json] [--out F]
 //       several readings per side merge by face pet-name (one census per worn face); one flag takes every path after it
 //       up to the next flag, so `--old old-*.json` reads each face the glob names, and a path no flag takes refuses.
+//   node tools/census-drill.mjs pages <get line>
+//       the built CLI's pager: every page of a listing through the CLI's own door client, in one process, joined.
 // `--lares <cmd>` names the CLI to call (a host shim, e.g. `lares`); by default the built CLI under this checkout, with
 // LAR_ROOT (and LAR_PORT where named) set to the house read. `--base` is a census of the new house taken after its founding
 // and seed and before the import: its entries leave `extra`, so a red never hides behind the new house's own genesis. Both houses
@@ -182,14 +184,79 @@ class DoorRefused extends Error {}
 export function laresFor({ root, port, lares }) {
   const env = { ...process.env, ...(root ? { LAR_ROOT: root } : {}), ...(port ? { LAR_PORT: String(port) } : {}) };
   const [cmd, ...pre] = lares ? lares.split(/\s+/).filter(Boolean) : [process.execPath, builtCli];
-  return (args) => {
-    const r = spawnSync(cmd, [...pre, ...args], { cwd: repo, encoding: "utf8", env, maxBuffer: 512 * 1024 * 1024 });
+  const run = (argv) => {
+    const r = spawnSync(argv[0], argv.slice(1), { cwd: repo, encoding: "utf8", env, maxBuffer: 512 * 1024 * 1024 });
     let json = null;
     for (const line of (r.stdout ?? "").trim().split("\n").reverse()) {
       try { json = JSON.parse(line); break; } catch { /* not json */ }
     }
     return { code: r.status ?? -1, stdout: r.stdout ?? "", stderr: r.stderr ?? "", json };
   };
+  const caller = (args) => run([cmd, ...pre, ...args]);
+  // THE BUILT CLI'S PAGER: one process walks every page of a listing through the CLI's own door (`census-drill.mjs pages`); a
+  // named CLI walks the pages one call each.
+  if (!lares) caller.pages = (args) => run([process.execPath, fileURLToPath(import.meta.url), "pages", ...args]);
+  return caller;
+}
+
+/**
+ * EVERY PAGE OF A LISTING: the roots and unreached bags of each page joined, `next` null. The listing pages at
+ * `MEME_LIST_PAGE` (meme-verbs) and names the cursor of the page behind it in `next`; the walk follows `after=` until `next`
+ * reads empty, and a cursor that stands still refuses by name.
+ */
+function readPages(lares, args) {
+  if (typeof lares.pages === "function") {
+    const r = lares.pages(args);
+    if (r.code !== 0 || r.json === null || r.json.ok !== true) throw new DoorRefused(`lares ${args.join(" ")} (paged) answered ${r.code}: ${(r.json?.error?.message ?? r.stderr ?? r.stdout).toString().trim().slice(0, 600)}`);
+    return r.json.data;
+  }
+  const roots = [], unreached = new Set();
+  let after = null, last = {};
+  for (;;) {
+    last = read(lares, [...args, ...(after === null ? [] : [`after=${after}`])]);
+    roots.push(...(last.roots ?? []));
+    for (const bag of last.unreached ?? []) unreached.add(bag);
+    const next = typeof last.next === "string" && last.next !== "" ? last.next : null;
+    if (next === null) break;
+    if (next === after) throw new DoorRefused(`lares ${args.join(" ")}: the listing's cursor stood still at ${next}`);
+    after = next;
+  }
+  return { ...last, roots, unreached: [...unreached], next: null };
+}
+
+/** `census-drill.mjs pages <get line>`: the built CLI's pager, one process and one door client for every page. */
+async function pages(argv) {
+  const dist = join(repo, "packages/lares-cli/dist/src");
+  const load = (rel) => import(pathToFileURL(join(dist, rel)).href);
+  const [{ parseArgs }, { callPlan }, { tryDoor }, { releaseRelays }] = await Promise.all([
+    load("parse-args.js"), load("commands/call.js"), load("commands/door-call.js"), load("vessel-dial.js"),
+  ]);
+  const say = (body) => process.stdout.write(`${JSON.stringify(body)}\n`);
+  try {
+    const given = parseArgs(argv);
+    const { plan, face } = await callPlan(given);
+    const args = face === null ? given : { ...given, options: { ...given.options, face } };
+    const roots = [], unreached = new Set();
+    let after = null, last = {}, count = 0;
+    for (;;) {
+      const params = { ...plan.args.params, ...(after === null ? {} : { after }) };
+      const answer = await tryDoor(args, { ...plan, args: { ...plan.args, params } });
+      if (!answer.ok) { say({ ok: false, error: { message: answer.message } }); return 1; }
+      last = answer.output;
+      count++;
+      roots.push(...(last.roots ?? []));
+      for (const bag of last.unreached ?? []) unreached.add(bag);
+      const next = typeof last.next === "string" && last.next !== "" ? last.next : null;
+      if (next === null) break;
+      if (next === after) { say({ ok: false, error: { message: `the listing's cursor stood still at ${next}` } }); return 1; }
+      after = next;
+    }
+    say({ ok: true, data: { ...last, roots, unreached: [...unreached], next: null, pages: count } });
+    return 0;
+  } catch (e) {
+    say({ ok: false, error: { message: e instanceof Error ? e.message : String(e) } });
+    return 1;
+  } finally { releaseRelays(); }
 }
 
 /** Run a read door and answer its data, or refuse by name. */
@@ -272,8 +339,10 @@ export async function census({ root, port, lares: laresCmd, label = "" }) {
     for (const recipe of ["default", ...slugs]) {
       // A wiki whose listing refuses reads as an entry of its own (`unread`), never as an empty listing: the door's code
       // compares across the houses, and the receipt names every wiki that stood unread on either side.
+      // EVERY PAGE (`readPages`): the daemon wiki's listing reads its whole composite, canon among it (thousands of roots, 32 a
+      // page), so a first page alone stops among the canon memes and never reaches the stage titles sorted after them.
       let listing;
-      try { listing = read(lares, ["get", "meme=true", `recipe=${recipe}`, "json=true"]); }
+      try { listing = readPages(lares, ["get", "meme=true", `recipe=${recipe}`, "json=true"]); }
       catch (e) {
         if (!(e instanceof DoorRefused) || recipe === "default") throw e;
         classes.unread[recipe] = /\[([a-z-]+)\]|\b([a-z]+(?:-[a-z]+)+):/.exec(e.message)?.slice(1).find(Boolean) ?? "refused";
@@ -363,6 +432,7 @@ async function side(paths, port, laresCmd, label) {
 }
 
 export async function main(argv) {
+  if (argv[0] === "pages") return await pages(argv.slice(1));
   let opts;
   try { opts = parse(argv); } catch (e) { console.error(`census-drill: ${e.message}`); console.error(USAGE.join("\n")); return 2; }
   if (opts.help) { console.log(USAGE.join("\n")); return 0; }
