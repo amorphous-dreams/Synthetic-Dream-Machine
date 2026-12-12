@@ -4,8 +4,8 @@
  *
  * A harness spawns the seat from the entry `lares home tend` writes, with nothing of its own in the
  * environment. So the walk spawns exactly what `resolveLaresMcp` hands back, under a process env that names
- * NO root, and speaks MCP to it over stdio as a harness does: `meme_put` with `recipe="default"` lands a
- * meme, and the CLI's `lares get recipe=default mu=!0` reads the same bytes back from the staged hearth.
+ * NO root, and speaks MCP to it over stdio as a harness does: `put` with `recipe="default"` lands a
+ * meme, and the CLI's `lares get recipe=default meme=true mu=!0` reads the same bytes back from the staged hearth.
  *
  * CONTROLS: before the put the CLI answers `not-found`; and the same seat spawned WITHOUT the entry's
  * `LAR_ROOT` reaches no daemon at all: the aho resolves no child, and the call answers `hearth-sleeps` from
@@ -150,20 +150,22 @@ describe.skipIf(gaps.length > 0)("★ THE MCP SEAT BINDS THE HEARTH — a harnes
     expect(`${r.stdout}${r.stderr}`).toMatch(/not-found/);
   });
 
-  test("`put` through the seat, and `lares get recipe=default mu=!0` read the same bytes", async () => {
+  test("`put` through the seat, and `lares get recipe=default meme=true mu=!0` read the same bytes", async () => {
     const projection = join(daemonWikiDir(lar.root), `${PATH}.mem`);
     expect(existsSync(projection), "control: the fresh daemon wiki has no seat tiddler yet").toBe(false);
     const said = await speak(entry, harnessEnv(entry.env), [
       { name: "put", arguments: { title: URI, text: MEME, recipe: "default" } },
-      { name: "get", arguments: { title: URI, recipe: "default", meme: "true" } },
+      { name: "get", arguments: { title: URI, recipe: "default", meme: true } },
     ]);
     expect(said.results.length, `the seat answered ${said.results.length} of 2 calls; stderr:\n${said.stderr.slice(-1500)}`).toBe(2);
     const put = payload(said.results[0]);
     // The one door answers its whole envelope: the carrier rides `meme`.
-    const seatGet = payload(said.results[1])["meme"] as Record<string, unknown>;
+    const seatAnswer = payload(said.results[1]);
+    expect(seatAnswer["lens"], JSON.stringify(seatAnswer).slice(0, 800)).toBe("meme");
+    const seatGet = seatAnswer["meme"] as Record<string, unknown>;
     expect(put["decision"], JSON.stringify(put)).not.toBe("conflict");
 
-    const r = await lar.cli(["get", `title=${URI}`, "recipe=default", "mu=!0", "json=true"]);
+    const r = await lar.cli(["get", `title=${URI}`, "recipe=default", "meme=true", "mu=!0", "json=true"]);
     expect(r.code, r.stderr).toBe(0);
     const cli = (JSON.parse(r.stdout) as { data: { meme: { text: string; canonicalHash: string } } }).data.meme;
     expect(cli.text).toBe(seatGet["text"]);
@@ -186,6 +188,27 @@ describe.skipIf(gaps.length > 0)("★ THE MCP SEAT BINDS THE HEARTH — a harnes
     expect(existsSync(join(lar.root, "bags", "daemon")), "control: the daemon document gained a mirror").toBe(false);
     expect(privateTitlesProjected(lar.root), "control: a control, secret or daemon-document title projected").toEqual([]);
   }, 120_000);
+
+  // THE DIALS RIDE THE SEAT FIRST-CLASS (f5cd1a9766): engine.record.reads#/takes — "A call that names a range opens the meme
+  // lens, and the `mu` lens rides beside it (`?0` cup)"; `arc` answers the whole carrier, and the cup reads "the same bytes at
+  // the asked range, its has line naming what it reaches". Rides after the put above, against the bytes it landed.
+  test("the seat's `get` with aperture=arc and mu=cup reads the staged daemon's meme whole", async () => {
+    const said = await speak(entry, harnessEnv(entry.env), [
+      { name: "get", arguments: { title: URI, recipe: "default", aperture: "arc", mu: "cup" } },
+    ]);
+    expect(said.results.length, `the seat answered no call; stderr:\n${said.stderr.slice(-1500)}`).toBe(1);
+    const out = payload(said.results[0]);
+    expect(out["lens"], JSON.stringify(out).slice(0, 600)).toBe("meme");
+    expect((out["aperture"] as Record<string, unknown> | undefined)?.["applied"], "the range that rode").toBe("arc");
+    const meme = out["meme"] as Record<string, unknown>;
+    // CONTROL: the CLI's byte read (mu=!0) names the same carrier, so the cup changed the lens and never the bytes.
+    const r = await lar.cli(["get", `title=${URI}`, "recipe=default", "meme=true", "mu=!0", "json=true"]);
+    expect(r.code, r.stderr).toBe(0);
+    const cli = (JSON.parse(r.stdout) as { data: { meme: { text: string; canonicalHash: string } } }).data.meme;
+    expect(meme["text"]).toBe(cli.text);
+    expect(meme["canonicalHash"]).toBe(cli.canonicalHash);
+    expect(typeof out["has"], "the cup's has line names what the read reaches").toBe("string");
+  }, 60_000);
 
   test("control: the same seat without the entry's LAR_ROOT names no house and reaches no daemon", async () => {
     const said = await speak(entry, harnessEnv({ ...entry.env, LAR_ROOT: "" }), [
