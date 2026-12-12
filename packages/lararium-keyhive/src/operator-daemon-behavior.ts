@@ -43,8 +43,8 @@ import { applyShares, liftCarriedShares } from "./share-apply.js";
 import { grantShare } from "./share-grant.js";
 import { adoptWorkingLayer, faceWorkingLayerRealm, handOverCure, landWorkingLayer, sealedAdmitRefusal, landsUnderAHand, workingLayerFoundsOnWrite, workingLayerWriterSeat, type LedgerDoc } from "./working-layer-realm.js";
 import { daemonRetiredHome, faceOwnSlot, wikiShellPorts } from "./wiki-shell-ports.js";
-import { workingLayerKeyDocs, ledgerWorkingLayerRealms, privateCabalRealmId } from "@lararium/mesh/working-layer";
-import { bagUri as meshBagUri, DRAFT_BINDINGS_PREFIX, PERSONAL_BINDINGS_PREFIX } from "@lararium/mesh/lar-uris";
+import { workingLayerKeyDocs, workingLayerSeats, ledgerWorkingLayerRealms, privateCabalRealmId } from "@lararium/mesh/working-layer";
+import { bagUri as meshBagUri, identitySlug, DRAFT_BINDINGS_PREFIX, PERSONAL_BINDINGS_PREFIX } from "@lararium/mesh/lar-uris";
 import { householdShareEntries, shareCarryTitle, shareCarryOf } from "@lararium/mesh/share-config";
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import { DAEMON_WIKI_SLUG, wikiBagUri, recipeLayerIndex, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
@@ -2746,7 +2746,18 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         kahuReachOf(ctx),
         // THE HOUSEHOLD REALM (operator ruling 2026-12-03, work/edit-not-publish): every face this vessel lit from its own hearth,
         // the mounted one and each sibling, edits house canon; shape and the publish cut stay the Kahu's.
-        { householdFace: (presenter) => providers.has(bareKey(presenter)) },
+        {
+          householdFace: (presenter) => providers.has(bareKey(presenter)),
+          // THE SHARE CARRIES THE READ GRANT (founding-runbook#/carry-across-refound): the ledger's seat notes mirror what each wiki entry's
+          // landing seated (owner among them), so a face that a share of the canon's wiki names holds a seat note for that slug.
+          shareNames: async (bagUrl, presenter) => {
+            const face = providers.get(bareKey(presenter));
+            const slug = identitySlug(bagUrl);
+            if (!face || slug === null) return false;
+            const ledger = (await workingLayerLedgerOf(ctx)).doc();
+            return ledgerWorkingLayerRealms(ledger, slug).some((realmId) => workingLayerSeats(ledger, realmId, slug).has(face.group));
+          },
+        },
       );
       const mounted = (presenter: string): boolean => bareKey(presenter) === bareKey(daemonAuth.atom!.key);
       intentVerifier = {
