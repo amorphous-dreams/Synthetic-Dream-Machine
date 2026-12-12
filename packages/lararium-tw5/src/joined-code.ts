@@ -15,6 +15,8 @@
  * The herm, the one warded wiki, never takes this road: its code waits on a hand's promotion and boots in the promoted set.
  */
 
+import type { TW5Wiki } from "./types/tiddlywiki.js";
+
 const STARTUP_ACTION_TAG = "$:/tags/StartupAction";
 
 interface TwTiddler { readonly fields: Record<string, unknown>; hasField(name: string): boolean }
@@ -27,7 +29,7 @@ export interface JoinedCodeTw {
     readPluginInfo(titles: string[]): unknown;
     registerPluginTiddlers(type: string | null, titles: string[]): string[];
     unpackPluginTiddlers(): void;
-    getPluginInfo(title: string): { tiddlers?: Record<string, unknown> } | undefined;
+    getPluginInfo: TW5Wiki["getPluginInfo"];
   };
   readonly modules: {
     readonly titles: Record<string, unknown>;
