@@ -95,10 +95,13 @@ export function readRealmStanding(text: string | null | undefined): ReadonlyMap<
 
 /** Read a bag's standing registration from the vessel's pinned realm planes. */
 export function realmStandingDocUrl(catalog: LarDoc | undefined | null, bagUri: string): string | null {
-  for (const [title, record] of Object.entries(catalog?.tiddlers ?? {})) {
+  const primary = tiddlerText(ownEntry(catalog?.tiddlers, REALM_ID_TIDDLER));
+  const entries = Object.entries(catalog?.tiddlers ?? {}).sort(([a], [b]) =>
+    a === realmStandingPointer(primary ?? "") ? -1 : b === realmStandingPointer(primary ?? "") ? 1 : a < b ? -1 : a > b ? 1 : 0);
+  for (const [title, record] of entries) {
     if (!title.startsWith(`${REALM_DOC_URI}/standing/`)) continue;
     const registration = readRealmStanding(tiddlerText(record)).get(bagUri);
-    if (!registration || title !== realmStandingPointer(registration.realmId)) continue;
+    if (!registration || CABAL_REALM_RE.test(registration.realmId) || title !== realmStandingPointer(registration.realmId)) continue;
     if (tiddlerText(ownEntry(catalog?.tiddlers, realmDocPointer(registration.realmId))) !== realmDocUrl(registration.realmId)) continue;
     return registration.docUrl;
   }

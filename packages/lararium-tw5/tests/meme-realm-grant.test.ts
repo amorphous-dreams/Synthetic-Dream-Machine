@@ -35,7 +35,8 @@ import type { VerbContext } from "../src/verb-dispatcher.js";
 
 const URI = "lar:///t/ford";
 const BOOK = bagUri("ford-book");
-const REALM = "c".repeat(64);
+const REALM = "nexus-contract";
+const CABAL = "c".repeat(64);
 const meme = (slot: string): string =>
   `<<^ code=\`&#x0001;\` from=\`?\` to=\`${URI}\`>>\n` +
   `<<^ code=\`&#x0002;\`>>\n\n\`\`\`toml meta\nuri-path = "t/ford"\n\`\`\`\n\n<<~ ahu slot=\`#${slot}\`>>\n\n! ${slot}\n\n<<~/ahu>>\n\n` +
@@ -135,6 +136,24 @@ describe("the realm's grant reaches only a member of that realm, by the producti
     const placed = await makeTiddlerPutReactor(opts)({ title: URI, bag: "ford-book", because: "realm-book", text: meme("/second") }, unregistered());
     expect(placed["decision"]).toBe("put");
     expect("read" in await read(opts)).toBe(true);
+  });
+
+  test("a cabal pin gives no unnamed grant and leaves the library reachable", async () => {
+    const opts = await vessel([{ realm: CABAL, doc: DOC, steward: "hand-a" }], [BOOK]);
+    expect(await opts.realmReadable!(BOOK)).toBeNull();
+    expect(await opts.realmWritable!(BOOK)).toBeNull();
+    expect(await opts.libraryWritable!(BOOK)).not.toBeNull();
+  });
+
+  test("the charter realm answers ahead of another pinned realm", async () => {
+    const ownDoc = deterministicDocUrl("own-realm-book");
+    const opts = await vessel([
+      { realm: "z-own", doc: ownDoc, steward: "hand-a" },
+      { realm: "a-other", doc: DOC, steward: "hand-b" },
+    ]);
+    const store = await opts.realmWritable!(BOOK);
+    expect(store).not.toBeNull();
+    expect((store as unknown as { handle: { url: string } }).handle.url).toBe(ownDoc);
   });
 
   test("a put reaches an unmounted library bag by its registry entry, and never the realm's book, the catalog, house canon or an unregistered bag", async () => {

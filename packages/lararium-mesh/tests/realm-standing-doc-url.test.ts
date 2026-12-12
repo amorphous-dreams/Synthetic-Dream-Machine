@@ -8,7 +8,7 @@ import { storedLarRecord } from "../src/stored-record.js";
 import { LARES_DOC_URI, LARARIUM_DOC_URI } from "../src/lar-uris.js";
 import { REALM_ID_TIDDLER, realmDocPointer, realmDocUrl, realmStandingDocUrl, realmStandingPointer, REALM_BAG_DOMAIN } from "../src/realm-bag.js";
 
-const REALM = "ab".repeat(32);
+const REALM = "nexus-primary";
 const rec = (bagUri: string, docUrl: string) => ({ kind: REALM_BAG_DOMAIN, realmId: REALM, bagUri, docUrl, keptBy: ["cd".repeat(32)], readTier: "contract", signatures: [{ signer: "cd".repeat(32), sig: "00".repeat(64) }] });
 
 function catalog(opts: { pin?: boolean; id?: boolean; standing?: boolean } = {}): LarDoc {
@@ -26,7 +26,7 @@ describe("realmStandingDocUrl", () => {
   });
   test("a second pinned realm answers when the first does not carry the bag", () => {
     const doc = catalog();
-    const other = "ef".repeat(32);
+    const other = "nexus-other";
     doc.tiddlers[realmDocPointer(other)] = storedLarRecord(realmDocPointer(other), { text: realmDocUrl(other) }, "test") as never;
     doc.tiddlers[realmStandingPointer(other)] = storedLarRecord(realmStandingPointer(other), { text: JSON.stringify([{ ...rec(LARARIUM_DOC_URI, "automerge:other"), realmId: other }]) }, "test") as never;
     expect(realmStandingDocUrl(doc, LARARIUM_DOC_URI)).toBe("automerge:other");

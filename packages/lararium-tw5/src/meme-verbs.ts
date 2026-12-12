@@ -60,6 +60,8 @@ import { bagUri, CATALOG_DOC_URI } from "@lararium/mesh/lar-uris";
 import { designatedBagOf } from "@lararium/mesh/recipe";
 import { DAEMON_WIKI_SLUG, expandRecipe, recipeFromRecord, wikiSlotKindOf, type WikiSlotKind } from "@lararium/mesh/wiki-recipe";
 import {
+  CABAL_REALM_RE,
+  REALM_ID_TIDDLER,
   realmDocPointer,
   realmDocUrl,
   realmStewardPointer,
@@ -241,11 +243,14 @@ export function memeVerbOptions(
   async function realmStanding(bag: string): Promise<{ realmId: string; bags: ReadonlyMap<string, import("@lararium/mesh/realm-bag").RealmBagRegistration> } | null> {
     if (!catalog) return null;
     const doc = (await catalog.handle()).doc();
-    for (const [title, record] of Object.entries(doc?.tiddlers ?? {})) {
+    const primary = tiddlerText(doc?.tiddlers[REALM_ID_TIDDLER]);
+    const entries = Object.entries(doc?.tiddlers ?? {}).sort(([a], [b]) =>
+      a === realmStandingPointer(primary ?? "") ? -1 : b === realmStandingPointer(primary ?? "") ? 1 : a < b ? -1 : a > b ? 1 : 0);
+    for (const [title, record] of entries) {
       if (!title.startsWith(realmStandingPointer(""))) continue;
       const bags = readRealmStanding(tiddlerText(record));
       const registration = bags.get(bag);
-      if (!registration || title !== realmStandingPointer(registration.realmId)) continue;
+      if (!registration || CABAL_REALM_RE.test(registration.realmId) || title !== realmStandingPointer(registration.realmId)) continue;
       const realmId = registration.realmId;
       if (tiddlerText(await catalog.recordOf(realmDocPointer(realmId)).catch(() => null)) !== realmDocUrl(realmId)) continue;
       return { realmId, bags };
