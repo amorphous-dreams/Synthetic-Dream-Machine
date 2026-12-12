@@ -67,6 +67,28 @@ export const durableSyncIo = { fsyncSync, renameSync };
 export function atomicWriteFileSync(
   path: string, data: string | Uint8Array, tmp = `${path}.${process.pid}.tmp`, opts: { readonly mode?: number } = {},
 ): void {
+  stageAtomicWriteSync(path, data, tmp, opts).land();
+}
+
+/** A write whose bytes stand durable in their temp, and which has not yet reached its target. */
+export interface StagedWrite {
+  /** Rename the temp over the target and fsync the directory; on a fault the temp leaves and the error rethrows. */
+  land(): void;
+  /** Remove the temp a write that never landed left: the target keeps its prior bytes. After `land`, it removes nothing. */
+  drop(): void;
+}
+
+/**
+ * THE FIRST HALF OF {@link atomicWriteFileSync}: the temp written and fsynced, the rename still owed. A caller landing
+ * two files in a fixed order stages the second before the first lands, so its temp stands beside the first file
+ * through the gap and names the write in flight to any reader of the folder. On a fault the temp leaves and the
+ * write's error rethrows.
+ */
+export function stageAtomicWriteSync(
+  path: string, data: string | Uint8Array, tmp = `${path}.${process.pid}.tmp`, opts: { readonly mode?: number } = {},
+): StagedWrite {
+  const clear = (): void => { try { rmSync(tmp, { force: true }); } catch { /* the write's own error rethrows */ } };
+  let landed = false;
   try {
     if (opts.mode !== undefined) {
       rmSync(tmp, { force: true });
@@ -77,20 +99,31 @@ export function atomicWriteFileSync(
     // fsync the FILE: flush the payload to disk BEFORE the rename exposes it.
     const fd = openSync(tmp, "r+");
     try { durableSyncIo.fsyncSync(fd); } finally { closeSync(fd); }
-    // Atomic pointer swap.
-    durableSyncIo.renameSync(tmp, path);
-    // fsync the DIRECTORY: persist the rename itself. Best-effort — a dir fsync rejects on some
-    // platforms (e.g. Windows), where the filesystem already lands the rename durably.
-    try {
-      const dfd = openSync(dirname(path), "r");
-      try { durableSyncIo.fsyncSync(dfd); } finally { closeSync(dfd); }
-    } catch { /* platform without dir-fsync — rename durability handled by the fs */ }
   } catch (err) {
     // Never leave a stranded temp on failure. A temp the remove itself cannot clear (a directory planted at
     // the path) stays, and the write's own error still surfaces rather than the remove's.
-    try { rmSync(tmp, { force: true }); } catch { /* the write's error is the one owed */ }
+    clear();
     throw err;
   }
+  return {
+    land() {
+      landed = true;
+      try {
+        // Atomic pointer swap.
+        durableSyncIo.renameSync(tmp, path);
+        // fsync the DIRECTORY: persist the rename itself. Best-effort — a dir fsync rejects on some
+        // platforms (e.g. Windows), where the filesystem already lands the rename durably.
+        try {
+          const dfd = openSync(dirname(path), "r");
+          try { durableSyncIo.fsyncSync(dfd); } finally { closeSync(dfd); }
+        } catch { /* platform without dir-fsync — rename durability handled by the fs */ }
+      } catch (err) {
+        clear();
+        throw err;
+      }
+    },
+    drop() { if (!landed) clear(); },
+  };
 }
 
 /** The operator-only directory mode: a store holding bearer material is read by its own operator alone. */

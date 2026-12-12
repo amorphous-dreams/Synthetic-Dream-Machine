@@ -7,7 +7,7 @@
 import { existsSync, readFileSync } from "fs";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import type { CarrierFile } from "@lararium/tw5";
-import { atomicWriteFileSync } from "../fs-atomic.js";
+import { atomicWriteFileSync, stageAtomicWriteSync, type StagedWrite } from "../fs-atomic.js";
 import type { ProjectorCore } from "./core.js";
 import { PROJECTION_FILE_MODE } from "./entries.js";
 import { projectorTempPath } from "./temp-name.js";
@@ -30,6 +30,16 @@ export function noteFirstWrite(core: ProjectorCore): void {
 export function atomicWrite(core: ProjectorCore, candidate: string, body: string | Buffer): void {
   noteFirstWrite(core);
   atomicWriteFileSync(candidate, typeof body === "string" ? Buffer.from(body, "utf-8") : body, projectorTempPath(candidate), { mode: PROJECTION_FILE_MODE });
+}
+
+/**
+ * A SIDECAR STAGED AHEAD OF ITS BODY: the `.meta`'s temp (`<file>.meta.lar-tmp-<writer>`) written and fsynced before the body
+ * lands, so the temp stands beside the fresh body until the `.meta` lands over it. A reader in any thread (the face pool's
+ * watch) reads that temp as the projector holding the carrier mid-write (`sidecarStaged`). The body still lands first.
+ */
+export function stageWrite(core: ProjectorCore, candidate: string, body: string): StagedWrite {
+  const staged = stageAtomicWriteSync(candidate, Buffer.from(body, "utf-8"), projectorTempPath(candidate), { mode: PROJECTION_FILE_MODE });
+  return { land: () => { noteFirstWrite(core); staged.land(); }, drop: () => staged.drop() };
 }
 
 /**

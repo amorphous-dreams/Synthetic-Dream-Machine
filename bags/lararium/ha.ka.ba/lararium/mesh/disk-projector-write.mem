@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/disk-projector-write"
 role          = "code-meme: writes atomically and reads the disk in the carrier's text form"
 source-file   = "packages/lararium-node/src/disk-projector/write.ts"
-source-sha256 = "sha256:2d7c37c89399da6c9ff6715b4ac85b24ef0e3f147a9a1bbcbaa3eb94ed089c35"
+source-sha256 = "sha256:a9840175c5a87ef61adad4f7e4cb739ba75b08a1ed3020929b3540d6d968fc13"
 title         = "lar:///ha.ka.ba/lararium/mesh/disk-projector-write"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-write"
@@ -29,6 +29,6 @@ uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-write"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;PxQNDv-DQB9lhYUS_fTEqvyzQKyay7X_sYq-WfR1K2g`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;sPpT5L5dINBEusvpvmDiGYMmqbxwGh6A_OFcIHoadLI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

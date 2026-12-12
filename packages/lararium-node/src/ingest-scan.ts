@@ -34,6 +34,7 @@ import { bagsFileToUri, houseIgnored, isAtomicTemp, siteFileToTitle, facePlaneOf
 import { larProjectionCheckpointDir } from "./vessel-paths.js";
 import { KAPAE_EXT, readKapaeShadow } from "./kapae-shadow.js";
 import { IslandVerbRefused } from "./island-verb-ask.js";
+import { sidecarStaged } from "./disk-projector/temp-name.js";
 import { WORKSPACE_SKIP, type FacePoolPorts } from "./watch-core.js";
 import type { BaseFromGit } from "./pool-head.js";
 
@@ -309,10 +310,19 @@ export function scanFiles(
   const skipped: ScanSkip[] = [];
   const shadows = new Set<string>();
   const refusedShadows: Array<{ file: string; refusal: string }> = [];
+  const listings = new Map<string, readonly string[]>();
+  const listed = (dir: string): readonly string[] => {
+    let names = listings.get(dir);
+    if (names === undefined) { try { names = readdirSync(dir); } catch { names = []; } listings.set(dir, names); }
+    return names;
+  };
   for (const file of files) {
     // AN ATOMIC WRITER'S TEMP CARRIES NO RECORD, on every road that hands a path here: read as one, its suffix would land
     // as the record's `type` (`.lar-tmp-7`, through the extension's text/plain fallback). It passes unnamed.
     if (isAtomicTemp(file)) continue;
+    // A CARRIER THE PROJECTOR HOLDS MID-WRITE reads nothing: its body stands, its `.meta` stands staged beside it, and a read
+    // between the two would site it by its filename and land a stray record. The projector pins its base once both land.
+    if (sidecarStaged(file, listed(dirname(file)))) { skipped.push({ file, why: "the projector holds it mid-write: its .meta stands staged beside it" }); continue; }
     const sited = fileToUri(root, file);
     if (sited === null || typeof sited !== "string") { skipped.push({ file, why: sited?.why ?? "no address derives from its path" }); continue; }
     const uri = sited;

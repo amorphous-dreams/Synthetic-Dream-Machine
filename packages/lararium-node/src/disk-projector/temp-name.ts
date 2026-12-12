@@ -12,8 +12,8 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/api/disk-projection
  */
-import { readFileSync } from "node:fs";
-import { basename } from "node:path";
+import { readFileSync, readdirSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
 
 /** Every projector temp carries this mark between its target's name and its writer. */
 export const PROJECTOR_TEMP_MARK = ".lar-tmp-";
@@ -62,4 +62,17 @@ export function tempWriterGone(file: string): boolean {
   if (!processStands(pid)) return true;
   const tick = startTickOf(pid);
   return tick !== null && tick !== writer[2];
+}
+
+/**
+ * DOES A PROJECTOR HOLD `file` MID-WRITE? The projector stages a carrier's `.meta` temp before its body lands and lands the
+ * `.meta` over it after (`flush`), so a body read in that gap stands beside `<file>.meta.lar-tmp-<writer>`. A temp whose
+ * writer left (a crash in the gap) holds nothing: the body then reads as it stands. `names` lends the folder's listing
+ * where a caller already holds it.
+ */
+export function sidecarStaged(file: string, names?: readonly string[]): boolean {
+  const prefix = `${basename(file)}.meta${PROJECTOR_TEMP_MARK}`;
+  let listing: readonly string[];
+  try { listing = names ?? readdirSync(dirname(file)); } catch { return false; }
+  return listing.some((name) => name.startsWith(prefix) && !tempWriterGone(join(dirname(file), name)));
 }
