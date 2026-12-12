@@ -136,6 +136,10 @@ test("W2 a restart over wikis that hold workspace folders wakes none of them; an
   const scratch = mkdtempSync(join(tmpdir(), "lares-keep-cold-files-"));
   const h = await standHouse("w2", "steward");
   try {
+    // The same house as W1: the herm's budget holds three, so `delta` stands cold from its mint on.
+    h.must(["wiki", "init", "herm", "json=true"]);
+    h.must(["put", "title=$:/config/lares/wiki/hold-budget", "text=3", "recipe=herm", "json=true"]);
+    h.must(["wiki", "release", "herm", "json=true"]);
     for (const slug of SLUGS) h.must(["wiki", "init", slug, "json=true"]);
     await h.restart();
     await keptStand(h, ["alpha", "bravo", "charlie"]);
