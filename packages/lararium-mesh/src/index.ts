@@ -692,6 +692,7 @@ export * from "./sealed-doc-store.js";
 export * from "./sealed-rest.js";
 export * from "./compacting-storage.js";
 export * from "./call-touches.js";
+export * from "./call-inner-verb.js";
 export { deviceDaemonDocs, vesselHeldBagOf, daemonSlotTitle, daemonCanonTitle, DAEMON_SLOT_TITLE_ROOT, DAEMON_CANON_TITLE_ROOT, hearthDaemonOf, DAEMON_SLOT_PREFIX, FLOOR_REGISTRY_ROOT, FLOOR_SLOT_ROOT, FLOOR_DAEMON_SLOT_ROOT, floorSlotTitle, floorDaemonSlotTitle, isFloorRegistryTitle, floorSlotOf, type DeviceDaemonDocs, type LitDeviceFace, type LitDeviceFaces } from "./device-daemon-docs.js";
 export * from "./published-bag-key.js";
 export * from "./held-rest-key.js";
