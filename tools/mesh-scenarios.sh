@@ -1230,11 +1230,15 @@ run_meme() {
     local s; for s in "$@"; do printf '<<~ ahu slot=`#/%s`>>\n\n! %s\n\n<<~/ahu>>\n\n' "$s" "$s"; done
     printf '<<^ code=`&#x0003;`>>\n\n<<^ code=`&#x0004;` to=`?`>>\n'
   }
-  # One `lares get title=… bag=<book> aperture=arc json=true` on a hearth — the whole JSON, for the caller to read fields off.
-  # B stands on her own seed: A's realm reaches her as a carried charter's realm, named on every realm-scoped call.
+  # One `lares get title=… recipe=<wiki> bag=<book> meme=true aperture=arc json=true` on a hearth — the whole JSON, for the
+  # caller to read fields off. ONE SHORE (7e3bb452b1, affordance#/takes/container): every container names a recipe and a bag
+  # reads as one layer of its stack; a bag no named recipe stacks refuses `wiki-layer-unstacked`, and `realm=` burned from the
+  # container. A reads her book through its own wiki; B through her own shore wiki, which stacks A's book (`SHORE`). A carrier
+  # read names `meme=true` (engine.record.reads #/takes): `data.meme` rides the meme lens alone.
+  local SHORE="meme-shore"
   meme_read() {
-    if [ "$1" = lararium-b ]; then $COMPOSE exec -T "$1" $LARES get "title=$URI" "bag=$BOOK" "realm=$AID_A" aperture=arc json=true 2>&1
-    else $COMPOSE exec -T "$1" $LARES get "title=$URI" "bag=$BOOK" aperture=arc json=true 2>&1; fi
+    if [ "$1" = lararium-b ]; then $COMPOSE exec -T "$1" $LARES get "title=$URI" "recipe=$SHORE" "bag=$BOOK" meme=true aperture=arc json=true 2>&1
+    else $COMPOSE exec -T "$1" $LARES get "title=$URI" "recipe=$BOOK" "bag=$BOOK" meme=true aperture=arc json=true 2>&1; fi
   }
   json_text() { printf '%s' "$1" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const j=JSON.parse(s);process.stdout.write(String(j.data?.meme?.text??""))}catch{}})'; }
   json_hash() { printf '%s' "$1" | grep -oE '"canonicalHash":"[^"]+"' | head -1 | cut -d'"' -f4; }
@@ -1342,6 +1346,13 @@ run_meme() {
   step "B restarts holding A's admit, and dials A's gate from what she took — A's book already registered"
   if $COMPOSE restart lararium-b >/dev/null 2>&1 && up_and_answering lararium-b; then ok
   else bad "lararium-b never stood again"; dump_boot_failure lararium-b; clear_all; return; fi
+  # B's read names a recipe of her own that stacks A's book: her shore wiki takes the book's canon bag as a layer.
+  step "B stacks A's book on her own shore wiki"
+  local SH
+  SH=$($COMPOSE exec -T lararium-b $LARES wiki init "$SHORE" json=true 2>&1)
+  printf '%s' "$SH" | grep -q '"ok":true' && SH=$($COMPOSE exec -T lararium-b $LARES wiki add-bag "$SHORE" "$BOOK_BAG" json=true 2>&1)
+  if printf '%s' "$SH" | grep -q '"ok":true'; then ok
+  else bad "B's shore wiki never stacked A's book"; printf '%s\n' "$SH" | tail -2 | cut -c1-300 | sed 's/^/      /'; fi
   step "B re-folds the relation she carries; the realm stands under ONE doc id"
   RB=$($COMPOSE exec -T lararium-b $LARES nexus realm-bags realm="$AID_A" json=true 2>&1 | grep -oE '"realmDoc":"[^"]*"' | head -1)
   if [ -n "$RA" ] && [ "$RA" = "$RB" ]; then ok
@@ -1369,8 +1380,12 @@ run_meme() {
   # the realm plane first (reach-by-access) and reads A's doc across the dial — A's wire gate federates the
   # realm doc and the registered bag's doc to a contracted MEMBER and to nobody else.
   step "★ B gets it — the line byte-whole, canonicalHash = A's ★"
+  # A KNOWN GAP READS ONCE (`reads_once`). B's realm reach reads the realm id off B's OWN catalog (`realmStanding`,
+  # meme-verbs.ts), so A's registration never answers B's read: tests/e2e/meme-realm-bag.test.ts (★ get) stands red on that
+  # seam, the face-scoped proof owed to the operator (Y2-b). Every `get` stamps custody lines on B, so a hold over it
+  # wakes itself and ends only at the cell's cancel; the cure that lets B reach brings its own line to hold on.
   local GB crossed=0
-  if GB=$(await_meme lararium-b "<<~ ahu slot=\`#/a\`>>") \
+  if GB=$(glance_meme lararium-b "<<~ ahu slot=\`#/a\`>>") \
      && json_text "$GB" | grep -qE "$BAG_RE" && [ "$(json_hash "$GB")" = "$HASH_A" ] \
      && ! json_text "$GB" | grep -q '\$origin-bag'; then ok; crossed=1
   else
