@@ -608,6 +608,9 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
   // through the realm (the control on the very lane) is answered that nothing reaches the record and is refused a write, for `@lares`
   // and `@lararium` both; ⑭b reads B's own store for either document by raw id once the daemons stop.
   nameSeatSkip("meme-realm-bag", ["⑭", "⑭b"]);
+  // Every read and write here names the recipe that stacks its bag (`recipe=lares`, `recipe=lararium`), A's and B's alike: a
+  // call with no recipe reads the daemon wiki, which stacks neither bag (affordance.mem ~120: a bag rides as one layer inside
+  // the recipe's own stack).
   const kahuDocs: { lares: string; lararium: string } = { lares: "", lararium: "" };
   test.skipIf(seatLaunched)("⑭ A's live @lares and @lararium stand for A, and B — a contracted member — reads none of either and writes neither", async () => {
     expect(contracted, "the relation's doors stood (③): ⑭ walks only on a contracted member").toBe(true);
@@ -627,15 +630,15 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     writeFileSync(join(dir, "ledger.mem"), kahuMeme());
     const ing = await A!.cli(["ingest", `source=${dir}`, "to=lar:///ha.ka.ba/bags/lares", "apply=true", "yes=true", "json=true"]);
     expect(ing.json?.["ok"], said(ing)).toBe(true);
-    const own = await A!.cli(["get", `title=${KAHU_URI}`, "bag=lares", "meme=true", "mu=!0", "json=true"]);
+    const own = await A!.cli(["get", `title=${KAHU_URI}`, "bag=lares", "recipe=lares", "meme=true", "mu=!0", "json=true"]);
     expect(own.json?.["ok"], `A's own canon reads its record: ${said(own)}`).toBe(true);
 
     const ford = await pollB(60_000);
     expect(ford.json?.["ok"], `CONTROL — B still reads A's ford through the realm: ${said(ford)}`).toBe(true);
-    let r = await B!.cli(["get", `title=${KAHU_URI}`, "bag=lares", "meme=true", "mu=!0", "json=true"]);
+    let r = await B!.cli(["get", `title=${KAHU_URI}`, "bag=lares", "recipe=lares", "meme=true", "mu=!0", "json=true"]);
     for (const until = Date.now() + 30_000; r.json?.["ok"] !== true && Date.now() < until; ) {
       await new Promise((res) => setTimeout(res, 3_000));
-      r = await B!.cli(["get", `title=${KAHU_URI}`, "bag=lares", "meme=true", "mu=!0", "json=true"]);
+      r = await B!.cli(["get", `title=${KAHU_URI}`, "bag=lares", "recipe=lares", "meme=true", "mu=!0", "json=true"]);
     }
     console.error(`meme-realm-bag ⑭ MEASURE B: get bag=lares mu=!0 →${said(r).trim().slice(0, 300)}`);
     expect(r.json?.["ok"], said(r)).not.toBe(true);
@@ -646,7 +649,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     const file = join(B!.root, "kahu-walk-put.mem");
     writeFileSync(file, kahuMeme());
     for (const bag of ["lares", "lararium"]) {
-      const put = await B!.cli(["put", `title=${KAHU_URI}`, `bag=${bag}`, `file=${file}`, "json=true"]);
+      const put = await B!.cli(["put", `title=${KAHU_URI}`, `bag=${bag}`, `recipe=${bag}`, `file=${file}`, "json=true"]);
       console.error(`meme-realm-bag ⑭ MEASURE B: put bag=${bag} →${said(put).trim().slice(0, 200)}`);
       expect(put.json?.["ok"], `B writes no ${bag}: ${said(put)}`).not.toBe(true);
     }
