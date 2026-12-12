@@ -15,6 +15,8 @@
  *   F5 — once the person joins a face (the fleet-join door, the full pin inside the root's signature), the device
  *        crosses the hearth's sovereign gate under that face's scoped key, and the gate it proved is the pinned one
  *   F6 — the joined face reads and verifies the same floor
+ *   F6r — THE FIRST PLAIN RELOAD AFTER A FLEET JOIN: the joined page reloads with no admit in hand; its own ceremony unlocks it,
+ *        the light stands the face's daemon canon for the first time, and the vessel stands again wearing h0, crossing connected.
  *   F7 — THE GLASS'S FLOOR ACCEPT (glass-hands; rulings/2026-12-10-hand-acts-at-terminal-or-glass): `lares("floor", "accept")`
  *        raises a `hand` ask; the harness answers it in the keeper's ceremony window as a person types their password; the
  *        keeper proves it and mints one pass, the accept runs, and a moved pin admits at the keeper in that same act. The page's
@@ -280,6 +282,22 @@ describe("a browser device at the floor, then under a joined face", () => {
 
   test("F6 — the joined face reads and verifies the same floor", async () => {
     expect(await floorOutcome(faceless!), tail(faceless!)).toBe("verified");
+  });
+
+  test("F6r — THE FIRST PLAIN RELOAD AFTER A FLEET JOIN: the page reloads with no admit in hand, unlocks by its own ceremony, and the vessel stands again wearing the joined face", async () => {
+    const page = faceless!;
+    type Read = { ok: boolean; data?: { vessel?: { faces?: { worn?: string | null } } } };
+    const h0 = (JSON.parse(readFileSync(join(scratch, "offer.json"), "utf8")) as { personaGroup?: string }).personaGroup ?? "";
+    const from = consoles.get(page)?.length ?? 0;
+    await page.reload();
+    await awaitLive(page);
+    const worn = await page.waitForFunction(async (g) => {
+      const r = await (window as unknown as { lares: (...a: string[]) => Promise<Read> }).lares("vessel", "read");
+      return r.data?.vessel?.faces?.worn === g ? g : false;
+    }, h0, { timeout: WAIT, polling: 500 }).then((h) => h.jsonValue(), () => null);
+    expect(worn, `the reload wears the joined face\n${(consoles.get(page) ?? []).slice(from).filter((l) => !/is unavailable|storage floor|page instruments/.test(l)).slice(-90).join("\n")}`).toBe(h0);
+    const at = await awaitStanding(page, "connected");
+    expect(at.standing, `${at.text}\n${tail(page)}`).toBe("connected");
   });
 
   test("F7 — the glass's floor accept proves the password at the keeper and admits the pin the accept lands, in one act", async () => {
