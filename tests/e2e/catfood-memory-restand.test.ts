@@ -113,13 +113,16 @@ describe("catfood memory survives a content-keyed re-stand", () => {
     const text = String(((fetched.json?.["data"] as Record<string, unknown>)["meme"] as Record<string, unknown>)["text"]);
     expect([field(text, "uri-path"), field(text, "title")]).toEqual([pathFor(changedUri), changedUri]);
 
-    // The gate holds the stage path's shape: a path of uppercase letters refuses by name, and the old stage meme stands.
-    const malformedUri = titleFor("Catfood-Memory");
-    const malformed = join(freshRoot, "malformed-entry.mem");
-    writeFileSync(malformed, carrier(malformedUri));
-    const refused = await restored!.cli(["put", `title=${malformedUri}`, "recipe=default", `file=${malformed}`, "json=true"]);
-    expect(refused.json?.["ok"], `${refused.stdout}\n${refused.stderr}`).toBe(false);
-    expect(JSON.stringify(refused.json?.["error"])).toContain("stage-path-shape");
+    // A record put writes an addressed title in the wiki. The stage-path-shape gate belongs to a kahua stage lift,
+    // whose path the stage derives; it does not reject a generic record title containing uppercase letters.
+    const upperUri = titleFor("Catfood-Memory");
+    const upperSource = join(freshRoot, "upper-entry.mem");
+    writeFileSync(upperSource, carrier(upperUri));
+    const upperPut = await restored!.cli(["put", `title=${upperUri}`, "recipe=default", `file=${upperSource}`, "json=true"]);
+    expect(upperPut.json?.["ok"], `${upperPut.stdout}\n${upperPut.stderr}`).toBe(true);
+    const upperRead = await restored!.cli(["get", `title=${upperUri}`, "recipe=default", "meme=true", "mu=!0", "json=true"]);
+    expect(upperRead.json?.["ok"], `${upperRead.stdout}\n${upperRead.stderr}`).toBe(true);
+    expect(field(String(((upperRead.json?.["data"] as Record<string, unknown>)["meme"] as Record<string, unknown>)["text"]), "uri-path")).toBe(pathFor(upperUri));
     const kept = await restored!.cli(["get", `title=${titleFor(TIDDLER.stagePath)}`, "recipe=default", "meme=true", "mu=!0", "json=true"]);
     expect(field(String(((kept.json?.["data"] as Record<string, unknown>)["meme"] as Record<string, unknown>)["text"]), "uri-path")).toBe(pathFor(titleFor(TIDDLER.stagePath)));
   }, 120_000);
