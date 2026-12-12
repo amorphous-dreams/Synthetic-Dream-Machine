@@ -16,6 +16,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { stagedTarget, stopChild, targetInstance, unlockStaged, vesselStorageDir, type LarInstance } from "../harness/instance.js";
+import { withLarRoot } from "../harness/with-lar-root.js";
 
 const REPO_ROOT = new URL("../..", import.meta.url).pathname;
 const NODE_MAIN = join(REPO_ROOT, "packages/lararium-node/dist/src/main.js");
@@ -61,18 +62,33 @@ function corpusUris(): string[] {
 
 /** Read each carrier through the standing vessel: its body, or `MISSING` and the refusal, keyed by title. */
 async function readBack(uris: readonly string[]): Promise<Map<string, string>> {
-  const out = new Map<string, string>();
-  let next = 0;
-  const reader = async (): Promise<void> => {
-    while (next < uris.length) {
-      const uri = uris[next++]!;
-      const r = await lar.cli(["get", `title=${uri}`, "recipe=lares", "meme=true", "aperture=arc", "mu=!0", "json=true"]);
-      const text = (r.json?.["data"] as { meme?: { text?: unknown } } | undefined)?.meme?.text;
-      out.set(uri, r.json?.["ok"] === true && typeof text === "string" ? text : `MISSING ${JSON.stringify(r.json?.["error"] ?? r.stderr.slice(-200))}`);
-    }
-  };
-  await Promise.all(Array.from({ length: READERS }, reader));
-  return out;
+  // The census's road: load the built CLI's planner and door client once. Spawning a whole CLI for every
+  // carrier makes this reboot vector wait on hundreds of module loads, rather than the fed store's reads.
+  return withLarRoot(lar.root, async () => {
+    const [{ parseArgs }, { callPlan }, { tryDoor }, { releaseRelays }] = await Promise.all([
+      import("../../packages/lares-cli/dist/src/parse-args.js"),
+      import("../../packages/lares-cli/dist/src/commands/call.js"),
+      import("../../packages/lares-cli/dist/src/commands/door-call.js"),
+      import("../../packages/lares-cli/dist/src/vessel-dial.js"),
+    ]);
+    const out = new Map<string, string>();
+    let next = 0;
+    const reader = async (): Promise<void> => {
+      while (next < uris.length) {
+        const uri = uris[next++]!;
+        const given = parseArgs(["get", `title=${uri}`, "recipe=lares", "meme=true", "aperture=arc", "mu=!0", "json=true"]);
+        const { plan } = await callPlan(given);
+        const answer = await tryDoor(given, plan);
+        const text = answer.ok ? (answer.output["meme"] as { text?: unknown } | undefined)?.text : undefined;
+        out.set(uri, answer.ok && typeof text === "string" ? text : `MISSING ${JSON.stringify(answer)}`);
+        if (out.size % 64 === 0 || out.size === uris.length) process.stderr.write(`vessel-reboot readback: ${out.size}/${uris.length}\n`);
+      }
+    };
+    try {
+      await Promise.all(Array.from({ length: READERS }, reader));
+      return out;
+    } finally { releaseRelays(); }
+  });
 }
 
 describe.skipIf(!stagedTarget)("vessel reboot — a hearth survives restarting on its own fed store", () => {
@@ -119,7 +135,9 @@ describe.skipIf(!stagedTarget)("vessel reboot — a hearth survives restarting o
       }, 500);
     });
     expect(secondLog).toContain("phase → live");
+    process.stderr.write("vessel-reboot reached live\n");
     unlockStaged(lar.root);
+    process.stderr.write("vessel-reboot unlocked\n");
     expect(readdirSync(store).filter((n) => n.startsWith("quarantine"))).toEqual([]);
 
     const uris = corpusUris();
