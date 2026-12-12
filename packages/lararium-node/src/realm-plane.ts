@@ -206,6 +206,7 @@ export function makeRealmPlane(opts: {
    * primary. Absent, the holder stands its own charter's realm and its cabal realms alone.
    */
   readonly carried?: () => readonly NexusDoc[];
+  readonly contracted?: (aid: string) => Promise<boolean>;
   /**
    * THE NEXUS LANE, SCOPED TO A PLANE'S OWN NEXUS: the Nexus AID a peer's leaf stands under (the membership
    * holder's leaf map), or null. A charter's or a carried charter's plane opens its Nexus lane only to a leaf of
@@ -567,6 +568,7 @@ export function makeRealmPlane(opts: {
     // EACH CARRIED CHARTER stands its realm under its own Nexus; one this vessel stops carrying leaves with its
     // pins. A carried plane that fails to stand stands again at the next refresh.
     const carriedAids = new Set((opts.carried?.() ?? []).map((doc) => nexusAidOf(doc)).filter((aid): aid is string => aid !== null && aid !== charterRealm));
+    if (opts.contracted) for (const aid of carriedAids) if (!(await opts.contracted(aid))) carriedAids.delete(aid);
     for (const [realm, s] of [...stood.entries()]) {
       if (s.kind === "carried" && !carriedAids.has(realm)) { s.drop(); stood.delete(realm); unpin(realm); }
     }

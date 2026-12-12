@@ -446,7 +446,7 @@ import { loadNodeWardCosignPort }                  from "./commands/intent.js";
 import { listWalkRecords }        from "./node-walk-store.js";
 import { storeDoorReactors, awaitOnRolled }       from "./store-door-verbs.js";
 import { custodySwarmWiki }                       from "./swarm-wiki.js";
-import { carriedSet, readCarriedCharters }       from "./carried-set.js";
+import { carriedSet, contractedInto, readCarriedCharters }       from "./carried-set.js";
 import { composeLararium, composeHerm, carriageStack, type MeshSelf } from "./node-caps.js";
 import { PLANE_LABELS } from "@lararium/mesh/plane-labels";
 import { shoreInbound } from "@lararium/mesh/prototype-key-shore-door";
@@ -3950,6 +3950,7 @@ async function prepareNodeBootOn(
         // THE CARRIED CHARTERS: a hearth stands on its own seed charter, so another operator's Nexus it contracted
         // into reaches it as a carried charter, and that Nexus's realm stands as a plane of its own, under ITS AID.
         carried:          () => [...readCarriedCharters(sealHome).values()],
+        contracted:       (aid) => contractedInto(sealHome, aid),
         // EACH PLANE'S LANES SCOPE TO ITS OWN NEXUS: the Nexus lane to a leaf that Nexus admitted, the return lane
         // to the hearth this vessel dialed (its pin's charter scope; none on a self-founded vessel).
         leafAidOf:        (peerId) => nexusMembershipHolder?.leafAidOf(peerId) ?? null,

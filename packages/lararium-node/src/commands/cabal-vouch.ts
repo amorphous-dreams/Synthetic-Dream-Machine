@@ -191,9 +191,6 @@ export async function runCabalVouch(opts: CabalVouchOptions): Promise<CabalVouch
     if (holderHead.kind !== "none") edgeHandle.change((d) => registerHandFrontierInto(d, holderHead));
     await registerRealmFrontier({ repo, vesselKey, sealHome: opts.sealHome, realm, nexus: nexusAid,
       handle: edgeHandle, counted: [] });
-    // This vessel reads this realm's boards from here on, under the Nexus the vouch named: its gates consult
-    // every shadow raised there, and the realm's quorum reads off that Nexus's charter.
-    await noteVesselRealm(repo, vesselKey, realm, nexusAid);
     await repo.flush();
 
     // NEVER leave a vouch the fold would drop. Read it BACK through the verifying read — the only read that
@@ -205,6 +202,8 @@ export async function runCabalVouch(opts: CabalVouchOptions): Promise<CabalVouch
     if (!landed) {
       throw new CabalVouchError("refusing silently: the vouch did not read back off the board through the verifying read.");
     }
+    // A verified vouch places this realm under the Nexus the act named.
+    await noteVesselRealm(repo, vesselKey, realm, nexusAid);
 
     const outDegreeFloor = vouchDagFromInvites(after).edges.filter((e) => e.voucher === voucherDid).length;
     return { voucherDid, nexusAid, joiner, realm, boundEpoch, boardUrl, edgeId: vouchEdgeId(invite), outDegreeFloor, reMinted,

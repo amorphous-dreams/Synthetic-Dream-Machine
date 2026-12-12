@@ -43,6 +43,7 @@ import { readNexusDoc, parseNexusDoc, nexusCharterDocRelPath } from "./nexus-doc
 import { heldNexusLeaves } from "./nexus-leaf.js";
 import { listPersonaRoots } from "./node-vessel-identity.js";
 import { heldSeatKey } from "./seat-key-store.js";
+import { admitBundleHolds, readKeptAdmitBundle } from "./admit-bundle.js";
 
 /** A refusal the CLI renders as a clean message. Nothing was written when one is thrown. */
 export class CarriedCharterError extends Error {}
@@ -322,4 +323,16 @@ export async function carriedReadings(sealHome: string): Promise<readonly Carrie
 /** The AIDs this vessel carries for: a verified consent at N's held head, or a seated chair in N. */
 export async function carriedSet(sealHome: string): Promise<ReadonlySet<string>> {
   return new Set((await carriedReadings(sealHome)).filter((r) => r.carried).map((r) => r.aid));
+}
+
+/** A seat, or both sides of a contract held at the charter's current head. */
+export async function contractedInto(sealHome: string, aid: string): Promise<boolean> {
+  const reading = (await carriedReadings(sealHome)).find((entry) => entry.aid === aid);
+  if (reading?.seated) return true;
+  if (!reading?.consented) return false;
+  const consent = readConsent(sealHome, aid);
+  const bundle = readKeptAdmitBundle(sealHome, aid);
+  const home = charterHomeFor(sealHome, aid);
+  return !!(consent && bundle && home && bundle.admit.nym.toLowerCase() === consent.nym &&
+    await admitBundleHolds(bundle, readNexusDoc(home)));
 }
