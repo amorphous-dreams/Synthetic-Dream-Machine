@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test, vi } from "vitest";
-import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, symlinkSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { canonicalJson, type RandomProvider } from "@lararium/mesh/crypto";
@@ -16,7 +16,12 @@ const roots: string[] = [];
 afterAll(() => roots.forEach((r) => rmSync(r, { recursive: true, force: true })));
 function root() {
   const r = mkdtempSync(join(tmpdir(), "lar-place-rotation-"));
-  cpSync(join(import.meta.dirname, "../../../genesis"), join(r, "genesis"), { recursive: true, filter: (s) => !s.endsWith("social-bootstrap.json") });
+  // The seed copies; the CAS links (content-addressed and read-only, as wire-daemon-bootstrap reads it), so each root holds
+  // kilobytes, not genesis's 53 MB, and the teardown clears them inside its hook.
+  const genesis = join(import.meta.dirname, "../../../genesis");
+  mkdirSync(join(r, "genesis"));
+  cpSync(join(genesis, "seed.json"), join(r, "genesis", "seed.json"));
+  symlinkSync(join(genesis, "cas"), join(r, "genesis", "cas"));
   roots.push(r); return r;
 }
 function entropy(start: number): RandomProvider {
