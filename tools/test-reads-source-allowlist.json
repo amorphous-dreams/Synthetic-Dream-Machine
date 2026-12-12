@@ -121,7 +121,6 @@
   "packages/lares-cli/tests/watch-rides-the-seat.test.ts",
   "packages/lares-cli/tests/watch-vanish-pairs.test.ts",
   "packages/tree-sitter-memetic-wikitext/host-py/test_fold_specimens.py",
-  "tests/e2e/carrier-roundtrip.test.ts",
   "tests/e2e/ingest-quiescence.test.ts",
   "tests/e2e/smoke.test.ts",
   "tools/browser-weld-witness.test.mjs",
