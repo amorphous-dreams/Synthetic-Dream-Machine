@@ -94,18 +94,12 @@ runs the same boot shape (census -> nalu form -> `$tw.preloadTiddlers`). The int
 shore compares the form a landing would write with what stands, and a preload of the same change carries the same fields
 byte for byte, so the comparison reads "same" because one function made both.
 
-''A second nalu instance — local capture'': the same collect-then-flush
-shape drives forward-facing capture, in a SEPARATE local ''non-federated'' worker-VM.
-Producers (parallel sessions · worker swarms · Codex/Claude/Copilot) enqueue
-born-annotated records into one unified queue; the ''server tick'' (the daemon's 20 Hz
-`setInterval` lar-event-bus loop — the `LarTickCounter`, server-side where the palace
-lives) crests, backpressure-gated; one drain files the batch to the mempalace web2
-sidecar via the RFC-002 source-adapter. Two nalu engines, one pattern, ''two cadences'':
-the ''federated'' in-wiki nalu reaches its observers on TW5's `nextTick` dispatch, its landing paced by host task (CRDT waves → the widget
-shore); the ''local capture'' nalu crests on the server tick (CAPTURE waves → the palace
-— lar:///ha.ka.ba/lararium/api/capture-annotation-model#/forward-facing-nalu). Do
-not conflate their boundaries: the `nextTick` dispatch and the host-task pacing ride the wiki shore, the 20 Hz server
-tick rides the local/daemon engine.
+''A second nalu instance — local capture'': producers enqueue born-annotated records into one local,
+non-federated queue. Each arrival owes a host drain; each wave takes at most the gate's count depth,
+and arrivals during a flight ride the next wave. A refusal holds on its cause or a person's retry.
+The federated in-wiki nalu dispatches through TW5's `nextTick` and paces landings by host task;
+the local capture nalu drains toward the palace on arrival (lar:///ha.ka.ba/lararium/api/capture-annotation-model#/forward-facing-nalu).
+Neither shore lets elapsed time decide a drain.
 
 ''The capture nalu rides daemon-plane as an idempotent cap'': the `#has capture` cap rides the
 ''@daemon'' (the bound-operator's vessel-only worker, severed from federation). Every daemon-plane
@@ -367,6 +361,6 @@ lands and what refuses follow from state alone (`lar:///ha.ka.ba/lares/docs/pono
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;dQyaICRtErEGD4Oq8onMUo7zojftfQaAo40g7Az5YXs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;SvbXDZBH8Xy1MiayZdbuBLCNsobrpjyWC0mTmO-IgJk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

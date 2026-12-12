@@ -369,7 +369,7 @@ cascade); per-level radix follows a ''profile'', never uniform; ''coprime/compos
 
 ''REFUSED ~ the linear-epoch anchor.'' An ''unbounded linear epoch beneath'' the cyclic levels
 (Julian Day · a shared tick counter) for cross-island total-order + anti-alias stands refused as
-a global-now (#/the-spine); `LarTickCounter` stays a node-local monotone sequence.
+a global-now (#/the-spine); no shared tick counter carries correlation.
 A single monotone counter every island reads names the un-pono failure
 (`Date.now()`'s exact shape); no cross-island total-order returns. The anti-alias job it claimed
 rides φ (#/non-interference) and the tree itself — with no shared counter, nothing aliases.
@@ -469,6 +469,6 @@ targeted revocation MUST ride Keyhive's convergent removal, never the counter
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;lB4yZYGn1id2XfMjS_Q50Dgfo3LERb1JF47oQLAKa5I`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ryJbfIHw66OpB_flOb6J-dLbf3lMLTeccaAPauF33vs`>>
 
 <<^ code=`&#x0004;` to=`?`>>
