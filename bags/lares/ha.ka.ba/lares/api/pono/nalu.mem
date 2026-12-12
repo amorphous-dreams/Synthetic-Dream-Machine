@@ -100,6 +100,10 @@ and arrivals during a flight ride the next wave. A refusal holds on its cause or
 The federated in-wiki nalu dispatches through TW5's `nextTick` and paces landings by host task;
 the local capture nalu drains toward the palace on arrival (lar:///ha.ka.ba/lararium/api/capture-annotation-model#/forward-facing-nalu).
 Neither shore lets elapsed time decide a drain.
+A clocked foreign island keeps its clock at its own shore: a browser's frames, UE6 Verse's update, a MUD's lines.
+The 20 Hz server tick that once stood here carried that shore inside the house; the shore's connector now
+carries the foreign cadence and lands each foreign tick as a counted edge
+(lar:///ha.ka.ba/lararium/docs/ue6-verse-shore · lar:///ha.ka.ba/memory/rulings/2026-12-11-clocks-live-at-the-shore).
 
 ''The capture nalu rides daemon-plane as an idempotent cap'': the `#has capture` cap rides the
 ''@daemon'' (the bound-operator's vessel-only worker, severed from federation). Every daemon-plane
@@ -361,6 +365,6 @@ lands and what refuses follow from state alone (`lar:///ha.ka.ba/lares/docs/pono
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;SvbXDZBH8Xy1MiayZdbuBLCNsobrpjyWC0mTmO-IgJk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;aRM__2PCKwQYqt_sd97ggdtS6k8bs8IfqmRZl_VyNZg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

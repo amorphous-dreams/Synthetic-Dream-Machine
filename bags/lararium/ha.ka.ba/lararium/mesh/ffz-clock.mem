@@ -171,8 +171,11 @@ enters the address.
 * ''Automerge runs on wall-clock async I/O time'' — network latency, disk flush, peer sync arrival.
 Irregular, event-driven, not rate-bounded. A sync patch MAY arrive 200 ms after the last one, or three
 hours later.
-* ''A simulation tick runs on a configurable fixed-rate clock'' — regular, predictable, the heartbeat of
-the node's computational loop. 20–60 Hz for an interactive session; slower for batch or background work.
+* ''A simulation tick runs on a fixed-rate clock'' — regular, predictable, the heartbeat of a game
+server or a display. The house runs none inside (the clockless burn, 2026-12-10): the fixed-rate clock
+lives on the foreign island (UE6 Verse's update, a browser's frames), and its shore connector carries it
+and lands each tick as a counted edge (lar:///ha.ka.ba/lararium/docs/ue6-verse-shore). The node once ran
+one at 20 Hz; the shore meme keeps why.
 
 ''These stand as TWO separate clocks with explicit bridging through ingress adapters, never one unified
 tick.'' A yield-to-next-tick primitive maps cleanly onto the simulation side and finds no analogue at all
@@ -469,6 +472,6 @@ targeted revocation MUST ride Keyhive's convergent removal, never the counter
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ryJbfIHw66OpB_flOb6J-dLbf3lMLTeccaAPauF33vs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZpLE3uZ80jck5qJC4CFMpvvQ-isQc8ToLAQb6-b62CE`>>
 
 <<^ code=`&#x0004;` to=`?`>>
