@@ -566,8 +566,8 @@ jobs:
   # than in a comment nobody reads; the step below fails if that roll call is missing, because a
   # skip that stops announcing itself is the silence these witnesses exist to break.
   #
-  # THE JOB RUNS AS TWO CELLS (`WITNESS_CELLS` in tools/ci-cells.mjs): the heaviest witness apart, and the rest of the
-  # fleet with the self-tests beside it. The job named `Witnesses` below is the gate over
+  # THE JOB RUNS AS TWO CELLS (`WITNESS_CELLS` in tools/ci-cells.mjs): the fleet and the tool self-tests, each on its own
+  # tree, so the whole-recipe census drill no longer shares the fleet's time allowance. The job named `Witnesses` below is the gate over
   # them and fails closed on any missing, red or unexpected cell log.
   witness-cells:
     name: Witness cell ${{ matrix.cell }}
@@ -581,6 +581,7 @@ jobs:
       matrix:
         include:
           - cell: rest
+          - cell: self-tests
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

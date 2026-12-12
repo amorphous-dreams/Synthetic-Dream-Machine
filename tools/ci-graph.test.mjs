@@ -9,6 +9,9 @@ import { evalExpr, evalValue, eventContext, graphNumbers, interpolate, liveFiles
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const CAP = 10;
+// The fleet and self-tests now occupy separate witness cells. The extra cell adds one job to the total;
+// the independent concurrent cap still holds both full runs inside the account's twenty slots.
+const WITNESS_SPLIT = 1;
 const GATES = 3;
 // The scope job reads whether a push changes canon alone before the cells start; it stands beside the Quick gates, ahead of
 // every cell, so it widens no concurrent set and adds one to the total.
@@ -49,10 +52,10 @@ test("G0b CONTROL: a shape the reader does not know throws, never a quiet zero",
   assert.throws(() => graphNumbers("x.yml", { "x.yml": "jobs:\n  a:\n    strategy:\n      matrix: ${{ fromJSON(x) }}\n" }), /expression/);
 });
 
-test("G1 RED: a full CI run raises at most ten jobs that can run at once, and at most fourteen in all", () => {
+test("G1 RED: a full CI run raises at most ten jobs that can run at once, and at most fifteen in all", () => {
   const n = graphNumbers("ci.yml", liveFiles(ROOT));
   assert.ok(n.concurrent <= CAP, `ci.yml raises ${n.concurrent} concurrent jobs (cap ${CAP}): ${n.jobs.join(", ")}`);
-  assert.ok(n.total <= CAP + GATES + READS, `ci.yml raises ${n.total} jobs in all (cap ${CAP + GATES + READS}: ${CAP} cells, ${GATES} gates and the scope read)`);
+  assert.ok(n.total <= CAP + GATES + READS + WITNESS_SPLIT, `ci.yml raises ${n.total} jobs in all (cap ${CAP + GATES + READS + WITNESS_SPLIT}: ${CAP} cells, ${GATES} gates, the scope read and the witness split)`);
 });
 
 test("G2 RED: a lane push with an open pull request raises ONE CI run, and a fork's pull request still raises its own", () => {

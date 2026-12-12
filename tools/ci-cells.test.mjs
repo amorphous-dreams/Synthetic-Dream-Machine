@@ -26,8 +26,8 @@ const withFiles = (cell, rep) => (ownFiles[cell] ? { ...rep, testResults: ownFil
 const allReports = () => new Map(expectedTestReports().map((r) => [r.file, { cell: r.cell, report: withFiles(r.cell, lawful()) }]));
 const verdictOf = (reports) => evaluateTestCells({ reports, tracked: TRACKED });
 const allLogs = () => new Map(WITNESS_CELLS.map((c) => [c.cell, c.cell === "rest"
-  ? "── x ──\nwitness-all: every witness clean\n── held out of this run ──\nℹ tests 485\nℹ pass 485\nℹ fail 0\n"
-  : "── x ──\nwitness-all: every witness clean\n"]));
+  ? "── x ──\nwitness-all: every witness clean\n── held out of this run ──\n"
+  : "ℹ tests 485\nℹ pass 485\nℹ fail 0\n"]));
 
 test("C1 CONTROL: a whole matrix reads green, every cell answering", () => {
   const verdict = verdictOf(allReports());
@@ -78,16 +78,24 @@ test("C4b RED: a lane's selection owes the selected packages' reports alone, ref
   assert.throws(() => selectCells("@lares/cli,$(rm)"), /names no package/);
 });
 
-test("C5 RED: a witness cell with no log, a red log, a rest log with no roll call or no self-test summary each refuse", () => {
+test("C5 RED: either witness cell missing, a red fleet, a lost roll call or an empty or red self-test summary each refuse", () => {
+  for (const cell of cellIds(WITNESS_CELLS)) {
+    const logs = allLogs();
+    logs.delete(cell);
+    assert.match(evaluateWitnessCells({ logs }).problems.join("\n"), new RegExp(`missing log: cell ${cell}`));
+  }
+  for (const [cell, log] of [
+    ["rest", "witness-all: every witness clean\n"],
+    ["rest", "witness-all: 1 red\n── held out of this run ──\n"],
+    ["self-tests", "ℹ tests 0\nℹ fail 0\n"],
+    ["self-tests", "ℹ tests 485\nℹ fail 1\n"],
+    ["self-tests", "witness-all: every witness clean\n"],
+  ]) {
+    const logs = allLogs();
+    logs.set(cell, log);
+    assert.match(evaluateWitnessCells({ logs }).problems.join("\n"), new RegExp(`red log: cell ${cell}`));
+  }
   const logs = allLogs();
-  logs.delete("rest");
-  assert.match(evaluateWitnessCells({ logs }).problems.join("\n"), /missing log: cell rest/);
-  logs.set("rest", "witness-all: every witness clean\nℹ tests 485\nℹ fail 0\n");
-  assert.match(evaluateWitnessCells({ logs }).problems.join("\n"), /red log: cell rest/);
-  logs.set("rest", "witness-all: every witness clean\n── held out of this run ──\nℹ tests 0\nℹ fail 0\n");
-  assert.match(evaluateWitnessCells({ logs }).problems.join("\n"), /red log: cell rest/);
-  logs.set("rest", "witness-all: 1 red\n── held out of this run ──\nℹ tests 485\nℹ fail 0\n");
-  assert.match(evaluateWitnessCells({ logs }).problems.join("\n"), /red log: cell rest/);
   logs.set("rogue", "witness-all: every witness clean\n");
   assert.match(evaluateWitnessCells({ logs }).problems.join("\n"), /unexpected log: cell rogue/);
 });

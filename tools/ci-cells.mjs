@@ -111,11 +111,15 @@ const CLEAN = /^witness-all: every witness clean$/m;
 /**
  * The witness cells. `host` names the job that runs a cell when it has no matrix vector of its own. The `rest` cell runs the
  * fleet without its apart witnesses (`APART` in witness-all.sh: contract-witness, which rides held-out.yml's by-hand run since
- * collapse K6), then the tool self-tests, and its log must carry the fleet's held-out roll call and the self-tests' summary.
- * `must` is what a green log carries. Measured (seconds): the rest of the fleet ~460 · self-tests 258.
+ * collapse K6); `self-tests` runs every tool test file. Each road keeps its own tree, as the package cells do.
+ * The combined road hit the unchanged 40-minute limit after census began reading every listing page: P2 grew from 409s
+ * (an early red) to 715s, the keep drill from 333s to 544s, and the workspace pair from 401s to 581s. Splitting the roads
+ * preserves the census's whole-recipe comparison and every self-test. `must` keeps the fleet's held-out roll call in rest
+ * and the nonempty, clean test summary in self-tests; the Witnesses gate owes both logs.
  */
 export const WITNESS_CELLS = Object.freeze([
-  { cell: "rest", runs: [["tools/witness-all.sh", "--except-apart"], "self-tests"], must: [CLEAN, /held out of this run/, /^ℹ tests [1-9]\d*$/m, /^ℹ fail 0$/m] },
+  { cell: "rest", runs: [["tools/witness-all.sh", "--except-apart"]], must: [CLEAN, /held out of this run/] },
+  { cell: "self-tests", runs: ["self-tests"], must: [/^ℹ tests [1-9]\d*$/m, /^ℹ fail 0$/m] },
 ]);
 
 export const cellIds = (cells) => cells.map((c) => c.cell);
