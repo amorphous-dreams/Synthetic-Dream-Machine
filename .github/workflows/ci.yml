@@ -622,6 +622,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y rsync zstd
           cd packages/lares-cli && npx vitest run tests/keep-sessions.test.ts -t KS5
+      # THE CLONE STANDS ON ITS TUNNEL FIRST: a fresh checkout carries no merge drivers and no hooks path in .git/config, and
+      # repo-tunnel-witness reads that drift as red. The tend sets them as every clone's own tend does; the witness then reads
+      # the seat the catalog names, never a runner's bare config.
+      - name: Tend the clone's reality tunnel
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: node packages/lares-cli/dist/src/bin/lares.js repo tend root="$PWD"
       - name: Run this cell
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: node tools/ci-cells.mjs run-witness "${{ matrix.cell }}" --out "$RUNNER_TEMP/cell"
