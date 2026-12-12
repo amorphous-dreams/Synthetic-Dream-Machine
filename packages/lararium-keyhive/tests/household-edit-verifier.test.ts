@@ -26,6 +26,23 @@ describe("the household edit cap stands in the verifier (work/edit-not-publish)"
     }
   });
 
+  // THE READ RIDES THE SAME REALM (share-grant-reaches-face, 2026-12-12): a house canon wiki shared to a sibling face seated it in the
+  // working layer and grants no canon (cabal-realm#/the-working-layer), and a contract-tier canon (`elyncia-referee`) carries no floor
+  // snapshot, so the grantee's read met the inner verifier's `bag not registered` while its edit already cleared. The household realm
+  // that edits house canon reads it too.
+  test("RED: a lit face's read on house canon clears as the household realm, past an inner verifier that never registered the bag", async () => {
+    const gate = withKahuReach(inner, await strangerHand("joined-without-admission"), { householdFace: lit });
+    for (const bag of [BAG_IDS.lares, BAG_IDS.lararium]) {
+      expect(await gate.verify({ presenter: LIT, bagUrl: bag, access: "read" })).toEqual({ ok: true, reason: "household-read" });
+    }
+  });
+
+  test("CONTROL: a presenter never lit reads house canon only by the inner verifier's grant; a read asks no Kahu predicate", async () => {
+    const gate = withKahuReach(inner, undefined, { householdFace: lit });
+    expect(await gate.verify({ presenter: "did:key:far", bagUrl: BAG_IDS.lares, access: "read" })).toMatchObject({ ok: false, reason: expect.stringContaining("inner") });
+    expect(await gate.verify({ presenter: LIT, bagUrl: bagUri("garden"), access: "read" })).toMatchObject({ ok: false, reason: expect.stringContaining("inner") });
+  });
+
   test("RED: the act-named ask clears an edit act for a lit face and refuses a shape act by kahu-reach", async () => {
     const gate = withKahuReach(inner, await strangerHand("joined-without-admission"), { householdFace: lit });
     await expect(gate.kahuReach!(BAG_IDS.lares, "INGEST", LIT)).resolves.toBeUndefined();
