@@ -12,7 +12,7 @@
  * `new URL(…, import.meta.url)` worker or wasm, so spawning from verified bytes would mean rewriting the whole closure's import
  * graph into blob URLs at every boot. And it would buy nothing against a hostile origin: the worker that would rewrite and spawn comes
  * from that same origin, so a hostile origin serves a keeper that reports any digest it likes (the open edge of
- * `held-leaves/gems/design/two-stacks.tid`). What admission CAN hold, it holds here: a bundle the person never admitted (a new
+ * `lar:///ha.ka.ba/memory/forge/design/two-stacks`). What admission CAN hold, it holds here: a bundle the person never admitted (a new
  * deploy, a partly stale cache, a tampered file) reads another digest or no digest, and the keeper keeps its keys.
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/the-worn-house#/the-pulama

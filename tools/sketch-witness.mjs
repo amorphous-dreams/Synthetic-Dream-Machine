@@ -28,7 +28,7 @@ import { fileURLToPath } from "node:url";
 export const COURSES = new Set(["sensorium", "dreamnet", "nexus", "kumu", "offering", "browser-keeper", "security-wave", "carrier-act", "dreamdom"]);
 
 /**
- * Modules read close as neither sketch nor residue yet. Both close reads (held-leaves road/sketches.md, 2026-12-10)
+ * Modules read close as neither sketch nor residue yet. Both close reads (2026-12-10; their rule rests at lar:///ha.ka.ba/memory/claude/feedback/sketches-are-not-residue)
  * reached every module the witness then named, so the list stands empty; it only shrinks, and a module that gains a
  * production reader must leave it.
  */
