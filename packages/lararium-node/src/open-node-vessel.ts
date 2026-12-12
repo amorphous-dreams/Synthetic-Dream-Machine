@@ -2647,8 +2647,9 @@ async function prepareNodeBootOn(
       },
     }),
     pins:      gatePins,
+    // The refold that stands a floor gate on a carry taken also files the pins that carry brought: the carriage follows it.
+    moved:     (follower) => { floorFollowers.add(follower); return () => { floorFollowers.delete(follower); }; },
     audience:  DAEMON_BAG_ID,
-
     dialSocket: nodeDialSocket,
     onLog:     (line) => console.log(`[carriage] ${line}`),
   });

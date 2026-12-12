@@ -72,6 +72,8 @@ export interface VesselCarriagePullDeps {
   /** A lararium only: the mounted face's presentation at the Nexus `pin` names, or null. */
   readonly facePresentation?: (pin: GateBundlePin) => Promise<FacePresentation | null>;
   readonly pins:        HearthPinIndex;
+  /** The membership refold this vessel's boards set off: each one owes the carriage a pull, since a carry it took files new pins. */
+  readonly moved?:      (listener: () => void) => () => void;
   readonly audience:    string;
   readonly dialSocket?: (url: string) => DialSocket;
   readonly onLog?:      (line: string) => void;
@@ -159,7 +161,7 @@ export function vesselCarriagePull<T = unknown>(deps: VesselCarriagePullDeps): R
       return deps.facePresentation(pin);
     },
     audience: deps.audience,
-
+    ...(deps.moved ? { moved: deps.moved } : {}),
     ...(deps.dialSocket ? { dialSocket: deps.dialSocket } : {}),
     ...(deps.onLog ? { onLog: deps.onLog } : {}),
   });

@@ -11,6 +11,9 @@
  * WHAT IT PRESENTS. The caller's `presentationFor`: a face with its admit at that Nexus, or a place with its carriage
  * contract there. A Nexus at which this vessel can present nothing is skipped by name, never dialed bare.
  *
+ * WHAT WAKES IT. A verified channel's moved head, and the vessel's membership refold (`moved`): a carry taken on a running
+ * vessel files the pin its first pull lacked, and the refold that filed it asks the carriage to pull again.
+ *
  * Feed-or-fade: the first verified pull wins; every Nexus is tried at most once per pull; nothing throws.
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/carriage-pull
@@ -35,6 +38,12 @@ export interface GateNativeCarriagePullDeps {
   readonly audience:        string;
   /** Runs once before each pull: where the vessel files the pins its boards carried since the last one. */
   readonly refresh?:        () => Promise<void>;
+  /**
+   * The vessel's membership event: it fires each time the vessel refolds the Nexuses it stands in and the boards that carry
+   * their pins. A carry taken after the carriage first breathed files a pin no open channel announces, so this event, and
+   * no clock, owes the carriage its next pull.
+   */
+  readonly moved?:          (listener: () => void) => () => void;
   readonly dialSocket?:     (url: string) => DialSocket;
   readonly onLog?:          (line: string) => void;
 }
@@ -82,7 +91,9 @@ export function gateNativeCarriagePull<T = unknown>(deps: GateNativeCarriagePull
   return Object.assign(pull, {
     onChange(listener: () => void): () => void {
       listeners.add(listener);
+      const offMoved = deps.moved?.(listener);
       return () => {
+        offMoved?.();
         listeners.delete(listener);
         if (listeners.size === 0) { for (const close of channels.values()) close(); channels.clear(); }
       };

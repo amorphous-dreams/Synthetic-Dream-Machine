@@ -47,3 +47,47 @@ test("a remote-only public head reaches a connected leaf without any local write
     await new Promise<void>(r => server.close(() => r())); rmSync(dir, { recursive: true, force: true });
   }
 }, 15_000);
+
+test("a pin filed after boot wakes the carriage on the membership event, with no pull timer", async () => {
+  const repo = new Repo({ sharePolicy: async () => true });
+  const source = repo.create<MeshPalaceDoc>({ tiddlers: { alpha: { tiddler: { title: "alpha", text: "dial" } } } as never });
+  const leaf = repo.create<MeshPalaceDoc>({ tiddlers: {} });
+  const server = createServer();
+  const dir = mkdtempSync(join(tmpdir(), "carriage-moved-"));
+  await new Promise<void>(r => server.listen(0, "127.0.0.1", r));
+  const endpoint = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+  const signer = placeSignerFromSeed(new Uint8Array(32).fill(9));
+  const rig = floorGates(["nexus-a.synthetic"], { posture: "open" });
+  const face = await mountFlowReadFace({ httpServer: server, floorHandle: source, signer, storageDir: dir, gates: rig.gates, exportSnapshot: d => exportFlowSnapshot(d as never) });
+  const w = rig.worlds[0]!;
+  const p = await presenter(w, "reader");
+  // The carry lands after the carriage first breathes: no pin stands at boot, and the membership refold files it.
+  let filed = false;
+  const followers = new Set<() => void>();
+  const pull = gateNativeCarriagePull<MeshPalaceDoc>({
+    pins: { get: () => (filed ? w.pin : null) }, nexuses: () => [w.nexus], audience: AUDIENCE, dialSocket: dialer,
+    presentationFor: async () => ({ certificate: p.certificate, signer: p.signer, arm: null, history: p.history }),
+    moved: (listener) => { followers.add(listener); return () => { followers.delete(listener); }; },
+  });
+  const vessel = await composeVessel([
+    { id: CARRIAGE_CAP.meshpalace, build: () => ({ handle: leaf }) },
+    carriageCap({ peers: [{ endpoint, gatePubKey: signer.key }], pullFlow: pull }),
+  ]);
+  try {
+    await vessel.get<CarriageComponent>(CARRIAGE_CAP.carriage)!.pullOnce();
+    expect(leaf.doc()!.tiddlers.alpha).toBeUndefined();
+    expect(followers.size).toBe(1);
+    const arrived = new Promise<void>(resolve => {
+      const see = () => { if (leaf.doc()?.tiddlers.alpha) { leaf.off("change", see); resolve(); } };
+      leaf.on("change", see); see();
+    });
+    filed = true;
+    for (const follower of followers) follower();
+    await arrived;
+    expect(leaf.doc()!.tiddlers.alpha).toBeDefined();
+  } finally {
+    await vessel.dispose(); face.dispose(); await repo.shutdown();
+    await new Promise<void>(r => server.close(() => r())); rmSync(dir, { recursive: true, force: true });
+  }
+  expect(followers.size).toBe(0);
+}, 15_000);
