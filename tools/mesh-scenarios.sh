@@ -1436,7 +1436,9 @@ run_meme() {
 
   step "B projects it to md — the pair renders"
   local PJ
-  PJ=$($COMPOSE exec -T lararium-b $LARES meme project "$URI" to=md bag="$BOOK" realm="$AID_A" json=true 2>&1)
+  # container-target.ts:20-27: recipe names the wiki; bag selects one layer of its stack. B's default
+  # wiki never stacked A's book. Project and every put below follow the same shore as B's successful read.
+  PJ=$($COMPOSE exec -T lararium-b $LARES meme project "$URI" to=md recipe="$SHORE" bag="$BOOK" json=true 2>&1)
   if printf '%s' "$PJ" | grep -q '"ok":true' && printf '%s' "$PJ" | grep -q '"meta"'; then ok
   else bad "B's projection refused"; printf '%s\n' "$PJ" | tail -2 | cut -c1-300 | sed 's/^/      /'; fi
 
@@ -1450,7 +1452,7 @@ run_meme() {
   HASH_B=$(json_hash "$GB")
   meme_text a b | $COMPOSE exec -T lararium-b sh -c 'cat > /tmp/npc-b.mem'
   # CONTROL: before she asks, B's put refuses — a member at the read tier writes nothing.
-  if $COMPOSE exec -T lararium-b $LARES put "title=$URI" "bag=$BOOK" "because=realm-book" "realm=$AID_A" "base=$HASH_B" file=/tmp/npc-b.mem json=true 2>&1 | grep -q '"ok":true'; then
+  if $COMPOSE exec -T lararium-b $LARES put "title=$URI" "recipe=$SHORE" "bag=$BOOK" "because=realm-book" "base=$HASH_B" file=/tmp/npc-b.mem json=true 2>&1 | grep -q '"ok":true'; then
     bad "B's put --bag <book> LANDED BEFORE she asked — the read tier must refuse a placement"; clear_all; return; fi
   ASK=$($COMPOSE exec -T lararium-b $LARES nexus realm-bag "$BOOK" face=0 join=true realm="$AID_A" json=true 2>&1)
   # THE RECORD CROSSES BEFORE EACH NEXT HAND CAN ACT ON IT. B's ask rides the realm doc to A, and A's consent
@@ -1461,7 +1463,7 @@ run_meme() {
     printf '%s' "$COSIGN" | grep -q '"ok":true'
   }
   b_puts() {
-    PUT=$($COMPOSE exec -T lararium-b $LARES put "title=$URI" "bag=$BOOK" "because=realm-book" "realm=$AID_A" "base=$HASH_B" file=/tmp/npc-b.mem json=true 2>&1)
+    PUT=$($COMPOSE exec -T lararium-b $LARES put "title=$URI" "recipe=$SHORE" "bag=$BOOK" "because=realm-book" "base=$HASH_B" file=/tmp/npc-b.mem json=true 2>&1)
     printf '%s' "$PUT" | grep -q '"ok":true'
   }
   held_until herm-source lararium-a lararium-b -- a_cosigns || true
@@ -1491,7 +1493,7 @@ run_meme() {
   # B writes the way she wrote slot b, on the base her own replica reads: the steward placement on the realm doc.
   local HASH_C; HASH_C=$(json_hash "$(meme_read lararium-b)")
   meme_text a b c | $COMPOSE exec -T lararium-b sh -c 'cat > /tmp/npc-c.mem'
-  LD=$($COMPOSE exec -T lararium-b $LARES put "title=$URI" "bag=$BOOK" "because=realm-book" "realm=$AID_A" "base=$HASH_C" file=/tmp/npc-c.mem json=true 2>&1)
+  LD=$($COMPOSE exec -T lararium-b $LARES put "title=$URI" "recipe=$SHORE" "bag=$BOOK" "because=realm-book" "base=$HASH_C" file=/tmp/npc-c.mem json=true 2>&1)
   local cut_ok=1; printf '%s' "$LD" | grep -q '"ok":true' || cut_ok=0
   # A MUST NOT see it while B is cut — a slot that crosses a partition names a channel that is not the mesh.
   local leaked=0; GA2=$(meme_read lararium-a); json_text "$GA2" | grep -qF "<<~ ahu slot=\`#/c\`>>" && leaked=1
