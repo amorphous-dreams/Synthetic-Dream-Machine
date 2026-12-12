@@ -22,6 +22,7 @@ import { NodeFSStorageAdapter } from "@automerge/automerge-repo-storage-nodefs";
 import { awaitRendezvous, bootDocUrl, openStaged, stagedTarget, vesselStorageDir, type LarInstance } from "../harness/instance.js";
 import { catalogEntryHalf } from "../../packages/lararium-mesh/src/catalog-view.js";
 import { openedStoredApart } from "../../tools/opened-store.mjs";
+import { docHomePath } from "../../packages/lararium-node/src/vessel-homes.js";
 
 const BAG = `lar:///ha.ka.ba/bags/split-${process.pid}`;
 let A: LarInstance | null = null;
@@ -29,10 +30,11 @@ let root = "";
 let port = 0;
 const said = (r: { stdout: string; stderr: string }): string => `${r.stdout}\n${r.stderr}`;
 
-/** The live titles one document's rest decodes to, read by a fresh Repo over a copy of its shard alone; null: no shard. */
+/** The live titles one document's rest decodes to, read by a fresh Repo over a copy of its shard alone; null: no shard. The
+ *  store rests by fate (`<store>/custody/`, `<store>/replica/`), so the shard reads where `docHomePath` names it. */
 async function titlesAtRest(store: string, url: string): Promise<string[] | null> {
   const id = url.replace(/^automerge:/, "");
-  const shard = join(store, id.slice(0, 2), id.slice(2));
+  const shard = docHomePath(store, id);
   if (!statSync(shard, { throwIfNoEntry: false })?.isDirectory()) return null;
   const copy = mkdtempSync(join(tmpdir(), "split-rest-"));
   cpSync(shard, join(copy, id.slice(0, 2), id.slice(2)), { recursive: true });

@@ -21,11 +21,12 @@
 import { describe, test, expect, beforeAll, afterAll } from "vitest";
 import { Repo } from "@automerge/automerge-repo";
 import { NodeFSStorageAdapter } from "@automerge/automerge-repo-storage-nodefs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { readFileSync } from "node:fs";
 import { stagedTarget, targetInstance, bootDocUrl, vesselStorageDir, type LarInstance } from "../harness/instance.js";
 import { memeticWikitextDeserializer } from "../../packages/lararium-tw5/src/deserializer.js";
 import { realmStandingDocUrl } from "../../packages/lararium-mesh/src/realm-bag.js";
+import { docHomePath } from "../../packages/lararium-node/src/vessel-homes.js";
 
 const REPO_ROOT = new URL("../..", import.meta.url).pathname;
 const BOOT_MEME = join(REPO_ROOT, "bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem");
@@ -64,12 +65,14 @@ type FloorRecord = { tiddler?: { text?: string }; meta?: { authority?: string } 
 /**
  * Wait until the catalog doc's STORED history names the Kahu realm's standing registration for `bag` (the live system
  * documents rest in the realm, never in a catalog entry), and answer the document url it names plus whether a catalog entry
- * ALSO names the bag. Read off the vessel's own storage through a throwaway repo per read.
+ * ALSO names the bag. Read off the vessel's own storage through a throwaway repo per read, over the home its shard rests in
+ * (the store rests by fate, `custody/` or `replica/`; `docHomePath` names which).
  */
 async function untilRealmNames(instance: LarInstance, catalogUrl: string, bag: string, ceilingMs = WAIT_CEILING_MS): Promise<{ docUrl: string; catalogEntry: boolean }> {
   const deadline = Date.now() + ceilingMs;
   for (;;) {
-    const repo = new Repo({ storage: new NodeFSStorageAdapter(vesselStorageDir(instance)) });
+    const home = dirname(dirname(docHomePath(vesselStorageDir(instance), catalogUrl.replace(/^automerge:/, ""))));
+    const repo = new Repo({ storage: new NodeFSStorageAdapter(home) });
     try {
       const isle = await repo.find(catalogUrl as never);
       const doc = isle.doc() as { tiddlers?: Record<string, FloorRecord> };
