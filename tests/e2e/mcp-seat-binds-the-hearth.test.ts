@@ -192,7 +192,11 @@ describe.skipIf(gaps.length > 0)("★ THE MCP SEAT BINDS THE HEARTH — a harnes
   // THE DIALS RIDE THE SEAT FIRST-CLASS (f5cd1a9766): engine.record.reads#/takes — "A call that names a range opens the meme
   // lens, and the `mu` lens rides beside it (`?0` cup)"; `arc` answers the whole carrier, and the cup reads "the same bytes at
   // the asked range, its has line naming what it reaches". Rides after the put above, against the bytes it landed.
-  test("the seat's `get` with aperture=arc and mu=cup reads the staged daemon's meme whole", async () => {
+  // OWED (genesis-island#/the-floor-rides-releases: "A canon edit on develop moves no genesis byte"): a staged vessel reads the
+  // committed genesis floor, whose affordance#/takes/mu still skins `console,cli`, so the seat's `mu` refuses `param-unknown`
+  // until a release bake cuts f5cd1a9766 into the floor (a local `build:genesis-release` cut reads this leg green). It turns
+  // RED the day the floor carries it: whoever cuts that floor flips `test.fails` to `test`.
+  test.fails("the seat's `get` with aperture=arc and mu=cup reads the staged daemon's meme whole", async () => {
     const said = await speak(entry, harnessEnv(entry.env), [
       { name: "get", arguments: { title: URI, recipe: "default", aperture: "arc", mu: "cup" } },
     ]);
