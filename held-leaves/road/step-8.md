@@ -23,10 +23,10 @@ Likeliest first-run breaks (by reading):
 - build-image.sh needs the checkout's mempalace to hold the pinned commit; docker build is the long wait; a dirty/detached bench archives HEAD only.
 - bench worktree currently carries 3 unstaged .mem edits: they do not enter the image (archive), but the bags/wikis status witness compares before/after only.
 
-## B. refound-disk.sh (road/; LARES_HOUSE or ~/.lares)
+## B. refound-disk.sh (road/; LARES_HOUSE by the shim's law, env or the surface env file)
 Dry run: /home/joshu/sdm-benches/held-leaves/road/refound-disk.sh      Act: add go=true (halts on first failure; set -e).
 Refuses (exit 1): a lares-surface-* container running; $H/projections absent; ~/.lares-prior-<date> already standing.
---go: (1) commit every repo under projections/faces and realms; (2) mkdir prior, cp -a hearth pulama config sensoriums run lock, plus projections-index
+go=true: (1) commit every repo under projections/faces and realms; (2) mkdir prior, cp -a hearth pulama config sensoriums run lock, plus projections-index
 (face-labels realm-labels kahua-index.toml); (3) mv projections/faces -> faces, realms -> realms; (4) exclude /repos/ in the forge realm repo, move
 library/repos/*.git into realms/forge/repos, drop the library/.gitignore line + commit; (5) realms/notes and realms/works go to the prior; rm projections
 labels/index and the dir; rm -rf hearth pulama run lock sensoriums config (config and sensoriums remade empty); herm gauge rm; faces/*/recovery and ash rm, commits;
