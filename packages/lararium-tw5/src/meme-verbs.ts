@@ -60,7 +60,6 @@ import { bagUri, CATALOG_DOC_URI } from "@lararium/mesh/lar-uris";
 import { designatedBagOf } from "@lararium/mesh/recipe";
 import { DAEMON_WIKI_SLUG, expandRecipe, recipeFromRecord, wikiSlotKindOf, type WikiSlotKind } from "@lararium/mesh/wiki-recipe";
 import {
-  REALM_ID_TIDDLER,
   realmDocPointer,
   realmDocUrl,
   realmStewardPointer,
@@ -218,7 +217,7 @@ export function memeVerbOptions(
     libraryWritable: async (bag) => {
       if (bag === CATALOG_DOC_URI || isHouseCanonBag(bag)) return null;
       // The registration alone decides, its doc arrived or not: a local entry of the same name never takes the realm's write.
-      if ((await realmStanding())?.bags.has(bag)) return null;
+      if ((await realmStanding(bag))?.bags.has(bag)) return null;
       for (const accessor of planes) {
         const handle = await accessor.find(bag).catch(() => null);
         if (handle) return new AutomergeDocStore(handle, bag, wearOf(ctx.repo));
@@ -228,7 +227,7 @@ export function memeVerbOptions(
     realmReadable: (bag) => realmReach(bag, bag),
     // The realm's WRITE answer: the standing registration's doc as a writable store, for a steward alone.
     realmWritable: async (bag) => {
-      const standing = await realmStanding();
+      const standing = await realmStanding(bag);
       if (!standing) return null;
       const nym = tiddlerText(await catalog!.recordOf(realmStewardPointer(standing.realmId)).catch(() => null));
       if (!mayWriteRealmBag(standing.bags, bag, nym)) return null;
@@ -238,23 +237,26 @@ export function memeVerbOptions(
     },
   };
 
-  /** The realm this vessel stands in, and the registrations its doc carries as of the last sync. Null when
-   *  no catalog plane, no realm id, or no realm doc has arrived — each a vessel outside every realm. */
-  async function realmStanding(): Promise<{ realmId: string; bags: ReadonlyMap<string, import("@lararium/mesh/realm-bag").RealmBagRegistration> } | null> {
+  /** Read the bag's registration from the vessel's pinned realm planes. */
+  async function realmStanding(bag: string): Promise<{ realmId: string; bags: ReadonlyMap<string, import("@lararium/mesh/realm-bag").RealmBagRegistration> } | null> {
     if (!catalog) return null;
-    const realmId = tiddlerText(await catalog.recordOf(REALM_ID_TIDDLER).catch(() => null));
-    if (!realmId) return null;
-    // A realm this vessel stands in pins its doc on the vessel's own plane: with no such pin the vessel stands
-    // outside that realm, and no verdict a departed plane left behind answers for it.
-    if (tiddlerText(await catalog.recordOf(realmDocPointer(realmId)).catch(() => null)) !== realmDocUrl(realmId)) return null;
-    const text = tiddlerText(await catalog.recordOf(realmStandingPointer(realmId)).catch(() => null));
-    return { realmId, bags: readRealmStanding(text) };
+    const doc = (await catalog.handle()).doc();
+    for (const [title, record] of Object.entries(doc?.tiddlers ?? {})) {
+      if (!title.startsWith(realmStandingPointer(""))) continue;
+      const bags = readRealmStanding(tiddlerText(record));
+      const registration = bags.get(bag);
+      if (!registration || title !== realmStandingPointer(registration.realmId)) continue;
+      const realmId = registration.realmId;
+      if (tiddlerText(await catalog.recordOf(realmDocPointer(realmId)).catch(() => null)) !== realmDocUrl(realmId)) continue;
+      return { realmId, bags };
+    }
+    return null;
   }
 
   /** The realm plane's answer for a bag: the STANDING registration's doc, by access. Null when this vessel
    *  stands in no realm, the realm doc has not arrived, or no counted registration names the bag. */
   async function realmReach(key: string, bag: string): Promise<LarTiddlerStore | null> {
-    const standing = (await realmStanding())?.bags.get(key);
+    const standing = (await realmStanding(key))?.bags.get(key);
     if (!standing) return null;
     const handle = await findOrThrow(ctx.repo, standing.docUrl, `${bag} (realm bag)`).catch(() => null);
     return handle ? new AutomergeDocStore(handle, bag, wearOf(ctx.repo)) : null;

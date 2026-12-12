@@ -127,6 +127,16 @@ describe("the realm's grant reaches only a member of that realm, by the producti
     }
   });
 
+  test("a pinned realm beyond the first answers its own bag", async () => {
+    const opts = await vessel([
+      { realm: "first", doc: deterministicDocUrl("first-book"), book: OTHER },
+      { realm: REALM, doc: DOC, steward: "hand-a" },
+    ]);
+    const placed = await makeTiddlerPutReactor(opts)({ title: URI, bag: "ford-book", because: "realm-book", text: meme("/second") }, unregistered());
+    expect(placed["decision"]).toBe("put");
+    expect("read" in await read(opts)).toBe(true);
+  });
+
   test("a put reaches an unmounted library bag by its registry entry, and never the realm's book, the catalog, house canon or an unregistered bag", async () => {
     const opts = await vessel([{ realm: REALM, doc: DOC }], [OTHER, BOOK, bagUri("lares")]);
     const owner: VerbContext = { ...unregistered(), cap: async () => ({ ok: true }) };
