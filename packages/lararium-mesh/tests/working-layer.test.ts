@@ -22,7 +22,7 @@ import { Repo, interpretAsDocumentId, type AutomergeUrl, type PeerId } from "@au
 import { MessageChannelNetworkAdapter } from "@automerge/automerge-repo-network-messagechannel";
 import {
   isFacePrivateSlug, ledgerWorkingLayerRealms, ledgerWorkingLayers, noteWorkingLayer, realmWorkingLayerDocUrl, noteWorkingLayerSeat, dropWorkingLayerSeat,
-  workingLayerSeats, workingLayerSeatHolds, requireWorkingLayerShareable, workingLayerDecider, workingLayerDocIds, WorkingLayerRefusal,
+  workingLayerSeats, workingLayerSeatHolds, workingLayerDocumentSeatHolds, requireWorkingLayerShareable, workingLayerDecider, workingLayerDocIds, WorkingLayerRefusal,
 } from "../src/working-layer.js";
 import { realmVouchBoardDocUrl, materializeSharedLarDoc, deterministicDocUrl } from "../src/deterministic-doc.js";
 import { parseShareFile, shareEntryOf, shareEntryTitle, ShareConfigRefusal, serializeShareFile } from "../src/share-config.js";
@@ -116,6 +116,21 @@ describe("W5 — one recipe for every wiki: the working slot holds the realm wor
 });
 
 describe("W9 — the vessel's seat notes", () => {
+  test("revoking a wiki seat withholds that wiki even when another seat remains", async () => {
+    const ledger = blank();
+    noteWorkingLayer(ledger, REALM, "notes");
+    noteWorkingLayer(ledger, REALM, "other");
+    noteWorkingLayerSeat(ledger, REALM, "notes", "face-a", "agent-a");
+    noteWorkingLayerSeat(ledger, REALM, "other", "face-a", "agent-a");
+    dropWorkingLayerSeat(ledger, REALM, "notes", "face-a");
+    const id = String(interpretAsDocumentId(realmWorkingLayerDocUrl(REALM, "notes")));
+    const decide = workingLayerDecider({
+      realmOfDoc: (doc) => workingLayerDocIds(ledger).get(doc),
+      faceOfPeer: () => "face-a",
+      holds: (realm, face, documentId) => workingLayerDocumentSeatHolds(ledger, realm, documentId, face),
+    });
+    expect(await decide("device-a", id)).toBe(false);
+  });
   test("a seat notes once, a replay writes nothing, a revoke drops it", () => {
     const ledger = blank();
     noteWorkingLayer(ledger, REALM, "notes");

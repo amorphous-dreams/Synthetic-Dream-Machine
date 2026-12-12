@@ -186,7 +186,7 @@ import { casDirForStorage, casFetchReading, corpusCasDirFromEnv, makeNodeCasReso
 import { breathDirFromEnv } from "./island-breath.js";
 import { adoptKahuaPlane, adoptedKahuaUrl, kahuaCatalogEntry } from "@lararium/mesh/kahua-adopt";
 import { adoptPromotePlane, adoptedPromoteUrl, adoptPromoteBoard } from "@lararium/mesh/promote-board";
-import { workingLayerDocIds, workingLayerDecider, workingLayerSeatHolds } from "@lararium/mesh/working-layer";
+import { workingLayerDocIds, workingLayerDecider, workingLayerDocumentSeatHolds } from "@lararium/mesh/working-layer";
 import { edgeLedgerDocUrl } from "@lararium/mesh/deterministic-doc";
 import { realmMaintenanceFromBoard } from "@lararium/mesh/cabal-realm-clock";
 import { shareConfigOf } from "@lararium/mesh/federation-gate";
@@ -1673,7 +1673,7 @@ async function prepareNodeBootOn(
       "realm-working-layer": workingLayerDecider({
         realmOfDoc: (documentId) => workingLayerIds.get(documentId),
         faceOfPeer: (peerId) => faceViews.faceOf(peerId),
-        holds: (realmId, face) => workingLayerSeatHolds(workingLayerLedger?.doc(), realmId, face),
+        holds: (realmId, face, documentId) => workingLayerDocumentSeatHolds(workingLayerLedger?.doc(), realmId, documentId, face),
       }),
       "vessel-private": (peerId, documentId) => vesselPrivateRelationOpens({
         owner: vesselPrivate.ownerOf(documentId), wornFace: custodyGroup, peerFace: faceViews.faceOf(peerId),

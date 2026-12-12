@@ -284,6 +284,12 @@ export function workingLayerSeatHolds(ledger: LarDoc | undefined | null, realmId
   return Object.keys(ledger?.tiddlers ?? {}).some((k) => k.startsWith(`${EDGE_LEDGER_PREFIX}${realm}/${STORED_SEAT_ENTRY}/`) && k.endsWith(tail));
 }
 
+/** Whether the face holds the seat for this particular working document. */
+export function workingLayerDocumentSeatHolds(ledger: LarDoc | undefined | null, realmId: string, documentId: string, face: string): boolean {
+  return ledgerWorkingLayers(ledger).some((binding) => binding.realmId === realmId &&
+    documentIdOfUrl(binding.docUrl) === documentId && workingLayerSeats(ledger, realmId, binding.slug).has(face));
+}
+
 /** The working layer documents the ledger names, by document id → realm id: the id map the protected-document guard classes. */
 export function workingLayerDocIds(ledger: LarDoc | undefined | null): ReadonlyMap<string, string> {
   const out = new Map<string, string>();
@@ -304,12 +310,12 @@ export function workingLayerDocIds(ledger: LarDoc | undefined | null): ReadonlyM
 export function workingLayerDecider(opts: {
   readonly realmOfDoc: (documentId: string) => string | null | undefined;
   readonly faceOfPeer: (peerId: string) => string | null | undefined;
-  readonly holds: (realmId: string, face: string) => boolean | Promise<boolean>;
+  readonly holds: (realmId: string, face: string, documentId: string) => boolean | Promise<boolean>;
 }): (peerId: string, documentId: string) => Promise<boolean> {
   return async (peerId, documentId) => {
     const realm = opts.realmOfDoc(documentId);
     const face = opts.faceOfPeer(peerId);
     if (!realm || !face) return false;
-    try { return (await opts.holds(realm, face)) === true; } catch { return false; }
+    try { return (await opts.holds(realm, face, documentId)) === true; } catch { return false; }
   };
 }
