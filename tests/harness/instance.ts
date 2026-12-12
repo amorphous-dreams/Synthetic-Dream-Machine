@@ -14,7 +14,7 @@
  *     `instance.mode === "staged"`.
  *
  * The harness drives the REAL `lares` CLI binary with the instance's env —
- * the same surface an operator's hands touch (tests/TEST-ARCHITECTURE.md:
+ * the same surface an operator's hands touch (lar:///ha.ka.ba/lararium/docs/test-architecture:
  * exercise the live model, not fixtures).
  */
 

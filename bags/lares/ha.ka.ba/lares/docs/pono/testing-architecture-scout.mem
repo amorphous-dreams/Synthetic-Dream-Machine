@@ -123,7 +123,7 @@ mesh 224 · node 140 (139 + 1 orphan under `tests/e2e/`) · tw5 80 · lares-cli 
 | CI | `.github/workflows/ci.yml:172` is `pnpm test:e2e` → **zero change** | 0 |
 | `vitest.config.ts` | `include: ["e2e/**/*.test.ts"]` is package-relative → **zero change** | 0 |
 | `tsconfig` | none exists | 0 |
-| Docs | `tests/TEST-ARCHITECTURE.md` (moves with it), `pnpm-workspace.yaml:5` comment, `packages/SPRINT-01-GENESIS-MESH.md:125` | 3 |
+| Docs | `lar:///ha.ka.ba/lararium/docs/test-architecture` (moves with it), `pnpm-workspace.yaml:5` comment, `packages/SPRINT-01-GENESIS-MESH.md:125` | 3 |
 | Install | delete `tests/node_modules` (64 K), rerun `pnpm install` to rewrite the lockfile importer key | — |
 
 **Do NOT rewrite `bags/**` references** (`handoff.mem:197,200,201,227,297,358`, `disk-projection.mem:129,145`). Those are *records of past state*, not live pointers — the evergreen law cuts the other way there.
@@ -270,6 +270,6 @@ The canonical vocabulary and failure-state mapping live in [[mandate-activity-pr
 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/dreamdom`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;6aU5PPbTBuuZjJ7aJbbrvLkplt4AwqNkB5EibjNxNJU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;43I4zj4pRRlqr1c9FLTGiOfy17lCwtyvwnvDWSleVPE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

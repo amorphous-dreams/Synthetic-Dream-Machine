@@ -102,7 +102,7 @@ This is the minimum **reproducible** preparation established by repository wirin
 * `tests/harness/instance.ts`
 * `tests/vitest.config.ts`
 * `tests/package.json`
-* `tests/TEST-ARCHITECTURE.md`
+* `lar:///ha.ka.ba/lararium/docs/test-architecture`
 * `packages/lararium-node/vitest.config.ts`
 * `packages/lares-cli/vitest.config.ts`
 * `package.json`
@@ -121,6 +121,6 @@ This is the minimum **reproducible** preparation established by repository wirin
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;fApaH5l-Xe74YgBNDPqEYeWsNk2d4L8czjzFdh3NbNc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;8cdbLAgL9YlvPBfAY1r2cE8VfzA6CXXfglwQGbdAv1Q`>>
 
 <<^ code=`&#x0004;` to=`?`>>

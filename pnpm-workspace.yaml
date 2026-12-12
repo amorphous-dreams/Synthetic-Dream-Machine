@@ -3,7 +3,7 @@ packages:
   # The TiddlyWiki5 engine — our fork (amorphous-dreams/TiddlyWiki5) vendored as a submodule, replacing
   # the npm pin so re-genesis builds TW5 core from source + we can branch/PR upstream for deep re-writes.
   - 'TiddlyWiki5'
-  # Top-level e2e harness — staged/live instance targeting (tests/TEST-ARCHITECTURE.md)
+  # Top-level e2e harness — staged/live instance targeting (lar:///ha.ka.ba/lararium/docs/test-architecture)
   - 'tests'
   # Corpus bag targets — each maps to one Automerge doc
   - 'elyncia'
