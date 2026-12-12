@@ -11,6 +11,8 @@
  *       vessel's tree, and every face it still founds seals under that route: no face prompt, no second route.
  *   O5  A FACE AFTER THE FOUNDING (`face=N name=P`) founds whole under the route read once, in a tree of its own, and opens under it.
  *   O6  A PET NAME ANOTHER FACE OF THIS HEARTH WEARS refuses by name before any route reads, and nothing mints.
+ *   O1b EACH FACE faces= NAMES ANSWERS BY ITS PET-NAME: the sealed pet-name store (the one a door's `target=` reads) holds each
+ *       face's name as it holds persona zero's, never the plaintext label alone.
  */
 import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 seatSuiteWard();
@@ -21,7 +23,7 @@ import { createServer, type Server } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { decodeSlotTree } from "@lararium/mesh/keyslot-door";
-import { FsCustodyIo, listPersonaRoots, openFaceTree, readFaceIndexSync, seatCustody, seatFaceRoute, seatReadBackStandIn } from "@lararium/node";
+import { FsCustodyIo, listPersonaRoots, makeCustodyHolder, makeNodePersonaPetnameStore, openFaceTree, readFaceIndexSync, seatCustody, seatFaceRoute, seatReadBackStandIn } from "@lararium/node";
 import { cmdFound, setFoundingResumeRoute, setFoundingRoute } from "../src/commands/found.js";
 import { VESSEL_IMAGE_ENV } from "../src/surface-env.js";
 import { gatherNewFaceRoute } from "../src/face-route-prompt.js";
@@ -102,6 +104,17 @@ describe("the founding reads the route once", () => {
     const labels = labelledRelations(root).map((r) => readFaceLabel(r, root));
     expect(labels.map((l) => l?.petname).sort()).toEqual(["pet-one", "pet-two", "pet-zero"]);
     expect(faceAsks, "each face asked the seated gatherer, which answered the founding route").toBeGreaterThanOrEqual(3);
+  });
+
+  test("O1b each face faces= names answers by its pet-name: the sealed pet-name store holds it, as persona zero's", async () => {
+    vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+    expect(await found({ name: "pet-zero", faces: "pet-one,pet-two" })).toBe(0);
+    const homes = { identity: larIdentityDir(), storage: larDataDir(), seal: larSealHome() };
+    const holder = makeCustodyHolder({ io: new FsCustodyIo(homes), homes });
+    seatCustody(holder);
+    expect((await holder.unlock([{ kind: "passphrase", passphrase: TEST_PASSPHRASE }])).reading).toBe("opens");
+    for (const n of [0, 1, 2]) await holder.unlockFace({ ordinal: n }, [{ kind: "passphrase", passphrase: TEST_PASSPHRASE }]);
+    expect(await (await makeNodePersonaPetnameStore()).entries()).toEqual([[0, "pet-zero"], [1, "pet-one"], [2, "pet-two"]]);
   });
 
   test("O2 inside the keeper the route binds as a passphrase, and one light frame carries it to the hand door", async () => {
