@@ -1,7 +1,7 @@
 /**
  * workshop-home-witness can fail — every red it owes, planted in a scratch corpus, and the control that keeps a green honest.
  *
- * Each case writes a scratch tree (`wikis/workshop/…`, a manifest, and any `bags/` neighbour) and sweeps it with `REPO`
+ * Each case writes a scratch tree (`bags/lares/…`, a manifest, and any `wikis/` neighbour) and sweeps it with `REPO`
  * pointed at it; the shore (`tools/carrier-head.mjs` and the memetic-frame dist) loads from this checkout.
  */
 import assert from "node:assert/strict";
@@ -17,7 +17,7 @@ const WITNESS = join(ROOT, "tools/workshop-home-witness.sh");
 const { CARRIER_DECLARATION } = await import(join(ROOT, "packages/lararium-memetic-frame/dist/index.js"));
 
 const SHELF = "ha.ka.ba/lares/docs/history/workshop";
-const HOME = `wikis/workshop/${SHELF}`;
+const HOME = `bags/lares/${SHELF}`;
 const MANIFEST = "tools/workshop-home.manifest";
 
 /** A carrier whose head sigil names `address` and whose meta carries `title`. */
@@ -55,13 +55,13 @@ await test("CONTROL: two carriers at their own addresses, both in the manifest, 
 await test("a carrier whose head names another address reads red, by file", () => {
   const run = sweep({ ...good(), [`${HOME}/a.mem`]: carrier(`lar:///${SHELF}/elsewhere`) });
   assert.equal(run.status, 1, run.stdout + run.stderr);
-  assert.match(run.stdout, /ADDRESS  wikis\/workshop\/.*\/a\.mem/);
+  assert.match(run.stdout, /ADDRESS  bags\/lares\/.*\/a\.mem/);
 });
 
 await test("a carrier whose meta title drifts from its address reads red", () => {
   const run = sweep({ ...good(), [`${HOME}/a.mem`]: carrier(A, `lar:///${SHELF}/other`) });
   assert.equal(run.status, 1, run.stdout + run.stderr);
-  assert.match(run.stdout, /TITLE    wikis\/workshop\/.*\/a\.mem/);
+  assert.match(run.stdout, /TITLE    bags\/lares\/.*\/a\.mem/);
 });
 
 await test("a carrier on disk the manifest never names, and a manifest record with no carrier, each read red", () => {
@@ -74,9 +74,9 @@ await test("a carrier on disk the manifest never names, and a manifest record wi
 });
 
 await test("a workshop address that also stands in another home reads red, naming both", () => {
-  const run = sweep({ ...good(), [`bags/lares/${SHELF}/a.mem`]: carrier(A) });
+  const run = sweep({ ...good(), [`wikis/workshop/${SHELF}/a.mem`]: carrier(A) });
   assert.equal(run.status, 1, run.stdout + run.stderr);
-  assert.match(run.stdout, /TWO-HOME .*a\.mem.*bags\/lares\//);
+  assert.match(run.stdout, /TWO-HOME .*a\.mem.*wikis\/workshop\//);
 });
 
 await test("a tree with no manifest refuses rather than reading green", () => {

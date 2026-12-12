@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # workshop-home-witness — does the workshop wiki's home hold exactly the carriers its waves landed, each at its own address?
 #
-# The workshop history stands in the `workshop` wiki under `wikis/`, each wave landing in that wiki's working
+# The workshop history stands in the `lares` canon bag, after each wave landed in the workshop wiki's working
 # layer through INGEST. The wikis siting rule reads the first segment under
-# `wikis/` as the slug and the interior as the name, so `wikis/workshop/<interior>.mem` answers at `lar:///<interior>`. This
+# `wikis/` as the slug and the interior as the name, so `bags/lares/<interior>.mem` answers at `lar:///<interior>`. This
 # witness holds three readings over that home:
 #
 #   ADDRESS / TITLE — each carrier's head sigil (read by the shore, never by a regex here) and its meta `title` name the address
 #                     its path derives; a carrier whose own title names another address would land under one name and speak another.
 #   UNLISTED / MISSING — the carriers on disk equal the wave manifest (`tools/workshop-home.manifest`, one path per line under the
 #                     shelf, `.mem` dropped): a carrier no wave named, or a named one gone, reads red by name.
-#   TWO-HOME — no workshop address also stands as a carrier in another home (`bags/<holding>/` or another `wikis/<slug>/`).
+#   TWO-HOME — no workshop address also stands as a carrier in another home (another `bags/<holding>/` or `wikis/<slug>/`).
 #
 # `REPO` names the corpus tree (default: this checkout); the shore always loads from this checkout.
 # Exit 0 = the home holds its manifest, every carrier at its own address. Exit 1 = the reds, listed. Exit 2 = no manifest.
@@ -24,7 +24,7 @@ import json, os, pathlib, re, subprocess, sys
 
 repo = pathlib.Path(os.environ.get("REPO") or ".")
 shelf = "ha.ka.ba/lares/docs/history/workshop"
-home = repo / "wikis" / "workshop"
+home = repo / "bags" / "lares"
 manifest_path = repo / "tools" / "workshop-home.manifest"
 
 if not manifest_path.is_file():
@@ -45,16 +45,16 @@ def derived(plane_dir, f):
     interior = f.relative_to(plane_dir).parts[1:]
     return "lar:///" + "/".join(interior)[: -len(".mem")]
 
-carriers = sorted(home.rglob("*.mem")) if home.is_dir() else []
+carriers = sorted((home / shelf).rglob("*.mem")) if (home / shelf).is_dir() else []
 others = sorted(p for plane in ("bags", "wikis") for p in (repo / plane).rglob("*.mem")
-                if not (plane == "wikis" and home in p.parents))
+                if p not in carriers)
 read = heads(carriers + others)
 reds = []
 
 # ADDRESS / TITLE
 mine = {}
 for f in carriers:
-    want = derived(repo / "wikis", f)
+    want = derived(repo / "bags", f)
     rel = os.path.relpath(f, repo)
     got = read.get(str(f), {}).get("uri")
     if got != want:
@@ -70,7 +70,7 @@ on_disk = {os.path.relpath(f, home / shelf)[: -len(".mem")] for f in carriers}
 for p in sorted(on_disk - set(listed)):
     reds.append(f"UNLISTED {p}.mem stands in the home and no wave manifest entry names it")
 for p in sorted(set(listed) - on_disk):
-    reds.append(f"MISSING  {p} the manifest names it and no carrier stands at wikis/workshop/{shelf}/{p}.mem")
+    reds.append(f"MISSING  {p} the manifest names it and no carrier stands at bags/lares/{shelf}/{p}.mem")
 
 # TWO-HOME
 for f in others:
