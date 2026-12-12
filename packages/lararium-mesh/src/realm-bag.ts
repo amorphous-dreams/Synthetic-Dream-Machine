@@ -56,6 +56,7 @@ import type { FederationGate, NexusMembership } from "./federation-gate.js";
 import type { CapTier } from "./cap-tier.js";
 import { storedLarRecord } from "./stored-record.js";
 import { ownEntry } from "./stored-value.js";
+import { isHouseCanonBag } from "./kahu-canon-reach.js";
 
 /** The realm plane's pointer namespace on a vessel's oracle plane. */
 export const REALM_DOC_URI = bagUri("realm");
@@ -102,8 +103,9 @@ export function realmStandingDocUrl(catalog: LarDoc | undefined | null, bagUri: 
     if (!title.startsWith(`${REALM_DOC_URI}/standing/`)) continue;
     const registration = readRealmStanding(tiddlerText(record)).get(bagUri);
     // The Kahu realm mounts house canon, and the vessel's own realm id names it, so that realm answers whatever its kind; any
-    // other cabal realm answers only a verb that names it (cabal-realm #/many-realms).
-    if (!registration || (registration.realmId !== primary && CABAL_REALM_RE.test(registration.realmId)) || title !== realmStandingPointer(registration.realmId)) continue;
+    // other cabal realm answers only a verb that names it (cabal-realm #/many-realms). House canon answers from that realm
+    // alone: a realm this vessel contracted into keeps its own book (w26-floor-lane: a second vessel holds no live house-canon document).
+    if (!registration || (registration.realmId !== primary && (CABAL_REALM_RE.test(registration.realmId) || isHouseCanonBag(bagUri))) || title !== realmStandingPointer(registration.realmId)) continue;
     if (tiddlerText(ownEntry(catalog?.tiddlers, realmDocPointer(registration.realmId))) !== realmDocUrl(registration.realmId)) continue;
     return registration.docUrl;
   }

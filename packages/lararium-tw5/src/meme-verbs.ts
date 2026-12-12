@@ -251,7 +251,8 @@ export function memeVerbOptions(
       if (!title.startsWith(realmStandingPointer(""))) continue;
       const bags = readRealmStanding(tiddlerText(record));
       const registration = bags.get(bag);
-      if (!registration || CABAL_REALM_RE.test(registration.realmId) || title !== realmStandingPointer(registration.realmId)) continue;
+      // House canon answers from the vessel's own realm alone (`realmStandingDocUrl`): a contracted realm keeps its own book.
+      if (!registration || CABAL_REALM_RE.test(registration.realmId) || (isHouseCanonBag(bag) && registration.realmId !== primary) || title !== realmStandingPointer(registration.realmId)) continue;
       const realmId = registration.realmId;
       if (tiddlerText(await catalog.recordOf(realmDocPointer(realmId)).catch(() => null)) !== realmDocUrl(realmId)) continue;
       return { realmId, bags };
