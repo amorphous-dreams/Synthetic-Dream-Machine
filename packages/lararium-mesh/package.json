@@ -1228,6 +1228,10 @@
       "import": "./dist/sealed-records.js",
       "types": "./dist/sealed-records.d.ts"
     },
+    "./call-inner-verb": {
+      "import": "./dist/call-inner-verb.js",
+      "types": "./dist/call-inner-verb.d.ts"
+    },
     "./call-touches": {
       "import": "./dist/call-touches.js",
       "types": "./dist/call-touches.d.ts"

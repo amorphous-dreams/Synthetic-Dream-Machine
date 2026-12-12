@@ -12,7 +12,8 @@ import { crossFaceTargetAtDoor, faceRefOrdinal, namedFaceOf, seatFaceRefusal, se
 import { peerKindOf, peerSeatOf, type PeerKind } from "../uds-peer.js";
 import { handRefusalOf } from "../hand-act-gate.js";
 import { HEARTH_CLOSING, HEARTH_ROSTER_VERB, hearthRosterOf } from "../hearth-roster-read.js";
-import { choreAtDoor, entersADrain, gateVerbOf, isChore } from "../chore-face.js";
+import { choreAtDoor, entersADrain, isChore } from "../chore-face.js";
+import { callInnerVerbOf } from "@lararium/mesh/call-inner-verb";
 import type { ChoreReceiptMark } from "@lararium/mesh/chore-ask";
 import { FLOOR_VERBS } from "../floor-verbs.js";
 import { newRequestId, verbInputDigest } from "@lararium/mesh/verb-tiddler";
@@ -341,9 +342,9 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
     // NO SILENT STEWARD (`chore-face`): the daemon runs a chore on its mount's authority, so the session's face meets
     // `actingFaceOf` before any signer books or anything places; one wearing another lit face refuses by name, naming both.
     const mount = mountOf();
-    // THE LANE READS THE INNER VERB: a `call` meets the gate as the verb its word names (`gateVerbOf`), never as its envelope.
+    // THE LANE READS THE INNER VERB: a `call` meets the gate as the verb its word names (`callInnerVerbOf`), never as its envelope.
     const chore = choreAtDoor({ verb: frame["verb"], args: frame["args"] as Record<string, unknown>, face: state.supply.ordinal, mount,
-      lit: mount !== null && isChore(gateVerbOf(frame["verb"], frame["args"] as Record<string, unknown>)) ? await litOf() : null,
+      lit: mount !== null && isChore(callInnerVerbOf(frame["verb"], frame["args"] as Record<string, unknown>)) ? await litOf() : null,
       composed: opts.composedOrdinals?.() ?? [],
       hand: state.hand ?? "cli", session: checked.session.sessionId, generation: checked.session.generation });
     if (chore !== null && !chore.ok) return sessionRefuse(sock, chore.refusal, requestId, chore.message);

@@ -134,6 +134,22 @@ describe("a lit face receives visits: the door resolves a read's target", () => 
     expect(await door("tiddler-get", { recipe: "default", title: "T" })).toEqual({ ok: true, args: { recipe: "default", title: "T" } });
   });
 
+  test("SH8c — THE DOOR READS THE INNER VERB: a `call` names its target among its params; a read resolves there (its ordinal rides as `h<N>`), a write naming another face refuses cross-face-write-refused, the worn face reads as none, and a word no table maps passes untouched", async () => {
+    const call = (verb: string, params: Record<string, unknown>) => door("call", { verb, params, surface: "cli" });
+    for (const target of ["1", "h1", "sibling-face"]) {
+      expect(await call("get", { recipe: "default", title: "T", target }), target).toEqual({ ok: true, args: { verb: "get", params: { recipe: "default", title: "T", target: "h1" }, surface: "cli" } });
+    }
+    for (const word of ["put", "delete", "lar:///engine.record.puts"]) {
+      const r = await call(word, { recipe: "default", title: "T", text: "x", target: "1" });
+      expect(r.ok ? null : r.refusal, word).toBe("cross-face-write-refused");
+    }
+    const bag = await call("get", { bag: "lar:///ha.ka.ba/wikis/daemon/personal", title: "T", target: "1" });
+    expect(bag.ok ? null : bag.refusal).toBe("cross-face-private");
+    expect(await call("put", { recipe: "default", title: "T", target: "h0" })).toEqual({ ok: true, args: { verb: "put", params: { recipe: "default", title: "T" }, surface: "cli" } });
+    expect(await call("get", { recipe: "default", title: "T" })).toEqual({ ok: true, args: { verb: "get", params: { recipe: "default", title: "T" }, surface: "cli" } });
+    expect(await call("rename", { title: "T", target: "1" })).toEqual({ ok: true, args: { verb: "rename", params: { title: "T", target: "1" }, surface: "cli" } });
+  });
+
   test("SH9 — both doors resolve the target, then a visit admits on its target's actor; main hands the door the visit verbs and pet names", () => {
     const src = doorSource();
     // The session's pass reads the face worn as the session's own (Sol H1); the one-shot line's as the mount, and its visit takes

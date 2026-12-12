@@ -13,6 +13,7 @@
  *
  */
 import { actingFaceOf, choreReceiptMark, type ChoreAsk, type ChoreReceiptMark } from "@lararium/mesh/chore-ask";
+import { callInnerVerbOf } from "@lararium/mesh/call-inner-verb";
 import { litFacesOf } from "@lararium/mesh/lit-faces";
 import type { Hand } from "@lararium/mesh/session-contract";
 import { STORE_DOOR_FACE_VERBS, STORE_DOOR_VERBS } from "./store-door-verbs.js";
@@ -48,30 +49,6 @@ export const CHORE_FREE_VERBS: Readonly<Record<string, string>> = Object.freeze(
 export const FACE_LANE_CHORES: ReadonlySet<string> = new Set(["tiddler-put", "tiddler-delete", "oracle-cast"]);
 
 /**
- * THE LANE READS THE INNER VERB, NEVER THE ENVELOPE (the familiar's ruling, 2026-12-12): the one door sends every word as
- * `call`, so the gate judges a call by the verb its word names. Each name a call carries today (the verb word, each skin's
- * spelling, the carrier's address in both spellings) maps to the verb the island registers for it: a lane chore's name
- * reaches the lane, a read's name keeps the read's path, and any other word, a sigil (it reads its word in the VM alone)
- * or a call naming none stays the envelope, a chore, so it keeps the gate. Bare `call` never joins the lane. Every verb a
- * call reaches answers in the engine of the face whose session placed it (`face-lane`), so a layer that moves a word's
- * route still moves no write onto the mount.
- */
-export const CALL_WORD_VERBS: Readonly<Record<string, string>> = Object.freeze({
-  "put": "tiddler-put", "lares put": "tiddler-put", "lar:///engine.record.puts": "tiddler-put", "engine.record.puts": "tiddler-put",
-  "delete": "tiddler-delete", "lares delete": "tiddler-delete", "lar:///engine.record.removes": "tiddler-delete", "engine.record.removes": "tiddler-delete",
-  "oracle cast": "oracle-cast", "lares oracle cast": "oracle-cast", "oracle-cast": "oracle-cast", "act lar:///library.oracle.speaks": "oracle-cast",
-  "lar:///library.oracle.speaks": "oracle-cast", "library.oracle.speaks": "oracle-cast",
-  "get": "tiddler-get", "lares get": "tiddler-get", "lar:///engine.record.reads": "tiddler-get", "engine.record.reads": "tiddler-get",
-  "lar:///engine.filter.pages": "wiki-filter", "engine.filter.pages": "wiki-filter",
-});
-
-/** The verb the gate judges: a `call`'s inner verb where its word names one this table maps, else the verb itself. */
-export function gateVerbOf(verb: string, args: Readonly<Record<string, unknown>> | undefined): string {
-  if (verb !== "call" || args === undefined || typeof args["verb"] !== "string") return verb;
-  return CALL_WORD_VERBS[args["verb"].trim().replace(/\s+/g, " ")] ?? verb;
-}
-
-/**
  * The chore-free verbs that still write into a face's daemon layer, each with its reason. A chore-free verb passes the chore
  * gate (it spends no mounted face's material), but a write into the daemon layer can still enter that face's drain, so the
  * one-shot line's work gate takes it ({@link entersADrain}). The house lean: a write takes the gate unless proven outside every
@@ -104,13 +81,13 @@ export type ChoreAtDoor = { readonly ok: true; readonly mark: ChoreReceiptMark }
  */
 export function choreAtDoor(input: {
   readonly verb: string; readonly face: number; readonly mount: number | null; readonly lit: readonly number[] | null;
-  /** The verb's args: a `call` reads its inner verb through them (`gateVerbOf`). */
+  /** The verb's args: a `call` meets the gate as the verb its word names (`callInnerVerbOf`), never as its envelope. */
   readonly args?: Readonly<Record<string, unknown>>;
   /** The sibling faces composed beside the mount: a session wearing one carries its own lane's chores (`FACE_LANE_CHORES`). */
   readonly composed?: readonly number[];
   readonly hand: Hand; readonly session: string | null; readonly generation: number | null;
 }): ChoreAtDoor | null {
-  const verb = gateVerbOf(input.verb, input.args);
+  const verb = callInnerVerbOf(input.verb, input.args);
   if (input.mount === null || !isChore(verb)) return null;
   const read = litFacesOf(input.lit && input.lit.length > 0 ? input.lit : [...new Set([input.mount, input.face])]);
   if (!read.ok) return { ok: false, refusal: read.refusal, message: read.message };

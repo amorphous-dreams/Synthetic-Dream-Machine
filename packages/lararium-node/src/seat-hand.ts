@@ -27,6 +27,7 @@
  * Meme: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set
  */
 
+import { callInnerVerbOf } from "@lararium/mesh/call-inner-verb";
 import { litFacesOf, wearInside } from "@lararium/mesh/lit-faces";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import { CROSS_FACE_PRIVATE, CROSS_FACE_READ_VERBS, CROSS_FACE_TARGET_VERBS, crossFacePrivateRefusal } from "@lararium/mesh/cross-face-reach";
@@ -101,6 +102,17 @@ export async function crossFaceTargetAtDoor(input: {
   readonly worn: number | null;
   readonly petnames?: () => Promise<ReadonlyArray<readonly [number, string]>>;
 }): Promise<CrossFaceAtDoor> {
+  // THE DOOR READS THE INNER VERB: a `call` names its target among its params, under the verb its word names
+  // (`callInnerVerbOf`); the door judges that verb and those params, and the call carries the params it answers.
+  const params = input.args?.["params"];
+  const inner = callInnerVerbOf(input.verb, input.args);
+  if (inner !== input.verb && params !== null && typeof params === "object" && !Array.isArray(params)) {
+    const read = await crossFaceTargetAtDoor({ ...input, verb: inner, args: params as Record<string, unknown> });
+    if (!read.ok || read.args === params) return read.ok ? { ok: true, args: input.args } : read;
+    // A call's params ride as words: the ordinal the door resolved rides as its `h<N>` spelling.
+    const bound = read.args ?? {};
+    return { ok: true, args: { ...input.args, params: typeof bound["target"] === "number" ? { ...bound, target: `h${bound["target"]}` } : bound } };
+  }
   const { verb } = input;
   const raw = input.args?.["target"];
   if (input.args === undefined || raw === undefined || !CROSS_FACE_TARGET_VERBS.has(verb)) return { ok: true, args: input.args };

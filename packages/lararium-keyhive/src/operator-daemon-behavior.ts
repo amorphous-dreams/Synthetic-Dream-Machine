@@ -13,6 +13,7 @@
  * Meme: lar:///ha.ka.ba/lararium/keyhive/operator-daemon-behavior
  */
 
+import { callInnerVerbOf } from "@lararium/mesh/call-inner-verb";
 import { wearOf } from "@lararium/mesh/repo-wear";
 import { seatGrantsReader } from "./carried-seat.js";   // leaf-fleet
 import {
@@ -2509,7 +2510,9 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           // stranger's DID names no face here, so it meets the fence below and refuses `content-mounted-only`.
           // A sibling's DID reaches its lane only on a session the vessel's door bound (`invocation.face`): a one-shot with no bound
           // session never admits as a face other than the mount (Sol 407c H4).
-          if (context.local === true && context.presenter !== undefined && FACE_LANE_VERBS.has(verb)
+          // THE LANE READS THE INNER VERB: a `call` passes as the verb its word names (`callInnerVerbOf`), never as its envelope.
+          if (context.local === true && context.presenter !== undefined
+            && FACE_LANE_VERBS.has(callInnerVerbOf(verb, context.invocation.args as Record<string, unknown> | undefined))
             && (bareKey(context.presenter) === bareKey(daemonAuth.atom.key)
               || (litSiblings.has(bareKey(context.presenter)) && (context.invocation as { face?: unknown } | undefined)?.face !== undefined))) return;
           // A LIT SIBLING WORDS AND READS ITS OWN VOTA: main's entries that issue and show a votum run as the session's face, over
