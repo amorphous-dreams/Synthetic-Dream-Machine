@@ -40,11 +40,36 @@ export const CHORE_FREE_VERBS: Readonly<Record<string, string>> = Object.freeze(
 
 /**
  * EACH HAT REACHED BY NAME: the chores a LIT sibling's own session carries as ITSELF, on its own lane (the island's per-face
- * lane writes that face's own document, sealed under its own chain): the tiddler door's writes, which land through that
- * face's own engine in its own working document, or in its own lane's document where the call names that bag. Every other chore still spends the mount's authority alone and
- * refuses from a sibling's session.
+ * lane writes that face's own document, sealed under its own chain): the one put, the one delete and the oracle cast, by the
+ * verb the island registers for each (the call's seats dispatch to these), which land through that face's own engine in its
+ * own working document, or in its own lane's document where the call names that bag. Every other chore still spends the
+ * mount's authority alone and refuses from a sibling's session.
  */
 export const FACE_LANE_CHORES: ReadonlySet<string> = new Set(["tiddler-put", "tiddler-delete", "oracle-cast"]);
+
+/**
+ * THE LANE READS THE INNER VERB, NEVER THE ENVELOPE (the familiar's ruling, 2026-12-12): the one door sends every word as
+ * `call`, so the gate judges a call by the verb its word names. Each name a call carries today (the verb word, each skin's
+ * spelling, the carrier's address in both spellings) maps to the verb the island registers for it: a lane chore's name
+ * reaches the lane, a read's name keeps the read's path, and any other word, a sigil (it reads its word in the VM alone)
+ * or a call naming none stays the envelope, a chore, so it keeps the gate. Bare `call` never joins the lane. Every verb a
+ * call reaches answers in the engine of the face whose session placed it (`face-lane`), so a layer that moves a word's
+ * route still moves no write onto the mount.
+ */
+export const CALL_WORD_VERBS: Readonly<Record<string, string>> = Object.freeze({
+  "put": "tiddler-put", "lares put": "tiddler-put", "lar:///engine.record.puts": "tiddler-put", "engine.record.puts": "tiddler-put",
+  "delete": "tiddler-delete", "lares delete": "tiddler-delete", "lar:///engine.record.removes": "tiddler-delete", "engine.record.removes": "tiddler-delete",
+  "oracle cast": "oracle-cast", "lares oracle cast": "oracle-cast", "oracle-cast": "oracle-cast", "act lar:///library.oracle.speaks": "oracle-cast",
+  "lar:///library.oracle.speaks": "oracle-cast", "library.oracle.speaks": "oracle-cast",
+  "get": "tiddler-get", "lares get": "tiddler-get", "lar:///engine.record.reads": "tiddler-get", "engine.record.reads": "tiddler-get",
+  "lar:///engine.filter.pages": "wiki-filter", "engine.filter.pages": "wiki-filter",
+});
+
+/** The verb the gate judges: a `call`'s inner verb where its word names one this table maps, else the verb itself. */
+export function gateVerbOf(verb: string, args: Readonly<Record<string, unknown>> | undefined): string {
+  if (verb !== "call" || args === undefined || typeof args["verb"] !== "string") return verb;
+  return CALL_WORD_VERBS[args["verb"].trim().replace(/\s+/g, " ")] ?? verb;
+}
 
 /**
  * The chore-free verbs that still write into a face's daemon layer, each with its reason. A chore-free verb passes the chore
@@ -79,16 +104,19 @@ export type ChoreAtDoor = { readonly ok: true; readonly mark: ChoreReceiptMark }
  */
 export function choreAtDoor(input: {
   readonly verb: string; readonly face: number; readonly mount: number | null; readonly lit: readonly number[] | null;
+  /** The verb's args: a `call` reads its inner verb through them (`gateVerbOf`). */
+  readonly args?: Readonly<Record<string, unknown>>;
   /** The sibling faces composed beside the mount: a session wearing one carries its own lane's chores (`FACE_LANE_CHORES`). */
   readonly composed?: readonly number[];
   readonly hand: Hand; readonly session: string | null; readonly generation: number | null;
 }): ChoreAtDoor | null {
-  if (input.mount === null || !isChore(input.verb)) return null;
+  const verb = gateVerbOf(input.verb, input.args);
+  if (input.mount === null || !isChore(verb)) return null;
   const read = litFacesOf(input.lit && input.lit.length > 0 ? input.lit : [...new Set([input.mount, input.face])]);
   if (!read.ok) return { ok: false, refusal: read.refusal, message: read.message };
   const ask: ChoreAsk = { chore: input.verb, face: input.face, asker: { hand: input.hand, session: input.session, generation: input.generation } };
   // A lit sibling's session carries its own lane's chores as itself: the process carries that face for this act alone.
-  const carried = FACE_LANE_CHORES.has(input.verb) && input.face !== input.mount && (input.composed ?? []).includes(input.face)
+  const carried = FACE_LANE_CHORES.has(verb) && input.face !== input.mount && (input.composed ?? []).includes(input.face)
     ? [input.mount, input.face] : [input.mount];
   const acting = actingFaceOf(ask, read.faces, carried);
   return acting.ok ? { ok: true, mark: choreReceiptMark(ask, acting.face) } : acting;
