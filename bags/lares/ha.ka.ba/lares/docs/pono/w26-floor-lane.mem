@@ -38,22 +38,15 @@ Road item `W26` carries the build of two operator rulings: //the system wikis re
   floor                 the floor's read-face, mounted under every wiki by the pin its vessel
                         accepted. Never a document any vessel writes.
 
-  REGISTRIES, each written by its own scope's owner alone
-    vessel bootstrap    this vessel: its daemon url, its own document pointers, its face planes,
-                        its fixed-title state: the accepted floor pin, one per Nexus
-    catalog-plane            the operator's documents, at the operator's scope
-    Kahu realm          the cabal: the LIVE house-canon documents and their drafts, at contract
-    crossroads board    the Nexus: its one public answer, the release
+  REGISTRIES            each scope's owner writes its own pointers.
 
-  A WIKI                a recipe over bags: floor (pinned CID, read-only) < libraries
-                        (read-only) < its own canon (promotion only) < working-slot (the realm
-                        working layer; every save lands here) < personal-slot < draft-slot < temp-slot.
-                        An edit copies up; a promotion moves down by receipt; house canon moves
-                        only as a Kahu-cabal promotion in the realm, and reaches everyone else
-                        only as a release.
+  A WIKI                reads the immutable floor beneath its writable overlay. A read falls
+                        through the overlay to the floor; canon bytes never enter the CRDT.
+                        A checkout cuts canon from bags/ and writes canon edits back there.
+                        A release carries a signed manifest; a person's accept moves its pin.
 ```
 
-''What the shape answers.'' The house-canon documents (`lares` and `lararium` on every vessel, and every other disk-sourced holding but the public board `crossroads`) live in one place, the Kahu realm of the Nexus whose cabal writes them, at contract; on a lone hearth that realm belongs to its operator, who stands as its own Kahu. Every other vessel holds their floor by CID, and that floor reads public. A vessel's own pointers rest in its own bootstrap, so no shared document hosts another vessel's url and nothing merges across siblings. A wiki's floor moves only on a person's accept of a signed release, vessel by vessel and Nexus by Nexus (#/the-vessel-pin), so one vessel may hold two Nexuses' floors, and a face switch moves no floor.
+''What the shape answers.'' A checkout hashes `bags/` into a manifest and swaps it whole; filesystem hints only name paths to rehash. A release vessel reads a signed manifest and moves its pin on a person's accept. Overlay entries remember their floor base; a conflict stands a TW5 draft, and an entry the floor adopts retracts. `vessel lay` carries mirrors alone; canon takes no lay. Stacked floors per Nexus remain owed.
 
 <<~/ahu>>
 
@@ -70,11 +63,13 @@ Road item `W26` carries the build of two operator rulings: //the system wikis re
 
 <<~ ahu slot=`#/the-slices`>>
 
-!! The slices ~ each red-first, in the order what inherits shape from what
+!! The slices ~ the historical road
+
+The slices below preserve the earlier road; the floor and overlay above supersede their canon-document and promotion claims.
 
 # ''The floor.'' A manifest CID names ONE inventory per public house-canon bag, its record index, beside the engine CIDs (`lararium-floor-manifest`, `records` keyed by slug; a bag whose own `meta.mem` declares a tier under `public` keys none, `floorCarriesTier`); each index maps every title to its envelope CID and its fields less the body, and each envelope rests in the CAS under that CID, history-free (collapse-survey K5: no census, no snapshot, one hash per record); `@floor` mounts as its read-face, read-only, under every recipe; genesis bakes the first floor, its corpus CID in the seed, in one labelled `GENESIS RE-BAKE`. Red: a minted wiki reads a system carrier through `@floor` and its write refuses.
 # ''Pointers go home.'' Each vessel's own document pointers leave the shared document for its bootstrap; the shared `@floor` document as a writable registry retires. `shared-floor-doc.probe` (`packages/lararium-node/tests/shared-floor-doc.probe.test.ts`) turns into this slice's red: two synced vessels each keep their own pointer. `W21` re-cuts here: a joinee mounts its hearth's floor by CID.
-# ''The live house-canon documents rest in the Kahu realm'' at contract, under persona zero's group until `K15`'s face context stands and the Kahu face's own group takes the seat (#/the-seam-owed-to-wave-c). A one-seat founding lands a counted 1-of-1 Kahu-cabal admission for persona zero's group; `kahuCabalCanonAccess` carries the production reads (`kahu-cabal-admission.ts`); `bags/` projects on the Kahu's vessel alone. A one-seat founding reads house canon through it over a founded island, a lone hearth's `working-loop` promotion lands, and a second vessel holds no live house-canon document; the vessel tier stands nowhere, so the Kahu steward alone writes and every other face reads the floor. Each document's id derives from the steward's seed and the Kahu canon counts only the steward's own sealed registrations (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/kahu`>>).
+# ''Checkout canon.'' `bags/` supplies the checkout floor; write-back carries canon edits there. Live edits rest in overlays, and the floor swaps by manifest rather than through a canon document or lay.
 # ''The release answer.'' One porch body per Nexus, sealed by the steward under its own signing domain, `floor-release` (operator-approved, 2026-10-18), the promotion approval over the manifest's exact bytes attached; the Nexus's publication board carries it (`publicationDocUrl`, apart from the mirrored crossroads document); `P8` folds in. `ORACLE_POINTER_DOMAIN` retires once releases stand.
 # ''The accept act.'' A person's act moves the PLACE's accept per Nexus to a newer release that verifies against that Nexus's charter at its epoch and descends from the accepted release along `prior`; no clock and no automatic accept. The boot's par SETTLES a floor a person's act staged, and never accepts one on its own (#/the-boot-settles). With no Nexus speaking, a place stands on its last accepted floor, or genesis. It stands built (#/the-vessel-pin).
 # ''Reach into house canon.'' Every residency verb into a house-canon bag (`isHouseCanonBag`) refuses a hand outside the Kahu cabal, through the one predicate slice 3 seats; the skipped red in `unbuilt-laws.test.ts` ("a non-Kahu MOVE into a canon bag refuses") greens here.
@@ -85,7 +80,9 @@ Road item `W26` carries the build of two operator rulings: //the system wikis re
 
 <<~ ahu slot=`#/the-seam-owed-to-wave-c`>>
 
-!! The seam owed to Wave C ~ one accessor names the Kahu realm's group
+!! The seam owed to Wave C ~ historical road
+
+The floor now carries canon by CID; the following access and registration account preserves the earlier road.
 
 `kahuRealmGroup` (`packages/lararium-mesh/src/kahu-canon-reach.ts`) names the PersonaGroup that holds a Nexus's Kahu
 realm. Persona zero's group holds it today. Wave C (`K15` step 6) swaps the Kahu face's own group in at that function
@@ -108,7 +105,9 @@ action reactors, `meme` and `where` by `systemCanonUrl`, and a recipe's library 
 
 <<~ ahu slot=`#/what-retires`>>
 
-!! What retires, slice by slice (the o-takiage census)
+!! What retires, slice by slice (the historical o-takiage census)
+
+The checkout now cuts `bags/` directly; founding no longer lays canon into live canon documents.
 
 * RETIRED at slice 3: `lares` and `lararium` in every vessel's ground (`register-bags.ts` registers them only where the keel named canon), `mintLaresIfAbsent` / `mintLarariumIfAbsent` and `reconcileWellKnownTiddlers` (`genesis-artifact.ts`), and every catalog entry for either bag. The founding mints and registers them in the Kahu realm (`kahu-realm.ts`).
 * The shared document's per-vessel records: the system pointers, `registerCrossroadsInOracle`, `realm-plane.ts`'s realm pointer and steward nym: slice 2.
@@ -141,7 +140,7 @@ action reactors, `meme` and `where` by `systemCanonUrl`, and a recipe's library 
 * ''The announcements'' order by their links too: `foldFloorAnnouncements` reads one line (its head and order) or a fork (its heads named), never settled by recency.
 
 ''Moʻolelo, each overrulable.''
-* ''The status reads four drifts, each by its own word, and keeps one card.'' `floor status` prints one line per drift (`grain=seed|shadow|lag|all`; `lag` carries both lag lines): ''disk lag'' (a checkout workspace's `wikis/<slug>` files ahead of its working layer; canon carries no lag, since the floor cuts it from the checkout itself), ''working ahead'' (a wiki's working-layer edits short of canon; no door counts it yet, so it reads `unread` by name), ''seed offer'' (the genesis bake ahead of the founding record, ratchet by ratchet; its floor speaks as "the seed's floor", so "the floor" names the canon floor alone) and ''shadow tally'' (the boots' shadow read). A line reads `level`, `drifts` or `unread` (a shadow tally no boot read clean and a corrupt tally file each read `unread`, never level; `working ahead` stays a not-yet-counted stub outside the card's state), and carries its carriers, the heads it read and the exact next `lares` line, labelled `read with` or `cure with` (the lay's preview first; `apply=true yes=true` relays the operator's approval). The same read refreshes ONE state card per (vessel, Nexus) in the worn face's daemon wiki working layer (`lar:///ha.ka.ba/memory/state/floor-<vessel12>[-<nexus12>]`, a kahua state title outside canon's namespaces, a plain card tagged `floor-card`): its bytes stay deterministic in the entries, so a second read of the same drifts puts nothing new; a new cause moves `floor-cause` and re-arms it; a level reading voids its entry; it never stacks duplicates. A door that refuses the card never fails the read (the card reads `unwritten` with the reason). The kūkulu's seed line names the seed offer, the card's title and `lares vessel floor status grain=seed`. Slices S2 to S5 (cut, the floor lei, the MCP `floor` tool, adopt) follow the floor-mu research.
+* ''The status names its readings.'' A checkout cuts canon from `bags/`; canon carries no disk-lag lay. The remaining status readings and their cards describe their own carriers and next acts.
 * ''The CLI rides the vessel door.'' The ruling named a top-level `floor`; the help's one-screen law holds the top level full and the vessel door already names "a new cap-stack arrives as a rite, never another top-level verb", and the pin belongs to the vessel, so the verb reads `lares vessel floor status|accept`.
 * ''A genesis pin meets every chain.'' The genesis floor stands below any release, so from genesis every counted chain fast-forwards; the first release need not name the genesis manifest.
 * ''A fork refuses even a named descendant.'' Two heads stand unsettled for the Nexus; the accept waits for the cabal whatever release the person names.
@@ -168,6 +167,8 @@ A person's adoption stages a local floor (`local.state: "staged"`); a boot decid
 
 !! The follow road ~ the flip, the local floor, the follow lei (operator ruling 2026-11-25)
 
+The later floor design burns canon follow and the canon lay; the ruling and slices below preserve their earlier context.
+
 //"PONO, land these friction-removing affordances. … Grammar under the lei, approve your leans."// The ruling (lar:///ha.ka.ba/memory/rulings/2026-11-25-follow-lei-lands) releases the 3d adopt-per-ratchet hold (operator-held since 2026-11-18) for ''grammar'', ''lararium'' and ''plugins'', lets canon and the working layer join a follow scope as powers named apart, and keeps the ''engine'' behind its own cadence threshold (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/kahu`>>: never the kahu quorum; each device adopts only by its own reboot). Its slices land in order.
 
 * ''The words (S0).'' Each ratchet a newer seed moves reads one stance with one runnable line (`@lararium/mesh` `seedRatchetStances`, `seedStanceWords`): a skin (grammar, lararium, plugins, the seed's floor) reads ''offer''; the engine reads ''held (engine)''. The floor status's seed line (`@lararium/node` `floor-card`) and the kūkulu's seed line (`lares-cli` `rite-kukulu`) speak them; neither says a re-found alone takes a skin. The ''licensed'' stance joins when the follow scope lands (S4).
@@ -190,6 +191,8 @@ A person's adoption stages a local floor (`local.state: "staged"`); a boot decid
 <<~ ahu slot=`#/owed`>>
 
 !! Owed beside the slices
+
+The historical canon-document and promotion items below predate the floor cut; they no longer prescribe canon laying.
 
 * ''The carriers that still say oracle.'' `lararium/mesh/oracle-governance` (a governance design whose live lines now name the floor release and the flow pointer) and the carrier URIs cited widely keep their names; renaming a carrier moves every citation, so it rides its own lane. `api/pono/oracle` names the oracle sigil (divination), a different sense that stays.
 * ''A browser Kahu hand.'' The browser composes no board reader and reads as a stranger, so it fails closed on every house-canon bag. A browser vessel holding the Kahu face rides Wave C's face context (`K15` step 6), which carries the charter and the board to it.
@@ -230,6 +233,6 @@ A person's adoption stages a local floor (`local.state: "staged"`); a boot decid
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;zeNx1e3GUCxrrqXOkhfBdkOSd4n_m78w2l0m7HTrlJA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;qtUgITyKylDmTgY8nRpDxtyK14_4uI2fETLTzk-elO8`>>
 
 <<^ code=`&#x0004;` to=`?`>>
