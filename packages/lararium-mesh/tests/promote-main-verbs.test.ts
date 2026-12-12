@@ -51,10 +51,10 @@ describe("the handlers", () => {
     expect(out).toMatchObject({ pushed: true });
   });
 
-  test("RED: a malformed digest refuses by name and acts on nothing; CONTROL: a refused act pushes nothing, and a missing wiki means the daemon wiki (the CLI tiddler names none)", async () => {
+  test("RED: a malformed digest refuses by name and acts on nothing; CONTROL: a refused act pushes nothing, and a missing wiki means the herm wiki (the CLI tiddler names none)", async () => {
     const s = stand();
     await s.verbs["promote-commit"]!({ digest: D });
-    expect(s.calls).toEqual([`commit daemon ${D}`]);
+    expect(s.calls).toEqual([`commit herm ${D}`]);
     s.calls.length = 0; s.pushed.length = 0;
     await expect(s.verbs["kapae-raise"]!({ wiki: "garden", digest: "nope" })).rejects.toMatchObject({ code: "promote-digest-malformed" });
     expect(s.calls).toEqual([]);

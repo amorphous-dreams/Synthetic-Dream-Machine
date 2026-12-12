@@ -21,6 +21,7 @@ async function world() {
   const other = await materializeSharedLarDoc(repo, otherUrl, "t:other");
   canon.change((d: LarDoc) => { (d.tiddlers as Record<string, unknown>)["rites/a"] = storedLarRecord("rites/a", { text: "exports.startup = function(){}", "module-type": "startup", type: "application/javascript" }, "t"); });
   working.change((d: LarDoc) => { (d.tiddlers as Record<string, unknown>)["notes/b"] = storedLarRecord("notes/b", { text: "words", type: "text/vnd.tiddlywiki" }, "t"); });
+  working.change((d: LarDoc) => { (d.tiddlers as Record<string, unknown>)["rites/act"] = storedLarRecord("rites/act", { text: "<$action-setfield $tiddler=\"x\" text=\"y\"/>", tags: ["$:/tags/StartupAction", "a spaced tag"] }, "t"); });
   other.change((d: LarDoc) => { (d.tiddlers as Record<string, unknown>)["rites/foreign"] = storedLarRecord("rites/foreign", { text: "x", "module-type": "startup" }, "t"); });
   const catalog = { tiddlers: {
     [wikiBagUri("garden")]: storedLarRecord(wikiBagUri("garden"), { text: canonUrl }, "t"),
@@ -33,11 +34,20 @@ async function world() {
 describe("a wiki's own items", () => {
   test("RED: the garden's canon and working bags answer their tiddlers with title, text and the remaining fields; CONTROL: another wiki's bag never answers here", async () => {
     const items = await (await world())("garden");
-    expect(items.map((i) => i.title).sort()).toEqual(["notes/b", "rites/a"]);
+    expect(items.map((i) => i.title).sort()).toEqual(["notes/b", "rites/a", "rites/act"]);
     const rite = items.find((i) => i.title === "rites/a")!;
     expect(rite.text).toBe("exports.startup = function(){}");
     expect(rite.fields).toEqual({ "module-type": "startup", type: "application/javascript" });
     expect(items.some((i) => i.title === "rites/foreign")).toBe(false);
+  });
+
+  test("RED: a StartupAction's list-valued tags ride as a title list, so its code class reads; CONTROL: a plain note carries no class", async () => {
+    const { promoteClass } = await import("../src/promote.js");
+    const items = await (await world())("garden");
+    const act = items.find((i) => i.title === "rites/act")!;
+    expect(act.fields["tags"]).toBe("$:/tags/StartupAction [[a spaced tag]]");
+    expect(promoteClass(act)).toEqual(["startup-action"]);
+    expect(promoteClass(items.find((i) => i.title === "notes/b")!)).toEqual([]);
   });
 
   test("RED: a wiki the catalog does not name, or whose pointer holds no doc, answers nothing and throws nothing; CONTROL: a named wiki answers", async () => {

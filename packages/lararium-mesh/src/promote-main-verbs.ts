@@ -1,6 +1,7 @@
 import { PromoteRefused } from "./promote.js";
 import type { PromotePanelApi } from "./promote-panel-api.js";
 import { handCodeOf } from "./hand-refusal.js";
+import { HERM_WIKI_SLUG } from "./wiki-recipe.js";
 
 export const PROMOTE_PANEL_VERBS = ["promote-commit", "promote-drop", "promote-keep", "promote-orphan-drop", "kapae-raise", "kapae-lower"] as const;
 /** The panel's verbs by the code each refuses under: a view of the one hand table (every panel verb stands in it). */
@@ -20,8 +21,8 @@ export function promoteMainVerbs({ api, push }: { api: PromotePanelApi; push: (d
   const handlers: Record<string, (args: Record<string, unknown>) => Promise<Record<string, unknown>>> = {};
   for (const verb of PROMOTE_PANEL_VERBS) handlers[verb] = async (args) => {
     const { digest } = args;
-    // The store door's CLI tiddler names no wiki unless `--wiki` does: absent means the daemon wiki, as `promoteCommand` reads it.
-    const wiki = typeof args["wiki"] === "string" && args["wiki"].trim() ? args["wiki"] : "daemon";
+    // The store door's CLI tiddler names no wiki unless `--wiki` does: absent means the herm wiki, as `promoteCommand` reads it.
+    const wiki = typeof args["wiki"] === "string" && args["wiki"].trim() ? args["wiki"] : HERM_WIKI_SLUG;
     if (typeof digest !== "string" || !/^[0-9a-f]{64}$/i.test(digest)) throw new PromoteRefused("promote-digest-malformed", "a hex digest must be named");
     // The act's ward is named by a ref bound to this very verb and these arguments; the host resolves it, the mesh never reads it.
     await acts[verb](wiki, digest, args["wardRef"] === undefined ? undefined : { ref: args["wardRef"], verb, args });

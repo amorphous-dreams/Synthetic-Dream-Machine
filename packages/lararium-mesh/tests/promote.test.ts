@@ -129,14 +129,14 @@ describe("what runs", () => {
   });
 });
 
-describe("the ward binds a daemon or kahua promotion (line 7, S2)", () => {
-  test("RED: a daemon or kahua entry with no ward signature, a forged one, or one under a key the face never granted voids at boot; CONTROL: a user-wiki entry with none stands, and a grant-signed bound entry stands", async () => {
+describe("the ward binds a herm promotion alone (line 7, S2; operator, 2026-12-11)", () => {
+  test("RED: a herm entry with no ward signature, a forged one, or one under a key the face never granted voids at boot; CONTROL: a daemon or user-wiki entry with none stands, and a grant-signed bound entry stands", async () => {
     const { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } = await import("../src/ed25519-door.js");
     const { signPromotionWard } = await import("../src/promote.js");
     const root = { key: await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(7)), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(7)) };
     const other = { key: await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(8)), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(8)) };
     const face = { grant: (k: string) => k === root.key };
-    for (const wiki of ["daemon", "kahua", "kahua-garden"]) {
+    for (const wiki of ["herm"]) {
       const bare = commit(HAND, EMPTY_LEDGER, wiki).entries[0]!;
       expect(verifyPromotionEntries([bare], face, undefined, NO_DROPS).voided, wiki).toEqual([{ digest: bare.digest, reason: "ward-unsigned" }]);
       const byOther = { ...bare, wardSig: await signPromotionWard({ ...bare, owner: OWNER }, other) };
@@ -156,31 +156,33 @@ describe("the ward binds a daemon or kahua promotion (line 7, S2)", () => {
       // The signature rides the ledger's bytes and back.
       expect(decodeLedger(encodeLedger({ seq: 1, entries: [signed] })).entries[0]).toEqual(signed);
     }
-    const user = commit(HAND, EMPTY_LEDGER, W1).entries[0]!;
-    expect(verifyPromotionEntries([user], face).verified).toEqual([user]);
-    expect(verifyPromotionEntries([user]).verified).toEqual([user]);
+    for (const wiki of [W1, "daemon"]) {
+      const native = commit(HAND, EMPTY_LEDGER, wiki).entries[0]!;
+      expect(verifyPromotionEntries([native], face).verified, wiki).toEqual([native]);
+      expect(verifyPromotionEntries([native]).verified, wiki).toEqual([native]);
+    }
   });
 });
 
 describe("a dropped bound entry stays dropped (S2 cold read, P2-2)", () => {
-  test("RED: a ward-signed daemon entry, dropped and re-inserted with its old signature, voids at boot; CONTROL: a fresh commit of the same bytes, signed anew, stands", async () => {
+  test("RED: a ward-signed herm entry, dropped and re-inserted with its old signature, voids at boot; CONTROL: a fresh commit of the same bytes, signed anew, stands", async () => {
     const { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } = await import("../src/ed25519-door.js");
     const { signPromotionWard } = await import("../src/promote.js");
     const root = { key: await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(7)), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(7)) };
     const face = { grant: (k: string) => k === root.key };
     const digest = promoteDigest(rite);
-    const unsigned = commit(HAND, EMPTY_LEDGER, "daemon").entries[0]!;
+    const unsigned = commit(HAND, EMPTY_LEDGER, "herm").entries[0]!;
     const wardSig = await signPromotionWard({ ...unsigned, owner: OWNER }, root);
-    const committed = ledgerCommit(EMPTY_LEDGER, { wiki: "daemon", digest, item: rite, revision: R, wardSig }, HAND);
+    const committed = ledgerCommit(EMPTY_LEDGER, { wiki: "herm", digest, item: rite, revision: R, wardSig }, HAND);
     const signed = committed.entries[0]!;
     expect(verifyPromotionEntries(committed.entries, face, committed, NO_DROPS).verified).toEqual([signed]);
-    const dropped = ledgerUnpromote(committed, { wiki: "daemon", digest }, HAND);
+    const dropped = ledgerUnpromote(committed, { wiki: "herm", digest }, HAND);
     // A writer of the face's custody puts the old signed entry back.
     const replayed = { ...dropped, entries: [...dropped.entries, signed] };
     const back = decodeLedger(encodeLedger(replayed));
     expect(verifyPromotionEntries(back.entries, face, back, NO_DROPS).voided).toEqual([{ digest, reason: "ward-dropped" }]);
     // CONTROL: the hand commits the same bytes again under a fresh ward signature; the new entry stands.
-    const again = ledgerCommit(dropped, { wiki: "daemon", digest, item: rite, revision: R, wardSig: await signPromotionWard({ wiki: "daemon", digest, seq: dropped.seq + 1, owner: OWNER }, root) }, HAND);
+    const again = ledgerCommit(dropped, { wiki: "herm", digest, item: rite, revision: R, wardSig: await signPromotionWard({ wiki: "herm", digest, seq: dropped.seq + 1, owner: OWNER }, root) }, HAND);
     expect(verifyPromotionEntries(again.entries, face, again, NO_DROPS).verified.map((r) => r.seq)).toEqual([again.seq]);
   });
 });

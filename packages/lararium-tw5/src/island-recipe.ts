@@ -229,7 +229,7 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
  * shore's queue, and the seed checkpoint arms. `seed`, where the engine booted over wave zero, carries what the boot store
  * took; the changes the composition told during the boot (`IslandSeed.release`) land afresh.
  */
-export function mountIslandShore(tw5: TW5Engine, laid: LaidComposition, seed: Pick<IslandSeed, "release" | "titles" | "stands" | "waves" | "layerHeads">): {
+export function mountIslandShore(tw5: TW5Engine, laid: LaidComposition, seed: Pick<IslandSeed, "release" | "titles" | "stands" | "waves" | "layerHeads" | "held">): {
   adaptor: IslandAdaptor;
   stores: Array<{ slot: SlotUri; store: LarTiddlerStore }>;
 } {
@@ -296,7 +296,8 @@ export function mountIslandShore(tw5: TW5Engine, laid: LaidComposition, seed: Pi
 
   // STARTUP ACTIONS RUN, as TiddlyWiki runs them. TW5's own startup pass ran `$:/tags/StartupAction` over the preloads at boot; a
   // startup record that reached the wiki after boot (landed by the seed's waves, or a floor plugin's shadow laid after boot) runs
-  // here once the seed stands, the way it would have run had it stood in the boot store.
+  // here once the seed stands, the way it would have run had it stood in the boot store. On the herm, the one warded wiki, a
+  // StartupAction the ward held back (`IslandSeed.held`) stands as data and never runs: only a promoted digest the boot set carries runs.
   //
   // WAVE ZERO REACHES EVERY OBSERVER, IN ONE DISPATCH (lar:///ha.ka.ba/lares/api/pono/nalu: one wave, all observers, one
   // dispatch). The preloads stood before TiddlyWiki's change queue woke, so no `change` listener ever heard them: a dispatch-marked
@@ -307,7 +308,7 @@ export function mountIslandShore(tw5: TW5Engine, laid: LaidComposition, seed: Pi
     const tw = tw5.$tw as unknown as { wiki: { filterTiddlers(f: string): string[]; getTiddlerText(t: string): string | undefined; tiddlerExists(t: string): boolean; enqueueTiddlerEvent(title: string, isDeleted?: boolean): void }; rootWidget: { invokeActionString(actions: string, triggeringWidget: unknown, event: unknown, variables: Record<string, string>): void } };
     for (const title of seed.titles) if (tw.wiki.tiddlerExists(title)) tw.wiki.enqueueTiddlerEvent(title, false);
     for (const title of tw.wiki.filterTiddlers(STARTUP_ACTIONS)) {
-      if (ranAtBoot.has(title)) continue;
+      if (ranAtBoot.has(title) || seed.held.has(title)) continue;
       tw.rootWidget.invokeActionString(tw.wiki.getTiddlerText(title) ?? "", tw.rootWidget, undefined, {});
     }
   });

@@ -2886,6 +2886,9 @@ async function prepareNodeBootOn(
       await restartDaemonNow();
     } else {
       await vmManager.unmountWiki(wiki);
+      // The grain stays wela in the collector across its own reload, so a touch hydrates nothing: the pool re-mounts it from its
+      // retained spec, reading its promoted set afresh; a grain the pool never retained wakes through activation.
+      if (await vmManager.ensureWiki(wiki)) return;
       const refused = activationRefusal(await wikiActivation.ensureActive(wiki));
       if (refused !== null) throw new Error(`reload ${wiki}: the wiki did not come back: ${refused}`);
     }
@@ -3828,7 +3831,7 @@ async function prepareNodeBootOn(
           const boardDoor = promoteBoardDoor({ group: personaGroupId, face: boardFace, atom,
             epoch: () => readFace(personaKelChain ?? [], faceAnchor)?.lineage.at(-1)?.epoch ?? 0,
             // THE PANEL CARRIES NO WARD ROUTE. Its verbs ride the daemon document (a synced record), and a passphrase never rests
-            // there; so the panel's root acts (a daemon or kahua commit, a kāpae-lower) refuse by name and point at the terminal.
+            // there; so the panel's root acts (a herm commit, a kāpae-lower) refuse by name and point at the terminal.
             // A summoned lower carries the CLI's one-use ward ticket; a panel click carries none and refuses by name toward the terminal.
             rootSigner: async (ward?: unknown) => {
               const held = takeSummonedWard(ward);

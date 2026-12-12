@@ -26,7 +26,7 @@ export type PromotionPorts = {
   cas: { put(digest: string, bytes: Uint8Array): void | Promise<void>; pin(digest: string): void | Promise<void> };
   who: PromoteWho;
   /**
-   * THE WARD (seat-harness#/the-ward). A commit in a ward-bound wiki (the daemon wiki, the kahua stage) signs its entry as the face
+   * THE WARD (seat-harness#/the-ward). A commit in the ward-bound wiki (the herm) signs its entry as the face
    * root through `wardSigner`, which opens the root under a fresh ward unlock for this act; absent, such a commit refuses
    * `ward-needs-fresh-unlock`. Boot reads each bound entry's signature against `face`'s grant; absent, every bound entry voids.
    */

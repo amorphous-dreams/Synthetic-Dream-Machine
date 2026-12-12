@@ -6,6 +6,7 @@ import { canonicalJsonBytes, sha256HexBytesSync } from "./crypto.js";
 import { PROMOTE_WARD_DOMAIN } from "./domains.js";
 import { verifyEd25519 } from "./ed25519-door.js";
 import { parseTitleList } from "./field-form.js";
+import { isHermWiki } from "./wiki-recipe.js";
 
 export type PromoteClass = "module-type" | "executable-type" | "startup-action" | "raw-markup" | "module-gate" | "plugin" | "wasm";
 export interface Promotable { title: string; text: string; fields: Readonly<Record<string, string>> }
@@ -36,11 +37,12 @@ export class PromoteRefused extends Error {
 }
 export const promoteEdgeKey = (wiki: string, digest: string): string => `${wiki}\n${digest}`;
 /**
- * THE WARD BINDS THE DAEMON REALM. Users keep full caps over their own wikis; the daemon wiki and the kahua stage are bound by the
- * ward (operator, 2026-11-04): a promotion there carries the face root's signature (`wardSig`), made under a fresh ward unlock.
+ * THE WARD BINDS THE HERM ALONE. The herm wiki stands the house's entry point, and only its startup guard holds code back (operator,
+ * 2026-12-11: stability over security, for now); a promotion there carries the face root's signature (`wardSig`), made under a fresh
+ * ward unlock. Every other wiki (each daemon-face wiki, its fleet-sync layer included; the forge; each cabal wiki) keeps raw native caps.
  */
-export const isWardBoundWiki = (wiki: string): boolean => wiki === "daemon" || wiki === "kahua" || wiki.startsWith("kahua-");
-/** The face root's signature over a bound promotion, under a fresh ward unlock: what boot reads before a daemon or kahua entry runs. */
+export const isWardBoundWiki = (wiki: string): boolean => isHermWiki(wiki);
+/** The face root's signature over a bound promotion, under a fresh ward unlock: what boot reads before a herm entry runs. */
 export interface PromotionWardSig { key: string; sig: string }
 export interface PromotionEntry { wiki: string; digest: string; title: string; revision: string; hand: string; seq: number; bytes: string; kept?: true; wardSig?: PromotionWardSig }
 /** The ledger a bound entry belongs to: its device's atom key. A ward signature names it, so an entry copied into another device's ledger voids. */
@@ -121,7 +123,7 @@ export type PromotionVoid = "digest-mismatch" | "bytes-malformed" | "ward-unsign
  */
 export interface PromotionDropFloor extends PromotionOwner { readonly dropped: () => ReadonlySet<string> }
 /**
- * The entries that may run, and the voided rest by reason. An entry of a ward-bound wiki (the daemon wiki, the kahua stage) runs only with
+ * The entries that may run, and the voided rest by reason. An entry of the ward-bound wiki (the herm) runs only with
  * a ward signature the face grants, whoever wrote it into the ledger (a write straight into custody included); with no `face` to
  * read against, a bound entry voids. It runs only where `floor` (the board's drops) could be read and neither the floor nor the
  * ledger's own tombstones name it; with no floor (an unread board, or none handed), a bound entry voids `ward-floor-unread`. A user's

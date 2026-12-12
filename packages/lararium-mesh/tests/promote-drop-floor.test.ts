@@ -1,5 +1,5 @@
 /**
- * promote-drop-floor — a dropped daemon or kahua promotion stays dropped against a writer of the face's custody (road `L23`,
+ * promote-drop-floor — a dropped herm promotion stays dropped against a writer of the face's custody (road `L23`,
  * seat-harness#/the-ward). The ledger rests in one device-local custody entry, so a writer holding unlocked custody can edit its
  * plaintext: strip the tombstone a drop left and put the old ward-signed entry back. The door therefore lands every bound drop on the
  * face-private board as well, where no custody write reaches, and boot voids a bound entry that either the board or the ledger names.
@@ -55,33 +55,33 @@ async function world() {
 }
 
 describe("a stripped tombstone replays a dropped bound entry (road L23)", () => {
-  test("RED: drop a ward-signed daemon promotion, strip its tombstone with a plain custody write and put the old signed entry back; boot voids it `ward-dropped`. CONTROL: a fresh ward-signed commit of the same bytes stands", async () => {
+  test("RED: drop a ward-signed herm promotion, strip its tombstone with a plain custody write and put the old signed entry back; boot voids it `ward-dropped`. CONTROL: a fresh ward-signed commit of the same bytes stands", async () => {
     const w = await world();
-    w.state.items.set("daemon", [itemOf(RITE)]);
-    const old = await promotions(w.ports("daemon")).promote({ digest: D });
-    expect((await promotions(w.ports("daemon")).boot()).pluginCids).toEqual([D]);
-    await promotions(w.ports("daemon")).unpromote({ digest: D });
-    expect((await promotions(w.ports("daemon")).boot()).pluginCids).toEqual([]);
+    w.state.items.set("herm", [itemOf(RITE)]);
+    const old = await promotions(w.ports("herm")).promote({ digest: D });
+    expect((await promotions(w.ports("herm")).boot()).pluginCids).toEqual([D]);
+    await promotions(w.ports("herm")).unpromote({ digest: D });
+    expect((await promotions(w.ports("herm")).boot()).pluginCids).toEqual([]);
     // THE EXPLOIT: the custody writer drops the tombstone and re-inserts the old entry, ward signature and all.
     w.custodyWrite((l) => ({ seq: l.seq, entries: [...l.entries, old] }));
-    const replay = await promotions(w.ports("daemon")).boot();
+    const replay = await promotions(w.ports("herm")).boot();
     expect(replay.pluginCids).toEqual([]);
     expect(replay.voided).toEqual([{ digest: D, reason: "ward-dropped" }]);
     // CONTROL: the hand commits the same bytes again under a fresh ward signature; that entry stands, and the replayed one still voids.
     w.custodyWrite((l) => ({ ...l, entries: l.entries.filter((r) => r !== old && r.seq !== old.seq) }));
-    const again = await promotions(w.ports("daemon")).promote({ digest: D });
+    const again = await promotions(w.ports("herm")).promote({ digest: D });
     expect(again.seq).toBeGreaterThan(old.seq);
-    expect((await promotions(w.ports("daemon")).boot()).pluginCids).toEqual([D]);
+    expect((await promotions(w.ports("herm")).boot()).pluginCids).toEqual([D]);
   });
 
   test("RED: a bound entry a newer commit replaced replays the same way once its tombstone is stripped; CONTROL: the newer entry stands", async () => {
     const w = await world();
-    w.state.items.set("daemon", [itemOf(RITE)]);
-    const old = await promotions(w.ports("daemon")).promote({ digest: D });
-    w.state.items.set("daemon", [itemOf(RITE2)]);
-    await promotions(w.ports("daemon")).promote({ digest: D2 });
+    w.state.items.set("herm", [itemOf(RITE)]);
+    const old = await promotions(w.ports("herm")).promote({ digest: D });
+    w.state.items.set("herm", [itemOf(RITE2)]);
+    await promotions(w.ports("herm")).promote({ digest: D2 });
     w.custodyWrite((l) => ({ seq: l.seq, entries: [...l.entries, old] }));
-    const boot = await promotions(w.ports("daemon")).boot();
+    const boot = await promotions(w.ports("herm")).boot();
     expect(boot.voided).toEqual([{ digest: D, reason: "ward-dropped" }]);
     expect(boot.pluginCids).toEqual([D2]);
   });
@@ -90,33 +90,33 @@ describe("a stripped tombstone replays a dropped bound entry (road L23)", () => 
 describe("the floor itself against a custody writer", () => {
   test("RED: the custody writer strips the ledger tombstone, empties the kāpae cache and even deletes the whole ledger, then writes the old entry back; the board's drop keeps it void. CONTROL: a hand's fresh commit after the reset lands past the board's drop and stands", async () => {
     const w = await world();
-    w.state.items.set("daemon", [itemOf(RITE)]);
-    const old = await promotions(w.ports("daemon")).promote({ digest: D });
-    await promotions(w.ports("daemon")).unpromote({ digest: D });
+    w.state.items.set("herm", [itemOf(RITE)]);
+    const old = await promotions(w.ports("herm")).promote({ digest: D });
+    await promotions(w.ports("herm")).unpromote({ digest: D });
     w.state.local = EMPTY_KAPAE_LOCAL;
     w.custodyWrite(() => ({ seq: old.seq, entries: [old] }));
-    expect((await promotions(w.ports("daemon")).boot()).voided).toEqual([{ digest: D, reason: "ward-dropped" }]);
+    expect((await promotions(w.ports("herm")).boot()).voided).toEqual([{ digest: D, reason: "ward-dropped" }]);
     // The ledger entry gone entire: the next commit would land at the very seq the drop names, so the door lands it past the board's floor.
     w.custodyWrite(() => EMPTY_LEDGER);
-    const fresh = await promotions(w.ports("daemon")).promote({ digest: D });
+    const fresh = await promotions(w.ports("herm")).promote({ digest: D });
     expect(fresh.seq).toBeGreaterThan(old.seq);
-    expect((await promotions(w.ports("daemon")).boot()).pluginCids).toEqual([D]);
+    expect((await promotions(w.ports("herm")).boot()).pluginCids).toEqual([D]);
   });
 
   test("RED: a board copy that lost the drop still voids the entry while the ledger's tombstone stands; a board that cannot be read voids every bound entry `ward-floor-unread`. CONTROL: a user wiki's entry stands with no board", async () => {
     const w = await world();
-    w.state.items.set("daemon", [itemOf(RITE)]);
+    w.state.items.set("herm", [itemOf(RITE)]);
     w.state.items.set(USER, [itemOf(RITE)]);
-    const old = await promotions(w.ports("daemon")).promote({ digest: D });
+    const old = await promotions(w.ports("herm")).promote({ digest: D });
     await promotions(w.ports(USER)).promote({ digest: D });
-    await promotions(w.ports("daemon")).unpromote({ digest: D });
+    await promotions(w.ports("herm")).unpromote({ digest: D });
     w.state.acts = [];
     w.state.ledger = { ...w.state.ledger, entries: [...w.state.ledger.entries, old] };
-    expect((await promotions(w.ports("daemon")).boot()).voided).toEqual([{ digest: D, reason: "ward-dropped" }]);
+    expect((await promotions(w.ports("herm")).boot()).voided).toEqual([{ digest: D, reason: "ward-dropped" }]);
     w.state.ledger = { ...w.state.ledger, entries: w.state.ledger.entries.filter((r) => r !== old) };
-    const signed = await promotions(w.ports("daemon")).promote({ digest: D });
+    const signed = await promotions(w.ports("herm")).promote({ digest: D });
     w.state.boardReadable = false;
-    expect((await promotions(w.ports("daemon")).boot()).voided).toEqual([{ digest: signed.digest, reason: "ward-floor-unread" }]);
+    expect((await promotions(w.ports("herm")).boot()).voided).toEqual([{ digest: signed.digest, reason: "ward-floor-unread" }]);
     expect((await promotions(w.ports(USER)).boot()).pluginCids).toEqual([D]);
   });
 
@@ -125,10 +125,10 @@ describe("the floor itself against a custody writer", () => {
     const { signPromoteDrop } = await import("../src/promote-board.js");
     const stranger = { key: await ed25519VerifyingKeyFromSeed(seed(9)), sign: ed25519SignerFromSeed(seed(9)) };
     const face = { group: GROUP, grant: (k: string) => k === w.root.key, device: (k: string) => k === w.atom.key, ward: { accepts: () => true } };
-    const forged = await signPromoteDrop({ group: GROUP, epoch: 0, wiki: "daemon", digest: D, seq: 1 }, stranger);
-    const own = await signPromoteDrop({ group: GROUP, epoch: 0, wiki: "daemon", digest: D, seq: 2 }, w.atom);
+    const forged = await signPromoteDrop({ group: GROUP, epoch: 0, wiki: "herm", digest: D, seq: 1 }, stranger);
+    const own = await signPromoteDrop({ group: GROUP, epoch: 0, wiki: "herm", digest: D, seq: 2 }, w.atom);
     const reading = readPromoteBoard([forged, own], face);
-    expect([...reading.droppedBy(w.atom.key)]).toEqual([`daemon\n${D}\n2`]);
-    expect([...reading.droppedBy(stranger.key)]).toEqual([`daemon\n${D}\n1`]);
+    expect([...reading.droppedBy(w.atom.key)]).toEqual([`herm\n${D}\n2`]);
+    expect([...reading.droppedBy(stranger.key)]).toEqual([`herm\n${D}\n1`]);
   });
 });

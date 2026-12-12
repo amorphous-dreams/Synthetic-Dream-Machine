@@ -25,11 +25,12 @@
  * temp plane, so it rides the preloads in the form the shore writes it (`kahuaShadowTitle`), and joins `titles` beside the
  * record it marks.
  *
- * THE WARD HOLDS A WIKI'S OWN CODE BACK (`isWardBoundWiki`: the daemon wiki, the kahua stage). There a composition record a boot
- * would define as code (a `module-type`, a plugin bundle; `promoteClass`) never preloads: it lands after boot as a wave, data the
- * engine never defines, so a module staged into the face's canon or lifted to the stage runs only once a hand trusts its digest
- * and the boot set carries it (lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage, "the module gate reads genesis and the
- * promoted set alone"). A user's own wiki keeps full caps: its modules define natively.
+ * THE WARD HOLDS THE HERM'S OWN CODE BACK (`isWardBoundWiki`: the herm wiki alone, the house's entry point; operator, 2026-12-11).
+ * There a composition record a boot would define or run as code (a `module-type`, a plugin bundle, a `$:/tags/StartupAction`;
+ * `promoteClass`) never preloads: it lands after boot as a wave, data the engine never defines and a startup it never runs, so
+ * code written into the herm runs only once a hand trusts its digest and the boot set carries it
+ * (lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage#/promote). Every other wiki (each daemon-face wiki, its fleet-sync layer
+ * included; the forge; each cabal wiki) keeps raw native caps: its modules define and its StartupActions run at boot.
  *
  * PER TITLE, ONE ANSWER: the composition's topmost record (`resolveLayered`, kāpae honoured). A title whose topmost record
  * stands as a tombstone preloads nothing, so a lower live copy never shows.
@@ -43,6 +44,7 @@
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import type { ChangeOrigin, LarTiddlerChange, LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { promoteClass } from "@lararium/mesh/promote";
+import { stringifyList } from "@lararium/mesh/field-form";
 import { KAHUA_BAG } from "@lararium/mesh/wiki-recipe";
 import { bootCensusOf, islandSeedPreloadable } from "./boot-census.js";
 import { kahuaShadowOf, kahuaShadowTitle, type KahuaShadow } from "./kahua-shadow.js";
@@ -67,6 +69,11 @@ export interface IslandSeed {
   readonly waves: readonly LarTiddlerChange[];
   /** Each layer's heads, read before the enumeration: what the shore holds as landed per bag once its books stand. */
   readonly layerHeads: ReadonlyMap<string, readonly string[]>;
+  /**
+   * The titles the ward held back as data (the herm alone): their StartupActions never run after boot (`mountIslandShore`). A code
+   * record the composition told during the boot joins it at `release`.
+   */
+  readonly held: ReadonlySet<string>;
   /** Stop hearing the composition and answer the last change heard per title since the read began. Idempotent. */
   release(): LarTiddlerChange[];
 }
@@ -76,10 +83,13 @@ function stampFieldsOf(title: string, shadow: KahuaShadow): { title: string } & 
   return { title: kahuaShadowTitle(title), text: shadow.shared, "draft-bag": shadow.draftBag, "shadow-of": title };
 }
 
-/** A record a boot defines as code: its own module, or a plugin bundle whose modules TW5 unpacks and defines. */
+/**
+ * A record a boot defines or runs as code: its own module, a plugin bundle whose modules TW5 unpacks and defines, or a StartupAction
+ * TW5 runs at boot. A list field rides as a title list (`stringifyList`), so `promoteClass` reads a spaced tag whole.
+ */
 function bootDefinesCode(record: LarTiddlerRecord): boolean {
-  const fields = Object.fromEntries(Object.entries(record.tiddler).filter(([, v]) => v !== undefined).map(([k, v]) => [k, Array.isArray(v) ? v.map(String).join(" ") : String(v)]));
-  return promoteClass({ title: String(record.tiddler.title ?? ""), text: "", fields }).some((c) => c === "module-type" || c === "plugin");
+  const fields = Object.fromEntries(Object.entries(record.tiddler).filter(([, v]) => v !== undefined).map(([k, v]) => [k, Array.isArray(v) ? stringifyList(v) : String(v)]));
+  return promoteClass({ title: String(record.tiddler.title ?? ""), text: "", fields }).some((c) => c === "module-type" || c === "plugin" || c === "startup-action");
 }
 
 /**
@@ -96,6 +106,8 @@ export async function readIslandSeed(composite: CompositeStore, bootPreloads: re
   const stands = new Map<string, SeedStand>();
   const waves: LarTiddlerChange[] = [];
   const layerHeads = new Map<string, readonly string[]>();
+  const held = new Set<string>();
+  const holds = (record: LarTiddlerRecord): boolean => wiki.warded === true && bootDefinesCode(record);
   try {
     // The heads come first: a change after them reaches `heard`, so the shore never holds a bag as landed past what it lands.
     for (const bag of composite.layerIds) {
@@ -108,7 +120,9 @@ export async function readIslandSeed(composite: CompositeStore, bootPreloads: re
       if (!top) continue;
       const origin: ChangeOrigin = { kind: "canon-hydrate", receipt: top.bagId };
       const change: LarTiddlerChange = { title, record: top.record, origin, bag: top.bagId, ...(top.heads !== undefined ? { heads: top.heads } : {}) };
-      if (!islandSeedPreloadable(title, census) || (wiki.warded === true && naluLands(change) && bootDefinesCode(top.record))) { waves.push(change); continue; }
+      const warded = naluLands(change) && holds(top.record);
+      if (warded) held.add(title);
+      if (!islandSeedPreloadable(title, census) || warded) { waves.push(change); continue; }
       stands.set(title, { bag: top.bagId, record: top.record, ...(top.heads !== undefined ? { heads: top.heads } : {}) });
       if (naluLands(change)) {
         preloads.push(naluFieldsOf(change));
@@ -132,8 +146,10 @@ export async function readIslandSeed(composite: CompositeStore, bootPreloads: re
     stands,
     waves,
     layerHeads,
+    held,
     release() {
       if (!released) { released = true; off(); }
+      for (const change of heard.values()) if (change.record && holds(change.record)) held.add(change.title);
       return [...heard.values()];
     },
   };

@@ -31,10 +31,10 @@ function deps(who: PromoteWho) {
 }
 
 describe("the request shapes", () => {
-  test("RED: the wiki defaults to `daemon`, and a named wiki reaches its own door; CONTROL: list answers tiddlers and the rites waiting", async () => {
+  test("RED: the wiki defaults to `herm` (the warded wiki), and a named wiki reaches its own door; CONTROL: list answers tiddlers and the rites waiting", async () => {
     const a = deps(HAND);
     expect(await promoteCommand({ action: "list" }, a.d)).toMatchObject({ waiting: [{ digest: D }] });
-    expect(a.calls[0]).toEqual(["list", "daemon"]);
+    expect(a.calls[0]).toEqual(["list", "herm"]);
     const b = deps(HAND);
     await promoteCommand({ action: "list", wiki: "garden" }, b.d);
     expect(b.calls[0]).toEqual(["list", "garden"]);
@@ -43,7 +43,7 @@ describe("the request shapes", () => {
   test("RED: prepare reads the rite's title and classes off the wiki's waiting list and lands it on the board with the reason; CONTROL: a digest the wiki does not list refuses `promote-unknown`, a missing reason `promote-why-missing`", async () => {
     const a = deps(SEAT);
     await promoteCommand({ action: "prepare", digest: D, why: "opens the field-notes macro" }, a.d);
-    expect(a.calls.find((c) => c[0] === "prepare")![1]).toEqual({ wiki: "daemon", digest: D, title: "rites/a", classes: ["module-type"], why: "opens the field-notes macro" });
+    expect(a.calls.find((c) => c[0] === "prepare")![1]).toEqual({ wiki: "herm", digest: D, title: "rites/a", classes: ["module-type"], why: "opens the field-notes macro" });
     await expect(promoteCommand({ action: "prepare", digest: "f".repeat(64), why: "x" }, a.d)).rejects.toMatchObject({ code: "promote-unknown" });
     await expect(promoteCommand({ action: "prepare", digest: D }, a.d)).rejects.toMatchObject({ code: "promote-why-missing" });
   });
@@ -66,7 +66,7 @@ describe("the request shapes", () => {
     const seat = deps(SEAT);
     await expect(promoteCommand({ action: "raise", digest: D }, seat.d)).rejects.toMatchObject({ code: "kapae-needs-hand" });
     await promoteCommand({ action: "flag", digest: D, why: "the macro leaks the field notes" }, seat.d);
-    expect(seat.calls.find((c) => c[0] === "flag")![1]).toEqual({ wiki: "daemon", digest: D, title: "rites/a", classes: ["module-type"], why: "the macro leaks the field notes" });
+    expect(seat.calls.find((c) => c[0] === "flag")![1]).toEqual({ wiki: "herm", digest: D, title: "rites/a", classes: ["module-type"], why: "the macro leaks the field notes" });
   });
 
   test("RED: an unknown action, a malformed digest and a missing digest refuse by name before any door; CONTROL: list needs no digest", async () => {

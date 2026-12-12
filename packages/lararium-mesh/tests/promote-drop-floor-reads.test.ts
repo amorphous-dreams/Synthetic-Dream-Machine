@@ -46,7 +46,7 @@ function automergeBoard() {
 async function device(board: { records(): Promise<readonly unknown[]>; land(act: unknown): Promise<void> }, atom: Signer, root: Signer, enrolled: Set<string>) {
   const face = { group: GROUP, grant: (k: string) => k === root.key, device: (k: string) => enrolled.has(k) };
   const state = { ledger: EMPTY_LEDGER as PromotionLedger, local: EMPTY_KAPAE_LOCAL as KapaeLocal, landFails: false };
-  const items = new Map<string, PromoteItem[]>([["daemon", [itemOf(RITE)]], [USER, [itemOf(RITE)]]]);
+  const items = new Map<string, PromoteItem[]>([["herm", [itemOf(RITE)]], [USER, [itemOf(RITE)]]]);
   const boardDoor = promoteBoardDoor({
     group: GROUP, face, atom, epoch: () => 0, rootSigner: async () => root,
     board: { records: board.records, land: async (act) => { if (state.landFails) throw new Error("land-failed"); await board.land(act); } },
@@ -70,17 +70,17 @@ describe("F1: a drop names only its own device's entry", () => {
     const root = await signer(1), a = await signer(2), b = await signer(3), board = memoryBoard();
     const enrolled = new Set([a.key, b.key]);
     const A1 = await device(board, a, root, enrolled), B1 = await device(board, b, root, enrolled);
-    const entryA = await A1.door("daemon").promote({ digest: D });
-    const entryB = await B1.door("daemon").promote({ digest: D });
+    const entryA = await A1.door("herm").promote({ digest: D });
+    const entryB = await B1.door("herm").promote({ digest: D });
     expect([entryA.seq, entryB.seq]).toEqual([1, 1]);
-    await A1.door("daemon").unpromote({ digest: D });
-    expect((await B1.door("daemon").boot()).pluginCids).toEqual([D]);
+    await A1.door("herm").unpromote({ digest: D });
+    expect((await B1.door("herm").boot()).pluginCids).toEqual([D]);
     // A ward entry lifted out of A's ledger into B's (B never committed it) stands nowhere but A.
     const B2 = await device(board, b, root, enrolled);
     B2.state.ledger = { seq: 1, entries: [entryA] };
-    expect((await B2.door("daemon").boot()).voided).toEqual([{ digest: D, reason: "ward-unsigned" }]);
+    expect((await B2.door("herm").boot()).voided).toEqual([{ digest: D, reason: "ward-unsigned" }]);
     A1.state.ledger = { seq: A1.state.ledger.seq, entries: [entryA] };
-    expect((await A1.door("daemon").boot()).voided).toEqual([{ digest: D, reason: "ward-dropped" }]);
+    expect((await A1.door("herm").boot()).voided).toEqual([{ digest: D, reason: "ward-dropped" }]);
   });
 });
 
@@ -90,10 +90,10 @@ describe("F2: a far-seq drop wedges nothing", () => {
     const A1 = await device(board, a, root, new Set([a.key]));
     await A1.door(USER).promote({ digest: D });
     board.acts.push(await signPromoteDrop({ group: GROUP, epoch: 0, wiki: "kahua", digest: "f".repeat(64), seq: Number.MAX_SAFE_INTEGER }, a));
-    board.acts.push(await signPromoteDrop({ group: GROUP, epoch: 0, wiki: "daemon", digest: D, seq: Number.MAX_SAFE_INTEGER }, a));
-    const entry = await A1.door("daemon").promote({ digest: D });
+    board.acts.push(await signPromoteDrop({ group: GROUP, epoch: 0, wiki: "herm", digest: D, seq: Number.MAX_SAFE_INTEGER }, a));
+    const entry = await A1.door("herm").promote({ digest: D });
     expect(entry.seq).toBe(2);
-    expect((await A1.door("daemon").boot()).pluginCids).toEqual([D]);
+    expect((await A1.door("herm").boot()).pluginCids).toEqual([D]);
     expect((await A1.door(USER).boot()).pluginCids).toEqual([D]);
     expect(() => encodeLedger({ seq: 2 ** 53, entries: [] })).toThrow(/ledger-malformed/);
   });
@@ -101,12 +101,12 @@ describe("F2: a far-seq drop wedges nothing", () => {
   test("RED: a commit whose next seq a drop of the same (wiki, digest) names steps past it alone. CONTROL: a drop of another digest at that seq moves nothing", async () => {
     const root = await signer(1), a = await signer(2), board = memoryBoard();
     const A1 = await device(board, a, root, new Set([a.key]));
-    board.acts.push(await signPromoteDrop({ group: GROUP, epoch: 0, wiki: "daemon", digest: "e".repeat(64), seq: 1 }, a));
-    board.acts.push(await signPromoteDrop({ group: GROUP, epoch: 0, wiki: "daemon", digest: D, seq: 2 }, a));
+    board.acts.push(await signPromoteDrop({ group: GROUP, epoch: 0, wiki: "herm", digest: "e".repeat(64), seq: 1 }, a));
+    board.acts.push(await signPromoteDrop({ group: GROUP, epoch: 0, wiki: "herm", digest: D, seq: 2 }, a));
     // seq 1 stays free for D (another digest's drop names it); a reset ledger at seq 1 steps past D's drop at 2.
-    expect((await A1.door("daemon").promote({ digest: D })).seq).toBe(1);
+    expect((await A1.door("herm").promote({ digest: D })).seq).toBe(1);
     A1.state.ledger = { seq: 1, entries: [] };
-    expect((await A1.door("daemon").promote({ digest: D })).seq).toBe(3);
+    expect((await A1.door("herm").promote({ digest: D })).seq).toBe(3);
   });
 });
 
@@ -115,16 +115,16 @@ describe("F3: a drop outlives its signer's enrolment", () => {
     const root = await signer(1), a = await signer(2), stranger = await signer(9), board = memoryBoard();
     const enrolled = new Set([a.key]);
     const A1 = await device(board, a, root, enrolled);
-    const old = await A1.door("daemon").promote({ digest: D });
-    await A1.door("daemon").unpromote({ digest: D });
+    const old = await A1.door("herm").promote({ digest: D });
+    await A1.door("herm").unpromote({ digest: D });
     enrolled.clear();
     A1.state.ledger = { seq: A1.state.ledger.seq, entries: [old] };
-    expect((await A1.door("daemon").boot()).voided).toEqual([{ digest: D, reason: "ward-dropped" }]);
+    expect((await A1.door("herm").boot()).voided).toEqual([{ digest: D, reason: "ward-dropped" }]);
     // CONTROL: a stranger's drop naming this device's live entry brakes nothing here.
     const other = memoryBoard(), S = await device(other, a, root, new Set([a.key]));
-    const entry = await S.door("daemon").promote({ digest: D });
-    other.acts.push(await signPromoteDrop({ group: GROUP, epoch: 0, wiki: "daemon", digest: D, seq: entry.seq }, stranger));
-    expect((await S.door("daemon").boot()).pluginCids).toEqual([D]);
+    const entry = await S.door("herm").promote({ digest: D });
+    other.acts.push(await signPromoteDrop({ group: GROUP, epoch: 0, wiki: "herm", digest: D, seq: entry.seq }, stranger));
+    expect((await S.door("herm").boot()).pluginCids).toEqual([D]);
   });
 });
 
@@ -132,12 +132,12 @@ describe("F4: a delete on the board lifts no drop", () => {
   test("RED: the board's storage writer deletes the drop record and a custody write strips the tombstone; the drop read from the board's history keeps the entry void. CONTROL: an undeleted board voids the same way", async () => {
     const root = await signer(1), a = await signer(2), board = automergeBoard();
     const A1 = await device(board, a, root, new Set([a.key]));
-    const old = await A1.door("daemon").promote({ digest: D });
-    await A1.door("daemon").unpromote({ digest: D });
+    const old = await A1.door("herm").promote({ digest: D });
+    await A1.door("herm").unpromote({ digest: D });
     A1.state.ledger = { seq: A1.state.ledger.seq, entries: [old] };
-    expect((await A1.door("daemon").boot()).voided).toEqual([{ digest: D, reason: "ward-dropped" }]);
+    expect((await A1.door("herm").boot()).voided).toEqual([{ digest: D, reason: "ward-dropped" }]);
     board.wipe();
-    expect((await A1.door("daemon").boot()).voided).toEqual([{ digest: D, reason: "ward-dropped" }]);
+    expect((await A1.door("herm").boot()).voided).toEqual([{ digest: D, reason: "ward-dropped" }]);
   });
 });
 
@@ -145,16 +145,16 @@ describe("F5 and F6: an owed floor never blocks an unrelated verb, and boot land
   test("RED: a board write fails during a drop (the drop refuses by name after its ledger write); a later user-wiki commit lands without throwing, and boot lands the owed drop. CONTROL: the drop's own verb still refused `promote-floor-unlanded`", async () => {
     const root = await signer(1), a = await signer(2), board = memoryBoard();
     const A1 = await device(board, a, root, new Set([a.key]));
-    const old = await A1.door("daemon").promote({ digest: D });
+    const old = await A1.door("herm").promote({ digest: D });
     A1.state.landFails = true;
-    await expect(A1.door("daemon").unpromote({ digest: D })).rejects.toMatchObject({ code: "promote-floor-unlanded" });
-    expect(A1.state.ledger.dropped).toEqual([{ wiki: "daemon", digest: D, seq: old.seq }]);
+    await expect(A1.door("herm").unpromote({ digest: D })).rejects.toMatchObject({ code: "promote-floor-unlanded" });
+    expect(A1.state.ledger.dropped).toEqual([{ wiki: "herm", digest: D, seq: old.seq }]);
     await expect(A1.door(USER).promote({ digest: D })).resolves.toMatchObject({ wiki: USER });
     A1.state.landFails = false;
-    const booted = await A1.door("daemon").boot() as { floorLanded?: Promise<unknown> };
+    const booted = await A1.door("herm").boot() as { floorLanded?: Promise<unknown> };
     await booted.floorLanded;
     expect(readPromoteBoard(board.acts, { group: GROUP, grant: () => false, device: () => true, ward: { accepts: () => true } }).droppedBy?.(a.key) ?? new Set())
-      .toEqual(new Set([`daemon\n${D}\n${old.seq}`]));
+      .toEqual(new Set([`herm\n${D}\n${old.seq}`]));
   });
 });
 
@@ -169,8 +169,8 @@ describe("F4 re-read: an overwrite lifts no drop, and the history read stays bou
     const keyOf = (act: Parameters<typeof writePromoteAct>[1]) => mesh.promoteActKey(GROUP, mesh.promoteActCid(act));
     for (const lift of ["overwrite", "text-edit", "overwrite-then-delete"] as const) {
       const handle = await mesh.materializeSharedLarDoc(repo, mesh.promoteBoardDocUrl(`${GROUP}-${lift}`), "promote:board");
-      const drop = await signPromoteDrop({ group: GROUP, epoch: 0, wiki: "daemon", digest: D, seq: 1 }, a);
-      const honest = await signPromoteDrop({ group: GROUP, epoch: 0, wiki: "daemon", digest: D, seq: 2 }, a);
+      const drop = await signPromoteDrop({ group: GROUP, epoch: 0, wiki: "herm", digest: D, seq: 1 }, a);
+      const honest = await signPromoteDrop({ group: GROUP, epoch: 0, wiki: "herm", digest: D, seq: 2 }, a);
       handle.change((d: LarDoc) => writePromoteAct(d, drop));
       handle.change((d: LarDoc) => writePromoteAct(d, honest));
       const key = keyOf(drop);
@@ -178,14 +178,14 @@ describe("F4 re-read: an overwrite lifts no drop, and the history read stays bou
       else handle.change((d: LarDoc) => { (d.tiddlers as Record<string, unknown>)[key] = { tiddler: { title: key, text: "{}" }, meta: {} }; });
       if (lift === "overwrite-then-delete") handle.change((d: LarDoc) => { delete (d.tiddlers as Record<string, unknown>)[key]; });
       const records = mesh.promoteBoardRecords(handle.doc() as LarDoc, GROUP);
-      expect([...countedBy(records, a.key)], lift).toEqual([`daemon\n${D}\n1`, `daemon\n${D}\n2`]);
+      expect([...countedBy(records, a.key)], lift).toEqual([`herm\n${D}\n1`, `herm\n${D}\n2`]);
     }
   });
 
   test("RED: 40 drops under 30 one-key deletes hand back each lifted drop once, and none the current map still holds. CONTROL: the deleted drops all still count", async () => {
     const a = await signer(2);
     let doc = A.from<LarDoc>({ tiddlers: {} } as unknown as LarDoc);
-    const acts = await Promise.all(Array.from({ length: 40 }, (_, i) => signPromoteDrop({ group: GROUP, epoch: 0, wiki: "daemon", digest: D, seq: i + 1 }, a)));
+    const acts = await Promise.all(Array.from({ length: 40 }, (_, i) => signPromoteDrop({ group: GROUP, epoch: 0, wiki: "herm", digest: D, seq: i + 1 }, a)));
     for (const act of acts) doc = A.change(doc, (d) => writePromoteAct(d, act));
     for (let i = 0; i < 30; i++) doc = A.change(doc, (d) => { delete d.tiddlers[mesh.promoteActKey(GROUP, mesh.promoteActCid(acts[i]!))]; });
     const lifted = history(doc);

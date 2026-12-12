@@ -9,12 +9,13 @@
  * Narrow residual, named: a hung reply of this device's own raise holds only the deferred run for the raise standing at the request.
  */
 import { promoteEdgeKey } from "@lararium/mesh/promote";
+import { HERM_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
 
-/** The (wiki, digest) edge a promote act names; a verb that names no wiki means the daemon wiki, as the door reads it. */
+/** The (wiki, digest) edge a promote act names; a verb that names no wiki means the herm wiki, as the door reads it. */
 export function promoteActEdge(args: Readonly<Record<string, unknown>>): string | undefined {
   const digest = args["digest"], wiki = args["wiki"];
   if (typeof digest !== "string" || !/^[0-9a-f]{64}$/i.test(digest)) return undefined;
-  return promoteEdgeKey(typeof wiki === "string" && wiki.trim() ? wiki : "daemon", digest.toLowerCase());
+  return promoteEdgeKey(typeof wiki === "string" && wiki.trim() ? wiki : HERM_WIKI_SLUG, digest.toLowerCase());
 }
 export const isPromoteAct = (act: string): boolean => /^(promote|kapae)-/.test(act);
 

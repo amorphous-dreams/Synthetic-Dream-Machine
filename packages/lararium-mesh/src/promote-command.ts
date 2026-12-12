@@ -1,4 +1,5 @@
 import { PromoteRefused, type PromoteWho } from "./promote.js";
+import { HERM_WIKI_SLUG } from "./wiki-recipe.js";
 import type { promotions } from "./promote-door.js";
 import type { promoteBoardDoor } from "./promote-board-door.js";
 
@@ -7,7 +8,7 @@ export type PromoteCommandDeps = { who: PromoteWho; promotionsFor: (wiki: string
 export type PromoteCommandRequest = { action: "list" | "prepare" | "commit" | "drop" | "orphan" | "raise" | "lower" | "flag"; wiki?: string; digest?: string; why?: string; decision?: string; ward?: unknown };
 
 export async function promoteCommand(request: PromoteCommandRequest, deps: PromoteCommandDeps) {
-  const { action } = request, wiki = request.wiki ?? "daemon";
+  const { action } = request, wiki = request.wiki ?? HERM_WIKI_SLUG;
   if (!["list", "prepare", "commit", "drop", "orphan", "raise", "lower", "flag"].includes(action)) throw new PromoteRefused("promote-action-unknown", "unknown action");
   if (action === "list") return deps.promotionsFor(wiki).list();
   const { digest, why } = request;
