@@ -8,7 +8,7 @@
  * `unnamed`. A narrow reading proves nothing: the binding-mint instrument read zero over 79 orphan maps, so this
  * census reads every reference kind it can see, and names the documents it could not open rather than guessing.
  *
- * ── THE CLASSES (stable-house#/crud) ────────────────────────────────────────────────────────────
+ * ── THE DOCUMENT CLASSES ────────────────────────────────────────────────────────────
  *   current        a live name reaches it: named by the composition, or by a document a live name reaches
  *   duplicate      an island store's copy of a document the root store also holds
  *   orphan         no live name reaches it (unnamed, or named only by documents no live name reaches)
