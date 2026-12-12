@@ -1,17 +1,20 @@
 /**
- * e2e/sealed-roll-before-session — a removal roll that reaches the daemon island of a founder that dials no Nexus reads
- * under the vessel's own chain at its place, and never settles a founding as unfounded (the collided cold read's H1,
- * cold-t2/blind.md: no chain, no reading).
+ * e2e/sealed-roll-before-session — a removal roll that reaches the daemon island of a founder that dials no Nexus takes no
+ * reading until the vessel's own chain stands at its place, and then finds no founding to roll: the founder's face bags rest
+ * clear (cold-t2/blind.md H1: no chain, no reading).
+ *
+ * THE LAW IT READS. The seal narrows to custody (lar:///ha.ka.ba/lararium/mesh/sealed-store#/owed, "R1 overruled (operator,
+ * 2026-11-28)": "every wiki content store, every face's bag, every device slot and every floor document rests clear in the
+ * replica home"), so no face bag founds a content key and "a bag no key ever served owes no roll, and settles"
+ * (sealed-store#/what-the-code-holds, the roll's subscription). The holder reads `unknown-bag` while no chain stands (the
+ * roll comes again) and `bag-unfounded` once one does.
  *
  * THE STAND. A founds its hearth and a Nexus key; B lands A's fleet-join answer. A (the face's root holder) raises a
  * shadow over B's device on the face's fleet board. A's fold sets off its seat settler, which drives the daemon
- * island's `seat-duties` with no session call behind it. The founder dials no Nexus, yet its worn face stands at its
- * own place: the place session seals the face's bags from boot, so the island's holder reads under the vessel's own
- * chain there (a chain stands, so H1's no-chain hazard cannot arise; the holder's unit suite proves `unknown-bag` where
- * none stands).
+ * island's `seat-duties` with no session call behind it.
  *
- *   R1 — A's island answers the roll: each founding A holds rolls to a successor (a mint that reads `mint-failed` stays
- *        owed and rolls when the roll comes again), and the settler marks no raise answered before a roll reads `rolled`
+ *   R1 — A's island answers the roll: once its chain stands, each bag the scope reaches reads `bag-unfounded`; no founding
+ *        rolls or fails a mint (none stands), and the settler marks no raise answered before the holder first reads
  *
  * The suite runs only in a STAGED target.
  */
@@ -36,29 +39,24 @@ beforeAll(async () => {
 afterAll(async () => { await pair?.stop(); });
 
 describe.runIf(staged)("a removal roll at a founder that dials no Nexus", () => {
-  test("R1 — A's island answers the roll under its own chain at its place: every founding the roll reaches rolls, and no raise marks answered before one rolls", async () => {
+  test("R1 — A's island answers the roll once its chain stands at its place: no face bag holds a founding, so none rolls, and no raise marks answered before the holder reads", async () => {
     expect(kapae?.code, `${kapae?.stdout}\n${kapae?.stderr}`).toBe(0);
     const lines = (): string[] => pair!.A.bootLog().split("\n");
     const reports = (): string[] => lines().filter((l) => l.includes("[daemon] content-key roll:"));
-    // A seat roll names no session, so a mint it asks may read `mint-failed` and stay owed (the roll comes again); each
-    // founding that failed so rolls before the wait ends, or reads `not-owed` once a successor stands.
-    const foundings = (seen: readonly string[], re: RegExp): Set<string> => new Set(seen.filter((l) => re.test(l)).map((l) => /founding (\S+)/.exec(l)?.[1] ?? ""));
-    const unsettled = (seen: readonly string[]): string[] => {
-      const settled = new Set([...foundings(seen, /: rolled /), ...foundings(seen, /: not-owed /)]);
-      return [...foundings(seen, /: mint-failed /)].filter((f) => !settled.has(f));
-    };
-    // The wait COUNTS looks, never compares a clock: the roll comes again until a founding rolls and none stays failed.
-    const done = (seen: readonly string[]): boolean => seen.some((l) => /: rolled /.test(l)) && unsettled(seen).length === 0;
-    for (let look = 0; !done(reports()) && look < 240; look++) await new Promise((r) => setTimeout(r, 500));
+    // The wait COUNTS looks, never compares a clock: the roll comes again until the holder reads under a chain.
+    const read = (seen: readonly string[]): boolean => seen.some((l) => /: bag-unfounded /.test(l));
+    for (let look = 0; !read(reports()) && look < 240; look++) await new Promise((r) => setTimeout(r, 500));
     const seen = reports();
     process.stderr.write(`roll reports:\n  ${seen.join("\n  ")}\nseat lines:\n  ${lines().filter((l) => l.includes("[edge-seats]")).slice(-8).join("\n  ")}\n`);
     expect(seen.length, pair!.A.bootLog().slice(-3000)).toBeGreaterThan(0);
-    expect(seen.filter((l) => /: rolled founding \S+ → version /.test(l)).length, seen.join("\n")).toBeGreaterThan(0);
-    expect(unsettled(seen), seen.join("\n")).toEqual([]);
-    // No raise reads answered ahead of its successor: every settle that marked one stands after the first `rolled`.
+    // POSITIVE: the holder read under the chain and found the bag unfounded (a face bag rests clear: no key ever served it).
+    expect(seen.filter((l) => /: bag-unfounded /.test(l)).length, seen.join("\n")).toBeGreaterThan(0);
+    // No founding stands, so nothing rolls and no mint fails.
+    expect(seen.filter((l) => /: (rolled|mint-failed|no-head-held) /.test(l)), seen.join("\n")).toEqual([]);
+    // No raise reads answered ahead of the holder's first reading under a chain.
     const all = lines();
-    const firstRolled = all.findIndex((l) => l.includes("[daemon] content-key roll: rolled "));
+    const firstRead = all.findIndex((l) => l.includes("[daemon] content-key roll: bag-unfounded "));
     const marks = all.map((l, i) => [l, i] as const).filter(([l]) => /\[edge-seats\] settled on a fold: .*?\b([1-9]\d*) marked/.test(l));
-    expect(marks.filter(([, i]) => i < firstRolled).map(([l]) => l)).toEqual([]);
+    expect(marks.filter(([, i]) => i < firstRead).map(([l]) => l)).toEqual([]);
   }, 180_000);
 });
