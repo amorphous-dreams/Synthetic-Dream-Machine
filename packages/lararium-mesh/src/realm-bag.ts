@@ -93,17 +93,16 @@ export function readRealmStanding(text: string | null | undefined): ReadonlyMap<
   return out;
 }
 
-/**
- * The doc url a realm's STANDING registration names for `bagUri`, read off a vessel's OWN catalog: the realm id the
- * vessel stands in, its pinned realm-doc pointer (a realm the vessel left reads none), and the standing verdict the
- * vessel's own plane folded. Null where the vessel stands in no realm, holds no verdict, or no registration stands for
- * the bag. A reader that wants the live system documents asks the Kahu predicate first: this names a url, never a reach.
- */
+/** Read a bag's standing registration from the vessel's pinned realm planes. */
 export function realmStandingDocUrl(catalog: LarDoc | undefined | null, bagUri: string): string | null {
-  const realmId = tiddlerText(ownEntry(catalog?.tiddlers, REALM_ID_TIDDLER));
-  if (!realmId) return null;
-  if (tiddlerText(ownEntry(catalog?.tiddlers, realmDocPointer(realmId))) !== realmDocUrl(realmId)) return null;
-  return readRealmStanding(tiddlerText(ownEntry(catalog?.tiddlers, realmStandingPointer(realmId)))).get(bagUri)?.docUrl ?? null;
+  for (const [title, record] of Object.entries(catalog?.tiddlers ?? {})) {
+    if (!title.startsWith(`${REALM_DOC_URI}/standing/`)) continue;
+    const registration = readRealmStanding(tiddlerText(record)).get(bagUri);
+    if (!registration || title !== realmStandingPointer(registration.realmId)) continue;
+    if (tiddlerText(ownEntry(catalog?.tiddlers, realmDocPointer(registration.realmId))) !== realmDocUrl(registration.realmId)) continue;
+    return registration.docUrl;
+  }
+  return null;
 }
 
 /** The signing / content domain of a realm-bag registration — minted in the registry (`domains.ts`). */

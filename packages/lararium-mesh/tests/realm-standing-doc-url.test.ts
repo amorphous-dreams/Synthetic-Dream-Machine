@@ -24,9 +24,16 @@ describe("realmStandingDocUrl", () => {
   test("names the doc a standing registration keeps for a bag the realm carries", () => {
     expect(realmStandingDocUrl(catalog(), LARES_DOC_URI)).toBe("automerge:lares-live");
   });
-  test("CONTROLS: a bag no registration keeps, a vessel with no realm id, no pinned realm doc, no verdict, and no catalog read none", () => {
+  test("a second pinned realm answers when the first does not carry the bag", () => {
+    const doc = catalog();
+    const other = "ef".repeat(32);
+    doc.tiddlers[realmDocPointer(other)] = storedLarRecord(realmDocPointer(other), { text: realmDocUrl(other) }, "test") as never;
+    doc.tiddlers[realmStandingPointer(other)] = storedLarRecord(realmStandingPointer(other), { text: JSON.stringify([{ ...rec(LARARIUM_DOC_URI, "automerge:other"), realmId: other }]) }, "test") as never;
+    expect(realmStandingDocUrl(doc, LARARIUM_DOC_URI)).toBe("automerge:other");
+  });
+  test("CONTROLS: a bag no registration keeps, no pinned realm doc, no verdict, and no catalog read none", () => {
     expect(realmStandingDocUrl(catalog(), LARARIUM_DOC_URI)).toBeNull();
-    expect(realmStandingDocUrl(catalog({ id: false }), LARES_DOC_URI)).toBeNull();
+    expect(realmStandingDocUrl(catalog({ id: false }), LARES_DOC_URI)).toBe("automerge:lares-live");
     expect(realmStandingDocUrl(catalog({ pin: false }), LARES_DOC_URI)).toBeNull();
     expect(realmStandingDocUrl(catalog({ standing: false }), LARES_DOC_URI)).toBeNull();
     expect(realmStandingDocUrl(undefined, LARES_DOC_URI)).toBeNull();
