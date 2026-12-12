@@ -45,6 +45,12 @@ import { listPersonaRoots } from "./node-vessel-identity.js";
 import { heldSeatKey } from "./seat-key-store.js";
 import { admitBundleHolds, readKeptAdmitBundle } from "./admit-bundle.js";
 import { listAnchoredPersonas, loadIdentityAnchors } from "./identity-anchors.js";
+import { readFaceJoinRecord } from "./fleet-join-custody.js";
+import { nodeFaceTarget } from "./node-face-presentation.js";
+import { readFaceScope } from "@lararium/mesh/face-proof-subjects";
+import { heldNexusRoot } from "@lararium/mesh/held-nexus-root";
+import { makeMultiSigQuorumVerifier } from "@lararium/mesh/kapae-antigen";
+import { presentedAdmitReader } from "@lararium/mesh/face-gate-door";
 
 /** A refusal the CLI renders as a clean message. Nothing was written when one is thrown. */
 export class CarriedCharterError extends Error {}
@@ -336,13 +342,24 @@ export async function contractedInto(sealHome: string, aid: string): Promise<boo
   if (!bundle || !home || !(await admitBundleHolds(bundle, readNexusDoc(home)))) return false;
   if (reading?.consented && consent && bundle.admit.nym.toLowerCase() === consent.nym) return true;
   if (!bundle.opening) return false;
-  // A fleet joinee holds the same human's face, not its root or a new consent. Reuse the dial's complete
-  // joined-face proof, including the held key and the admit, rather than treating an imported admit as a join.
-  const { composeFaceTarget } = await import("./dial-presentation.js");
+  // Read the landed join and its held key directly. A realm refresh must never compose a dial.
+  const root = heldNexusRoot({ nexus: aid, charter: readNexusDoc(home), denyBoard: [], antigen: [], antigenVerifier: makeMultiSigQuorumVerifier() });
+  if ("absent" in root) return false;
+  const admit = await presentedAdmitReader(() => root).read({ admit: bundle.admit, lineage: bundle.lineage });
+  if ("refusal" in admit) return false;
+  const line = readKeyLine(sealHome, aid);
   for (const face of await listAnchoredPersonas()) {
     const personaGroup = (await loadIdentityAnchors(face))?.personaGroupId;
-    const target = await composeFaceTarget({ sealHome, pin: bundle.opening.carriage.gatePin, personaGroup });
-    if ("target" in target) return true;
+    if (!personaGroup) continue;
+    const record = await readFaceJoinRecord(personaGroup);
+    if (!record) continue;
+    const scopes = new Map();
+    for (const certificate of record.certificates) {
+      const scope = readFaceScope((certificate as { scope?: unknown }).scope);
+      if ("read" in scope && scope.read.nexus === aid && admittedKeyOf({ nexus: aid, key: scope.read.faceKey, carried: line }) === bundle.admit.nym.toLowerCase()) scopes.set(scope.read.faceKey, scope.read);
+    }
+    if (scopes.size !== 1) continue;
+    if ("target" in await nodeFaceTarget({ personaGroup, scope: [...scopes.values()][0], admit })) return true;
   }
   return false;
 }

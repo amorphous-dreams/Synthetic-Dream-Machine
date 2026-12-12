@@ -46,6 +46,7 @@ import { heldCharter } from "../../lararium-mesh/tests/charter-fixture.js";
 import { admitBundlePathFor } from "../src/admit-bundle.js";
 import { contractedInto } from "../src/carried-set.js";
 import { composeDialPresentation } from "../src/dial-presentation.js";
+import * as dialPresentation from "../src/dial-presentation.js";
 import { storeFaceProofKey } from "../src/face-key-custody.js";
 import { faceDeviceBook } from "../src/face-device-book.js";
 import { faceGateServer, gateSessionRegistry } from "../src/face-gate-server.js";
@@ -213,7 +214,11 @@ async function until(check: () => boolean, ms: number, what: string): Promise<vo
 describe("an own-fleet joinee composes its dial", () => {
   test("a joined face stands its realm without a new consent; an admit alone does not", async () => {
     const j = await standJoinee();
-    expect(await contractedInto(j.sealHome, j.aid)).toBe(true);
+    const dial = vi.spyOn(dialPresentation, "composeFaceTarget").mockImplementation(() => new Promise(() => {}));
+    try {
+      expect(await contractedInto(j.sealHome, j.aid)).toBe(true);
+      expect(dial).not.toHaveBeenCalled();
+    } finally { dial.mockRestore(); }
   });
 
   test("an imported admit without a fleet join does not stand the realm", async () => {
