@@ -240,7 +240,7 @@ Promote enacts the face intent-plane law a second time (<<~ loulou uri=`lar:///h
 * ''Code lifts as inert data.'' Any item may ride the stage, code included, as data the island never runs.
 * ''Each device's own hand promotes.'' A person on a device promotes one digest into that device's local preload set, which never syncs. A digest that no longer matches the item voids the promotion. The island takes it the way TW5 imports a plugin and reloads: one reload per island.
 * ''The floor until then.'' The lift refuses `module-type` and executable types today. That refusal BURNS when promote lands (the alpha line keeps no back-compat).
-* ''The code class.'' `module-type`; the executable types; `$:/tags/StartupAction*`; RawMarkup (on the save path alone); the fields the tw5-module gate reads (a `stack` naming `tw5-module`, beside `source-sha256`).
+* ''The code class.'' `module-type`; the executable types; RawMarkup (on the save path alone); the fields the tw5-module gate reads (a `stack` naming `tw5-module`, beside `source-sha256`). A `$:/tags/StartupAction*` record rides outside the class: it runs natively (below). In a warded wiki (the daemon wiki, the kahua stage) the boot's wave zero holds a module or plugin record back as data, so the gate below holds in code (operator ruling 2026-12-11: keep the module gate; StartupActions stay native).
 * ''The module gate reads genesis and the promoted set alone.'' The gate that defines tw5 modules reads genesis-sourced tiddlers and the device's own preloaded set, never the composite, so no stage or wiki layer seeds a module (the promote lane builds it).
 * ''StartupAction runs natively.'' Every island runs startup actions as TiddlyWiki runs them: wave zero hands the wiki's records to the boot store, so their startup actions run once at the engine's boot pass beside the floor plugins' own, and a startup record that reached the wiki after boot (a record landed by a later wave, any layer, with or without `kahua-cid`, or a floor plugin's shadow laid after boot) runs once the seed stands. The daemon island and the kahua stage run them too (2026-11-26: the operator's "a user's own wiki keeps full caps" stands whole again; early alpha holds no backwards compatibility). A seat's startup record lands natively; a guard for later stands open. The code: the seed pass in `island-recipe.ts` (`mountIslandShore`).
 
@@ -381,6 +381,6 @@ Two research spirits read in parallel: Naʻau-Scout through neuroscience, Manaʻ
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;-uYJIiTrjt4yDyZcltGmKgc8GKGExbxQqpXzujO5mWU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;g95fP37lpMXDAuPU0FByBf0Vsy71uuV_EmjHwijXLyk`>>
 
 <<^ code=`&#x0004;` to=`?`>>
