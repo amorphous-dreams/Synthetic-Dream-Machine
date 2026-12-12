@@ -101,7 +101,9 @@ export function realmStandingDocUrl(catalog: LarDoc | undefined | null, bagUri: 
   for (const [title, record] of entries) {
     if (!title.startsWith(`${REALM_DOC_URI}/standing/`)) continue;
     const registration = readRealmStanding(tiddlerText(record)).get(bagUri);
-    if (!registration || CABAL_REALM_RE.test(registration.realmId) || title !== realmStandingPointer(registration.realmId)) continue;
+    // The Kahu realm mounts house canon, and the vessel's own realm id names it, so that realm answers whatever its kind; any
+    // other cabal realm answers only a verb that names it (cabal-realm #/many-realms).
+    if (!registration || (registration.realmId !== primary && CABAL_REALM_RE.test(registration.realmId)) || title !== realmStandingPointer(registration.realmId)) continue;
     if (tiddlerText(ownEntry(catalog?.tiddlers, realmDocPointer(registration.realmId))) !== realmDocUrl(registration.realmId)) continue;
     return registration.docUrl;
   }
