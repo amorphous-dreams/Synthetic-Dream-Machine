@@ -112,8 +112,8 @@ async function custodyReading(): Promise<Record<string, unknown>> {
   throw new Error("the custody door never answered a status frame");
 }
 
-/** A recipe read of the witness carrier, as the vessel answers it right now. */
-const readCarrier = (): Promise<CliResult> => cli(PLAIN, ["get", `title=${URI}`, ...WIKI, "mu=!0", "json=true"]);
+/** A recipe read of the witness carrier, as the vessel answers it right now: `meme=true` seats the carrier lens (meme.canonicalHash), `mu=!0` the machine answer. */
+const readCarrier = (): Promise<CliResult> => cli(PLAIN, ["get", `title=${URI}`, ...WIKI, "meme=true", "mu=!0", "json=true"]);
 
 /**
  * This suite's rite: the Stable founding act, whose root split (every founding splits each face's root, operator ruling 2026-12-11)
