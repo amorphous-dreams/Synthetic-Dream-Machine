@@ -52,7 +52,7 @@ import {
   parseAdmitCarriage, toAdmitCarriage, readBrowserCustodyPasskeys, readFaceCustodyPasskeys, browserWardSign,
   browserFleetRootDoor, openBrowserSecretHome, browserSeatGrant, browserSeatRequest, browserSeatGrantLand, browserJoinedFaces,
   browserFleetJoinRequest, browserFleetJoinLand, browserFleetJoinSettle, browserFleetJoinAbandon, BrowserFleetJoinRefused,
-  standVesselHouse, sessionLifetimeLock, VesselSessionRefused, readBrowserVesselFaces, readFaceIndexEntries, faceGroupDigest, wardAskWords, dialBrowserKeeper, isKeeperRoute, keeperSeatOf, FLOOR_ACCEPT_ACT, VAULT_REKEY_ACT, type WardRoute, type HandPass, type KeeperSeat, type KeeperRoute,
+  standVesselHouse, sessionLifetimeLock, VesselSessionRefused, readBrowserVesselFaces, readFaceIndexEntries, faceGroupDigest, wardAskWords, dialBrowserKeeper, isKeeperRoute, keeperSeatOf, FLOOR_ACCEPT_ACT, VAULT_REKEY_ACT, type WardRoute, type HandPass, type KeeperSeat, type KeeperRoute, type BrowserKeeperClient,
   type BrowserVesselResult, type ProjectionSurfaceFrame, type CustodyAnswer, type CustodyAsk, type HouseAsk, type PageLife, type VesselHouse, type VesselSession, type LockHost, type WardAskKind,
 } from "@lararium/browser";
 import { didFromVerifyingKey } from "@lararium/mesh/lar-did";
@@ -367,6 +367,9 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     const end = result.connectionState.subscribe(ofThisLight((connection) => { waits.moved(); for (const c of conns.values()) if (wearsLitFace(c)) statusTo(c, { connection }); }));
     if (lightNow === mine) endConnection = end;
     else end();
+    // THE BOOT'S ONE-SHOT ASKS RIDE ONE LIGHT: a landed join's admit and a founding ask each act once, so a later light (a wear's
+    // recompose) composes on the faces the store now holds and joins or founds nothing again.
+    if (admit || b.foundFace) { const { admitCarriage: _admit, foundFace: _found, ...rest } = b; firstBoot = rest; }
     // A landed fleet join leaves its pending line once the vessel stands on its admit.
     if (admit) void browserFleetJoinSettle().catch((err: unknown) => console.warn("[vessel] the landed fleet join did not settle:", err));
     return result;
@@ -382,6 +385,24 @@ export function standVesselHost(env: VesselHostEnv = {}) {
    * ceremony: it opens no key. No shore flush stands in the browser yet, and no saves stay held in memory past a recompose here.
    */
   let wearing: Promise<unknown> | null = null;
+  /** The keeper this host dialed for its store; null where the page seats none. */
+  let keeperClient: BrowserKeeperClient | null = null;
+  /**
+   * THE FACE A HELLO WEARS where its tab names none and the store holds several (node's dial, `pulama-seat.ts`): the face last
+   * worn on this device, as the keeper's open answered it (`KeeperMirror.worn`, the keeper's device-local worn home), where the
+   * store still holds that face; else the lowest face the index holds. A remembered face never refuses the hello.
+   */
+  const rememberedFace = async (faces: readonly string[]): Promise<string | null> => {
+    const digests = await indexDigests();
+    const byDigest = new Map(await Promise.all(faces.map(async (f) => [await faceGroupDigest(f), f] as const)));
+    if (keeperClient) await keeperClient.opened;
+    const worn = keeperClient?.mirror().worn;
+    const at = worn !== undefined ? digests[worn] : undefined;
+    const kept = at ? byDigest.get(at) : undefined;
+    if (kept !== undefined) { console.log(`[vessel] the keeper remembers h${String(worn)} worn on this device; the hello wears it`); return kept; }
+    for (const d of digests) { const f = d !== null ? byDigest.get(d) : undefined; if (f !== undefined) return f; }
+    return faces[0] ?? null;
+  };
   const wearOf = async (ordinal: number, yes: boolean): Promise<FaceTurnAnswer<never>> => {
     if (wearing) throw new ConsoleRefused("wear-in-flight", "a wear lights the vessel already: end it with `vessel end wear`, or wait for its answer");
     const h = house ? await house.catch(() => null) : null;
@@ -416,6 +437,15 @@ export function standVesselHost(env: VesselHostEnv = {}) {
           return { standing: h!.floor(), refused: err instanceof Error ? err.message : String(err) };
         } finally { wearWait = null; waits.moved(); }
       },
+      // THE KEEPER KEEPS THE WORN FACE (`face.worn`, which its device-local worn home writes), and every tab keeps it as its
+      // own selection (`status{face}`), so a reload, a fresh tab or a restarted keeper wears it again.
+      tellWorn: async (o) => {
+        const group = litAt.get(o);
+        if (group !== undefined) for (const conn of conns.values()) if (conn.session?.admission === "admitted") statusTo(conn, { face: group });
+        const door = await keeperSeatOf(idbName)?.session();
+        if (!door) throw Object.assign(new Error("no keeper session stands to keep the worn face"), { reading: "pulama-session-dropped" });
+        return door.ask("face.worn", { ordinal: o });
+      },
       heldSaves: () => null,
       standing: () => h?.floor() ?? "floor",
       onLog: (line) => console.log(`[vessel] ${line}`),
@@ -431,7 +461,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
     idbName = b.idbName;
     // THE KEEPER SEATS FIRST: this worker's life mints here, where it stands its house, and the keeper names it as holding the
     // store; every custody door on this thread then reaches the keeper's keys.
-    house = (env.keeper ? env.keeper.then((port) => { dialBrowserKeeper({ idbName: b.idbName, port }); }) : Promise.resolve()).then(() => standVesselHouse<BrowserVesselResult>({
+    house = (env.keeper ? env.keeper.then((port) => { keeperClient = dialBrowserKeeper({ idbName: b.idbName, port }); }) : Promise.resolve()).then(() => standVesselHouse<BrowserVesselResult>({
       idbName: b.idbName,
       ...(env.locks !== undefined ? { locks: env.locks } : {}),
       light,
@@ -583,8 +613,7 @@ export function standVesselHost(env: VesselHostEnv = {}) {
         let face: string | null = typeof msg.face === "string" && msg.face.length > 0 ? msg.face : null;
         if (face === null) {
           const faces = await readBrowserVesselFaces(idbName);
-          if (faces.length > 1) { post({ t: "ended", why: "this browser holds several faces; the tab names the one it wears", stage: "open", refusal: "face-not-named" }); return; }
-          face = faces[0] ?? null;
+          face = faces.length > 1 ? await rememberedFace(faces) : faces[0] ?? null;
         }
         try { s = h.open({ tabId: msg.tabSession, face, ...(msg.resume ? { resume: msg.resume } : {}) }); } catch (err) {
           if (err instanceof VesselSessionRefused && err.refusal !== "stale-owner-epoch" && err.refusal !== "unknown-session") {
