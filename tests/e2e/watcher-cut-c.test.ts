@@ -119,7 +119,6 @@ function spawnWatch(): WatchProc {
     [
       CLI_BIN, "ingest", "watch=true",
       `source=${SRC}`, `to=${LARES_URI}`, "apply=true",
-      "debounce=150",
     ],
     { cwd: REPO_ROOT, env: { ...process.env, LAR_ROOT: lar.root, LAR_PORT: String(lar.port) } },
   );
@@ -180,10 +179,10 @@ describe.skipIf(!stagedTarget || seatLaunched)("watcher Cut C — the disk peer 
   test("live + coalesce — backend self-test fires; rapid edits drain to ONE wave", async () => {
     const w = spawnWatch();
     try {
-      await w.waitFor(/backend live/);          // cookie echoed on ext4 — fails closed if dead
+      await w.waitFor(/the backend echoed our cookie/);   // the cookie echoes on ext4; a dead backend never prints it
       await w.waitFor(/watching/);
 
-      // Five rapid edits inside the debounce window → one coalesced wave.
+      // Five rapid edits in one burst → one folded wave (no timer paces a wave; a burst folds into one).
       //
       // THE CARRIER SPEAKS MEMETIC-WIKITEXT, where bold reads `''…''` and never `**…**`. Hunting the
       // markdown form matched nothing, so all five "edits" wrote byte-identical content: the watcher
