@@ -673,8 +673,10 @@ run_open_relation() {
 
   # THE ASSERTION THIS SCENARIO EXISTS FOR. A flip is not an admission and not a revocation: B stands
   # exactly where she stood, and the phase reads the relation rather than the posture.
+  # A's board refolds B as her carriage re-syncs after the bounce; each line either vessel prints asks the board again.
   step "B remains on the members board, and the phase stays SEED"
-  if $COMPOSE exec -T lararium-a $LARES nexus members list=true 2>&1 | grep -qi "$NYM" \
+  b_on_board() { $COMPOSE exec -T lararium-a $LARES nexus members list=true 2>&1 | grep -qi "$NYM"; }
+  if held_until lararium-a lararium-b -- b_on_board \
      && $COMPOSE exec -T lararium-a $LARES nexus seal show json=true 2>&1 | grep -q '"phase":{"phase":"seed"'; then ok
   else bad "opening the posture moved the membership or the phase"; fi
 
