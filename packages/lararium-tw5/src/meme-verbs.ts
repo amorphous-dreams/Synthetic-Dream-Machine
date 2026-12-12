@@ -48,6 +48,7 @@
  * Meme: lar:///ha.ka.ba/lararium/tw5/meme-verbs
  */
 
+import { ownEntry } from "@lararium/mesh/stored-value";
 import { wearOf } from "@lararium/mesh/repo-wear";
 import { withheldFromDoor, doorWithheldReason } from "./stay-home.js";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
@@ -243,7 +244,7 @@ export function memeVerbOptions(
   async function realmStanding(bag: string): Promise<{ realmId: string; bags: ReadonlyMap<string, import("@lararium/mesh/realm-bag").RealmBagRegistration> } | null> {
     if (!catalog) return null;
     const doc = (await catalog.handle()).doc();
-    const primary = tiddlerText(doc?.tiddlers[REALM_ID_TIDDLER]);
+    const primary = tiddlerText(ownEntry(doc?.tiddlers, REALM_ID_TIDDLER));
     const entries = Object.entries(doc?.tiddlers ?? {}).sort(([a], [b]) =>
       a === realmStandingPointer(primary ?? "") ? -1 : b === realmStandingPointer(primary ?? "") ? 1 : a < b ? -1 : a > b ? 1 : 0);
     for (const [title, record] of entries) {
