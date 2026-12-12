@@ -21,7 +21,8 @@ async function world() {
   const other = await materializeSharedLarDoc(repo, otherUrl, "t:other");
   canon.change((d: LarDoc) => { (d.tiddlers as Record<string, unknown>)["rites/a"] = storedLarRecord("rites/a", { text: "exports.startup = function(){}", "module-type": "startup", type: "application/javascript" }, "t"); });
   working.change((d: LarDoc) => { (d.tiddlers as Record<string, unknown>)["notes/b"] = storedLarRecord("notes/b", { text: "words", type: "text/vnd.tiddlywiki" }, "t"); });
-  working.change((d: LarDoc) => { (d.tiddlers as Record<string, unknown>)["rites/act"] = storedLarRecord("rites/act", { text: "<$action-setfield $tiddler=\"x\" text=\"y\"/>", tags: ["$:/tags/StartupAction", "a spaced tag"] }, "t"); });
+  // The store carries a list field as an array, so the record stands typed past storedLarRecord's string fields.
+  working.change((d: LarDoc) => { (d.tiddlers as Record<string, unknown>)["rites/act"] = storedLarRecord("rites/act", { text: "<$action-setfield $tiddler=\"x\" text=\"y\"/>", tags: ["$:/tags/StartupAction", "a spaced tag"] } as unknown as Record<string, string>, "t"); });
   other.change((d: LarDoc) => { (d.tiddlers as Record<string, unknown>)["rites/foreign"] = storedLarRecord("rites/foreign", { text: "x", "module-type": "startup" }, "t"); });
   const catalog = { tiddlers: {
     [wikiBagUri("garden")]: storedLarRecord(wikiBagUri("garden"), { text: canonUrl }, "t"),

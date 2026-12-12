@@ -52,7 +52,7 @@ function providers() {
   return { log, doors: { lit: async (f: string) => { log.push(`lit ${f}`); }, drop: async (f: string, why: string) => { log.push(`drop ${f} ${why}`); } } };
 }
 /** A tab's ceremony: it answers each ask with its route and keeps every ask it heard, face and all. */
-function tab(route: typeof PASS_A | null) {
+function tab(route: typeof PASS_A | typeof PASS_B | null) {
   const asked: HouseAsk[] = [];
   return { asked, ask: (q: HouseAsk) => { asked.push(q); return Promise.resolve(route); } };
 }
