@@ -215,7 +215,11 @@ describe.skipIf(gaps.length > 0)("★ each vessel keeps its own lares book and a
     expect(existsSync(join(B!.root, "bags/lares", `${PATH}.mem`))).toBe(false);
   });
 
-  test("⑧ A's lares record stays whole while B, holding no board source yet, draws kahu-reach on lares", async () => {
+  // B's face is the one human's face, lit on B's own vessel: a household face edits an existing canon bag (engine.record.puts
+  // `seat-canon-reach`; face.mount.wears: "every face of the one human seats in every household realm by default"), so the
+  // Kahu reach gate clears the MOVE. B's board names no Kahu realm registration yet, so no live `lares` document stands on B:
+  // the promotion refuses closed at the destination, by name, and moves nothing.
+  test("⑧ A's lares record stays whole while B, holding no live lares document yet, refuses the promotion at its destination", async () => {
     const f = join(B!.root, "npc-b-gate.mem");
     writeFileSync(f, meme(["a", "b"]));
     const ld = await B!.cli(["lar:///carriage.bag.loads", `source-uri=${f}`, `to=${WORKING_LARES}`, "yes=true", "json=true"]);
@@ -223,7 +227,7 @@ describe.skipIf(gaps.length > 0)("★ each vessel keeps its own lares book and a
     const titles = ((ld.json?.["data"] as { titles?: string[] } | undefined)?.titles ?? []);
     const root = titles.find((t) => !titles.some((c) => c !== t && (t.startsWith(`${c}#`) || t.startsWith(`${c}/`)))) ?? titles[0]!;
     const mv = await B!.cli(["lar:///carriage.bag.moves", `title=${root}`, `from=${WORKING_LARES}`, `to=${LARES_BAG}`, "yes=true", "json=true"]);
-    expect(JSON.stringify(mv.json), "a missing source refuses closed, by name").toContain("kahu-reach");
+    expect(JSON.stringify(mv.json), "a missing live document refuses closed, by name").toContain(`destination bag \\"${LARES_BAG}\\" unreachable`);
     const a = await A!.cli(["get", `title=${URI}`, ...LAYER, "meme=true", "mu=!0", "json=true"]);
     const aText = String((((a.json?.["data"] as Record<string, unknown> | undefined)?.["meme"]) as Record<string, unknown> | undefined)?.["text"] ?? "");
     expect(aText).toContain("<<~ ahu slot=`#/a`>>");
@@ -232,7 +236,7 @@ describe.skipIf(gaps.length > 0)("★ each vessel keeps its own lares book and a
 
   // OWED ENTRY (`w26-floor-lane` #/owed, "a sibling device of a seat-holding face"): B is a joined sibling device of the
   // Kahu's own face, so by law its reach follows the face's counted admission once the charter's board reads on B. Today B
-  // composes no board source and reads as a stranger, so the gate draws `kahu-reach` and this expectation fails. It turns
+  // composes no board source, so no live lares document stands on B and the promotion refuses `unreachable` at its destination. It turns
   // RED the day the entry lands: whoever lands it flips `test.fails` to `test`.
   test.fails("⑧ OWED sibling-device entry: B promotes its own local edit into lares; A's lares book keeps A's record", async () => {
     // W24/W27 owns the same-face BOOK crossing. A and B each promote within their own live system document.
