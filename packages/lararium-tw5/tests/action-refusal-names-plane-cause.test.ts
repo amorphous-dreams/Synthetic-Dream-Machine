@@ -46,6 +46,7 @@ async function refusalOf(repo: Repo, to = TO, slotDocUrl?: () => Promise<string 
 describe("a destination no plane reaches", () => {
   test("RED: a plane whose document never arrived names that in the refusal", async () => {
     const message = await refusalOf(repoOf([CATALOG_URL]));
+    expect(message, "the door refuses by the canon word (engine.record.puts#/refuses)").toMatch(/^wiki-unreached: /);
     expect(message).toContain(`destination bag "${TO}" unreachable`);
     expect(message).toContain("The planes answered: floor: [document-unavailable]");
     expect(message).toContain(FLOOR_URL);

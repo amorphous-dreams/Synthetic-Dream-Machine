@@ -725,13 +725,14 @@ export function makeActionReactorFor(verb: ActionVerb, opts: ActionHandlerOption
     const access = faceStore !== null ? overDestination(makeBagAccess(opts), destBag, faceStore) : makeBagAccess(opts);
 
     // Defense in depth: the destination MUST resolve to a writable store. If
-    // access resolved nothing, fail loud — a residency write never falls through
-    // to the default writable (wiki-layer-ontology#write-law; the confused-deputy guard).
+    // access resolved nothing, the act refuses `wiki-unreached` at the door (engine.record.puts#/refuses) —
+    // a residency write never falls through to the default writable (wiki-layer-ontology#write-law;
+    // the confused-deputy guard).
     if (!(await access.write(destBag))) {
       const causes = access.causesOf(destBag);
       const causeLines = causes.length > 0 ? ` The planes answered: ${causes.map((c) => c.replace(/\.+$/, "")).join("; ")}.` : "";
-      throw new Error(
-        `action-handler/${verb}: destination bag "${destBag}" unreachable — ` +
+      throw new VerbRefusal("wiki-unreached",
+        `wiki-unreached: ${verb} — destination bag "${destBag}" unreachable: ` +
         `not registered, or access resolved nothing. No silent fall-through.${causeLines}`,
       );
     }

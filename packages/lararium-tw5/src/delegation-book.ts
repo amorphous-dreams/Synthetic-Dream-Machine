@@ -7,6 +7,7 @@
  */
 import { mkDaemonDelegateVerb } from "@lararium/mesh/island-protocol";
 import { type Verb } from "@lararium/mesh/verb-tiddler";
+import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 
 type Post = (msg: ReturnType<typeof mkDaemonDelegateVerb>) => void;
 
@@ -14,7 +15,7 @@ export interface DelegationBook {
   /** Post the verb to main and wait for its answer; an abort of `signal` drops the entry and rejects. */
   route(invocation: Verb, signal?: AbortSignal): Promise<Record<string, unknown>>;
   /** Settle the ask `requestId` from main's answer; false when no such ask stands (answered, abandoned or unknown). */
-  answer(requestId: string, answer: { readonly error?: string; readonly result?: Record<string, unknown> }): boolean;
+  answer(requestId: string, answer: { readonly error?: string; readonly refusal?: string; readonly result?: Record<string, unknown> }): boolean;
   /** How many asks stand unanswered. */
   size(): number;
 }
@@ -47,7 +48,8 @@ export function makeDelegationBook(post: Post): DelegationBook {
       const entry = pending.get(requestId);
       if (!entry) return false;
       pending.delete(requestId);
-      if (answer.error) entry.reject(new Error(answer.error));
+      // A refusal by name crosses whole, so the island's outcome reads its reason (`dispatchVerb`).
+      if (answer.error) entry.reject(answer.refusal !== undefined ? new VerbRefusal(answer.refusal, answer.error) : new Error(answer.error));
       else              entry.resolve(answer.result ?? {});
       return true;
     },

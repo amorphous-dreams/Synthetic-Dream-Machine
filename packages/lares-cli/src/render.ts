@@ -62,6 +62,8 @@ export const EXIT_FOR: Readonly<Record<string, number>> = {
   usage:               2,
   "not-found":         3,
   "daemon-unreachable": 3,
+  // The NOT-FOUND family (3): no store this face reaches answers the wiki or bag the act names (engine.record.puts#/refuses).
+  "wiki-unreached":    3,
   conflict:            4,
   "verb-error":        4,
   "cap-denied":        5,

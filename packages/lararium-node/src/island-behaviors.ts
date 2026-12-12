@@ -16,6 +16,7 @@ import { storeIsRetired } from "@lararium/mesh/effect-record";
 import { existsSync, realpathSync } from "node:fs";
 import { basename, dirname, join as joinPath, relative as relativePath, resolve as resolvePath, sep } from "node:path";
 import { mkWikiVerbResult } from "@lararium/mesh/island-protocol";
+import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { islandTap } from "@lararium/mesh/nalu";
 import type { IslandMsg_Manifest, WikiMsg_PlaceVerb } from "@lararium/mesh/island-protocol";
@@ -74,7 +75,7 @@ export function claimShoreVerb(
   const touched = (): Record<string, readonly string[]> => (requestId ? takeCallTouches(requestId) ?? {} : {});
   void answer.then(
     (result) => { if (requestId) post(mkWikiVerbResult({ requestId, result, touched: touched() })); },
-    (err: unknown) => { if (requestId) post(mkWikiVerbResult({ requestId, error: err instanceof Error ? err.message : String(err), touched: touched() })); },
+    (err: unknown) => { if (requestId) post(mkWikiVerbResult({ requestId, error: err instanceof Error ? err.message : String(err), ...(isVerbRefusal(err) ? { refusal: err.reason } : {}), touched: touched() })); },
   );
   return true;
 }

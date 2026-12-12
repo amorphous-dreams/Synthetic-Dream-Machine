@@ -29,6 +29,8 @@ export interface DaemonMsg_VerbResult {
   requestId: string;
   result?: Record<string, unknown>;
   error?: string;
+  /** A delegated verb that refused by name (`VerbRefusal`) carries its machine-read reason, so the island re-raises the refusal whole. */
+  refusal?: string;
   /** What main's run of the delegated verb changed (`call-touches`): the island folds it into the call's tally. */
   touched?: Readonly<Record<string, readonly string[]>>;
 }
@@ -65,6 +67,8 @@ export interface WikiMsg_VerbResult {
   requestId:      string;
   result?:        Record<string, unknown>;
   error?:         string;
+  /** A verb that refused by name (`VerbRefusal`) carries its machine-read reason here, so the vessel re-raises the refusal whole. */
+  refusal?:       string;
   /** What the wiki island's verb changed (`call-touches`); present (even empty) wherever the island tracked the call. */
   touched?:       Readonly<Record<string, readonly string[]>>;
 }
@@ -93,6 +97,7 @@ export function mkDaemonVerbResult(opts: {
   requestId: string;
   result?: Record<string, unknown>;
   error?: string;
+  refusal?: string;
   touched?: Readonly<Record<string, readonly string[]>>;
 }): DaemonMsg_VerbResult {
   const msg: DaemonMsg_VerbResult = {
@@ -101,6 +106,7 @@ export function mkDaemonVerbResult(opts: {
   };
   if (opts.result !== undefined) msg.result = opts.result;
   if (opts.error  !== undefined) msg.error  = opts.error;
+  if (opts.refusal !== undefined) msg.refusal = opts.refusal;
   if (opts.touched !== undefined) msg.touched = opts.touched;
   return msg;
 }
@@ -131,6 +137,7 @@ export function mkWikiVerbResult(opts: {
   requestId: string;
   result?: Record<string, unknown>;
   error?: string;
+  refusal?: string;
   touched?: Readonly<Record<string, readonly string[]>>;
 }): WikiMsg_VerbResult {
   const msg: WikiMsg_VerbResult = {
@@ -139,6 +146,7 @@ export function mkWikiVerbResult(opts: {
   };
   if (opts.result !== undefined) msg.result = opts.result;
   if (opts.error  !== undefined) msg.error  = opts.error;
+  if (opts.refusal !== undefined) msg.refusal = opts.refusal;
   if (opts.touched !== undefined) msg.touched = opts.touched;
   return msg;
 }

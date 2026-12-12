@@ -22,6 +22,7 @@ import { slotSourceAnswers, type SlotAsk } from "@lararium/mesh/island-protocol"
  */
 
 import { inCallScope, takeCallTouches } from "@lararium/mesh/call-touches";
+import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { wearOf } from "@lararium/mesh/repo-wear";
 import { canonicalJson } from "@lararium/mesh/crypto";
 import type { ShoreLogPlacement } from "@lararium/mesh/shore-log";
@@ -758,6 +759,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
         worker.post(mkDaemonVerbResult({
           requestId: msg.requestId,
           error: err instanceof Error ? err.message : String(err),
+          ...(isVerbRefusal(err) ? { refusal: err.reason } : {}),
           touched: takeCallTouches(msg.requestId) ?? {},
         }));
       });

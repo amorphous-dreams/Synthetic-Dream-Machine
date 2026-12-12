@@ -327,7 +327,7 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
         const msg = raw as DaemonMsg_VerbResult;
         // MAIN'S CHANGES FOR THE DELEGATED CALL fold into the island's tally before the answer resumes the call.
         addCallTouches(msg.requestId, readCallTouches(msg.touched));
-        delegations.answer(msg.requestId, { ...(msg.error ? { error: msg.error } : {}), ...(msg.result ? { result: msg.result } : {}) });
+        delegations.answer(msg.requestId, { ...(msg.error ? { error: msg.error } : {}), ...(msg.refusal !== undefined ? { refusal: msg.refusal } : {}), ...(msg.result ? { result: msg.result } : {}) });
         void post;
         return true;
       }

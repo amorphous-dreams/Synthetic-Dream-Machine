@@ -14,6 +14,7 @@
 
 import { inCallScope, takeCallTouches } from "@lararium/mesh/call-touches";
 import { mkWikiVerbResult, type WikiMsg_PlaceVerb } from "@lararium/mesh/island-protocol";
+import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { type BatchMode, type Verb } from "@lararium/mesh/verb-tiddler";
 import { type ChangeOrigin } from "@lararium/mesh/tiddler-store";
@@ -182,7 +183,9 @@ export function makeWikiBehavior(opts: WikiBehaviorOptions = {}): IslandBehavior
       })).then((result) => {
         if (msg.requestId) ctx.post(mkWikiVerbResult({ requestId, result, touched: takeCallTouches(requestId) ?? {} }));
       }).catch((err: unknown) => {
-        if (msg.requestId) ctx.post(mkWikiVerbResult({ requestId, error: String(err), touched: takeCallTouches(requestId) ?? {} }));
+        if (!msg.requestId) return;
+        const named = isVerbRefusal(err) ? { error: err.message, refusal: err.reason } : { error: String(err) };
+        ctx.post(mkWikiVerbResult({ requestId, ...named, touched: takeCallTouches(requestId) ?? {} }));
       });
       return true;
     },

@@ -71,6 +71,8 @@ export interface VerbFailure {
  *   cap-denied                             → cap-denied (5) — the caller's cap does not reach the bag.
  *   crossing-outward                       → crossing-outward (5) — the crossing relaxes confinement
  *                                             and wants the kahu quorum.
+ *   wiki-unreached                         → wiki-unreached (3) — the destination bag stands unreachable at the
+ *                                             act's door (engine.record.puts#/refuses); nothing landed.
  *
  * An unrecognized reason (one this table names no code for) falls to `verb-error`
  * rather than crashing or silently inventing a code — the additive contract means an older CLI
@@ -85,6 +87,7 @@ export function refusalCode(reason: string): string {
     case "no-container":                         return "no-container";
     case "cap-denied":                           return "cap-denied";
     case "crossing-outward":                     return "crossing-outward";
+    case "wiki-unreached":                       return "wiki-unreached";
     default:                                     return "verb-error";
   }
 }

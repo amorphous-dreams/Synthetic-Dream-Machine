@@ -28,6 +28,7 @@ import { slotSourceAnswers, type SlotAsk } from "./island-protocol/slot-wire.js"
 import { addCallTouches, currentCall, markCallUntracked, readCallTouches } from "./call-touches.js";
 import { attachMessageChannelSync, markWikiIslandPeer } from "./island-repo.js";
 import { awaitIslandMsg } from "./vessel-host.js";
+import { VerbRefusal } from "./verb-refusal.js";
 import type { EndableWait } from "./nalu/waits.js";
 import { SYSTEM_BAGS, expandRecipe, wikiBagUri, wikiSlotUri, type WikiSlotKind } from "./wiki-recipe.js";
 import { isFaceScopedBag } from "./persona-scope.js";
@@ -1483,7 +1484,8 @@ export class VesselIslandPoolCore {
             if (touched === null) markCallUntracked(pending.call, "wiki-verb");
             else addCallTouches(pending.call, touched);
           }
-          if (result.error) pending.reject(new Error(result.error));
+          // A REFUSAL BY NAME crosses whole: the outcome reads its reason (`dispatchVerb`), never a bare error's prose.
+          if (result.error) pending.reject(result.refusal !== undefined ? new VerbRefusal(result.refusal, result.error) : new Error(result.error));
           else              pending.resolve(result.result ?? {});
         }
         return;
