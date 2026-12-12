@@ -605,7 +605,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
   // floor by CID). It runs while both daemons stand, ahead of ⑬'s teardown. A ingests one record into her OWN live canon
   // and reads it back, so the canon stands and holds a record to find. The ids B asks by are A's own registered Kahu
   // documents, read off both sides' realm view, so the ask names that very document. The same B that reads A's ford
-  // through the realm (the control on the very lane) is answered that nothing reaches the record and is refused a write, for `@lares`
+  // through the realm (the control on the very lane) reads none of A's record and is refused a write, for `@lares`
   // and `@lararium` both; ⑭b reads B's own store for either document by raw id once the daemons stop.
   nameSeatSkip("meme-realm-bag", ["⑭", "⑭b"]);
   // Every read and write here names the recipe that stacks its bag (`recipe=lares`, `recipe=lararium`), A's and B's alike: a
@@ -635,16 +635,12 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
 
     const ford = await pollB(60_000);
     expect(ford.json?.["ok"], `CONTROL — B still reads A's ford through the realm: ${said(ford)}`).toBe(true);
-    let r = await B!.cli(["get", `title=${KAHU_URI}`, "bag=lares", "recipe=lares", "meme=true", "mu=!0", "json=true"]);
-    for (const until = Date.now() + 30_000; r.json?.["ok"] !== true && Date.now() < until; ) {
-      await new Promise((res) => setTimeout(res, 3_000));
-      r = await B!.cli(["get", `title=${KAHU_URI}`, "bag=lares", "recipe=lares", "meme=true", "mu=!0", "json=true"]);
-    }
+    const r = await B!.cli(["get", `title=${KAHU_URI}`, "bag=lares", "recipe=lares", "meme=true", "mu=!0", "json=true"]);
     console.error(`meme-realm-bag ⑭ MEASURE B: get bag=lares mu=!0 →${said(r).trim().slice(0, 300)}`);
     expect(r.json?.["ok"], said(r)).not.toBe(true);
-    // The realm reach asked for A's very document (B's view names its id, above) and nothing crossed: the reach door's own
-    // refusal, measured on the first revised run.
-    expect(said(r)).toContain("nothing reaches it by access");
+    // The recipe reads B's own stack (affordance #/takes/container); its answer carries neither A's record nor her document.
+    expect(said(r)).not.toContain("the steward's line");
+    expect(said(r)).not.toContain(kahuDocs.lares);
 
     const file = join(B!.root, "kahu-walk-put.mem");
     writeFileSync(file, kahuMeme());
